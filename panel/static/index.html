@@ -107,6 +107,25 @@
     <div class="dim" id="others"></div>
   </section>
   <section>
+    <h2>Now playing</h2>
+    <div class="status" id="nowTxt">The band is stopped</div>
+    <div class="row"><button id="bPlay2">Start the band</button></div>
+    <div class="dim" id="condTxt"></div>
+    <div class="meter"><div class="lbl"><span>Density</span><span id="cDT"></span></div><div class="bar"><i id="cD"></i></div></div>
+    <div class="meter"><div class="lbl"><span>Wetness</span><span id="cWT"></span></div><div class="bar"><i id="cW"></i></div></div>
+    <div class="meter"><div class="lbl"><span>Tension</span><span id="cTT"></span></div><div class="bar"><i id="cT"></i></div></div>
+    <div class="row" style="margin-top:10px"><button id="cAuto">Conductor: on</button><button id="cGive">Give the desk back</button></div>
+    <h3>PUSH THE CONDUCTOR</h3>
+    <div id="cBias"></div>
+  </section>
+  <section>
+    <h2>Mark this moment</h2>
+    <div class="pads" id="mTags"></div>
+    <input id="mNote" type="text" placeholder="Note (optional)">
+    <div class="row" style="margin-top:8px"><button id="mMark" style="min-height:72px;font-size:20px;font-weight:700">MARK</button></div>
+    <div class="dim" id="mTxt">Saves the last 30 seconds and every setting, so an agent can find out what you heard.</div>
+  </section>
+  <section>
     <h2>Speaker volume</h2>
     <div class="kv"><span id="volTxt"><b>–</b></span><span class="dim" id="ceilTxt"></span></div>
     <input id="vol" type="range" min="-60" max="-12" step="0.5" value="-60">
@@ -256,6 +275,8 @@ function connect() {
     else if (m.t === 'desk') { Object.assign(dk, m.p); renderDesk(Object.keys(m.p)); }
     else if (m.t === 'tape') { st.tape = m.tape; renderTape(); }
     else if (m.t === 'band') { st.band = m.band; renderTape(); }
+    else if (m.t === 'cond') { st.cond = m.cond; renderTape(); }
+    else if (m.t === 'marked') $('mTxt').textContent = 'Marked ' + m.id + '. Tell the agent to look at the marks.';
     else if (m.t === 'saved') $('kSaveTxt').textContent = 'Saved to config/desk.yaml at ' + new Date().toLocaleTimeString() + '. Tell the agent to commit it.';
     else if (m.t === 'meter') meters(m.v);
   };
@@ -446,6 +467,7 @@ const UNIT = {
   ms: v => (v * 1000).toFixed(0) + ' ms',
   s: v => v.toFixed(2) + ' s',
   x: v => v.toFixed(2),
+  bias: v => Math.abs(v) < 0.005 ? 'as written' : (v > 0 ? '+' : '') + Math.round(v * 100),
   pct: v => Math.round(v * 100) + '%',
 };
 
@@ -521,7 +543,12 @@ function build() {
   for (const k of Object.keys(ctls)) delete ctls[k];
   ['dMutes', 'dThrowE', 'dThrowS', 'dThrowC', 'dRide', 'dDiv', 'kStrips', 'kEcho', 'kSpring', 'kChamber', 'kBus', 'kRoom']
     .forEach(id => $(id).textContent = '');
+  $('cBias').textContent = '';
   if (!strips.length) return;
+  ctl('cBias', 'cond_density', 'Density: less of the band, or more', 'bias');
+  ctl('cBias', 'cond_wetness', 'Wetness: drier, or more into the effects', 'bias');
+  ctl('cBias', 'cond_tension', 'Tension: calmer, or more big gestures', 'bias');
+  reg('cond_auto', renderTape);
   const sources = strips.filter(n => !FX.includes(n) && n !== 'room' && TAPE.includes(n) === showTape);
 
   // Dub
@@ -612,6 +639,18 @@ function renderTape() {
   $('bPlay').textContent = b.playing ? 'Stop the band' : 'Start the band';
   $('bPlay').classList.toggle('on', !!b.playing);
   $('bPlay').disabled = b.name === undefined;
+  const c = st.cond || {}, auto = !!dk.cond_auto;
+  $('nowTxt').textContent = $('bandTxt').textContent;
+  $('nowTxt').classList.toggle('live', !!b.playing);
+  $('bPlay2').textContent = $('bPlay').textContent; $('bPlay2').classList.toggle('on', !!b.playing);
+  $('condTxt').textContent = !b.playing ? '' : !auto ? 'The conductor is off: the desk is yours.'
+    : 'Version ' + ((c.version || 0) + 1) + ' of 3' + (c.gestures ? ' · now: ' + c.gestures : '');
+  [['cD', 'density'], ['cW', 'wetness'], ['cT', 'tension']].forEach(([id, k]) => {
+    $(id).style.width = Math.round((c[k] || 0) * 100) + '%'; $(id + 'T').textContent = Math.round((c[k] || 0) * 100) + '%';
+  });
+  $('cAuto').textContent = 'Conductor: ' + (auto ? 'on' : 'off'); $('cAuto').classList.toggle('on', auto);
+  $('cGive').textContent = c.overrides ? 'Give back ' + c.overrides + ' control' + (c.overrides > 1 ? 's' : '') : 'Nothing held by hand';
+  $('cGive').disabled = !c.overrides;
   const has = t.files > 0;
   $('tapeTxt').textContent = !has ? 'No tape loaded. See scripts/prepare-tape.sh.'
     : (t.playing ? 'PLAYING ' : 'Stopped at ') + clock(t.pos) + ' / ' + clock(t.dur) + (t.files > 1 ? ', ' + t.files + ' stems' : ', stereo mix');
@@ -622,7 +661,21 @@ function renderTape() {
   $('tSeek').max = Math.max(1, Math.floor(t.dur || 1));
   if (!dragging.tSeek) $('tSeek').value = t.pos || 0;
 }
-$('bPlay').onclick = () => send({ cmd: 'band', op: (st.band || {}).playing ? 'stop' : 'play' });
+$('bPlay').onclick = $('bPlay2').onclick = () => send({ cmd: 'band', op: (st.band || {}).playing ? 'stop' : 'play' });
+$('cAuto').onclick = () => { P('cond_auto', dk.cond_auto ? 0 : 1); renderTape(); };
+$('cGive').onclick = () => send({ cmd: 'giveback' });
+const tags = new Set();
+['this is it', 'boomy', 'muddy', 'thin', 'repetitive', 'harsh', 'too busy', 'too empty'].forEach(name => {
+  const b = document.createElement('button'); b.textContent = name;
+  b.onclick = () => { tags.has(name) ? tags.delete(name) : tags.add(name); b.classList.toggle('on', tags.has(name)); };
+  $('mTags').appendChild(b);
+});
+$('mMark').onclick = () => {
+  send({ cmd: 'mark', tags: [...tags], note: $('mNote').value });
+  $('mTxt').textContent = 'Marking…';
+  tags.clear(); $('mNote').value = '';
+  document.querySelectorAll('#mTags button').forEach(b => b.classList.remove('on'));
+};
 $('padBand').onclick = () => { padsTape = false; send({ cmd: 'release' }); build(); renderDesk(); };
 $('padTape').onclick = () => { padsTape = true; send({ cmd: 'release' }); build(); renderDesk(); };
 $('tPlay').onclick = () => send({ cmd: 'tape', op: (st.tape || {}).playing ? 'stop' : 'play' });

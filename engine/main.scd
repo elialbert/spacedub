@@ -22,7 +22,7 @@ var state, master, srcGroup, mixBus, calBus, tone;
 var lastYieldMsg = 0, lastCalCmd = 0, unlockedAt = 0;
 var sendState, applyYield, stopTone, startTone, local, on, dbToAmp, fail;
 var ctx, desk, deskGlue = 0, applyGlue, setBal;
-var instance, portShift = 0, clientName, streamName, band, seq, cal;
+var instance, portShift = 0, clientName, streamName, band, seq, cal, ringBuf, ringPos;
 
 fail = { |why|
 	("ENGINE FATAL: " ++ why).postln;
@@ -256,6 +256,14 @@ s.waitForBoot({
 		Out.ar(out, sig.clip2(calCap) ! 2);
 	}).add;
 
+	// The last 30 seconds of the phone path, kept going round in a buffer
+	// so that a Mark can save the sound that was just heard.
+	SynthDef(\sdRing, { |buf = 0, posBus = 0|
+		var ph = Phasor.ar(0, 1, 0, BufFrames.kr(buf));
+		BufWr.ar(In.ar(2, 2), buf, ph);
+		Out.kr(posBus, A2K.kr(ph));
+	}).add;
+
 	// Development only, and only when the speakers are not linked: an
 	// uncapped sine into the mix bus, so scripts/check-safety.py can push
 	// the limiter and the RMS ceiling harder than a calibration tone may.
@@ -275,7 +283,7 @@ s.waitForBoot({
 	// The lowest note the sub may be given comes from calibration.
 	cal = (root +/+ "config/calibration.yaml").parseYAMLFile;
 	ctx[\lowestHz] = (cal["lowest_usable_hz"] ? "36.7").asFloat.clip(subsonic, 80);
-	[\band, \desk, \riddim, \seq].do { |n|
+	[\band, \desk, \riddim, \seq, \conductor].do { |n|
 		var f = (root +/+ "engine" +/+ n ++ ".scd").load;
 		if(f.isNil) { fail.("engine/" ++ n ++ ".scd did not load") };
 		ctx[(n ++ "Make").asSymbol] = f;
@@ -296,6 +304,11 @@ s.waitForBoot({
 		\comp, compDb.dbamp
 	]);
 	s.sync;
+
+	ringBuf = Buffer.alloc(s, 48000 * 30, 2);
+	ringPos = Bus.control(s, 1);
+	s.sync;
+	Synth.after(master, \sdRing, [\buf, ringBuf, \posBus, ringPos]);
 
 	// ---- state out ---------------------------------------------------
 	sendState = {
@@ -461,6 +474,18 @@ s.waitForBoot({
 
 	on.('/sd/cal/stop', { stopTone.() });
 
+	// /sd/mark id: save the ring buffer to renders/mark-<id>.wav and say
+	// where in it "now" is. The panel puts the file in order.
+	on.('/sd/mark', { |msg|
+		var id = msg[1].asString.select { |c| c.isAlphaNum or: { c == $- } };
+		var path = root +/+ "renders" +/+ "mark-" ++ id ++ ".wav";
+		File.mkdir(root +/+ "renders");
+		ringPos.get { |pos|
+			ringBuf.write(path, "wav", "int24");
+			panelAddr.sendMsg('/sd/marked', id, path, pos.asInteger);
+		};
+	});
+
 	// /sd/dev/sine freq db. Refused when the speakers are linked.
 	if(speakersLinked.not) {
 		on.('/sd/dev/sine', { |msg|
@@ -554,6 +579,9 @@ s.waitForBoot({
 	seq = ctx[\seqMake].(ctx);
 	ctx[\seq] = seq;
 	seq[\begin].value;
+	ctx[\conductor] = ctx[\conductorMake].(ctx);
+	ctx[\conductor][\begin].value;
+	ctx[\deskHello].value;
 
 	// ---- links, made by name and re-made if anything restarts ---------
 	SystemClock.sched(0, { linkCmd.unixCmd(postOutput: false); 3 });

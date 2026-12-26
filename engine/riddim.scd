@@ -19,6 +19,8 @@
 //       hat:    [step, level, decay]
 //       stab, skank, organ: [step, level, length in steps]
 //   bars     how long it lives, in bars
+//   airlock  how many of those bars, at the end, are silence from the band:
+//            about 20 seconds for the returns and the room tone to clear
 //
 // The function returns an Event with `hand`, the hand-written riddim of
 // milestone 2.
@@ -36,6 +38,7 @@
 				chords: [[0, 3, 7, 10], [5, 8, 12, 15]],
 				chordBars: [0, 0, 1, 1],
 				bars: 400,
+				airlock: 11,
 				patterns: (
 					bass: [
 						[[0, 0, 3, 1, 0], [4, 0, 1.5, 0.8, 0], [6, 3, 2, 0.9, 0], [10, 5, 2, 0.9, 0], [12, 7, 3, 1, 1]],

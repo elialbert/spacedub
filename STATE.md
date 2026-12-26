@@ -5,6 +5,20 @@ short. History is in `git log`.
 
 ## Now
 
+**Read this first (2026-12-26, mid-morning).** Eli went out for a few hours
+and asked the agent to carry on alone. Milestones 2 and 3 were built while
+he was away and nothing in them has been heard: the band
+(`engine/band.scd`), a hand-written riddim (`engine/riddim.scd`), the
+sequencer (`engine/seq.scd`), the conductor (`engine/conductor.scd`), marks
+and `scripts/render.py`. The band is stopped when the engine starts. The
+rest of this file predates that and is being rewritten.
+
+Develop on the private engine, which runs beside the real one and cannot
+reach the speakers: `SPACEDUB_INSTANCE=dev scripts/run-engine.sh`, then
+`SPACEDUB_INSTANCE=dev` in front of `check-safety.py`, `dev-capture.py`,
+`render.py` and `server.py` (panel on port 8470).
+
+
 **Milestone 1 is built and has not been heard** (2026-12-26). It is done
 when dubbing a record by hand from the phone, on the speakers, sounds like
 dub to Eli. Everything below "Waiting on Eli" is the next step.

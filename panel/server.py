@@ -5,9 +5,12 @@ localhost. Safety limits live in the engine; this process cannot raise them.
 """
 
 import asyncio
+import datetime
 import json
 import logging
+import subprocess
 import time
+import wave
 from pathlib import Path
 
 import yaml
@@ -44,6 +47,9 @@ spec: dict = {}    # parameter name -> [lo, hi]
 strips: list = []  # strip names, in desk order
 tape = {"files": 0, "playing": 0, "pos": 0.0, "dur": 0.0}
 band: dict = {}    # what the band is playing: see on_band
+cond: dict = {}    # what the conductor is doing: see on_cond
+riddim: dict = {}  # the full record of the riddim in play
+MARKS = ROOT / "marks" / "marks.jsonl"
 engine_seen = 0.0
 watch = {"others": [], "yielding": False, "system_volume": None, "system_muted": None}
 
@@ -65,6 +71,7 @@ def snapshot() -> dict:
         "strips": strips,
         "tape": tape,
         "band": band,
+        "cond": cond,
     }
 
 
@@ -139,6 +146,86 @@ def on_band(_addr: str, *args) -> None:
             asyncio.ensure_future(broadcast({"t": "band", "band": band}))
 
 
+def on_cond(_addr: str, *args) -> None:
+    keys = ("auto", "overrides", "density", "wetness", "tension", "version", "gestures")
+    new = {k: (round(v, 2) if isinstance(v, float) else v) for k, v in zip(keys, args)}
+    if new != cond:
+        cond.clear()
+        cond.update(new)
+        if sockets:
+            asyncio.ensure_future(broadcast({"t": "cond", "cond": cond}))
+
+
+def on_riddim(_addr: str, *args) -> None:
+    try:
+        riddim.clear()
+        riddim.update(json.loads(args[0]))
+    except (ValueError, IndexError) as e:
+        log.warning("riddim record: %s", e)
+
+
+def git_commit() -> str:
+    try:
+        head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"],
+                              capture_output=True, text=True, timeout=5).stdout.strip()
+        dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--untracked-files=no"],
+                               capture_output=True, text=True, timeout=5).stdout.strip()
+        return head + ("+changes" if dirty else "")
+    except Exception:
+        return "unknown"
+
+
+def save_mark(msg: dict) -> str:
+    """One line in marks/marks.jsonl with everything needed to find the
+    moment again, and a request to the engine for the last 30 seconds."""
+    now = datetime.datetime.now().astimezone()
+    mark_id = now.strftime("%Y%m%d-%H%M%S")
+    tags = [str(t)[:40] for t in (msg.get("tags") or [])][:10]
+    record = {
+        "id": mark_id,
+        "time": now.isoformat(timespec="seconds"),
+        "unix": round(time.time(), 2),
+        "commit": git_commit(),
+        "tags": tags,
+        "note": str(msg.get("note") or "")[:2000],
+        "clip": f"renders/mark-{mark_id}.wav",
+        "band": dict(band),
+        "conductor": dict(cond),
+        "tape": dict(tape),
+        "engine": dict(engine_state),
+        "desk": dict(desk),
+        "riddim": dict(riddim),
+    }
+    MARKS.parent.mkdir(exist_ok=True)
+    with open(MARKS, "a") as f:
+        f.write(json.dumps(record, sort_keys=True) + "\n")
+    engine.send_message("/sd/mark", [mark_id])
+    log.info("mark %s %s", mark_id, tags)
+    return mark_id
+
+
+def unroll(path: str, pos: int) -> None:
+    """The engine saves its ring buffer as it lies. Rewrite the file so that
+    it runs from oldest to newest and ends at the mark."""
+    time.sleep(2)  # the engine is still writing
+    with wave.open(path) as w:
+        params, n = w.getparams(), w.getnframes()
+        data = w.readframes(n)
+    width = params.sampwidth * params.nchannels
+    cut = (pos % max(1, n)) * width
+    with wave.open(path, "w") as w:
+        w.setparams(params)
+        w.writeframes(data[cut:] + data[:cut])
+
+
+def on_marked(_addr: str, *args) -> None:
+    mark_id, path, pos = str(args[0]), str(args[1]), int(args[2])
+    loop = asyncio.get_running_loop()
+    fut = loop.run_in_executor(None, unroll, path, pos)
+    fut.add_done_callback(lambda f: log.warning("mark clip: %s", f.exception()) if f.exception() else None)
+    asyncio.ensure_future(broadcast({"t": "marked", "id": mark_id}))
+
+
 def on_saved(_addr: str, *_args) -> None:
     log.info("desk tuning saved to config/desk.yaml")
     asyncio.ensure_future(broadcast({"t": "saved"}))
@@ -153,7 +240,7 @@ def num(msg: dict, key: str, default: float = 0.0) -> float:
         return default
 
 
-MOMENTS = (".mute", ".pre", "runaway", "_on") + tuple(
+MOMENTS = (".mute", ".pre", "runaway", "_on", "_auto") + tuple(
     f".throw_{f}" for f in ("echo", "spring", "chamber"))
 
 
@@ -197,6 +284,10 @@ def handle_cmd(msg: dict) -> None:
     elif cmd == "band":
         if msg.get("op") in ("play", "stop"):
             engine.send_message("/sd/band", [msg["op"]])
+    elif cmd == "giveback":
+        engine.send_message("/sd/cond/giveback", [])
+    elif cmd == "mark":
+        save_mark(msg)
     elif cmd == "strike":
         engine.send_message("/sd/strike", [])
     elif cmd == "release":
@@ -365,6 +456,9 @@ async def main() -> None:
     disp.map("/sd/strips", on_strips)
     disp.map("/sd/tape", on_tape)
     disp.map("/sd/band", on_band)
+    disp.map("/sd/cond", on_cond)
+    disp.map("/sd/riddim", on_riddim)
+    disp.map("/sd/marked", on_marked)
     disp.map("/sd/saved", on_saved)
     osc = AsyncIOOSCUDPServer(
         ("127.0.0.1", int(system["panel_osc_port"])), disp, asyncio.get_running_loop()

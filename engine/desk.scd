@@ -371,7 +371,10 @@
 			};
 
 			release = {
-				momentary.do { |key| if(values[key] != 0) { set.(key, 0) } };
+				momentary.do { |key|
+					if(values[key] != 0) { set.(key, 0) };
+					ctx[\onManual] !? { |f| f.(key, 0) };
+				};
 				sendDesk.(momentary);
 			};
 
@@ -406,6 +409,12 @@
 			ctx[\onDesk] = onDesk;
 			ctx[\deskSet] = { |key, v| if(params[key].notNil) { set.(key, v); sendDesk.([key]) } };
 			ctx[\deskGet] = { |key| values[key] };
+			// Add a parameter after the desk has started (the conductor's).
+			ctx[\deskAdd] = { |key, lo, hi, def, func, keep = true|
+				add.(key, lo, hi, def, func, keep);
+				func.(values[key]);
+			};
+			ctx[\deskHello] = { sendSpec.(); sendDesk.() };
 			ctx[\strike] = { fx[\spring].set(\t_strike, 1) };
 
 			// /sd/p key value
@@ -414,6 +423,7 @@
 				if(params[key].notNil) {
 					set.(key, msg[2].asFloat);
 					sendDesk.([key]);
+					ctx[\onManual] !? { |f| f.(key, values[key]) };
 				};
 			});
 

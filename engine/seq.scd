@@ -9,12 +9,12 @@
 // The band is stopped when the engine starts.
 { |ctx|
 	var band = ctx[\band], panelAddr = ctx[\panelAddr];
-	var epoch = 1798761600;  // 2027-01-01 00:00 UTC. Fixed for ever: never change it.
+	var epoch = 1767225600;  // 2026-01-01 00:00 UTC. Fixed for ever: never change it.
 	var running = false, riddim, riddimStart = 0, stepDur = 0.1, nextStep = 0;
 	var wall0 = 0, logical0 = 0, lastBass = nil, offset = 0;
 	var wallNow, setRiddim, playStep, tick, start, stop, sendBand, chordHz, at;
 	var lookahead = 0.15, noteNames = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-	var hooks = List.new;
+	var hooks = List.new, json, sendRiddim;
 
 	// A clock that follows the language's logical time exactly, set from
 	// the wall clock when the band starts, so notes keep sample-exact
@@ -34,7 +34,21 @@
 
 	at = { |pattern, bar| if(pattern.isNil or: { pattern.isEmpty }) { [] } { pattern[bar % pattern.size] } };
 
+	// A riddim record as JSON, for the panel's marks.
+	json = { |x|
+		case
+		{ x.isKindOf(Dictionary) } {
+			"{" ++ x.keys.asArray.sort.collect { |k| k.asString.quote ++ ":" ++ json.(x[k]) }.join(",") ++ "}"
+		}
+		{ x.isKindOf(String) or: { x.isKindOf(Symbol) } } { x.asString.quote }
+		{ x.isKindOf(SequenceableCollection) } { "[" ++ x.collect { |y| json.(y) }.join(",") ++ "]" }
+		{ x.isNumber } { if(x.isInteger) { x.asString } { x.round(0.0001).asString } }
+		{ "null" };
+	};
+	sendRiddim = { if(riddim.notNil) { panelAddr.sendMsg('/sd/riddim', json.(riddim)) } };
+
 	setRiddim = { |r, startTime|
+		var changed = riddim.isNil or: { riddim[\seed] != r[\seed] };
 		riddim = r;
 		riddimStart = startTime;
 		stepDur = 60 / r[\bpm] / 4;
@@ -42,6 +56,7 @@
 		// The echo is in time with the riddim: three sixteenths.
 		ctx[\deskSet].(\tape_bpm, r[\bpm]);
 		ctx[\deskSet].('echo.time', stepDur * 3);
+		if(changed) { sendRiddim.() };
 	};
 
 	// Schedule everything that happens on one step. n counts sixteenths
@@ -50,32 +65,36 @@
 		var bar = n div: 16, step = n % 16, p = riddim[\patterns];
 		var chord = riddim[\chords][riddim[\chordBars][bar % riddim[\chordBars].size]];
 		var swing = if(step.odd) { riddim[\swing] * stepDur } { 0 };
+		var trim = ctx[\deskGet].(\band_trim).dbamp;
 		var t = when + swing, td = t + riddim[\lag];
 
-		hooks.do { |h| h.(riddim, n, t) };
+		hooks.do { |h| h.(riddim, n, when) };
+
+		// The last bars of a riddim are the airlock: the band is silent.
+		if(bar >= (riddim[\bars] - (riddim[\airlock] ? 0))) { p = () };
 
 		at.(p[\bass], bar).do { |e|
 			if(e[0] == step) {
 				var hz = band.safeHz((riddim[\root] + e[1]).midicps);
 				band.note(\bass, t, [\freq, hz, \from, if((e[4] > 0) and: { lastBass.notNil }) { lastBass } { hz },
-					\slide, 0.07, \dur, e[2] * stepDur, \amp, e[3]]);
+					\slide, 0.07, \dur, e[2] * stepDur, \amp, e[3] * trim]);
 				lastBass = hz;
 			};
 		};
-		at.(p[\kick], bar).do { |e| if(e[0] == step) { band.note(\kick, td, [\amp, e[1]]) } };
-		at.(p[\snare], bar).do { |e| if(e[0] == step) { band.note(\snare, td, [\amp, e[1], \tone, e[2]]) } };
-		at.(p[\hat], bar).do { |e| if(e[0] == step) { band.note(\hat, td, [\amp, e[1], \decay, e[2]]) } };
+		at.(p[\kick], bar).do { |e| if(e[0] == step) { band.note(\kick, td, [\amp, e[1] * trim]) } };
+		at.(p[\snare], bar).do { |e| if(e[0] == step) { band.note(\snare, td, [\amp, e[1] * trim, \tone, e[2]]) } };
+		at.(p[\hat], bar).do { |e| if(e[0] == step) { band.note(\hat, td, [\amp, e[1] * trim, \decay, e[2]]) } };
 		at.(p[\stab], bar).do { |e|
 			if(e[0] == step) {
-				band.note(\stab, t, [\amp, e[1], \decay, e[2] * stepDur * 1.2, \freqs, chordHz.(chord, 55, 4)]);
+				band.note(\stab, t, [\amp, e[1] * trim, \decay, e[2] * stepDur * 1.2, \freqs, chordHz.(chord, 55, 4)]);
 			};
 		};
 		at.(p[\skank], bar).do { |e|
-			if(e[0] == step) { band.note(\skank, t, [\amp, e[1], \freqs, chordHz.(chord, 60, 4)]) };
+			if(e[0] == step) { band.note(\skank, t, [\amp, e[1] * trim, \freqs, chordHz.(chord, 60, 4)]) };
 		};
 		at.(p[\organ], bar).do { |e|
 			if(e[0] == step) {
-				band.note(\organ, t, [\amp, e[1], \dur, e[2] * stepDur * 0.6, \freqs, chordHz.(chord, 53, 3)]);
+				band.note(\organ, t, [\amp, e[1] * trim, \dur, e[2] * stepDur * 0.6, \freqs, chordHz.(chord, 53, 3)]);
 			};
 		};
 	};
@@ -150,6 +169,10 @@
 
 		begin: {
 			var pick = ctx[\schedule].(Date.getDate.rawSeconds);
+			wall0 = Date.getDate.rawSeconds;
+			logical0 = thisThread.seconds;
+			// Headroom for the whole band, so the limiter is not always working.
+			ctx[\deskAdd].(\band_trim, -24, 0, -6, { });
 			riddim = pick[\riddim];
 			riddimStart = pick[\start];
 			stepDur = 60 / riddim[\bpm] / 4;
@@ -158,8 +181,19 @@
 			ctx[\onDesk].('/sd/band', { |msg|
 				if(msg[1].asSymbol == \play) { start.() } { stop.() };
 			});
+			if(ctx[\speakersLinked].not) {
+				// /sd/dev/clock seconds: shift the clock, to visit another moment.
+				ctx[\onDesk].('/sd/dev/clock', { |msg| offset = msg[1].asFloat });
+				// /sd/dev/goto bar: shift the clock so that the riddim is at this bar.
+				ctx[\onDesk].('/sd/dev/goto', { |msg|
+					var pos = (wallNow.() - offset) - ctx[\schedule].(wallNow.() - offset)[\start];
+					offset = (msg[1].asFloat * stepDur * 16) - pos;
+				});
+			};
 			SystemClock.sched(0, { tick.(); 0.03 });
 			SystemClock.sched(0, { sendBand.(); 0.5 });
+			ctx[\onDesk].('/sd/desk/hello', { sendRiddim.() });
+			sendRiddim.();
 		}
 	);
 }
