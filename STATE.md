@@ -212,6 +212,10 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
 
 ## Known gotchas
 
+- **The engine remembers the speakers switch** (`state/speakers.txt`)
+  since 2026-12-26. Before, a restart brought the speakers back on after
+  "Phone only", and the next Start would have played into the house.
+
 - **`check-safety.py` measures the two "desk driven hard, 60 Hz" checks
   under 160 Hz** since 2026-12-26. Driven that hard the output is mostly
   echo and harmonics above the sub band, and with the makeup at 6 dB the

@@ -21,7 +21,7 @@ var enginePort, panelAddr, speakersLinked, linkCmd;
 var state, master, srcGroup, mixBus, calBus, tone;
 var lastYieldMsg = 0, lastCalCmd = 0, unlockedAt = 0;
 var sendState, applyYield, stopTone, startTone, local, on, dbToAmp, fail;
-var ctx, desk, deskGlue = 0, applyGlue, setBal;
+var ctx, desk, deskGlue = 0, applyGlue, setBal, spkPath;
 var instance, portShift = 0, clientName, streamName, band, seq, cal, ringBuf, ringPos;
 
 fail = { |why|
@@ -287,9 +287,12 @@ s.waitForBoot({
 	mixBus = Bus.audio(s, 2);
 	calBus = Bus.audio(s, 2);
 	srcGroup = Group.head(s);
+	// The speakers are on unless they were last switched off.
+	spkPath = root +/+ "state/speakers" ++ (if(speakersLinked) { "" } { "-dev" }) ++ ".txt";
+	if(File.exists(spkPath) and: { File.readAllString(spkPath).stripWhiteSpace == "0" }) { state[\speakers] = 0 };
 	master = Synth.after(srcGroup, \sdMaster, [
 		\inBus, mixBus, \calBus, calBus,
-		\spkOn, 1, \yield, 0
+		\spkOn, state[\speakers], \yield, 0
 	]);
 	s.sync;
 
@@ -391,6 +394,11 @@ s.waitForBoot({
 	on.('/sd/speakers', { |msg|
 		state[\speakers] = if(msg[1].asFloat > 0) { 1 } { 0 };
 		master.set(\spkOn, state[\speakers]);
+		// Remembered across restarts: an engine that came back with the
+		// speakers on, after "Phone only", would play into the house at
+		// the next Start.
+		File.mkdir(root +/+ "state");
+		File.use(spkPath, "w", { |f| f.write(state[\speakers].asString) });
 	});
 
 	on.('/sd/yield_enabled', { |msg|
