@@ -11,6 +11,7 @@ import datetime
 import json
 import logging
 import os
+import re
 import subprocess
 import time
 import wave
@@ -63,9 +64,36 @@ watch = {"others": [], "yielding": False, "system_volume": None, "system_muted":
 
 # ---- engine -> page --------------------------------------------------------
 
+PRESET_DIR = ROOT / "config" / "presets"
+preset = {"name": "", "dirty": False}
+
+
+def preset_name(raw: object) -> str:
+    """A preset's name as the engine will have it: it becomes a file name."""
+    return re.sub(r"[^a-z0-9 _-]", "", str(raw or "").lower())[:24].strip()
+
+
+def preset_list() -> list[str]:
+    return sorted(p.stem for p in PRESET_DIR.glob("*.yaml"))
+
+
+def on_preset(_addr: str, *args) -> None:
+    new = {"name": str(args[0]), "dirty": bool(args[1])} if len(args) >= 2 else dict(preset)
+    if new != preset or preset_list() != on_preset.listed:
+        preset.update(new)
+        on_preset.listed = preset_list()
+        if sockets:
+            asyncio.ensure_future(broadcast({"t": "preset", "preset": preset, "presets": on_preset.listed}))
+
+
+on_preset.listed = []
+
+
 def snapshot() -> dict:
     return {
         "t": "state",
+        "preset": preset,
+        "presets": preset_list(),
         "engine": engine_state,
         "engine_alive": time.monotonic() - engine_seen < 3,
         "others": watch["others"],
@@ -335,6 +363,16 @@ def handle_cmd(msg: dict) -> None:
         engine.send_message("/sd/release", [])
     elif cmd == "desk_save":
         engine.send_message("/sd/desk/save", [])
+    elif cmd in ("preset_load", "preset_save", "preset_delete"):
+        name = preset_name(msg.get("name"))
+        if not name:
+            return
+        if cmd == "preset_delete":
+            # The file goes; the dials stay where they are.
+            (PRESET_DIR / f"{name}.yaml").unlink(missing_ok=True)
+            on_preset()
+        else:
+            engine.send_message("/sd/preset/" + cmd[7:], [name])
     elif cmd == "desk_reset":
         engine.send_message("/sd/desk/reset", [])
 
@@ -618,6 +656,7 @@ async def main() -> None:
     disp.map("/sd/riddim", on_riddim)
     disp.map("/sd/marked", on_marked)
     disp.map("/sd/saved", on_saved)
+    disp.map("/sd/preset", on_preset)
     osc = AsyncIOOSCUDPServer(
         ("127.0.0.1", int(system["panel_osc_port"])), disp, asyncio.get_running_loop()
     )

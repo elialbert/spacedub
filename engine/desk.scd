@@ -34,6 +34,13 @@
 	var lastPath = root +/+ "state/desk-last" ++ ({ |i| if(i.isNil or: { i.isEmpty } or: { i == "live" }) { "" } { "-" ++ i } }
 		.("SPACEDUB_INSTANCE".getenv)) ++ ".yaml";
 	var last, lastDirty = false, writeLast;
+	// Presets: whole tunings with a name, one file each in config/presets.
+	// Which one is loaded is remembered across restarts; `presetDirty`
+	// says a dial has moved since.
+	var presetDir = root +/+ "config/presets", instTag = ({ |i| if(i.isNil or: { i.isEmpty } or: { i == "live" }) { "" } { "-" ++ i } }
+		.("SPACEDUB_INSTANCE".getenv));
+	var presetNamePath = root +/+ "state/preset" ++ instTag ++ ".txt";
+	var presetName = "e1", presetDirty = false, cleanName, tuning, writeTuning, sendPreset, loadPreset;
 	var tapeNames, tapePaths, tapeBufs, tapeDur = 0, tapeSeek = 0, tapeSeekAt = 0, tapePos = 0, tapeSynth;
 	var stripNames, strips, stripGroup, fxGroup, retGroup, outGroup;
 	var inBus, sendBus, fbBus, deskBus, fx, room, deskOut;
@@ -508,8 +515,9 @@
 				sendDesk.(momentary);
 			};
 
-			save = {
-				var out = Dictionary.new, f, keys;
+			// Every dial as a tuning: name -> value.
+			tuning = {
+				var out = Dictionary.new;
 				// What the conductor is playing at this moment is a gesture
 				// and not a tuning: those keep what was saved before.
 				var held = (ctx[\condHeld] !? { |fn| fn.value }) ? [];
@@ -526,18 +534,78 @@
 						} { out[key.asString] = values[key] };
 					};
 				};
-				keys = out.keys.asArray.sort;
-				f = File(presetPath, "w");
-				if(f.isOpen.not) { "DESK could not write %".format(presetPath).postln; ^nil };
-				f.write("# The desk's saved tuning. Written by the engine when \"Save tuning\" is\n");
-				f.write("# pressed in the panel, read when the engine starts. Commit it when it is\n");
-				f.write("# good. Unknown names are kept; out-of-range values are clipped.\n");
-				keys.do { |k| f.write("%: %\n".format(k, out[k].round(0.0001))) };
-				f.close;
-				preset = out;
-				("DESK saved " ++ presetPath).postln;
-				panelAddr.sendMsg('/sd/saved', 1);
+				out;
 			};
+			writeTuning = { |path, out, head|
+				var f = File(path, "w"), ok = f.isOpen;
+				if(ok) {
+					f.write(head);
+					out.keys.asArray.sort.do { |k| f.write("%: %\n".format(k, out[k].round(0.0001))) };
+					f.close;
+				} { "DESK could not write %".format(path).postln };
+				ok;
+			};
+			save = {
+				var out = tuning.();
+				if(writeTuning.(presetPath, out, "# The desk's saved tuning. Written by the engine when \"Save tuning\" is\n"
+						++ "# pressed in the panel, read when the engine starts. Commit it when it is\n"
+						++ "# good. Unknown names are kept; out-of-range values are clipped.\n")) {
+					preset = out;
+					("DESK saved " ++ presetPath).postln;
+					panelAddr.sendMsg('/sd/saved', 1);
+				};
+			};
+
+			// ---- presets -----------------------------------------------------
+			// A name is lower-case letters, digits, spaces, - and _, at
+			// most 24 of them: it becomes a file name.
+			cleanName = { |n|
+				n.asString.toLower.select { |c| c.isAlphaNum or: { "-_ ".includes(c) } }.keep(24).stripWhiteSpace;
+			};
+			sendPreset = { panelAddr.sendMsg('/sd/preset', presetName, if(presetDirty) { 1 } { 0 }) };
+			// Load one: every dial goes where the file has it, and a dial
+			// the file does not name goes to its built-in value, so a
+			// preset from before a control existed plays as it did then.
+			// It is as if a hand had set them all: they are remembered
+			// for the next start, and Reset comes back here.
+			loadPreset = { |name|
+				var path = presetDir +/+ name ++ ".yaml", y;
+				if(File.exists(path)) { y = path.parseYAMLFile };
+				if(y.isKindOf(Dictionary)) {
+					var out = Dictionary.new;
+					y.keysValuesDo { |k, v| out[k.asString] = v.asFloat };
+					order.do { |key|
+						if(noSave.includes(key).not) {
+							set.(key, out[key.asString] ? params[key][\def]);
+							last[key.asString] = values[key];
+						};
+					};
+					preset = out;
+					lastDirty = true;
+					presetName = name; presetDirty = false;
+					File.mkdir(root +/+ "state");
+					File.use(presetNamePath, "w", { |f| f.write(name) });
+					ctx[\onReset] !? { |f| f.value };
+					sendDesk.();
+					"DESK preset % loaded".format(name).postln;
+				} { "DESK no preset %".format(name).postln };
+				sendPreset.();
+			};
+			if(File.exists(presetNamePath)) {
+				var n = cleanName.(File.readAllString(presetNamePath));
+				if(n.notEmpty) { presetName = n };
+			};
+			// Has anything moved since it was loaded? Compare with its file,
+			// once the sequencer and the conductor have added their dials.
+			SystemClock.sched(3, {
+				var path = presetDir +/+ presetName ++ ".yaml", y;
+				if(File.exists(path)) { y = path.parseYAMLFile };
+				presetDirty = y.isKindOf(Dictionary).not or: {
+					y.keys.any { |k| params[k.asSymbol].notNil and: { noSave.includes(k.asSymbol).not }
+						and: { (values[k.asSymbol] - y[k].asFloat).abs > 0.002 } } };
+				sendPreset.();
+				nil;
+			});
 
 			// ---- OSC in ----------------------------------------------------
 			onDesk = { |path, func|
@@ -638,7 +706,10 @@
 					ctx[\onManual] !? { |f| f.(key, values[key]) };
 					// Remember it for the next start. Only what the panel
 					// set: the conductor's own moves are not settings.
-					if(noSave.includes(key).not) { last[key.asString] = values[key]; lastDirty = true };
+					if(noSave.includes(key).not) {
+						last[key.asString] = values[key]; lastDirty = true;
+						if(presetDirty.not) { presetDirty = true; sendPreset.() };
+					};
 				};
 			});
 			SystemClock.sched(3, { if(lastDirty) { lastDirty = false; writeLast.() }; 3 });
@@ -682,7 +753,30 @@
 			onDesk.('/sd/strike', { fx[\spring].set(\t_strike, 1) });
 			onDesk.('/sd/release', { release.() });
 			onDesk.('/sd/desk/save', { save.() });
-			onDesk.('/sd/desk/hello', { sendSpec.(); sendDesk.(); sendTape.() });
+			onDesk.('/sd/desk/hello', { sendSpec.(); sendDesk.(); sendTape.(); sendPreset.() });
+			// /sd/preset/save name, /sd/preset/load name
+			onDesk.('/sd/preset/save', { |msg|
+				var name = cleanName.(msg[1] ? "");
+				if(name.notEmpty) {
+					var out = tuning.();
+					File.mkdir(presetDir);
+					if(writeTuning.(presetDir +/+ name ++ ".yaml", out,
+							"# A spacedub preset: every dial, saved from the panel.\n")) {
+						// Reset comes back to what was just saved.
+						preset = out;
+						presetName = name; presetDirty = false;
+						File.mkdir(root +/+ "state");
+						File.use(presetNamePath, "w", { |f| f.write(name) });
+						"DESK preset % saved".format(name).postln;
+					};
+				};
+				sendPreset.();
+			});
+			onDesk.('/sd/preset/load', { |msg|
+				var name = cleanName.(msg[1] ? "");
+				if(name.notEmpty) { loadPreset.(name) };
+			});
+			SystemClock.sched(1, { sendPreset.(); 2 });
 
 			if(ctx[\speakersLinked].not) {
 				var dev;

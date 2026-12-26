@@ -464,7 +464,7 @@ timetable, so only it makes the music jump to another place.
 ### Experiments
 
 Everything built from `NEXT_STEPS.md` on 2026-12-26 has a switch or a
-fader in the Experiments section of the Listen tab, so that Eli can turn
+fader on the Lab tab, so that Eli can turn
 one thing on and hear what it does. None has been heard yet. The rule:
 **at its default a control leaves the music exactly as it was before the
 control existed**, note for note and gesture for gesture
@@ -715,6 +715,33 @@ when the phone disconnects or changes tab.
 4. **Calibrate**: Milestone 0 sweep, mid-band check, and pink-noise controls,
    behind a safety unlock so an accidental tap cannot fire low-frequency test
    tones.
+
+**As built on 2026-12-26, at Eli's asking:**
+
+- **Seven tabs.** Listen was split: **Listen** keeps Start, Now playing,
+  the presets to tap, the output, Mark, and Levels folded away. **Sound**
+  has the presets in full, Character and the conductor. **Lab** has the
+  experiments. **Outside** has the recordings, headlines and the lean.
+  Then Dub, Desk and Cal. Each is at `/#name`, and a reload comes back to
+  the tab it was on.
+- **Presets.** A preset is every saved dial, one file in
+  `config/presets/<name>.yaml`. The engine saves and loads them
+  (`/sd/preset/save name`, `/sd/preset/load name`), remembers which is
+  loaded (`state/preset.txt`) and says whether a dial has moved since.
+  Loading sets every dial as a hand would, a dial the file does not name
+  goes to its built-in value, and "Back to the preset as saved" (it was
+  "Reset every dial") returns there. `e1` is Eli's own; `config/desk.yaml`
+  is what a fresh engine starts from and holds the same. Names are
+  lower-case letters, digits, spaces, `-` and `_`, 24 at most.
+- **A spinner on what was pressed, while the phone catches up.** The
+  stream is sent as it is made, so the time the browser spends filling its
+  buffer before it plays is how far behind the phone stays: the page
+  measures that (and adds any stall) and shows a spinner on a pressed
+  button or a moved fader for that long. With the phone's sound off there
+  is none. Start and Stop take one press and then wait that long: a second
+  press to "make it stop" used to start it again.
+- **After a recording the stream is connected again.** The microphone
+  takes the phone's sound and iOS does not give it back.
 
 **As built since, for the bonus list:** the Listen tab opens with one
 **Start / Stop** button for the whole machine. Start is the band with the

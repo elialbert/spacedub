@@ -55,6 +55,19 @@ changed the bass phrase at 16, 39 and 39 of 60 block joins (11, 25, 34 of
 
 What Eli has said, newest first:
 
+- "Honestly this is all so good. Save as new default." (2026-12-26,
+  about 14:10.) He then asked for the first tab to be split up, named
+  presets with some made up for him to try, and a spinner while the
+  phone's stream catches up. All built: `spec.md`, section 10. His
+  settings are the preset `e1` and `config/desk.yaml`. The nine other
+  presets in `config/presets/` are an agent's guesses made from e1 and
+  have not been heard; none raises the low shelf or the makeup above his.
+- He reported having to press Stop twice on the phone, and the music not
+  coming back after a recording. The first was the stream's delay: he
+  pressed again before hearing the first press, which started it (the
+  panel log shows stop, start, stop). The second is iOS keeping the sound
+  after the microphone. Both fixes are **untried on the phone**: ask him.
+
 - "I'm pretty happy with the settings as they are", after an hour with
   the experiments (2026-12-26, about 14:00): nearly all of them on, most
   low. They are saved as the tuning in `config/desk.yaml`, which the
@@ -128,7 +141,7 @@ stopped, tape stopped, room tone off.
 
 - Panel: `https://<machine name>:8448/` (`tailscale serve`, set up once
   with `scripts/serve-https.sh`, survives reboots) and
-  `http://<tailscale address>:8460/` (`tailscale ip -4`). Tabs at `/#dub`,
+  `http://<tailscale address>:8460/` (`tailscale ip -4`). Tabs at `/#sound`, `/#lab`, `/#outside`, `/#dub`,
   `/#desk`, `/#cal`. The HTTPS name needs Tailscale's DNS on the phone;
   the plain address is the fallback, without the microphone.
 - `config/local.yaml` (gitignored) says where the lean, the library tool

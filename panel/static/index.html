@@ -68,7 +68,8 @@
     border: 1px solid var(--line); border-radius: 8px; padding: 10px;
   }
   textarea { min-height: 64px; }
-  nav button { padding: 13px 4px; }
+  nav button { padding: 13px 2px; font-size: 13px; min-width: 0; }
+  nav { gap: 4px; }
   .pads { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; margin-bottom: 8px; }
   .pads button { min-height: 64px; padding: 8px 4px; touch-action: none; }
   .pads button.held { background: var(--warn); border-color: var(--warn); color: #06120c; font-weight: 600; }
@@ -84,6 +85,15 @@
   button.show { width: 100%; min-height: 84px; font-size: 22px; font-weight: 700; letter-spacing: 0.06em; }
   button.show.on { background: var(--stop); border-color: var(--stop); color: #fff; }
   button.rec.on { background: var(--stop); border-color: var(--stop); color: #fff; }
+  button { position: relative; }
+  /* Waiting for the phone's stream to catch up with a press. */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  button.wait::after, .ctl.wait .kv b::after {
+    content: ''; display: inline-block; width: 11px; height: 11px; border-radius: 50%;
+    border: 2px solid currentColor; border-top-color: transparent; animation: spin 0.8s linear infinite;
+  }
+  button.wait::after { position: absolute; top: 6px; right: 6px; }
+  .ctl.wait .kv b::after { margin-left: 6px; vertical-align: -1px; }
   h3 { font-size: 12px; color: var(--dim); margin: 12px 0 6px; font-weight: 600; letter-spacing: 0.06em; }
 </style>
 </head>
@@ -95,9 +105,12 @@
 </header>
 <nav>
   <button id="tabListen" class="on">Listen</button>
+  <button id="tabSound">Sound</button>
+  <button id="tabLab">Lab</button>
+  <button id="tabOutside">Outside</button>
   <button id="tabDub">Dub</button>
   <button id="tabDesk">Desk</button>
-  <button id="tabCal">Calibrate</button>
+  <button id="tabCal">Cal</button>
 </nav>
 
 <div id="listen">
@@ -105,6 +118,15 @@
   <section>
     <button id="show" class="show">START</button>
     <div class="dim" id="showTxt" style="margin-top:8px"></div>
+  </section>
+  <section>
+    <h2>Now playing</h2>
+    <div class="status" id="nowTxt">The band is stopped</div>
+    <div class="row"><button id="bHold">Hold this riddim</button><button id="bSkip">Skip to the next</button></div>
+    <h3>PRESET</h3>
+    <div class="status" id="pNow">–</div>
+    <div class="pads" id="pQuick"></div>
+    <div class="dim">Tap one to load it: every dial moves. Save and delete are on the Sound tab.</div>
   </section>
   <section>
     <h2>Output</h2>
@@ -118,14 +140,57 @@
     <div class="dim" id="silentTxt"></div>
     <div class="kv"><span>Yield to other apps</span><button id="yield">on</button></div>
     <div class="dim" id="others"></div>
+    <div class="status" id="sysVol"></div>
+    <div class="dim">The speakers follow the computer's main volume, like any other app. There is no volume here.</div>
   </section>
   <section>
-    <h2>Now playing</h2>
-    <div class="status" id="nowTxt">The band is stopped</div>
+    <h2>Mark this moment</h2>
+    <div class="pads" id="mTags"></div>
+    <input id="mNote" type="text" placeholder="Note (optional)">
+    <div class="row" style="margin-top:8px"><button id="mMark" style="min-height:72px;font-size:20px;font-weight:700">MARK</button></div>
+    <div class="dim" id="mTxt">Saves the last 30 seconds and every setting, so an agent can find out what you heard.</div>
+  </section>
+  <section>
+    <details><summary>Levels</summary>
+    <div class="meter"><div class="lbl"><span>Speakers out (peak)</span><span id="mSpkT"></span></div><div class="bar"><i id="mSpk"></i></div></div>
+    <div class="meter"><div class="lbl"><span>Phone stream (peak)</span><span id="mPhT"></span></div><div class="bar"><i id="mPh"></i></div></div>
+    <div class="meter"><div class="lbl"><span>Sub band, below 160 Hz (RMS)</span><span id="mSubT"></span></div><div class="bar"><i id="mSub"></i></div></div>
+    <div class="meter"><div class="lbl"><span>Sub ceiling gain reduction</span><span id="mGrT"></span></div><div class="bar"><i id="mGr" class="gr"></i></div></div>
+    <div class="kv dim"><span>Watchdog gate</span><b id="mGate">–</b></div>
+    </details>
+    <details><summary>More</summary>
     <div class="row"><button id="bPlay2">Start the band</button></div>
-    <div class="row"><button id="bHold">Hold this riddim</button><button id="bSkip">Skip to the next</button></div>
     <div class="row"><button id="bHand">Riddim: hand-written</button><button id="bCast">Back to the broadcast</button></div>
     <div class="dim" id="castTxt"></div>
+    </details>
+  </section>
+</div>
+
+<div id="sound" class="hidden">
+  <section>
+    <h2>Presets</h2>
+    <div class="status" id="pNow2">–</div>
+    <div class="dim">A preset is every dial on every tab: Character, Lab, the pushes on the conductor and the Desk. Tap one to load it. Slower differs between them, so the music may jump to another riddim.</div>
+    <div class="pads" id="pList"></div>
+    <div class="row"><button id="pSave" class="nowait">Save over this one</button><button id="pDel" class="nowait">Delete this one</button></div>
+    <label class="f">Save what is playing as a new preset</label>
+    <div class="row"><input id="pName" type="text" maxlength="24" placeholder="name" autocapitalize="none" autocomplete="off"><button id="pSaveAs" class="nowait" style="flex:0 0 90px">Save</button></div>
+    <div class="dim" id="pTxt"></div>
+  </section>
+  <section>
+    <h2>Character</h2>
+    <div class="dim">How it sounds, whatever is playing. 0% is the first version of the band. A preset keeps them.</div>
+    <div id="cFeel"></div>
+    <div class="dim" style="margin-top:8px">These change the notes of the riddim that is playing. Slower also moves the day's timetable, so the music jumps.</div>
+    <div id="cFeel2"></div>
+    <h3>BASS</h3>
+    <div class="pads" id="cBass"></div>
+    <div class="dim" id="cBassTxt"></div>
+    <div class="row" style="margin-top:12px"><button id="cReset">Back to the preset as saved</button></div>
+    <div class="dim">Your settings are remembered across restarts. This puts every dial, on every tab, back to where the loaded preset has it.</div>
+  </section>
+  <section>
+    <h2>The conductor</h2>
     <div class="dim" id="condTxt"></div>
     <div class="meter"><div class="lbl"><span>Density</span><span id="cDT"></span></div><div class="bar"><i id="cD"></i></div></div>
     <div class="meter"><div class="lbl"><span>Wetness</span><span id="cWT"></span></div><div class="bar"><i id="cW"></i></div></div>
@@ -134,21 +199,12 @@
     <h3>PUSH THE CONDUCTOR</h3>
     <div id="cBias"></div>
   </section>
-  <section>
-    <h2>Character</h2>
-    <div class="dim">How it sounds, whatever is playing. 0% is the first version of the band. Save tuning on the Desk tab keeps them.</div>
-    <div id="cFeel"></div>
-    <div class="dim" style="margin-top:8px">These change the notes of the riddim that is playing. Slower also moves the day's timetable, so the music jumps.</div>
-    <div id="cFeel2"></div>
-    <h3>BASS</h3>
-    <div class="pads" id="cBass"></div>
-    <div class="dim" id="cBassTxt"></div>
-    <div class="row" style="margin-top:12px"><button id="cReset">Reset every dial</button></div>
-    <div class="dim">Your settings are remembered across restarts. Reset puts every dial here and on the Desk tab back to its starting value.</div>
-  </section>
+</div>
+
+<div id="lab" class="hidden">
   <section id="xBox" class="hidden">
     <h2>Experiments</h2>
-    <div class="dim">Each of these is one idea, off or at the amount it was built with until you move it. Turn one up and listen. Reset every dial, above, puts them all back.</div>
+    <div class="dim">Each of these is one idea, off or at the amount it was built with until you move it. Turn one up and listen. "Back to the preset as saved", on the Sound tab, puts them all back.</div>
     <h3>THE BASS LINE</h3>
     <div class="dim">These write the playing riddim again, in place. "Now playing" says when a phrase is off the one, in four bars, in threes or in five beats.</div>
     <div id="xNotes"></div>
@@ -165,6 +221,10 @@
     <div id="xBal"></div>
     <div class="row" id="xBalSw"></div>
   </section>
+  <div class="dim" id="labNone">The engine running does not have the experiments yet.</div>
+</div>
+
+<div id="outside" class="hidden">
   <section>
     <h2>From outside</h2>
     <h3 style="margin-top:0">YOUR VOICE</h3>
@@ -180,28 +240,8 @@
     <div class="dim" id="leanTxt"></div>
     <div class="row" id="oLeanSw" style="margin-top:8px"></div>
   </section>
-  <section>
-    <h2>Mark this moment</h2>
-    <div class="pads" id="mTags"></div>
-    <input id="mNote" type="text" placeholder="Note (optional)">
-    <div class="row" style="margin-top:8px"><button id="mMark" style="min-height:72px;font-size:20px;font-weight:700">MARK</button></div>
-    <div class="dim" id="mTxt">Saves the last 30 seconds and every setting, so an agent can find out what you heard.</div>
-  </section>
-  <section>
-    <h2>Volume</h2>
-    <div class="status" id="sysVol"></div>
-    <div class="dim">The speakers follow the computer's main volume, like any other app. There is no volume here.</div>
-  </section>
-  <section>
-    <h2>Levels</h2>
-    <div class="meter"><div class="lbl"><span>Speakers out (peak)</span><span id="mSpkT"></span></div><div class="bar"><i id="mSpk"></i></div></div>
-    <div class="meter"><div class="lbl"><span>Phone stream (peak)</span><span id="mPhT"></span></div><div class="bar"><i id="mPh"></i></div></div>
-    <div class="meter"><div class="lbl"><span>Sub band, below 160 Hz (RMS)</span><span id="mSubT"></span></div><div class="bar"><i id="mSub"></i></div></div>
-    <div class="meter"><div class="lbl"><span>Sub ceiling gain reduction</span><span id="mGrT"></span></div><div class="bar"><i id="mGr" class="gr"></i></div></div>
-    <div class="kv dim"><span>Watchdog gate</span><b id="mGate">–</b></div>
-  </section>
-  <audio id="audio" preload="none"></audio>
 </div>
+<audio id="audio" preload="none"></audio>
 
 <div id="dub" class="hidden">
   <section>
@@ -248,9 +288,9 @@
   <section><h2>Room tone</h2><div class="row"><button id="kRoomOn">Room tone: off</button></div><div id="kRoom"></div></section>
   <section>
     <h2>Tuning</h2>
-    <div class="row"><button id="kSave">Save tuning</button><button id="kReset">Reset every dial</button></div>
-    <div class="dim" id="kSaveTxt">Saves every dial on this tab, and the Character dials, to config/desk.yaml, which the engine reads when it starts. Mutes, throws and the sweep are not saved.</div>
-    <div class="dim" id="kResetTxt" style="margin-top:6px">The engine also remembers where you last left every dial and comes back there after a restart. Reset puts them all back to the saved tuning, or to the built-in settings if nothing is saved.</div>
+    <div class="row"><button id="kSave">Save tuning</button><button id="kReset">Back to the preset as saved</button></div>
+    <div class="dim" id="kSaveTxt">Saves every dial to config/desk.yaml, which a fresh engine starts from. For everyday keeping, use a preset on the Sound tab. Mutes, throws and the sweep are not saved.</div>
+    <div class="dim" id="kResetTxt" style="margin-top:6px">The engine also remembers where you last left every dial and comes back there after a restart. This button puts them all back to where the loaded preset has them.</div>
   </section>
 </div>
 
@@ -328,13 +368,14 @@ function connect() {
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
-    if (m.t === 'state') { st = m; eng = m.engine || {}; dk = m.desk || {}; build(); render(); renderDesk(); }
+    if (m.t === 'state') { st = m; eng = m.engine || {}; dk = m.desk || {}; build(); render(); renderDesk(); renderPresets(); }
     else if (m.t === 'desk') { Object.assign(dk, m.p); renderDesk(Object.keys(m.p)); }
     else if (m.t === 'tape') { st.tape = m.tape; renderTape(); }
     else if (m.t === 'band') { st.band = m.band; renderTape(); }
     else if (m.t === 'cond') { st.cond = m.cond; renderTape(); }
     else if (m.t === 'marked') $('mTxt').textContent = 'Marked ' + m.id + '. Tell the agent to look at the marks.';
     else if (m.t === 'saved') $('kSaveTxt').textContent = 'Saved to config/desk.yaml at ' + new Date().toLocaleTimeString() + '. Tell the agent to commit it.';
+    else if (m.t === 'preset') { st.preset = m.preset; st.presets = m.presets; renderPresets(); }
     else if (m.t === 'meter') meters(m.v);
   };
   ws.onclose = () => { st = {}; eng = {}; render(); setTimeout(connect, 1500); };
@@ -366,6 +407,7 @@ function audioOn(on) {
     // not play a plain HTTP one.
     a.src = (location.protocol === 'https:' ? '' : `http://${location.hostname}:${st.stream_port}`) + `/stream.mp3?t=${Date.now()}`;
     audioState = 'connecting';
+    lagFrom = Date.now(); lagKnown = false;
     a.play().catch(() => { wantAudio = false; audioState = 'blocked'; render(); });
   } else {
     audioState = 'off';
@@ -486,19 +528,50 @@ const audioAgain = () => {
 };
 $('audio').addEventListener('error', audioAgain);
 $('audio').addEventListener('ended', audioAgain);
-['playing', 'timeupdate'].forEach(ev => $('audio').addEventListener(ev, () => { if (wantAudio && audioState !== 'playing') { audioState = 'playing'; render(); } }));
-['waiting', 'stalled'].forEach(ev => $('audio').addEventListener(ev, () => { if (wantAudio) { audioState = 'waiting'; render(); } }));
+// How far the phone is behind the buttons. The stream arrives as it is
+// made, so the time the browser spends filling its buffer before it
+// plays, at the start and whenever it stalls, is how far behind it stays.
+let lag = 6000, lagFrom = 0, lagKnown = false;
+['playing', 'timeupdate'].forEach(ev => $('audio').addEventListener(ev, () => {
+  if (wantAudio && lagFrom) { lag = Math.max(1000, Math.min(30000, (lagKnown ? lag : 300) + Date.now() - lagFrom)); lagKnown = true; lagFrom = 0; }
+  if (wantAudio && audioState !== 'playing') { audioState = 'playing'; render(); }
+}));
+['waiting', 'stalled'].forEach(ev => $('audio').addEventListener(ev, () => {
+  if (wantAudio) { if (!lagFrom && audioState === 'playing') lagFrom = Date.now(); audioState = 'waiting'; render(); }
+}));
+// Something else took the phone's sound (the microphone does): when it
+// has let go, play again.
+$('audio').addEventListener('pause', () => setTimeout(() => {
+  if (wantAudio && $('audio').paused && recState === 'idle') audioOn(true);
+}, 1500));
+// A press is heard on the phone only once the stream has caught up: the
+// control shows a spinner until then. With the phone's sound off there is
+// nothing to wait for.
+function busy(el) {
+  if (!wantAudio || !el) return;
+  el.classList.add('wait');
+  clearTimeout(el._wait);
+  el._wait = setTimeout(() => el.classList.remove('wait'), lag);
+}
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest && e.target.closest('button');
+  if (b && !b.disabled && !b.closest('nav, #cal, .nowait') && !['oSpeakers', 'oPhone', 'oBoth', 'oOff', 'recBtn', 'mMark', 'yield'].includes(b.id)) busy(b);
+}, true);
+document.addEventListener('change', e => { if (e.target.type === 'range') busy(e.target.closest('.ctl')); }, true);
 setInterval(() => { if (audioState === 'playing') render(); }, 1000);
 // iOS only shows the :active press style when a touch listener exists.
 document.addEventListener('touchstart', () => {}, { passive: true });
 
 // ---- tabs ----
-const TABS = { listen: 'tabListen', dub: 'tabDub', desk: 'tabDesk', cal: 'tabCal' };
+const TABS = { listen: 'tabListen', sound: 'tabSound', lab: 'tabLab', outside: 'tabOutside', dub: 'tabDub', desk: 'tabDesk', cal: 'tabCal' };
 function tab(name) {
   for (const [id, btn] of Object.entries(TABS)) {
     $(id).classList.toggle('hidden', id !== name);
     $(btn).classList.toggle('on', id === name);
   }
+  // A reload comes back to the same tab.
+  try { history.replaceState(null, '', '#' + name); } catch (e) {}
+  window.scrollTo(0, 0);
   send({ cmd: 'release' });
 }
 for (const [id, btn] of Object.entries(TABS)) $(btn).onclick = () => tab(id);
@@ -622,6 +695,7 @@ function build() {
   // Experiments: see "Experiments" in spec.md. An engine from before
   // they were built does not have them: then the section stays hidden.
   $('xBox').classList.toggle('hidden', !(st.spec || {}).x_offbeat);
+  $('labNone').classList.toggle('hidden', !!(st.spec || {}).x_offbeat);
   if ((st.spec || {}).x_offbeat) {
   ctl('xNotes', 'x_offbeat', 'Off the one: how many bass phrases start late, on the "and" or on beat two', 'pct');
   ctl('xNotes', 'x_phrase4', 'Four-bar phrases: how many leave their fourth bar empty', 'pct');
@@ -791,10 +865,13 @@ const showOn = () => !!((st.band || {}).playing || (st.tape || {}).playing || dk
 let recState = 'idle', rec = null, recTimer = null, recNote = '';
 function renderOutside() {
   const on = showOn(), o = st.outside || {}, L = o.lean || {};
-  $('show').textContent = on ? 'STOP' : 'START';
+  const waiting = showWait && Date.now() < showWait.until;
+  $('show').textContent = waiting ? (showWait.op === 'stop' ? 'STOPPING…' : 'STARTING…') : on ? 'STOP' : 'START';
   $('show').classList.toggle('on', on);
   $('show').disabled = !st.engine_alive;
-  $('showTxt').textContent = on
+  $('showTxt').textContent = waiting
+    ? `Done. The phone is about ${Math.round(lag / 1000)} seconds behind, so you will hear it then.`
+    : on
     ? 'Stop takes down the band, the tape and the room tone.'
     : 'Start plays the band with the conductor on, at the computer\'s main volume.';
   const canRec = !!(navigator.mediaDevices && window.MediaRecorder);
@@ -817,7 +894,60 @@ function renderOutside() {
   $('leanTxt').textContent = parts.length ? 'From your website\'s numbers: ' + parts.join(' · ') + '. Small pushes; each riddim takes them as it starts.'
     : 'No reading from the website\'s numbers: the clock alone decides.';
 }
-$('show').onclick = () => send({ cmd: 'show', op: showOn() ? 'stop' : 'start' });
+// On the phone the sound runs behind, so a second press while waiting to
+// hear the first would undo it: the button takes one press and then
+// waits for the stream.
+let showWait = null;
+$('show').onclick = () => {
+  if (showWait && Date.now() < showWait.until) return;
+  const op = showOn() ? 'stop' : 'start';
+  send({ cmd: 'show', op });
+  if (wantAudio) {
+    showWait = { op, until: Date.now() + lag };
+    setTimeout(() => { showWait = null; renderOutside(); }, lag + 50);
+    renderOutside();
+  }
+};
+
+// ---- presets ----
+const cleanName = n => (n || '').toLowerCase().replace(/[^a-z0-9 _-]/g, '').slice(0, 24).trim();
+function renderPresets() {
+  const pr = st.preset || {}, list = st.presets || [];
+  const txt = !pr.name ? 'Presets need a newer engine: restart it.'
+    : 'Preset: ' + pr.name + (pr.dirty ? ', with changes since' : '');
+  $('pNow').textContent = txt; $('pNow2').textContent = txt;
+  ['pQuick', 'pList'].forEach(id => {
+    const box = $(id); box.textContent = '';
+    list.forEach(name => {
+      const b = document.createElement('button');
+      b.textContent = name + (name === pr.name && pr.dirty ? ' *' : '');
+      b.classList.toggle('on', name === pr.name);
+      b.onclick = () => {
+        if (name === pr.name && !pr.dirty) return;
+        if (pr.dirty && !confirm('Load "' + name + '"? The changes since "' + pr.name + '" are not saved.')) return;
+        send({ cmd: 'preset_load', name });
+      };
+      box.appendChild(b);
+    });
+  });
+  $('pSave').disabled = !pr.name; $('pDel').disabled = !pr.name || list.length < 2;
+  $('pSave').textContent = pr.name ? 'Save over "' + pr.name + '"' : 'Save over this one';
+  $('pDel').textContent = pr.name ? 'Delete "' + pr.name + '"' : 'Delete this one';
+}
+$('pSave').onclick = () => {
+  const pr = st.preset || {};
+  if (pr.name && confirm('Save the dials as they are over "' + pr.name + '"?')) { send({ cmd: 'preset_save', name: pr.name }); $('pTxt').textContent = 'Saved "' + pr.name + '".'; }
+};
+$('pSaveAs').onclick = () => {
+  const name = cleanName($('pName').value);
+  if (!name) { $('pTxt').textContent = 'Give it a name: letters, digits, spaces, - and _.'; return; }
+  if ((st.presets || []).includes(name) && !confirm('"' + name + '" exists. Save over it?')) return;
+  send({ cmd: 'preset_save', name }); $('pName').value = ''; $('pTxt').textContent = 'Saved "' + name + '". Tell the agent to commit it.';
+};
+$('pDel').onclick = () => {
+  const pr = st.preset || {};
+  if (pr.name && confirm('Delete the preset "' + pr.name + '"? The dials stay where they are.')) send({ cmd: 'preset_delete', name: pr.name });
+};
 $('recPlay').onclick = () => send({ cmd: 'mic_play' });
 $('newsPlay').onclick = () => send({ cmd: 'news_play' });
 $('recForget').onclick = async () => {
@@ -849,6 +979,9 @@ $('recBtn').onclick = async () => {
   rec.onstop = async () => {
     stream.getTracks().forEach(t => t.stop());  // the phone's microphone light goes out
     recState = 'sending'; renderOutside();
+    // The microphone took the phone's sound away from the stream, and
+    // the phone does not give it back by itself: connect again.
+    if (wantAudio) setTimeout(() => wantAudio && audioOn(true), 400);
     try {
       const r = await fetch('/api/record', { method: 'POST', body: new Blob(chunks, { type: rec.mimeType || 'audio/webm' }) });
       recNote = r.ok ? 'Taken. Listen for it in the echo.' : 'Nothing usable in that one.';
