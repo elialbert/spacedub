@@ -142,6 +142,10 @@ limiter alone does not bound). So:
   note or runaway echo cannot sit on the bridged amp.
 - "Push it hard" is the goal, and it is reached by raising the ceiling in
   steps after calibration, not by starting there.
+- **All of this protects the sub from the engine only.** Films and every
+  other app reach the bridged amp through Easy Effects and the bass boost,
+  with none of these filters. That is how it already was, and the sub dial
+  is the only protection there.
 
 ### Sharing the system with the home theater
 
@@ -204,16 +208,38 @@ Three processes, each a systemd user service.
   mute or Yield.
 - The panel talks to the engine over OSC on localhost and monitors PipeWire
   for other active audio streams to drive Yield. The engine works with the
-  panel stopped.
+  panel stopped, with one cost: Yield lives in the panel, so with the panel
+  down the engine plays over films. The panel service restarts itself
+  automatically for that reason.
 - The panel and stream bind to the Tailscale address only. Nothing listens on
   the LAN or the internet.
 
-### To install (Eli runs these, they need sudo)
+### To install (Eli runs this, it needs sudo)
 
-SuperCollider, sc3-plugins, Faust and the PipeWire JACK shim are not on the
-machine yet. The exact `apt` line comes with milestone 0, after checking
-which packages Ubuntu 26.04 ships and whether `sclang` runs headless as
-packaged.
+Checked against Ubuntu 26.04's package lists on 2026-12-26. None of these
+were installed.
+
+```
+sudo apt install --no-install-recommends \
+  supercollider-server supercollider-language supercollider-dev \
+  sc3-plugins-server sc3-plugins-language \
+  faust pipewire-jack cmake
+```
+
+- **No `supercollider` metapackage.** It pulls in the desktop IDE and can
+  pull in the standalone JACK daemon, which is not wanted.
+- **`pipewire-jack` is used through the `pw-jack` wrapper only.** It is not
+  made the system-wide JACK library, so nothing else on the desktop changes.
+- **`sclang` is built against Qt.** It runs headless with
+  `QT_QPA_PLATFORM=offscreen`. To be confirmed as the first step of
+  milestone 0.
+- `supercollider-dev` and `cmake` are for compiling the Faust spring and any
+  plugin not packaged (PortedPlugins) into SuperCollider. Needed at
+  milestone 1.
+
+No sudo needed, installed when their milestone arrives: the panel's Python
+dependencies (a `uv` project in `panel/`), and `demucs` for stem separation
+at milestone 1 (`uv tool install demucs`, a download of a few GB).
 
 ## 5. The desk
 
@@ -328,7 +354,9 @@ The whole composition layer is a pure function of the time.
 - A fixed epoch is chosen once and never changed.
 - Each **local day anchored at 4:00 AM** has a seed derived from the date
   (avoiding a 00:00 UTC seam during evening listening). From it comes the
-  day's ordered list of riddims and their lengths.
+  day's ordered list of riddims and their lengths. The last riddim of a day
+  washes out at the next 4:00 AM whatever its planned length, so days that
+  are 23 or 25 hours long at a clock change need no special case.
 - At a riddim's start the conductor generates the **entire gesture script**
   for that riddim from its seed using an **explicit, self-contained
   deterministic PRNG** (never SuperCollider's global thread RNG).

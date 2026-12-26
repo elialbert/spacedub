@@ -17,6 +17,8 @@ decides, and turns the physical knobs.
 
 ## Read first
 
+- [`STATE.md`](STATE.md) says where things stand and what is next. Read it at
+  the start of every session and overwrite it when the state changes.
 - [`spec.md`](spec.md) says what gets built and in what order.
 - [`brief.md`](brief.md) says why.
 
