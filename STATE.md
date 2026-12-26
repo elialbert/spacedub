@@ -26,15 +26,17 @@ his direction. He heard them: "sounded really cool", but the bass was
 only ever one sustained note and Less melodic did little. Two causes,
 both fixed: the sparse rhythms left the dial nothing to change, and a
 dial that did not change the tempo was not heard until the next riddim.
-The bass got five styles, and he liked all five. He then asked for more
-variety, slow and constant, and for no silence between riddims ("the
-eternal flame in a synagogue"). Built, unheard: the bass style changes
-every block or few of eight bars, every voice's tone drifts (Wander
-dial, the bass most), and the airlock is 5 to 9 s with the echo held
-across it. A render across a change never fell below -26 dB RMS. Next:
-he listens. Likely follow-ups: more things that vary (drum and chord
-patterns do not yet), and how loud the wash's runaway is. Read the dials back from a mark or from
-`config/desk.yaml` if he saves, and make what he settles on the defaults.
+The bass got five styles, and he liked all five. He asked for more
+variety, slow and constant, and no silence between riddims ("the eternal
+flame in a synagogue"), then passed on a note of seven ideas to "code
+in" (`spec.md` section 6, "The bass is the protagonist"). All built, none
+heard: the bass as a clean body plus a character that morphs between
+five personalities, notes with a life, a phrase that mutates and
+remembers, a second bass, a Sub out gesture, and a plan driven by a model
+of boredom. Dials added: Wander, Restless. Next: he listens. Things to
+ask about: the character's level against the body (`growl` fader), how
+loud the wash's runaway is, and whether changes come too often or too
+seldom (Restless).
 
 Recuts, versions and the time-of-day lean (milestone 5 in the spec) are
 already in the clock and the conductor.
@@ -158,6 +160,10 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
   be seen in a spectrogram.
 - **The Character defaults made the dry band 2 dB louder**, so
   `band_trim` went from -6 to -8 dB.
+- **"Now playing" names the chapter's style**, which is wrong for a few
+  blocks after an old phrase comes back from another chapter.
+- **`check-safety.py` fails "ends silent" if run straight after a
+  render**: the tails are still there. Run it on a fresh dev engine.
 - **The band with the conductor peaks at the limiter (-1 dBFS)** on some
   generated riddims (seen in a capture, 2026-12-26). Not looked into.
 - **The lean changes the day's keys, not its timetable.** Two listings of

@@ -98,6 +98,8 @@
 		var washBars = 8.min(total div: 4), washStart = total - washBars;
 		var dropEnd = 0, cool = (strike: 0, runaway: 0, smear: 0, sweep: 0);
 		var chords = [\stab, \skank, \organ], drums = [\kick, \snare, \hat];
+		// The bass is three strips: the body, its character, the second bass.
+		var basses = [\bass, \growl, \mid];
 		var bar0 = 0, pick;
 
 		pick = { |list| list[(rnd.value * list.size).floor.asInteger.min(list.size - 1)] };
@@ -119,19 +121,30 @@
 				var want = (fullBars >= 4) and: {
 					(rnd.value < (0.2 + (0.5 * (1 - v[\d])))) or: { fullBars >= maxFull } };
 				if(want) {
-					var type = pick.([\bassdrop, \bassdrop, \drumsonly, \bassroom, \chordsout, \chordsout, \drumsbass]);
+					var type = pick.([\bassdrop, \subout, \subout, \drumsonly, \bassroom, \chordsout, \chordsout, \drumsbass]);
 					var len = pick.([2, 4, 4, 8]), from = bar0, who;
 					if(len == 2) { from = bar0 + 2 };
 					if(type == \bassroom) { len = len.max(4); from = bar0 };
+					// Sub out: the fundamental goes and its character stays.
+					// It is kept away a bar or two past the phrase, longer
+					// than the ear expects.
+					if(type == \subout) { from = bar0; len = pick.([5, 6, 6, 9, 10]) };
 					who = switch(type,
-						\bassdrop, { [\bass] },
-						\drumsonly, { [\bass] ++ chords },
+						\bassdrop, { basses },
+						\subout, { [\bass] },
+						\drumsonly, { basses ++ chords },
 						\bassroom, { drums ++ pick.([[], chords, [\organ]]) },
 						\chordsout, { chords },
 						\drumsbass, { chords ++ [\hat] }
 					);
 					dropEnd = (from + len).min(washStart);
 					out.add((type: \mute, name: type, from: stp.(from, 0), to: stp.(dropEnd, 0), voices: who));
+					// And it comes back alone and clean: its character
+					// waits two bars more.
+					if((type == \subout) and: { (dropEnd + 2) <= washStart }) {
+						out.add((type: \mute, name: \clearsub, from: stp.(dropEnd, 0), to: stp.(dropEnd + 2, 0),
+							voices: [\growl, \mid]));
+					};
 					// The payoff: mark the return.
 					if((rnd.value < 0.45) and: { dropEnd < washStart }) {
 						out.add((type: \strike, name: \strike, from: stp.(dropEnd, 0), to: stp.(dropEnd, 1)));
@@ -229,7 +242,8 @@
 		// key, dry, wet (dB), by wetness
 		['snare.send_echo', -40, -18], ['stab.send_echo', -34, -14], ['skank.send_spring', -40, -18],
 		['organ.send_chamber', -40, -20], ['hat.send_spring', -50, -28], ['stab.send_chamber', -44, -24],
-		['echo.send_spring', -46, -24], ['echo.send_chamber', -40, -20]
+		['echo.send_spring', -46, -24], ['echo.send_chamber', -40, -20],
+		['growl.send_chamber', -40, -22], ['mid.send_echo', -32, -16]
 	];
 	throwKeys = [\snare, \stab, \skank, \hat].collect { |v|
 		[\echo, \spring, \chamber].collect { |f| (v ++ ".throw_" ++ f).asSymbol }
@@ -264,7 +278,7 @@
 					\wash, {
 						sendKeys.do { |sk| out[sk[0]] = lerp.(out[sk[0]], -8, x * 2).round(1) };
 						out['echo.fb'] = lerp.(out['echo.fb'], 0.92, x * 2).round(0.02);
-						if(x >= 0.5) { out['bass.mute'] = 1; out['kick.mute'] = 1 };
+						if(x >= 0.5) { out['bass.mute'] = 1; out['growl.mute'] = 1; out['mid.mute'] = 1; out['kick.mute'] = 1 };
 						if(x >= 0.75) {
 							voices.do { |vc| out[(vc ++ ".mute").asSymbol] = 1 };
 							out['echo.runaway'] = 1;

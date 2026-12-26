@@ -13,8 +13,8 @@
 // reference record, not by ear.
 { |ctx|
 	var s = ctx[\server];
-	var names = [\bass, \kick, \snare, \hat, \stab, \skank, \organ];
-	var defs = (bass: \sdBass, kick: \sdKick, snare: \sdSnare, hat: \sdHat,
+	var names = [\bass, \growl, \mid, \kick, \snare, \hat, \stab, \skank, \organ];
+	var defs = (bass: \sdBass, growl: \sdGrowl, mid: \sdGrowl, kick: \sdKick, snare: \sdSnare, hat: \sdHat,
 		stab: \sdStab, skank: \sdSkank, organ: \sdOrgan);
 	// The lowest note the sub is allowed: nothing is played below it.
 	var lowest = ctx[\lowestHz] ? 36.7;
@@ -35,29 +35,72 @@
 		sig + ((c - sig) * (crunch * 4).clip(0, 1));
 	};
 
-	// Bass: a sine, kept clean so the fundamental does the work. Beside it
-	// a clipped copy with the bottom taken off is the grit. `deep` takes
-	// the second harmonic away and lets the note ring out longer. `from`
-	// is the previous note, for slides.
-	// Four more things move its tone, all slowly, from the sequencer:
-	// `tone` is the second harmonic, `shape` drives the sine toward a
-	// square, `open` is the low-pass, and `pluck` makes each note fall
-	// away and close up after its start, in place of holding.
-	SynthDef(\sdBass, { |out = 0, freq = 49, from = 49, slide = 0.03, amp = 1, dur = 0.3, tone = 0.5,
-			crunch = 0, deep = 0, shape = 0, open = 0.3, pluck = 0|
+	// The bass is two synths for every note, on two strips.
+	//
+	// Bass, the body: a clean fundamental and nothing above 260 Hz. It is
+	// the physical part and it hardly changes, so the character can go
+	// anywhere without the weight going with it. `from` is the previous
+	// note, for slides; `attack` is soft for some notes and immediate for
+	// others.
+	SynthDef(\sdBass, { |out = 0, freq = 49, from = 49, slide = 0.03, amp = 1, dur = 0.3, tone = 0.3,
+			deep = 0, shape = 0, attack = 0.008|
 		var f = XLine.kr(from.max(lowest), freq.max(lowest), slide.max(0.001));
-		var env = EnvGen.ar(Env.linen(0.008, dur.max(0.02), 0.08 + (deep * 0.14), 1, \sine), doneAction: 2);
-		var sine = SinOsc.ar(f);
-		var sig = sine + (SinOsc.ar(f * 2, 0.6) * 0.15 * tone * (1 - (deep * 0.7)));
-		var grit = (sine * (2 + (crunch * 24))).clip2(1);
-		var fall = EnvGen.ar(Env.perc(0.004, (dur * 0.9) + 0.25, 1, -3));
-		var cut = (700 - (deep * 350)) * (2 ** ((open - 0.3) * 3.2)) * (1 + (pluck * 1.5 * fall));
-		grit = Latch.ar(grit, Impulse.ar(crunch.linexp(0, 1, 16000, 2600)));
-		grit = LPF.ar(HPF.ar(grit, 110), crunch.linexp(0, 1, 500, 1500)) * crunch * 0.2;
-		sig = (sig * (1 + tone + (shape * 6))).tanh / (1 + (shape * 0.4));
-		sig = LPF.ar(sig, cut.clip(120, 4000)) * 0.32;
-		sig = (sig + grit) * (1 - (pluck * 0.75 * (1 - fall)));
+		var env = EnvGen.ar(Env.linen(attack.clip(0.003, 0.2), dur.max(0.02), 0.08 + (deep * 0.14), 1, \sine),
+			doneAction: 2);
+		var sig = SinOsc.ar(f) + (SinOsc.ar(f * 2, 0.6) * 0.15 * tone * (1 - (deep * 0.7)));
+		sig = (sig * (1 + tone + (shape * 2))).tanh / (1 + (shape * 0.3));
+		sig = LPF.ar(sig, 260) * 0.32;
 		Out.ar(out, (sig * env * amp) ! 2);
+	}).add;
+
+	// Growl, the character: everything above the fundamental, with the
+	// bottom taken off so that it adds no weight. Each note has a life,
+	// not only an envelope:
+	//   swell   it starts as almost nothing and grows through the note
+	//   bloom   distortion that comes on as the note is held
+	//   tremor  two pairs of upper harmonics a little apart, beating
+	//   pluck   the note falls away and closes up after its start
+	//   ghost   a high resonance that is left ringing after the note
+	// and a colour, set by the sequencer between five personalities:
+	//   shape   drive, toward a square
+	//   open, res   the low-pass, and how much it rings and moves
+	//   grit    a low sample rate
+	//   pulse   a tremolo in time with the sixteenths
+	//   string  a plucked string at the note's pitch
+	//   inharm  overtones that are not harmonics, each unsteady
+	// `fund` adds the fundamental back, for the second bass (the mid
+	// strip), which plays an octave up.
+	SynthDef(\sdGrowl, { |out = 0, freq = 49, from = 49, slide = 0.03, amp = 1, dur = 0.3, attack = 0.008,
+			shape = 0.3, open = 0.4, res = 0.2, grit = 0, pulse = 0, pulseHz = 6, pluck = 0, string = 0,
+			inharm = 0, tremor = 0, swell = 0, bloom = 0, ghost = 0, fund = 0|
+		var f = XLine.kr(from.max(lowest), freq.max(lowest), slide.max(0.001));
+		var hold = dur.max(0.05);
+		var env = EnvGen.ar(Env.linen(attack.clip(0.003, 0.2), hold, 0.12, 1, \sine));
+		var prog = Line.ar(0, 1, hold);
+		var fall = EnvGen.ar(Env.perc(0.004, (hold * 0.9) + 0.25, 1, -3));
+		var drive = 1 + (shape * 8) + (bloom * prog * 12);
+		var sine = SinOsc.ar(f);
+		var harm = (sine * drive).tanh + ((SinOsc.ar(f * 2, 0.4) * drive * 0.3).tanh * 0.5);
+		var beat = Mix(SinOsc.ar(f * [3, 3.036, 4, 4.03], [0, 1, 2, 3], [0.3, 0.3, 0.2, 0.2])) * tremor;
+		var bell = Mix(SinOsc.ar(f * [2.76, 4.07, 5.43, 6.8] * LFNoise1.kr(0.4 ! 4).range(0.994, 1.006), 0,
+			LFNoise1.kr(1.3 ! 4).range(0.05, 0.3))) * inharm;
+		var str = Pluck.ar(PinkNoise.ar, Impulse.ar(0), 0.03, f.reciprocal.min(0.03), 2.5, 0.55) * string * 0.8;
+		var sig = harm + beat + bell + str, crushed, cut, ring, ghostHz;
+		crushed = Latch.ar(sig, Impulse.ar(grit.linexp(0, 1, 16000, 1700)));
+		sig = sig + ((crushed - sig) * (grit * 2).clip(0, 1));
+		cut = 170 * (2 ** (open * 4)) * (1 + (pluck * 2 * fall)) * (1 + (res * 0.45 * SinOsc.kr(0.23, Rand(0, 2pi))));
+		sig = RLPF.ar(sig, cut.clip(120, 6000), (1 - (res * 0.82)).clip(0.12, 1));
+		sig = sig + (sine * fund);
+		// No sub: that is the body's.
+		sig = HPF.ar(HPF.ar(sig, 95 - (fund * 50)), 95 - (fund * 50));
+		sig = sig * env * (1 - swell + (swell * prog.squared)) * (1 - (pluck * 0.75 * (1 - fall)))
+			* (1 - (pulse * 0.45 * (0.5 + (SinOsc.kr(pulseHz, 1.5pi) * 0.5))));
+		// The ghost: a resonance some harmonics up, struck by the note
+		// and left to ring for two seconds after it.
+		ghostHz = (f * Rand(5, 11).round).clip(300, 1400);
+		ring = Ringz.ar(sig, ghostHz * [1, 1.007], 2.2) * 0.012 * ghost;
+		EnvGen.kr(Env.linen(0, hold + 0.3 + (ghost * 3.2), 0.4), doneAction: 2);
+		Out.ar(out, ((sig * 0.2) + LPF.ar(ring, 2500)).tanh * amp);
 	}).add;
 
 	// Kick: a sine that drops fast in pitch, and a short click. `deep`

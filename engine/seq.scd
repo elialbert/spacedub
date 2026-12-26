@@ -13,7 +13,7 @@
 	var wall0 = 0, logical0 = 0, lastBass = nil, offset = 0;
 	var wallNow, setRiddim, playStep, tick, start, stop, sendBand, chordHz, at;
 	var lookahead = 0.15, noteNames = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-	var hooks = List.new, json, sendRiddim, drift, styleAt;
+	var hooks = List.new, json, sendRiddim, drift, blockAt, character, persons, personKeys, lastMid = nil;
 
 	// Smooth noise over the bars, 0 to 1: a random value every `period`
 	// bars, eased between.
@@ -24,10 +24,46 @@
 		x = x * x * (3 - (2 * x));
 		a + ((b - a) * x);
 	};
-	// The bass style a riddim has at a bar.
-	styleAt = { |r, bar|
-		var plan = r[\bassPlan];
-		plan[(bar div: 8).clip(0, plan.size - 1)];
+	// The plan's entry for a bar (see riddim.scd), or nil for a riddim
+	// without a plan.
+	blockAt = { |r, bar|
+		var plan = r[\plan];
+		if(plan.isNil) { nil } { plan[(bar div: 8).clip(0, plan.size - 1)] };
+	};
+
+	// The bass's character. It has five personalities, each a setting of
+	// the character synth (band.scd), and is always somewhere between
+	// them: each has a weight that rises and falls over a minute or three,
+	// on a period of its own, so it rarely arrives fully at any one. The
+	// plan can lean it toward one. Wander is how far from the middle of
+	// all five it is allowed to go.
+	//          level shape open  res   grit  pulse pluck string inharm tremor swell bloom ghost attack glide
+	persons = [
+		[0.06, 0,    0.1,  0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0.6,  0.3],   // abyssal
+		[0.5,  0.25, 0.45, 0.85, 0,    0,    0.1,  0,    0,    0.3,  0.6,  0.2,  0.1,  0.6,  1],     // liquid
+		[0.7,  0.8,  0.5,  0.2,  0.9,  0.8,  0,    0,    0,    0.1,  0,    0.7,  0,    0,    0.1],   // mechanical
+		[0.6,  0.15, 0.6,  0.2,  0,    0,    0.9,  0.85, 0,    0,    0,    0,    0.3,  0,    0.3],   // organic
+		[0.55, 0.3,  0.7,  0.5,  0.1,  0.1,  0,    0,    0.9,  0.7,  0.4,  0.4,  0.9,  0.3,  0.6]    // extraterrestrial
+	];
+	personKeys = [\level, \shape, \open, \res, \grit, \pulse, \pluck, \string, \inharm, \tremor, \swell, \bloom,
+		\ghost, \attack, \glide];
+	character = { |r, pos, lean, wander, crunch, deep|
+		var seed = r[\seed] ? 0, mean = persons.sum / persons.size;
+		var w = persons.collect { |p, i| drift.(seed, 20 + i, pos, [41, 53, 67, 47, 59][i]) ** 3 };
+		var v, out = ();
+		if(lean >= 0) { w[lean] = w[lean] + 0.5 };
+		w = w / w.sum.max(0.001);
+		v = (persons * w).sum;
+		v = mean + ((v - mean) * (wander / 0.7).clip(0, 1.5));
+		personKeys.do { |k, i| out[k] = v[i].clip(0, 1) };
+		// The dials still count: Crunchier is more grit and more of the
+		// character, Deeper closes it and pulls it back.
+		out[\grit] = (out[\grit] + ((crunch - 0.5) * 0.6)).clip(0, 1);
+		out[\open] = (out[\open] - ((deep - 0.65) * 0.4)).clip(0, 1);
+		out[\level] = (out[\level] * (0.55 + (crunch * 0.9)) * (1.25 - (deep * 0.4))).clip(0, 1.2);
+		out[\args] = [\shape, \open, \res, \grit, \pulse, \pluck, \string, \inharm, \tremor, \swell, \bloom]
+			.collect { |k| [k, out[k]] }.flatten;
+		out;
 	};
 
 	// A clock that follows the language's logical time exactly, set from
@@ -69,7 +105,15 @@
 		{ x.isNumber } { if(x.isInteger) { x.asString } { x.round(0.0001).asString } }
 		{ "null" };
 	};
-	sendRiddim = { if(riddim.notNil) { panelAddr.sendMsg('/sd/riddim', json.(riddim)) } };
+	// The plan and its phrases are left out: they are long, and the seed
+	// and the dials (`feel`) give them back.
+	sendRiddim = {
+		if(riddim.notNil) {
+			var r = riddim.copy;
+			[\plan, \bassPhrases, \midPhrases].do { |k| r.removeAt(k) };
+			panelAddr.sendMsg('/sd/riddim', json.(r));
+		};
+	};
 
 	setRiddim = { |r, startTime|
 		var changed = riddim.isNil or: { riddim[\seed] != r[\seed] } or: { riddim[\bars] != r[\bars] }
@@ -78,6 +122,7 @@
 		riddimStart = startTime;
 		stepDur = 60 / r[\bpm] / 4;
 		lastBass = nil;
+		lastMid = nil;
 		// The echo is in time with the riddim: three sixteenths.
 		ctx[\deskSet].(\tape_bpm, r[\bpm]);
 		ctx[\deskSet].('echo.time', stepDur * 3);
@@ -99,16 +144,21 @@
 		var tone = [\crunch, crunch, \deep, deep], chordTone = tone ++ [\organic, organic];
 		// Less synth: the chord voices also sit further back, to -5 dB.
 		var back = trim * (1 - (organic * 0.44));
-		// Wander: every voice's tone drifts slowly as the bars go by, the
-		// bass's most of all. Each drift is a function of the seed and
-		// the bar, so it is the same on every hearing.
-		var wander = get.(\feel_wander) ? 0, seed = riddim[\seed] ? 0;
-		var dr = { |chan, period, span| (drift.(seed, chan, bar + (step / 16), period) - 0.5) * 2 * span * wander };
-		var bassTone = [\crunch, (crunch + dr.(1, 13, 0.5)).clip(0, 1), \deep, (deep + dr.(2, 29, 0.3)).clip(0, 1),
-			\tone, (0.5 + dr.(3, 17, 0.5)).clip(0, 1), \shape, (0.3 + dr.(4, 11, 0.45)).clip(0, 1),
-			\open, (0.35 + dr.(5, 19, 0.45)).clip(0, 1), \pluck, (0.3 + dr.(6, 23, 0.4)).clip(0, 1)];
-		var bassPat = p[\bass];
-		if(riddim[\bassPlan].notNil) { bassPat = riddim[\bassStyles][styleAt.(riddim, bar) - 1] };
+		// Wander: every voice's tone drifts slowly as the bars go by. Each
+		// drift is a function of the seed and the bar, so it is the same
+		// on every hearing.
+		var wander = get.(\feel_wander) ? 0, seed = riddim[\seed] ? 0, pos = bar + (step / 16);
+		var dr = { |chan, period, span| (drift.(seed, chan, pos, period) - 0.5) * 2 * span * wander };
+		var blk = blockAt.(riddim, bar), off = [], bassPat = p[\bass], midPat = nil, dyn = 1;
+		var ch = character.(riddim, pos, if(blk.notNil) { blk[\lean] } { -1 }, wander, crunch, deep);
+		if(blk.notNil) {
+			off = blk[\off];
+			dyn = blk[\dyn];
+			bassPat = riddim[\bassPhrases][blk[\bass]];
+			if(blk[\mid] > 0) { midPat = riddim[\midPhrases][blk[\bass]] };
+			// Instruments the plan has sitting this block out.
+			if(off.notEmpty) { p = p.copy; off.do { |v| p.removeAt(v) } };
+		};
 		crunch = (crunch + dr.(7, 21, 0.25)).clip(0, 1);
 		deep = (deep + dr.(8, 31, 0.2)).clip(0, 1);
 		organic = (organic + dr.(9, 27, 0.3)).clip(0, 1);
@@ -118,14 +168,38 @@
 		hooks.do { |h| h.(riddim, n, when) };
 
 		// The last bars of a riddim are the airlock: the band is silent.
-		if(bar >= (riddim[\bars] - (riddim[\airlock] ? 0))) { p = (); bassPat = nil };
+		if(bar >= (riddim[\bars] - (riddim[\airlock] ? 0))) { p = (); bassPat = nil; midPat = nil };
 
+		// The bass is two synths a note: the body, a clean fundamental,
+		// and the character, everything above it. They share the pitch
+		// and nothing else, and sit on two strips (bass and growl).
 		at.(bassPat, bar).do { |e|
 			if(e[0] == step) {
 				var hz = band.safeHz((riddim[\root] + e[1]).midicps);
-				band.note(\bass, t, [\freq, hz, \from, if((e[4] > 0) and: { lastBass.notNil }) { lastBass } { hz },
-					\slide, (e[4] * stepDur * 0.45).max(0.03), \dur, e[2] * stepDur, \amp, e[3] * trim] ++ bassTone);
+				var rn = ctx[\rngMake].((seed * 3.0) + (n * 7919.0) + 17), soft = rn.value < ch[\attack];
+				var attack = if(soft) { 0.03 + (rn.value * 0.09) } { 0.004 };
+				var from = if((e[4] > 0) and: { lastBass.notNil }) { lastBass } { hz };
+				var slide = (e[4] * stepDur * 0.45 * (0.4 + (ch[\glide] * 2.2))).max(0.03);
+				var dur = e[2] * stepDur;
+				band.note(\bass, t, [\freq, hz, \from, from, \slide, slide, \dur, dur, \amp, e[3] * trim * dyn,
+					\deep, deep, \attack, attack, \tone, 0.2 + (ch[\shape] * 0.5), \shape, ch[\shape] * 0.5]);
+				band.note(\growl, t, [\freq, hz, \from, from, \slide, slide, \dur, dur,
+					\amp, e[3] * trim * dyn * ch[\level], \attack, attack, \pulseHz, 1 / stepDur,
+					// A ghost is left behind by about one note in three.
+					\ghost, if(rn.value < 0.35) { ch[\ghost] } { 0 }] ++ ch[\args]);
 				lastBass = hz;
+			};
+		};
+		// The second bass, when the plan has one: the same character an
+		// octave up, with a fundamental of its own and no sub.
+		at.(midPat, bar).do { |e|
+			if(e[0] == step) {
+				var hz = (riddim[\root] + e[1]).midicps;
+				band.note(\mid, t, [\freq, hz, \from, if((e[4] > 0) and: { lastMid.notNil }) { lastMid } { hz },
+					\slide, (e[4] * stepDur * 0.6).max(0.03), \dur, e[2] * stepDur,
+					\amp, e[3] * trim * 0.6 * (0.5 + (ch[\level] * 0.5)), \attack, 0.006, \pulseHz, 1 / stepDur,
+					\fund, 0.6, \ghost, 0] ++ ch[\args]);
+				lastMid = hz;
 			};
 		};
 		at.(p[\kick], bar).do { |e| if(e[0] == step) { band.note(\kick, td, [\amp, e[1] * trim] ++ tone) } };
@@ -193,7 +267,7 @@
 			bar = ((wallNow.() - riddimStart) / (stepDur * 16)).floor.asInteger;
 			panelAddr.sendMsg('/sd/band', if(running) { 1 } { 0 }, bar, r[\bars], r[\bpm].asFloat,
 				noteNames[r[\root] % 12] ++ " minor", r[\skeleton].asString,
-				r[\name].asString ++ if(r[\bassPlan].notNil) { ", " ++ r[\bassNames][styleAt.(r, bar.max(0)) - 1] ++ " bass" } { "" },
+				r[\name].asString ++ if(r[\plan].notNil) { ", " ++ blockAt.(r, bar.max(0))[\label] } { "" },
 				r[\seed].asInteger.asString,
 				if(ctx[\clock].held) { 1 } { 0 }, offset.asFloat);
 		};
@@ -295,6 +369,15 @@
 						} };
 					};
 					"GEN % riddims, bass from % to % Hz, %".format(n, lowHz.round(0.1), hiHz.round(0.1), skel).postln;
+				});
+				// /sd/dev/plan: post the playing riddim's plan, block by block.
+				ctx[\onDesk].('/sd/dev/plan', {
+					var r = ctx[\schedule].(wallNow.())[\riddim];
+					(r[\plan] ? []).do { |b, k|
+						"PLAN % % dyn % lean % off % | %".format(k, b[\label], b[\dyn], b[\lean], b[\off],
+							r[\bassPhrases][b[\bass]].keep(2).collect { |bar|
+								bar.collect { |e| "%:%".format(e[0], e[1]) }.join(" ") }.join(" / ")).postln;
+					};
 				});
 				// /sd/dev/goto bar: shift the clock so that the riddim is at this bar.
 				ctx[\onDesk].('/sd/dev/goto', { |msg|

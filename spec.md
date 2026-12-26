@@ -423,7 +423,8 @@ riddim. The rest follow.
 | 13 | Siren and one-shots | Desk punctuation | Swept oscillators |
 
 As built (`engine/band.scd`): voices 1 to 7, each note a short-lived synth
-on its own desk strip. Voice 8 is in the desk. Levels were set against the
+on its own desk strip (the bass on three: see "The bass is the
+protagonist" below). Voice 8 is in the desk. Levels were set against the
 stems of the reference record by measurement. `band_trim` (-8 dB) is
 headroom for the whole band. Voices 9 to 13 and the hat's phaser are not
 built.
@@ -445,30 +446,68 @@ guess at his sound.
 | Sparser | `feel_sparse` | 0.65 | Fewer kicks, hats, chops, bubbles, fills and bass notes, and the conductor keeps more of the band out. |
 | Less melodic | `feel_static` | 0.7 | More one-chord riddims; the bass stays on the root and fifth, in its bottom octave, and stops varying its odd bars. |
 
-**Bass** (`feel_bass`) is a row of buttons beside them. The bass has five
-ways of being written: **drone** (one long root a bar), **answer** (a long
-root, then a short figure back in the next bar), **pulse** (short hits on
-the root), **slide** (long notes that glide into each other) and **walk**
-(the first generator's four or five notes). On "Changing", the default,
-a riddim holds all five and a plan from its seed says which each block of
-eight bars uses: a style lasts one to four blocks or so and gives way to
-another. Now playing names the current one. Where a style leaves the
-root, Less melodic decides how far.
+The first three dials are read at every note. The last three, and Bass
+and Restless below, are inputs to the generator, like the lean: the riddim
+playing is written again and heard at once. Only Slower moves the
+timetable, so only it makes the music jump to another place.
 
-**Wander** (`feel_wander`, 0.7) is how far the tone drifts as the bars go
-by. Each drift is smooth noise from the seed and the bar number, with a
-period of its own between 11 and 31 bars, so nothing repeats in step and
-every hearing is the same. The bass has six: grit, depth, second
-harmonic, drive toward a square, the low-pass, and how much each note
-falls away after its start. The other voices share three, smaller: crunch,
-deep and organic, around where the dials are set.
+### The bass is the protagonist
 
-The first three dials are read at every note. The last three and the bass
-style are inputs to the generator, like the lean: the riddim playing is
-written again and heard at once. Only Slower moves the timetable, so only
-it makes the music jump to another place. Each dial has
-random numbers of its own, so it changes what it names and leaves the rest
-of a riddim alone.
+Built on 2026-12-26 from a note Eli passed on: "hypnotic without being
+predictable", "bass maximalism, arrangement minimalism". Nothing here has
+been heard yet.
+
+**Two layers.** Every bass note is two synths on two strips. `bass` is the
+body: a clean fundamental, nothing above 260 Hz, hardly changing. `growl`
+is the character: everything above, high-passed at 95 Hz so it adds no
+weight. They share the pitch and nothing else. A third strip, `mid`, is a
+second bass an octave up, made from the character synth with a fundamental
+of its own and no sub.
+
+**A note has a life.** The character can swell from nothing through the
+note, grow distortion as it is held, beat (two pairs of upper harmonics a
+little apart), fall away like a pluck, and leave a high resonance ringing
+for two seconds after it (about one note in three). Attacks are soft for
+some notes and immediate for others. Glides vary in speed.
+
+**Five personalities**, each a setting of the character synth: abyssal
+(nearly pure sub), liquid (resonant, gliding, swelling), mechanical
+(saturated, low sample rate, pulsing with the sixteenths), organic (a
+plucked string), extraterrestrial (inharmonic overtones, ghosts). The bass
+is always between them: each has a weight that rises and falls on a period
+of its own, 41 to 67 bars, so it rarely arrives at any one. **Wander**
+(`feel_wander`, 0.7) is how far from the middle of all five it may go.
+The other voices drift a little too, around where their dials are set.
+
+**The phrase evolves.** A style (drone, answer, pulse, slide, walk) gives a
+phrase of two bars. The Bass buttons (`feel_bass`) hold one style;
+otherwise a new style comes every 6 to 12 blocks of eight bars. Inside
+that chapter the phrase is never written afresh: one note moves a
+sixteenth, a long note splits, two merge, a pickup anticipates the bar, a
+note is dropped, or a quiet passing note arrives and grows into the phrase
+over the next blocks. Every phrase is remembered, and now and then one
+from at least eight blocks ago comes back. (Recuts are the same memory at
+the scale of days.)
+
+**Two basses.** For two blocks at a time the plan can add the second
+bass: either the first holds a long fundamental while the second takes the
+phrase, or the second holds and the first keeps moving.
+
+**Silence that counts.** A conductor gesture, Sub out, mutes the body and
+leaves the character. It lasts a bar or two past the phrase boundary, and
+the body then returns alone for two bars before its character does.
+
+**A model of boredom.** The generator plans a riddim in blocks of eight
+bars and keeps, for six dimensions (pitch, placement, duration, spectrum,
+dynamics, density), how many blocks each has gone without changing. The
+longer one has stood still the more it wants to move, but each change
+costs one from a novelty budget, so the dimensions compete and at most two
+move in a block. **Restless** (`feel_restless`, 0.5) sets how fast the
+budget fills. Spectrum changes lean the bass toward a personality;
+dynamics change how hard it plays; density drops or adds a bass note,
+starts a duet, or has the hat, skank, organ or stab sit a while out. It is
+a plan made from the seed, not a listener: it does not hear the output.
+`/sd/dev/plan` posts it.
 
 Alongside them, the same day: bus drive 6 dB, echo drive 9 dB, echo loop
 low-pass 2.2 kHz, chamber 5 s and darker, and record crackle in the room
@@ -515,6 +554,7 @@ gesture is. The local hour sets their baseline: sparser and heavier at night.
 | Gesture | What happens |
 | --- | --- |
 | Bass drop | Bass muted for 2 to 8 bars, then returned on a downbeat |
+| Sub out | The bass's fundamental muted, its character left; see section 6 |
 | Drums only | Everything but drums and room tone muted |
 | Bass and room | Drums out, bass alone in the space |
 | Throw | Echo send opened for one hit |

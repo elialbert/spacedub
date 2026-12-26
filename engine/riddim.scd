@@ -21,8 +21,11 @@
 //       hat:    [step, level, decay]
 //       stab, skank, organ: [step, level, length in steps]
 //   bars     how long it lives, in bars
-//   bassStyles, bassPlan   the bass written five ways, and which of them
-//            each block of eight bars uses (absent in the hand riddim)
+//   plan     one entry for each block of eight bars: which bass phrase,
+//            whether the second bass plays, which instruments sit out,
+//            the character the bass leans to and how hard it plays
+//            (absent in the hand riddim)
+//   bassPhrases, midPhrases   the phrases the plan points at
 //   airlock  how many of those bars, at the end, have the band out: a
 //            few seconds in which the echo carries on by itself
 //
@@ -71,7 +74,8 @@
 	//   sparse  fewer hats, chops, bubbles and bass notes
 	//   static  less melody: one chord, a bass that stays on the root
 	//   bass    how the bass is written: 0 the seed's choice, 1 to 5 a style
-	ctx[\feelDefault] = (slow: 0.65, sparse: 0.65, static: 0.7, bass: 0);
+	//   restless  how fast the plan's novelty budget fills (see the plan)
+	ctx[\feelDefault] = (slow: 0.65, sparse: 0.65, static: 0.7, bass: 0, restless: 0.5);
 
 	// `tint` is nil, or [warm, light], each 0 to 1: a lean on the key from
 	// outside (see "Outside inputs" in spec.md). Warm days lean dorian,
@@ -86,7 +90,7 @@
 		var lowMidi = lowest.cpsmidi.ceil.asInteger, roots, scale, degree2, chordOn;
 		var cycle, barDur, minutes, lifeBars, rhythm, contour, bassBar, tones;
 		var stabSteps, hatBar, kickBar, snareBars, organBar, skankBar, low;
-		var u, bars2, vary, restOdd, top, fill, asked, choose, fit, ix, altOf, a1, a2;
+		var u, bars2, vary, restOdd, top, fill, asked, choose, fit, ix, altOf, basePhrase, render;
 		// The bass style's own random numbers.
 		var rb = rngMake.(ctx[\seedMix].(seed, 7270)), q = 8.collect { rb.value };
 
@@ -168,9 +172,7 @@
 		// Too high: the same note an octave down.
 		fit = { |semi| while { semi > top } { semi = semi - 12 }; semi.max(low) };
 
-		// The bass has five ways of being written. The Bass buttons pick
-		// one; left on "seed's choice", the seed does, and Sparser makes
-		// the walking line rarer.
+		// The bass is the protagonist. It has five ways of being written:
 		//   1 drone   one long root a bar
 		//   2 answer  a long root, and in the next bar a short figure back
 		//   3 pulse   short hits on the root, a rhythm more than a line
@@ -178,8 +180,9 @@
 		//   5 walk    the first generator's line of four or five notes
 		// Where a style leaves the root, Less melodic decides how far:
 		// high, the fifth or the octave; low, thirds and sevenths.
-		// On "seed's choice" the style also changes as the riddim goes on:
-		// see the plan below.
+		// A style gives a phrase of two bars, and the planner below then
+		// changes that phrase a little at a time. The Bass buttons hold
+		// one style; otherwise the style changes every few minutes.
 		asked = (feel[\bass] ? 0).round.asInteger.clip(0, 5);
 		choose = { |v|
 			var w = [1, 1.2, 1, 0.8, 1.5 * (1 - sparse)], x = v * w.sum, i = 0;
@@ -188,50 +191,59 @@
 		};
 		ix = { |v, n| (v * n).floor.asInteger.min(n - 1) };
 		altOf = { |v, w| if(v < still) { [2, 4][ix.(w, 2)] } { [1, 3, 1, 3, 2][ix.(w, 5)] } };
-		a1 = altOf.(q[1], q[2]);
-		a2 = altOf.(q[3], q[4]);
-		bassBar = { |bar, style|
-			var tn = tones.(r[\chords][r[\chordBars][bar % cycle]]), odd = bar.odd;
-			var evs = switch(style,
-				1, { [[0, tn[0], [6, 9, 12, 4][ix.(q[5], 4)], 1, 0]] },
-				2, {
-					if(odd.not) { [[0, tn[0], 5 + ix.(q[5], 4), 1, 0]] } {
-						var fig = [[[8, 2], [11, 2], [14, 2]], [[10, 2], [12, 3]], [[6, 2], [9, 2], [12, 3]],
-							[[11, 1.5], [14, 2]]][ix.(q[6], 4)];
-						[[0, tn[0], 3, 1, 0]] ++ fig.collect { |f, i|
-							var last = i == (fig.size - 1);
-							var idx = if(last) { if(q[7] < 0.5) { 0 } { a2 } } { if(i == 0) { a1 } { a2 } };
-							[f[0], tn[idx], f[1], 0.85, if(last) { 1 } { 0 }];
+		// A phrase: two bars of [step, chord tone 0 to 4, length, level,
+		// glide]. `q` is eight random numbers.
+		basePhrase = { |style, q|
+			var a1 = altOf.(q[1], q[2]), a2 = altOf.(q[3], q[4]);
+			var ph = 2.collect { |bar|
+				var odd = bar.odd;
+				switch(style,
+					1, { [[0, 0, [6, 9, 12, 4][ix.(q[5], 4)], 1, 0]] },
+					2, {
+						if(odd.not) { [[0, 0, 5 + ix.(q[5], 4), 1, 0]] } {
+							var fig = [[[8, 2], [11, 2], [14, 2]], [[10, 2], [12, 3]], [[6, 2], [9, 2], [12, 3]],
+								[[11, 1.5], [14, 2]]][ix.(q[6], 4)];
+							[[0, 0, 3, 1, 0]] ++ fig.collect { |f, i|
+								var last = i == (fig.size - 1);
+								var idx = if(last) { if(q[7] < 0.5) { 0 } { a2 } } { if(i == 0) { a1 } { a2 } };
+								[f[0], idx, f[1], 0.85, if(last) { 1 } { 0 }];
+							};
 						};
-					};
-				},
-				3, {
-					var steps = [[0, 3, 6], [0, 6, 8], [0, 3, 8, 11], [0, 2, 8], [0, 10, 12]][ix.(q[5], 5)];
-					steps.collect { |st, i|
-						var away = odd and: { i == (steps.size - 1) } and: { q[6] >= still };
-						[st, tn[if(away) { a1 } { 0 }], 1.3, [1, 0.75, 0.88, 0.7][i], 0];
-					};
-				},
-				4, {
-					// The fifth field is the glide's length, in steps.
-					if(odd.not) { [[0, tn[0], 7, 1, 0], [8, tn[a1], 6, 0.9, 5]] } {
-						[[0, tn[0], 5, 1, 0], [6, tn[a2], 4, 0.85, 3], [11, tn[0], 4, 0.9, 5]];
-					};
-				},
-				5, {
-					rhythm.collect { |ev, i|
-						var idx = contour[i];
-						// Odd bars: the last note or two go somewhere else.
-						if(vary and: { odd } and: { i > 0 } and: { i >= (rhythm.size - 2) }) {
-							idx = (idx + 1 + (bar % 3)) % 5;
+					},
+					3, {
+						var steps = [[0, 3, 6], [0, 6, 8], [0, 3, 8, 11], [0, 2, 8], [0, 10, 12]][ix.(q[5], 5)];
+						steps.collect { |st, i|
+							var away = odd and: { i == (steps.size - 1) } and: { q[6] >= still };
+							[st, if(away) { a1 } { 0 }, 1.3, [1, 0.75, 0.88, 0.7][i], 0];
 						};
-						[ev[0], tn[idx], ev[1], if(i == 0) { 1 } { 0.8 + ((i % 3) * 0.06) },
-							if((i > 0) and: { (i + bar) % 4 == 3 }) { 1 } { 0 }];
-					};
-				}
-			);
-			evs = evs.collect { |e| [e[0], fit.(e[1]), e[2], e[3], e[4]] };
-			if(restOdd and: { odd } and: { [1, 3, 5].includes(style) }) { evs.keep(1) } { evs };
+					},
+					4, {
+						// The fifth field is the glide's length, in steps.
+						if(odd.not) { [[0, 0, 7, 1, 0], [8, a1, 6, 0.9, 5]] } {
+							[[0, 0, 5, 1, 0], [6, a2, 4, 0.85, 3], [11, 0, 4, 0.9, 5]];
+						};
+					},
+					5, {
+						rhythm.collect { |ev, i|
+							var idx = contour[i];
+							// The second bar: the last note or two go somewhere else.
+							if(vary and: { odd } and: { i > 0 } and: { i >= (rhythm.size - 2) }) { idx = (idx + 2) % 5 };
+							[ev[0], idx, ev[1], if(i == 0) { 1 } { 0.8 + ((i % 3) * 0.06) },
+								if((i > 0) and: { (i + bar) % 4 == 3 }) { 1 } { 0 }];
+						};
+					}
+				);
+			};
+			if(restOdd and: { [1, 3, 5].includes(style) }) { ph[1] = ph[1].keep(1) };
+			ph;
+		};
+		// A phrase as notes: one bar for each bar of the chord cycle, in
+		// semitones from the key's root. `up` lifts it for the second bass.
+		render = { |ph, up = 0|
+			cycle.max(2).collect { |bar|
+				var tn = tones.(r[\chords][r[\chordBars][bar % cycle]]);
+				ph[bar % 2].collect { |e| [e[0], fit.(tn[e[1]]) + up, e[2], e[3], e[4]] };
+			};
 		};
 
 		// Drums, by skeleton.
@@ -279,7 +291,7 @@
 		stabSteps = [3, 6, 7, 10, 11, 14];
 
 		r[\patterns] = (
-			bass: cycle.max(2).collect { |bar| bassBar.(bar, if(asked > 0) { asked } { choose.(q[0]) }) },
+			bass: render.(basePhrase.(if(asked > 0) { asked } { choose.(q[0]) }, q)),
 			kick: [kickBar],
 			snare: snareBars,
 			hat: [hatBar, hatBar, hatBar, hatBar.collect { |e| if(e[0] == 14) { [14, 0.9, 0.2] } { e } }],
@@ -302,24 +314,176 @@
 		r[\name] = "% in % %".format(
 			(onedrop: "one-drop", rockers: "rockers", steppers: "steppers")[r[\skeleton]],
 			names[r[\root] % 12], if(r[\mode] == \dorian) { "minor (dorian)" } { "minor" });
-		// The bass in all five styles, and the plan: which style each
-		// block of eight bars has. A block keeps the style of the one
-		// before a little under half the time, so a style lasts one to
-		// four blocks or so and then gives way to another.
-		r[\bassStyles] = 5.collect { |i| cycle.max(2).collect { |bar| bassBar.(bar, i + 1) } };
-		r[\bassNames] = ["drone", "answer", "pulse", "slide", "walk"];
-		r[\bassPlan] = if(asked > 0) { [asked] } {
-			var rp = rngMake.(ctx[\seedMix].(seed, 8380)), now = choose.(q[0]);
-			((lifeBars / 8).ceil.asInteger + 1).collect {
-				var keep = rp.value < 0.45, next = choose.(rp.value), other = choose.(rp.value);
-				var was = now;
-				if(keep.not) { now = if(next != now) { next } { other } };
-				was;
+		// ---- the plan -------------------------------------------------
+		// The riddim is planned in blocks of eight bars. The plan is the
+		// machine's model of boredom. It keeps, for six dimensions of the
+		// music, how many blocks each has gone without changing:
+		//   pitch     which notes the bass phrase uses
+		//   place     where in the bar they fall
+		//   dur       how long they are
+		//   spectrum  which of the bass's characters it leans to
+		//   dyn       how hard the bass plays
+		//   density   which instruments play, and whether a second bass does
+		// The longer a dimension has stood still the more it wants to
+		// move. But each change costs one from a novelty budget that fills
+		// slowly (the Restless dial sets how slowly), so the dimensions
+		// compete and only one or two move at a time. The bass phrase is
+		// never written afresh inside a chapter: one note moves, splits,
+		// merges with its neighbour, is dropped, or a quiet passing note
+		// arrives and grows into the phrase. Every phrase is remembered,
+		// and now and then one from minutes ago comes back.
+		{
+			var rp = rngMake.(ctx[\seedMix].(seed, 8380)), u = { rp.value };
+			var restless = (feel[\restless] ? 0.5).clip(0, 1);
+			var nBlocks = (lifeBars / 8).ceil.asInteger + 1;
+			var dims = [\pitch, \place, \dur, \spectrum, \dyn, \density];
+			var stale = IdentityDictionary.new, budget = 0;
+			var style = 0, phrase, left = 0, history = List.new, phrases = List.new, mids = List.new;
+			var off = [], lean = -1, dyn = 1, duet = 0, duetKind = 0, midPh;
+			var layers = [\hat, \skank, \organ, \stab];
+			var copy = { |ph| ph.collect { |bar| bar.collect { |e| e.copy } } };
+			var count = { |ph| ph[0].size + ph[1].size };
+			var free = { |bar, st| bar.every { |e| (e[0] - st).abs >= 1 } };
+			var sort = { |ph| ph.collect { |bar| bar.sort { |a, b| a[0] < b[0] } } };
+			// Any note but a downbeat: [bar, index], or nil.
+			var anyNote = { |ph|
+				var c = List.new;
+				ph.do { |bar, bi| bar.do { |e, i| if(e[0] > 0) { c.add([bi, i]) } } };
+				if(c.isEmpty) { nil } { c[ix.(u.(), c.size)] };
 			};
-		};
+			var passing = { |ph|
+				var bi = ix.(u.(), 2), st = [3, 6, 7, 10, 11, 13, 14][ix.(u.(), 7)];
+				if(free.(ph[bi], st) and: { ph[bi].size < 5 }) {
+					ph[bi] = ph[bi].add([st, altOf.(u.(), u.()), 1.5, 0.4, 0]);
+				};
+			};
+			var mutate = { |dim|
+				var ph = copy.(phrase), at = anyNote.(ph), e;
+				if(at.notNil) { e = ph[at[0]][at[1]] };
+				switch(dim,
+					\pitch, {
+						if(e.isNil or: { u.() < 0.4 }) { passing.(ph) } {
+							var to = altOf.(u.(), u.());
+							e[1] = if(to != e[1]) { to } { if(e[1] == 0) { 2 } { 0 } };
+						};
+					},
+					\place, {
+						if(e.isNil or: { u.() < 0.3 }) {
+							// Anticipate: a pickup into the next downbeat.
+							if(free.(ph[1], 15)) { ph[1] = ph[1].add([15, 0, 1, 0.8, 0]) };
+						} {
+							var to = (e[0] + if(u.() < 0.5) { -1 } { 1 }).clip(1, 15);
+							if(free.(ph[at[0]], to)) { e[0] = to };
+						};
+					},
+					\dur, {
+						var bi = ix.(u.(), 2), bar = ph[bi], v = u.(), long = bar.detect { |x| x[2] >= 4 };
+						case
+						{ (v < 0.35) and: { long.notNil } and: { bar.size < 5 } } {
+							// Split a long note in two.
+							var half = (long[2] / 2).round(0.5), st = long[0] + half.ceil;
+							if((st <= 15) and: { free.(bar, st) }) {
+								long[2] = half;
+								ph[bi] = bar.add([st, long[1], half, long[3] * 0.85, 0]);
+							};
+						}
+						{ (v < 0.65) and: { bar.size >= 2 } } {
+							// Merge a note with the one after it.
+							var i = ix.(u.(), bar.size - 1);
+							bar[i][2] = (bar[i + 1][0] - bar[i][0]) + bar[i + 1][2];
+							bar.removeAt(i + 1);
+						}
+						{ if(e.notNil) { e[2] = (e[2] * if(u.() < 0.5) { 1.6 } { 0.6 }).clip(1, 12).round(0.5) } };
+					},
+					\density, {
+						var v = u.();
+						case
+						{ (v < 0.3) and: { at.notNil } and: { count.(ph) > 2 } } {
+							// Drop a note the listener has learned to expect.
+							ph[at[0]].removeAt(at[1]);
+						}
+						{ v < 0.5 } { passing.(ph) }
+						{ v < 0.7 } { duet = 2; duetKind = ix.(u.(), 2) }
+						{
+							// An instrument leaves or comes back. Sparser
+							// makes leaving the likelier.
+							var who = layers[ix.(u.(), layers.size)];
+							if(off.includes(who)) {
+								if(u.() > (sparse * 0.6)) { off = off.reject { |x| x == who } };
+							} {
+								if(off.size < 2) { off = off ++ [who] };
+							};
+						};
+					},
+					\spectrum, { lean = (lean + 1 + ix.(u.(), 4)) % 5 },
+					\dyn, { dyn = [0.8, 0.88, 0.95, 1, 1.05][ix.(u.(), 5)] }
+				);
+				phrase = sort.(ph);
+			};
+
+			dims.do { |d| stale[d] = 0 };
+			r[\plan] = nBlocks.collect { |k|
+				var label, n = 0, ranked;
+				if(left <= 0) {
+					// A new chapter: another style, and a phrase from it.
+					var was = style;
+					style = if(asked > 0) { asked } { choose.(u.()) };
+					if((asked == 0) and: { style == was }) { style = choose.(u.()) };
+					phrase = basePhrase.(style, 8.collect { u.() });
+					left = 6 + ix.(u.(), 7);
+					[\pitch, \place, \dur].do { |d| stale[d] = 0 };
+				} {
+					budget = (budget + 0.25 + (restless * 1.1) + (u.() * 0.3)).min(2);
+					dims.do { |d| stale[d] = stale[d] + 1 };
+					// A passing note that has stayed grows into the phrase.
+					phrase = phrase.collect { |bar| bar.collect { |e|
+						if(e[3] < 0.8) { [e[0], e[1], e[2], e[3] + 0.15, e[4]] } { e } } };
+					if((budget >= 1) and: { history.size >= 10 } and: { u.() < 0.14 }) {
+						// Memory: a phrase from at least eight blocks ago.
+						phrase = copy.(history[ix.(u.(), history.size - 8)]);
+						budget = budget - 1;
+						[\pitch, \place, \dur].do { |d| stale[d] = 0 };
+						label = "an old phrase back";
+					} {
+						ranked = dims.collect { |d| [d, stale[d] * (0.5 + u.())] }.sort { |a, b| a[1] > b[1] };
+						while { (budget >= 1) and: { n < 2 } and: { ranked[n][1] > 1.6 } } {
+							mutate.(ranked[n][0]);
+							stale[ranked[n][0]] = 0;
+							budget = budget - 1;
+							n = n + 1;
+						};
+					};
+				};
+				left = left - 1;
+				history.add(copy.(phrase));
+				// Two basses: the first holds a long fundamental while a
+				// second, an octave up and with no sub in it, takes the
+				// phrase; or the second holds and the first keeps moving.
+				midPh = nil;
+				if(duet > 0) {
+					var moving = phrase.collect { |bar| bar.select { |e| e[0] > 0 } };
+					var hold = 2.collect { [[0, 0, 12, 1, 0]] };
+					if(count.(moving) < 2) { moving = [[[6, 2, 2, 0.8, 0], [10, 0, 2, 0.8, 0]], [[11, 4, 1.5, 0.8, 0], [14, 2, 2, 0.8, 1]]] };
+					if(duetKind == 0) {
+						phrases.add(render.(hold)); midPh = render.(moving, 12);
+					} {
+						phrases.add(render.(phrase)); midPh = render.(2.collect { [[2, 2, 11, 0.8, 0]] }, 12);
+					};
+					duet = duet - 1;
+				} {
+					phrases.add(render.(phrase));
+				};
+				mids.add(midPh);
+				(bass: k, mid: if(midPh.notNil) { 1 } { 0 }, off: off, lean: lean, dyn: dyn, style: style,
+					label: ["drone", "answer", "pulse", "slide", "walk"][style - 1] ++ " bass"
+						++ if(midPh.notNil) { ", two basses" } { "" } ++ if(label.notNil) { ", " ++ label } { "" });
+			};
+			r[\bassPhrases] = phrases.asArray;
+			r[\midPhrases] = mids.asArray;
+		}.value;
 		// What the dials were, so the sequencer can tell a riddim that
 		// has been written again from the one it is playing.
-		r[\feel] = [slow, sparse, still, asked];
+		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5)];
 		r;
 	};
 
