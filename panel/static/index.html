@@ -126,7 +126,11 @@
       <h2>Tone level</h2>
       <div class="kv"><span><b id="lvlTxt">-40 dB</b></span><span class="dim" id="capTxt"></span></div>
       <input id="lvl" type="range" min="-60" max="-20" step="0.5" value="-40">
-      <div class="dim">What reaches the speakers is this plus the speaker volume on the Listen tab.</div>
+      <h2 style="margin-top:14px">Speaker volume</h2>
+      <div class="kv"><span><b id="vol2Txt">–</b></span><span class="dim" id="ceil2Txt"></span></div>
+      <input id="vol2" type="range" min="-60" max="-12" step="0.5" value="-60">
+      <div class="status" id="totalTxt"></div>
+      <div class="dim">The speakers get the tone level plus the speaker volume. At the start that is −80 dB, which is silent: raise the speaker volume slowly until you hear the tone. The phone stream ignores the speaker volume.</div>
     </section>
     <section>
       <h2>Sine</h2>
@@ -235,6 +239,14 @@ function render() {
     $('vol').max = eng.ceil_db;
     $('ceilTxt').textContent = 'ceiling ' + eng.ceil_db + ' dB';
     if (!dragging.vol) $('vol').value = Math.max(-60, eng.vol_db);
+    $('vol2').max = eng.ceil_db;
+    $('ceil2Txt').textContent = 'ceiling ' + eng.ceil_db + ' dB';
+    if (!dragging.vol2) $('vol2').value = Math.max(-60, eng.vol_db);
+    $('vol2Txt').textContent = eng.vol_db <= -60 ? 'off' : eng.vol_db.toFixed(1) + ' dB';
+    const tl = (eng.tone && eng.tone !== 'off') ? eng.tone_db : lvl;
+    $('totalTxt').textContent = eng.speakers !== 1 ? 'Speakers are switched off on the Listen tab'
+      : eng.vol_db <= -60 ? 'At the speakers: off'
+      : 'At the speakers: ' + (tl + eng.vol_db).toFixed(1) + ' dB' + (tl + eng.vol_db < -60 ? ' (too quiet to hear)' : '');
     $('volTxt').innerHTML = '<b>' + (eng.vol_db <= -60 ? 'off' : eng.vol_db.toFixed(1) + ' dB') + '</b>';
     $('lvl').max = eng.cal_cap_db;
     $('capTxt').textContent = 'limit ' + eng.cal_cap_db + ' dB';
@@ -300,6 +312,7 @@ function slider(id, fn) {
   el.addEventListener('change', () => { fn(parseFloat(el.value)); setTimeout(() => dragging[id] = false, 400); });
 }
 slider('vol', v => send({ cmd: 'volume', db: v <= -60 ? -90 : v }));
+slider('vol2', v => send({ cmd: 'volume', db: v <= -60 ? -90 : v }));
 slider('lvl', v => { lvl = v; $('lvlTxt').textContent = v.toFixed(1) + ' dB'; send({ cmd: 'cal_set', key: 'db', value: v }); });
 
 // The stream drops if the relay restarts. Reconnect while it is wanted.
