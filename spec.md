@@ -1,7 +1,7 @@
 # spacedub — spec
 
-Written 2026-12-26. Status: milestone 0 is built except for the steps that
-need Eli in the room (see [`STATE.md`](STATE.md)). The reasoning
+Written 2026-12-26. Status: milestone 0 is done. Milestone 1 is next (see
+[`STATE.md`](STATE.md)). The reasoning
 behind these choices is in [`brief.md`](brief.md). This file says what gets
 built.
 
@@ -562,7 +562,9 @@ scripts/            launchers, link.sh, check-safety.py, systemd units
 
 ## 15. Open items
 
-- **Does the amp filter suit films?** Checked at milestone 0.
+- **Does the amp filter suit films?** Not answered: the hardware knobs were
+  left as they were at milestone 0, so nothing changed for films. Yield was
+  confirmed with Spotify playing.
 - **The sub does bleed mids.** At milestone 0 Eli could hear the 200 and
   400 Hz tones coming from the sub. Not urgent, but a crossover is wanted
   eventually. He likes the idea of a dedicated sub output from the surround

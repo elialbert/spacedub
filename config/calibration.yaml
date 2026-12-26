@@ -16,7 +16,7 @@ preamp_treble: null
 sub_dial: null
 amp_filter: null
 baseline: null
-film_check: null
+film_check: Yield confirmed by Eli with Spotify, the engine faded out. No film tried. Hardware knobs untouched.
 notes: |-
   Session 1, 2026-12-26, limits at speaker ceiling -6 dB, tone cap -10 dB.
   - 39 Hz was the lowest tone Eli could make out well, with everything at
@@ -38,3 +38,5 @@ notes: |-
     which is 2 dB down at D1 instead of 8. Protection below the corner is
     still 36 dB/oct, though 5 dB less at 30 Hz than before. D1 has not been
     listened to yet with the new shape.
+  - Eli then listened to D1 with the new shape and can hear it. D1 stands as
+    the lowest root.
