@@ -1,0 +1,309 @@
+//! The desk's parameter table: every control has a name like `echo.time`
+//! or `bass.fader`, a range and a default, as in `engine/desk.scd`. The
+//! order is the order the SuperCollider engine adds them in.
+
+use crate::events::{ctl, strip_names, BAND, FX, NSTRIP, S_ECHO};
+use std::collections::{BTreeMap, HashMap};
+
+/// A tuning: parameter name -> value. What a preset file holds.
+pub type Tuning = BTreeMap<String, f64>;
+
+/// How a dial's value becomes an engine control's.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Conv {
+    Lin,
+    /// dB to amplitude; -60 and below is off.
+    DbOff,
+    Db,
+    Round,
+    /// 1 / v (a ratio to a slope).
+    Inv,
+    /// The phaser's feedback: 1 is a loop gain of 0.7.
+    Mul07,
+    /// The room's crackle: off at the bottom of its range.
+    Crackle,
+}
+
+/// What happens when a parameter is set.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Func {
+    None,
+    /// One engine control.
+    Ctl(usize, Conv),
+    /// The same control on every strip.
+    AllStrips(usize, Conv),
+    /// On a few strips.
+    Strips(&'static [usize], usize, Conv),
+    /// The duck's depth on the two bass strips.
+    Duck,
+    /// The glue compressor's switch (off while a calibration tone plays).
+    GlueOn,
+    /// The conductor writes its script again.
+    Regen,
+    CondAuto,
+    /// "Play one now": a visitor comes in at the next bar line.
+    Visit(u8),
+    VisitHorn,
+}
+
+#[derive(Clone, Debug)]
+pub struct Param {
+    pub key: String,
+    pub lo: f64,
+    pub hi: f64,
+    pub def: f64,
+    pub save: bool,
+    pub func: Func,
+}
+
+pub struct Desk {
+    pub params: Vec<Param>,
+    pub index: HashMap<String, usize>,
+    pub values: Vec<f64>,
+    pub momentary: Vec<usize>,
+}
+
+/// Below -60 dB a level is off.
+pub fn db_off(db: f64) -> f64 {
+    if db <= -59.9 {
+        0.0
+    } else {
+        crate::prng::dbamp(db)
+    }
+}
+
+impl Desk {
+    pub fn get(&self, key: &str) -> f64 {
+        self.values[self.index[key]]
+    }
+    pub fn try_get(&self, key: &str) -> Option<f64> {
+        self.index.get(key).map(|i| self.values[*i])
+    }
+    pub fn id(&self, key: &str) -> usize {
+        self.index[key]
+    }
+
+    /// The whole table at its built-in defaults.
+    pub fn new() -> Desk {
+        let mut d = Desk { params: Vec::new(), index: HashMap::new(), values: Vec::new(), momentary: Vec::new() };
+        let names = strip_names();
+        // Where the outside strips and the visitors start.
+        let own = |n: &str, what: &str| -> Option<f64> {
+            let t: &[(&str, f64)] = match n {
+                "mic" => &[("fader", -32.0), ("hpf", 200.0), ("pre", 1.0), ("echo", -16.0), ("chamber", -20.0)],
+                "news" => &[("fader", -12.0), ("hpf", 180.0), ("echo", -10.0), ("chamber", -14.0)],
+                "melodica" => &[("fader", -9.0), ("hpf", 250.0), ("echo", -8.0), ("chamber", -12.0)],
+                "perc" => &[("fader", -4.0), ("hpf", 150.0), ("spring", -14.0), ("chamber", -18.0)],
+                "sigh" => &[("fader", -12.0), ("hpf", 200.0), ("chamber", -6.0), ("echo", -14.0)],
+                "siren" => &[("fader", -16.0), ("hpf", 300.0), ("echo", -4.0), ("spring", -14.0)],
+                "horn" => &[("fader", -8.0), ("hpf", 140.0), ("echo", -12.0), ("chamber", -12.0)],
+                _ => &[],
+            };
+            t.iter().find(|(k, _)| *k == what).map(|(_, v)| *v)
+        };
+        for (i, n) in names.iter().enumerate() {
+            let is_ret = FX.contains(n);
+            let k = |name: &str| format!("{}.{}", n, name);
+            let fad = match *n {
+                "echo" => 3.0,
+                "spring" => -2.0,
+                "chamber" => 0.0,
+                _ => own(n, "fader").unwrap_or(0.0),
+            };
+            d.add(&k("fader"), -60.0, if is_ret { 12.0 } else { 6.0 }, fad, Func::Ctl(ctl::strip(i, ctl::S_FADER), Conv::DbOff), true);
+            d.add(&k("mute"), 0.0, 1.0, 0.0, Func::Ctl(ctl::strip(i, ctl::S_MUTE), Conv::Round), false);
+            d.add(&k("hpf"), 20.0, 4000.0, if is_ret { 150.0 } else { own(n, "hpf").unwrap_or(20.0) }, Func::Ctl(ctl::strip(i, ctl::S_HPF), Conv::Lin), true);
+            d.add(&k("pre"), 0.0, 1.0, own(n, "pre").unwrap_or(0.0), Func::Ctl(ctl::strip(i, ctl::S_PRE), Conv::Round), true);
+            for (j, f) in FX.iter().enumerate() {
+                d.add(&k(&format!("send_{}", f)), -60.0, 6.0, own(n, f).unwrap_or(-60.0), Func::Ctl(ctl::strip(i, ctl::S_SEND + j), Conv::DbOff), true);
+                let t = k(&format!("throw_{}", f));
+                d.add(&t, 0.0, 1.0, 0.0, Func::Ctl(ctl::strip(i, ctl::S_THROW + j), Conv::Round), false);
+                let id = d.index[&t];
+                d.momentary.push(id);
+            }
+            // The conductor's own gain on the dry signal, in dB.
+            if BAND.contains(n) {
+                d.add(&k("ride"), -60.0, 0.0, 0.0, Func::Ctl(ctl::strip(i, ctl::S_RIDE), Conv::DbOff), false);
+            }
+        }
+        // The kick ducks the bass by this much, for a quarter of a second.
+        d.add("duck_db", 0.0, 6.0, 0.0, Func::Duck, true);
+        d.add("bass_shelf_db", 0.0, 6.0, 0.0, Func::Ctl(ctl::strip(0, ctl::S_SHELF), Conv::Lin), true);
+        d.add("dub_throw_db", -18.0, 6.0, 6.0, Func::AllStrips(ctl::S_THROW_LVL, Conv::Db), true);
+        d.add("tape_trim", -24.0, 0.0, -6.0, Func::Ctl(ctl::T_TRIM, Conv::Db), true);
+        d.add("tape_bpm", 50.0, 200.0, 145.0, Func::None, true);
+
+        d.add("echo.time", 0.03, 1.5, 0.31, Func::Ctl(ctl::E_TIME, Conv::Lin), true);
+        d.add("echo.fb", 0.0, 1.25, 0.55, Func::Ctl(ctl::E_FB, Conv::Lin), true);
+        d.add("echo.runaway", 0.0, 1.0, 0.0, Func::Ctl(ctl::E_RUNAWAY, Conv::Round), false);
+        let id = d.index["echo.runaway"];
+        d.momentary.push(id);
+        d.add("echo.run_fb", 1.0, 2.0, 1.5, Func::Ctl(ctl::E_RUN_FB, Conv::Lin), true);
+        d.add("echo.lo", 40.0, 1000.0, 220.0, Func::Ctl(ctl::E_LO, Conv::Lin), true);
+        d.add("echo.hi", 500.0, 8000.0, 2200.0, Func::Ctl(ctl::E_HI, Conv::Lin), true);
+        d.add("echo.drive", 0.0, 18.0, 9.0, Func::Ctl(ctl::E_DRIVE, Conv::Db), true);
+        d.add("echo.wow", 0.0, 1.0, 0.3, Func::Ctl(ctl::E_WOW, Conv::Lin), true);
+        d.add("echo.flutter", 0.0, 1.0, 0.3, Func::Ctl(ctl::E_FLUTTER, Conv::Lin), true);
+        d.add("echo.smear", 0.02, 2.0, 0.4, Func::Ctl(ctl::E_SMEAR, Conv::Lin), true);
+        d.add("echo.in_hpf", 20.0, 1000.0, 180.0, Func::Ctl(ctl::E_IN_HPF, Conv::Lin), true);
+        d.add("echo.width", 0.0, 1.0, 0.5, Func::Ctl(ctl::E_WIDTH, Conv::Lin), true);
+        // The second head: how loud, and where.
+        d.add("echo.head2", 0.0, 1.0, 0.0, Func::Ctl(ctl::E_HEAD2, Conv::Lin), true);
+        d.add("echo.head2_ratio", 0.5, 2.0, 4.0 / 3.0, Func::Ctl(ctl::E_RATIO2, Conv::Lin), true);
+        // The strip phaser, on three places, and its speed.
+        d.add("x_phase_hat", 0.0, 1.0, 0.0, Func::Ctl(ctl::strip(5, ctl::S_PHASER), Conv::Lin), true);
+        d.add("x_phase_chords", 0.0, 1.0, 0.0, Func::Strips(&[6, 7, 8], ctl::S_PHASER, Conv::Lin), true);
+        d.add("x_phase_echo", 0.0, 1.0, 0.0, Func::Ctl(ctl::strip(S_ECHO, ctl::S_PHASER), Conv::Lin), true);
+        d.add("x_phase_rate", 0.03, 2.0, 0.18, Func::AllStrips(ctl::S_PH_RATE, Conv::Lin), true);
+        d.add("x_phase_fb", 0.0, 1.0, 0.0, Func::AllStrips(ctl::S_PH_FB, Conv::Mul07), true);
+
+        d.add("spring.decay", 0.3, 8.0, 2.5, Func::Ctl(ctl::SP_DECAY, Conv::Lin), true);
+        d.add("spring.bright", 0.0, 1.0, 0.3, Func::Ctl(ctl::SP_BRIGHT, Conv::Lin), true);
+        d.add("spring.wobble", 0.0, 1.0, 0.5, Func::Ctl(ctl::SP_WOBBLE, Conv::Lin), true);
+        d.add("spring.drive", 0.0, 18.0, 3.0, Func::Ctl(ctl::SP_DRIVE, Conv::Db), true);
+        d.add("spring.in_hpf", 20.0, 1000.0, 200.0, Func::Ctl(ctl::SP_IN_HPF, Conv::Lin), true);
+        d.add("spring.lpf", 1000.0, 10000.0, 5000.0, Func::Ctl(ctl::SP_LPF, Conv::Lin), true);
+        d.add("spring.strike_db", -30.0, 0.0, -6.0, Func::Ctl(ctl::SP_STRIKE_LVL, Conv::Db), true);
+
+        d.add("chamber.time", 0.5, 20.0, 5.0, Func::Ctl(ctl::C_TIME, Conv::Lin), true);
+        d.add("chamber.damp", 0.0, 1.0, 0.7, Func::Ctl(ctl::C_DAMP, Conv::Lin), true);
+        d.add("chamber.size", 0.5, 5.0, 3.0, Func::Ctl(ctl::C_SIZE, Conv::Lin), true);
+        d.add("chamber.predelay", 0.0, 0.2, 0.04, Func::Ctl(ctl::C_PREDELAY, Conv::Lin), true);
+        d.add("chamber.in_hpf", 20.0, 1000.0, 250.0, Func::Ctl(ctl::C_IN_HPF, Conv::Lin), true);
+        d.add("chamber.lpf", 500.0, 10000.0, 1900.0, Func::Ctl(ctl::C_LPF, Conv::Lin), true);
+
+        d.add("bus_sweep", 20.0, 4000.0, 20.0, Func::Ctl(ctl::D_SWEEP, Conv::Lin), false);
+        d.add("bus_drive", 0.0, 18.0, 6.0, Func::Ctl(ctl::D_DRIVE, Conv::Db), true);
+        d.add("bus_makeup", 0.0, 6.0, 0.0, Func::Ctl(ctl::D_MAKEUP, Conv::Db), true);
+
+        d.add("glue_on", 0.0, 1.0, 1.0, Func::GlueOn, true);
+        d.add("glue_thresh", -30.0, 0.0, -12.0, Func::Ctl(ctl::M_GLUE_THRESH, Conv::Db), true);
+        d.add("glue_ratio", 1.0, 6.0, 2.0, Func::Ctl(ctl::M_GLUE_SLOPE, Conv::Inv), true);
+        d.add("glue_makeup", 0.0, 9.0, 2.0, Func::Ctl(ctl::M_GLUE_MAKEUP, Conv::Db), true);
+        d.add("glue_sc_hpf", 0.0, 1.0, 0.0, Func::Ctl(ctl::M_GLUE_SC_HPF, Conv::Round), true);
+
+        d.add("x_varispeed", 0.0, 1.0, 0.45, Func::None, true);
+        d.add("x_reverse", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("x_news_pulse", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("mic_on", 0.0, 1.0, 1.0, Func::None, true);
+        d.add("news_on", 0.0, 1.0, 1.0, Func::None, true);
+        d.add("room_on", 0.0, 1.0, 0.0, Func::Ctl(ctl::R_ON, Conv::Round), false);
+        d.add("room_hum", -80.0, -30.0, -48.0, Func::Ctl(ctl::R_HUM, Conv::Db), true);
+        d.add("room_air", -80.0, -30.0, -40.0, Func::Ctl(ctl::R_AIR, Conv::Db), true);
+        d.add("room_hiss", -80.0, -30.0, -70.0, Func::Ctl(ctl::R_HISS, Conv::Db), true);
+        d.add("room_crackle", -80.0, 0.0, -80.0, Func::Ctl(ctl::R_CRACKLE, Conv::Crackle), true);
+
+        // ---- the clock's (clock.scd) -----------------------------------
+        let fd = crate::music::riddim::Feel::default();
+        d.add("band_hand", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("feel_slow", 0.0, 1.0, fd.slow, Func::None, true);
+        d.add("feel_sparse", 0.0, 1.0, fd.sparse, Func::None, true);
+        d.add("feel_static", 0.0, 1.0, fd.static_, Func::None, true);
+        d.add("feel_bass", 0.0, 5.0, 0.0, Func::None, true);
+        d.add("feel_restless", 0.0, 1.0, fd.restless, Func::None, true);
+        d.add("feel_wander", 0.0, 1.0, 0.7, Func::None, true);
+        d.add("bass_presence", 0.0, 1.0, 0.7, Func::None, true);
+        d.add("feel_deep", 0.0, 1.0, 0.65, Func::None, true);
+        d.add("feel_crunch", 0.0, 1.0, 0.5, Func::None, true);
+        d.add("feel_organic", 0.0, 1.0, 0.7, Func::None, true);
+        d.add("x_phrygian", 0.0, 1.0, fd.phrygian, Func::None, true);
+        d.add("x_offbeat", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("x_phrase4", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("x_poly", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("x_persona", 0.0, 1.0, 2.0 / 3.0, Func::None, true);
+        d.add("x_drift", 0.0, 1.0, 0.7, Func::None, true);
+        d.add("x_phaser", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("x_mono_bass", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("lean_on", 0.0, 1.0, 1.0, Func::None, true);
+        d.add("lean_warm", -1.0, 1.0, -1.0, Func::None, false);
+        d.add("lean_light", -1.0, 1.0, -1.0, Func::None, false);
+
+        // ---- the sequencer's (seq.scd) ---------------------------------
+        d.add("band_trim", -24.0, 0.0, -8.0, Func::None, true);
+        for k in ["x_voicing", "x_ghosts", "x_octave", "x_tail"] {
+            d.add(k, 0.0, 1.0, 0.0, Func::None, true);
+        }
+        d.add("x_kick_ver", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("visit_horn", 0.0, 1.0, 0.0, Func::VisitHorn, false);
+        for (k, v) in [("visit_melodica", 9u8), ("visit_perc", 10), ("visit_sigh", 11), ("visit_siren", 12)] {
+            d.add(k, 0.0, 1.0, 0.0, Func::Visit(v), false);
+        }
+
+        // ---- the conductor's (conductor.scd) ---------------------------
+        d.add("cond_auto", 0.0, 1.0, 1.0, Func::CondAuto, true);
+        d.add("cond_density", -0.5, 0.5, 0.0, Func::Regen, true);
+        d.add("cond_wetness", -0.5, 0.5, 0.0, Func::Regen, true);
+        d.add("cond_tension", -0.5, 0.5, 0.0, Func::Regen, true);
+        d.add("x_bass_throw", 0.0, 0.5, 0.14, Func::Regen, true);
+        for k in ["x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops"] {
+            d.add(k, 0.0, 1.0, 0.0, Func::Regen, true);
+        }
+        d.add("x_fx_colour", 0.0, 1.0, 0.0, Func::None, true);
+        for k in ["x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn"] {
+            d.add(k, 0.0, 1.0, 0.0, Func::Regen, true);
+        }
+        for k in ["lean_density", "lean_wetness", "lean_tension"] {
+            d.add(k, -0.25, 0.25, 0.0, Func::None, false);
+        }
+        debug_assert_eq!(names.len(), NSTRIP);
+        d
+    }
+
+    fn add(&mut self, key: &str, lo: f64, hi: f64, def: f64, func: Func, save: bool) {
+        self.index.insert(key.to_string(), self.params.len());
+        self.params.push(Param { key: key.to_string(), lo, hi, def, save, func });
+        self.values.push(def);
+    }
+}
+
+impl Default for Desk {
+    fn default() -> Self {
+        Desk::new()
+    }
+}
+
+/// A preset file: `name: value` lines, with comments.
+pub fn parse_tuning(text: &str) -> Tuning {
+    let mut out = Tuning::new();
+    for line in text.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if let Some((k, v)) = line.rsplit_once(':') {
+            if let Ok(x) = v.trim().parse::<f64>() {
+                if x.is_finite() {
+                    out.insert(k.trim().trim_matches('"').trim_matches('\'').to_string(), x);
+                }
+            }
+        }
+    }
+    out
+}
+
+/// A tuning as the engine writes it: sorted, to four places.
+pub fn write_tuning(t: &Tuning, head: &str) -> String {
+    let mut s = String::from(head);
+    for (k, v) in t {
+        let r = crate::prng::round_to(*v, 0.0001);
+        s.push_str(&format!("{}: {}\n", k, yaml_num(r)));
+    }
+    s
+}
+fn yaml_num(x: f64) -> String {
+    // Four places at most, and a float always.
+    let s = format!("{:.4}", x);
+    let s = s.trim_end_matches('0');
+    if s.ends_with('.') {
+        format!("{}0", s)
+    } else {
+        s.to_string()
+    }
+}
+
+/// A name is lower-case letters, digits, spaces, - and _, at most 24 of
+/// them.
+pub fn clean_name(n: &str) -> String {
+    let s: String = n.to_lowercase().chars().filter(|c| c.is_ascii_alphanumeric() || "-_ ".contains(*c)).take(24).collect();
+    s.trim().to_string()
+}

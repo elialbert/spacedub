@@ -1,0 +1,1062 @@
+//! The desk: channel strips, tape echo, spring, chamber, room tone, the
+//! outside voices and the desk's output. A port of the SynthDefs in
+//! `engine/desk.scd`. Nothing here is a safety limit: every signal leaves
+//! through the master bus.
+
+use super::faust;
+use super::spring::SpringTank;
+use super::ugens::*;
+use crate::events::ctl;
+use crate::prng::Xo;
+use std::f64::consts::PI;
+
+pub type Stereo = [[f32; SUB]; 2];
+pub const ZERO: Stereo = [[0.0; SUB]; 2];
+
+fn krate(sr: f32) -> f32 {
+    sr / SUB as f32
+}
+
+// ---- the strip ----------------------------------------------------------
+
+/// One channel strip: the duck, the low shelf, the sweepable high-pass,
+/// the phaser, fader and mute, and three sends.
+pub struct Strip {
+    duck: Env,
+    duck_on: bool,
+    shelf_lag: Lag,
+    shelf: [Biquad; 2],
+    hpf_lag: Lag,
+    use_lag: Lag,
+    hp1: [Biquad; 2],
+    hp2: [Biquad; 2],
+    use_r: Ramp,
+    // phaser
+    ph_lfo: [f64; 2],
+    ph_k: [Ramp64; 2],
+    ph_ap: [[Fos; 6]; 2],
+    ph_f1: [Fos; 2],
+    ph_f2: [Fos; 2],
+    ph_s: [[Sos; 2]; 2],
+    ph_co: [[Ramp64; 16]; 2],
+    ph_fb_lag: Lag,
+    ph_lag: Lag,
+    ph_r: Ramp,
+    ph_g: Ramp,
+    post_lag: Lag,
+    post_r: Ramp,
+    pre_lag: Lag,
+    pre_r: Ramp,
+    ride_lag: Lag,
+    ride_r: Ramp,
+    send_lag: [Lag; 3],
+    send_r: [Ramp; 3],
+    /// Blocks left to run after the input has gone quiet.
+    tail: u32,
+    pub asleep: bool,
+}
+
+/// A value that moves in a straight line across a block, in `f64`.
+#[derive(Clone, Copy, Default)]
+struct Ramp64 {
+    cur: f64,
+    step: f64,
+    init: bool,
+}
+impl Ramp64 {
+    #[inline]
+    fn target(&mut self, x: f64) {
+        if !self.init {
+            self.init = true;
+            self.cur = x;
+            self.step = 0.0;
+        } else {
+            self.step = (x - self.cur) / SUB as f64;
+        }
+    }
+    #[inline]
+    fn next(&mut self) -> f64 {
+        self.cur += self.step;
+        self.cur
+    }
+}
+
+impl Strip {
+    pub fn new(sr: f32) -> Strip {
+        let kr = krate(sr);
+        Strip {
+            duck: Env::default(),
+            duck_on: false,
+            shelf_lag: Lag::new(0.1, kr),
+            shelf: [Biquad::default(); 2],
+            hpf_lag: Lag::new(0.08, kr),
+            use_lag: Lag::new(0.05, kr),
+            hp1: [Biquad::default(); 2],
+            hp2: [Biquad::default(); 2],
+            use_r: Ramp::default(),
+            ph_lfo: [0.0, 0.25],
+            ph_k: [Ramp64::default(); 2],
+            ph_ap: [[Fos::default(); 6]; 2],
+            ph_f1: [Fos::default(); 2],
+            ph_f2: [Fos::default(); 2],
+            ph_s: [[Sos::default(); 2]; 2],
+            ph_co: [[Ramp64::default(); 16]; 2],
+            ph_fb_lag: Lag::new(0.1, kr),
+            ph_lag: Lag::new(0.1, kr),
+            ph_r: Ramp::default(),
+            ph_g: Ramp::default(),
+            post_lag: Lag::new(0.03, kr),
+            post_r: Ramp::default(),
+            pre_lag: Lag::new(0.03, kr),
+            pre_r: Ramp::default(),
+            ride_lag: Lag::new(0.06, kr),
+            ride_r: Ramp::default(),
+            send_lag: [Lag::new(0.02, kr); 3],
+            send_r: [Ramp::default(); 3],
+            tail: 0,
+            asleep: true,
+        }
+    }
+
+    /// The kick has landed: down in 5 ms, held for 50, back over a fifth
+    /// of a second.
+    pub fn duck(&mut self) {
+        self.duck = Env::new(&[0.0, 1.0, 1.0, 0.0], &[0.005, 0.05, 0.2], &[Curve::Lin, Curve::Lin, Curve::Sine]);
+        self.duck_on = true;
+    }
+
+    fn clear(&mut self) {
+        for c in 0..2 {
+            self.shelf[c].clear();
+            self.hp1[c].clear();
+            self.hp2[c].clear();
+            for a in self.ph_ap[c].iter_mut() {
+                a.clear();
+            }
+            self.ph_f1[c].clear();
+            self.ph_f2[c].clear();
+            self.ph_s[c][0].clear();
+            self.ph_s[c][1].clear();
+        }
+    }
+
+    /// One block. `c` is this strip's controls. The dry signal is added
+    /// to `desk`, the sends to `sends` (echo, spring, chamber). `live`
+    /// says whether anything wrote to the input this block.
+    pub fn process(&mut self, input: &Stereo, live: bool, c: &[f32], desk: &mut Stereo, sends: &mut [Stereo; 3], sr: f32) {
+        // The controls move whether or not the strip is running.
+        let shelf = self.shelf_lag.next(clipf(c[ctl::S_SHELF], 0.0, 6.0));
+        let hpf_hz = self.hpf_lag.next(clipf(c[ctl::S_HPF], 20.0, 8000.0));
+        let use_hpf = self.use_lag.next(if hpf_hz > 21.0 { 1.0 } else { 0.0 });
+        let g = self.ph_fb_lag.next(clipf(c[ctl::S_PH_FB], 0.0, 0.7));
+        let phaser = self.ph_lag.next(clipf(c[ctl::S_PHASER], 0.0, 1.0));
+        let post = self.post_lag.next(clipf(c[ctl::S_FADER], 0.0, 4.0) * (1.0 - clipf(c[ctl::S_MUTE], 0.0, 1.0)));
+        let pre = self.pre_lag.next(clipf(c[ctl::S_PRE], 0.0, 1.0));
+        let ride = self.ride_lag.next(clipf(c[ctl::S_RIDE], 0.0, 1.0));
+        let mut snd = [0.0f32; 3];
+        for (j, s) in snd.iter_mut().enumerate() {
+            *s = self.send_lag[j].next(clipf(c[ctl::S_SEND + j] + clipf(c[ctl::S_THROW + j], 0.0, 1.0) * c[ctl::S_THROW_LVL], 0.0, 2.0));
+        }
+        let rate = clipf(c[ctl::S_PH_RATE], 0.02, 4.0);
+        // The phaser's LFO turns whether or not anything is heard.
+        let lfo0 = self.ph_lfo;
+        for p in self.ph_lfo.iter_mut() {
+            *p += (rate * SUB as f32 / sr) as f64;
+            *p -= p.floor();
+        }
+
+        // Asleep until something arrives; awake until it has died away.
+        if live {
+            self.tail = (0.6 * krate(sr)) as u32 + 2;
+            self.asleep = false;
+        } else if self.asleep {
+            self.use_r.snap(use_hpf);
+            self.ph_r.snap(phaser);
+            self.post_r.snap(post);
+            self.pre_r.snap(pre);
+            self.ride_r.snap(ride);
+            for j in 0..3 {
+                self.send_r[j].snap(snd[j]);
+            }
+            self.ph_g.snap(if g > 0.0005 { g } else { 0.0 });
+            self.ph_k[0].init = false;
+            self.ph_k[1].init = false;
+            return;
+        } else {
+            self.tail = self.tail.saturating_sub(1);
+            if self.tail == 0 {
+                self.asleep = true;
+                self.clear();
+            }
+        }
+
+        self.use_r.target(use_hpf);
+        self.ph_r.target(phaser);
+        self.post_r.target(post);
+        self.pre_r.target(pre);
+        self.ride_r.target(ride);
+        for j in 0..3 {
+            self.send_r[j].target(snd[j]);
+        }
+        let duck_amt = clipf(c[ctl::S_DUCK_AMT], 0.0, 0.5);
+        let shelf_on = shelf > 1e-4;
+        if shelf_on {
+            let co = blowshelf(80.0, 1.0, shelf, sr);
+            self.shelf[0].target(co);
+            self.shelf[1].target(co);
+        }
+        let hp_on = use_hpf > 1e-5 || self.use_r.cur > 1e-5;
+        if hp_on {
+            let a = bhipass(hpf_hz, 1.0 / 0.541, sr);
+            let b = bhipass(hpf_hz, 1.0 / 1.307, sr);
+            for ch in 0..2 {
+                self.hp1[ch].target(a);
+                self.hp2[ch].target(b);
+            }
+        }
+        // The phaser: six all-pass stages swept by a slow LFO, a quarter
+        // turn apart on the two sides, mixed half and half with the dry
+        // signal. With feedback the closed loop is worked out, as in
+        // desk.scd: the six stages, then a filter with the loop's poles.
+        let ph_on = phaser > 1e-4 || self.ph_r.cur > 1e-4;
+        let fb_on = g > 0.0005;
+        if ph_on {
+            let r = (g.max(0.000001) as f64).powf(1.0 / 6.0);
+            for ch in 0..2 {
+                let hz = linexp(fast_sin(self.ph_lfo[ch]), -1.0, 1.0, 350.0, 2600.0);
+                let k = (PI * hz as f64 / sr as f64).tan();
+                let k = (k - 1.0) / (k + 1.0);
+                if !self.ph_k[ch].init {
+                    // Start from where the sweep was a block ago.
+                    let hz0 = linexp(fast_sin(lfo0[ch]), -1.0, 1.0, 350.0, 2600.0);
+                    let k0 = (PI * hz0 as f64 / sr as f64).tan();
+                    self.ph_k[ch].target((k0 - 1.0) / (k0 + 1.0));
+                }
+                self.ph_k[ch].target(k);
+                if fb_on {
+                    let kk = k;
+                    let co = &mut self.ph_co[ch];
+                    let d1 = 1.0 - (r * kk);
+                    let d2 = 1.0 + (r * kk);
+                    co[0].target(1.0 / d1);
+                    co[1].target(kk / d1);
+                    co[2].target((r - kk) / d1);
+                    co[3].target(1.0 / d2);
+                    co[4].target(kk / d2);
+                    co[5].target(-(kk + r) / d2);
+                    // The poles at a sixth and a third of a turn.
+                    for (n, cc) in [0.5f64, -0.5].iter().enumerate() {
+                        let a0 = 1.0 - (2.0 * r * kk * cc) + (r * r * kk * kk);
+                        let a1 = 2.0 * ((kk * (1.0 + (r * r))) - (r * cc * (1.0 + (kk * kk))));
+                        let a2 = (kk * kk) - (2.0 * r * kk * cc) + (r * r);
+                        let b = 6 + n * 5;
+                        co[b].target(1.0 / a0);
+                        co[b + 1].target((2.0 * kk) / a0);
+                        co[b + 2].target((kk * kk) / a0);
+                        co[b + 3].target(-a1 / a0);
+                        co[b + 4].target(-a2 / a0);
+                    }
+                } else {
+                    for c in self.ph_co[ch].iter_mut() {
+                        c.init = false;
+                    }
+                }
+            }
+        } else {
+            self.ph_k[0].init = false;
+            self.ph_k[1].init = false;
+        }
+        let gg = if fb_on { g } else { 0.0 };
+        self.ph_g.target(gg);
+
+        for i in 0..SUB {
+            let duck = if self.duck_on {
+                let d = self.duck.next(sr);
+                if self.duck.done {
+                    self.duck_on = false;
+                }
+                1.0 - d * duck_amt
+            } else {
+                1.0
+            };
+            let use_h = self.use_r.next();
+            let ph = self.ph_r.next();
+            let post_g = self.post_r.next();
+            let pre_g = self.pre_r.next();
+            let ride_g = self.ride_r.next();
+            let s0 = self.send_r[0].next();
+            let s1 = self.send_r[1].next();
+            let s2 = self.send_r[2].next();
+            let gfb = self.ph_g.next();
+            for ch in 0..2 {
+                let mut sig = input[ch][i] * duck;
+                if shelf_on {
+                    sig = self.shelf[ch].next(sig);
+                }
+                if hp_on {
+                    let f = self.hp2[ch].next(self.hp1[ch].next(sig));
+                    sig = (f * use_h) + (sig * (1.0 - use_h));
+                }
+                if ph_on {
+                    let k = self.ph_k[ch].next();
+                    let mut ap = sig as f64;
+                    for a in self.ph_ap[ch].iter_mut() {
+                        ap = a.next(ap, k, 1.0, -k);
+                    }
+                    if fb_on {
+                        let co = &mut self.ph_co[ch];
+                        let mut v = [0.0f64; 16];
+                        for (x, c) in v.iter_mut().zip(co.iter_mut()) {
+                            *x = c.next();
+                        }
+                        let mut res = self.ph_f1[ch].next(ap, v[0], v[1], v[2]);
+                        res = self.ph_f2[ch].next(res, v[3], v[4], v[5]);
+                        res = self.ph_s[ch][0].next(res, v[6], v[7], v[8], v[9], v[10]);
+                        res = self.ph_s[ch][1].next(res, v[11], v[12], v[13], v[14], v[15]);
+                        ap = res;
+                    }
+                    let wet = (sig + (ap as f32 * (1.0 + gfb))) * 0.7 * (1.0 - gfb).sqrt();
+                    sig += (wet - sig) * ph;
+                }
+                let post = sig * post_g;
+                // Sends follow the fader and the mute, unless "pre".
+                let src = (sig * pre_g) + (post * (1.0 - pre_g));
+                desk[ch][i] += post * ride_g;
+                sends[0][ch][i] += src * s0;
+                sends[1][ch][i] += src * s1;
+                sends[2][ch][i] += src * s2;
+            }
+        }
+    }
+}
+
+// ---- tape echo ----------------------------------------------------------
+
+/// One head, mono. In the loop: the delay, a high-pass and a low-pass so
+/// each repeat gets thinner and darker, a DC blocker, and saturation.
+pub struct Echo {
+    in_hp: Biquad,
+    delay: Delay,
+    loop_prev: [f32; SUB],
+    g_lag: Lag,
+    g_r: Ramp,
+    t1: Lag,
+    t2: Lag,
+    r1: Lag,
+    r2: Lag,
+    wow1: LfNoise,
+    wow_sin: Sine,
+    flut: LfNoise,
+    d_r: Ramp,
+    d2_r: Ramp,
+    hp: Biquad,
+    lp: Biquad,
+    dc: LeakDc,
+    hp2: Biquad,
+    lp2: Biquad,
+    dc2: LeakDc,
+    ap: [Allpass; 2],
+    h2_lag: Lag,
+    w_lag: Lag,
+    h2_r: Ramp,
+    w_r: Ramp,
+    smear: f32,
+    sr: f32,
+}
+impl Echo {
+    pub fn new(sr: f32, rng: &mut Xo) -> Echo {
+        let kr = krate(sr);
+        Echo {
+            in_hp: Biquad::default(),
+            delay: Delay::new(2.7, sr),
+            loop_prev: [0.0; SUB],
+            g_lag: Lag::new(0.08, kr),
+            g_r: Ramp::default(),
+            t1: Lag::new(0.4, kr),
+            t2: Lag::new(0.4, kr),
+            r1: Lag::new(0.3, kr),
+            r2: Lag::new(0.3, kr),
+            wow1: LfNoise::new(rng),
+            wow_sin: Sine::default(),
+            flut: LfNoise::new(rng),
+            d_r: Ramp::default(),
+            d2_r: Ramp::default(),
+            hp: Biquad::default(),
+            lp: Biquad::default(),
+            dc: LeakDc::new(0.999, sr),
+            hp2: Biquad::default(),
+            lp2: Biquad::default(),
+            dc2: LeakDc::new(0.999, sr),
+            ap: [Allpass::new(0.0113, 0.04, sr), Allpass::new(0.0171, 0.04, sr)],
+            h2_lag: Lag::new(0.1, kr),
+            w_lag: Lag::new(0.1, kr),
+            h2_r: Ramp::default(),
+            w_r: Ramp::default(),
+            smear: -1.0,
+            sr,
+        }
+    }
+    pub fn process(&mut self, input: &Stereo, c: &[f32], out: &mut Stereo, rng: &mut Xo) {
+        let sr = self.sr;
+        let kr = krate(sr);
+        let cdur = SUB as f32 / sr;
+        self.in_hp.target(hpf(clipf(c[ctl::E_IN_HPF], 20.0, 2000.0), sr));
+        let g = self.g_lag.next(clipf(c[ctl::E_FB], 0.0, 1.3).max(clipf(c[ctl::E_RUNAWAY], 0.0, 1.0) * clipf(c[ctl::E_RUN_FB], 0.0, 2.0)));
+        self.g_r.target(g);
+        let smear = clipf(c[ctl::E_SMEAR], 0.01, 3.0);
+        if smear != self.smear {
+            self.smear = smear;
+            self.t1.set_time(smear, kr);
+            self.t2.set_time(smear, kr);
+        }
+        // Moving the time bends the pitch of what is in the loop, as
+        // moving a tape head does.
+        let t = self.t2.next(self.t1.next(clipf(c[ctl::E_TIME], 0.03, 2.0)));
+        let wow = c[ctl::E_WOW];
+        let md = 1.0 + (self.wow1.step2(0.6, kr, rng) * 0.004 * wow) + (self.wow_sin.next(0.9, 1.0 / kr) * 0.0015 * wow) + (self.flut.step2(11.0, kr, rng) * 0.0008 * c[ctl::E_FLUTTER]);
+        // The loop comes back one control block late: take that off.
+        let d = clipf((t * md) - cdur, 0.005, 2.5);
+        let ratio = self.r2.next(self.r1.next(clipf(c[ctl::E_RATIO2], 0.25, 2.0)));
+        let d2 = clipf((t * ratio * md) - cdur, 0.005, 2.5);
+        self.d_r.target(d * sr);
+        self.d2_r.target(d2 * sr);
+        let lo = hpf(clipf(c[ctl::E_LO], 20.0, 2000.0), sr);
+        let hi = lpf(clipf(c[ctl::E_HI], 300.0, 12000.0), sr);
+        self.hp.target(lo);
+        self.lp.target(hi);
+        let h2 = self.h2_lag.next(clipf(c[ctl::E_HEAD2], 0.0, 1.0));
+        let head2 = h2 > 1e-4 || self.h2_r.cur > 1e-4;
+        if head2 {
+            self.hp2.target(lo);
+            self.lp2.target(hi);
+        }
+        self.h2_r.target(h2);
+        self.w_r.target(self.w_lag.next(clipf(c[ctl::E_WIDTH], 0.0, 1.0)));
+        let drive = clipf(c[ctl::E_DRIVE], 1.0, 16.0);
+        let mut loop_now = [0.0f32; SUB];
+        for i in 0..SUB {
+            // 12 dB of gain into the soft clip: the sends hit the machine
+            // hard.
+            let x = (self.in_hp.next((input[0][i] + input[1][i]) * 0.5) * 4.0).tanh();
+            let g = self.g_r.next();
+            self.delay.write(x + self.loop_prev[i] * g);
+            let ds = self.d_r.next();
+            let mut y = self.delay.tap_c(ds);
+            y = self.lp.next(self.hp.next(y));
+            y = self.dc.next(y);
+            y = (y * drive).tanh() / drive;
+            loop_now[i] = y;
+            let y = sanitize(y);
+            // The loop is mono. Two short all-passes, different on each
+            // side, spread the repeats.
+            let w = self.w_r.next();
+            let wl = self.ap[0].next(y);
+            let wr = self.ap[1].next(y);
+            let mut l = y + (wl - y) * w;
+            let mut r = y + (wr - y) * w;
+            let h = self.h2_r.next();
+            let d2s = self.d2_r.next();
+            if head2 {
+                // A second playback head on the same tape. It is heard
+                // and not fed back.
+                let mut y2 = self.delay.tap_c(d2s);
+                y2 = self.lp2.next(self.hp2.next(y2));
+                y2 = sanitize((self.dc2.next(y2) * drive).tanh() / drive);
+                r = r * (1.0 - h * 0.6) + y2 * h;
+                l += 0.25 * y2 * h;
+            }
+            if !l.is_finite() {
+                l = 0.0;
+            }
+            if !r.is_finite() {
+                r = 0.0;
+            }
+            out[0][i] += l;
+            out[1][i] += r;
+        }
+        self.loop_prev = loop_now;
+    }
+}
+
+// ---- spring -------------------------------------------------------------
+
+/// The tank is dsp/SdSpring.dsp (see spring.rs). Here: the send high-pass, the
+/// drive into the tank, the strike, and the return tone.
+pub struct Spring {
+    in_hp: Biquad,
+    strike: Env,
+    striking: bool,
+    noise_lp: Biquad,
+    thump: Sine,
+    thump_hz: f32,
+    tank: SpringTank,
+    lp: [Biquad; 2],
+    sr: f32,
+    buf: [f32; SUB],
+    quiet: u32,
+}
+impl Spring {
+    pub fn new(sr: f32) -> Spring {
+        Spring {
+            in_hp: Biquad::default(),
+            strike: Env::default(),
+            striking: false,
+            noise_lp: Biquad::default(),
+            thump: Sine::default(),
+            thump_hz: 90.0,
+            tank: SpringTank::new(sr),
+            lp: [Biquad::default(); 2],
+            sr,
+            buf: [0.0; SUB],
+            quiet: u32::MAX,
+        }
+    }
+    /// What kicking the tank does: a thump and a rattle straight into the
+    /// springs, past the send filter.
+    pub fn strike(&mut self, rng: &mut Xo) {
+        self.strike = Env::perc(0.0005, 0.045, 1.0, -6.0);
+        self.striking = true;
+        self.noise_lp = Biquad::new(lpf(rng.range(900.0, 2200.0), self.sr));
+        self.thump_hz = rng.range(70.0, 110.0);
+    }
+    pub fn process(&mut self, input: &Stereo, live: bool, c: &[f32], out: &mut Stereo, rng: &mut Xo) {
+        let sr = self.sr;
+        // With nothing going in and the tank rung out, it rests.
+        if live || self.striking {
+            self.quiet = 0;
+        } else if self.quiet < u32::MAX {
+            self.quiet += 1;
+        }
+        let ring = (clipf(c[ctl::SP_DECAY], 0.3, 8.0) * 2.5 + 1.0) * krate(sr);
+        if self.quiet as f32 > ring {
+            if self.quiet != u32::MAX {
+                self.tank.clear();
+                self.quiet = u32::MAX;
+            }
+            return;
+        }
+        self.in_hp.target(hpf(clipf(c[ctl::SP_IN_HPF], 20.0, 2000.0), sr));
+        let drive = clipf(c[ctl::SP_DRIVE], 1.0, 16.0);
+        let lvl = c[ctl::SP_STRIKE_LVL] * 8.0;
+        for i in 0..SUB {
+            let x = self.in_hp.next((input[0][i] + input[1][i]) * 0.5);
+            let mut s = 0.0;
+            if self.striking {
+                let e = self.strike.next(sr);
+                s = e * (self.noise_lp.next(rng.bi()) + self.thump.next(self.thump_hz, 1.0 / sr) * 0.7) * lvl;
+                if self.strike.done {
+                    self.striking = false;
+                }
+            }
+            self.buf[i] = ((x * drive * 4.0) + s).tanh();
+        }
+        let mut wet: Stereo = ZERO;
+        self.tank.process(&self.buf, &mut wet, clipf(c[ctl::SP_DECAY], 0.3, 8.0), clipf(c[ctl::SP_BRIGHT], 0.0, 1.0), clipf(c[ctl::SP_WOBBLE], 0.0, 1.0));
+        let co = lpf(clipf(c[ctl::SP_LPF], 500.0, 12000.0), sr);
+        for ch in 0..2 {
+            self.lp[ch].target(co);
+            for i in 0..SUB {
+                out[ch][i] += sanitize(self.lp[ch].next(wet[ch][i]));
+            }
+        }
+    }
+}
+
+// ---- chamber ------------------------------------------------------------
+
+/// Long and dark, for the far distance.
+pub struct Chamber {
+    in_hp: [Biquad; 2],
+    pre: [Delay; 2],
+    verb: faust::Chamber,
+    lp: [Biquad; 2],
+    sr: f32,
+    quiet: u32,
+}
+impl Chamber {
+    pub fn new(sr: f32) -> Chamber {
+        Chamber { in_hp: [Biquad::default(); 2], pre: [Delay::new(0.26, sr), Delay::new(0.26, sr)], verb: faust::Chamber::new(sr), lp: [Biquad::default(); 2], sr, quiet: u32::MAX }
+    }
+    pub fn process(&mut self, input: &Stereo, live: bool, c: &[f32], out: &mut Stereo) {
+        let sr = self.sr;
+        let time = clipf(c[ctl::C_TIME], 0.3, 30.0);
+        if live {
+            self.quiet = 0;
+        } else if self.quiet < u32::MAX {
+            self.quiet += 1;
+        }
+        // It rings for a long time: rest only when the tail is well gone.
+        if self.quiet as f32 > (time * 3.0 + 4.0) * krate(sr) {
+            if self.quiet != u32::MAX {
+                self.verb.clear();
+                self.pre[0].clear();
+                self.pre[1].clear();
+                self.quiet = u32::MAX;
+            }
+            return;
+        }
+        let co = hpf(clipf(c[ctl::C_IN_HPF], 20.0, 2000.0), sr);
+        let n = ((clipf(c[ctl::C_PREDELAY], 0.0, 0.25) * sr) as usize).max(1);
+        let mut x: Stereo = ZERO;
+        for ch in 0..2 {
+            self.in_hp[ch].target(co);
+            for i in 0..SUB {
+                let v = (self.in_hp[ch].next(input[ch][i]) * 4.0).tanh();
+                self.pre[ch].write(v);
+                x[ch][i] = self.pre[ch].tap(n);
+            }
+        }
+        let mut wet: Stereo = ZERO;
+        self.verb.process(&x, &mut wet, time, clipf(c[ctl::C_DAMP], 0.0, 1.0), clipf(c[ctl::C_SIZE], 0.5, 5.0));
+        let lco = lpf(clipf(c[ctl::C_LPF], 300.0, 12000.0), sr);
+        for ch in 0..2 {
+            self.lp[ch].target(lco);
+            for i in 0..SUB {
+                out[ch][i] += sanitize(self.lp[ch].next(wet[ch][i]));
+            }
+        }
+    }
+}
+
+// ---- room tone ----------------------------------------------------------
+
+/// Mains hum (50 Hz, as in Kingston), air and hiss. Quiet. It is there to
+/// give the echo something to chew on when the band is muted.
+pub struct Room {
+    env: Lag,
+    env_r: Ramp,
+    hum: [Sine; 4],
+    hum_lag: Lag,
+    air_lag: Lag,
+    hiss_lag: Lag,
+    crk_lag: Lag,
+    pink: [Pink; 2],
+    air_hp: [Biquad; 2],
+    air_lp: [Biquad; 2],
+    air_mod: [LfNoise; 2],
+    hiss_hp: [Biquad; 2],
+    crk_w: [LfNoise; 2],
+    crk_t: [LfNoise; 2],
+    crk_hp: [Biquad; 2],
+    crk_lp: [Biquad; 2],
+    sr: f32,
+}
+impl Room {
+    pub fn new(sr: f32, rng: &mut Xo) -> Room {
+        let kr = krate(sr);
+        Room {
+            env: Lag::new(1.5, kr),
+            env_r: Ramp::default(),
+            hum: [Sine::new(0.0), Sine::new(0.7), Sine::new(1.9), Sine::new(0.3)],
+            hum_lag: Lag::new(0.2, kr),
+            air_lag: Lag::new(0.2, kr),
+            hiss_lag: Lag::new(0.2, kr),
+            crk_lag: Lag::new(0.2, kr),
+            pink: [Pink::new(rng), Pink::new(rng)],
+            air_hp: [Biquad::new(hpf(60.0, sr)); 2],
+            air_lp: [Biquad::new(lpf(500.0, sr)); 2],
+            air_mod: [LfNoise::new(rng), LfNoise::new(rng)],
+            hiss_hp: [Biquad::new(hpf(2500.0, sr)); 2],
+            crk_w: [LfNoise::new(rng), LfNoise::new(rng)],
+            crk_t: [LfNoise::new(rng), LfNoise::new(rng)],
+            crk_hp: [Biquad::new(hpf(500.0, sr)); 2],
+            crk_lp: [Biquad::default(); 2],
+            sr,
+        }
+    }
+    /// Returns whether it made any sound.
+    pub fn process(&mut self, c: &[f32], out: &mut Stereo, rng: &mut Xo) -> bool {
+        let sr = self.sr;
+        let kr = krate(sr);
+        let isr = 1.0 / sr;
+        let env = self.env.next(clipf(c[ctl::R_ON], 0.0, 1.0));
+        self.env_r.target(env);
+        let hum = self.hum_lag.next(c[ctl::R_HUM]);
+        let air = self.air_lag.next(c[ctl::R_AIR]);
+        let hiss = self.hiss_lag.next(c[ctl::R_HISS]);
+        let crk = self.crk_lag.next(c[ctl::R_CRACKLE]);
+        if env < 1e-6 && self.env_r.cur < 1e-6 {
+            self.env_r.cur = env;
+            return false;
+        }
+        let am = [1.0 + self.air_mod[0].step2(0.2, kr, rng) * 0.3, 1.0 + self.air_mod[1].step2(0.2, kr, rng) * 0.3];
+        let crackle = crk > 1e-7;
+        let mut cw = [0.0f32; 2];
+        if crackle {
+            for ch in 0..2 {
+                cw[ch] = 0.6 + self.crk_w[ch].step0(11.0, kr, rng) * 0.4;
+                let t = self.crk_t[ch].step0(5.0, kr, rng);
+                self.crk_lp[ch].target(lpf(1800.0 * (7000.0f32 / 1800.0).powf((t + 1.0) * 0.5), sr));
+            }
+        }
+        let m = [50.0, 100.0, 150.0, 250.0];
+        let a = [1.0, 0.5, 0.35, 0.12];
+        for i in 0..SUB {
+            let e = self.env_r.next();
+            let mut h = 0.0;
+            for j in 0..4 {
+                h += self.hum[j].next(m[j], isr) * a[j];
+            }
+            h *= hum;
+            for ch in 0..2 {
+                let p = self.pink[ch].next(rng);
+                let mut v = h + self.air_lp[ch].next(self.air_hp[ch].next(p)) * am[ch] * air;
+                v += self.hiss_hp[ch].next(rng.bi()) * hiss;
+                if crackle {
+                    // Sparse ticks, as from a worn record.
+                    let d = dust2(7.0, isr, rng) * cw[ch];
+                    v += self.crk_lp[ch].next(self.crk_hp[ch].next(d)) * crk;
+                }
+                out[ch][i] += v * e;
+            }
+        }
+        true
+    }
+}
+
+// ---- desk out -----------------------------------------------------------
+
+/// A high-pass to sweep over the whole mix, then the shared saturation and
+/// its makeup. The saturation never raises the level.
+pub struct DeskOut {
+    f_lag: Lag,
+    use_lag: Lag,
+    use_r: Ramp,
+    drive_lag: Lag,
+    drive_r: Ramp,
+    mk_lag: Lag,
+    mk_r: Ramp,
+    hp1: [Biquad; 2],
+    hp2: [Biquad; 2],
+    sr: f32,
+}
+impl DeskOut {
+    pub fn new(sr: f32) -> DeskOut {
+        let kr = krate(sr);
+        DeskOut {
+            f_lag: Lag::new(0.08, kr),
+            use_lag: Lag::new(0.05, kr),
+            use_r: Ramp::default(),
+            drive_lag: Lag::new(0.1, kr),
+            drive_r: Ramp::default(),
+            mk_lag: Lag::new(0.1, kr),
+            mk_r: Ramp::default(),
+            hp1: [Biquad::default(); 2],
+            hp2: [Biquad::default(); 2],
+            sr,
+        }
+    }
+    pub fn process(&mut self, io: &mut Stereo, c: &[f32]) {
+        let sr = self.sr;
+        let f = self.f_lag.next(clipf(c[ctl::D_SWEEP], 20.0, 8000.0));
+        let us = self.use_lag.next(if f > 21.0 { 1.0 } else { 0.0 });
+        let hp_on = us > 1e-5 || self.use_r.cur > 1e-5;
+        self.use_r.target(us);
+        self.drive_r.target(self.drive_lag.next(clipf(c[ctl::D_DRIVE], 1.0, 16.0)));
+        self.mk_r.target(self.mk_lag.next(clipf(c[ctl::D_MAKEUP], 1.0, 2.0)));
+        if hp_on {
+            let a = bhipass(f, 1.0 / 0.541, sr);
+            let b = bhipass(f, 1.0 / 1.307, sr);
+            for ch in 0..2 {
+                self.hp1[ch].target(a);
+                self.hp2[ch].target(b);
+            }
+        }
+        for i in 0..SUB {
+            let u = self.use_r.next();
+            let drive = self.drive_r.next();
+            let mk = self.mk_r.next();
+            for ch in 0..2 {
+                let mut s = io[ch][i];
+                if hp_on {
+                    let x = self.hp2[ch].next(self.hp1[ch].next(s));
+                    s = (x * u) + (s * (1.0 - u));
+                }
+                s = (s * drive).tanh() / drive;
+                io[ch][i] = sanitize(s * mk);
+            }
+        }
+    }
+}
+
+// ---- outside sound ------------------------------------------------------
+
+/// A buffer of mono sound the engine holds: a recording, or a spoken line.
+#[derive(Clone, Default)]
+pub struct Clip {
+    pub data: Vec<f32>,
+    pub sr: f32,
+}
+
+#[inline]
+fn read_lin(d: &[f32], pos: f64) -> f32 {
+    if pos < 0.0 || d.is_empty() {
+        return 0.0;
+    }
+    let i = pos as usize;
+    if i + 1 >= d.len() {
+        return if i < d.len() { d[i] } else { 0.0 };
+    }
+    let f = (pos - i as f64) as f32;
+    d[i] + (d[i + 1] - d[i]) * f
+}
+
+/// A slice of a microphone recording, high-passed and soft-clipped: it is
+/// meant to be heard in the echo, not as a sample.
+#[derive(Clone, Default)]
+pub struct MicPlay {
+    pub on: bool,
+    wait: usize,
+    clip: usize,
+    pos: f64,
+    inc: f64,
+    env: Env,
+    hp1: Biquad,
+    hp2: Biquad,
+}
+impl MicPlay {
+    pub fn start(&mut self, clip: usize, c: &Clip, start: f32, dur: f32, rate: f32, wait: usize, sr: f32) {
+        self.on = true;
+        self.wait = wait;
+        self.clip = clip;
+        self.pos = (start * c.sr) as f64;
+        self.inc = (rate * c.sr / sr) as f64;
+        self.env = Env::linen(0.03, (dur - 0.28).max(0.05), 0.25, 1.0, Curve::Sine);
+        let h = hpf(140.0, sr);
+        self.hp1 = Biquad::new(h);
+        self.hp2 = Biquad::new(h);
+    }
+    pub fn render(&mut self, clips: &[Clip], out: &mut Stereo, sr: f32) {
+        let Some(c) = clips.get(self.clip) else {
+            self.on = false;
+            return;
+        };
+        for i in std::mem::take(&mut self.wait)..SUB {
+            let s = read_lin(&c.data, self.pos);
+            self.pos += self.inc;
+            let s = self.hp2.next(self.hp1.next(s));
+            let v = (s * self.env.next(sr) * 0.35).tanh();
+            out[0][i] += v;
+            out[1][i] += v;
+            if self.env.done {
+                self.on = false;
+                break;
+            }
+        }
+    }
+}
+
+const BANDS: usize = 18;
+
+/// A spoken line through a channel vocoder. The speech only opens and
+/// closes eighteen bands of the carrier, which is the riddim's chord in
+/// saws with a little noise for the consonants, so what comes out is the
+/// chord talking. None of the speech itself reaches the output.
+#[derive(Clone)]
+pub struct News {
+    pub on: bool,
+    wait: usize,
+    clip: usize,
+    pos: f64,
+    inc: f64,
+    env: Env,
+    mod_hp: Biquad,
+    saws: [[Saw; 3]; 4],
+    freqs: [f32; 4],
+    ana: [Biquad; BANDS],
+    syn: [Biquad; BANDS],
+    amp: [Amplitude; BANDS],
+    pulse: f32,
+    pulse_osc: Sine,
+    pulse_hz: f32,
+    pv: Ramp,
+}
+impl News {
+    pub fn new() -> News {
+        News {
+            on: false,
+            wait: 0,
+            clip: 0,
+            pos: 0.0,
+            inc: 1.0,
+            env: Env::default(),
+            mod_hp: Biquad::default(),
+            saws: [[Saw::default(); 3]; 4],
+            freqs: [110.0; 4],
+            ana: [Biquad::default(); BANDS],
+            syn: [Biquad::default(); BANDS],
+            amp: [Amplitude::default(); BANDS],
+            pulse: 0.0,
+            pulse_osc: Sine::default(),
+            pulse_hz: 4.0,
+            pv: Ramp::default(),
+        }
+    }
+    #[allow(clippy::too_many_arguments)]
+    pub fn start(&mut self, clip: usize, c: &Clip, dur: f32, freqs: [f32; 4], pulse: f32, pulse_hz: f32, wait: usize, sr: f32, rng: &mut Xo) {
+        *self = News::new();
+        self.on = true;
+        self.wait = wait;
+        self.clip = clip;
+        self.inc = (c.sr / sr) as f64;
+        self.env = Env::linen(0.02, (dur - 0.1).max(0.05), 0.08, 1.0, Curve::Lin);
+        self.mod_hp = Biquad::new(hpf(90.0, sr));
+        self.freqs = freqs;
+        for s in self.saws.iter_mut().flatten() {
+            s.phase = rng.f() as f64;
+        }
+        let ratio = (7200.0f32 / 170.0).powf(1.0 / 17.0);
+        let mut f = 170.0f32;
+        for b in 0..BANDS {
+            let co = bpf(f.min(sr * 0.45), 0.16, sr);
+            self.ana[b] = Biquad::new(co);
+            self.syn[b] = Biquad::new(co);
+            self.amp[b] = Amplitude::new(0.004, 0.03, sr);
+            f *= ratio;
+        }
+        self.pulse = clipf(pulse, 0.0, 1.0);
+        self.pulse_hz = clipf(pulse_hz, 0.5, 20.0);
+        self.pulse_osc = Sine::new(0.5 * std::f32::consts::PI);
+    }
+    pub fn render(&mut self, clips: &[Clip], out: &mut Stereo, sr: f32, rng: &mut Xo) {
+        let Some(c) = clips.get(self.clip) else {
+            self.on = false;
+            return;
+        };
+        let isr = 1.0 / sr;
+        let kr = krate(sr);
+        // `pulse` opens and closes the carrier in time.
+        self.pv.target(1.0 - (self.pulse * 0.85 * (0.5 - (self.pulse_osc.next(self.pulse_hz, 1.0 / kr) * 0.5))));
+        let m = [0.5, 1.004, 2.003];
+        let a = [0.7, 1.0, 0.5];
+        for i in std::mem::take(&mut self.wait)..SUB {
+            let speech = self.mod_hp.next(read_lin(&c.data, self.pos));
+            self.pos += self.inc;
+            let mut car = 0.0;
+            for (j, f) in self.freqs.iter().enumerate() {
+                for k in 0..3 {
+                    car += self.saws[j][k].next(f * m[k], isr) * a[k];
+                }
+            }
+            car = (car * 0.1 + rng.bi() * 0.3 * 0.2) * self.pv.next();
+            let mut sig = 0.0;
+            for b in 0..BANDS {
+                let e = self.amp[b].next(self.ana[b].next(speech));
+                sig += self.syn[b].next(car) * e;
+            }
+            let v = (sig * self.env.next(sr) * 24.0).tanh();
+            out[0][i] += v;
+            out[1][i] += v;
+            if self.env.done {
+                self.on = false;
+                break;
+            }
+        }
+    }
+}
+impl Default for News {
+    fn default() -> Self {
+        News::new()
+    }
+}
+
+// ---- tape in ------------------------------------------------------------
+
+/// One stereo file, or four stems kept in step. Stopping and starting
+/// ramps the speed, as a tape machine does.
+pub struct Tape {
+    /// Interleaved stereo, one per strip: tape, tdrums, tbass, tvocals,
+    /// tother. Empty where there is none.
+    pub bufs: [Vec<f32>; 5],
+    pub buf_sr: f32,
+    pos: f64,
+    rate: Lag,
+    rate_r: Ramp,
+    trim: Lag,
+    trim_r: Ramp,
+    sr: f32,
+}
+impl Tape {
+    pub fn new(sr: f32) -> Tape {
+        let kr = krate(sr);
+        Tape { bufs: Default::default(), buf_sr: sr, pos: 0.0, rate: Lag::new(0.2, kr), rate_r: Ramp::default(), trim: Lag::new(0.1, kr), trim_r: Ramp::default(), sr }
+    }
+    pub fn seek(&mut self, seconds: f32) {
+        self.pos = (seconds * self.buf_sr) as f64;
+    }
+    pub fn frames(&self) -> usize {
+        self.bufs.iter().map(|b| b.len() / 2).filter(|n| *n > 0).min().unwrap_or(0)
+    }
+    /// Writes each file to its strip's input; `live` is set for those.
+    pub fn process(&mut self, c: &[f32], out: &mut [Stereo], live: &mut [bool]) {
+        let rate = self.rate.next(clipf(c[ctl::T_RUN], 0.0, 1.0));
+        let trim = self.trim.next(clipf(c[ctl::T_TRIM], 0.0, 1.0));
+        let n = self.frames();
+        if n == 0 || (rate < 1e-5 && self.rate_r.cur < 1e-5) {
+            self.rate_r.cur = rate;
+            self.trim_r.cur = trim;
+            return;
+        }
+        self.rate_r.target(rate);
+        self.trim_r.target(trim);
+        let step = (self.buf_sr / self.sr) as f64;
+        for i in 0..SUB {
+            let r = self.rate_r.next();
+            let g = r * self.trim_r.next();
+            let p = self.pos;
+            let i0 = p as usize % n;
+            let i1 = (i0 + 1) % n;
+            let f = (p - p.floor()) as f32;
+            for (s, b) in self.bufs.iter().enumerate() {
+                if b.is_empty() {
+                    continue;
+                }
+                for ch in 0..2 {
+                    let a = b[i0 * 2 + ch];
+                    let v = a + (b[i1 * 2 + ch] - a) * f;
+                    out[s][ch][i] += v * g;
+                }
+            }
+            self.pos += step * r as f64;
+            if self.pos >= n as f64 {
+                self.pos -= n as f64;
+            }
+        }
+        for (s, b) in self.bufs.iter().enumerate() {
+            if !b.is_empty() {
+                live[s] = true;
+            }
+        }
+    }
+    pub fn position(&self) -> f32 {
+        (self.pos / self.buf_sr as f64) as f32
+    }
+}
+
+/// Tests only: a sine straight into a strip's input.
+#[derive(Clone, Copy, Default)]
+pub struct DevIn {
+    pub strip: usize,
+    pub freq: f32,
+    pub level: f32,
+    osc: Sine,
+    env: Lag,
+}
+impl DevIn {
+    pub fn set(&mut self, strip: usize, freq: f32, level: f32, sr: f32) {
+        self.strip = strip;
+        self.freq = freq;
+        self.level = level;
+        self.env.set_time(0.05, sr);
+    }
+    pub fn on(&self) -> bool {
+        self.level > 0.0 || self.env.y > 1e-7
+    }
+    pub fn render(&mut self, out: &mut Stereo, sr: f32) {
+        for i in 0..SUB {
+            let v = self.osc.next(self.freq, 1.0 / sr) * self.env.next(self.level);
+            out[0][i] += v;
+            out[1][i] += v;
+        }
+    }
+}

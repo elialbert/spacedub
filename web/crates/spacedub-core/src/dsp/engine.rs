@@ -1,0 +1,385 @@
+//! The sound engine: everything that makes or shapes sound, stepped in
+//! control blocks of 64 samples. It is what scsynth was. Events arrive
+//! stamped with a frame and are kept until then; inside `process` nothing
+//! is allocated.
+//!
+//! The order of one block, as the node order in `engine/desk.scd`:
+//!
+//!   sources (the band, room tone, tape, outside voices) -> strip inputs
+//!   source strips: HPF, fader, mute, sends   -> desk bus, send buses
+//!   effects: echo, spring, chamber           -> their return strips' inputs
+//!   return strips: sends go to the feedback buses, read one block late
+//!   desk out: sweep HPF, bus drive           -> the master's mix
+//!   master: the safety bus                   -> out
+
+use super::band::{Band, Cx};
+use super::desk::{Chamber, Clip, DeskOut, DevIn, Echo, MicPlay, News, Room, Spring, Stereo, Strip, Tape, ZERO};
+use super::master::{Master, Meter, Tone};
+use super::ugens::SUB;
+use crate::events::{ctl, Event, NSTRIP, S_CHAMBER, S_ECHO, S_MIC, S_NEWS, S_ROOM, S_SPRING, S_TAPE};
+use crate::prng::Xo;
+use crate::safety;
+
+const RING_SECONDS: usize = 30;
+
+pub struct Engine {
+    pub sr: f32,
+    pub ctl: Vec<f32>,
+    pub frame: u64,
+    queue: Vec<Event>,
+    next_due: u64,
+    rng: Xo,
+    band: Band,
+    strips: Vec<Strip>,
+    echo: Echo,
+    spring: Spring,
+    chamber: Chamber,
+    room: Room,
+    desk_out: DeskOut,
+    master: Master,
+    tape: Tape,
+    mic: [MicPlay; 3],
+    news: [News; 2],
+    pub mic_clips: Vec<Clip>,
+    pub news_clips: Vec<Clip>,
+    dev_in: DevIn,
+    tones: [Tone; 2],
+    in_bus: Vec<Stereo>,
+    live: Vec<bool>,
+    fb: [Stereo; 3],
+    fb_live: [bool; 3],
+    /// The last 30 seconds of the limiter's output, going round.
+    ring: Vec<f32>,
+    ring_pos: usize,
+    meter_count: usize,
+    pub meter: Meter,
+    pub meter_ready: bool,
+    born: u64,
+}
+
+fn any(b: &Stereo) -> bool {
+    b[0].iter().chain(b[1].iter()).any(|x| x.abs() > 1e-9)
+}
+
+impl Engine {
+    pub fn new(sr: f32, seed: u64) -> Engine {
+        let mut rng = Xo::new(seed);
+        let band = Band::new(sr, &mut rng);
+        let echo = Echo::new(sr, &mut rng);
+        let room = Room::new(sr, &mut rng);
+        Engine {
+            sr,
+            ctl: ctl::defaults(),
+            frame: 0,
+            queue: Vec::with_capacity(8192),
+            next_due: u64::MAX,
+            band,
+            strips: (0..NSTRIP).map(|_| Strip::new(sr)).collect(),
+            echo,
+            spring: Spring::new(sr),
+            chamber: Chamber::new(sr),
+            room,
+            desk_out: DeskOut::new(sr),
+            master: Master::new(sr),
+            tape: Tape::new(sr),
+            mic: Default::default(),
+            news: Default::default(),
+            mic_clips: Vec::new(),
+            news_clips: Vec::new(),
+            dev_in: DevIn::default(),
+            tones: Default::default(),
+            in_bus: vec![ZERO; NSTRIP],
+            live: vec![false; NSTRIP],
+            fb: [ZERO; 3],
+            fb_live: [false; 3],
+            ring: vec![0.0; RING_SECONDS * sr as usize * 2],
+            ring_pos: 0,
+            meter_count: 0,
+            meter: Meter::default(),
+            meter_ready: false,
+            rng,
+            born: 0,
+        }
+    }
+
+    /// Queue an event. One whose frame has passed happens at once.
+    pub fn push(&mut self, ev: Event) {
+        let f = ev.frame();
+        if self.queue.len() >= 8192 {
+            // Flooded: something is wrong upstream. Drop the oldest.
+            self.queue.remove(0);
+        }
+        if f < self.next_due {
+            self.next_due = f;
+        }
+        self.queue.push(ev);
+    }
+    /// Queue events from their flat form (see `Event::encode`).
+    pub fn push_encoded(&mut self, mut buf: &[f64]) {
+        while let Some((ev, used)) = Event::decode(buf) {
+            self.push(ev);
+            buf = &buf[used..];
+        }
+    }
+
+    /// The limiter's look-ahead: what comes out is this many samples old.
+    pub fn latency(&self) -> usize {
+        self.master.latency()
+    }
+
+    fn apply(&mut self, ev: Event, wait: usize) {
+        match ev {
+            Event::Ctl { id, value, .. } => {
+                if (id as usize) < self.ctl.len() && value.is_finite() {
+                    self.ctl[id as usize] = value;
+                }
+            }
+            Event::Note { voice, p, .. } => {
+                let mut cx = Cx { sr: self.sr, isr: 1.0 / self.sr, lowest: safety::LOWEST_HZ as f32, rng: &mut self.rng };
+                self.band.note(voice, &p, wait, &mut cx);
+            }
+            Event::Duck { .. } => {
+                self.strips[0].duck();
+                self.strips[1].duck();
+            }
+            Event::Strike { .. } => self.spring.strike(&mut self.rng),
+            Event::MicPlay { clip, start, dur, rate, .. } => {
+                if let Some(c) = self.mic_clips.get(clip as usize) {
+                    self.born += 1;
+                    let i = self.mic.iter().position(|m| !m.on).unwrap_or((self.born % 3) as usize);
+                    self.mic[i].start(clip as usize, c, start, dur, rate, wait, self.sr);
+                }
+            }
+            Event::NewsPlay { clip, dur, freqs, pulse, pulse_hz, .. } => {
+                if let Some(c) = self.news_clips.get(clip as usize) {
+                    self.born += 1;
+                    let i = self.news.iter().position(|m| !m.on).unwrap_or((self.born % 2) as usize);
+                    self.news[i].start(clip as usize, c, dur, freqs, pulse, pulse_hz, wait, self.sr, &mut self.rng);
+                }
+            }
+            Event::TapeSeek { pos, .. } => self.tape.seek(pos),
+            Event::Tone { kind, a, b, level, bypass, dur } => {
+                // The one before fades out under the new one.
+                self.tones[0].stop();
+                self.tones.swap(0, 1);
+                self.tones[0].start(kind, a, b, level, bypass, dur, self.sr);
+            }
+            Event::ToneSet { key, value } => self.tones[0].set(key, value),
+            Event::ToneStop => {
+                self.tones[0].stop();
+                self.tones[1].stop();
+            }
+            Event::DevIn { strip, freq, level } => self.dev_in.set((strip as usize).min(NSTRIP - 1), freq, level, self.sr),
+            Event::Beat { .. } => self.master.beat(),
+            Event::Panic => self.band.panic(),
+        }
+    }
+
+    /// Recordings or spoken lines: the whole list at once. Called between
+    /// blocks, not inside one.
+    pub fn set_clips(&mut self, news: bool, clips: Vec<Clip>) {
+        if news {
+            for n in self.news.iter_mut() {
+                n.on = false;
+            }
+            self.news_clips = clips;
+        } else {
+            for m in self.mic.iter_mut() {
+                m.on = false;
+            }
+            self.mic_clips = clips;
+        }
+    }
+    /// A tape file for one of the five tape strips: interleaved stereo.
+    pub fn set_tape(&mut self, slot: usize, data: Vec<f32>, sr: f32) {
+        if slot < 5 {
+            self.tape.bufs[slot] = data;
+            self.tape.buf_sr = sr;
+            self.tape.seek(0.0);
+        }
+    }
+    pub fn clear_tape(&mut self) {
+        for b in self.tape.bufs.iter_mut() {
+            *b = Vec::new();
+        }
+    }
+    pub fn tape_position(&self) -> f32 {
+        self.tape.position()
+    }
+
+    fn block(&mut self, out_l: &mut [f32], out_r: &mut [f32]) {
+        // Events due in this block. Controls move at its start; notes
+        // start on their own sample.
+        let end = self.frame + SUB as u64;
+        if self.next_due < end {
+            let mut i = 0;
+            let mut next = u64::MAX;
+            while i < self.queue.len() {
+                let f = self.queue[i].frame();
+                if f < end {
+                    let ev = self.queue.remove(i);
+                    let wait = f.saturating_sub(self.frame) as usize;
+                    self.apply(ev, wait.min(SUB - 1));
+                } else {
+                    if f < next {
+                        next = f;
+                    }
+                    i += 1;
+                }
+            }
+            self.next_due = next;
+        }
+
+        for b in self.in_bus.iter_mut() {
+            *b = ZERO;
+        }
+        for l in self.live.iter_mut() {
+            *l = false;
+        }
+        let sr = self.sr;
+
+        // ---- sources ----------------------------------------------------
+        {
+            let mut cx = Cx { sr, isr: 1.0 / sr, lowest: safety::LOWEST_HZ as f32, rng: &mut self.rng };
+            self.band.render(&mut self.in_bus[0..14], &mut self.live[0..14], &mut cx);
+        }
+        if self.room.process(&self.ctl, &mut self.in_bus[S_ROOM], &mut self.rng) {
+            self.live[S_ROOM] = true;
+        }
+        self.tape.process(&self.ctl, &mut self.in_bus[S_TAPE..S_TAPE + 5], &mut self.live[S_TAPE..S_TAPE + 5]);
+        for m in self.mic.iter_mut() {
+            if m.on {
+                m.render(&self.mic_clips, &mut self.in_bus[S_MIC], sr);
+                self.live[S_MIC] = true;
+            }
+        }
+        for n in self.news.iter_mut() {
+            if n.on {
+                n.render(&self.news_clips, &mut self.in_bus[S_NEWS], sr, &mut self.rng);
+                self.live[S_NEWS] = true;
+            }
+        }
+        if self.dev_in.on() {
+            let s = self.dev_in.strip;
+            self.dev_in.render(&mut self.in_bus[s], sr);
+            self.live[s] = true;
+        }
+
+        // ---- source strips ----------------------------------------------
+        let mut desk: Stereo = ZERO;
+        let mut sends: [Stereo; 3] = [ZERO; 3];
+        for i in 0..S_ECHO {
+            let c = &self.ctl[ctl::strip(i, 0)..ctl::strip(i + 1, 0)];
+            self.strips[i].process(&self.in_bus[i], self.live[i], c, &mut desk, &mut sends, sr);
+        }
+
+        // ---- effects: each reads its send bus, and what the return
+        // strips sent it a block ago -------------------------------------
+        let mut fx_in: [Stereo; 3] = sends;
+        let mut fx_live = [false; 3];
+        for j in 0..3 {
+            if self.fb_live[j] {
+                for ch in 0..2 {
+                    for i in 0..SUB {
+                        fx_in[j][ch][i] += self.fb[j][ch][i];
+                    }
+                }
+            }
+            fx_live[j] = any(&fx_in[j]);
+        }
+        self.echo.process(&fx_in[0], &self.ctl, &mut self.in_bus[S_ECHO], &mut self.rng);
+        self.spring.process(&fx_in[1], fx_live[1], &self.ctl, &mut self.in_bus[S_SPRING], &mut self.rng);
+        self.chamber.process(&fx_in[2], fx_live[2], &self.ctl, &mut self.in_bus[S_CHAMBER]);
+
+        // ---- return strips ----------------------------------------------
+        let mut fb: [Stereo; 3] = [ZERO; 3];
+        for i in S_ECHO..NSTRIP {
+            let c = &self.ctl[ctl::strip(i, 0)..ctl::strip(i + 1, 0)];
+            let live = any(&self.in_bus[i]);
+            self.strips[i].process(&self.in_bus[i], live, c, &mut desk, &mut fb, sr);
+        }
+        for j in 0..3 {
+            self.fb_live[j] = any(&fb[j]);
+        }
+        self.fb = fb;
+
+        // ---- desk out, calibration tones, master ------------------------
+        self.desk_out.process(&mut desk, &self.ctl);
+        let mut cal: Stereo = ZERO;
+        let mut cal_freq = 0.0;
+        for t in self.tones.iter_mut() {
+            if t.on {
+                // A tone goes through the subsonic filter, or around it.
+                t.render(if t.bypass { &mut cal } else { &mut desk }, sr, &mut self.rng);
+                cal_freq = t.freq();
+            }
+        }
+        let mut spk: Stereo = ZERO;
+        let mut phone: Stereo = ZERO;
+        self.master.process(&desk, &cal, &self.ctl, &mut spk, &mut phone);
+        out_l[..SUB].copy_from_slice(&spk[0]);
+        out_r[..SUB].copy_from_slice(&spk[1]);
+
+        // The ring a Mark saves from.
+        let n = self.ring.len();
+        for i in 0..SUB {
+            self.ring[self.ring_pos] = phone[0][i];
+            self.ring[self.ring_pos + 1] = phone[1][i];
+            self.ring_pos += 2;
+            if self.ring_pos >= n {
+                self.ring_pos = 0;
+            }
+        }
+        self.meter_count += SUB;
+        if self.meter_count >= (sr as usize) / 10 {
+            self.meter_count = 0;
+            self.meter = self.master.meter;
+            self.meter.cal_freq = cal_freq;
+            self.meter_ready = true;
+        }
+        self.frame = end;
+    }
+
+    /// Make sound. The buffers must be a whole number of control blocks
+    /// (64 samples); a Web Audio quantum is two.
+    pub fn process(&mut self, out_l: &mut [f32], out_r: &mut [f32]) {
+        let n = out_l.len().min(out_r.len()) / SUB;
+        for k in 0..n {
+            let (a, b) = (k * SUB, (k + 1) * SUB);
+            self.block(&mut out_l[a..b], &mut out_r[a..b]);
+        }
+    }
+
+    /// The last 30 seconds, oldest first, interleaved stereo.
+    pub fn ring_snapshot(&self) -> Vec<f32> {
+        let mut v = Vec::with_capacity(self.ring.len());
+        v.extend_from_slice(&self.ring[self.ring_pos..]);
+        v.extend_from_slice(&self.ring[..self.ring_pos]);
+        v
+    }
+    /// The last `n` frames of the limiter's own output: (left, right).
+    pub fn phone_tail(&self, n: usize) -> (Vec<f32>, Vec<f32>) {
+        let frames = self.ring.len() / 2;
+        let n = n.min(frames);
+        let mut l = Vec::with_capacity(n);
+        let mut r = Vec::with_capacity(n);
+        let end = self.ring_pos / 2;
+        for k in 0..n {
+            let i = (end + frames - n + k) % frames;
+            l.push(self.ring[i * 2]);
+            r.push(self.ring[i * 2 + 1]);
+        }
+        (l, r)
+    }
+    pub fn ring_len(&self) -> usize {
+        self.ring.len()
+    }
+    /// The same, into memory the caller owns.
+    pub fn ring_copy(&self, out: &mut [f32]) {
+        let a = self.ring.len() - self.ring_pos;
+        let n = out.len().min(self.ring.len());
+        for (i, o) in out.iter_mut().take(n).enumerate() {
+            *o = if i < a { self.ring[self.ring_pos + i] } else { self.ring[i - a] };
+        }
+    }
+}

@@ -1,0 +1,1040 @@
+//! The sequencer: plays a riddim on the band, in step with the clock. A
+//! port of `engine/seq.scd`.
+//!
+//! Where the music is, is a function of the time and nothing else. A bar
+//! number is (now - the riddim's start) / the length of a bar, so starting
+//! the band joins the riddim wherever it has got to. Notes are sent to the
+//! engine a little ahead, stamped with the frame they should sound at.
+//!
+//! The band is stopped when the machine starts.
+
+use crate::controller::{jnum, jstr, Controller};
+use crate::events::{note_args, np, voice, Event, NoteArgs};
+use crate::music::conductor::Hook;
+use crate::music::riddim::{Bar, Mode, Pattern, Riddim, Skeleton, NOTE_NAMES};
+use crate::prng::{self, clip, dbamp, midicps, round_to, seed_mix, Rng};
+use std::rc::Rc;
+
+const LOOKAHEAD: f64 = 0.15;
+
+/// A reveal asked for by hand: a visitor, and how long it stays.
+#[derive(Clone, Debug)]
+pub struct Visit {
+    pub voice: u8,
+    pub from: i64,
+    pub to: i64,
+    pub a: f64,
+}
+
+#[derive(Default)]
+pub struct SeqState {
+    pub running: bool,
+    pub riddim: Option<Rc<Riddim>>,
+    pub riddim_start: f64,
+    pub step_dur: f64,
+    pub next_step: i64,
+    wall0: f64,
+    logical0: f64,
+    last_bass: Option<f64>,
+    last_mid: Option<f64>,
+    /// Shifts the clock, to visit another moment.
+    pub offset: f64,
+    manual: Vec<Visit>,
+    sent_key: Option<(f64, Option<[f64; 9]>, i64, i64)>,
+}
+
+//          level shape open  res   grit  pulse pluck string inharm tremor swell bloom ghost attack glide
+const PERSONS: [[f64; 15]; 5] = [
+    [0.06, 0.0, 0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.6, 0.3], // abyssal
+    [0.5, 0.25, 0.45, 0.85, 0.0, 0.0, 0.1, 0.0, 0.0, 0.3, 0.6, 0.2, 0.1, 0.6, 1.0], // liquid
+    [0.7, 0.8, 0.5, 0.2, 0.9, 0.8, 0.0, 0.0, 0.0, 0.1, 0.0, 0.7, 0.0, 0.0, 0.1], // mechanical
+    [0.6, 0.15, 0.6, 0.2, 0.0, 0.0, 0.9, 0.85, 0.0, 0.0, 0.0, 0.0, 0.3, 0.0, 0.3], // organic
+    [0.55, 0.3, 0.7, 0.5, 0.1, 0.1, 0.0, 0.0, 0.9, 0.7, 0.4, 0.4, 0.9, 0.3, 0.6], // extraterrestrial
+];
+
+/// The bass's character at a moment: a blend of the five personalities.
+#[derive(Clone, Copy, Debug)]
+pub struct Character {
+    pub level: f64,
+    pub shape: f64,
+    pub open: f64,
+    pub res: f64,
+    pub grit: f64,
+    pub pulse: f64,
+    pub pluck: f64,
+    pub string: f64,
+    pub inharm: f64,
+    pub tremor: f64,
+    pub swell: f64,
+    pub bloom: f64,
+    pub ghost: f64,
+    pub attack: f64,
+    pub glide: f64,
+}
+
+/// Smooth noise over the bars, 0 to 1: a random value every `period` bars,
+/// eased between.
+fn drift(seed: f64, chan: f64, bar: f64, period: f64) -> f64 {
+    let k = (bar / period).floor();
+    let mut x = (bar / period) - k;
+    let u = |i: f64| prng::first((seed * 13.0) + (chan * 2003.0) + (i * 6007.0));
+    let a = u(k);
+    let b = u(k + 1.0);
+    x = x * x * (3.0 - (2.0 * x));
+    a + ((b - a) * x)
+}
+
+/// A number from 0 to 1 that depends only on what it is given.
+fn hash(seed: f64, a: f64, b: f64) -> f64 {
+    prng::first((seed * 3.0) + (a * 7919.0) + (b * 104729.0) + 31.0)
+}
+
+fn at(pattern: Option<&Pattern>, bar: i64) -> &[[f64; 5]] {
+    match pattern {
+        Some(p) if !p.is_empty() => &p[bar.rem_euclid(p.len() as i64) as usize],
+        _ => &[],
+    }
+}
+
+/// The melodica's hook for one reveal: two bars of [step 0 to 31,
+/// semitones above the key's root, length in steps, level].
+pub fn motif_of(r: &Riddim, a: f64) -> Vec<[f64; 4]> {
+    let mut rn = Rng::new(seed_mix(r.seed, (a * 999983.0).floor() + 5.0));
+    let penta: [f64; 5] = if r.mode == Mode::Phrygian { [0.0, 1.0, 5.0, 7.0, 10.0] } else { [0.0, 3.0, 5.0, 7.0, 10.0] };
+    let all: [[f64; 5]; 6] = [
+        [0.0, 6.0, 12.0, 20.0, 24.0],
+        [2.0, 8.0, 14.0, 16.0, 26.0],
+        [0.0, 3.0, 6.0, 16.0, 22.0],
+        [4.0, 10.0, 12.0, 22.0, 28.0],
+        [0.0, 8.0, 11.0, 14.0, 24.0],
+        [2.0, 6.0, 16.0, 19.0, 22.0],
+    ];
+    let steps = all[((rn.next() * 6.0).floor() as usize).min(5)];
+    let k = 3 + ((rn.next() * 3.0).floor() as usize).min(2);
+    let mut idx = 2 + ((rn.next() * 3.0).floor() as i64).min(2);
+    let steps = &steps[..k];
+    let mut out = Vec::new();
+    for (i, &st) in steps.iter().enumerate() {
+        let last = i == k - 1;
+        let len = if last { 7.0 } else { ((steps[i + 1] - st) - 0.5).min(6.0) };
+        if i > 0 {
+            idx = (idx + [-2i64, -1, -1, 1, 1, -1][((rn.next() * 6.0).floor() as usize).min(5)]).clamp(0, 6);
+        }
+        if last {
+            idx = [0i64, 3, 5][((rn.next() * 3.0).floor() as usize).min(2)];
+        }
+        let semi = penta[(idx % 5) as usize] + (12 * (idx / 5)) as f64;
+        out.push([st, semi, len, if i == 0 { 1.0 } else { 0.75 + (rn.next() * 0.2) }]);
+    }
+    out
+}
+
+/// The horn's answer to that hook: one to three notes an octave under it.
+pub fn answer_of(r: &Riddim, a: f64, motif: &[[f64; 4]]) -> Vec<[f64; 4]> {
+    let mut rn = Rng::new(seed_mix(r.seed, (a * 999983.0).floor() + 6.0));
+    let penta: [f64; 5] = if r.mode == Mode::Phrygian { [0.0, 1.0, 5.0, 7.0, 10.0] } else { [0.0, 3.0, 5.0, 7.0, 10.0] };
+    let last_note = motif.last().unwrap();
+    let start = ((last_note[0] + 2.0) / 2.0).ceil() * 2.0;
+    let space = 32.0 - start;
+    let k: usize = if space >= 12.0 {
+        3
+    } else if space >= 6.0 {
+        2
+    } else {
+        1
+    };
+    let v1 = rn.next();
+    let v2 = rn.next();
+    let v3 = rn.next();
+    let offs: Vec<f64> = if k == 3 {
+        [[0.0, 3.0, 6.0], [0.0, 4.0, 6.0], [0.0, 2.0, 6.0], [0.0, 3.0, 8.0]][((v1 * 4.0).floor() as usize).min(3)].to_vec()
+    } else if k == 2 {
+        [[0.0, 3.0], [0.0, 4.0], [0.0, 2.0]][((v1 * 3.0).floor() as usize).min(2)].to_vec()
+    } else {
+        vec![0.0]
+    };
+    // Up to the fifth, or up to the octave.
+    let target: i64 = if last_note[1].rem_euclid(12.0) == 0.0 { 3 } else { 5 };
+    (0..k)
+        .map(|i| {
+            let last = i == k - 1;
+            let st = start + offs[i];
+            let idx = (target - (k - 1 - i) as i64 - if i == 0 && k > 1 && v2 < 0.4 { 1 } else { 0 }).max(0);
+            let len = if last { clip(space - offs[i] + 2.0, 2.0, 7.0) } else { (offs[i + 1] - offs[i]) - 0.5 };
+            [st, penta[(idx % 5) as usize] + (12 * (idx / 5)) as f64, len, if last { 1.0 } else { 0.8 + (v3 * 0.15) }]
+        })
+        .collect()
+}
+
+fn kick_var(sk: Skeleton) -> Vec<Vec<Vec<[f64; 2]>>> {
+    match sk {
+        Skeleton::Onedrop => vec![
+            vec![vec![[8.0, 1.0], [14.0, 0.55]]],
+            vec![vec![[8.0, 1.0]], vec![[8.0, 1.0], [11.0, 0.5]]],
+            vec![vec![[0.0, 0.8], [8.0, 1.0]]],
+            vec![vec![[8.0, 1.0], [10.0, 0.6]], vec![[8.0, 1.0]]],
+        ],
+        Skeleton::Rockers => vec![
+            vec![vec![[0.0, 1.0], [8.0, 0.95], [14.0, 0.55]]],
+            vec![vec![[0.0, 1.0], [6.0, 0.5], [8.0, 0.95]]],
+            vec![vec![[0.0, 1.0], [8.0, 0.95]], vec![[0.0, 1.0], [3.0, 0.5], [8.0, 0.95], [11.0, 0.5]]],
+            vec![vec![[0.0, 1.0], [4.0, 0.8], [8.0, 0.95], [12.0, 0.8]]],
+        ],
+        Skeleton::Steppers => vec![
+            vec![vec![[0.0, 1.0], [8.0, 1.0]]],
+            vec![vec![[0.0, 1.0], [4.0, 0.9], [8.0, 1.0], [12.0, 0.9], [14.0, 0.55]]],
+            vec![vec![[0.0, 1.0], [4.0, 0.9], [8.0, 1.0], [12.0, 0.9]], vec![[0.0, 1.0], [4.0, 0.9], [8.0, 1.0], [11.0, 0.55], [12.0, 0.9]]],
+            vec![vec![[0.0, 1.0], [4.0, 0.9], [7.0, 0.5], [8.0, 1.0], [12.0, 0.9]]],
+        ],
+    }
+}
+
+impl Controller {
+    /// A clock that follows the engine's frames exactly, set from the wall
+    /// clock when the band starts, so notes keep sample-exact spacing.
+    pub fn seq_now(&self) -> f64 {
+        self.seq.wall0 + (self.logical() - self.seq.logical0) + self.seq.offset
+    }
+    fn seq_sync(&mut self) {
+        self.seq.wall0 = self.wall;
+        self.seq.logical0 = self.logical();
+    }
+
+    /// How much of the bass each personality has at a bar: five shares
+    /// that add up to one.
+    pub fn person_weights(&self, r: &Riddim, pos: f64, lean: i32) -> [f64; 5] {
+        let seed = r.seed;
+        let x = clip(self.get("x_persona"), 0.0, 1.0);
+        let power = if x <= 0.667 { round_to(3.0 + (6.0 * x), 0.1) } else { 7.0 * (40.0f64 / 7.0).powf((x - 0.667) * 3.0) };
+        let periods = [41.0, 53.0, 67.0, 47.0, 59.0];
+        let mut w = [0.0; 5];
+        for i in 0..5 {
+            w[i] = drift(seed, 20.0 + i as f64, pos, periods[i]);
+        }
+        // Above the seventh power the weights are measured against the one
+        // ahead: raised that high by themselves they would all be too
+        // small to divide by.
+        if power <= 7.0 {
+            for v in w.iter_mut() {
+                *v = v.powf(power);
+            }
+        } else {
+            let m = w.iter().cloned().fold(f64::MIN, f64::max).max(0.0001);
+            for v in w.iter_mut() {
+                *v = (*v / m).powf(power);
+            }
+        }
+        if lean >= 0 {
+            w[lean as usize] += 0.5;
+        }
+        let sum: f64 = w.iter().sum::<f64>().max(0.001);
+        for v in w.iter_mut() {
+            *v /= sum;
+        }
+        w
+    }
+
+    fn character(&self, r: &Riddim, pos: f64, lean: i32, wander: f64, crunch: f64, deep: f64) -> Character {
+        let w = self.person_weights(r, pos, lean);
+        let mut v = [0.0; 15];
+        let far = clip(wander / 0.7, 0.0, 1.5);
+        for k in 0..15 {
+            let mean: f64 = PERSONS.iter().map(|p| p[k]).sum::<f64>() / 5.0;
+            let mix: f64 = (0..5).map(|i| PERSONS[i][k] * w[i]).sum();
+            v[k] = clip(mean + ((mix - mean) * far), 0.0, 1.0);
+        }
+        // The dials still count: Crunchier is more grit and more of the
+        // character, Deeper closes it and pulls it back.
+        Character {
+            level: clip(v[0] * (0.55 + (crunch * 0.9)) * (1.25 - (deep * 0.4)), 0.0, 1.2),
+            shape: v[1],
+            open: clip(v[2] - ((deep - 0.65) * 0.4), 0.0, 1.0),
+            res: v[3],
+            grit: clip(v[4] + ((crunch - 0.5) * 0.6), 0.0, 1.0),
+            pulse: v[5],
+            pluck: v[6],
+            string: v[7],
+            inharm: v[8],
+            tremor: v[9],
+            swell: v[10],
+            bloom: v[11],
+            ghost: v[12],
+            attack: v[13],
+            glide: v[14],
+        }
+    }
+
+    /// The kick's pattern at a bar, or None where it is the riddim's own.
+    pub fn kick_for(&self, r: &Riddim, bar: i64) -> Option<Pattern> {
+        let x = self.get("x_kick_ver");
+        let total = (r.bars - r.airlock).max(1);
+        let ver = ((bar * 3).div_euclid(total)).clamp(0, 2);
+        let list = kick_var(r.skeleton);
+        let seed = r.seed;
+        if x <= 0.0 || ver == 0 || hash(seed, ver as f64, 91.0) >= x {
+            return None;
+        }
+        let n = list.len();
+        let mut i = ((hash(seed, 1.0, 92.0) * n as f64).floor() as usize).min(n - 1);
+        // The last third never has the middle third's.
+        if ver == 2 {
+            i = (i + 1 + ((hash(seed, 2.0, 92.0) * (n - 1) as f64).floor() as usize).min(n - 2)) % n;
+        }
+        Some(list[i].iter().map(|bar| bar.iter().map(|e| [e[0], e[1], 0.0, 0.0, 0.0]).collect::<Bar>()).collect())
+    }
+
+    /// Each chord note, moved into the octave starting at `low_midi`.
+    pub fn chord_hz(&self, r: &Riddim, chord: &[i32], low_midi: i32, count: usize) -> Vec<f64> {
+        let mut notes: Vec<i32> = chord
+            .iter()
+            .map(|semi| {
+                let mut m = r.root + semi;
+                while m < low_midi {
+                    m += 12;
+                }
+                while m >= (low_midi + 12) {
+                    m -= 12;
+                }
+                m
+            })
+            .collect();
+        notes.sort();
+        notes.iter().take(count).map(|m| midicps(*m as f64)).collect()
+    }
+
+    /// The chord sounding now, for anything outside the band that wants to
+    /// be in key (the vocoder).
+    pub fn chord_now(&self, low_midi: i32, count: usize) -> Vec<f64> {
+        match &self.seq.riddim {
+            None => vec![110.0, 130.8, 164.8, 196.0],
+            Some(r) => {
+                let bar = (((self.seq_now() - self.seq.riddim_start) / (self.seq.step_dur * 16.0)).floor() as i64).max(0);
+                self.chord_hz(r, r.chord_at(bar), low_midi, count)
+            }
+        }
+    }
+
+    fn note(&mut self, v: u8, when: f64, p: NoteArgs) {
+        let frame = self.frame_in(when.max(0.01));
+        self.events.push(Event::Note { frame, voice: v, p });
+    }
+
+    /// Raise a frequency by octaves until the sub is allowed to play it.
+    fn safe_hz(&self, mut hz: f64) -> f64 {
+        while hz < (self.lowest * 0.995) {
+            hz *= 2.0;
+        }
+        hz
+    }
+
+    /// What one visitor plays on step n.
+    #[allow(clippy::too_many_arguments)]
+    fn visit(&mut self, vz: &Visit, n: i64, when: f64, r: &Riddim, chord: &[i32], trim: f64, crunch: f64, deep: f64) {
+        let rel = n - vz.from;
+        let bar = n.div_euclid(16);
+        let step = n.rem_euclid(16);
+        let seed = r.seed;
+        let a = vz.a;
+        let step_dur = self.seq.step_dur;
+        let tone = |p: &mut NoteArgs| {
+            p[np::CRUNCH] = crunch as f32;
+            p[np::DEEP] = deep as f32;
+        };
+        match vz.voice {
+            voice::MELODICA => {
+                // The last time round, only its first two notes: it trails off.
+                let last_lap = (vz.to - n) <= 32;
+                for e in motif_of(r, a) {
+                    if e[0] == rel.rem_euclid(32) as f64 && (!last_lap || e[0] < 14.0) {
+                        let mut p = note_args();
+                        p[np::FREQ] = midicps(r.root as f64 + 36.0 + e[1]) as f32;
+                        p[np::DUR] = (e[2] * step_dur) as f32;
+                        p[np::AMP] = (e[3] * trim) as f32;
+                        tone(&mut p);
+                        self.note(voice::MELODICA, when, p);
+                    }
+                }
+            }
+            voice::PERC => {
+                // The heartbeat, low: one-two, one-two. Over it a higher
+                // drum that talks, and a shaker on the offbeats.
+                let low = midicps(r.root as f64 + 24.0);
+                let h = hash(seed, (a * 1000.0).floor() + bar.rem_euclid(2) as f64, step as f64);
+                for e in [[0.0, 1.0], [2.0, 0.6], [8.0, 0.9], [10.0, 0.55]] {
+                    if e[0] == step as f64 {
+                        let mut p = note_args();
+                        p[np::FREQ] = low as f32;
+                        p[np::AMP] = (e[1] * trim) as f32;
+                        p[np::DECAY] = 0.2;
+                        p[np::SLAP] = 0.1;
+                        p[np::PAN] = -0.2;
+                        tone(&mut p);
+                        self.note(voice::PERC, when, p);
+                    }
+                }
+                if [3, 5, 6, 7, 11, 13, 14, 15].contains(&step) && h < 0.35 {
+                    let mut p = note_args();
+                    p[np::FREQ] = midicps(r.root as f64 + 36.0 + [0.0, 3.0, 7.0, 5.0][((h * 11.43).floor() as usize).min(3)]) as f32;
+                    p[np::AMP] = ((0.5 + (h * 0.8)) * trim) as f32;
+                    p[np::DECAY] = 0.1;
+                    p[np::SLAP] = 0.35;
+                    p[np::PAN] = 0.3;
+                    tone(&mut p);
+                    self.note(voice::PERC, when, p);
+                }
+                if [2, 6, 10, 14].contains(&step) {
+                    let mut p = note_args();
+                    p[np::AMP] = (0.3 * trim) as f32;
+                    p[np::SHAKE] = 1.0;
+                    p[np::PAN] = 0.1;
+                    tone(&mut p);
+                    self.note(voice::PERC, when, p);
+                }
+            }
+            voice::SIGH => {
+                if rel.rem_euclid(32) == 0 && (vz.to - n) >= 16 {
+                    let hz = self.chord_hz(r, chord, 60, 4);
+                    let mut p = note_args();
+                    p[np::F0] = hz[0] as f32;
+                    p[np::F0 + 1] = hz[2 % hz.len()] as f32;
+                    p[np::DUR] = ((vz.to - n).min(32) as f64 * step_dur * 0.9) as f32;
+                    p[np::AMP] = trim as f32;
+                    p[np::DEEP] = deep as f32;
+                    self.note(voice::SIGH, when, p);
+                }
+            }
+            voice::HORN => {
+                // Its last time round the horn has the last word: one note,
+                // held, that falls off at its end.
+                let last_lap = (vz.to - n) <= 32;
+                let answer = answer_of(r, a, &motif_of(r, a));
+                let count = answer.len();
+                for (i, e) in answer.iter().enumerate() {
+                    let fin = i == count - 1;
+                    if e[0] == rel.rem_euclid(32) as f64 && (!last_lap || fin) {
+                        let mut p = note_args();
+                        p[np::FREQ] = midicps(r.root as f64 + 24.0 + e[1]) as f32;
+                        p[np::DUR] = (e[2] * step_dur * if last_lap { 1.4 } else { 1.0 }) as f32;
+                        p[np::AMP] = (e[3] * trim) as f32;
+                        p[np::FALL] = if last_lap { 1.0 } else { 0.0 };
+                        tone(&mut p);
+                        self.note(voice::HORN, when, p);
+                    }
+                }
+            }
+            voice::SIREN => {
+                if rel == 0 {
+                    let lo = 450.0 + (a * 250.0);
+                    let mut p = note_args();
+                    p[np::DUR] = ((vz.to - vz.from) as f64 * step_dur) as f32;
+                    p[np::LO] = lo as f32;
+                    p[np::HI] = (lo * (1.6 + (((a * 7.0) % 1.0) * 0.8))) as f32;
+                    p[np::RATE] = ([0.5, 1.0, 1.0, 2.0][((((a * 17.0) % 1.0) * 4.0).floor() as usize).min(3)] / (step_dur * 4.0)) as f32;
+                    p[np::SHAPE] = (((a * 13.0) % 1.0) * 3.0).floor().min(2.0) as f32;
+                    p[np::FALL] = if ((a * 29.0) % 1.0) < 0.4 { 1.0 } else { 0.0 };
+                    p[np::AMP] = trim as f32;
+                    self.note(voice::SIREN, when, p);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// A riddim record as JSON, for the page's marks. The plan and its
+    /// phrases are left out: they are long, and the seed and the dials
+    /// (`feel`) give them back.
+    pub fn send_riddim(&mut self) {
+        let Some(r) = self.seq.riddim.clone() else { return };
+        let bar = (((self.seq_now() - self.seq.riddim_start) / (self.seq.step_dur * 16.0)).floor() as i64).max(0);
+        let blk = r.block_at(bar);
+        let num = |x: f64| jnum(round_to(x, 0.0001));
+        let pat = |p: &Pattern, w: usize| -> String {
+            format!("[{}]", p.iter().map(|b| format!("[{}]", b.iter().map(|e| format!("[{}]", e[..w].iter().map(|x| num(*x)).collect::<Vec<_>>().join(","))).collect::<Vec<_>>().join(","))).collect::<Vec<_>>().join(","))
+        };
+        // With a plan, the bass plays the phrase of the block it is in.
+        let bass = match blk {
+            Some(b) if !r.bass_phrases.is_empty() => &r.bass_phrases[b.bass],
+            _ => &r.bass,
+        };
+        let mut f = vec![
+            format!("\"airlock\":{}", r.airlock),
+            format!("\"bars\":{}", r.bars),
+            format!("\"bpm\":{}", num(r.bpm)),
+            format!("\"chordBars\":[{}]", r.chord_bars.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",")),
+            format!("\"chords\":[{}]", r.chords.iter().map(|c| format!("[{}]", c.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(","))).collect::<Vec<_>>().join(",")),
+            format!("\"lag\":{}", num(r.lag)),
+            format!("\"name\":{}", jstr(&r.name)),
+            format!(
+                "\"patterns\":{{\"bass\":{},\"hat\":{},\"kick\":{},\"organ\":{},\"skank\":{},\"snare\":{},\"stab\":{}}}",
+                pat(bass, 5),
+                pat(&r.hat, 3),
+                pat(&r.kick, 2),
+                pat(&r.organ, 3),
+                pat(&r.skank, 3),
+                pat(&r.snare, 3),
+                pat(&r.stab, 3)
+            ),
+            format!("\"root\":{}", r.root),
+            format!("\"seed\":{}", num(r.seed)),
+            format!("\"skeleton\":{}", jstr(r.skeleton.name())),
+            format!("\"swing\":{}", num(r.swing)),
+        ];
+        if let Some(b) = blk {
+            f.push(format!("\"block\":{}", jstr(&b.label)));
+        }
+        if let Some(feel) = r.feel {
+            f.push(format!("\"feel\":[{}]", feel.iter().map(|x| num(*x)).collect::<Vec<_>>().join(",")));
+        }
+        if r.mode != Mode::None {
+            f.push(format!("\"mode\":{}", jstr(r.mode.name())));
+        }
+        if let Some(s) = r.script_seed {
+            f.push(format!("\"scriptSeed\":{}", num(s)));
+        }
+        f.sort();
+        self.seq.sent_key = Some((r.seed, r.feel, r.bars, bar.div_euclid(8)));
+        self.msgs.push(format!("{{\"t\":\"riddim\",\"riddim\":{{{}}}}}", f.join(",")));
+    }
+
+    fn set_riddim(&mut self, r: Rc<Riddim>, start: f64, force: bool) {
+        // A riddim written again under a character dial keeps its tempo:
+        // then the echo time is left alone, in case a hand has moved it.
+        let (moved, changed) = match &self.seq.riddim {
+            None => (true, true),
+            Some(old) => (force || old.seed != r.seed || old.bpm != r.bpm, old.seed != r.seed || old.bars != r.bars || old.feel != r.feel),
+        };
+        self.seq.step_dur = 60.0 / r.bpm / 4.0;
+        self.seq.riddim_start = start;
+        self.seq.last_bass = None;
+        self.seq.last_mid = None;
+        if changed {
+            self.seq.manual.clear();
+        }
+        let bpm = r.bpm;
+        self.seq.riddim = Some(r);
+        // The echo is in time with the riddim: three sixteenths.
+        if moved {
+            self.set_key("tape_bpm", bpm);
+            let t = self.seq.step_dur * 3.0;
+            self.set_key("echo.time", t);
+        }
+        if changed {
+            self.send_riddim();
+        }
+    }
+
+    /// Schedule everything that happens on one step. n counts sixteenths
+    /// from the start of the riddim; `when` is seconds from now.
+    fn play_step(&mut self, n: i64, when: f64) {
+        let r = self.seq.riddim.clone().unwrap();
+        let step_dur = self.seq.step_dur;
+        let bar = n.div_euclid(16);
+        let step = n.rem_euclid(16);
+        let chord = r.chord_at(bar).clone();
+        let swing = if step % 2 == 1 { r.swing * step_dur } else { 0.0 };
+        let trim = dbamp(self.get("band_trim"));
+        let t = when + swing;
+        let td = t + r.lag;
+        // The character dials for the sound, read at every step so that
+        // they are heard on the next note.
+        let mut crunch = self.get("feel_crunch");
+        let mut deep = self.get("feel_deep");
+        let mut organic = self.get("feel_organic");
+        // Less synth: the chord voices also sit further back, to -5 dB.
+        let back = trim * (1.0 - (organic * 0.44));
+        // Wander: every voice's tone drifts slowly as the bars go by.
+        let wander = self.get("feel_wander");
+        let seed = r.seed;
+        let pos = bar as f64 + (step as f64 / 16.0);
+        let dr = |chan: f64, period: f64, span: f64| (drift(seed, chan, pos, period) - 0.5) * 2.0 * span * wander;
+        // The stab's filter, the hat's length and the snare's tone drift by
+        // a dial of their own.
+        let x_drift = self.get("x_drift");
+        let dr2 = |chan: f64, period: f64, span: f64| (drift(seed, chan, pos, period) - 0.5) * 2.0 * span * x_drift;
+        let mono = self.get("x_mono_bass") > 0.5;
+        let phaser = self.get("x_phaser");
+        // The second batch of experiments. Each at 0 leaves every note as
+        // it was.
+        let x_voic = self.get("x_voicing");
+        let x_ghost = self.get("x_ghosts");
+        let x_oct = self.get("x_octave");
+        let x_tail = self.get("x_tail");
+        let voiced = |freqs: Vec<f64>| -> Vec<f64> {
+            if x_voic <= 0.0 {
+                return freqs;
+            }
+            let mut rv = Rng::new((seed * 5.0) + (bar.div_euclid(4) as f64 * 4409.0) + 71.0);
+            let a = rv.next();
+            let b = rv.next();
+            if a >= x_voic {
+                return freqs;
+            }
+            let mut f = freqs;
+            f.sort_by(|x, y| x.partial_cmp(y).unwrap());
+            let top = f.len() - 1;
+            match ((b * 4.0).floor() as usize).min(3) {
+                0 => f[top - 1] /= 2.0, // drop 2
+                1 => f[1] *= 2.0,       // open
+                2 => f[0] *= 2.0,       // first inversion
+                _ => f[top] /= 2.0,     // the top note underneath
+            }
+            f.sort_by(|x, y| x.partial_cmp(y).unwrap());
+            f
+        };
+        // A drum hit's own unevenness: level and lateness.
+        let hand = |salt: f64| -> (f64, f64) {
+            if x_ghost <= 0.0 {
+                (1.0, 0.0)
+            } else {
+                (1.0 + ((hash(seed, n as f64, salt) - 0.5) * 0.36 * x_ghost), (hash(seed, n as f64, salt + 0.5) - 0.3) * 0.014 * x_ghost)
+            }
+        };
+        let in_lock = bar >= (r.bars - r.airlock);
+        let blk = r.block_at(bar);
+        let off: &[&str] = blk.map(|b| b.off.as_slice()).unwrap_or(&[]);
+        let dyn_ = blk.map(|b| b.dyn_).unwrap_or(1.0);
+        let ch = self.character(&r, pos, blk.map(|b| b.lean).unwrap_or(-1), wander, crunch, deep);
+        let mut bass_pat: Option<&Pattern> = Some(&r.bass);
+        let mut mid_pat: Option<&Pattern> = None;
+        if let Some(b) = blk {
+            bass_pat = r.bass_phrases.get(b.bass);
+            if b.mid {
+                mid_pat = r.mid_phrases[b.bass].as_ref();
+            }
+        }
+        crunch = clip(crunch + dr(7.0, 21.0, 0.25), 0.0, 1.0);
+        deep = clip(deep + dr(8.0, 31.0, 0.2), 0.0, 1.0);
+        organic = clip(organic + dr(9.0, 27.0, 0.3), 0.0, 1.0);
+        let tone = |p: &mut NoteArgs, chordal: bool| {
+            p[np::CRUNCH] = crunch as f32;
+            p[np::DEEP] = deep as f32;
+            if chordal {
+                p[np::ORGANIC] = organic as f32;
+            }
+        };
+
+        self.cond_hook(&r, Hook::Step(n), when);
+
+        // The last bars of a riddim are the airlock: the band is silent.
+        // Instruments the plan has sitting this block out are silent too.
+        let pat = |name: &str| -> Option<&Pattern> {
+            if in_lock || off.iter().any(|o| *o == name) {
+                None
+            } else {
+                r.pattern(name)
+            }
+        };
+        if in_lock {
+            bass_pat = None;
+            mid_pat = None;
+        }
+
+        // The bass is two synths a note: the body, a clean fundamental,
+        // and the character, everything above it.
+        for e in at(bass_pat, bar) {
+            if e[0] != step as f64 {
+                continue;
+            }
+            let hz0 = self.safe_hz(midicps(r.root as f64 + e[1]));
+            // The phrase's downbeat an octave down, where the sub is
+            // allowed the note.
+            let hz = if x_oct > 0.0 && e[0] == 0.0 && bar % 2 == 0 && (hz0 / 2.0) >= (self.lowest * 0.995) && hash(seed, bar.div_euclid(8) as f64, 3.0) < (x_oct * 0.6) { hz0 / 2.0 } else { hz0 };
+            let tail = if e[2] >= 4.0 { x_tail } else { 0.0 };
+            let mut rn = Rng::new((seed * 3.0) + (n as f64 * 7919.0) + 17.0);
+            let soft = rn.next() < ch.attack;
+            let attack = if soft { 0.03 + (rn.next() * 0.09) } else { 0.004 };
+            let from = match self.seq.last_bass {
+                Some(l) if e[4] > 0.0 => l,
+                _ => hz,
+            };
+            let slide = (e[4] * step_dur * 0.45 * (0.4 + (ch.glide * 2.2))).max(0.03);
+            let dur = e[2] * step_dur;
+            let mut body_dur = dur;
+            let mut rel = -1.0;
+            // One bass note at a time: a note that would still be sounding
+            // when the next begins, its release included, is cut to end
+            // there instead.
+            if mono {
+                let mut nexts: Vec<f64> = at(bass_pat, bar).iter().filter(|x| x[0] > e[0]).map(|x| x[0]).collect();
+                // (The next bar may be the next block's phrase.)
+                let next_pat = match r.block_at(bar + 1) {
+                    Some(nb) if !r.bass_phrases.is_empty() => r.bass_phrases.get(nb.bass),
+                    _ => bass_pat,
+                };
+                nexts.extend(at(next_pat, bar + 1).iter().map(|x| x[0] + 16.0));
+                let first = nexts.iter().cloned().fold(f64::INFINITY, f64::min);
+                let gap = ((if first.is_finite() { first } else { 64.0 }) - e[0]) * step_dur;
+                if (attack + dur + 0.08 + (deep * 0.14)) > gap {
+                    rel = 0.03;
+                    body_dur = (gap - attack - rel).max(0.02);
+                }
+            }
+            let mut p = note_args();
+            p[np::FREQ] = hz as f32;
+            p[np::FROM] = from as f32;
+            p[np::SLIDE] = slide as f32;
+            p[np::DUR] = body_dur as f32;
+            p[np::AMP] = (e[3] * trim * dyn_) as f32;
+            p[np::DEEP] = deep as f32;
+            p[np::ATTACK] = attack as f32;
+            p[np::PRES] = self.get("bass_presence") as f32;
+            p[np::TONE] = (0.2 + (ch.shape * 0.5)) as f32;
+            p[np::SHAPE] = (ch.shape * 0.5) as f32;
+            p[np::REL] = rel as f32;
+            p[np::TAIL] = tail as f32;
+            self.note(voice::BASS, t, p);
+            let mut p = note_args();
+            p[np::FREQ] = hz as f32;
+            p[np::FROM] = from as f32;
+            p[np::SLIDE] = slide as f32;
+            p[np::DUR] = dur as f32;
+            p[np::TAIL] = tail as f32;
+            p[np::AMP] = (e[3] * trim * dyn_ * ch.level) as f32;
+            p[np::ATTACK] = attack as f32;
+            p[np::PULSE_HZ] = (1.0 / step_dur) as f32;
+            // A ghost is left behind by about one note in three.
+            p[np::GHOST] = if rn.next() < 0.35 { ch.ghost as f32 } else { 0.0 };
+            growl_args(&mut p, &ch);
+            self.note(voice::GROWL, t, p);
+            self.seq.last_bass = Some(hz);
+        }
+        // The second bass, when the plan has one: the same character an
+        // octave up, with a fundamental of its own and no sub.
+        for e in at(mid_pat, bar) {
+            if e[0] != step as f64 {
+                continue;
+            }
+            let hz = midicps(r.root as f64 + e[1]);
+            let mut p = note_args();
+            p[np::FREQ] = hz as f32;
+            p[np::FROM] = match self.seq.last_mid {
+                Some(l) if e[4] > 0.0 => l,
+                _ => hz,
+            } as f32;
+            p[np::SLIDE] = (e[4] * step_dur * 0.6).max(0.03) as f32;
+            p[np::DUR] = (e[2] * step_dur) as f32;
+            p[np::AMP] = (e[3] * trim * 0.6 * (0.5 + (ch.level * 0.5))) as f32;
+            p[np::ATTACK] = 0.006;
+            p[np::PULSE_HZ] = (1.0 / step_dur) as f32;
+            p[np::FUND] = 0.6;
+            p[np::GHOST] = 0.0;
+            growl_args(&mut p, &ch);
+            self.note(voice::MID, t, p);
+            self.seq.last_mid = Some(hz);
+        }
+        // The kick, as written or as this third of the riddim plays it.
+        let kick_own = pat("kick");
+        let kick_ver = if kick_own.is_some() { self.kick_for(&r, bar) } else { None };
+        let kick_pat: Option<&Pattern> = kick_ver.as_ref().or(kick_own);
+        for e in at(kick_pat, bar) {
+            if e[0] != step as f64 {
+                continue;
+            }
+            let mut p = note_args();
+            p[np::AMP] = (e[1] * trim * hand(1.0).0) as f32;
+            tone(&mut p, false);
+            self.note(voice::KICK, td, p);
+            // The kick ducks the bass, unless it is cut. (Not the soft
+            // hits a version adds: every written hit is louder.)
+            if self.get("duck_db") > 0.0 && self.get("kick.mute") < 0.5 && e[1] >= 0.75 {
+                let frame = self.frame_in(td.max(0.01));
+                self.events.push(Event::Duck { frame });
+            }
+        }
+        let snare_pat = pat("snare");
+        for e in at(snare_pat, bar) {
+            if e[0] != step as f64 {
+                continue;
+            }
+            let h = hand(2.0);
+            let mut p = note_args();
+            p[np::AMP] = (e[1] * trim * h.0) as f32;
+            p[np::TONE] = clip(e[2] + dr2(13.0, 29.0, 0.3), 0.0, 1.0) as f32;
+            tone(&mut p, false);
+            self.note(voice::SNARE, td + h.1, p);
+        }
+        // Ghost notes: quiet rim taps on the sixteenths between, a pattern
+        // of four bars that changes every sixteen, and from the riddim's
+        // second third a soft kick on the "and" of four going into every
+        // fourth bar.
+        if x_ghost > 0.0 && !in_lock {
+            let g = hash(seed, (bar.div_euclid(16) * 37 + bar.rem_euclid(4)) as f64, step as f64 + 40.0);
+            if [3, 6, 7, 10, 11, 13, 15].contains(&step) && snare_pat.is_some() && g < (x_ghost * 0.3) && at(snare_pat, bar).iter().all(|e| e[0] != step as f64) {
+                let mut p = note_args();
+                p[np::AMP] = ((0.1 + (g * 0.5)) * trim) as f32;
+                p[np::TONE] = 0.15;
+                tone(&mut p, false);
+                self.note(voice::SNARE, td + hand(3.0).1, p);
+            }
+            if step == 14
+                && bar.rem_euclid(4) == 3
+                && kick_own.is_some()
+                && (bar * 3) >= r.bars
+                && hash(seed, bar.div_euclid(16) as f64, 77.0) < (x_ghost * 0.7)
+                // (Not on top of a hit this version's kick has there.)
+                && at(kick_pat, bar).iter().all(|e| e[0] != 14.0)
+            {
+                let mut p = note_args();
+                p[np::AMP] = (0.45 * trim) as f32;
+                tone(&mut p, false);
+                self.note(voice::KICK, td, p);
+            }
+        }
+        // The hat's phaser: its notches move over six bars, against the
+        // eight of everything else.
+        for e in at(pat("hat"), bar) {
+            if e[0] != step as f64 {
+                continue;
+            }
+            let h = hand(4.0);
+            let mut p = note_args();
+            p[np::AMP] = (e[1] * trim * h.0) as f32;
+            p[np::DECAY] = (e[2] * (1.0 + dr2(12.0, 23.0, 0.5))) as f32;
+            p[np::PHASER] = phaser as f32;
+            p[np::PH_HZ] = (2200.0 * 2f64.powf(1.1 + (1.1 * (pos * std::f64::consts::TAU / 6.0).sin()))) as f32;
+            tone(&mut p, true);
+            self.note(voice::HAT, td + h.1, p);
+        }
+        let freqs = |p: &mut NoteArgs, f: &[f64]| {
+            for (i, x) in f.iter().take(4).enumerate() {
+                p[np::F0 + i] = *x as f32;
+            }
+        };
+        for e in at(pat("stab"), bar) {
+            if e[0] != step as f64 {
+                continue;
+            }
+            // The stab's filter opens and closes over some thirty bars.
+            let mut p = note_args();
+            p[np::AMP] = (e[1] * back) as f32;
+            p[np::DECAY] = (e[2] * step_dur * 1.2) as f32;
+            freqs(&mut p, &voiced(self.chord_hz(&r, &chord, 55, 4)));
+            p[np::CUTOFF] = (1300.0 * 2f64.powf(dr2(11.0, 32.0, 1.1))) as f32;
+            tone(&mut p, true);
+            self.note(voice::STAB, t, p);
+        }
+        for e in at(pat("skank"), bar) {
+            if e[0] != step as f64 {
+                continue;
+            }
+            let mut p = note_args();
+            p[np::AMP] = (e[1] * back) as f32;
+            freqs(&mut p, &voiced(self.chord_hz(&r, &chord, 60, 4)));
+            tone(&mut p, true);
+            self.note(voice::SKANK, t, p);
+        }
+        for e in at(pat("organ"), bar) {
+            if e[0] != step as f64 {
+                continue;
+            }
+            let mut p = note_args();
+            p[np::AMP] = (e[1] * back) as f32;
+            p[np::DUR] = (e[2] * step_dur * 0.6) as f32;
+            freqs(&mut p, &voiced(self.chord_hz(&r, &chord, 53, 3)));
+            tone(&mut p, true);
+            self.note(voice::ORGAN, t, p);
+        }
+        // The visitors: whoever the conductor's script has let in at this
+        // step, and whoever a hand has asked for.
+        self.seq.manual.retain(|m| n < m.to);
+        if !in_lock {
+            let mut all: Vec<Visit> = self
+                .reveals_at(n)
+                .iter()
+                .filter_map(|g| Some(Visit { voice: voice::of(g.voice?)?, from: g.from, to: g.to, a: g.a.unwrap_or(0.5) }))
+                .collect();
+            all.extend(self.seq.manual.iter().cloned());
+            for vz in all {
+                if n >= vz.from && n < vz.to {
+                    self.visit(&vz, n, t, &r, &chord, trim, crunch, deep);
+                }
+            }
+        }
+    }
+
+    pub fn seq_tick(&mut self) {
+        if !self.seq.running {
+            // Stopped: the clock is the wall clock.
+            self.seq_sync();
+            return;
+        }
+        let mut now = self.seq_now();
+        let mut pick = self.schedule(now);
+        let cur = self.seq.riddim.clone().unwrap();
+        // (Or the same riddim written again, after a character dial moved.)
+        let fresh = pick.riddim.seed != cur.seed || pick.start != self.seq.riddim_start;
+        if fresh {
+            // A new riddim, which begins in the quiet of the airlock: the
+            // moment to set this clock by the wall clock again.
+            self.seq_sync();
+            now = self.seq_now();
+            pick = self.schedule(now);
+            // The station moves the dials here, between riddims.
+            self.station_apply(pick.start);
+            self.set_riddim(pick.riddim.clone(), pick.start, false);
+            self.seq.next_step = (((now - self.seq.riddim_start) / self.seq.step_dur).ceil() as i64).max(0);
+        } else if pick.riddim.feel != cur.feel {
+            // The same riddim written again in place: the steps already
+            // sent stay sent, or they would sound twice.
+            self.set_riddim(pick.riddim.clone(), pick.start, false);
+        }
+        let horizon = now + LOOKAHEAD;
+        let mut step_time = self.seq.riddim_start + (self.seq.next_step as f64 * self.seq.step_dur);
+        // The clock has jumped ahead (a moved clock, or the machine was
+        // asleep): start again from now.
+        if step_time < (now - 1.0) {
+            self.seq.next_step = (((now - self.seq.riddim_start) / self.seq.step_dur).ceil() as i64).max(0);
+            step_time = self.seq.riddim_start + (self.seq.next_step as f64 * self.seq.step_dur);
+        }
+        while step_time < horizon {
+            let n = self.seq.next_step;
+            self.play_step(n, step_time - now + 0.05);
+            self.seq.next_step += 1;
+            step_time = self.seq.riddim_start + (self.seq.next_step as f64 * self.seq.step_dur);
+        }
+    }
+
+    pub fn send_band(&mut self) {
+        if !self.seq.running {
+            // Stopped: still show what the broadcast has reached.
+            let pick = self.schedule(self.seq_now());
+            self.seq.step_dur = 60.0 / pick.riddim.bpm / 4.0;
+            self.seq.riddim_start = pick.start;
+            self.seq.riddim = Some(pick.riddim);
+        }
+        let Some(r) = self.seq.riddim.clone() else { return };
+        let bar = ((self.seq_now() - self.seq.riddim_start) / (self.seq.step_dur * 16.0)).floor() as i64;
+        // The riddim's record follows the riddim, stopped or playing, and
+        // the plan's block.
+        if self.seq.sent_key != Some((r.seed, r.feel, r.bars, bar.max(0).div_euclid(8))) {
+            self.send_riddim();
+        }
+        let label = r.block_at(bar.max(0)).map(|b| format!(", {}", b.label)).unwrap_or_default();
+        let m = format!(
+            "{{\"t\":\"band\",\"band\":{{\"playing\":{},\"bar\":{},\"bars\":{},\"bpm\":{},\"key\":{},\"skeleton\":{},\"name\":{},\"seed\":{},\"held\":{},\"offset\":{}}}}}",
+            if self.seq.running { 1 } else { 0 },
+            bar,
+            r.bars,
+            jnum(r.bpm),
+            jstr(&format!("{}{}", NOTE_NAMES[r.root.rem_euclid(12) as usize], if r.mode == Mode::Phrygian { " phrygian" } else { " minor" })),
+            jstr(r.skeleton.name()),
+            jstr(&format!("{}{}", r.name, label)),
+            jstr(&format!("{}", r.seed as i64)),
+            if self.clock.held.is_some() { 1 } else { 0 },
+            jnum(round_to(self.seq.offset, 0.01))
+        );
+        self.push_band(m);
+    }
+
+    pub fn seq_begin(&mut self) {
+        self.seq_sync();
+        let pick = self.schedule(self.seq_now());
+        self.seq.step_dur = 60.0 / pick.riddim.bpm / 4.0;
+        self.seq.riddim_start = pick.start;
+        self.seq.riddim = Some(pick.riddim);
+    }
+
+    fn seq_start(&mut self) {
+        if !self.seq.running {
+            self.seq_sync();
+            let pick = self.schedule(self.seq_now());
+            self.station_apply(pick.start);
+            self.set_riddim(pick.riddim, pick.start, true);
+            self.seq.next_step = (((self.seq_now() - self.seq.riddim_start) / self.seq.step_dur).ceil() as i64).max(0);
+            self.seq.running = true;
+            let r = self.seq.riddim.clone().unwrap();
+            self.cond_hook(&r, Hook::Start, 0.0);
+        }
+        self.send_band();
+    }
+    fn seq_stop(&mut self) {
+        self.seq.running = false;
+        if let Some(r) = self.seq.riddim.clone() {
+            self.cond_hook(&r, Hook::Stop, 0.0);
+        }
+        self.send_band();
+    }
+
+    /// play | stop | skip | hold | unhold | broadcast
+    pub fn band_op(&mut self, op: &str) {
+        let now = self.seq_now();
+        match op {
+            "play" => self.seq_start(),
+            "stop" => self.seq_stop(),
+            // Skip: move this machine's clock to the next riddim.
+            "skip" => {
+                self.clock_hold(now, false);
+                self.seq.offset += (self.end_of(now) - now) + 0.2;
+            }
+            "hold" => self.clock_hold(now, true),
+            "unhold" => self.clock_hold(now, false),
+            // Back to the broadcast as everyone would hear it.
+            "broadcast" => {
+                self.clock_hold(now, false);
+                self.seq.offset = 0.0;
+            }
+            _ => {}
+        }
+        self.send_band();
+    }
+
+    /// The whole machine from one button. Start is the band with the
+    /// conductor on. Stop is everything that makes sound.
+    pub fn show_op(&mut self, op: &str) {
+        match op {
+            "start" => {
+                self.set_key("cond_auto", 1.0);
+                self.seq_start();
+            }
+            "stop" => {
+                self.seq_stop();
+                self.tape_stop();
+                self.set_key("room_on", 0.0);
+            }
+            _ => {}
+        }
+        self.send_band();
+    }
+
+    /// "Play one now", from the Lab: a visitor comes in at the next bar
+    /// line, for four bars (the siren for one).
+    pub fn seq_visit(&mut self, v: u8, x: f64) {
+        if x > 0.5 && self.seq.running {
+            let from = ((self.seq.next_step + 1) as f64 / 16.0).ceil() as i64 * 16;
+            let a = self.rng.f() as f64;
+            self.seq.manual.push(Visit { voice: v, from, to: from + if v == voice::SIREN { 16 } else { 64 }, a });
+        }
+    }
+    /// "Hook and answer now": the melodica and the horn together.
+    pub fn seq_visit_horn(&mut self, x: f64) {
+        if x > 0.5 && self.seq.running {
+            let from = ((self.seq.next_step + 1) as f64 / 16.0).ceil() as i64 * 16;
+            let a = self.rng.f() as f64;
+            for v in [voice::MELODICA, voice::HORN] {
+                self.seq.manual.push(Visit { voice: v, from, to: from + 64, a });
+            }
+        }
+    }
+
+    /// The clock moved to a bar of the riddim (for renders and tests).
+    pub fn goto_bar(&mut self, bar: f64) {
+        let t = self.seq_now() - self.seq.offset;
+        let pk = self.schedule(t);
+        let pos = t - pk.start;
+        self.seq.offset = (bar * 240.0 / pk.riddim.bpm) - pos;
+    }
+}
+
+fn growl_args(p: &mut NoteArgs, ch: &Character) {
+    p[np::SHAPE] = ch.shape as f32;
+    p[np::OPEN] = ch.open as f32;
+    p[np::RES] = ch.res as f32;
+    p[np::GRIT] = ch.grit as f32;
+    p[np::PULSE] = ch.pulse as f32;
+    p[np::PLUCK] = ch.pluck as f32;
+    p[np::STRING] = ch.string as f32;
+    p[np::INHARM] = ch.inharm as f32;
+    p[np::TREMOR] = ch.tremor as f32;
+    p[np::SWELL] = ch.swell as f32;
+    p[np::BLOOM] = ch.bloom as f32;
+}

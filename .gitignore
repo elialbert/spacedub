@@ -8,3 +8,8 @@ __pycache__/
 recordings*/
 state/
 config/local.yaml
+# The browser port (web/): build outputs.
+web/target/
+web/dist/
+web/app/pkg/
+web/app/vendor/

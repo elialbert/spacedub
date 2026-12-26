@@ -1,0 +1,1187 @@
+//! The conductor: plays the desk. It does not write notes. A port of
+//! `engine/conductor.scd`.
+//!
+//! When a riddim starts the conductor writes the whole script for it: a
+//! list of gestures, each with a start and an end in sixteenths. The script
+//! comes from the riddim's seed through random generators of its own, so
+//! the same riddim always gets the same script. What the desk should be
+//! doing at any step is then a function of the script and the step.
+//!
+//! A control touched by hand belongs to the hand until it is given back.
+
+use crate::controller::{jnum, jstr, Action, Controller};
+use crate::events::BAND;
+use crate::music::riddim::{width, Pattern, Riddim};
+use crate::prng::{self, clip, ix, lerp, round_to, sc_float, Rng};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::rc::Rc;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GType {
+    Arrive,
+    Mute,
+    Throw,
+    Set,
+    Strike,
+    Runaway,
+    Smear,
+    Sweep,
+    StripSweep,
+    Recede,
+    Ghost,
+    Brake,
+    Reveal,
+    Mic,
+    News,
+    Wash,
+    Airlock,
+}
+impl GType {
+    pub fn name(self) -> &'static str {
+        match self {
+            GType::Arrive => "arrive",
+            GType::Mute => "mute",
+            GType::Throw => "throw",
+            GType::Set => "set",
+            GType::Strike => "strike",
+            GType::Runaway => "runaway",
+            GType::Smear => "smear",
+            GType::Sweep => "sweep",
+            GType::StripSweep => "stripsweep",
+            GType::Recede => "recede",
+            GType::Ghost => "ghost",
+            GType::Brake => "brake",
+            GType::Reveal => "reveal",
+            GType::Mic => "mic",
+            GType::News => "news",
+            GType::Wash => "wash",
+            GType::Airlock => "airlock",
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Gesture {
+    pub id: usize,
+    pub typ: GType,
+    pub name: String,
+    pub key: Option<String>,
+    pub voice: Option<&'static str>,
+    pub voices: Vec<&'static str>,
+    pub from: i64,
+    pub to: i64,
+    pub val: f64,
+    pub factor: Option<f64>,
+    pub top: Option<f64>,
+    pub bend: Option<f64>,
+    pub depth: f64,
+    pub a: Option<f64>,
+    pub b: Option<f64>,
+}
+
+fn gesture(typ: GType, name: &str, from: i64, to: i64) -> Gesture {
+    Gesture { id: 0, typ, name: name.to_string(), key: None, voice: None, voices: vec![], from, to, val: 0.0, factor: None, top: None, bend: None, depth: 0.0, a: None, b: None }
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Vars {
+    pub night: f64,
+    pub d: f64,
+    pub w: f64,
+    pub t: f64,
+    pub version: usize,
+}
+
+pub struct CondState {
+    pub script: Rc<Vec<Gesture>>,
+    pub script_key: Option<Vec<f64>>,
+    pub applied: HashMap<usize, f64>,
+    pub overrides: BTreeSet<usize>,
+    pub owned: BTreeSet<usize>,
+    pub epoch: u64,
+    pub last_vars: Vars,
+    pub last_active: Vec<String>,
+    /// Controls that are the hand's and that the conductor borrows for a
+    /// while: what each was when it was taken.
+    pub base: BTreeMap<usize, f64>,
+    /// A control on its way back to the hand's value.
+    pub restoring: BTreeMap<usize, f64>,
+    /// The lean from outside, as it stood when the script was written.
+    pub lean_snap: (f64, f64, f64),
+}
+impl Default for CondState {
+    fn default() -> Self {
+        CondState {
+            script: Rc::new(vec![]),
+            script_key: None,
+            applied: HashMap::new(),
+            overrides: BTreeSet::new(),
+            owned: BTreeSet::new(),
+            epoch: 0,
+            last_vars: Vars { night: 0.0, d: 0.5, w: 0.5, t: 0.5, version: 0 },
+            last_active: vec![],
+            base: BTreeMap::new(),
+            restoring: BTreeMap::new(),
+            lean_snap: (0.0, 0.0, 0.0),
+        }
+    }
+}
+
+/// What the sequencer tells the conductor.
+pub enum Hook {
+    Start,
+    Stop,
+    Step(i64),
+}
+
+/// Whether to lose the gestures the SuperCollider conductor loses (see
+/// `make_script`, "Gestures that cause each other").
+pub const SC_ARRAY_QUIRK: bool = true;
+
+// key, dry, wet (dB), by wetness
+const SEND_KEYS: [(&str, f64, f64); 10] = [
+    ("snare.send_echo", -40.0, -18.0),
+    ("stab.send_echo", -34.0, -14.0),
+    ("skank.send_spring", -40.0, -18.0),
+    ("organ.send_chamber", -40.0, -20.0),
+    ("hat.send_spring", -50.0, -28.0),
+    ("stab.send_chamber", -44.0, -24.0),
+    ("echo.send_spring", -46.0, -24.0),
+    ("echo.send_chamber", -40.0, -20.0),
+    ("growl.send_chamber", -40.0, -22.0),
+    ("mid.send_echo", -32.0, -16.0),
+];
+const THROW_VOICES: [&str; 7] = ["snare", "stab", "skank", "hat", "growl", "kick", "mid"];
+const CHORDS: [&str; 3] = ["stab", "skank", "organ"];
+const DRUMS: [&str; 3] = ["kick", "snare", "hat"];
+const BASSES: [&str; 3] = ["bass", "growl", "mid"];
+
+/// Smooth noise over the bars: a random value every 16 bars, eased
+/// between. `chan` picks which of the slow variables.
+fn noise(seed: f64, chan: f64, bar: i64) -> f64 {
+    let k = bar.div_euclid(16) as f64;
+    let mut x = bar.rem_euclid(16) as f64 / 16.0;
+    let u = |i: f64| prng::first((seed * 31.0) + (chan * 1009.0) + (i * 7919.0));
+    let a = u(k);
+    let b = u(k + 1.0);
+    x = x * x * (3.0 - (2.0 * x));
+    a + ((b - a) * x)
+}
+
+fn stp(bar: i64, step: i64) -> i64 {
+    (bar * 16) + step
+}
+
+/// The step in a bar where a voice's main hit falls, for throws.
+fn hit_step(r: &Riddim, voice: &str, bar: i64) -> Option<i64> {
+    let pat = r.pattern(voice)?;
+    if pat.is_empty() {
+        return None;
+    }
+    let evs = &pat[bar.rem_euclid(pat.len() as i64) as usize];
+    if evs.is_empty() {
+        return None;
+    }
+    // The loudest event; the first of them if there are several.
+    let mut best = &evs[0];
+    for e in evs {
+        if e[1] > best[1] {
+            best = e;
+        }
+    }
+    Some(best[0] as i64)
+}
+
+/// The step in a bar where the second bass first plays, or None when the
+/// plan has none there.
+fn mid_hit(r: &Riddim, bar: i64) -> Option<i64> {
+    let blk = r.block_at(bar)?;
+    if !blk.mid {
+        return None;
+    }
+    let pat = r.mid_phrases[blk.bass].as_ref()?;
+    if pat.is_empty() {
+        return None;
+    }
+    let evs = &pat[bar.rem_euclid(pat.len() as i64) as usize];
+    evs.first().map(|e| e[0] as i64)
+}
+
+impl Controller {
+    fn auto(&self) -> bool {
+        self.get("cond_auto") > 0.5
+    }
+
+    /// The slow variables at a bar of a riddim that started at `start`.
+    pub fn vars_at(&self, r: &Riddim, start: f64, bar: i64) -> Vars {
+        let total = r.bars - r.airlock;
+        let version = ((bar * 3).div_euclid(total.max(1))).clamp(0, 2) as usize;
+        let hour = (start + (bar as f64 * 240.0 / r.bpm) + self.tz).rem_euclid(86400.0) / 3600.0;
+        // 1 in the small hours, 0 in the afternoon.
+        let night = ((hour - 3.0) * std::f64::consts::TAU / 24.0).cos() * 0.5 + 0.5;
+        let seed = r.script_seed();
+        // How far apart the riddim's three thirds are.
+        let vx = 1.0 + (1.5 * self.get("x_versions"));
+        let (ld, lw, lt) = self.cond.lean_snap;
+        Vars {
+            night,
+            // The Sparser dial also keeps more of the band out.
+            d: clip(
+                lerp(0.68, 0.45, night) - (0.22 * self.get("feel_sparse")) + ([0.08, -0.05, -0.15][version] * vx) + ((noise(seed, 1.0, bar) - 0.5) * 0.4) + self.get("cond_density") + ld,
+                0.0,
+                1.0,
+            ),
+            w: clip(lerp(0.4, 0.55, night) + ([0.0, 0.08, 0.18][version] * vx) + ((noise(seed, 2.0, bar) - 0.5) * 0.4) + self.get("cond_wetness") + lw, 0.0, 1.0),
+            t: clip(0.4 + ([0.0, 0.05, 0.12][version] * vx) + ((noise(seed, 3.0, bar) - 0.5) * 0.6) + self.get("cond_tension") + lt, 0.0, 1.0),
+            version,
+        }
+    }
+
+    /// The whole script of a riddim that started at `start`.
+    pub fn make_script(&self, r: &Riddim, start: f64) -> Vec<Gesture> {
+        let s_seed = r.script_seed();
+        let mut out: Vec<Gesture> = Vec::new();
+        let mut rnd = Rng::new((s_seed * 7.0) + 101.0);
+        let total = r.bars - r.airlock;
+        let wash_bars = 8.min(total.div_euclid(4));
+        let wash_start = total - wash_bars;
+        let mut drop_end: i64 = 0;
+        let (mut cool_strike, mut cool_runaway, mut cool_smear, mut cool_sweep) = (0i64, 0i64, 0i64, 0i64);
+        // For choices added later: generators of their own, so the older
+        // gestures stay where they were.
+        let mut rnd3 = Rng::new((s_seed * 13.0) + 707.0);
+        let mut r_kick = Rng::new((s_seed * 17.0) + 911.0);
+        let mut r_sweep = Rng::new((s_seed * 19.0) + 1213.0);
+        let mut r_recede = Rng::new((s_seed * 23.0) + 1517.0);
+        let mut r_causal = Rng::new((s_seed * 29.0) + 1811.0);
+        let x_bass = self.get("x_bass_throw");
+        let x_kick = self.get("x_kick_throw");
+        let x_sweep = self.get("x_strip_sweep");
+        let x_recede = self.get("x_recede");
+        let x_causal = self.get("x_causal") > 0.5;
+        let x_news = self.get("x_news_drops") > 0.5;
+        let (mut cool_strip, mut cool_recede) = (0i64, 0i64);
+        // The second batch: the visitors' reveals and the tape brake,
+        // collected apart and added at the end.
+        let mut r_visit = Rng::new((s_seed * 31.0) + 2111.0);
+        let mut r_brake = Rng::new((s_seed * 37.0) + 2417.0);
+        let mut vis: Vec<Gesture> = Vec::new();
+        let x_mel = self.get("x_melodica");
+        let x_perc = self.get("x_perc");
+        let x_sigh = self.get("x_sigh");
+        let x_siren = self.get("x_siren");
+        let x_brake = self.get("x_brake");
+        let x_ver = self.get("x_versions");
+        let (mut cool_mel, mut cool_perc, mut cool_sigh) = (0i64, 0i64, 0i64);
+        // The third batch: the horn, which answers the melodica.
+        let mut r_horn = Rng::new((s_seed * 41.0) + 2713.0);
+        let x_horn = self.get("x_horn");
+        let mut bar0: i64 = 0;
+        let mut cap = usize::MAX;
+
+        fn pick<T: Copy>(rnd: &mut Rng, list: &[T]) -> T {
+            list[ix(rnd.next(), list.len())]
+        }
+
+        // Arrive: the echo of the riddim before is still turning.
+        out.push(gesture(GType::Arrive, "arrive", 0, stp(4.min(wash_start), 0)));
+
+        while bar0 < wash_start {
+            let v = self.vars_at(r, start, bar0);
+
+            // Arrangement: take part of the band away, and bring it back.
+            if bar0 >= drop_end && bar0 > 0 {
+                let full_bars = bar0 - drop_end;
+                let max_full = 8.0 + (24.0 * v.d);
+                let want = full_bars >= 4 && (rnd.next() < (0.2 + (0.5 * (1.0 - v.d))) || full_bars as f64 >= max_full);
+                if want {
+                    let typ = pick(&mut rnd, &["bassdrop", "subout", "subout", "drumsonly", "bassroom", "chordsout", "chordsout", "drumsbass"]);
+                    let mut len: i64 = pick(&mut rnd, &[2, 4, 4, 8]);
+                    let mut from = bar0;
+                    if len == 2 {
+                        from = bar0 + 2;
+                    }
+                    if typ == "bassroom" {
+                        len = len.max(4);
+                        from = bar0;
+                    }
+                    // Sub out: the fundamental goes and its character stays.
+                    if typ == "subout" {
+                        from = bar0;
+                        len = pick(&mut rnd, &[5, 6, 6, 9, 10]);
+                    }
+                    let who: Vec<&'static str> = match typ {
+                        "bassdrop" => BASSES.to_vec(),
+                        "subout" => vec!["bass"],
+                        "drumsonly" => [&BASSES[..], &CHORDS[..]].concat(),
+                        "bassroom" => {
+                            let extra: &[&'static str] = match ix(rnd.next(), 3) {
+                                0 => &[],
+                                1 => &CHORDS,
+                                _ => &["organ"],
+                            };
+                            [&DRUMS[..], extra].concat()
+                        }
+                        "chordsout" => CHORDS.to_vec(),
+                        _ => [&CHORDS[..], &["hat"]].concat(),
+                    };
+                    drop_end = (from + len).min(wash_start);
+                    let mut g = gesture(GType::Mute, typ, stp(from, 0), stp(drop_end, 0));
+                    g.voices = who;
+                    out.push(g);
+                    // And it comes back alone and clean: its character
+                    // waits two bars more.
+                    if typ == "subout" && (drop_end + 2) <= wash_start {
+                        let mut g = gesture(GType::Mute, "clearsub", stp(drop_end, 0), stp(drop_end + 2, 0));
+                        g.voices = vec!["growl", "mid"];
+                        out.push(g);
+                    }
+                    // The payoff: mark the return.
+                    if rnd.next() < 0.45 && drop_end < wash_start {
+                        out.push(gesture(GType::Strike, "strike", stp(drop_end, 0), stp(drop_end, 1)));
+                        cool_strike = drop_end + 8;
+                    }
+                }
+            }
+
+            // Throws: open a send for one hit.
+            for _ in 0..2 {
+                let to_bass = rnd3.next() < x_bass;
+                let k1 = r_kick.next();
+                let k2 = r_kick.next();
+                if rnd.next() < (0.2 + (0.5 * v.w)) {
+                    let mut voice: &'static str = pick(&mut rnd, &["snare", "snare", "stab", "stab", "skank", "hat"]);
+                    let bar = bar0 + ((rnd.next() * 4.0).floor() as i64).min(3);
+                    let fx = pick(&mut rnd, &["echo", "echo", "echo", "spring", "chamber"]);
+                    // Now and then it is the bass's character that is
+                    // thrown: one note of it, from the downbeat.
+                    if to_bass {
+                        voice = "growl";
+                    }
+                    let mut hit = if to_bass { Some(0) } else { hit_step(r, voice, bar) };
+                    // Or, by its own dial, the second bass where there is
+                    // one, or one hit of the kick with its bottom taken off.
+                    if k1 < x_kick {
+                        let m = mid_hit(r, bar);
+                        if k2 < 0.4 && m.is_some() {
+                            voice = "mid";
+                            hit = m;
+                        } else {
+                            voice = "kick";
+                            hit = hit_step(r, "kick", bar);
+                        }
+                    }
+                    if let Some(h) = hit {
+                        if bar < wash_start {
+                            let mut g = gesture(GType::Throw, &format!("{} to {}", voice, fx), stp(bar, h) - 1, stp(bar, h) + 2);
+                            g.key = Some(format!("{}.throw_{}", voice, fx));
+                            g.voice = Some(voice);
+                            out.push(g);
+                            // The strip's own high-pass, from a step before
+                            // the hit until the drum has rung out.
+                            if voice == "kick" {
+                                let mut g = gesture(GType::Set, "kick thinned", stp(bar, h) - 1, stp(bar, h) + 5);
+                                g.key = Some("kick.hpf".into());
+                                g.val = 260.0;
+                                out.push(g);
+                            }
+                        }
+                    }
+                }
+            }
+
+            if rnd.next() < (0.05 + (0.2 * v.t)) && bar0 >= cool_strike {
+                let bar = bar0 + pick(&mut rnd, &[0i64, 2]);
+                out.push(gesture(GType::Strike, "strike", stp(bar, 0), stp(bar, 1)));
+                cool_strike = bar0 + 8;
+            }
+
+            // Runaway: feed the echo a hit, push it past unity for a bar or
+            // two, and catch it on the next downbeat.
+            if rnd.next() < (0.04 + (0.3 * v.t * v.w)) && bar0 >= cool_runaway && (bar0 + 4) <= wash_start {
+                let len = pick(&mut rnd, &[1i64, 1, 2]);
+                let from = bar0 + 4 - len;
+                let mut g = gesture(GType::Throw, "feed", stp(from, 0), stp(from, 11));
+                g.key = Some("snare.throw_echo".into());
+                out.push(g);
+                out.push(gesture(GType::Runaway, "runaway", stp(from, 8), stp(bar0 + 4, 0)));
+                cool_runaway = bar0 + 24;
+            }
+
+            // Time smear: move the echo time while the loop is full.
+            if rnd.next() < (0.04 + (0.14 * v.w)) && bar0 >= cool_smear {
+                let bar = bar0 + pick(&mut rnd, &[1i64, 3]);
+                if bar < wash_start {
+                    let mut g = gesture(GType::Smear, "smear", stp(bar, 0), stp(bar + 1, 0));
+                    g.factor = Some(pick(&mut rnd, &[2.0 / 3.0, 4.0 / 3.0, 0.5, 2.0 / 3.0]));
+                    out.push(g);
+                    cool_smear = bar0 + 16;
+                }
+            }
+
+            // Sweep: the high-pass rides up the whole mix, then drops.
+            if rnd.next() < (0.05 + (0.2 * v.t)) && bar0 >= cool_sweep && (bar0 + 4) <= wash_start {
+                let len = pick(&mut rnd, &[2i64, 2, 4]);
+                let mut g = gesture(GType::Sweep, "sweep", stp(bar0 + 4 - len, 0), stp(bar0 + 4, 0));
+                g.top = Some(700.0 * 4f64.powf(rnd.next()));
+                out.push(g);
+                cool_sweep = bar0 + 16;
+            }
+
+            // One voice's high-pass rides up by itself and drops back.
+            {
+                let z = [r_sweep.next(), r_sweep.next(), r_sweep.next(), r_sweep.next()];
+                // (With `x_versions`, the middle third does more of this.)
+                if z[0] < (x_sweep * 0.6 * [1.0 - (0.7 * x_ver), 1.0 + x_ver, 1.0][v.version]) && bar0 >= cool_strip && (bar0 + 4) <= wash_start {
+                    let voice = ["stab", "skank", "organ", "hat", "snare"][ix(z[1], 5)];
+                    let len = [2i64, 4, 4][ix(z[2], 3)];
+                    let mut g = gesture(GType::StripSweep, &format!("{} sweep", voice), stp(bar0 + 4 - len, 0), stp(bar0 + 4, 0));
+                    g.key = Some(format!("{}.hpf", voice));
+                    g.top = Some(500.0 * 6f64.powf(z[3]));
+                    out.push(g);
+                    cool_strip = bar0 + 8;
+                }
+            }
+
+            // Receding: some voices go back into the room.
+            {
+                let z = [r_recede.next(), r_recede.next(), r_recede.next(), r_recede.next()];
+                if z[0] < (x_recede * 0.5 * [1.0 - (0.7 * x_ver), 1.0 + x_ver, 1.0][v.version]) && bar0 >= cool_recede && bar0 > 0 {
+                    let who: Vec<&'static str> = match ix(z[1], 6) {
+                        0 => CHORDS.to_vec(),
+                        1 => vec!["stab"],
+                        2 => vec!["skank", "organ"],
+                        3 => vec!["snare"],
+                        4 => vec!["hat"],
+                        _ => [&CHORDS[..], &["hat"]].concat(),
+                    };
+                    let len = [4i64, 8, 8][ix(z[2], 3)];
+                    let to = (bar0 + len).min(wash_start);
+                    let mut g = gesture(GType::Recede, "recede", stp(bar0, 0), stp(to, 0));
+                    g.voices = who;
+                    g.depth = -8.0 - (z[3] * 6.0);
+                    out.push(g);
+                    cool_recede = to + 4;
+                }
+            }
+
+            // Reveals: a visitor is let in for a few bars. Six numbers a
+            // phrase, whatever the dials say.
+            {
+                let z = [r_visit.next(), r_visit.next(), r_visit.next(), r_visit.next(), r_visit.next(), r_visit.next()];
+                let zh = r_horn.next();
+                let ver = v.version;
+                let reveal = |name: &str, voice: &'static str, a: f64, from: i64, to: i64| {
+                    let mut g = gesture(GType::Reveal, name, from, to);
+                    g.voice = Some(voice);
+                    g.a = Some(a);
+                    g
+                };
+                if z[0] < (x_mel * 0.35 * [1.0 - (0.8 * x_ver), 1.0, 1.0 + x_ver][ver]) && bar0 >= cool_mel && bar0 >= 4 && (bar0 + 8) <= wash_start {
+                    let len = [4i64, 8, 8][ix(z[1], 3)];
+                    vis.push(reveal("melodica", "melodica", z[1], stp(bar0, 0), stp(bar0 + len, 0)));
+                    // And the horn answers it, with the same number.
+                    if zh < x_horn {
+                        vis.push(reveal("horn", "horn", z[1], stp(bar0, 0), stp(bar0 + len, 0)));
+                    }
+                    cool_mel = bar0 + len + 16;
+                }
+                if z[2] < (x_sigh * 0.3 * [1.0 - (0.8 * x_ver), 1.0, 1.0 + x_ver][ver]) && bar0 >= cool_sigh && bar0 >= 4 && (bar0 + 4) <= wash_start {
+                    vis.push(reveal("sigh", "sigh", z[3], stp(bar0, 0), stp(bar0 + 4, 0)));
+                    cool_sigh = bar0 + 16;
+                }
+                if z[4] < (x_perc * 0.16 * [1.0 - (0.8 * x_ver), 1.0 + x_ver, 1.0][ver]) && bar0 >= cool_perc && bar0 >= 8 && (bar0 + 8) <= wash_start {
+                    vis.push(reveal("hand drums", "perc", z[5], stp(bar0, 0), stp(bar0 + 8, 0)));
+                    cool_perc = bar0 + 24;
+                }
+            }
+
+            bar0 += 4;
+        }
+
+        // And around the drops, three numbers of its own for each: the hand
+        // drums in a bass room, the siren through the last bar before the
+        // band comes back, or the tape braked there.
+        for d in out.iter().filter(|g| g.typ == GType::Mute && g.name != "clearsub") {
+            let z = [r_visit.next(), r_visit.next(), r_visit.next()];
+            let zb = [r_brake.next(), r_brake.next()];
+            let long = (d.to - d.from) >= 32;
+            let ret = d.to < stp(wash_start, 0);
+            if d.name == "bassroom" && z[0] < x_perc && long {
+                let mut g = gesture(GType::Reveal, "hand drums", d.from, d.to);
+                g.voice = Some("perc");
+                g.a = Some(z[1]);
+                vis.push(g);
+            }
+            if z[2] < (x_siren * 0.3) && long && ret {
+                let mut g = gesture(GType::Reveal, "siren", d.to - 16, d.to);
+                g.voice = Some("siren");
+                g.a = Some(z[1]);
+                vis.push(g);
+            }
+            if zb[0] < (x_brake * 0.6) && long && ret {
+                if let Some(ok) = ["snare", "stab", "skank", "hat"].iter().find(|vc| !d.voices.contains(vc)) {
+                    let mut g = gesture(GType::Throw, "brake feed", d.to - 20, d.to - 12);
+                    g.key = Some(format!("{}.throw_echo", ok));
+                    g.voice = Some(ok);
+                    vis.push(g);
+                }
+                let mut g = gesture(GType::Brake, "tape brake", d.to - 16, d.to);
+                g.bend = Some(1.0 + zb[1]);
+                vis.push(g);
+            }
+        }
+
+        // Outside sound: a slice of a microphone recording, or a spoken
+        // line through the vocoder. A generator of their own.
+        {
+            let mut rnd2 = Rng::new((s_seed * 11.0) + 303.0);
+            let mut b: i64 = 0;
+            let (mut cool_mic, mut cool_news) = (4i64, 8i64);
+            while b < wash_start {
+                let v = self.vars_at(r, start, b);
+                // Always the same number of draws a phrase.
+                let a1 = rnd2.next();
+                let a2 = rnd2.next();
+                let a3 = rnd2.next();
+                let a4 = rnd2.next();
+                let a5 = rnd2.next();
+                if a1 < (0.06 + (0.1 * v.w)) && b >= cool_mic {
+                    let from = stp(b + ((a2 * 4.0).floor() as i64).min(3), [0i64, 6, 8][((a3 * 3.0).floor() as usize).min(2)]);
+                    let mut g = gesture(GType::Mic, "recording", from, from + 24);
+                    g.a = Some(a2);
+                    g.b = Some(a3);
+                    out.push(g);
+                    cool_mic = b + 16;
+                }
+                if a4 < (0.05 + (0.1 * v.w)) && b >= cool_news && (b + 4) <= wash_start {
+                    let mut g = gesture(GType::News, "headline", stp(b + 1, 0), stp(b + 4, 0));
+                    g.a = Some(a5);
+                    out.push(g);
+                    cool_news = b + 40;
+                }
+                b += 4;
+            }
+        }
+        for (i, g) in out.iter_mut().enumerate() {
+            g.id = i + 1;
+        }
+        let mut next_id = out.len() + 1;
+
+        // Headlines in the drops: a line that would have been spoken over
+        // the chords waits for, or comes early to, the nearest stretch with
+        // the chords out, when there is one within 24 bars.
+        if x_news {
+            let rooms: Vec<(usize, i64)> = out
+                .iter()
+                .filter(|g| g.typ == GType::Mute && ["chordsout", "bassroom", "drumsbass", "drumsonly"].contains(&g.name.as_str()))
+                .map(|g| (g.id, g.from))
+                .collect();
+            let mut used: BTreeSet<usize> = BTreeSet::new();
+            let last = stp(wash_start, 0);
+            for g in out.iter_mut().filter(|g| g.typ == GType::News) {
+                let mut best: Option<(usize, i64)> = None;
+                for (id, from) in rooms.iter().copied() {
+                    if used.contains(&id) || (from - g.from).abs() > 384 {
+                        continue;
+                    }
+                    if best.map(|b| (from - g.from).abs() < (b.1 - g.from).abs()).unwrap_or(true) {
+                        best = Some((id, from));
+                    }
+                }
+                if let Some((id, from)) = best {
+                    used.insert(id);
+                    g.from = from;
+                    g.to = (from + 48).min(last);
+                }
+            }
+        }
+
+        // Gestures that cause each other.
+        if x_causal {
+            struct Drop {
+                id: usize,
+                from: i64,
+                to: i64,
+                voices: Vec<&'static str>,
+            }
+            let drops: Vec<Drop> =
+                out.iter().filter(|g| g.typ == GType::Mute && g.name != "clearsub").map(|g| Drop { id: g.id, from: g.from, to: g.to, voices: g.voices.clone() }).collect();
+            let mut landed: BTreeSet<usize> = BTreeSet::new();
+            let mut more: Vec<Gesture> = Vec::new();
+            let last = stp(wash_start, 0);
+            let cut_at = |voice: &str, n: i64| drops.iter().any(|d| d.voices.iter().any(|x| *x == voice) && n >= d.from && n < d.to);
+            // In sclang, `reject` on a List answers an Array with room for
+            // as many items as the List had, rounded up to a power of two,
+            // and adding to a full Array without keeping the answer adds
+            // nothing. So conductor.scd silently loses whatever it adds
+            // past that: ghosts, sweeps, visitors, and now and then the
+            // wash and the airlock themselves. That is a bug there
+            // (BUGS.md), and it is repeated here so that the two engines
+            // play the same script. Set SC_ARRAY_QUIRK to false to have
+            // every gesture.
+            if SC_ARRAY_QUIRK {
+                cap = out.len().max(1).next_power_of_two();
+            }
+            // A voice that a drop has out is not thrown: nothing would be
+            // sent. (And a kick that is not thrown is not thinned either.)
+            out.retain(|g| {
+                !((g.typ == GType::Throw && g.name != "feed" && g.voice.map(|v| cut_at(v, g.from + 1)).unwrap_or(false)) || (g.name == "kick thinned" && cut_at("kick", g.from + 1)))
+            });
+            // A sweep or a runaway that ends within eight bars of the end
+            // of a drop moves to end on it.
+            for i in 0..out.len() {
+                if !(out[i].typ == GType::Sweep || out[i].typ == GType::Runaway) {
+                    continue;
+                }
+                let (gf, gt) = (out[i].from, out[i].to);
+                let mut best: Option<&Drop> = None;
+                for d in drops.iter() {
+                    if landed.contains(&d.id) || d.to >= last || (d.to - gt).abs() > 128 || (gf + (d.to - gt)) < 32 {
+                        continue;
+                    }
+                    if best.map(|b| (d.to - gt).abs() < (b.to - gt).abs()).unwrap_or(true) {
+                        best = Some(d);
+                    }
+                }
+                if let Some(d) = best {
+                    let shift = d.to - gt;
+                    landed.insert(d.id);
+                    out[i].from = gf + shift;
+                    out[i].to = d.to;
+                    out[i].name = format!("{} into the return", out[i].typ.name());
+                    if out[i].typ == GType::Runaway && i > 0 && out[i - 1].name == "feed" {
+                        // The hit that feeds it comes from a voice the drop
+                        // has left playing: one that has a hit in that bar,
+                        // and that the plan has not sitting the block out.
+                        let fb = (out[i - 1].from + shift).div_euclid(16);
+                        let sitting: Vec<&'static str> = r.block_at(fb).map(|b| b.off.clone()).unwrap_or_default();
+                        let ok = ["snare", "stab", "skank", "hat"].iter().find(|vc| !d.voices.contains(vc) && !sitting.contains(vc) && hit_step(r, vc, fb).is_some());
+                        out[i - 1].from += shift;
+                        out[i - 1].to += shift;
+                        if let Some(ok) = ok {
+                            out[i - 1].key = Some(format!("{}.throw_echo", ok));
+                        }
+                    }
+                }
+            }
+            // A drop that nothing lands on gets, about one time in three,
+            // a sweep over its last two bars.
+            for d in drops.iter() {
+                let c1 = r_causal.next();
+                let c2 = r_causal.next();
+                if !landed.contains(&d.id) && c1 < 0.35 && d.to < last && d.to >= 48 {
+                    let mut g = gesture(GType::Sweep, "sweep into the return", d.to - 32, d.to);
+                    g.top = Some(700.0 * 4f64.powf(c2));
+                    more.push(g);
+                }
+            }
+            // Ghost throws: about one throw in three is heard in the effect
+            // alone, its dry hit taken out.
+            for g in out.iter() {
+                if g.typ == GType::Throw && g.name != "feed" {
+                    let c = r_causal.next();
+                    if let Some(v) = g.voice {
+                        if c < 0.35 && ["snare", "stab", "skank", "hat"].contains(&v) {
+                            let mut n = gesture(GType::Ghost, &format!("{} ghost", v), g.from, g.to + 2);
+                            n.voice = Some(v);
+                            more.push(n);
+                        }
+                    }
+                }
+            }
+            out.extend(more);
+        }
+
+        out.extend(vis);
+
+        // Wash out, then the airlock: the band is gone and the echo is left
+        // turning until the next riddim comes in under it.
+        out.push(gesture(GType::Wash, "washout", stp(wash_start, 0), stp(total, 0)));
+        out.push(gesture(GType::Airlock, "airlock", stp(total, 0), stp(r.bars, 0)));
+        out.truncate(cap);
+        for g in out.iter_mut() {
+            if g.id == 0 {
+                g.id = next_id;
+                next_id += 1;
+            }
+        }
+        out
+    }
+
+    /// Borrow a control: remember where the hand had it.
+    fn lend(&mut self, key: &str) -> f64 {
+        let id = self.desk.id(key);
+        if !self.cond.base.contains_key(&id) {
+            // One that is on its way back has not got there yet: the desk
+            // still shows the conductor's value for it.
+            let v = self.cond.restoring.remove(&id).unwrap_or(self.desk.values[id]);
+            self.cond.base.insert(id, v);
+        }
+        self.cond.base[&id]
+    }
+
+    /// Every control the conductor plays, and what it should be at step n.
+    fn desired(&mut self, r: &Riddim, start: f64, n: i64) -> BTreeMap<usize, f64> {
+        let mut out: BTreeMap<usize, f64> = BTreeMap::new();
+        let step_dur = 60.0 / r.bpm / 4.0;
+        let v = self.vars_at(r, start, n.div_euclid(16));
+        let mut active: Vec<String> = Vec::new();
+        let colour = self.get("x_fx_colour");
+        self.cond.last_vars = v;
+        let id = |c: &Controller, k: &str| c.desk.id(k);
+        for vc in BAND {
+            out.insert(id(self, &format!("{}.mute", vc)), 0.0);
+            out.insert(id(self, &format!("{}.ride", vc)), 0.0);
+        }
+        // The effects' colour: darker at night, brighter with tension,
+        // each with a slow wander of its own, around wherever the hand
+        // left them. At 0 they are the hand's alone.
+        if colour > 0.0 {
+            let seed = r.script_seed();
+            let bar = n.div_euclid(16);
+            let bright = ((v.t - 0.5) * 1.6) - ((v.night - 0.5) * 1.0) + ((noise(seed, 5.0, bar) - 0.5) * 0.8);
+            let x = round_to(clip(self.lend("echo.hi") * 2f64.powf(colour * bright), 500.0, 8000.0), 50.0);
+            out.insert(id(self, "echo.hi"), x);
+            let x = round_to(clip(self.lend("echo.lo") * 2f64.powf(colour * (noise(seed, 6.0, bar) - 0.5) * 2.0), 40.0, 1000.0), 10.0);
+            out.insert(id(self, "echo.lo"), x);
+            let x = round_to(clip(self.lend("echo.wow") + (colour * (v.w - 0.45) * 1.2), 0.0, 1.0), 0.02);
+            out.insert(id(self, "echo.wow"), x);
+            let x = round_to(clip(self.lend("echo.flutter") + (colour * (v.t - 0.45) * 1.2), 0.0, 1.0), 0.02);
+            out.insert(id(self, "echo.flutter"), x);
+            let x = round_to(clip(self.lend("spring.decay") * 2f64.powf(colour * (((v.night - 0.5) * 1.2) + (noise(seed, 7.0, bar) - 0.5))), 0.3, 8.0), 0.1);
+            out.insert(id(self, "spring.decay"), x);
+            let x = round_to(clip(self.lend("chamber.lpf") * 2f64.powf(colour * bright * 0.8), 500.0, 10000.0), 50.0);
+            out.insert(id(self, "chamber.lpf"), x);
+        }
+        // With the versions pulled apart, the last third is in a longer room.
+        let xv = self.get("x_versions");
+        if xv > 0.0 && v.version == 2 {
+            let x = round_to(clip(self.lend("chamber.time") * (1.0 + (0.8 * xv)), 0.5, 20.0), 0.1);
+            out.insert(id(self, "chamber.time"), x);
+        }
+        for vc in THROW_VOICES {
+            for f in ["echo", "spring", "chamber"] {
+                out.insert(id(self, &format!("{}.throw_{}", vc, f)), 0.0);
+            }
+        }
+        let send_ids: Vec<usize> = SEND_KEYS.iter().map(|sk| id(self, sk.0)).collect();
+        for (i, sk) in SEND_KEYS.iter().enumerate() {
+            out.insert(send_ids[i], round_to(lerp(sk.1, sk.2, v.w), 1.0));
+        }
+        let (fb, runaway, time, sweep, room) = (id(self, "echo.fb"), id(self, "echo.runaway"), id(self, "echo.time"), id(self, "bus_sweep"), id(self, "room_on"));
+        out.insert(fb, round_to(lerp(0.42, 0.72, v.w), 0.02));
+        out.insert(runaway, 0.0);
+        out.insert(time, step_dur * 3.0);
+        out.insert(sweep, 20.0);
+        out.insert(room, 1.0);
+        let script = self.cond.script.clone();
+        for g in script.iter() {
+            if !(n >= g.from && n < g.to) {
+                continue;
+            }
+            let x = (n - g.from) as f64 / ((g.to - g.from).max(1)) as f64;
+            // Outside sound is only named while there is some to play.
+            let silent = (g.typ == GType::Mic && self.clip_count("mic") == 0) || (g.typ == GType::News && self.clip_count("news") == 0);
+            if !silent {
+                active.push(g.name.clone());
+            }
+            match g.typ {
+                GType::Mute => {
+                    for vc in &g.voices {
+                        out.insert(id(self, &format!("{}.mute", vc)), 1.0);
+                    }
+                }
+                GType::Throw => {
+                    if let Some(k) = &g.key {
+                        out.insert(id(self, k), 1.0);
+                    }
+                }
+                GType::Runaway => {
+                    out.insert(runaway, 1.0);
+                    // With the colour on, a runaway opens up as it goes.
+                    if colour > 0.0 {
+                        let hi = id(self, "echo.hi");
+                        let x2 = round_to(clip(out[&hi] * 2f64.powf(colour * 0.8 * x), 500.0, 8000.0), 50.0);
+                        out.insert(hi, x2);
+                    }
+                }
+                GType::Set => {
+                    let k = g.key.as_ref().unwrap();
+                    self.lend(k);
+                    out.insert(id(self, k), g.val);
+                }
+                GType::StripSweep => {
+                    let k = g.key.as_ref().unwrap();
+                    let b = self.lend(k).max(40.0);
+                    out.insert(id(self, k), round_to(b * (g.top.unwrap().max(b) / b).powf(x), 1.0));
+                }
+                GType::Recede => {
+                    let env = (x * 4.0).min((1.0 - x) * 4.0).min(1.0);
+                    for vc in &g.voices {
+                        let k = id(self, &format!("{}.ride", vc));
+                        let cur = out[&k];
+                        out.insert(k, cur.min(round_to(g.depth * env, 0.5)));
+                        let prefix = format!("{}.send_", vc);
+                        for (i, sk) in SEND_KEYS.iter().enumerate() {
+                            if sk.0.starts_with(&prefix) {
+                                let cur = out[&send_ids[i]];
+                                out.insert(send_ids[i], round_to(lerp(cur, cur.max(-12.0), env), 1.0));
+                            }
+                        }
+                    }
+                }
+                GType::Ghost => {
+                    out.insert(id(self, &format!("{}.ride", g.voice.unwrap())), -60.0);
+                }
+                GType::Smear => {
+                    out.insert(time, step_dur * 3.0 * g.factor.unwrap());
+                }
+                // The tape slows: the echo's time stretches, faster and
+                // faster, and everything in the loop sinks with it.
+                GType::Brake => {
+                    out.insert(time, round_to(step_dur * 3.0 * (1.0 + (g.bend.unwrap() * x * x)), 0.004));
+                }
+                GType::Sweep => {
+                    out.insert(sweep, round_to(60.0 * (g.top.unwrap() / 60.0).powf(x), 1.0));
+                }
+                GType::Wash => {
+                    for sid in &send_ids {
+                        let cur = out[sid];
+                        out.insert(*sid, round_to(lerp(cur, -8.0, x * 2.0), 1.0));
+                    }
+                    let cur = out[&fb];
+                    out.insert(fb, round_to(lerp(cur, 0.92, x * 2.0), 0.02));
+                    if x >= 0.5 {
+                        for vc in ["bass", "growl", "mid", "kick"] {
+                            out.insert(id(self, &format!("{}.mute", vc)), 1.0);
+                        }
+                    }
+                    if x >= 0.75 {
+                        for vc in BAND {
+                            out.insert(id(self, &format!("{}.mute", vc)), 1.0);
+                        }
+                        out.insert(runaway, 1.0);
+                    }
+                }
+                GType::Arrive => {
+                    let cur = out[&fb];
+                    out.insert(fb, round_to(lerp(0.94, cur, x * x), 0.02));
+                }
+                // The band is out and the echo carries what the wash left,
+                // into the chamber and across the gap. It never goes quiet.
+                GType::Airlock => {
+                    for vc in BAND {
+                        out.insert(id(self, &format!("{}.mute", vc)), 1.0);
+                    }
+                    out.insert(fb, 0.94);
+                    out.insert(id(self, "echo.send_chamber"), -10.0);
+                    out.insert(id(self, "echo.send_spring"), -18.0);
+                }
+                _ => {}
+            }
+        }
+        self.cond.last_active = active;
+        out
+    }
+
+    fn ensure(&mut self, r: &Riddim, start: f64) {
+        let mut key: Vec<f64> = vec![
+            r.seed,
+            r.script_seed.unwrap_or(-1.0),
+            r.bars as f64,
+            start,
+            self.get("cond_density"),
+            self.get("cond_wetness"),
+            self.get("cond_tension"),
+            self.get("lean_on"),
+            round_to(self.get("feel_sparse"), 0.05),
+        ];
+        key.extend(r.feel.unwrap_or([-1.0; 9]));
+        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn"] {
+            key.push(round_to(self.get(k), 0.02));
+        }
+        if Some(&key) != self.cond.script_key.as_ref() {
+            // The lean is read here and held for the life of the script.
+            self.cond.lean_snap = if self.get("lean_on") > 0.5 { (self.get("lean_density"), self.get("lean_wetness"), self.get("lean_tension")) } else { (0.0, 0.0, 0.0) };
+            self.cond.script = Rc::new(self.make_script(r, start));
+            self.cond.script_key = Some(key);
+        }
+    }
+
+    /// Put back every borrowed control that `want` no longer plays (all of
+    /// them with no `want`), `when` seconds from now.
+    fn give_back(&mut self, want: Option<&BTreeMap<usize, f64>>, when: f64) {
+        let keys: Vec<usize> = self.cond.base.keys().copied().collect();
+        for key in keys {
+            if want.map(|w| !w.contains_key(&key)).unwrap_or(true) {
+                let val = self.cond.base[&key];
+                let mine = !self.cond.overrides.contains(&key);
+                self.cond.base.remove(&key);
+                self.cond.owned.remove(&key);
+                self.cond.applied.remove(&key);
+                self.cond.overrides.remove(&key);
+                // A hand that moved it meanwhile has already put it where
+                // it wants it.
+                if mine {
+                    if when <= 0.0 {
+                        self.set(key, val);
+                    } else {
+                        self.cond.restoring.insert(key, val);
+                        let epoch = self.cond.epoch;
+                        self.sched(when + 0.02, Action::Restore { id: key, val, epoch });
+                    }
+                }
+            }
+        }
+    }
+
+    fn rides_home(&mut self) {
+        for vc in BAND {
+            self.set_key(&format!("{}.ride", vc), 0.0);
+        }
+    }
+
+    /// Called by the sequencer for every step, and when the band starts
+    /// and stops. `when` is seconds from now.
+    pub fn cond_hook(&mut self, r: &Rc<Riddim>, n: Hook, when: f64) {
+        match n {
+            Hook::Stop => {
+                // Let go of everything momentary and bring the band back.
+                let keys: Vec<usize> = self.cond.applied.keys().copied().collect();
+                for key in keys {
+                    let name = &self.desk.params[key].key;
+                    if name.ends_with(".mute") || name.contains("throw_") || name == "echo.runaway" {
+                        self.set(key, 0.0);
+                    }
+                }
+                self.cond.epoch += 1;
+                self.set_key("bus_sweep", 20.0);
+                self.set_key("room_on", 0.0);
+                self.rides_home();
+                // What was on its way back goes back now.
+                let rest: Vec<(usize, f64)> = self.cond.restoring.iter().map(|(k, v)| (*k, *v)).collect();
+                for (k, v) in rest {
+                    self.set(k, v);
+                }
+                self.cond.restoring.clear();
+                self.give_back(None, 0.0);
+                self.cond.applied.clear();
+                self.cond.overrides.clear();
+                self.cond.last_active.clear();
+            }
+            Hook::Start => self.cond.applied.clear(),
+            Hook::Step(n) => {
+                if self.auto() {
+                    let start = self.seq.riddim_start;
+                    let epoch = self.cond.epoch;
+                    self.ensure(r, start);
+                    let want = self.desired(r, start, n);
+                    // Put the desk where the script says, `when` from now.
+                    for (key, val) in want.iter() {
+                        self.cond.owned.insert(*key);
+                        if !self.cond.overrides.contains(key) && self.cond.applied.get(key) != Some(val) {
+                            self.cond.applied.insert(*key, *val);
+                            self.sched(when, Action::CondSet { id: *key, val: *val, epoch });
+                        }
+                    }
+                    if !self.cond.base.is_empty() {
+                        self.give_back(Some(&want), when);
+                    }
+                    let script = self.cond.script.clone();
+                    for g in script.iter().filter(|g| g.from == n) {
+                        match g.typ {
+                            GType::Strike => self.sched(when, Action::Strike { epoch }),
+                            GType::Mic => self.mic_play(g.a.unwrap_or(0.0), g.b.unwrap_or(0.0), when),
+                            GType::News => {
+                                let chord = r.chord_at(n.div_euclid(16)).clone();
+                                let hz = self.chord_hz(r, &chord, 55, 4);
+                                self.news_play(g.a.unwrap_or(0.0), &hz, when);
+                            }
+                            _ => {}
+                        }
+                    }
+                } else if !self.cond.base.is_empty() || !self.cond.restoring.is_empty() {
+                    // The conductor was switched off with something borrowed.
+                    let rest: Vec<(usize, f64)> = self.cond.restoring.iter().map(|(k, v)| (*k, *v)).collect();
+                    for (k, v) in rest {
+                        self.set(k, v);
+                    }
+                    self.cond.restoring.clear();
+                    self.give_back(None, 0.0);
+                    self.rides_home();
+                }
+            }
+        }
+    }
+
+    /// The reveals in the script at step n, for the sequencer, which plays
+    /// the visitors' notes. None with the conductor off.
+    pub fn reveals_at(&self, n: i64) -> Vec<Gesture> {
+        if self.auto() {
+            self.cond.script.iter().filter(|g| g.typ == GType::Reveal && n >= g.from && n < g.to).cloned().collect()
+        } else {
+            vec![]
+        }
+    }
+
+    /// A control moved from the page is the hand's until given back. A
+    /// throw or a runaway is given back when it is let go.
+    pub fn cond_on_manual(&mut self, key: usize, val: f64) {
+        // A hand on a control that was on its way back: it stays where the
+        // hand puts it.
+        self.cond.restoring.remove(&key);
+        if self.cond.owned.contains(&key) && self.seq.running && self.auto() {
+            let name = &self.desk.params[key].key;
+            if (name.contains("throw_") || name == "echo.runaway") && val == 0.0 {
+                self.cond.overrides.remove(&key);
+                self.cond.applied.remove(&key);
+            } else {
+                self.cond.overrides.insert(key);
+                // A borrowed control goes back to where the hand has now
+                // put it.
+                if let Some(b) = self.cond.base.get_mut(&key) {
+                    *b = val;
+                }
+            }
+        }
+    }
+    /// What the conductor is playing now (not saved as tuning).
+    pub fn cond_held(&self) -> BTreeSet<usize> {
+        if self.seq.running && self.auto() {
+            self.cond.owned.iter().filter(|k| !self.cond.overrides.contains(k)).copied().collect()
+        } else {
+            BTreeSet::new()
+        }
+    }
+    /// The station moves a control the conductor has borrowed: where it
+    /// rests is now there.
+    pub fn cond_rebase(&mut self, key: usize, val: f64) -> bool {
+        self.cond.restoring.remove(&key);
+        if let Some(b) = self.cond.base.get_mut(&key) {
+            *b = val;
+            true
+        } else {
+            false
+        }
+    }
+    /// Whether the conductor holds a throw or a runaway open.
+    pub fn cond_holds(&self, key: usize) -> bool {
+        self.seq.running && self.auto() && !self.cond.overrides.contains(&key) && self.cond.applied.get(&key) == Some(&1.0)
+    }
+    pub fn cond_on_reset(&mut self) {
+        self.cond.overrides.clear();
+        self.cond.applied.clear();
+        // Everything is back at its saved value: borrow afresh, and
+        // nothing already on its way to the desk may land on it.
+        self.cond.base.clear();
+        self.cond.restoring.clear();
+        self.cond.epoch += 1;
+        self.rides_home();
+    }
+    pub fn cond_giveback(&mut self) {
+        self.cond.overrides.clear();
+        self.cond.applied.clear();
+        self.send_cond();
+    }
+
+    pub fn send_cond(&mut self) {
+        let v = self.cond.last_vars;
+        let m = format!(
+            "{{\"t\":\"cond\",\"cond\":{{\"auto\":{},\"overrides\":{},\"density\":{},\"wetness\":{},\"tension\":{},\"version\":{},\"gestures\":{}}}}}",
+            if self.auto() { 1 } else { 0 },
+            self.cond.overrides.len(),
+            jnum(round_to(v.d, 0.01)),
+            jnum(round_to(v.w, 0.01)),
+            jnum(round_to(v.t, 0.01)),
+            v.version,
+            jstr(&self.cond.last_active.join(", "))
+        );
+        self.push_cond(m);
+    }
+
+    /// Everything that is decided ahead for the riddim at the clock's
+    /// moment: its record, every block of the plan with its phrases in
+    /// full, and every gesture of the script, as `/sd/dev/dump` posts
+    /// them. Two dumps of the same moment that match line for line are the
+    /// same music.
+    pub fn dump(&mut self, now: f64) -> Vec<String> {
+        let pick = self.schedule(now);
+        let r = pick.riddim.clone();
+        let sc = self.make_script(&r, pick.start);
+        let mut out = Vec::new();
+        let fmt = |pat: Option<&Pattern>, w: usize| -> String {
+            match pat {
+                None => String::new(),
+                Some(p) => p
+                    .iter()
+                    .map(|bar| bar.iter().map(|e| e[..w].iter().map(|x| sc_float(round_to(*x, 0.01))).collect::<Vec<_>>().join(":")).collect::<Vec<_>>().join(" "))
+                    .collect::<Vec<_>>()
+                    .join(" / "),
+            }
+        };
+        let list = |v: &[String]| if v.is_empty() { "[  ]".to_string() } else { format!("[ {} ]", v.join(", ")) };
+        let chords: Vec<String> = r.chords.iter().map(|c| list(&c.iter().map(|x| x.to_string()).collect::<Vec<_>>())).collect();
+        out.push(format!(
+            "DUMP riddim seed {} root {} mode {} bpm {} bars {} airlock {} {} swing {} lag {} chords {} {}",
+            r.seed as i64,
+            r.root,
+            r.mode.name(),
+            if r.hand { format!("{}", r.bpm as i64) } else { sc_float(r.bpm) },
+            r.bars,
+            r.airlock,
+            r.skeleton.name(),
+            sc_float(r.swing),
+            sc_float(r.lag),
+            list(&chords),
+            list(&r.chord_bars.iter().map(|x| x.to_string()).collect::<Vec<_>>())
+        ));
+        for v in ["kick", "snare", "hat", "skank", "organ", "stab"] {
+            out.push(format!("DUMP {} {}", v, fmt(r.pattern(v), width(v))));
+        }
+        // The kick in the second and last thirds, where `x_kick_ver` has
+        // changed it.
+        if self.get("x_kick_ver") > 0.0 {
+            let total = r.bars - r.airlock;
+            for ver in [1i64, 2] {
+                let kp = self.kick_for(&r, ((total * ver) as f64 / 3.0).ceil() as i64);
+                out.push(format!("DUMP kick in third {} {}", ver + 1, match &kp {
+                    None => "as written".to_string(),
+                    Some(p) => fmt(Some(p), 2),
+                }));
+            }
+        }
+        for (k, b) in r.plan.iter().enumerate() {
+            out.push(format!(
+                "DUMP plan {} {} dyn {} lean {} off {} | {} | mid {}",
+                k,
+                b.label,
+                if b.dyn_ == 1.0 { "1".to_string() } else { sc_float(b.dyn_) },
+                b.lean,
+                list(&b.off.iter().map(|s| s.to_string()).collect::<Vec<_>>()),
+                fmt(r.bass_phrases.get(b.bass), 5),
+                fmt(r.mid_phrases.get(b.bass).and_then(|m| m.as_ref()), 5)
+            ));
+        }
+        let mut sorted: Vec<&Gesture> = sc.iter().collect();
+        sorted.sort_by(|a, b| a.from.cmp(&b.from).then_with(|| a.name.cmp(&b.name)));
+        for g in sorted {
+            let voices = if g.typ == GType::Mute || g.typ == GType::Recede { list(&g.voices.iter().map(|s| s.to_string()).collect::<Vec<_>>()) } else { String::new() };
+            let num = g.factor.or(g.top).or(g.bend).map(sc_float).unwrap_or_default();
+            out.push(format!(
+                "DUMP gesture {} {} {} {}-{} {} {} {} {}",
+                g.typ.name(),
+                g.name,
+                g.key.clone().unwrap_or_default(),
+                g.from,
+                g.to,
+                voices,
+                num,
+                g.a.map(sc_float).unwrap_or_default(),
+                g.b.map(sc_float).unwrap_or_default()
+            ));
+        }
+        out.push("DUMP end".into());
+        out
+    }
+}

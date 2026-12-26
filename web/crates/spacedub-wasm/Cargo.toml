@@ -1,0 +1,11 @@
+[package]
+name = "spacedub-wasm"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+spacedub-core = { path = "../spacedub-core" }

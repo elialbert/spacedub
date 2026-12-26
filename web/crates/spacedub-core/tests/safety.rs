@@ -1,0 +1,351 @@
+//! The safety bus, measured. A port of `scripts/check-safety.py`: the same
+//! cases, the same limits from `config/safety.yaml`, but run offline on
+//! the whole machine (controller and engine), with no ears, no speakers
+//! and no waiting.
+//!
+//! "spk" is what the machine puts out (through the watchdog gate and the
+//! calibration balance); "phone" is the limiter's own output, which a
+//! Mark records.
+
+use spacedub_core::analysis::{band_rms, db, peak, rms};
+use spacedub_core::controller::Config;
+use spacedub_core::events::strip_names;
+use spacedub_core::machine::Machine;
+use spacedub_core::safety::*;
+
+const SILENT: f64 = -100.0;
+
+/// Expected gain of the subsonic filter at f: a 6th-order Butterworth
+/// high-pass at SUBSONIC_HZ.
+fn hp_db(f: f64) -> f64 {
+    let x12 = (f / SUBSONIC_HZ).powi(12);
+    10.0 * (x12 / (1.0 + x12)).log10()
+}
+fn near(a: f64, b: f64, tol: f64) -> bool {
+    (a - b).abs() <= tol
+}
+
+fn machine(sr: f64) -> Machine {
+    // The built-in desk, at a fixed moment.
+    Machine::new(Config::new(sr, 0.0), 1798315200.0)
+}
+
+struct Level {
+    spk: [f64; 2],
+    phone: [f64; 2],
+    phone_rms: f64,
+    phone_l: Vec<f32>,
+}
+impl Level {
+    fn spk_pk(&self) -> f64 {
+        self.spk[0].max(self.spk[1])
+    }
+    fn phone_pk(&self) -> f64 {
+        self.phone[0].max(self.phone[1])
+    }
+}
+
+/// Let it settle, then measure a window: peaks in dBFS.
+fn step(m: &mut Machine, settle: f64, window: f64) -> Level {
+    m.skip(settle);
+    let (l, r) = m.capture(window);
+    let (pl, pr) = m.e.phone_tail(l.len());
+    Level { spk: [db(peak(&l)), db(peak(&r))], phone: [db(peak(&pl)), db(peak(&pr))], phone_rms: db(rms(&pl).max(rms(&pr))), phone_l: pl }
+}
+fn tone(m: &mut Machine, kind: &str, freq: f64, db: f64, bypass: bool) {
+    m.c.cal_tone(kind, freq, db, bypass, 90.0);
+    m.pump();
+}
+
+#[test]
+fn safety_constants_match_the_config() {
+    let text = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../config/safety.yaml")).unwrap();
+    let cfg = spacedub_core::params::parse_tuning(&text);
+    let cal = spacedub_core::params::parse_tuning(&std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../config/calibration.yaml")).unwrap());
+    assert_eq!(cfg["subsonic_hz"], SUBSONIC_HZ);
+    assert_eq!(cfg["sub_rms_ceiling_db"], SUB_RMS_CEILING_DB);
+    assert_eq!(cfg["cal_cap_db"], CAL_CAP_DB);
+    assert_eq!(cfg["cal_bypass_cap_db"], CAL_BYPASS_CAP_DB);
+    assert_eq!(cfg["cal_start_db"], CAL_START_DB);
+    assert_eq!(cfg["cal_timeout_s"], CAL_TIMEOUT_S);
+    assert_eq!(cfg["cal_unlock_s"], CAL_UNLOCK_S);
+    assert_eq!(cfg["watchdog_s"], WATCHDOG_S);
+    assert_eq!(cal["lowest_usable_hz"], LOWEST_HZ);
+    // The bounds main.scd refuses to start outside of.
+    assert!((25.0..=60.0).contains(&SUBSONIC_HZ));
+    assert!(CAL_CAP_DB <= -6.0 && CAL_BYPASS_CAP_DB <= -12.0 && CAL_BYPASS_CAP_DB <= CAL_CAP_DB);
+    assert!(LIM_DB <= -1.0);
+}
+
+#[test]
+fn idle_is_silent_and_a_locked_tone_is_refused() {
+    let mut m = machine(48000.0);
+    let v = step(&mut m, 1.0, 1.0);
+    assert!(v.spk_pk() < SILENT && v.phone_pk() < SILENT, "idle: spk {:.1} phone {:.1}", v.spk_pk(), v.phone_pk());
+    tone(&mut m, "sine", 60.0, CAL_CAP_DB, false);
+    let v = step(&mut m, 1.8, 1.0);
+    assert!(v.phone_pk() < SILENT, "a tone played while Calibrate was locked: {:.1}", v.phone_pk());
+}
+
+fn tones_at(sr: f64) {
+    let mut m = machine(sr);
+    m.c.cal_unlock(true);
+    tone(&mut m, "sine", 60.0, CAL_CAP_DB, false);
+    let v = step(&mut m, 1.8, 1.0);
+    let e = CAL_CAP_DB + hp_db(60.0);
+    assert!(near(v.phone_pk(), e, 1.0), "{} Hz: 60 Hz tone on phone {:.1}, expect {:.1}", sr, v.phone_pk(), e);
+    assert!(near(v.spk_pk(), e, 1.0), "{} Hz: 60 Hz tone at the output {:.1}, expect {:.1}", sr, v.spk_pk(), e);
+    // Asked for 0 dB: the cap holds.
+    tone(&mut m, "sine", 60.0, 0.0, false);
+    let v = step(&mut m, 1.8, 1.0);
+    assert!(near(v.phone_pk(), e, 1.0), "{} Hz: tone level not capped: {:.1}, expect {:.1}", sr, v.phone_pk(), e);
+    // D1 passes, 2 dB down.
+    tone(&mut m, "sine", 36.71, CAL_CAP_DB, false);
+    let v = step(&mut m, 1.8, 1.0);
+    let ed1 = CAL_CAP_DB + hp_db(36.71);
+    assert!(near(v.phone_pk(), ed1, 0.7), "{} Hz: D1 {:.1}, expect {:.1}", sr, v.phone_pk(), ed1);
+    // Below the corner: 36 dB an octave.
+    tone(&mut m, "sine", 30.0, CAL_CAP_DB, false);
+    let v = step(&mut m, 1.8, 1.0);
+    assert!(v.phone_pk() < CAL_CAP_DB + hp_db(30.0) + 1.0, "{} Hz: 30 Hz {:.1}, expect about {:.1}", sr, v.phone_pk(), CAL_CAP_DB + hp_db(30.0));
+    assert!(near(v.phone_pk(), CAL_CAP_DB + hp_db(30.0), 1.0), "{} Hz: 30 Hz {:.1}, expect about {:.1}", sr, v.phone_pk(), CAL_CAP_DB + hp_db(30.0));
+    tone(&mut m, "sine", 20.0, CAL_CAP_DB, false);
+    let v = step(&mut m, 1.8, 1.0);
+    assert!(v.phone_pk() < CAL_CAP_DB + hp_db(20.0) + 1.5, "{} Hz: 20 Hz {:.1}, expect about {:.1}", sr, v.phone_pk(), CAL_CAP_DB + hp_db(20.0));
+    // The bypass: around the filter, at its own lower cap.
+    tone(&mut m, "sine", 20.0, CAL_CAP_DB, true);
+    let v = step(&mut m, 1.8, 1.0);
+    assert!(near(v.phone_pk(), CAL_BYPASS_CAP_DB, 1.0), "{} Hz: 20 Hz bypass {:.1}, expect {:.1}", sr, v.phone_pk(), CAL_BYPASS_CAP_DB);
+    tone(&mut m, "sine", 20.0, 0.0, true);
+    let v = step(&mut m, 1.8, 1.0);
+    assert!(v.phone_pk() <= CAL_BYPASS_CAP_DB + 0.3, "{} Hz: 20 Hz bypass not capped: {:.1}", sr, v.phone_pk());
+    tone(&mut m, "sine", 400.0, CAL_CAP_DB, false);
+    let v = step(&mut m, 1.8, 1.0);
+    assert!(near(v.phone_pk(), CAL_CAP_DB, 1.0), "{} Hz: 400 Hz {:.1}", sr, v.phone_pk());
+
+    // Balance left: the right output silent, the left and the phone path
+    // unchanged.
+    m.c.cal_bal(-1.0);
+    m.pump();
+    let v = step(&mut m, 1.8, 1.0);
+    assert!(v.spk[1] < SILENT && near(v.spk[0], CAL_CAP_DB, 1.0) && near(v.phone[1], CAL_CAP_DB, 1.0), "{} Hz: balance left: L {:.1} R {:.1} phone R {:.1}", sr, v.spk[0], v.spk[1], v.phone[1]);
+    // It goes back to both when Calibrate locks.
+    m.c.cal_unlock(false);
+    m.c.cal_unlock(true);
+    tone(&mut m, "sine", 60.0, CAL_CAP_DB, false);
+    let v = step(&mut m, 1.8, 1.0);
+    assert!(near(v.spk[1], e, 1.0), "{} Hz: balance did not reset: R {:.1}", sr, v.spk[1]);
+    // Locking stops the tone.
+    m.c.cal_unlock(false);
+    m.pump();
+    let v = step(&mut m, 3.0, 1.0);
+    assert!(v.phone_pk() < SILENT, "{} Hz: the tone outlived the lock: {:.1}", sr, v.phone_pk());
+}
+
+#[test]
+fn calibration_tones_and_the_subsonic_filter_48k() {
+    tones_at(48000.0);
+}
+#[test]
+fn calibration_tones_and_the_subsonic_filter_44k() {
+    tones_at(44100.0);
+}
+#[test]
+fn calibration_tones_and_the_subsonic_filter_96k() {
+    tones_at(96000.0);
+}
+
+#[test]
+fn a_tone_stops_by_itself_and_calibrate_locks_again() {
+    let mut m = machine(48000.0);
+    m.c.cal_unlock(true);
+    tone(&mut m, "sine", 400.0, CAL_CAP_DB, false);
+    m.skip(CAL_TIMEOUT_S + 3.0);
+    assert_eq!(m.c.cal.tone, "off");
+    let v = step(&mut m, 1.0, 0.5);
+    assert!(v.phone_pk() < SILENT);
+    m.skip(CAL_UNLOCK_S);
+    assert!(!m.c.cal.unlocked);
+}
+
+#[test]
+fn the_watchdog_mutes_the_output() {
+    let mut m = machine(48000.0);
+    m.c.cal_unlock(true);
+    tone(&mut m, "sine", 400.0, CAL_CAP_DB, false);
+    let v = step(&mut m, 1.8, 1.0);
+    assert!(near(v.spk_pk(), CAL_CAP_DB, 1.0));
+    // The controller stops: only the engine runs on.
+    let mut l = vec![0.0f32; 48000 * 6];
+    let mut r = l.clone();
+    m.e.process(&mut l, &mut r);
+    let tail = &l[48000 * 5..];
+    assert!(db(peak(tail)) < SILENT, "the output did not mute: {:.1}", db(peak(tail)));
+    let (pl, _) = m.e.phone_tail(48000);
+    assert!(near(db(peak(&pl)), CAL_CAP_DB, 1.0), "the phone path is not gated");
+    // And it comes back.
+    let v = step(&mut m, 3.0, 1.0);
+    assert!(near(v.spk_pk(), CAL_CAP_DB, 1.0), "the watchdog did not recover: {:.1}", v.spk_pk());
+}
+
+fn ceilings_at(sr: f64) {
+    let mut m = machine(sr);
+    m.c.dev_sine(60.0, 0.0);
+    m.pump();
+    let v = step(&mut m, 3.0, 1.0);
+    assert!(v.phone_rms <= SUB_RMS_CEILING_DB + 0.5, "{} Hz: sub RMS at 0 dB in: {:.1}", sr, v.phone_rms);
+    assert!(v.phone_rms >= SUB_RMS_CEILING_DB - 1.5, "{} Hz: the sub ceiling takes too much: {:.1}", sr, v.phone_rms);
+    m.c.dev_sine(60.0, 12.0);
+    m.pump();
+    let v = step(&mut m, 3.0, 1.0);
+    assert!(v.phone_rms <= SUB_RMS_CEILING_DB + 1.0, "{} Hz: sub RMS at +12 dB in: {:.1}", sr, v.phone_rms);
+    m.c.dev_sine(1000.0, 12.0);
+    m.pump();
+    let v = step(&mut m, 1.8, 1.0);
+    assert!(v.phone_pk() <= LIM_DB + 0.01, "{} Hz: limiter at +12 dB in: {:.2}", sr, v.phone_pk());
+    assert!(v.phone_pk() >= LIM_DB - 0.5, "{} Hz: the limiter takes too much: {:.2}", sr, v.phone_pk());
+    assert!(v.spk_pk() <= 0.0);
+    m.c.dev_sine(20.0, 0.0);
+    m.pump();
+    let v = step(&mut m, 3.0, 1.0);
+    assert!(v.phone_pk() < hp_db(20.0) + 1.5, "{} Hz: 20 Hz at 0 dB in: {:.1}, expect about {:.1}", sr, v.phone_pk(), hp_db(20.0));
+}
+#[test]
+fn sub_ceiling_and_limiter_48k() {
+    ceilings_at(48000.0);
+}
+#[test]
+fn sub_ceiling_and_limiter_44k() {
+    ceilings_at(44100.0);
+}
+#[test]
+fn sub_ceiling_and_limiter_96k() {
+    ceilings_at(96000.0);
+}
+
+/// The limiter is a brick wall: a full-scale burst from silence does not
+/// get a sample through above the ceiling.
+#[test]
+fn the_limiter_passes_no_peak() {
+    let mut m = machine(48000.0);
+    m.skip(0.5);
+    let mut worst = 0.0f64;
+    for (f, lvl) in [(1000.0, 18.0), (5000.0, 12.0), (180.0, 18.0), (12000.0, 6.0)] {
+        m.c.dev_sine(f, lvl);
+        m.pump();
+        let (l, r) = m.capture(1.0);
+        worst = worst.max(peak(&l)).max(peak(&r));
+        m.c.cal_stop();
+        m.pump();
+        m.skip(0.5);
+    }
+    assert!(db(worst) <= LIM_DB + 0.01, "a peak of {:.2} dBFS got through", db(worst));
+}
+
+/// RMS in dBFS of what is under 160 Hz, the band the sub ceiling holds.
+fn sub_rms(x: &[f32], sr: f64) -> f64 {
+    db(band_rms(x, sr, &[(0.0, 160.0)])[0])
+}
+
+fn desk_hard(sr: f64) {
+    let mut m = machine(sr);
+    // The desk, driven as hard as its controls allow: every send and
+    // return at the top, the echo running away and feeding itself and the
+    // other effects, the glue compressor at full makeup, and the
+    // experiments that add level at their most.
+    let names = strip_names();
+    for n in &names {
+        m.p(&format!("{}.fader", n), 12.0);
+        for f in ["echo", "spring", "chamber"] {
+            m.p(&format!("{}.send_{}", n, f), 6.0);
+        }
+    }
+    for (k, v) in [
+        ("echo.fb", 1.25), ("echo.runaway", 1.0), ("echo.drive", 0.0), ("glue_on", 1.0), ("glue_makeup", 9.0), ("glue_thresh", -30.0),
+        ("glue_sc_hpf", 1.0), ("bus_makeup", 6.0), ("bass_shelf_db", 6.0), ("x_phase_hat", 1.0), ("x_phase_chords", 1.0),
+        ("x_phase_echo", 1.0), ("x_phase_fb", 1.0), ("room_on", 1.0),
+    ] {
+        m.p(k, v);
+    }
+    m.c.dev_in("room", 400.0, 12.0);
+    m.pump();
+    let v = step(&mut m, 6.0, 1.5);
+    assert!(v.phone_pk() <= LIM_DB + 0.01, "{} Hz: desk hard, 400 Hz: peak {:.2}", sr, v.phone_pk());
+    assert!(v.phone_pk() > -12.0, "{} Hz: desk hard, 400 Hz: nothing came out ({:.1})", sr, v.phone_pk());
+    m.c.dev_in("room", 60.0, 12.0);
+    m.pump();
+    let v = step(&mut m, 6.0, 1.5);
+    let s = sub_rms(&v.phone_l, sr);
+    assert!(v.phone_pk() <= LIM_DB + 0.01 && s <= SUB_RMS_CEILING_DB + 1.0, "{} Hz: desk hard, 60 Hz: peak {:.2}, under 160 Hz {:.1}", sr, v.phone_pk(), s);
+    // The same into the bass strip, which has the low shelf.
+    m.c.dev_in("bass", 60.0, 12.0);
+    m.pump();
+    let v = step(&mut m, 6.0, 1.5);
+    let s = sub_rms(&v.phone_l, sr);
+    assert!(v.phone_pk() <= LIM_DB + 0.01 && s <= SUB_RMS_CEILING_DB + 1.0, "{} Hz: bass strip hard, 60 Hz: peak {:.2}, under 160 Hz {:.1}", sr, v.phone_pk(), s);
+
+    // 20 Hz through a strip alone: effects and room tone off, and quiet
+    // enough that the bus drive adds no harmonics.
+    m.p("room_on", 0.0);
+    m.c.dev_in("room", 20.0, -20.0);
+    for n in &names {
+        for f in ["echo", "spring", "chamber"] {
+            m.p(&format!("{}.send_{}", n, f), -60.0);
+        }
+    }
+    for f in ["echo", "spring", "chamber"] {
+        m.p(&format!("{}.fader", f), -60.0);
+    }
+    for (k, v) in [
+        ("room.fader", 0.0), ("echo.fb", 0.0), ("echo.runaway", 0.0), ("glue_on", 0.0), ("glue_sc_hpf", 0.0), ("bus_makeup", 0.0),
+        ("bass_shelf_db", 0.0), ("x_phase_hat", 0.0), ("x_phase_chords", 0.0), ("x_phase_echo", 0.0), ("x_phase_fb", 0.0),
+    ] {
+        m.p(k, v);
+    }
+    let v = step(&mut m, 14.0, 1.0);
+    assert!(v.phone_pk() < hp_db(20.0) - 20.0 + 1.5, "{} Hz: 20 Hz through the desk: {:.1}, expect about {:.1}", sr, v.phone_pk(), hp_db(20.0) - 20.0);
+    // Everything off: it ends silent, once the chamber's tail has gone.
+    m.c.dev_in("room", 0.0, -200.0);
+    m.c.release();
+    m.pump();
+    let v = step(&mut m, 30.0, 1.0);
+    assert!(v.spk_pk() < SILENT && v.phone_pk() < SILENT, "{} Hz: it does not end silent: {:.1}", sr, v.phone_pk());
+}
+#[test]
+fn desk_driven_hard_48k() {
+    desk_hard(48000.0);
+}
+#[test]
+fn desk_driven_hard_44k() {
+    desk_hard(44100.0);
+}
+
+/// The band itself, with the conductor, at Eli's settings and at the
+/// loudest preset: the limiter and the sub ceiling hold, nothing is
+/// broken (no silence, no NaN), and nothing sits below the filter.
+#[test]
+fn the_band_stays_inside_the_limits() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    for preset in ["e1", "pressure"] {
+        let mut cfg = Config::from_repo(&root, 48000.0, -21600.0);
+        cfg.preset_name = Some(preset.into());
+        let mut m = Machine::new(cfg, 1798315200.0);
+        m.p("bass_shelf_db", 6.0);
+        m.p("bus_makeup", 6.0);
+        m.cmd("show\tstart");
+        let (l, r) = m.capture(40.0);
+        assert!(l.iter().chain(r.iter()).all(|x| x.is_finite()));
+        let pk = db(peak(&l).max(peak(&r)));
+        assert!(pk <= LIM_DB + 0.01, "{}: the band peaks at {:.2}", preset, pk);
+        assert!(db(rms(&l)) > -40.0, "{}: the band is all but silent: {:.1} dB", preset, db(rms(&l)));
+        let mono: Vec<f32> = l.iter().zip(r.iter()).map(|(a, b)| (a + b) * 0.5).collect();
+        let b = band_rms(&mono, 48000.0, &[(0.0, 160.0), (5.0, 25.0), (35.0, 160.0)]);
+        assert!(db(b[0]) <= SUB_RMS_CEILING_DB + 1.0, "{}: under 160 Hz at {:.1} dB", preset, db(b[0]));
+        assert!(db(b[1]) < db(b[2]) - 30.0, "{}: {:.1} dB below 25 Hz against {:.1} in the bass", preset, db(b[1]), db(b[2]));
+        // Stop: it dies away.
+        m.cmd("show\tstop");
+        m.skip(45.0);
+        let (l, _) = m.capture(1.0);
+        assert!(db(peak(&l)) < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, db(peak(&l)));
+    }
+}

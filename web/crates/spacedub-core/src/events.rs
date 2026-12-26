@@ -1,0 +1,328 @@
+//! What passes from the controller (the clock, the sequencer, the conductor
+//! and the desk's dials) to the sound engine. Every event carries the audio
+//! frame at which it is to happen, as SuperCollider's bundles carry a time:
+//! the controller runs a little ahead and its own timing does not matter.
+//!
+//! Events cross the worker / worklet boundary in the browser as a flat list
+//! of numbers (`encode` / `decode`).
+
+/// The strips, in desk order.
+pub const BAND: [&str; 14] = ["bass", "growl", "mid", "kick", "snare", "hat", "stab", "skank", "organ", "melodica", "perc", "sigh", "siren", "horn"];
+pub const EXTRA: [&str; 2] = ["mic", "news"];
+/// One stereo file plays on `tape`; four stems on the other four.
+pub const TAPE: [&str; 5] = ["tape", "tdrums", "tbass", "tvocals", "tother"];
+pub const FX: [&str; 3] = ["echo", "spring", "chamber"];
+pub const NSTRIP: usize = 25;
+pub const S_MIC: usize = 14;
+pub const S_NEWS: usize = 15;
+pub const S_TAPE: usize = 16;
+pub const S_ROOM: usize = 21;
+pub const S_ECHO: usize = 22;
+pub const S_SPRING: usize = 23;
+pub const S_CHAMBER: usize = 24;
+
+pub fn strip_names() -> Vec<&'static str> {
+    let mut v: Vec<&'static str> = Vec::new();
+    v.extend(BAND);
+    v.extend(EXTRA);
+    v.extend(TAPE);
+    v.push("room");
+    v.extend(FX);
+    v
+}
+pub fn strip_index(name: &str) -> Option<usize> {
+    strip_names().iter().position(|n| *n == name)
+}
+
+/// Engine controls: one flat table of numbers the DSP reads every block.
+pub mod ctl {
+    use super::NSTRIP;
+    // Per strip.
+    pub const S_FADER: usize = 0;
+    pub const S_MUTE: usize = 1;
+    pub const S_HPF: usize = 2;
+    pub const S_PRE: usize = 3;
+    pub const S_SEND: usize = 4; // +0 echo, +1 spring, +2 chamber
+    pub const S_THROW: usize = 7; // +0, +1, +2
+    pub const S_RIDE: usize = 10;
+    pub const S_DUCK_AMT: usize = 11;
+    pub const S_SHELF: usize = 12;
+    pub const S_PHASER: usize = 13;
+    pub const S_PH_RATE: usize = 14;
+    pub const S_PH_FB: usize = 15;
+    pub const S_THROW_LVL: usize = 16;
+    pub const S_N: usize = 17;
+    pub const fn strip(i: usize, c: usize) -> usize {
+        i * S_N + c
+    }
+    const B: usize = NSTRIP * S_N;
+    pub const E_TIME: usize = B;
+    pub const E_FB: usize = B + 1;
+    pub const E_RUNAWAY: usize = B + 2;
+    pub const E_RUN_FB: usize = B + 3;
+    pub const E_LO: usize = B + 4;
+    pub const E_HI: usize = B + 5;
+    pub const E_DRIVE: usize = B + 6;
+    pub const E_WOW: usize = B + 7;
+    pub const E_FLUTTER: usize = B + 8;
+    pub const E_IN_HPF: usize = B + 9;
+    pub const E_SMEAR: usize = B + 10;
+    pub const E_WIDTH: usize = B + 11;
+    pub const E_HEAD2: usize = B + 12;
+    pub const E_RATIO2: usize = B + 13;
+    pub const SP_DECAY: usize = B + 14;
+    pub const SP_BRIGHT: usize = B + 15;
+    pub const SP_WOBBLE: usize = B + 16;
+    pub const SP_IN_HPF: usize = B + 17;
+    pub const SP_DRIVE: usize = B + 18;
+    pub const SP_LPF: usize = B + 19;
+    pub const SP_STRIKE_LVL: usize = B + 20;
+    pub const C_TIME: usize = B + 21;
+    pub const C_DAMP: usize = B + 22;
+    pub const C_SIZE: usize = B + 23;
+    pub const C_PREDELAY: usize = B + 24;
+    pub const C_IN_HPF: usize = B + 25;
+    pub const C_LPF: usize = B + 26;
+    pub const R_ON: usize = B + 27;
+    pub const R_HUM: usize = B + 28;
+    pub const R_AIR: usize = B + 29;
+    pub const R_HISS: usize = B + 30;
+    pub const R_CRACKLE: usize = B + 31;
+    pub const D_SWEEP: usize = B + 32;
+    pub const D_DRIVE: usize = B + 33;
+    pub const D_MAKEUP: usize = B + 34;
+    pub const M_GLUE_ON: usize = B + 35;
+    pub const M_GLUE_THRESH: usize = B + 36;
+    pub const M_GLUE_SLOPE: usize = B + 37;
+    pub const M_GLUE_MAKEUP: usize = B + 38;
+    pub const M_GLUE_SC_HPF: usize = B + 39;
+    pub const M_BAL: usize = B + 40;
+    pub const T_RUN: usize = B + 41;
+    pub const T_TRIM: usize = B + 42;
+    pub const N: usize = B + 43;
+
+    /// What every control is before the desk has set it: the SynthDefs'
+    /// own defaults.
+    pub fn defaults() -> Vec<f32> {
+        let mut c = vec![0.0f32; N];
+        for i in 0..NSTRIP {
+            c[strip(i, S_FADER)] = 1.0;
+            c[strip(i, S_HPF)] = 20.0;
+            c[strip(i, S_RIDE)] = 1.0;
+            c[strip(i, S_PH_RATE)] = 0.18;
+            c[strip(i, S_THROW_LVL)] = 1.0;
+        }
+        let set: [(usize, f32); 31] = [
+            (E_TIME, 0.31), (E_FB, 0.55), (E_RUN_FB, 1.5), (E_LO, 220.0), (E_HI, 2800.0), (E_DRIVE, 2.0), (E_WOW, 0.3),
+            (E_FLUTTER, 0.3), (E_IN_HPF, 180.0), (E_SMEAR, 0.4), (E_WIDTH, 0.5), (E_RATIO2, 1.3333),
+            (SP_DECAY, 2.5), (SP_BRIGHT, 0.3), (SP_WOBBLE, 0.5), (SP_IN_HPF, 200.0), (SP_DRIVE, 1.4), (SP_LPF, 5000.0),
+            (SP_STRIKE_LVL, 0.3), (C_TIME, 3.0), (C_DAMP, 0.7), (C_SIZE, 3.0), (C_PREDELAY, 0.04), (C_IN_HPF, 250.0),
+            (C_LPF, 2500.0), (R_HUM, 0.004), (R_AIR, 0.01), (R_HISS, 0.003), (D_SWEEP, 20.0), (D_DRIVE, 1.4), (D_MAKEUP, 1.0),
+        ];
+        for (k, v) in set {
+            c[k] = v;
+        }
+        c[M_GLUE_THRESH] = 0.25;
+        c[M_GLUE_SLOPE] = 0.5;
+        c[M_GLUE_MAKEUP] = 1.0;
+        c[T_TRIM] = 0.5;
+        c
+    }
+}
+
+/// The band's voices, by number.
+pub mod voice {
+    pub const BASS: u8 = 0;
+    pub const GROWL: u8 = 1;
+    pub const MID: u8 = 2;
+    pub const KICK: u8 = 3;
+    pub const SNARE: u8 = 4;
+    pub const HAT: u8 = 5;
+    pub const STAB: u8 = 6;
+    pub const SKANK: u8 = 7;
+    pub const ORGAN: u8 = 8;
+    pub const MELODICA: u8 = 9;
+    pub const PERC: u8 = 10;
+    pub const SIGH: u8 = 11;
+    pub const SIREN: u8 = 12;
+    pub const HORN: u8 = 13;
+    pub fn of(name: &str) -> Option<u8> {
+        super::BAND.iter().position(|n| *n == name).map(|i| i as u8)
+    }
+}
+
+/// A note's arguments: slots in a fixed list. A voice reads the ones it
+/// knows; `NAN` in a slot means "not given", and the voice uses its own
+/// default, as a SynthDef does.
+pub mod np {
+    pub const N: usize = 28;
+    pub const AMP: usize = 0;
+    pub const FREQ: usize = 1;
+    pub const DUR: usize = 2;
+    pub const CRUNCH: usize = 3;
+    pub const DEEP: usize = 4;
+    pub const ORGANIC: usize = 5;
+    pub const PAN: usize = 6;
+    // bass and growl
+    pub const FROM: usize = 7;
+    pub const SLIDE: usize = 8;
+    pub const TONE: usize = 9;
+    pub const SHAPE: usize = 10;
+    pub const ATTACK: usize = 11;
+    pub const PRES: usize = 12;
+    pub const REL: usize = 13;
+    pub const TAIL: usize = 14;
+    pub const OPEN: usize = 15;
+    pub const RES: usize = 16;
+    pub const GRIT: usize = 17;
+    pub const PULSE: usize = 18;
+    pub const PULSE_HZ: usize = 19;
+    pub const PLUCK: usize = 20;
+    pub const STRING: usize = 21;
+    pub const INHARM: usize = 22;
+    pub const TREMOR: usize = 23;
+    pub const SWELL: usize = 24;
+    pub const BLOOM: usize = 25;
+    pub const GHOST: usize = 26;
+    pub const FUND: usize = 27;
+    // the chord voices and the sigh
+    pub const F0: usize = 7; // .. F0 + 3
+    pub const CUTOFF: usize = 11;
+    pub const DECAY: usize = 12;
+    // hat
+    pub const PHASER: usize = 13;
+    pub const PH_HZ: usize = 14;
+    // perc
+    pub const SLAP: usize = 15;
+    pub const SHAKE: usize = 16;
+    // siren
+    pub const LO: usize = 7;
+    pub const HI: usize = 8;
+    pub const RATE: usize = 9;
+    // siren (and the snare's tone is TONE; the horn's and siren's fall):
+    pub const FALL: usize = 11;
+}
+
+pub type NoteArgs = [f32; np::N];
+pub fn note_args() -> NoteArgs {
+    [f32::NAN; np::N]
+}
+
+#[derive(Clone, Debug)]
+pub enum Event {
+    /// Set one engine control.
+    Ctl { frame: u64, id: u16, value: f32 },
+    Note { frame: u64, voice: u8, p: NoteArgs },
+    /// The kick ducks the bass strips.
+    Duck { frame: u64 },
+    /// Kick the spring tank.
+    Strike { frame: u64 },
+    MicPlay { frame: u64, clip: u16, start: f32, dur: f32, rate: f32 },
+    NewsPlay { frame: u64, clip: u16, dur: f32, freqs: [f32; 4], pulse: f32, pulse_hz: f32 },
+    TapeSeek { frame: u64, pos: f32 },
+    /// A calibration tone: kind 0 sine, 1 sweep, 2 pink, 3 development
+    /// sine (uncapped, tests only). `a` is the frequency (the sweep's
+    /// first), `b` the sweep's last.
+    Tone { kind: u8, a: f32, b: f32, level: f32, bypass: bool, dur: f32 },
+    ToneSet { key: u8, value: f32 },
+    ToneStop,
+    /// Tests only: a sine into a strip's input. `level` 0 stops it.
+    DevIn { strip: u16, freq: f32, level: f32 },
+    /// The controller is alive: the watchdog gate stays open.
+    Beat { frame: u64 },
+    /// Everything that sounds stops at once (the band's notes).
+    Panic,
+}
+
+impl Event {
+    pub fn frame(&self) -> u64 {
+        match self {
+            Event::Ctl { frame, .. }
+            | Event::Note { frame, .. }
+            | Event::Duck { frame }
+            | Event::Strike { frame }
+            | Event::MicPlay { frame, .. }
+            | Event::NewsPlay { frame, .. }
+            | Event::TapeSeek { frame, .. }
+            | Event::Beat { frame } => *frame,
+            _ => 0,
+        }
+    }
+
+    /// As numbers: [kind, frame, count, args...].
+    pub fn encode(&self, out: &mut Vec<f64>) {
+        let mut put = |kind: f64, frame: u64, args: &[f64]| {
+            out.push(kind);
+            out.push(frame as f64);
+            out.push(args.len() as f64);
+            out.extend_from_slice(args);
+        };
+        match self {
+            Event::Ctl { frame, id, value } => put(0.0, *frame, &[*id as f64, *value as f64]),
+            Event::Note { frame, voice, p } => {
+                let mut a = [0.0f64; np::N + 1];
+                a[0] = *voice as f64;
+                for (i, v) in p.iter().enumerate() {
+                    a[i + 1] = *v as f64;
+                }
+                put(1.0, *frame, &a)
+            }
+            Event::Duck { frame } => put(2.0, *frame, &[]),
+            Event::Strike { frame } => put(3.0, *frame, &[]),
+            Event::MicPlay { frame, clip, start, dur, rate } => put(4.0, *frame, &[*clip as f64, *start as f64, *dur as f64, *rate as f64]),
+            Event::NewsPlay { frame, clip, dur, freqs, pulse, pulse_hz } => put(
+                5.0,
+                *frame,
+                &[*clip as f64, *dur as f64, freqs[0] as f64, freqs[1] as f64, freqs[2] as f64, freqs[3] as f64, *pulse as f64, *pulse_hz as f64],
+            ),
+            Event::TapeSeek { frame, pos } => put(6.0, *frame, &[*pos as f64]),
+            Event::Tone { kind, a, b, level, bypass, dur } => {
+                put(7.0, 0, &[*kind as f64, *a as f64, *b as f64, *level as f64, if *bypass { 1.0 } else { 0.0 }, *dur as f64])
+            }
+            Event::ToneSet { key, value } => put(8.0, 0, &[*key as f64, *value as f64]),
+            Event::ToneStop => put(9.0, 0, &[]),
+            Event::DevIn { strip, freq, level } => put(10.0, 0, &[*strip as f64, *freq as f64, *level as f64]),
+            Event::Beat { frame } => put(11.0, *frame, &[]),
+            Event::Panic => put(12.0, 0, &[]),
+        }
+    }
+
+    /// The event at the head of `buf`, and how many numbers it took.
+    pub fn decode(buf: &[f64]) -> Option<(Event, usize)> {
+        if buf.len() < 3 {
+            return None;
+        }
+        let n = buf[2] as usize;
+        if buf.len() < 3 + n {
+            return None;
+        }
+        let frame = buf[1].max(0.0) as u64;
+        let a = &buf[3..3 + n];
+        let g = |i: usize| -> f32 { a.get(i).copied().unwrap_or(0.0) as f32 };
+        let ev = match buf[0] as i32 {
+            0 => Event::Ctl { frame, id: g(0) as u16, value: g(1) },
+            1 => {
+                let mut p = note_args();
+                for (i, v) in p.iter_mut().enumerate() {
+                    if let Some(x) = a.get(i + 1) {
+                        *v = *x as f32;
+                    }
+                }
+                Event::Note { frame, voice: g(0) as u8, p }
+            }
+            2 => Event::Duck { frame },
+            3 => Event::Strike { frame },
+            4 => Event::MicPlay { frame, clip: g(0) as u16, start: g(1), dur: g(2), rate: g(3) },
+            5 => Event::NewsPlay { frame, clip: g(0) as u16, dur: g(1), freqs: [g(2), g(3), g(4), g(5)], pulse: g(6), pulse_hz: g(7) },
+            6 => Event::TapeSeek { frame, pos: g(0) },
+            7 => Event::Tone { kind: g(0) as u8, a: g(1), b: g(2), level: g(3), bypass: g(4) > 0.5, dur: g(5) },
+            8 => Event::ToneSet { key: g(0) as u8, value: g(1) },
+            9 => Event::ToneStop,
+            10 => Event::DevIn { strip: g(0) as u16, freq: g(1), level: g(2) },
+            11 => Event::Beat { frame },
+            12 => Event::Panic,
+            _ => return None,
+        };
+        Some((ev, 3 + n))
+    }
+}

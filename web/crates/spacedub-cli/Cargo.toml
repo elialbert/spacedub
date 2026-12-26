@@ -1,0 +1,11 @@
+[package]
+name = "spacedub-cli"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "spacedub-cli"
+path = "src/main.rs"
+
+[dependencies]
+spacedub-core = { path = "../spacedub-core" }
