@@ -14,6 +14,7 @@
 (
 var root, safety, system, num, str;
 var subsonic, ceilDb, ceilAmp, startDb, rmsCeil, calCapDb, calCap, calStartDb;
+var calBypCapDb, calBypCap, sysRef, sysVolCmd, sysVol, compDb, compFor, pollSysVol;
 var calTimeout, calUnlockS, watchdogS, limAmp;
 var enginePort, panelAddr, speakersLinked, linkCmd;
 var state, master, srcGroup, mixBus, calBus, tone;
@@ -46,6 +47,8 @@ ceilDb = num.(safety, "speaker_ceiling_db");
 startDb = num.(safety, "speaker_start_db");
 rmsCeil = num.(safety, "sub_rms_ceiling_db").dbamp;
 calCapDb = num.(safety, "cal_cap_db");
+calBypCapDb = num.(safety, "cal_bypass_cap_db");
+sysRef = num.(safety, "system_volume_ref_pct") / 100;
 calStartDb = num.(safety, "cal_start_db");
 calTimeout = num.(safety, "cal_timeout_s");
 calUnlockS = num.(safety, "cal_unlock_s");
@@ -57,11 +60,27 @@ if((subsonic < 25) or: { subsonic > 60 }) { fail.("subsonic_hz out of bounds 25.
 if(ceilDb > 0) { fail.("speaker_ceiling_db above 0") };
 if(startDb > -30) { fail.("speaker_start_db above -30") };
 if(startDb > ceilDb) { fail.("speaker_start_db above the ceiling") };
-if(calCapDb > -12) { fail.("cal_cap_db above -12") };
+if(calCapDb > -6) { fail.("cal_cap_db above -6") };
+if(calBypCapDb > -12) { fail.("cal_bypass_cap_db above -12") };
+if(calBypCapDb > calCapDb) { fail.("cal_bypass_cap_db above cal_cap_db") };
+if((sysRef < 0.2) or: { sysRef > 1 }) { fail.("system_volume_ref_pct out of bounds 20..100") };
 if((watchdogS < 0.5) or: { watchdogS > 5 }) { fail.("watchdog_s out of bounds 0.5..5") };
 
 ceilAmp = ceilDb.dbamp;
 calCap = calCapDb.dbamp;
+calBypCap = calBypCapDb.dbamp;
+
+// System volume compensation. The desktop's volume keys move the hardware
+// sink, which scales the engine too. The engine cancels that out, so its
+// loudness at the amp, and so its ceiling, stay where they were at the
+// reference system volume. wpctl volumes are cubic: dB = 60 * log10(v).
+// An unreadable volume counts as 100%, the loudest case.
+compFor = { |v|
+	var vv = if(v.isNil) { 1 } { v.clip(0.01, 1.5) };
+	60 * (sysRef / vv).log10;
+};
+sysVol = nil;
+compDb = compFor.(nil);
 limAmp = -1.dbamp;
 
 enginePort = num.(system, "engine_osc_port").asInteger;
@@ -70,6 +89,8 @@ panelAddr = NetAddr("127.0.0.1", num.(system, "panel_osc_port").asInteger);
 // link_speakers in config/system.yaml, and SPACEDUB_SPEAKERS not set to 0.
 speakersLinked = (str.(system, "link_speakers") == "true")
 	and: { ("SPACEDUB_SPEAKERS".getenv ? "1") != "0" };
+sysVolCmd = "% %".format((root +/+ "scripts/sysvol.sh").quote,
+	str.(system, "hardware_sink").quote);
 linkCmd = "% % % % %".format(
 	(root +/+ "scripts/link.sh").quote,
 	str.(system, "engine_client").quote,
@@ -112,9 +133,9 @@ s.waitForBoot({
 	// section 5: mono below 100 Hz, subsonic filter, sub-band RMS ceiling,
 	// final safety filter, limiter, watchdog gate. Saturation and glue
 	// compression arrive with the desk in milestone 1.
-	SynthDef(\sdMaster, { |inBus = 0, calBus = 0, vol = 0, spkOn = 1, yield = 0, t_beat = 0|
+	SynthDef(\sdMaster, { |inBus = 0, calBus = 0, vol = 0, spkOn = 1, yield = 0, comp = 0, t_beat = 0|
 		var sig, low, high, mono, subLo, subHi, rms, rmsGain, sum, safe, cal, lim;
-		var age, alive, gate, volAmp, spk, spkPeak, phonePeak;
+		var age, alive, gate, volAmp, compAmp, spk, spkPeak, phonePeak;
 
 		sig = Sanitize.ar(In.ar(inBus, 2));
 
@@ -145,7 +166,7 @@ s.waitForBoot({
 
 		// Calibration tones that bypass the subsonic filter enter here,
 		// hard-capped. This is the only path around the filters.
-		cal = Sanitize.ar(In.ar(calBus, 2)).clip2(calCap);
+		cal = Sanitize.ar(In.ar(calBus, 2)).clip2(calBypCap);
 
 		lim = Sanitize.ar(Limiter.ar(safe + cal, limAmp, 0.005));
 
@@ -158,9 +179,12 @@ s.waitForBoot({
 		// Speaker path: volume (never above the ceiling), output switch,
 		// yield fade, watchdog gate, then a hard clip at the ceiling.
 		volAmp = Lag.kr(vol.clip(0, ceilAmp), 0.15);
-		spk = lim * volAmp * Lag.kr(spkOn.clip(0, 1), 0.3)
+		// System volume compensation: quick to turn down, slow to turn up,
+		// and never enough to push the ceiling past digital full scale.
+		compAmp = LagUD.kr(comp.clip(0, 1 / ceilAmp), 1, 0.05);
+		spk = lim * volAmp * compAmp * Lag.kr(spkOn.clip(0, 1), 0.3)
 			* LagUD.kr(1 - yield.clip(0, 1), 4, 1.5) * gate;
-		spk = spk.clip2(ceilAmp);
+		spk = spk.clip2((ceilAmp * compAmp).min(1));
 
 		spkPeak = A2K.kr(Amplitude.ar(max(spk[0].abs, spk[1].abs), 0.005, 0.3));
 		phonePeak = A2K.kr(Amplitude.ar(max(lim[0].abs, lim[1].abs), 0.005, 0.3));
@@ -212,7 +236,8 @@ s.waitForBoot({
 	srcGroup = Group.head(s);
 	master = Synth.after(srcGroup, \sdMaster, [
 		\inBus, mixBus, \calBus, calBus,
-		\vol, dbToAmp.(state[\vol_db]), \spkOn, 1, \yield, 0
+		\vol, dbToAmp.(state[\vol_db]), \spkOn, 1, \yield, 0,
+		\comp, compDb.dbamp
 	]);
 	s.sync;
 
@@ -233,6 +258,10 @@ s.waitForBoot({
 			"ceil_db", ceilDb,
 			"start_db", startDb,
 			"cal_cap_db", calCapDb,
+			"cal_bypass_cap_db", calBypCapDb,
+			"sys_vol_pct", if(sysVol.isNil) { -1 } { (sysVol * 100).round },
+			"sys_ref_pct", (sysRef * 100).round,
+			"comp_db", compDb.min(ceilDb.neg).round(0.1),
 			"subsonic_hz", subsonic,
 			"speakers_linked", if(speakersLinked) { 1 } { 0 }
 		);
@@ -250,10 +279,10 @@ s.waitForBoot({
 	startTone = { |type, freq, db, bypass, dur|
 		var out, level;
 		stopTone.();
-		db = db.clip(-90, calCapDb);
 		freq = freq.clip(15, 2000);
 		dur = dur.clip(10, 600);
 		bypass = if(bypass > 0) { 1 } { 0 };
+		db = db.clip(-90, if(bypass > 0) { calBypCapDb } { calCapDb });
 		out = if(bypass > 0) { calBus } { mixBus };
 		level = dbToAmp.(db);
 		tone = switch(type,
@@ -342,7 +371,8 @@ s.waitForBoot({
 					};
 				},
 				\db, {
-					state[\tone_db] = val.clip(-90, calCapDb);
+					state[\tone_db] = val.clip(-90,
+						if(state[\bypass] > 0) { calBypCapDb } { calCapDb });
 					tone.set(\level, dbToAmp.(state[\tone_db]));
 				},
 				\run, {
@@ -405,6 +435,37 @@ s.waitForBoot({
 	});
 
 	SystemClock.sched(0, { sendState.(); 1 });
+
+	// ---- system volume, twice a second ---------------------------------
+	// Only when the speakers are linked. Unlinked, compensation stays at
+	// 0 dB unless /sd/dev/sysvol sets it, so check-safety.py can test it.
+	pollSysVol = {
+		var out = sysVolCmd.unixCmdGetStdOut, parts, v = nil, c;
+		parts = out.split($ ).collect(_.stripWhiteSpace).reject(_.isEmpty);
+		if((parts.size >= 2) and: { parts[0] == "Volume:" }) {
+			v = parts[1].asFloat;
+			if((v <= 0) and: { parts[1] != "0.00" }) { v = nil };
+		};
+		c = compFor.(v);
+		if((v != sysVol) or: { c != compDb }) {
+			sysVol = v;
+			compDb = c;
+			master.set(\comp, compDb.dbamp);
+			sendState.();
+		};
+	};
+	if(speakersLinked) {
+		SystemClock.sched(0, { pollSysVol.(); 0.5 });
+	} {
+		sysVol = sysRef;
+		compDb = 0;
+		master.set(\comp, 1);
+		on.('/sd/dev/sysvol', { |msg|
+			sysVol = msg[1].asFloat / 100;
+			compDb = compFor.(sysVol);
+			master.set(\comp, compDb.dbamp);
+		});
+	};
 
 	// ---- links, made by name and re-made if anything restarts ---------
 	SystemClock.sched(0, { linkCmd.unixCmd(postOutput: false); 3 });

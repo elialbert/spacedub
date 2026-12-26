@@ -163,10 +163,17 @@ exactly as it does now.
   control Easy Effects or the raw ALSA hardware sink — if they move the raw
   sink, the engine's software ceiling is only fixed relative to digital
   0 dBFS, and that gets documented alongside the hardware knobs.
-  Found 2026-12-26: the default sink is the raw ALSA sink (at 58%), so the
-  keys are expected to scale the engine too. The panel shows the system
-  volume and the calibration file records it. To be confirmed by ear with a
-  tone playing.
+  Found 2026-12-26: the keys move the raw ALSA sink's hardware mixer, which
+  scales everything linked to the sink, the engine included.
+- **The engine cancels the system volume out.** It reads the sink's volume
+  twice a second and applies the opposite gain to its speaker path, so the
+  keys change films and nothing else, and `speaker_ceiling_db` always means
+  the same level at the amp as it did at `system_volume_ref_pct`
+  (`config/safety.yaml`). Above the reference the engine turns down by the
+  same amount, within about half a second. Below it the engine turns up,
+  but never past digital full scale, so at very low system volumes it does
+  get quieter. A volume it cannot read counts as 100%. Calibration is valid
+  for the reference volume and the hardware knob positions together.
 - **Hardware changes are shared.** The amp's high-pass, the sub dial and the
   preamp knobs affect films too. A high-pass on the mains with the big sub
   carrying the bass is a normal home theater arrangement, but Eli should
@@ -303,7 +310,8 @@ As built at milestone 0 (`engine/main.scd`), the protective stages only:
   a hard clip at `speaker_ceiling_db`. The phone path is the limiter's
   output, untouched.
 - Calibration tones that bypass the subsonic filter join just before the
-  limiter, hard-clipped at `cal_cap_db`.
+  limiter, hard-clipped at `cal_bypass_cap_db`. Tones that go through the
+  filter have their own, higher cap, `cal_cap_db`.
 
 Every limit is in `config/safety.yaml`, is compiled into the SynthDefs when
 the engine starts, and cannot be changed over OSC. The engine refuses to

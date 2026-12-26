@@ -248,13 +248,16 @@ function render() {
       : eng.vol_db <= -60 ? 'At the speakers: off'
       : 'At the speakers: ' + (tl + eng.vol_db).toFixed(1) + ' dB' + (tl + eng.vol_db < -60 ? ' (too quiet to hear)' : '');
     $('volTxt').innerHTML = '<b>' + (eng.vol_db <= -60 ? 'off' : eng.vol_db.toFixed(1) + ' dB') + '</b>';
-    $('lvl').max = eng.cal_cap_db;
-    $('capTxt').textContent = 'limit ' + eng.cal_cap_db + ' dB';
+    const cap = bypass ? eng.cal_bypass_cap_db : eng.cal_cap_db;
+    $('lvl').max = cap;
+    if (lvl > cap) { lvl = cap; $('lvl').value = cap; }
+    $('capTxt').textContent = 'limit ' + cap + ' dB' + (bypass ? ' with bypass' : '');
     $('subTxt').textContent = 'Filter at ' + eng.subsonic_hz + ' Hz';
   }
-  $('sysVol').textContent = st.system_volume == null ? '' :
-    'System volume ' + st.system_volume + '%' + (st.system_muted ? ' (muted)' : '') +
-    '. It scales the engine too.';
+  $('sysVol').textContent = eng.sys_vol_pct === undefined ? '' :
+    (eng.sys_vol_pct < 0 ? 'System volume unreadable: assuming 100%' : 'System volume ' + eng.sys_vol_pct + '%') +
+    (st.system_muted ? ' (muted)' : '') + '. The engine compensates ' +
+    (eng.comp_db > 0 ? '+' : '') + eng.comp_db + ' dB to stay where it was at ' + eng.sys_ref_pct + '%.';
 
   const unlocked = eng.unlocked === 1;
   $('lockBox').classList.toggle('hidden', unlocked);

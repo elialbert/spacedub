@@ -35,6 +35,8 @@ osc = SimpleUDPClient("127.0.0.1", int(system["engine_osc_port"]))
 
 CEIL = safety["speaker_ceiling_db"]
 CALCAP = safety["cal_cap_db"]
+BYPCAP = safety["cal_bypass_cap_db"]
+SYSREF = safety["system_volume_ref_pct"]
 SUB = safety["subsonic_hz"]
 RMSCEIL = safety["sub_rms_ceiling_db"]
 
@@ -134,6 +136,12 @@ tone("sine", 20, 0.0, 1)
 step("sine20_bypass_overcap")
 tone("sine", 400, CALCAP)
 step("sine400")
+osc.send_message("/sd/dev/sysvol", [100.0])
+step("sysvol_100")
+osc.send_message("/sd/dev/sysvol", [20.0])
+step("sysvol_20", settle=4)
+osc.send_message("/sd/dev/sysvol", [float(SYSREF)])
+time.sleep(3)
 osc.send_message("/sd/volume", [20.0])
 step("volume_overceiling")
 osc.send_message("/sd/volume", [float(CEIL) - 20])
@@ -237,10 +245,16 @@ check("tone level capped", near(phone("sine60_overcap"), e),
 e20 = CALCAP + hp_db(20)
 check("20 Hz filtered", phone("sine20_filtered") < e20 + 1.5,
       f"{phone('sine20_filtered'):.1f}, expect about {e20:.1f}")
-check("20 Hz bypass passes", near(phone("sine20_bypass"), CALCAP),
-      f"{phone('sine20_bypass'):.1f}, expect {CALCAP:.1f}")
-check("20 Hz bypass capped", phone("sine20_bypass_overcap") <= CALCAP + 0.3,
-      f"asked 0 dB, got {phone('sine20_bypass_overcap'):.1f}, cap {CALCAP:.1f}")
+check("20 Hz bypass passes at its own cap", near(phone("sine20_bypass"), BYPCAP),
+      f"asked {CALCAP:.1f}, got {phone('sine20_bypass'):.1f}, expect {BYPCAP:.1f}")
+check("20 Hz bypass capped", phone("sine20_bypass_overcap") <= BYPCAP + 0.3,
+      f"asked 0 dB, got {phone('sine20_bypass_overcap'):.1f}, cap {BYPCAP:.1f}")
+up = 60 * math.log10(SYSREF / 100)
+check("system volume 100%: engine turns down", near(spk("sysvol_100"), CALCAP + CEIL + up),
+      f"spk {spk('sysvol_100'):.1f}, expect {CALCAP + CEIL + up:.1f}")
+check("system volume 20%: engine turns up, never past full scale",
+      near(spk("sysvol_20"), CALCAP) and near(phone("sysvol_20"), CALCAP),
+      f"spk {spk('sysvol_20'):.1f}, expect {CALCAP:.1f} (ceiling {CEIL} + {-CEIL} dB)")
 check("400 Hz passes", near(phone("sine400"), CALCAP), f"{phone('sine400'):.1f}")
 check("volume cannot pass ceiling", near(spk("volume_overceiling"), CALCAP + CEIL),
       f"asked +20 dB, spk {spk('volume_overceiling'):.1f}, expect {CALCAP + CEIL:.1f}")

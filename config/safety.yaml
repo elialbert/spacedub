@@ -8,9 +8,20 @@
 # frequency. Conservative until calibration finds the port tuning.
 subsonic_hz: 35
 
-# Highest digital peak level (dBFS) that can reach the hardware sink. The
-# speaker volume slider tops out here and the output is hard-clipped here.
-speaker_ceiling_db: -12
+# Highest peak level (dBFS) that can reach the hardware sink when the system
+# volume is at system_volume_ref_pct. The speaker volume slider tops out here
+# and the output is hard-clipped here.
+# Raised from -12 on 2026-12-26 at Eli's word: tones were too quiet to judge.
+speaker_ceiling_db: -6
+
+# The desktop's volume keys move the hardware sink and so scale the engine.
+# The engine reads the system volume twice a second and cancels the change,
+# so the ceiling above always means the same loudness at the amp as it did
+# at this system volume (percent, as the desktop shows it). Above the
+# reference the engine turns itself down by the same amount. Below it, the
+# engine turns itself up, but never past digital full scale.
+# Calibration is only valid for this reference and the hardware knobs.
+system_volume_ref_pct: 76
 
 # Speaker volume at engine start (dB). Always low.
 speaker_start_db: -40
@@ -19,9 +30,14 @@ speaker_start_db: -40
 # speaker volume). Bounds heating from sustained bass.
 sub_rms_ceiling_db: -9
 
-# Hard cap on calibration tones (dBFS peak, before the speaker volume). This
-# is the only gain allowed to bypass the subsonic filter.
-cal_cap_db: -20
+# Hard cap on calibration tones that go through the subsonic filter (dBFS
+# peak, before the speaker volume).
+# Raised from -20 on 2026-12-26 at Eli's word.
+cal_cap_db: -10
+
+# Hard cap on calibration tones that bypass the subsonic filter. This is the
+# only gain allowed around the filter, so it stays low.
+cal_bypass_cap_db: -20
 
 # Calibration tone level when a tone is first started (dB).
 cal_start_db: -40

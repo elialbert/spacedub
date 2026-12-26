@@ -14,8 +14,14 @@ until a tone is started from the Calibrate tab, and starts at -40 dB.
 - Stream: `http://<tailscale address>:8461/stream.mp3`
 
 The phone side is confirmed by Eli on an iPhone: stream, unlock, tones,
-stop. `scripts/check-safety.py` passed all 22 checks before the link was
-made. It refuses to run while the speakers are linked.
+stop. He heard a 50 Hz tone on the speakers at the old limits and found it
+quiet, so at his word the limits went up: speaker ceiling -6 dB, filtered
+tone cap -10 dB. The bypass tone cap stays at -20 dB.
+
+The engine now cancels out the system volume keys (reference 76%).
+`scripts/check-safety.py` passes all 24 checks. It refuses to run while the
+speakers are linked: stop the engine service and run a second engine with
+`SPACEDUB_SPEAKERS=0`.
 
 ## Waiting on Eli
 
