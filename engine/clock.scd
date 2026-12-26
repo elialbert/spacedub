@@ -18,7 +18,15 @@
 { |ctx|
 	var riddims = ctx[\riddims], mix = ctx[\seedMix];
 	var tz, dayOf, layout, cache = IdentityDictionary.new, held = nil, epochHand = 1767225600;
-	var daySeed, riddimFor, find;
+	var daySeed, riddimFor, find, tintNow, cacheTint = nil;
+
+	// The lean on the day's keys, or nil. See riddim.scd.
+	tintNow = {
+		var get = ctx[\deskGet], warm = get.(\lean_warm) ? -1;
+		if(((get.(\lean_on) ? 0) > 0.5) and: { warm >= 0 }) {
+			[warm.round(0.05), (get.(\lean_light) ? 0.5).round(0.05)]
+		} { nil };
+	};
 
 	tz = {
 		var d = Date.getDate;
@@ -36,24 +44,24 @@
 
 	// The k-th riddim of a day. About one in seven is a recut of a riddim
 	// from one of the fortnight before.
-	riddimFor = { |day, k|
+	riddimFor = { |day, k, tint|
 		var seed = mix.(daySeed.(day), k + 1), f = ctx[\rngMake].(seed + 99), r;
 		if(f.value < 0.14) {
 			var back = 1 + (f.value * 14).floor.asInteger, kk = (f.value * 40).floor.asInteger;
-			r = riddims[\make].(nil, mix.(daySeed.(day - back), kk + 1));
+			r = riddims[\make].(nil, mix.(daySeed.(day - back), kk + 1), tint);
 			r[\scriptSeed] = seed;
 			r[\name] = r[\name] ++ ", recut";
 		} {
-			r = riddims[\make].(nil, seed);
+			r = riddims[\make].(nil, seed, tint);
 		};
 		r;
 	};
 
 	// The day's riddims with their start times.
-	layout = { |day|
+	layout = { |day, tint|
 		var start = (day * 86400) + 14400 - tz, end = start + 86400, t = start, k = 0, out = List.new;
 		while { t < end } {
-			var r = riddimFor.(day, k), barDur = 240 / r[\bpm], len = r[\bars] * barDur;
+			var r = riddimFor.(day, k, tint), barDur = 240 / r[\bpm], len = r[\bars] * barDur;
 			// Less than five minutes would be left: this one runs to the end.
 			if((end - (t + len)) < 300) {
 				r[\bars] = ((end - t) / barDur).floor.asInteger.max(r[\airlock] + 16);
@@ -67,11 +75,14 @@
 	};
 
 	find = { |now|
-		var day = dayOf.(now), list = cache[day];
-		if(list.isNil) {
-			// Keep today and drop the rest.
+		var day = dayOf.(now), list = cache[day], tint = tintNow.();
+		if(list.isNil or: { tint != cacheTint }) {
+			// Keep today and drop the rest. A new lean on the keys moves
+			// no riddim's start, so the one playing plays on as it was
+			// and the lean is heard from the next.
 			cache = IdentityDictionary.new;
-			list = layout.(day);
+			cacheTint = tint;
+			list = layout.(day, tint);
 			cache[day] = list;
 		};
 		list.detect { |e| (now >= e[\start]) and: { now < e[\end] } } ? list.last;
@@ -93,6 +104,10 @@
 	(
 		begin: {
 			ctx[\deskAdd].(\band_hand, 0, 1, 1, { });
+			// Outside inputs: the switch, and the lean on the keys (-1 is none).
+			ctx[\deskAdd].(\lean_on, 0, 1, 1, { });
+			ctx[\deskAdd].(\lean_warm, -1, 1, -1, { }, false);
+			ctx[\deskAdd].(\lean_light, -1, 1, -1, { }, false);
 		},
 		// Stay on the riddim playing at `now`, or let go.
 		hold: { |self, now, on| held = if(on) { find.(now) } { nil } },
@@ -100,6 +115,6 @@
 		// When the riddim playing at `now` ends.
 		endOf: { |self, now| find.(now)[\end] },
 		// For tests: the day's list.
-		dayList: { |self, now| layout.(dayOf.(now)) }
+		dayList: { |self, now| layout.(dayOf.(now), tintNow.()) }
 	);
 }

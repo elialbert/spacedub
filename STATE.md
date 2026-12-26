@@ -5,11 +5,9 @@ short. History is in `git log`.
 
 ## Now
 
-**Milestones 1 to 4 are built. Only milestone 1 has been heard**
-(2026-12-26). Eli dubbed the reference record by hand and said it was fun
-and that the effects could be stronger; the return levels were raised
-after that. He then went out and asked the agent to carry on alone, so
-milestones 2, 3 and 4 were built against measurements, with no ears:
+**Milestones 1 to 4 and the bonus list are built. Only milestone 1 has
+been heard** (2026-12-26). Everything after it was built against
+measurements, with no ears.
 
 | # | What | Where | Heard? |
 | --- | --- | --- | --- |
@@ -17,45 +15,50 @@ milestones 2, 3 and 4 were built against measurements, with no ears:
 | 2 | Seven voices, a hand-written riddim | `engine/band.scd`, `riddim.scd`, `seq.scd` | No |
 | 3 | Conductor, marks, rendering | `engine/conductor.scd`, `scripts/render.py` | No |
 | 4 | Riddim generator, the day's clock, Hold and Skip | `engine/riddim.scd`, `clock.scd` | No |
+| B | Bonus list: HTTPS and home-screen app, whole-show Start / Stop, the lean from the website's numbers, the record button, vocoded headlines | `panel/outside.py`, `news_tts.py`, `spec.md` section 16 | No |
 | 5 | Voices 9 to 13, phaser, reveal gesture | not started | |
 
 Recuts, versions and the time-of-day lean (milestone 5 in the spec) are
 already in the clock and the conductor.
 
+The bonus list was built to the readings in [`ANSWERS.md`](ANSWERS.md).
+Eli decided one thing himself: recordings go through the desk and so onto
+the phone stream too.
+
 ## Waiting on Eli
 
-In this order, each a yes or no. All from the Listen and Dub tabs.
+In this order. All from the Listen and Dub tabs.
 
-1. **Milestone 2.** Listen tab: turn the conductor off, start the band.
-   It plays the hand-written riddim, dry and full. Worth nodding to on
-   the sub? Every voice's sound and level is a guess: say which are wrong.
-2. **Milestone 3.** Conductor on, leave it for half an hour. Use Mark
-   when something is right or wrong.
-3. **Milestone 4.** Tap "Playing the hand-written riddim" to switch to the
+1. **Open `https://<machine name>:8448/` on the phone and Add to Home
+   Screen.** (`scripts/serve-https.sh` prints the address.) Does it load,
+   does "Phone only" play, does Record ask for the microphone?
+2. **Milestone 2.** Conductor off, start the band. It plays the
+   hand-written riddim, dry and full. Worth nodding to on the sub? Every
+   voice's sound and level is a guess: say which are wrong.
+3. **Milestone 3.** Press START (band with the conductor on), leave it for
+   half an hour. Use Mark when something is right or wrong.
+4. **Milestone 4.** Tap "Playing the hand-written riddim" to switch to the
    broadcast. Skip moves to the next riddim. Is any riddim a dud?
-4. Is the sub amp's 150 Hz low-pass switched in? (`spec.md` section 15.)
+5. **The bonus list, by ear.** Each has a switch under "From outside".
+   - Record something. Is its echo too loud, too quiet, too often? (`mic`
+     strip on the Desk tab; a piece about every 80 seconds.)
+   - "Say one now": can the headline be made out at all, and should it
+     be? (`news` strip; one every two or three minutes.)
+   - The lean cannot be heard as such. Which way each number pushes is a
+     guess (table in `spec.md` section 16): say if any should differ.
+6. Is the sub amp's 150 Hz low-pass switched in? (`spec.md` section 15.)
+7. Do the hold buttons feel reliable on the phone?
 
-## Eli's bonus list (asked for 2026-12-26, not started)
+Choices made for him that he may want otherwise:
 
-His words: "make the control panel permanent on the server, start/stop,
-button to record audio that gets auto mixed in subtly, other random
-inputs same as what my personal website uses, some library news inputs
-that get vocoded in". Before building, ask him:
-
-- **Permanent panel**: the panel is already a systemd user service that
-  starts at login. Does he mean surviving a reboot without logging in
-  (`loginctl enable-linger`, which he runs), a home-screen app, or a
-  stable name in place of the Tailscale address?
-- **Start/stop**: the band has Start/Stop on Listen and Dub. Does he mean
-  one for the whole machine (services), or is that enough?
-- **Record button**: record from the phone's microphone, presumably, into
-  the desk's spare input, mixed in quietly by the conductor. This is the
-  first recorded sound in the output: `spec.md` section 1 says none in
-  version one, so change the spec in the same commit.
-- **Random inputs "same as my personal website"**: find out what the site
-  uses. Do not guess.
-- **Library news, vocoded**: which library, which feed, and text to speech
-  with what? A vocoder needs a carrier (the chord stab is the obvious one).
+- **Stop puts the speaker volume back to -40 dB.** Safe, but it means
+  raising it again after every Start.
+- **Recordings last 24 hours**, twelve at most.
+- **Headlines are titles of today's articles and podcast episodes**, in a
+  British male Kokoro voice (`news_voice` in `config/local.yaml`).
+- **`ANSWERS.md` is committed**, and this repo is public. It names his
+  other projects and says what his website's numbers are. He offered to
+  make the repo private; nothing built here needs that.
 
 ## What is running
 
@@ -63,8 +66,15 @@ Three systemd user services: `spacedub-engine`, `spacedub-stream`,
 `spacedub-panel`. The speakers are linked. The engine starts silent: band
 stopped, tape stopped, room tone off, speaker volume -40 dB.
 
-- Panel: `http://<tailscale address>:8460/` (`tailscale ip -4`), tabs at
-  `/#dub`, `/#desk`, `/#cal`
+- Panel: `https://<machine name>:8448/` (`tailscale serve`, set up once
+  with `scripts/serve-https.sh`, survives reboots) and
+  `http://<tailscale address>:8460/` (`tailscale ip -4`). Tabs at `/#dub`,
+  `/#desk`, `/#cal`. The HTTPS name needs Tailscale's DNS on the phone;
+  the plain address is the fallback, without the microphone.
+- `config/local.yaml` (gitignored) says where the lean, the library tool
+  and the Kokoro model are. Without it those three are off.
+- The panel logs "lean:" with its numbers and "news: N lines", never a
+  title.
 - Stream: `http://<tailscale address>:8461/stream.mp3`
 - Logs: `journalctl --user -u spacedub-engine -f`. The panel logs every
   button the phone presses, not slider moves.
@@ -90,6 +100,14 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
 
 - Its OSC port is 57151. `/sd/p name value` sets any desk control,
   `/sd/band play|stop|skip|hold`, `/sd/tape play|stop|seek`.
+- `/sd/show start|stop`, `/sd/mic/play`, `/sd/news/play`.
+- The dev panel has its own `recordings-dev/` and `state/lean-dev.json`.
+  Delete them when done. To test the record button, post a file:
+  `curl -X POST --data-binary @x.webm http://127.0.0.1:8470/api/record`.
+  Headless Chrome with `--use-fake-device-for-media-stream
+  --use-fake-ui-for-media-stream` records a test tone from the page.
+- **Stop the dev panel before `check-safety.py`**: it tells the engine
+  once a second that nothing is yielding, and the Yield check fails.
 - Development-only messages: `/sd/dev/goto bar`, `/sd/dev/clock seconds`,
   `/sd/dev/script` and `/sd/dev/day` (post the conductor's script and the
   day's riddims to the log), `/sd/dev/gen n`, `/sd/dev/in strip freq db`.
@@ -113,6 +131,18 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
   Eli asks for a machine that plays on boot.
 
 ## Known gotchas
+
+- **The band with the conductor peaks at the limiter (-1 dBFS)** on some
+  generated riddims (seen in a capture, 2026-12-26). Not looked into.
+- **The lean changes the day's keys, not its timetable.** Two listings of
+  `/sd/dev/day` differ in key if `lean_on` or the day's colours differ.
+- **Gesture scripts gained two kinds** (`recording`, `headline`) from a
+  random generator of their own, so the older gestures did not move.
+- **The vocoder's and the recordings' levels were set by measurement**
+  against the dry band (-18 dB RMS): each about 10 dB under it.
+- **A moved clock used to flood the server with notes** ("too many
+  nodes"). The sequencer now starts again from now if it is more than a
+  second behind.
 
 - **The subsonic filter is one 6th-order Butterworth split over three
   sections** (Qs 0.518, 1.932, 0.707). Don't add or stack sections.

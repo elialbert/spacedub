@@ -5,6 +5,7 @@ description = "spacedub control panel: web page, OSC bridge, Yield watcher"
 requires-python = ">=3.12"
 dependencies = [
     "aiohttp>=3.9",
+    "kokoro-onnx>=0.7.0",
     "python-osc>=1.8",
     "pyyaml>=6",
 ]

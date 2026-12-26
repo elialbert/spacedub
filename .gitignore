@@ -5,3 +5,6 @@ __pycache__/
 *.wav
 *.flac
 *.mp3
+recordings*/
+state/
+config/local.yaml

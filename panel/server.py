@@ -1,6 +1,8 @@
 """Panel: the web page, the WebSocket-to-OSC bridge, and the Yield watcher.
 
-Binds to the Tailscale address only. Talks to the engine over OSC on
+Binds to the Tailscale address, and to localhost so that `tailscale serve`
+can put HTTPS in front of it (scripts/serve-https.sh). Nothing listens on
+the LAN. Talks to the engine over OSC on
 localhost. Safety limits live in the engine; this process cannot raise them.
 """
 
@@ -13,12 +15,14 @@ import time
 import wave
 from pathlib import Path
 
+import aiohttp
 import yaml
 from aiohttp import WSMsgType, web
 from pythonosc.dispatcher import Dispatcher
 from pythonosc.osc_server import AsyncIOOSCUDPServer
 from pythonosc.udp_client import SimpleUDPClient
 
+import outside
 from common import ROOT, load_config, tailscale_ip
 
 log = logging.getLogger("panel")
@@ -72,6 +76,10 @@ def snapshot() -> dict:
         "tape": tape,
         "band": band,
         "cond": cond,
+        "outside": {
+            "mic": len(mic_files), "mic_hours": outside.REC_HOURS,
+            "news": len(outside.news_files), "lean": outside.lean,
+        },
     }
 
 
@@ -284,6 +292,13 @@ def handle_cmd(msg: dict) -> None:
     elif cmd == "band":
         if msg.get("op") in ("play", "stop", "skip", "hold", "unhold", "broadcast"):
             engine.send_message("/sd/band", [msg["op"]])
+    elif cmd == "show":
+        if msg.get("op") in ("start", "stop"):
+            engine.send_message("/sd/show", [msg["op"]])
+    elif cmd == "mic_play":
+        engine.send_message("/sd/mic/play", [0])
+    elif cmd == "news_play":
+        engine.send_message("/sd/news/play", [])
     elif cmd == "giveback":
         engine.send_message("/sd/cond/giveback", [])
     elif cmd == "mark":
@@ -411,6 +426,7 @@ async def alive_ticker() -> None:
             was = alive
             if alive:  # the engine (re)started: ask for the desk's layout
                 engine.send_message("/sd/desk/hello", [])
+                send_clips()
             await broadcast(snapshot())
         await asyncio.sleep(1)
 
@@ -419,6 +435,78 @@ async def alive_ticker() -> None:
 
 async def index(_request: web.Request) -> web.Response:
     return web.FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-store"})
+
+
+# ---- outside sound -----------------------------------------------------------
+
+mic_files: list[str] = []
+
+
+def send_clips() -> None:
+    """Tell the engine which recordings and spoken lines to hold."""
+    mic_files[:] = outside.recordings()
+    engine.send_message("/sd/mic/set", mic_files)
+    engine.send_message("/sd/news/set", list(outside.news_files))
+
+
+async def post_record(request: web.Request) -> web.Response:
+    body = await request.read()
+    if not 2000 <= len(body) <= outside.REC_MAX_BYTES:
+        return web.json_response({"ok": False, "why": "empty or too long"}, status=400)
+    path = await outside.take_recording(body)
+    if path is None:
+        return web.json_response({"ok": False, "why": "nothing in it"}, status=400)
+    send_clips()
+    # Once it has loaded, let it be heard: a slice into the echo.
+    asyncio.get_running_loop().call_later(2.5, engine.send_message, "/sd/mic/play", [1])
+    log.info("recording taken (%d held)", len(mic_files))
+    await broadcast(snapshot())
+    return web.json_response({"ok": True, "held": len(mic_files)})
+
+
+async def delete_recordings(_request: web.Request) -> web.Response:
+    n = outside.forget_recordings()
+    send_clips()
+    log.info("recordings forgotten (%d)", n)
+    await broadcast(snapshot())
+    return web.json_response({"ok": True, "forgotten": n})
+
+
+async def clip_keeper() -> None:
+    """Recordings age out, and the page should say so."""
+    while True:
+        await asyncio.sleep(300)
+        before = list(mic_files)
+        send_clips()
+        if before != mic_files:
+            await broadcast(snapshot())
+
+
+async def stream_proxy(request: web.Request) -> web.StreamResponse:
+    """The stream, through the panel. An HTTPS page may not play a plain
+    HTTP stream, so the HTTPS address needs it under the same name."""
+    url = f"http://{tailscale_ip()}:{int(system['stream_port'])}/stream.mp3"
+    resp = web.StreamResponse(headers={"Content-Type": "audio/mpeg", "Cache-Control": "no-store"})
+    timeout = aiohttp.ClientTimeout(total=None, sock_read=20)
+    try:
+        async with aiohttp.ClientSession(timeout=timeout) as session, session.get(url) as up:
+            await resp.prepare(request)
+            async for chunk in up.content.iter_chunked(2048):
+                await resp.write(chunk)
+    except (aiohttp.ClientError, ConnectionResetError, asyncio.TimeoutError):
+        pass
+    return resp
+
+
+async def lean_watch() -> None:
+    """The page shows the lean: push it when it changes."""
+    was = None
+    while True:
+        now = (dict(outside.lean), len(outside.news_files))
+        if now != was:
+            was = now
+            await broadcast(snapshot())
+        await asyncio.sleep(5)
 
 
 async def get_calibration(_request: web.Request) -> web.Response:
@@ -465,19 +553,31 @@ async def main() -> None:
     )
     await osc.create_serve_endpoint()
 
-    app = web.Application()
+    app = web.Application(client_max_size=outside.REC_MAX_BYTES + 4096)
     app.router.add_get("/", index)
+    app.router.add_get("/stream.mp3", stream_proxy)
+    app.router.add_post("/api/record", post_record)
+    app.router.add_delete("/api/recordings", delete_recordings)
+    for name in ("manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png"):
+        app.router.add_get("/" + name, lambda _r, n=name: web.FileResponse(STATIC / n))
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/api/calibration", get_calibration)
     app.router.add_post("/api/calibration", post_calibration)
     runner = web.AppRunner(app)
     await runner.setup()
     await web.TCPSite(runner, host, port).start()
-    log.info("serving http://%s:%d/", host, port)
+    # For `tailscale serve`, which proxies to localhost only.
+    await web.TCPSite(runner, "127.0.0.1", port).start()
+    log.info("serving http://%s:%d/ and localhost", host, port)
 
     engine.send_message("/sd/hello", [])
     engine.send_message("/sd/desk/hello", [])
-    await asyncio.gather(watcher(), alive_ticker())
+    send_clips()
+    await asyncio.gather(
+        watcher(), alive_ticker(), clip_keeper(), lean_watch(),
+        outside.lean_loop(lambda k, v: engine.send_message("/sd/p", [k, float(v)])),
+        outside.news_loop(send_clips),
+    )
 
 
 if __name__ == "__main__":

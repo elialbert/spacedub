@@ -411,6 +411,12 @@ s.waitForBoot({
 		master.set(\vol, dbToAmp.(state[\vol_db]));
 	});
 
+	ctx[\volReset] = {
+		state[\vol_db] = startDb;
+		master.set(\vol, dbToAmp.(startDb));
+		sendState.();
+	};
+
 	on.('/sd/speakers', { |msg|
 		state[\speakers] = if(msg[1].asFloat > 0) { 1 } { 0 };
 		master.set(\spkOn, state[\speakers]);

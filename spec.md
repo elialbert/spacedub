@@ -1,7 +1,8 @@
 # spacedub — spec
 
-Written 2026-12-26. Status: milestones 1 to 4 are built, and only
-milestone 1 has been heard (see [`STATE.md`](STATE.md)). The reasoning
+Written 2026-12-26. Status: milestones 1 to 4 and the bonus list
+([section 16](#16-from-outside)) are built, and only milestone 1 has been
+heard (see [`STATE.md`](STATE.md)). The reasoning
 behind these choices is in [`brief.md`](brief.md). This file says what gets
 built.
 
@@ -21,7 +22,12 @@ are for calibration, and the sound gets found by iterating.
 ### Goals
 
 - Sounds good for hours through the big subwoofer, pushed hard.
-- Everything in the output is synthesized. No recorded samples in version one.
+- The band is synthesized, every voice. Two things in the output are not
+  made from nothing, both asked for by Eli on 2026-12-26 and both kept at
+  the edge of the mix ([section 16](#16-from-outside)): pieces of what he
+  records on his phone, heard in the echo, and the day's headlines, which
+  only shape a synthesized chord and are never heard themselves. No
+  records and no sample packs.
 - The composition is a function of the wall clock, so starting the machine
   joins a broadcast that has in effect always been playing.
 - Eli can listen and turn dials from his phone over Tailscale, with the
@@ -29,9 +35,10 @@ are for calibration, and the sound gets found by iterating.
 
 ### Not in version one
 
-- Recorded samples in the output. Eli's position is "limited, or no to start".
-  The desk gets a spare input channel so this can be revisited
-  ([section 5](#5-the-desk)).
+- Samples of records or instruments in the output. Eli's position was
+  "limited, or no to start". What he has since asked for is his own
+  microphone and a vocoder ([section 16](#16-from-outside)), each on a
+  desk strip of its own.
 - Streaming to the rest of the house.
 - A dedicated subwoofer output channel. The desktop has one stereo analog out.
 - Any GUI on the desktop itself. The phone panel is the only interface.
@@ -41,7 +48,7 @@ are for calibration, and the sound gets found by iterating.
 | Question | Decision |
 | --- | --- |
 | Style axis | Lean Rhythm & Sound. Start with roots structure (full riddim, skank, one-drop / rockers / steppers) and adjust by ear. |
-| Samples | None in the output to start. Real records allowed as development input. |
+| Samples | No records or sample packs in the output. Real records allowed as development input. Eli's own phone recordings and vocoded headlines since 2026-12-26 (section 16). |
 | Voices | Yes, synthesized. |
 | Playback | Desktop only, through the big sub. |
 | Remote | Phone listening and a control panel, private to the tailnet. |
@@ -247,9 +254,15 @@ Three processes, each a systemd user service.
   panel stopped, with one cost: Yield lives in the panel, so with the panel
   down the engine plays over films. The panel service restarts itself
   automatically for that reason.
-- The panel and stream bind to the Tailscale address only. Nothing listens on
-  the LAN or the internet, with one exception that cannot be configured
-  away: `sclang` opens its UDP ports (57120 and 57141) on every interface.
+- **HTTPS.** `scripts/serve-https.sh` puts `tailscale serve` in front of
+  the panel: `https://<machine name>:8448/`, tailnet only. The phone's
+  microphone needs it, and it is the address for the home screen. The
+  stream is offered through the panel at `/stream.mp3` for that address,
+  because a secure page may not play a plain HTTP stream.
+- The panel and stream bind to the Tailscale address only, and the panel
+  to localhost as well, which is where `tailscale serve` reaches it.
+  Nothing listens on the LAN or the internet, with one exception that
+  cannot be configured away: `sclang` opens its UDP ports (57120 and 57141) on every interface.
   The engine's OSC handlers ignore anything not sent from 127.0.0.1.
 - Ports: panel 8460, stream 8461, engine OSC 57141, panel OSC 57142
   (`config/system.yaml`).
@@ -342,7 +355,8 @@ measures all of this from the engine's output ports.
 
 As built at milestone 1 (`engine/desk.scd`, `dsp/SdSpring.dsp`):
 
-- **Strips**: one per tape file, then room tone, then the three returns.
+- **Strips**: one per band voice, two for outside sound (`mic` and `news`,
+  section 16), one per tape file, then room tone, then the three returns.
   Each has a fader, a mute, a 24 dB/oct high-pass that switches out at the
   bottom of its range, three sends, and a switch that takes the sends from
   before the fader and mute. A **throw** is a second, momentary send level.
@@ -462,6 +476,8 @@ gesture is. The local hour sets their baseline: sparser and heavier at night.
 | Sweep | High-pass filter rides up a channel or the whole mix, then drops |
 | Strike | The spring is hit |
 | Reveal | A hidden voice (hook, voice, counter-line) let through for a phrase |
+| Recording | A piece of something Eli recorded, into the echo (section 16) |
+| Headline | One of the day's titles, spoken through the chord (section 16) |
 | Wash out | Everything dissolved into the returns, followed by a 15–30 s room-tone / chamber airlock so key and echo tempo dissolve before the next riddim enters |
 
 **Tension accounting.** The conductor tracks how long the bass has been
@@ -540,6 +556,14 @@ when the phone disconnects or changes tab.
 4. **Calibrate**: Milestone 0 sweep, mid-band check, and pink-noise controls,
    behind a safety unlock so an accidental tap cannot fire low-frequency test
    tones.
+
+**As built since, for the bonus list:** the Listen tab opens with one
+**Start / Stop** button for the whole machine. Start is the band with the
+conductor on. Stop takes down the band, the tape and the room tone and
+puts the speaker volume back to `speaker_start_db`, so the next Start is
+never loud. The services stay up. A **From outside** section has the
+record button, the headlines and the lean (section 16). The page has a
+web app manifest and icons, for Add to Home Screen.
 
 **Output**
 
@@ -648,12 +672,17 @@ engine/             SuperCollider: main (safety bus), desk, band, riddim,
 dsp/                Faust sources and their SuperCollider class files
 panel/              Python: panel server, stream relay, the web page
 config/             safety.yaml (limits), system.yaml (names, ports),
-                    calibration.yaml (results), desk.yaml (saved tuning)
+                    calibration.yaml (results), desk.yaml (saved tuning),
+                    local.yaml (this machine's sources, gitignored;
+                    local.example.yaml shows the keys)
+recordings/         phone recordings (gitignored)
+state/              the day's latched lean (gitignored)
 reference/          records for tape in (gitignored)
 marks/              feedback log
 renders/            offline renders and mark audio clips (gitignored)
-scripts/            launchers, link.sh, check-safety.py, render.py,
-                    dev-capture.py, prepare-tape.sh, build-dsp.sh, systemd units
+scripts/            launchers, link.sh, serve-https.sh, check-safety.py,
+                    render.py, dev-capture.py, prepare-tape.sh, build-dsp.sh,
+                    systemd units
 ```
 
 ## 15. Open items
@@ -676,3 +705,89 @@ scripts/            launchers, link.sh, check-safety.py, render.py,
   live dubbing on headphones becomes a priority.
 - **Tempo range and the exact voice list** are starting points and expected
   to change at milestones 2 and 3.
+
+## 16. From outside
+
+Eli's bonus list of 2026-12-26, as built. His words: "make the control
+panel permanent on the server, start/stop, button to record audio that
+gets auto mixed in subtly, other random inputs same as what my personal
+website uses, some library news inputs that get vocoded in". The first two
+are in sections 4 and 10. The other three are here. `ANSWERS.md` has what
+each was taken to mean.
+
+Three rules hold for all of it (`panel/outside.py`):
+
+- **The machine plays the same with the network down.** A failed fetch, a
+  missing file or a missing `config/local.yaml` means no lean, no
+  recordings or no headlines, and nothing else.
+- **Nothing private goes in the repo.** Where to fetch from is in
+  `config/local.yaml`. Recordings are in `recordings/`. Both are ignored.
+- **Each has a switch** on the Listen tab, saved with the desk's tuning.
+
+### Outside inputs: the lean
+
+The panel reads the two small public JSON objects that Eli's website
+reads, at most hourly, and turns them into a few numbers. Only the numbers
+go to the engine. They lean the day; the clock still drives it.
+
+| From | Becomes | Size |
+| --- | --- | --- |
+| The two colours | A lean on the day's keys: warm colours lean dorian, light ones lean to the higher roots | Mode chance 10% to 60%; roots skewed, never outside D1 to A1 |
+| Solar made in the last hour, against the most seen in an hour | Sun out: more density, less wetness | up to about +0.09 and -0.08 |
+| The three daily series, each placed in its own last 100 days | Moved more: tension. Practised more: wetness. Rested more: density | ±0.06 each |
+| The four quota percentages, averaged | More used: tension | about -0.03 to +0.07 |
+
+- The pushes are added to density, wetness and tension exactly as the
+  bias dials are, and are clipped to ±0.2 in total.
+- **A script takes the lean as it stood when it was written** and keeps
+  it, so an hourly change never rewrites a riddim that is playing.
+- **The daily object is taken once per engine day** (4:00 to 4:00) and
+  kept in `state/`, so a day keeps its keys even though the object
+  changes late in the evening. A riddim's seed, tempo, length and patterns
+  never depend on the lean: only its root and mode do, so the day's
+  timetable is the clock's alone. Without a reading the keys are the
+  seed's, as before.
+- A blank reading is no reading, never a zero.
+- The one line of text in the daily object is not read at all.
+- Which way each input pushes is a guess. Eli's ears decide.
+
+### Outside sound: recordings
+
+- **Record** on the Listen tab: tap, speak for up to ten seconds, tap. It
+  needs the HTTPS address. The panel makes the upload a mono 48 kHz file
+  at an even level in `recordings/`.
+- The engine holds the newest 12, each for 24 hours. "Forget them all"
+  deletes them.
+- They play on the `mic` strip, which starts as nearly all sends: the
+  fader is at -32 dB and the sends to the echo and the chamber are taken
+  before it. Measured, a piece's echo sits about 10 dB under the band.
+- **The conductor plays a piece of one now and then**: a slice of 1.5 to
+  4 seconds, about once every minute and a half, more often when wet. A new
+  recording is played once straight away so that it can be heard to have
+  arrived.
+- They go wherever the mix goes: the speakers, the phone stream, and the
+  clip a Mark saves. Eli's call, 2026-12-26.
+
+### Outside sound: headlines
+
+- Hourly, the panel asks Eli's library tool for the day's articles and
+  podcast episodes, takes the **titles** only (never books), picks eight,
+  and has Kokoro speak them (`panel/news_tts.py`, a child process, on the
+  CPU, nothing leaves the machine).
+- The spoken lines are files in the runtime directory, which is memory.
+  **The text is never logged, stored or put in the repo**, and is given to
+  nothing but the speech synthesizer: it was written by strangers.
+- The engine plays a line through an 18-band channel vocoder (`\sdNews`
+  in `engine/desk.scd`) whose carrier is the riddim's current chord in
+  saws, with a little noise for the consonants. The speech only opens and
+  closes the bands, so what is heard is the chord talking. It plays on the
+  `news` strip, with sends to the echo and the chamber.
+- **The conductor says one every two or three minutes.**
+
+### What these do to the clock
+
+Section 9 says the composition is a function of the time. With the lean
+switched off, or unreadable, it still is. With it on, the day's keys and
+the conductor's three variables also depend on that day's readings; and
+which recording or headline plays depends on what the engine holds at
+that moment. The riddims' seeds, starts and lengths do not change.

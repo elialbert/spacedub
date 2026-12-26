@@ -24,6 +24,8 @@
 	var owned = IdentitySet.new, lastVars = (d: 0.5, w: 0.5, t: 0.5, version: 0), lastActive = [];
 	var tzOffset, rngMake, noise, varsAt, makeScript, desired, hook, apply, sendCond, ensure;
 	var sendKeys, throwKeys, isAuto, stp, hitStep, lerp;
+	// The lean from outside, as it stood when the script was written.
+	var leanSnap = (d: 0, w: 0, t: 0);
 
 	// A random generator that depends on nothing outside itself: the
 	// Park-Miller sequence, in floats, which are exact at this size.
@@ -68,11 +70,11 @@
 		var seed = riddim[\scriptSeed] ? riddim[\seed];
 		(
 			d: (lerp.(0.68, 0.45, night) + [0.08, -0.05, -0.15][version]
-				+ ((noise.(seed, 1, bar) - 0.5) * 0.4) + get.(\cond_density)).clip(0, 1),
+				+ ((noise.(seed, 1, bar) - 0.5) * 0.4) + get.(\cond_density) + leanSnap[\d]).clip(0, 1),
 			w: (lerp.(0.4, 0.55, night) + [0, 0.08, 0.18][version]
-				+ ((noise.(seed, 2, bar) - 0.5) * 0.4) + get.(\cond_wetness)).clip(0, 1),
+				+ ((noise.(seed, 2, bar) - 0.5) * 0.4) + get.(\cond_wetness) + leanSnap[\w]).clip(0, 1),
 			t: (0.4 + [0, 0.05, 0.12][version]
-				+ ((noise.(seed, 3, bar) - 0.5) * 0.6) + get.(\cond_tension)).clip(0, 1),
+				+ ((noise.(seed, 3, bar) - 0.5) * 0.6) + get.(\cond_tension) + leanSnap[\t]).clip(0, 1),
 			version: version
 		);
 	};
@@ -186,6 +188,31 @@
 			bar0 = bar0 + 4;
 		};
 
+		// Outside sound: a slice of a microphone recording, or a spoken
+		// line through the vocoder. These have a random generator of their
+		// own, so the gestures above are the same with or without them.
+		// What plays is whatever the engine holds at that moment; with
+		// nothing held, nothing happens.
+		{
+			var rnd2 = rngMake.(((riddim[\scriptSeed] ? riddim[\seed]) * 11.0) + 303);
+			var b = 0, coolMic = 4, coolNews = 8, a1, a2, a3, a4, a5;
+			while { b < washStart } {
+				var v = varsAt.(riddim, start, b);
+				// Always the same number of draws a phrase.
+				a1 = rnd2.value; a2 = rnd2.value; a3 = rnd2.value; a4 = rnd2.value; a5 = rnd2.value;
+				if((a1 < (0.06 + (0.1 * v[\w]))) and: { b >= coolMic }) {
+					var from = stp.(b + (a2 * 4).floor.asInteger.min(3), [0, 6, 8][(a3 * 3).floor.asInteger.min(2)]);
+					out.add((type: \mic, name: \recording, from: from, to: from + 24, a: a2, b: a3));
+					coolMic = b + 16;
+				};
+				if((a4 < (0.05 + (0.1 * v[\w]))) and: { b >= coolNews } and: { (b + 4) <= washStart }) {
+					out.add((type: \news, name: \headline, from: stp.(b + 1, 0), to: stp.(b + 4, 0), a: a5));
+					coolNews = b + 40;
+				};
+				b = b + 4;
+			};
+		}.value;
+
 		// Wash out, then the airlock: the band is gone and the returns and
 		// the room tone are left to clear the key and the echo's pulse.
 		out.add((type: \wash, name: \washout, from: stp.(washStart, 0), to: stp.(total, 0)));
@@ -219,7 +246,10 @@
 		script.do { |g|
 			if((n >= g[\from]) and: { n < g[\to] }) {
 				var x = (n - g[\from]) / (g[\to] - g[\from]).max(1);
-				active.add(g[\name]);
+				// Outside sound is only named while there is some to play.
+				if(([\mic, \news].includes(g[\type]) and: { ctx[\clipCount].(g[\type]) == 0 }).not) {
+					active.add(g[\name]);
+				};
 				switch(g[\type],
 					\mute, { g[\voices].do { |vc| out[(vc ++ ".mute").asSymbol] = 1 } },
 					\throw, { out[g[\key]] = 1 },
@@ -247,8 +277,14 @@
 	};
 
 	ensure = { |riddim, start|
-		var key = [riddim[\seed], riddim[\scriptSeed], riddim[\bars], start, get.(\cond_density), get.(\cond_wetness), get.(\cond_tension)];
+		var key = [riddim[\seed], riddim[\scriptSeed], riddim[\bars], start, get.(\cond_density), get.(\cond_wetness), get.(\cond_tension), get.(\lean_on)];
 		if(key != scriptKey) {
+			// The lean is read here and held for the life of the script:
+			// it changes by the hour, and a script should not be rewritten
+			// under a riddim because the sun came out.
+			leanSnap = if(get.(\lean_on) > 0.5) {
+				(d: get.(\lean_density), w: get.(\lean_wetness), t: get.(\lean_tension))
+			} { (d: 0, w: 0, t: 0) };
 			script = makeScript.(riddim, start);
 			scriptKey = key;
 		};
@@ -287,8 +323,15 @@
 			ensure.(riddim, start);
 			apply.(desired.(riddim, start, n), when);
 			script.do { |g|
-				if((g[\type] == \strike) and: { g[\from] == n }) {
-					SystemClock.sched(when, { ctx[\strike].value; nil });
+				if(g[\from] == n) {
+					switch(g[\type],
+						\strike, { SystemClock.sched(when, { ctx[\strike].value; nil }) },
+						\mic, { ctx[\micPlay].(g[\a], g[\b], when) },
+						\news, {
+							var chord = riddim[\chords][riddim[\chordBars][(n div: 16) % riddim[\chordBars].size]];
+							ctx[\newsPlay].(g[\a], ctx[\chordHz].(chord, 55, 4), when);
+						}
+					);
 				};
 			};
 		};
@@ -310,6 +353,11 @@
 			ctx[\deskAdd].(\cond_density, -0.5, 0.5, 0, regen);
 			ctx[\deskAdd].(\cond_wetness, -0.5, 0.5, 0, regen);
 			ctx[\deskAdd].(\cond_tension, -0.5, 0.5, 0, regen);
+			// Outside inputs (the panel sends these): small pushes on the
+			// same three variables. Not saved, and zero until they arrive.
+			[\lean_density, \lean_wetness, \lean_tension].do { |k|
+				ctx[\deskAdd].(k, -0.25, 0.25, 0, { }, false);
+			};
 
 			// A control moved from the panel is the hand's until given
 			// back. A throw or a runaway is given back when it is let go.

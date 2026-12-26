@@ -31,6 +31,16 @@
 		notes.keep(count).collect(_.midicps);
 	};
 
+	// The chord sounding now, for anything outside the band that wants to
+	// be in key (the vocoder).
+	ctx[\chordNow] = { |lowMidi = 55, count = 4|
+		if(riddim.isNil) { [110, 130.8, 164.8, 196] } {
+			var bar = ((wallNow.() - riddimStart) / (stepDur * 16)).floor.asInteger.max(0);
+			chordHz.(riddim[\chords][riddim[\chordBars][bar % riddim[\chordBars].size]], lowMidi, count);
+		};
+	};
+	ctx[\chordHz] = { |chord, lowMidi, count| chordHz.(chord, lowMidi, count) };
+
 	at = { |pattern, bar| if(pattern.isNil or: { pattern.isEmpty }) { [] } { pattern[bar % pattern.size] } };
 
 	// A riddim record as JSON, for the panel's marks.
@@ -114,6 +124,13 @@
 			};
 			horizon = now + lookahead;
 			stepTime = riddimStart + (nextStep * stepDur);
+			// The clock has jumped ahead (a moved clock, or the machine
+			// was asleep): start again from now. Playing every step in
+			// between at once would flood the server.
+			if(stepTime < (now - 1)) {
+				nextStep = ((now - riddimStart) / stepDur).ceil.asInteger.max(0);
+				stepTime = riddimStart + (nextStep * stepDur);
+			};
 			while { stepTime < horizon } {
 				playStep.(nextStep, stepTime - now + 0.05);
 				nextStep = nextStep + 1;
@@ -192,6 +209,22 @@
 					\unhold, { clock.hold(wallNow.(), false) },
 					// Back to the broadcast as everyone would hear it.
 					\broadcast, { clock.hold(wallNow.(), false); offset = 0 }
+				);
+				sendBand.();
+			});
+			// /sd/show start | stop: the whole machine from one button. Start
+			// is the band with the conductor on. Stop is everything that
+			// makes sound, and the speaker volume back where the engine
+			// starts it, so the next Start is never loud.
+			ctx[\onDesk].('/sd/show', { |msg|
+				switch(msg[1].asSymbol,
+					\start, { ctx[\deskSet].(\cond_auto, 1); start.() },
+					\stop, {
+						stop.();
+						ctx[\tapeStop].value;
+						ctx[\deskSet].(\room_on, 0);
+						ctx[\volReset].value;
+					}
 				);
 				sendBand.();
 			});

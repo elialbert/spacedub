@@ -23,6 +23,17 @@ def load_config(name: str) -> dict:
     return cfg
 
 
+def load_local() -> dict:
+    """config/local.yaml: where this machine finds things that are not the
+    repo's business (config/local.example.yaml lists them). It is ignored
+    by git, and without it the outside inputs are simply off."""
+    try:
+        with open(ROOT / "config" / "local.yaml") as f:
+            return yaml.safe_load(f) or {}
+    except OSError:
+        return {}
+
+
 def instance() -> str:
     return os.environ.get("SPACEDUB_INSTANCE", "") or "live"
 

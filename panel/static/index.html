@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1210">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="spacedub">
 <title>spacedub</title>
 <style>
   :root {
@@ -75,6 +81,9 @@
   details:first-of-type { border-top: 0; }
   summary { padding: 12px 0; font-weight: 600; cursor: pointer; }
   summary small { color: var(--dim); font-weight: 400; margin-left: 8px; }
+  button.show { width: 100%; min-height: 84px; font-size: 22px; font-weight: 700; letter-spacing: 0.06em; }
+  button.show.on { background: var(--stop); border-color: var(--stop); color: #fff; }
+  button.rec.on { background: var(--stop); border-color: var(--stop); color: #fff; }
   h3 { font-size: 12px; color: var(--dim); margin: 12px 0 6px; font-weight: 600; letter-spacing: 0.06em; }
 </style>
 </head>
@@ -93,6 +102,10 @@
 
 <div id="listen">
   <div id="noSpeakers" class="warnbox hidden">Development mode: the engine's speaker outputs are not linked to the hardware. Only the stream is live.</div>
+  <section>
+    <button id="show" class="show">START</button>
+    <div class="dim" id="showTxt" style="margin-top:8px"></div>
+  </section>
   <section>
     <h2>Output</h2>
     <div class="row">
@@ -120,6 +133,21 @@
     <div class="row" style="margin-top:10px"><button id="cAuto">Conductor: on</button><button id="cGive">Give the desk back</button></div>
     <h3>PUSH THE CONDUCTOR</h3>
     <div id="cBias"></div>
+  </section>
+  <section>
+    <h2>From outside</h2>
+    <h3 style="margin-top:0">YOUR VOICE</h3>
+    <div class="row"><button id="recBtn" class="rec" style="min-height:64px;font-weight:600">Record</button></div>
+    <div class="dim" id="recTxt"></div>
+    <div class="row" style="margin-top:8px"><button id="recPlay">Play a piece now</button><button id="recForget">Forget them all</button></div>
+    <div class="row" id="oMicSw"></div>
+    <h3>HEADLINES</h3>
+    <div class="dim" id="newsTxt"></div>
+    <div class="row" style="margin-top:8px"><button id="newsPlay">Say one now</button></div>
+    <div class="row" id="oNewsSw"></div>
+    <h3>THE DAY</h3>
+    <div class="dim" id="leanTxt"></div>
+    <div class="row" id="oLeanSw" style="margin-top:8px"></div>
   </section>
   <section>
     <h2>Mark this moment</h2>
@@ -308,7 +336,9 @@ function audioOn(on) {
   const a = $('audio');
   wantAudio = on;
   if (on) {
-    a.src = `http://${location.hostname}:${st.stream_port}/stream.mp3?t=${Date.now()}`;
+    // Over HTTPS the stream comes through the panel: a secure page may
+    // not play a plain HTTP one.
+    a.src = (location.protocol === 'https:' ? '' : `http://${location.hostname}:${st.stream_port}`) + `/stream.mp3?t=${Date.now()}`;
     audioState = 'connecting';
     a.play().catch(() => { wantAudio = false; audioState = 'blocked'; render(); });
   } else {
@@ -529,8 +559,9 @@ function toggle(parent, key, label, onTxt, offTxt, lit) {
 const FX = ['echo', 'spring', 'chamber'];
 const TAPE = ['tape', 'tdrums', 'tbass', 'tvocals', 'tother'];
 const cap = s => s[0].toUpperCase() + s.slice(1);
-const padName = n => n === 'tape' ? 'Tape' : TAPE.includes(n) ? cap(n.slice(1)) : cap(n);
-const stripName = n => FX.includes(n) ? cap(n) + ' return' : n === 'room' ? 'Room tone' : n === 'tape' ? 'Tape' : TAPE.includes(n) ? 'Tape ' + n.slice(1) : cap(n);
+const OUTSIDE = { mic: 'Your voice', news: 'Headlines' };
+const padName = n => OUTSIDE[n] ? OUTSIDE[n] : n === 'tape' ? 'Tape' : TAPE.includes(n) ? cap(n.slice(1)) : cap(n);
+const stripName = n => OUTSIDE[n] ? OUTSIDE[n] : FX.includes(n) ? cap(n) + ' return' : n === 'room' ? 'Room tone' : n === 'tape' ? 'Tape' : TAPE.includes(n) ? 'Tape ' + n.slice(1) : cap(n);
 let padsTape = false;
 
 function build() {
@@ -544,7 +575,8 @@ function build() {
   if (sig === builtFor) return;
   builtFor = sig;
   for (const k of Object.keys(ctls)) delete ctls[k];
-  ['dMutes', 'dThrowE', 'dThrowS', 'dThrowC', 'dRide', 'dDiv', 'kStrips', 'kEcho', 'kSpring', 'kChamber', 'kBus', 'kRoom']
+  ['dMutes', 'dThrowE', 'dThrowS', 'dThrowC', 'dRide', 'dDiv', 'kStrips', 'kEcho', 'kSpring', 'kChamber', 'kBus', 'kRoom',
+    'oMicSw', 'oNewsSw', 'oLeanSw']
     .forEach(id => $(id).textContent = '');
   $('cBias').textContent = '';
   if (!strips.length) return;
@@ -552,6 +584,10 @@ function build() {
   ctl('cBias', 'cond_wetness', 'Wetness: drier, or more into the effects', 'bias');
   ctl('cBias', 'cond_tension', 'Tension: calmer, or more big gestures', 'bias');
   reg('cond_auto', renderTape);
+  toggle('oMicSw', 'mic_on', 'The conductor plays them: ', 'yes', 'no', true);
+  toggle('oNewsSw', 'news_on', 'The conductor says them: ', 'yes', 'no', true);
+  toggle('oLeanSw', 'lean_on', 'Lean on the day: ', 'on', 'off', true);
+  reg('room_on', renderOutside);
   const sources = strips.filter(n => !FX.includes(n) && n !== 'room' && TAPE.includes(n) === showTape);
 
   // Dub
@@ -662,6 +698,7 @@ function renderTape() {
   $('cAuto').textContent = 'Conductor: ' + (auto ? 'on' : 'off'); $('cAuto').classList.toggle('on', auto);
   $('cGive').textContent = c.overrides ? 'Give back ' + c.overrides + ' control' + (c.overrides > 1 ? 's' : '') : 'Nothing held by hand';
   $('cGive').disabled = !c.overrides;
+  renderOutside();
   const has = t.files > 0;
   $('tapeTxt').textContent = !has ? 'No tape loaded. See scripts/prepare-tape.sh.'
     : (t.playing ? 'PLAYING ' : 'Stopped at ') + clock(t.pos) + ' / ' + clock(t.dur) + (t.files > 1 ? ', ' + t.files + ' stems' : ', stereo mix');
@@ -672,6 +709,73 @@ function renderTape() {
   $('tSeek').max = Math.max(1, Math.floor(t.dur || 1));
   if (!dragging.tSeek) $('tSeek').value = t.pos || 0;
 }
+// ---- the whole show, and what comes from outside ----
+const showOn = () => !!((st.band || {}).playing || (st.tape || {}).playing || dk.room_on);
+let recState = 'idle', rec = null, recTimer = null, recNote = '';
+function renderOutside() {
+  const on = showOn(), o = st.outside || {}, L = o.lean || {};
+  $('show').textContent = on ? 'STOP' : 'START';
+  $('show').classList.toggle('on', on);
+  $('show').disabled = !st.engine_alive;
+  $('showTxt').textContent = on
+    ? 'Stop takes down the band, the tape and the room tone, and puts the speaker volume back to its quiet start.'
+    : 'Start plays the band with the conductor on. The speaker volume starts low: raise it below.';
+  const canRec = !!(navigator.mediaDevices && window.MediaRecorder);
+  $('recBtn').textContent = { idle: 'Record', asking: 'Asking for the microphone…', on: 'Recording: tap to stop', sending: 'Sending…' }[recState];
+  $('recBtn').classList.toggle('on', recState === 'on');
+  $('recBtn').disabled = !canRec || recState === 'asking' || recState === 'sending';
+  $('recTxt').textContent = !canRec
+    ? 'The microphone needs the HTTPS address of this page (see STATE.md). This address is plain HTTP.'
+    : (recNote ? recNote + ' ' : '') + (o.mic ? o.mic + ' recording' + (o.mic > 1 ? 's' : '') + ' held, for ' + o.mic_hours + ' hours each. '
+      : 'Nothing recorded. ') + 'Up to ten seconds. Pieces of it turn up in the echo, quietly, now and then.';
+  $('recPlay').disabled = $('recForget').disabled = !o.mic;
+  $('newsTxt').textContent = o.news ? o.news + ' of today\'s article and episode titles are ready, spoken through the chord.'
+    : 'No headlines ready. They are made within a minute of the panel starting, and hourly.';
+  $('newsPlay').disabled = !o.news;
+  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round((v || 0) * 100));
+  const parts = [];
+  if (L.sun !== undefined) parts.push('sun ' + Math.round(L.sun * 100) + '%');
+  if (L.density !== undefined) parts.push('density ' + sg(L.density), 'wetness ' + sg(L.wetness), 'tension ' + sg(L.tension));
+  if (L.warm !== undefined) parts.push('keys ' + (L.warm >= 0.5 ? 'warm' : 'cool') + ' and ' + (L.light >= 0.5 ? 'high' : 'low'));
+  $('leanTxt').textContent = parts.length ? 'From your website\'s numbers: ' + parts.join(' · ') + '. Small pushes; each riddim takes them as it starts.'
+    : 'No reading from the website\'s numbers: the clock alone decides.';
+}
+$('show').onclick = () => send({ cmd: 'show', op: showOn() ? 'stop' : 'start' });
+$('recPlay').onclick = () => send({ cmd: 'mic_play' });
+$('newsPlay').onclick = () => send({ cmd: 'news_play' });
+$('recForget').onclick = async () => {
+  if (!confirm('Delete every recording?')) return;
+  await fetch('/api/recordings', { method: 'DELETE' });
+  recNote = 'Forgotten.'; renderOutside();
+};
+function recStop() { clearTimeout(recTimer); if (rec && rec.state !== 'inactive') rec.stop(); }
+$('recBtn').onclick = async () => {
+  if (recState === 'on') return recStop();
+  if (recState !== 'idle') return;
+  recState = 'asking'; recNote = ''; renderOutside();
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
+  } catch (e) { recState = 'idle'; recNote = 'The browser would not give the microphone.'; return renderOutside(); }
+  // Chrome records webm, iOS records mp4. The panel takes either.
+  const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find(t => MediaRecorder.isTypeSupported(t));
+  const chunks = [];
+  rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  rec.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop());  // the phone's microphone light goes out
+    recState = 'sending'; renderOutside();
+    try {
+      const r = await fetch('/api/record', { method: 'POST', body: new Blob(chunks, { type: rec.mimeType || 'audio/webm' }) });
+      recNote = r.ok ? 'Taken. Listen for it in the echo.' : 'Nothing usable in that one.';
+    } catch (e) { recNote = 'Could not send it.'; }
+    recState = 'idle'; renderOutside();
+  };
+  rec.start();
+  recState = 'on'; renderOutside();
+  recTimer = setTimeout(recStop, 10000);
+};
+
 $('bPlay').onclick = $('bPlay2').onclick = () => send({ cmd: 'band', op: (st.band || {}).playing ? 'stop' : 'play' });
 $('bHold').onclick = () => send({ cmd: 'band', op: (st.band || {}).held ? 'unhold' : 'hold' });
 $('bSkip').onclick = () => send({ cmd: 'band', op: 'skip' });
@@ -801,6 +905,7 @@ $('save').onclick = async () => {
 
 connect();
 render();
+renderOutside();
 if (TABS[location.hash.slice(1)]) tab(location.hash.slice(1));  // e.g. /#dub
 </script>
 </body>

@@ -61,7 +61,11 @@
 		[[0, 7], [8, 2], [11, 1], [12, 3]]
 	];
 
-	generate = { |seed|
+	// `tint` is nil, or [warm, light], each 0 to 1: a lean on the key from
+	// outside (see "Outside inputs" in spec.md). Warm days lean dorian,
+	// light days lean to the higher roots. Everything else about the
+	// riddim, its length included, is the seed's alone.
+	generate = { |seed, tint|
 		var rnd = rngMake.(seed), pick, chance, r = ();
 		var lowMidi = lowest.cpsmidi.ceil.asInteger, roots, scale, degree2, chordOn;
 		var cycle, barDur, minutes, lifeBars, rhythm, contour, bassBar, tones;
@@ -76,6 +80,12 @@
 		if(roots.isEmpty) { roots = [33] };
 		r[\root] = pick.(roots ++ roots.select { |m| m >= 28 });
 		r[\mode] = pick.([\aeolian, \aeolian, \dorian]);
+		if(tint.notNil) {
+			var t = rngMake.(ctx[\seedMix].(seed, 5150)), sorted = roots.copy.sort, u;
+			r[\mode] = if(t.value < (0.1 + (0.5 * tint[0].clip(0, 1)))) { \dorian } { \aeolian };
+			u = t.value ** (2 ** ((0.5 - tint[1].clip(0, 1)) * 2));
+			r[\root] = sorted[(u * sorted.size).floor.asInteger.min(sorted.size - 1)];
+		};
 		scale = if(r[\mode] == \dorian) { [0, 2, 3, 5, 7, 9, 10] } { [0, 2, 3, 5, 7, 8, 10] };
 		r[\bpm] = 116 + (rnd.value * 29).floor;
 		r[\skeleton] = pick.([\onedrop, \onedrop, \rockers, \steppers]);
@@ -178,7 +188,7 @@
 	};
 
 	(
-		make: { |self, seed| generate.(seed) },
+		make: { |self, seed, tint| generate.(seed, tint) },
 		hand: {
 			(
 				name: "hand one-drop in G minor",

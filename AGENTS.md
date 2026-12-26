@@ -39,4 +39,9 @@ Keep `spec.md` current in the same commit as any change that contradicts it.
   unless Eli has asked for it in the current session.
 - **Reference recordings stay out of the repo.** They are copyrighted. The
   output of the machine is synthesized.
-- **The panel and stream bind to the Tailscale address only.**
+- **The panel and stream bind to the Tailscale address only**, and the
+  panel to localhost for `tailscale serve`. Never the LAN, never `funnel`.
+- **This repo is public.** Recordings hold family voices; headlines are
+  Eli's reading history; his sources are in `config/local.yaml`. None of
+  it goes in a commit, a log line or a committed render. Never print or
+  log a headline's text.

@@ -1,0 +1,17 @@
+# Copy to config/local.yaml (which git ignores) and fill in. Everything here
+# is optional: a missing key switches that input off and nothing else.
+# See "Outside inputs" and "Outside sound" in spec.md.
+
+# Two small public JSON objects, the ones Eli's website reads. Fetched at
+# most hourly. They lean the conductor and the day's keys.
+lean_data_url: https://example.com/daily.json
+lean_home_url: https://example.com/hourly.json
+
+# A command that lists what Eli is reading and hearing today. Titles of
+# articles and podcast episodes are spoken through the vocoder.
+library_cmd: [python3, /path/to/library.py, now, --days, "1", --feed]
+
+# Kokoro-82M model files (kokoro-v1.0.onnx, voices-v1.0.bin).
+kokoro_dir: ~/.cache/kokoro
+news_voice: bm_george
+news_speed: 0.9

@@ -35,6 +35,11 @@
 	var params, order, values, preset, noSave;
 	var add, addStrip, set, sendDesk, sendSpec, sendTape, save, release, hasSpring;
 	var dbAmp, onDesk, momentary, glueFor;
+	// Two strips that are not the band's: the phone's microphone recordings
+	// and the spoken headlines. See "Outside sound" in spec.md.
+	var extraNames = [\mic, \news];
+	var clips = (mic: [], news: []), clipPaths = (mic: [], news: []), setClips, clipDur;
+	var stripDefs;
 
 	// Below -60 dB a level is off.
 	dbAmp = { |db| if(db <= -59.9) { 0 } { db.dbamp } };
@@ -59,7 +64,7 @@
 	tapePaths = tapeNames.collect { |n|
 		tapeDir +/+ (if(n == \tape) { "mix" } { n.asString.drop(1) }) ++ ".wav"
 	};
-	stripNames = bandNames ++ tapeNames ++ [\room] ++ fxNames;
+	stripNames = bandNames ++ extraNames ++ tapeNames ++ [\room] ++ fxNames;
 
 	// ---- saved tuning --------------------------------------------------
 	preset = Dictionary.new;
@@ -209,6 +214,34 @@
 		Out.ar(out, Sanitize.ar(sig));
 	}).add;
 
+	// A slice of a microphone recording. It is high-passed and soft-clipped
+	// here, and the strip it plays on is mostly sends: it is meant to be
+	// heard in the echo, not as a sample.
+	SynthDef(\sdMicPlay, { |out = 0, buf = 0, start = 0, dur = 2, amp = 1|
+		var env = EnvGen.ar(Env.linen(0.03, (dur - 0.28).max(0.05), 0.25, 1, \sine), doneAction: 2);
+		var sig = PlayBuf.ar(1, buf, BufRateScale.kr(buf), 1, start * BufSampleRate.kr(buf), 0);
+		sig = HPF.ar(HPF.ar(sig, 140), 140);
+		Out.ar(out, (sig * env * amp * 0.35).tanh ! 2);
+	}).add;
+
+	// A spoken line through a channel vocoder. The speech only opens and
+	// closes eighteen bands of the carrier, which is the riddim's chord in
+	// saws with a little noise for the consonants, so what comes out is the
+	// chord talking. None of the speech itself reaches the output.
+	SynthDef(\sdNews, { |out = 0, buf = 0, dur = 3, amp = 1, breath = 0.3|
+		var freqs = \freqs.ir([110, 130.8, 164.8, 196]);
+		var env = EnvGen.ar(Env.linen(0.02, (dur - 0.1).max(0.05), 0.08), doneAction: 2);
+		var mod = HPF.ar(PlayBuf.ar(1, buf, BufRateScale.kr(buf)), 90);
+		var car, sig, bands = Array.geom(18, 170, (7200 / 170) ** (1 / 17));
+		car = Mix(freqs.collect { |f| Mix(Saw.ar(f * [0.5, 1.004, 2.003], [0.7, 1, 0.5])) }) * 0.1;
+		car = car + (WhiteNoise.ar * breath * 0.2);
+		sig = Mix(bands.collect { |f|
+			var a = Amplitude.ar(BPF.ar(mod, f, 0.16), 0.004, 0.03);
+			BPF.ar(car, f, 0.16) * a;
+		});
+		Out.ar(out, (sig * env * amp * 24).tanh ! 2);
+	}).add;
+
 	// Development only, speakers unlinked: a sine straight into a strip's
 	// input, so scripts/check-safety.py can drive the desk hard.
 	if(ctx[\speakersLinked].not) {
@@ -232,7 +265,7 @@
 				if(tapeBufs.any { |b| b.numChannels != 2 }) {
 					"DESK WARNING: tape files must be stereo. Tape in is off.".postln;
 					tapeNames = []; tapeBufs = []; tapeDur = 0;
-					stripNames = bandNames ++ [\room] ++ fxNames;
+					stripNames = bandNames ++ extraNames ++ [\room] ++ fxNames;
 				};
 			};
 
@@ -284,16 +317,23 @@
 			deskOut = Synth(\sdDeskOut, [\in, deskBus, \out, mixBus], outGroup);
 
 			// ---- the parameter table -------------------------------------
+			// Where the two outside strips start. The microphone is nearly
+			// all sends, taken before a low fader: it lives in the echo.
+			stripDefs = (
+				mic: (fader: -32, hpf: 200, pre: 1, echo: -16, chamber: -20),
+				news: (fader: -12, hpf: 180, echo: -10, chamber: -14)
+			);
 			stripNames.do { |n|
 				var st = strips[n], isRet = fxNames.includes(n);
 				var k = { |name| (n.asString ++ "." ++ name).asSymbol };
-				var fad = (echo: 3, spring: -2, chamber: 0)[n] ? 0;
+				var own = stripDefs[n] ? ();
+				var fad = (echo: 3, spring: -2, chamber: 0)[n] ? (own[\fader] ? 0);
 				add.(k.("fader"), -60, if(isRet) { 12 } { 6 }, fad, { |v| st.set(\fader, dbAmp.(v)) });
 				add.(k.("mute"), 0, 1, 0, { |v| st.set(\mute, v.round) }, false);
-				add.(k.("hpf"), 20, 4000, if(isRet) { 150 } { 20 }, { |v| st.set(\hpf, v) });
-				add.(k.("pre"), 0, 1, 0, { |v| st.set(\pre, v.round) });
+				add.(k.("hpf"), 20, 4000, if(isRet) { 150 } { own[\hpf] ? 20 }, { |v| st.set(\hpf, v) });
+				add.(k.("pre"), 0, 1, own[\pre] ? 0, { |v| st.set(\pre, v.round) });
 				[[\echo, \sendE, \throwE], [\spring, \sendS, \throwS], [\chamber, \sendC, \throwC]].do { |f|
-					add.(k.("send_" ++ f[0]), -60, 6, -60, { |v| st.set(f[1], dbAmp.(v)) });
+					add.(k.("send_" ++ f[0]), -60, 6, own[f[0]] ? -60, { |v| st.set(f[1], dbAmp.(v)) });
 					add.(k.("throw_" ++ f[0]), 0, 1, 0, { |v| st.set(f[2], v.round) }, false);
 					momentary.add(k.("throw_" ++ f[0]));
 				};
@@ -339,6 +379,8 @@
 			add.(\glue_ratio, 1, 6, 2, { |v| master.set(\glueSlope, 1 / v) });
 			add.(\glue_makeup, 0, 9, 2, { |v| master.set(\glueMakeup, v.dbamp) });
 
+			add.(\mic_on, 0, 1, 1, { });
+			add.(\news_on, 0, 1, 1, { });
 			add.(\room_on, 0, 1, 0, { |v| room.set(\on, v.round) }, false);
 			add.(\room_hum, -80, -30, -48, { |v| room.set(\hum, v.dbamp) });
 			add.(\room_air, -80, -30, -40, { |v| room.set(\air, v.dbamp) });
@@ -416,6 +458,61 @@
 			};
 			ctx[\deskHello] = { sendSpec.(); sendDesk.() };
 			ctx[\strike] = { fx[\spring].set(\t_strike, 1) };
+			ctx[\tapeStop] = {
+				if(tapeSynth.notNil) { tapeRun = 0; tapeSynth.set(\run, 0); sendTape.() };
+			};
+
+			// ---- outside sound: recordings and spoken lines -----------------
+			// /sd/mic/set and /sd/news/set give the whole list of files. The
+			// panel owns the files; the engine only holds them in memory.
+			clipDur = { |b| b.numFrames / b.sampleRate.max(1) };
+			setClips = { |which, paths|
+				paths = paths.collect(_.asString).select { |p| p.endsWith(".wav") }.keep(16);
+				if(paths != clipPaths[which]) {
+					var old = clips[which], new = paths.collect { |p| Buffer.read(s, p) };
+					clipPaths[which] = paths;
+					clips[which] = [];
+					SystemClock.sched(1.5, {
+						if(clipPaths[which] == paths) {
+							clips[which] = new.select { |b|
+								b.numFrames.notNil and: { b.numFrames > 9600 } and: { b.numChannels == 1 } };
+						};
+						nil;
+					});
+					// Anything still playing from the old ones has finished by now.
+					SystemClock.sched(20, { old.do(_.free); nil });
+				};
+			};
+			ctx[\clipCount] = { |which| clips[which].size };
+			// A slice of one recording: `a` picks which, `b` where and how long.
+			ctx[\micPlay] = { |a, b, when = 0.05|
+				var list = clips[\mic];
+				if((list.size > 0) and: { values[\mic_on] > 0.5 }) {
+					var buf = list[(a * list.size).floor.asInteger.clip(0, list.size - 1)];
+					var len = clipDur.(buf), dur = (1.5 + (b * 2.5)).min(len);
+					var start = ((b * 7.13) % 1) * (len - dur);
+					s.sendBundle(when.max(0.01), Synth.basicNew(\sdMicPlay, s).newMsg(srcGroup,
+						[\out, inBus[\mic].index, \buf, buf.bufnum, \start, start, \dur, dur], \addToHead));
+				};
+			};
+			// One spoken line, whole, on the chord given.
+			ctx[\newsPlay] = { |a, freqs, when = 0.05|
+				var list = clips[\news];
+				if((list.size > 0) and: { values[\news_on] > 0.5 }) {
+					var buf = list[(a * list.size).floor.asInteger.clip(0, list.size - 1)];
+					s.sendBundle(when.max(0.01), Synth.basicNew(\sdNews, s).newMsg(srcGroup,
+						[\out, inBus[\news].index, \buf, buf.bufnum, \dur, clipDur.(buf), \freqs, freqs.keep(4)],
+						\addToHead));
+				};
+			};
+			onDesk.('/sd/mic/set', { |msg| setClips.(\mic, msg.drop(1)) });
+			onDesk.('/sd/news/set', { |msg| setClips.(\news, msg.drop(1)) });
+			// Play one now, for trying them from the panel.
+			// With an argument of 1 it is the newest recording (the first in the list).
+			onDesk.('/sd/mic/play', { |msg|
+				ctx[\micPlay].(if((msg[1] ? 0).asFloat > 0.5) { 0 } { 1.0.rand }, 1.0.rand);
+			});
+			onDesk.('/sd/news/play', { ctx[\newsPlay].(1.0.rand, ctx[\chordNow].(55, 4)) });
 
 			// /sd/p key value
 			onDesk.('/sd/p', { |msg|
