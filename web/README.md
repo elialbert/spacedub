@@ -31,12 +31,35 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 rustup target add wasm32-unknown-unknown
 ```
 
+## On the web
+
+**https://spacedub.elialbert.com** is `web/dist` served by a Cloudflare
+Worker named `spacedub` (static files only, no code: `web/wrangler.jsonc`).
+It is public. **A push to `main` deploys it** when it changes something
+under `web/`, `config/` or `panel/static/`, other than a `.md` file.
+Cloudflare's Workers Builds runs `web/ci-build.sh` and then
+`npx --yes wrangler@4 deploy`, both in `web/`; it takes about a minute.
+The build fails, and the site stays as it was, if a file is missing or the
+engine's smoke test does not pass.
+
+- The build settings are at Cloudflare, not in the repository. To read
+  them: `cf builds workers get <tag>`, with the tag from
+  `cf workers scripts search --name spacedub`.
+- To build by hand: `cf builds create <tag> --branch main`.
+- Which commit is live: `commit` in `/bundle.json`.
+- The page opens from its own saved copy and fetches the new one behind
+  it, so a new build shows on the second load.
+- To test the live site, silently:
+  `SPACEDUB_URL=https://spacedub.elialbert.com/ node web/test/browser.mjs`.
+
 ## What is where
 
 ```
 web/
   Cargo.toml              the Rust workspace
   build-web.sh            builds web/dist
+  ci-build.sh             the same on Cloudflare's build machine
+  wrangler.jsonc          the Cloudflare Worker that serves it
   build-faust.sh          makes the Rust for the two Faust effects
   serve-https.sh          `tailscale serve` for web/dist
   crates/

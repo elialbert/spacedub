@@ -1114,7 +1114,9 @@ that moment. The riddims' seeds, starts and lengths do not change.
 changed by it: the SuperCollider engine, the panel and the stream run as
 they did. The two share `config/presets/`, `config/desk.yaml`,
 `config/safety.yaml` and `dsp/SdSpring.dsp`, and neither knows about the
-other. How to build, serve and test it is in `web/README.md`.
+other. How to build, serve and test it is in `web/README.md`. It is served
+at https://spacedub.elialbert.com by a Cloudflare Worker that a push to
+`main` deploys.
 
 **What it is.** One Rust library, `spacedub-core`, holds everything: the
 riddim generator, the clock, the sequencer and the conductor (each a port

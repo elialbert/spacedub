@@ -36,7 +36,8 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(f).pipe(res);
 });
 await new Promise(ok => server.listen(0, '127.0.0.1', ok));
-const base = `http://127.0.0.1:${server.address().port}/`;
+// SPACEDUB_URL tests a deployed copy instead of web/dist.
+const base = process.env.SPACEDUB_URL || `http://127.0.0.1:${server.address().port}/`;
 
 // ---- Chrome ----
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'spacedub-chrome-'));

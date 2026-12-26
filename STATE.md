@@ -13,6 +13,11 @@ on, with no delay. The SuperCollider engine and the panel are as they
 were. What it is and how it differs: `spec.md` section 17. How to build,
 serve and test it: `web/README.md`. The plan it came from: `WASM_PLAN.md`.
 
+**It is on the web at https://spacedub.elialbert.com** (Eli asked,
+2026-12-26), public, and a push to `main` deploys it: `web/README.md`,
+"On the web". **So a push now publishes**: check a change to `web/` or
+`config/` before pushing it.
+
 To hear it on this computer: `web/build-web.sh --serve`, then
 `http://127.0.0.1:8480/` (**it plays through the speakers: that is Eli's
 to open, never an agent's**). For the phone: `web/serve-https.sh`, which
@@ -195,8 +200,6 @@ the kick's is timed around the hit), and the spring's chirp path
    **does it keep playing with the screen locked** (try the switch under
    Listen, Sound, More), and does the sound come back after a recording.
    If the phone cannot keep playing when locked, the MP3 stream stays.
-   Whether to put it on GitHub Pages (public, like the repo) is his to
-   say: nothing has been published.
 1. What each new idea sounds like. Start with the visitors (press "now"
    with the band playing, and "Hook and answer now" for the horn), the
    second echo head on headphones, and Versions. The visitors' levels
