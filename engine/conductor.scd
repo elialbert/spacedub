@@ -645,6 +645,9 @@
 			ctx[\condHeld] = {
 				if(seq.running and: { isAuto.() }) { owned.asArray.reject { |k| overrides.includes(k) } } { [] };
 			};
+			// Where the hand left a control the conductor has borrowed, or
+			// nil: that, and not where the conductor has it, is the tuning.
+			ctx[\condBase] = { |key| base[key] };
 			ctx[\condHolds] = { |key|
 				seq.running and: { isAuto.() } and: { overrides.includes(key).not } and: { applied[key] == 1 };
 			};

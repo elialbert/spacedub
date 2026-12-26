@@ -517,7 +517,12 @@
 				order.do { |key|
 					if(noSave.includes(key).not) {
 						if(held.includes(key)) {
-							if(out[key.asString].isNil) { out[key.asString] = params[key][\def] };
+							// A control the conductor has borrowed is saved
+							// where the hand left it.
+							var b = ctx[\condBase] !? { |fn| fn.(key) };
+							if(b.notNil) { out[key.asString] = b } {
+								if(out[key.asString].isNil) { out[key.asString] = params[key][\def] };
+							};
 						} { out[key.asString] = values[key] };
 					};
 				};

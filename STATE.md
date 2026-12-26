@@ -55,6 +55,12 @@ changed the bass phrase at 16, 39 and 39 of 60 block joins (11, 25, 34 of
 
 What Eli has said, newest first:
 
+- "I'm pretty happy with the settings as they are", after an hour with
+  the experiments (2026-12-26, about 14:00): nearly all of them on, most
+  low. They are saved as the tuning in `config/desk.yaml`, which the
+  engine reads at start and Reset goes back to. The built-in defaults in
+  the code are still "the music as it was".
+
 - "We'll build all the others with on/off or faders so I can properly
   experiment." Done: see above.
 - The dials "sound largely the same". He was right about Less melodic
