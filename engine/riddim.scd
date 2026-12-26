@@ -21,8 +21,10 @@
 //       hat:    [step, level, decay]
 //       stab, skank, organ: [step, level, length in steps]
 //   bars     how long it lives, in bars
-//   airlock  how many of those bars, at the end, are silence from the band:
-//            about 20 seconds for the returns and the room tone to clear
+//   bassStyles, bassPlan   the bass written five ways, and which of them
+//            each block of eight bars uses (absent in the hand riddim)
+//   airlock  how many of those bars, at the end, have the band out: a
+//            few seconds in which the echo carries on by itself
 //
 // The function returns an Event with `hand`, the hand-written riddim of
 // milestone 2, and `make`, which makes a riddim from a seed. The same
@@ -84,7 +86,7 @@
 		var lowMidi = lowest.cpsmidi.ceil.asInteger, roots, scale, degree2, chordOn;
 		var cycle, barDur, minutes, lifeBars, rhythm, contour, bassBar, tones;
 		var stabSteps, hatBar, kickBar, snareBars, organBar, skankBar, low;
-		var u, bars2, vary, restOdd, top, fill, style, fit, ix, altOf, a1, a2;
+		var u, bars2, vary, restOdd, top, fill, asked, choose, fit, ix, altOf, a1, a2;
 		// The bass style's own random numbers.
 		var rb = rngMake.(ctx[\seedMix].(seed, 7270)), q = 8.collect { rb.value };
 
@@ -176,17 +178,19 @@
 		//   5 walk    the first generator's line of four or five notes
 		// Where a style leaves the root, Less melodic decides how far:
 		// high, the fifth or the octave; low, thirds and sevenths.
-		style = (feel[\bass] ? 0).round.asInteger.clip(0, 5);
-		if(style == 0) {
-			var w = [1, 1.2, 1, 0.8, 1.5 * (1 - sparse)], x = q[0] * w.sum, i = 0;
+		// On "seed's choice" the style also changes as the riddim goes on:
+		// see the plan below.
+		asked = (feel[\bass] ? 0).round.asInteger.clip(0, 5);
+		choose = { |v|
+			var w = [1, 1.2, 1, 0.8, 1.5 * (1 - sparse)], x = v * w.sum, i = 0;
 			while { (i < 4) and: { x >= w[i] } } { x = x - w[i]; i = i + 1 };
-			style = i + 1;
+			i + 1;
 		};
 		ix = { |v, n| (v * n).floor.asInteger.min(n - 1) };
 		altOf = { |v, w| if(v < still) { [2, 4][ix.(w, 2)] } { [1, 3, 1, 3, 2][ix.(w, 5)] } };
 		a1 = altOf.(q[1], q[2]);
 		a2 = altOf.(q[3], q[4]);
-		bassBar = { |bar|
+		bassBar = { |bar, style|
 			var tn = tones.(r[\chords][r[\chordBars][bar % cycle]]), odd = bar.odd;
 			var evs = switch(style,
 				1, { [[0, tn[0], [6, 9, 12, 4][ix.(q[5], 4)], 1, 0]] },
@@ -275,7 +279,7 @@
 		stabSteps = [3, 6, 7, 10, 11, 14];
 
 		r[\patterns] = (
-			bass: cycle.max(2).collect { |bar| bassBar.(bar) },
+			bass: cycle.max(2).collect { |bar| bassBar.(bar, if(asked > 0) { asked } { choose.(q[0]) }) },
 			kick: [kickBar],
 			snare: snareBars,
 			hat: [hatBar, hatBar, hatBar, hatBar.collect { |e| if(e[0] == 14) { [14, 0.9, 0.2] } { e } }],
@@ -287,20 +291,35 @@
 			}
 		);
 
-		// Life: 10 to 20 minutes, in whole phrases, and then the airlock.
+		// Life: 10 to 20 minutes, in whole phrases, and then the airlock: a
+		// few bars with the band out and the echo still turning, never
+		// silence.
 		barDur = 240 / r[\bpm];
 		minutes = 10 + (rnd.value * 10);
-		r[\airlock] = ((15 + (rnd.value * 15)) / barDur).ceil.asInteger;
+		r[\airlock] = ((5 + (rnd.value * 4)) / barDur).ceil.asInteger;
 		lifeBars = ((minutes * 60 / barDur) / 16).round.asInteger * 16;
 		r[\bars] = lifeBars + r[\airlock];
 		r[\name] = "% in % %".format(
 			(onedrop: "one-drop", rockers: "rockers", steppers: "steppers")[r[\skeleton]],
-			names[r[\root] % 12], if(r[\mode] == \dorian) { "minor (dorian)" } { "minor" })
-			++ ", " ++ ["drone", "answer", "pulse", "slide", "walk"][style - 1] ++ " bass";
-		r[\bassStyle] = style;
+			names[r[\root] % 12], if(r[\mode] == \dorian) { "minor (dorian)" } { "minor" });
+		// The bass in all five styles, and the plan: which style each
+		// block of eight bars has. A block keeps the style of the one
+		// before a little under half the time, so a style lasts one to
+		// four blocks or so and then gives way to another.
+		r[\bassStyles] = 5.collect { |i| cycle.max(2).collect { |bar| bassBar.(bar, i + 1) } };
+		r[\bassNames] = ["drone", "answer", "pulse", "slide", "walk"];
+		r[\bassPlan] = if(asked > 0) { [asked] } {
+			var rp = rngMake.(ctx[\seedMix].(seed, 8380)), now = choose.(q[0]);
+			((lifeBars / 8).ceil.asInteger + 1).collect {
+				var keep = rp.value < 0.45, next = choose.(rp.value), other = choose.(rp.value);
+				var was = now;
+				if(keep.not) { now = if(next != now) { next } { other } };
+				was;
+			};
+		};
 		// What the dials were, so the sequencer can tell a riddim that
 		// has been written again from the one it is playing.
-		r[\feel] = [slow, sparse, still, style, feel[\bass] ? 0];
+		r[\feel] = [slow, sparse, still, asked];
 		r;
 	};
 

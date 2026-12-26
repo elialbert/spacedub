@@ -13,7 +13,22 @@
 	var wall0 = 0, logical0 = 0, lastBass = nil, offset = 0;
 	var wallNow, setRiddim, playStep, tick, start, stop, sendBand, chordHz, at;
 	var lookahead = 0.15, noteNames = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-	var hooks = List.new, json, sendRiddim;
+	var hooks = List.new, json, sendRiddim, drift, styleAt;
+
+	// Smooth noise over the bars, 0 to 1: a random value every `period`
+	// bars, eased between.
+	drift = { |seed, chan, bar, period|
+		var k = (bar / period).floor, x = (bar / period) - k;
+		var u = { |i| ctx[\rngMake].((seed * 13.0) + (chan * 2003.0) + (i * 6007.0)).value };
+		var a = u.(k), b = u.(k + 1);
+		x = x * x * (3 - (2 * x));
+		a + ((b - a) * x);
+	};
+	// The bass style a riddim has at a bar.
+	styleAt = { |r, bar|
+		var plan = r[\bassPlan];
+		plan[(bar div: 8).clip(0, plan.size - 1)];
+	};
 
 	// A clock that follows the language's logical time exactly, set from
 	// the wall clock when the band starts, so notes keep sample-exact
@@ -84,17 +99,32 @@
 		var tone = [\crunch, crunch, \deep, deep], chordTone = tone ++ [\organic, organic];
 		// Less synth: the chord voices also sit further back, to -5 dB.
 		var back = trim * (1 - (organic * 0.44));
+		// Wander: every voice's tone drifts slowly as the bars go by, the
+		// bass's most of all. Each drift is a function of the seed and
+		// the bar, so it is the same on every hearing.
+		var wander = get.(\feel_wander) ? 0, seed = riddim[\seed] ? 0;
+		var dr = { |chan, period, span| (drift.(seed, chan, bar + (step / 16), period) - 0.5) * 2 * span * wander };
+		var bassTone = [\crunch, (crunch + dr.(1, 13, 0.5)).clip(0, 1), \deep, (deep + dr.(2, 29, 0.3)).clip(0, 1),
+			\tone, (0.5 + dr.(3, 17, 0.5)).clip(0, 1), \shape, (0.3 + dr.(4, 11, 0.45)).clip(0, 1),
+			\open, (0.35 + dr.(5, 19, 0.45)).clip(0, 1), \pluck, (0.3 + dr.(6, 23, 0.4)).clip(0, 1)];
+		var bassPat = p[\bass];
+		if(riddim[\bassPlan].notNil) { bassPat = riddim[\bassStyles][styleAt.(riddim, bar) - 1] };
+		crunch = (crunch + dr.(7, 21, 0.25)).clip(0, 1);
+		deep = (deep + dr.(8, 31, 0.2)).clip(0, 1);
+		organic = (organic + dr.(9, 27, 0.3)).clip(0, 1);
+		tone = [\crunch, crunch, \deep, deep];
+		chordTone = tone ++ [\organic, organic];
 
 		hooks.do { |h| h.(riddim, n, when) };
 
 		// The last bars of a riddim are the airlock: the band is silent.
-		if(bar >= (riddim[\bars] - (riddim[\airlock] ? 0))) { p = () };
+		if(bar >= (riddim[\bars] - (riddim[\airlock] ? 0))) { p = (); bassPat = nil };
 
-		at.(p[\bass], bar).do { |e|
+		at.(bassPat, bar).do { |e|
 			if(e[0] == step) {
 				var hz = band.safeHz((riddim[\root] + e[1]).midicps);
 				band.note(\bass, t, [\freq, hz, \from, if((e[4] > 0) and: { lastBass.notNil }) { lastBass } { hz },
-					\slide, (e[4] * stepDur * 0.45).max(0.03), \dur, e[2] * stepDur, \amp, e[3] * trim] ++ tone);
+					\slide, (e[4] * stepDur * 0.45).max(0.03), \dur, e[2] * stepDur, \amp, e[3] * trim] ++ bassTone);
 				lastBass = hz;
 			};
 		};
@@ -162,7 +192,9 @@
 		if(r.notNil) {
 			bar = ((wallNow.() - riddimStart) / (stepDur * 16)).floor.asInteger;
 			panelAddr.sendMsg('/sd/band', if(running) { 1 } { 0 }, bar, r[\bars], r[\bpm].asFloat,
-				noteNames[r[\root] % 12] ++ " minor", r[\skeleton].asString, r[\name].asString, r[\seed].asInteger.asString,
+				noteNames[r[\root] % 12] ++ " minor", r[\skeleton].asString,
+				r[\name].asString ++ if(r[\bassPlan].notNil) { ", " ++ r[\bassNames][styleAt.(r, bar.max(0)) - 1] ++ " bass" } { "" },
+				r[\seed].asInteger.asString,
 				if(ctx[\clock].held) { 1 } { 0 }, offset.asFloat);
 		};
 	};

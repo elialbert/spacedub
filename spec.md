@@ -449,9 +449,19 @@ guess at his sound.
 ways of being written: **drone** (one long root a bar), **answer** (a long
 root, then a short figure back in the next bar), **pulse** (short hits on
 the root), **slide** (long notes that glide into each other) and **walk**
-(the first generator's four or five notes). On "Seed's choice" each riddim
-picks one, and its name says which. Where a style leaves the root, Less
-melodic decides how far.
+(the first generator's four or five notes). On "Changing", the default,
+a riddim holds all five and a plan from its seed says which each block of
+eight bars uses: a style lasts one to four blocks or so and gives way to
+another. Now playing names the current one. Where a style leaves the
+root, Less melodic decides how far.
+
+**Wander** (`feel_wander`, 0.7) is how far the tone drifts as the bars go
+by. Each drift is smooth noise from the seed and the bar number, with a
+period of its own between 11 and 31 bars, so nothing repeats in step and
+every hearing is the same. The bass has six: grit, depth, second
+harmonic, drive toward a square, the low-pass, and how much each note
+falls away after its start. The other voices share three, smaller: crunch,
+deep and organic, around where the dials are set.
 
 The first three dials are read at every note. The last three and the bass
 style are inputs to the generator, like the lean: the riddim playing is
@@ -515,7 +525,7 @@ gesture is. The local hour sets their baseline: sparser and heavier at night.
 | Reveal | A hidden voice (hook, voice, counter-line) let through for a phrase |
 | Recording | A piece of something Eli recorded, into the echo (section 16) |
 | Headline | One of the day's titles, spoken through the chord (section 16) |
-| Wash out | Everything dissolved into the returns, followed by a 15–30 s room-tone / chamber airlock so key and echo tempo dissolve before the next riddim enters |
+| Wash out | Everything dissolved into the returns, then an airlock of 5 to 9 s with the band out and the echo held at 0.94 feedback into the chamber. The next riddim comes in under it and lets the feedback down over four bars (Arrive). It never goes silent: Eli asked for an eternal flame (2026-12-26) |
 
 **Tension accounting.** The conductor tracks how long the bass has been
 withheld and how long since the last payoff. It will not stack drops without
@@ -547,8 +557,8 @@ The whole composition layer is a pure function of the time.
   deterministic PRNG** (never SuperCollider's global thread RNG).
 - To join at any moment: find the current day's riddim containing now,
   regenerate its script, and seek to the current bar.
-- Wash-out transitions include a 15–30 s room-tone / chamber airlock, which
-  both clears the previous key/echo pulse and gives an inaudible window to
+- Wash-out transitions include a 5 to 9 s airlock carried by the echo
+  (section 8), which gives an inaudible window to
   re-sync `scsynth`'s audio clock to wall-clock time on multi-day runs.
 - Some riddims are **recuts**: their seed points back to a riddim from an
   earlier day, played with a new script.

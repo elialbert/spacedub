@@ -126,6 +126,7 @@
 			ctx[\deskAdd].(\feel_sparse, 0, 1, ctx[\feelDefault][\sparse], { });
 			ctx[\deskAdd].(\feel_static, 0, 1, ctx[\feelDefault][\static], { });
 			ctx[\deskAdd].(\feel_bass, 0, 5, 0, { });
+			ctx[\deskAdd].(\feel_wander, 0, 1, 0.7, { });
 			ctx[\deskAdd].(\feel_deep, 0, 1, 0.65, { });
 			ctx[\deskAdd].(\feel_crunch, 0, 1, 0.5, { });
 			ctx[\deskAdd].(\feel_organic, 0, 1, 0.7, { });

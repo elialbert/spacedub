@@ -39,17 +39,25 @@
 	// a clipped copy with the bottom taken off is the grit. `deep` takes
 	// the second harmonic away and lets the note ring out longer. `from`
 	// is the previous note, for slides.
+	// Four more things move its tone, all slowly, from the sequencer:
+	// `tone` is the second harmonic, `shape` drives the sine toward a
+	// square, `open` is the low-pass, and `pluck` makes each note fall
+	// away and close up after its start, in place of holding.
 	SynthDef(\sdBass, { |out = 0, freq = 49, from = 49, slide = 0.03, amp = 1, dur = 0.3, tone = 0.5,
-			crunch = 0, deep = 0|
+			crunch = 0, deep = 0, shape = 0, open = 0.3, pluck = 0|
 		var f = XLine.kr(from.max(lowest), freq.max(lowest), slide.max(0.001));
 		var env = EnvGen.ar(Env.linen(0.008, dur.max(0.02), 0.08 + (deep * 0.14), 1, \sine), doneAction: 2);
 		var sine = SinOsc.ar(f);
 		var sig = sine + (SinOsc.ar(f * 2, 0.6) * 0.15 * tone * (1 - (deep * 0.7)));
 		var grit = (sine * (2 + (crunch * 24))).clip2(1);
+		var fall = EnvGen.ar(Env.perc(0.004, (dur * 0.9) + 0.25, 1, -3));
+		var cut = (700 - (deep * 350)) * (2 ** ((open - 0.3) * 3.2)) * (1 + (pluck * 1.5 * fall));
 		grit = Latch.ar(grit, Impulse.ar(crunch.linexp(0, 1, 16000, 2600)));
 		grit = LPF.ar(HPF.ar(grit, 110), crunch.linexp(0, 1, 500, 1500)) * crunch * 0.2;
-		sig = LPF.ar((sig * (1 + tone)).tanh, 700 - (deep * 350)) * 0.32;
-		Out.ar(out, ((sig + grit) * env * amp) ! 2);
+		sig = (sig * (1 + tone + (shape * 6))).tanh / (1 + (shape * 0.4));
+		sig = LPF.ar(sig, cut.clip(120, 4000)) * 0.32;
+		sig = (sig + grit) * (1 - (pluck * 0.75 * (1 - fall)));
+		Out.ar(out, (sig * env * amp) ! 2);
 	}).add;
 
 	// Kick: a sine that drops fast in pitch, and a short click. `deep`

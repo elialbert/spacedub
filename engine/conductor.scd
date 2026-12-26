@@ -102,6 +102,10 @@
 
 		pick = { |list| list[(rnd.value * list.size).floor.asInteger.min(list.size - 1)] };
 
+		// Arrive: the echo of the riddim before is still turning. Let it
+		// down over the first bars.
+		out.add((type: \arrive, name: \arrive, from: 0, to: stp.(4.min(washStart), 0)));
+
 		while { bar0 < washStart } {
 			var v = varsAt.(riddim, start, bar0);
 			var phraseEnd = (bar0 + 4).min(washStart);
@@ -214,8 +218,8 @@
 			};
 		}.value;
 
-		// Wash out, then the airlock: the band is gone and the returns and
-		// the room tone are left to clear the key and the echo's pulse.
+		// Wash out, then the airlock: the band is gone and the echo is left
+		// turning until the next riddim comes in under it.
 		out.add((type: \wash, name: \washout, from: stp.(washStart, 0), to: stp.(total, 0)));
 		out.add((type: \airlock, name: \airlock, from: stp.(total, 0), to: stp.(riddim[\bars], 0)));
 		out.asArray;
@@ -266,9 +270,15 @@
 							out['echo.runaway'] = 1;
 						};
 					},
+					\arrive, { out['echo.fb'] = lerp.(0.94, out['echo.fb'], x * x).round(0.02) },
+					// The band is out and the echo carries what the wash
+					// left, into the chamber and across the gap. It never
+					// goes quiet.
 					\airlock, {
 						voices.do { |vc| out[(vc ++ ".mute").asSymbol] = 1 };
-						out['echo.fb'] = 0.6;
+						out['echo.fb'] = 0.94;
+						out['echo.send_chamber'] = -10;
+						out['echo.send_spring'] = -18;
 					}
 				);
 			};

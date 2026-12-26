@@ -26,8 +26,14 @@ his direction. He heard them: "sounded really cool", but the bass was
 only ever one sustained note and Less melodic did little. Two causes,
 both fixed: the sparse rhythms left the dial nothing to change, and a
 dial that did not change the tempo was not heard until the next riddim.
-The bass now has five styles with buttons to pick one (unheard). Next:
-he says which bass styles work. Read the dials back from a mark or from
+The bass got five styles, and he liked all five. He then asked for more
+variety, slow and constant, and for no silence between riddims ("the
+eternal flame in a synagogue"). Built, unheard: the bass style changes
+every block or few of eight bars, every voice's tone drifts (Wander
+dial, the bass most), and the airlock is 5 to 9 s with the echo held
+across it. A render across a change never fell below -26 dB RMS. Next:
+he listens. Likely follow-ups: more things that vary (drum and chord
+patterns do not yet), and how loud the wash's runaway is. Read the dials back from a mark or from
 `config/desk.yaml` if he saves, and make what he settles on the defaults.
 
 Recuts, versions and the time-of-day lean (milestone 5 in the spec) are
