@@ -94,6 +94,8 @@ def num(msg: dict, key: str, default: float = 0.0) -> float:
 
 def handle_cmd(msg: dict) -> None:
     cmd = msg.get("cmd")
+    if cmd not in ("volume", "cal_set", "hello"):  # sliders would flood the log
+        log.info("command %s", json.dumps(msg))
     if cmd == "volume":
         engine.send_message("/sd/volume", [num(msg, "db", -90)])
     elif cmd == "speakers":
@@ -263,6 +265,7 @@ async def post_calibration(request: web.Request) -> web.Response:
 
 async def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(name)s %(message)s")
+    logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
     host, port = tailscale_ip(), int(system["panel_port"])
 
     disp = Dispatcher()

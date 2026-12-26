@@ -77,6 +77,7 @@ async def handle_stream(request: web.Request) -> web.StreamResponse:
 
 async def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(name)s %(message)s")
+    logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
     system = load_config("system.yaml")
     host, port = tailscale_ip(), int(system["stream_port"])
     app = web.Application()

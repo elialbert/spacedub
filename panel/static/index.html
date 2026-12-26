@@ -31,6 +31,8 @@
     font: inherit; color: var(--text); background: #1f2925; border: 1px solid var(--line);
     border-radius: 10px; padding: 13px 10px; min-height: 48px; touch-action: manipulation;
   }
+  button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  button:active { filter: brightness(1.6); transform: scale(0.97); }
   button.on { background: var(--go); color: #06120c; border-color: var(--go); font-weight: 600; }
   button.warn.on { background: var(--warn); border-color: var(--warn); }
   button.stop { background: var(--stop); border-color: var(--stop); color: #fff; font-weight: 700; font-size: 20px; width: 100%; min-height: 64px; }
@@ -49,7 +51,10 @@
   .bar i.gr { background: var(--warn); }
   .hidden { display: none !important; }
   .warnbox { border: 1px solid var(--warn); color: var(--warn); border-radius: 10px; padding: 10px; font-size: 13px; margin-bottom: 10px; }
-  #unlock { width: 100%; position: relative; overflow: hidden; }
+  #unlock { width: 100%; position: relative; overflow: hidden; touch-action: none; }
+  .status { font-size: 15px; padding: 10px; border-radius: 10px; background: #0a0e0c; border: 1px solid var(--line); margin-bottom: 8px; }
+  .status.live { border-color: var(--go); color: var(--go); }
+  .status.bad { border-color: var(--stop); color: var(--stop); }
   #unlock i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--warn); opacity: 0.35; }
   label.f { display: block; font-size: 12px; color: var(--dim); margin: 8px 0 3px; }
   input[type=text], input[type=number], textarea {
@@ -80,6 +85,8 @@
       <button id="oBoth">Both</button>
     </div>
     <div class="row"><button id="oOff">Silence both</button></div>
+    <div class="status" id="streamTxt">Phone stream: off</div>
+    <div class="dim" id="silentTxt"></div>
     <div class="kv"><span>Yield to other apps</span><button id="yield">on</button></div>
     <div class="dim" id="others"></div>
   </section>
@@ -109,9 +116,11 @@
 
   <div id="calBody" class="hidden">
     <section>
+      <div class="status" id="toneTxt">Nothing is playing</div>
       <button id="stop" class="stop">STOP TONE</button>
       <div class="big" id="freqBig">50.0 Hz</div>
-      <div class="kv dim"><span id="toneTxt">no tone</span><span id="calSpk"></span></div>
+      <div class="kv dim"><span id="calPh"></span><span id="calSpk"></span></div>
+      <div class="dim" id="phoneHint"></div>
     </section>
     <section>
       <h2>Tone level</h2>
@@ -158,7 +167,7 @@
 <script>
 const $ = id => document.getElementById(id);
 let ws, st = {}, eng = {}, dragging = {}, freq = 50, lvl = -40, bypass = false;
-let wantAudio = false;
+let wantAudio = false, lastPhone = 0, audioState = 'off';
 
 function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 
@@ -185,6 +194,8 @@ function meters(v) {
   $('mGr').style.width = Math.min(100, gr / 12 * 100) + '%'; $('mGrT').textContent = gr.toFixed(1) + ' dB';
   $('mGate').textContent = gate > 0.99 ? 'open' : gate < 0.01 ? 'CLOSED' : 'moving';
   $('calSpk').textContent = 'speakers ' + fmt(db(spk));
+  $('calPh').textContent = 'stream ' + fmt(db(ph));
+  lastPhone = ph;
   if (eng.tone && eng.tone.startsWith('sweep')) $('freqBig').textContent = tf.toFixed(1) + ' Hz';
 }
 
@@ -193,8 +204,10 @@ function audioOn(on) {
   wantAudio = on;
   if (on) {
     a.src = `http://${location.hostname}:${st.stream_port}/stream.mp3?t=${Date.now()}`;
-    a.play().catch(() => { wantAudio = false; render(); });
+    audioState = 'connecting';
+    a.play().catch(() => { wantAudio = false; audioState = 'blocked'; render(); });
   } else {
+    audioState = 'off';
     a.pause(); a.removeAttribute('src'); a.load();
   }
 }
@@ -242,9 +255,22 @@ function render() {
   }
   $('lvlTxt').textContent = lvl.toFixed(1) + ' dB';
   if (!tone.startsWith('sweep')) $('freqBig').textContent = freq.toFixed(freq % 1 ? 2 : 1) + ' Hz';
-  $('toneTxt').textContent = tone === 'off' ? 'no tone' :
-    ({ sine: 'sine', sweep_down: 'sweep down', sweep_up: 'sweep up', pink: 'pink noise' }[tone] || tone) +
-    (eng.bypass ? ', filter bypassed' : '');
+  $('toneTxt').textContent = tone === 'off' ? 'Nothing is playing' : 'PLAYING: ' +
+    ({ sine: 'sine ' + eng.tone_freq + ' Hz', sweep_down: 'sweep down', sweep_up: 'sweep up', pink: 'pink noise' }[tone] || tone) +
+    ' at ' + eng.tone_db.toFixed(1) + ' dB' + (eng.bypass ? ', filter bypassed' : '');
+  $('toneTxt').classList.toggle('live', tone !== 'off');
+  $('stop').disabled = tone === 'off';
+  $('phoneHint').textContent = !wantAudio
+    ? 'The phone stream is off. Turn it on with "Phone only" or "Both" on the Listen tab to hear tones here.'
+    : 'To hear a tone on the phone itself: use 400 Hz and raise the tone level. A phone speaker cannot play bass, and the stream runs a few seconds behind.';
+  const A = $('audio');
+  $('streamTxt').textContent = 'Phone stream: ' + ({
+    off: 'off', connecting: 'connecting…', playing: 'playing (' + Math.floor(A.currentTime) + ' s)',
+    waiting: 'buffering…', error: 'error, retrying', blocked: 'blocked by the browser, tap again',
+  }[audioState]);
+  $('streamTxt').className = 'status' + (audioState === 'playing' ? ' live' : (audioState === 'error' || audioState === 'blocked') ? ' bad' : '');
+  $('silentTxt').textContent = tone === 'off'
+    ? 'The engine is silent until a test tone is started on the Calibrate tab. There is no music yet.' : '';
   $('sine').classList.toggle('on', tone === 'sine');
   $('sine').textContent = tone === 'sine' ? 'Sine playing' : 'Play sine';
   $('pink').classList.toggle('on', tone === 'pink');
@@ -277,8 +303,13 @@ slider('vol', v => send({ cmd: 'volume', db: v <= -60 ? -90 : v }));
 slider('lvl', v => { lvl = v; $('lvlTxt').textContent = v.toFixed(1) + ' dB'; send({ cmd: 'cal_set', key: 'db', value: v }); });
 
 // The stream drops if the relay restarts. Reconnect while it is wanted.
-$('audio').addEventListener('error', () => { if (wantAudio) setTimeout(() => wantAudio && audioOn(true), 2000); });
-$('audio').addEventListener('ended', () => { if (wantAudio) setTimeout(() => wantAudio && audioOn(true), 2000); });
+$('audio').addEventListener('error', () => { if (wantAudio) { audioState = 'error'; render(); setTimeout(() => wantAudio && audioOn(true), 2000); } });
+$('audio').addEventListener('ended', () => { if (wantAudio) { audioState = 'error'; render(); setTimeout(() => wantAudio && audioOn(true), 2000); } });
+['playing', 'timeupdate'].forEach(ev => $('audio').addEventListener(ev, () => { if (wantAudio && audioState !== 'playing') { audioState = 'playing'; render(); } }));
+['waiting', 'stalled'].forEach(ev => $('audio').addEventListener(ev, () => { if (wantAudio) { audioState = 'waiting'; render(); } }));
+setInterval(() => { if (audioState === 'playing') render(); }, 1000);
+// iOS only shows the :active press style when a touch listener exists.
+document.addEventListener('touchstart', () => {}, { passive: true });
 
 // ---- tabs ----
 function tab(cal) {
