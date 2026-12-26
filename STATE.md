@@ -18,6 +18,14 @@ measurements, with no ears.
 | B | Bonus list: HTTPS and home-screen app, whole-show Start / Stop, the lean from the website's numbers, the record button, vocoded headlines | `panel/outside.py`, `news_tts.py`, `spec.md` section 16 | No |
 | 5 | Voices 9 to 13, phaser, reveal gesture | not started | |
 
+**Tuning to Eli's ear has started** (2026-12-26). After a few minutes of
+the broadcast he asked for "crunchier, sparser, a lot slower, deeper, less
+synth, less melodic". Each word is now a dial under "Character" on the
+Listen tab (`spec.md` section 6), with defaults that are a first guess in
+his direction. None of it has been heard. Next: he listens, moves the
+dials, and says more. Read the dials back from a mark or from
+`config/desk.yaml` if he saves, and make what he settles on the defaults.
+
 Recuts, versions and the time-of-day lean (milestone 5 in the spec) are
 already in the clock and the conductor.
 
@@ -37,8 +45,8 @@ In this order. All from the Listen and Dub tabs.
    voice's sound and level is a guess: say which are wrong.
 3. **Milestone 3.** Press START (band with the conductor on), leave it for
    half an hour. Use Mark when something is right or wrong.
-4. **Milestone 4.** Tap "Playing the hand-written riddim" to switch to the
-   broadcast. Skip moves to the next riddim. Is any riddim a dud?
+4. **Milestone 4.** The broadcast now plays by default. Skip moves to the
+   next riddim. Is any riddim a dud? Which Character dials are wrong?
 5. **The bonus list, by ear.** Each has a switch under "From outside".
    - Record something. Is its echo too loud, too quiet, too often? (`mic`
      strip on the Desk tab; a piece about every 80 seconds.)
@@ -132,6 +140,14 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
 
 ## Known gotchas
 
+- **The Slower, Sparser and Less melodic dials re-deal the day.** The
+  music jumps when one moves, sometimes into an airlock (silence for up
+  to 30 s: Skip). Hold keeps the riddim it was given: let go and hold
+  again to hear a new setting.
+- **Crackle's level is a guess** (`room_crackle`, -14 dB): it could not
+  be seen in a spectrogram.
+- **The Character defaults made the dry band 2 dB louder**, so
+  `band_trim` went from -6 to -8 dB.
 - **The band with the conductor peaks at the limiter (-1 dBFS)** on some
   generated riddims (seen in a capture, 2026-12-26). Not looked into.
 - **The lean changes the day's keys, not its timetable.** Two listings of

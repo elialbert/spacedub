@@ -18,7 +18,7 @@
 { |ctx|
 	var riddims = ctx[\riddims], mix = ctx[\seedMix];
 	var tz, dayOf, layout, cache = IdentityDictionary.new, held = nil, epochHand = 1767225600;
-	var daySeed, riddimFor, find, tintNow, cacheTint = nil;
+	var daySeed, riddimFor, find, tintNow, feelNow, cacheKey = nil;
 
 	// The lean on the day's keys, or nil. See riddim.scd.
 	tintNow = {
@@ -26,6 +26,16 @@
 		if(((get.(\lean_on) ? 0) > 0.5) and: { warm >= 0 }) {
 			[warm.round(0.05), (get.(\lean_light) ? 0.5).round(0.05)]
 		} { nil };
+	};
+
+	// The character dials that shape the notes (see riddim.scd), in steps
+	// of a twentieth so that dragging one does not re-deal the day at
+	// every twitch.
+	feelNow = {
+		var get = ctx[\deskGet], def = ctx[\feelDefault];
+		(slow: (get.(\feel_slow) ? def[\slow]).round(0.05),
+			sparse: (get.(\feel_sparse) ? def[\sparse]).round(0.05),
+			static: (get.(\feel_static) ? def[\static]).round(0.05));
 	};
 
 	tz = {
@@ -44,24 +54,24 @@
 
 	// The k-th riddim of a day. About one in seven is a recut of a riddim
 	// from one of the fortnight before.
-	riddimFor = { |day, k, tint|
+	riddimFor = { |day, k, tint, feel|
 		var seed = mix.(daySeed.(day), k + 1), f = ctx[\rngMake].(seed + 99), r;
 		if(f.value < 0.14) {
 			var back = 1 + (f.value * 14).floor.asInteger, kk = (f.value * 40).floor.asInteger;
-			r = riddims[\make].(nil, mix.(daySeed.(day - back), kk + 1), tint);
+			r = riddims[\make].(nil, mix.(daySeed.(day - back), kk + 1), tint, feel);
 			r[\scriptSeed] = seed;
 			r[\name] = r[\name] ++ ", recut";
 		} {
-			r = riddims[\make].(nil, seed, tint);
+			r = riddims[\make].(nil, seed, tint, feel);
 		};
 		r;
 	};
 
 	// The day's riddims with their start times.
-	layout = { |day, tint|
+	layout = { |day, tint, feel|
 		var start = (day * 86400) + 14400 - tz, end = start + 86400, t = start, k = 0, out = List.new;
 		while { t < end } {
-			var r = riddimFor.(day, k, tint), barDur = 240 / r[\bpm], len = r[\bars] * barDur;
+			var r = riddimFor.(day, k, tint, feel), barDur = 240 / r[\bpm], len = r[\bars] * barDur;
 			// Less than five minutes would be left: this one runs to the end.
 			if((end - (t + len)) < 300) {
 				r[\bars] = ((end - t) / barDur).floor.asInteger.max(r[\airlock] + 16);
@@ -75,14 +85,18 @@
 	};
 
 	find = { |now|
-		var day = dayOf.(now), list = cache[day], tint = tintNow.();
-		if(list.isNil or: { tint != cacheTint }) {
+		var day = dayOf.(now), list = cache[day], tint = tintNow.(), feel = feelNow.();
+		var key = [tint, feel[\slow], feel[\sparse], feel[\static]];
+		if(list.isNil or: { key != cacheKey }) {
 			// Keep today and drop the rest. A new lean on the keys moves
 			// no riddim's start, so the one playing plays on as it was
-			// and the lean is heard from the next.
+			// and the lean is heard from the next. A character dial is
+			// different: the tempo sets how long a riddim lasts, so the
+			// day is dealt again and the music jumps to wherever the new
+			// timetable has got to.
 			cache = IdentityDictionary.new;
-			cacheTint = tint;
-			list = layout.(day, tint);
+			cacheKey = key;
+			list = layout.(day, tint, feel);
 			cache[day] = list;
 		};
 		list.detect { |e| (now >= e[\start]) and: { now < e[\end] } } ? list.last;
@@ -103,7 +117,16 @@
 
 	(
 		begin: {
-			ctx[\deskAdd].(\band_hand, 0, 1, 1, { });
+			// The broadcast plays unless the hand-written riddim is asked for.
+			ctx[\deskAdd].(\band_hand, 0, 1, 0, { });
+			// The character dials. Three shape the notes (riddim.scd), three
+			// the sound of every voice (band.scd, by way of seq.scd).
+			ctx[\deskAdd].(\feel_slow, 0, 1, ctx[\feelDefault][\slow], { });
+			ctx[\deskAdd].(\feel_sparse, 0, 1, ctx[\feelDefault][\sparse], { });
+			ctx[\deskAdd].(\feel_static, 0, 1, ctx[\feelDefault][\static], { });
+			ctx[\deskAdd].(\feel_deep, 0, 1, 0.65, { });
+			ctx[\deskAdd].(\feel_crunch, 0, 1, 0.5, { });
+			ctx[\deskAdd].(\feel_organic, 0, 1, 0.7, { });
 			// Outside inputs: the switch, and the lean on the keys (-1 is none).
 			ctx[\deskAdd].(\lean_on, 0, 1, 1, { });
 			ctx[\deskAdd].(\lean_warm, -1, 1, -1, { }, false);
@@ -115,6 +138,6 @@
 		// When the riddim playing at `now` ends.
 		endOf: { |self, now| find.(now)[\end] },
 		// For tests: the day's list.
-		dayList: { |self, now| layout.(dayOf.(now), tintNow.()) }
+		dayList: { |self, now| layout.(dayOf.(now), tintNow.(), feelNow.()) }
 	);
 }

@@ -189,14 +189,18 @@
 	// Room tone: mains hum (50 Hz, as in Kingston), air and hiss. Quiet.
 	// It is there to give the echo something to chew on when the band is
 	// muted. Off when the engine starts.
-	SynthDef(\sdRoom, { |out = 0, on = 0, hum = 0.004, air = 0.01, hiss = 0.003|
-		var h, a, n, env = Lag.kr(on.clip(0, 1), 1.5);
+	SynthDef(\sdRoom, { |out = 0, on = 0, hum = 0.004, air = 0.01, hiss = 0.003, crackle = 0|
+		var h, a, n, c, env = Lag.kr(on.clip(0, 1), 1.5);
 		h = (SinOsc.ar(50) + (SinOsc.ar(100, 0.7) * 0.5) + (SinOsc.ar(150, 1.9) * 0.35)
 			+ (SinOsc.ar(250, 0.3) * 0.12)) * Lag.kr(hum, 0.2);
 		a = LPF.ar(HPF.ar(PinkNoise.ar(1 ! 2), 60), 500) * (1 + LFNoise2.kr(0.2 ! 2, 0.3))
 			* Lag.kr(air, 0.2);
 		n = HPF.ar(WhiteNoise.ar(1 ! 2), 2500) * Lag.kr(hiss, 0.2);
-		Out.ar(out, (h + a + n) * env);
+		// Crackle: sparse ticks, as from a worn record, each a little
+		// different in weight and tone.
+		c = Dust2.ar(7 ! 2) * LFNoise0.kr(11 ! 2).range(0.2, 1);
+		c = LPF.ar(HPF.ar(c, 500), LFNoise0.kr(5 ! 2).exprange(1800, 7000)) * Lag.kr(crackle, 0.2);
+		Out.ar(out, (h + a + n + c) * env);
 	}).add;
 
 	// Desk out: a high-pass to sweep over the whole mix, then the shared
@@ -349,8 +353,8 @@
 			momentary.add('echo.runaway');
 			add.('echo.run_fb', 1, 2, 1.5, { |v| fx[\echo].set(\runFb, v) });
 			add.('echo.lo', 40, 1000, 220, { |v| fx[\echo].set(\loHz, v) });
-			add.('echo.hi', 500, 8000, 2800, { |v| fx[\echo].set(\hiHz, v) });
-			add.('echo.drive', 0, 18, 6, { |v| fx[\echo].set(\drive, v.dbamp) });
+			add.('echo.hi', 500, 8000, 2200, { |v| fx[\echo].set(\hiHz, v) });
+			add.('echo.drive', 0, 18, 9, { |v| fx[\echo].set(\drive, v.dbamp) });
 			add.('echo.wow', 0, 1, 0.3, { |v| fx[\echo].set(\wow, v) });
 			add.('echo.flutter', 0, 1, 0.3, { |v| fx[\echo].set(\flutter, v) });
 			add.('echo.smear', 0.02, 2, 0.4, { |v| fx[\echo].set(\smear, v) });
@@ -364,15 +368,15 @@
 			add.('spring.lpf', 1000, 10000, 5000, { |v| fx[\spring].set(\lpf, v) });
 			add.('spring.strike_db', -30, 0, -6, { |v| fx[\spring].set(\strikeLvl, v.dbamp) });
 
-			add.('chamber.time', 0.5, 20, 3, { |v| fx[\chamber].set(\time, v) });
+			add.('chamber.time', 0.5, 20, 5, { |v| fx[\chamber].set(\time, v) });
 			add.('chamber.damp', 0, 1, 0.7, { |v| fx[\chamber].set(\damp, v) });
 			add.('chamber.size', 0.5, 5, 3, { |v| fx[\chamber].set(\size, v) });
 			add.('chamber.predelay', 0, 0.2, 0.04, { |v| fx[\chamber].set(\predelay, v) });
 			add.('chamber.in_hpf', 20, 1000, 250, { |v| fx[\chamber].set(\inHpf, v) });
-			add.('chamber.lpf', 500, 10000, 2500, { |v| fx[\chamber].set(\lpf, v) });
+			add.('chamber.lpf', 500, 10000, 1900, { |v| fx[\chamber].set(\lpf, v) });
 
 			add.(\bus_sweep, 20, 4000, 20, { |v| deskOut.set(\sweep, v) }, false);
-			add.(\bus_drive, 0, 18, 3, { |v| deskOut.set(\drive, v.dbamp) });
+			add.(\bus_drive, 0, 18, 6, { |v| deskOut.set(\drive, v.dbamp) });
 
 			add.(\glue_on, 0, 1, 1, { |v| ctx[\setGlue].(v.round) });
 			add.(\glue_thresh, -30, 0, -12, { |v| master.set(\glueThresh, v.dbamp) });
@@ -384,7 +388,8 @@
 			add.(\room_on, 0, 1, 0, { |v| room.set(\on, v.round) }, false);
 			add.(\room_hum, -80, -30, -48, { |v| room.set(\hum, v.dbamp) });
 			add.(\room_air, -80, -30, -40, { |v| room.set(\air, v.dbamp) });
-			add.(\room_hiss, -80, -30, -50, { |v| room.set(\hiss, v.dbamp) });
+			add.(\room_hiss, -80, -30, -46, { |v| room.set(\hiss, v.dbamp) });
+			add.(\room_crackle, -80, 0, -14, { |v| room.set(\crackle, if(v <= -79.5) { 0 } { v.dbamp }) });
 
 			s.sync;
 			order.do { |key| params[key][\func].(values[key]) };

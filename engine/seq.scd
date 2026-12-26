@@ -76,6 +76,13 @@
 		var swing = if(step.odd) { riddim[\swing] * stepDur } { 0 };
 		var trim = ctx[\deskGet].(\band_trim).dbamp;
 		var t = when + swing, td = t + riddim[\lag];
+		// The character dials for the sound, read at every step so that
+		// they are heard on the next note.
+		var get = ctx[\deskGet], crunch = get.(\feel_crunch) ? 0, deep = get.(\feel_deep) ? 0;
+		var organic = get.(\feel_organic) ? 0;
+		var tone = [\crunch, crunch, \deep, deep], chordTone = tone ++ [\organic, organic];
+		// Less synth: the chord voices also sit further back, to -5 dB.
+		var back = trim * (1 - (organic * 0.44));
 
 		hooks.do { |h| h.(riddim, n, when) };
 
@@ -86,24 +93,24 @@
 			if(e[0] == step) {
 				var hz = band.safeHz((riddim[\root] + e[1]).midicps);
 				band.note(\bass, t, [\freq, hz, \from, if((e[4] > 0) and: { lastBass.notNil }) { lastBass } { hz },
-					\slide, 0.07, \dur, e[2] * stepDur, \amp, e[3] * trim]);
+					\slide, 0.07, \dur, e[2] * stepDur, \amp, e[3] * trim] ++ tone);
 				lastBass = hz;
 			};
 		};
-		at.(p[\kick], bar).do { |e| if(e[0] == step) { band.note(\kick, td, [\amp, e[1] * trim]) } };
-		at.(p[\snare], bar).do { |e| if(e[0] == step) { band.note(\snare, td, [\amp, e[1] * trim, \tone, e[2]]) } };
-		at.(p[\hat], bar).do { |e| if(e[0] == step) { band.note(\hat, td, [\amp, e[1] * trim, \decay, e[2]]) } };
+		at.(p[\kick], bar).do { |e| if(e[0] == step) { band.note(\kick, td, [\amp, e[1] * trim] ++ tone) } };
+		at.(p[\snare], bar).do { |e| if(e[0] == step) { band.note(\snare, td, [\amp, e[1] * trim, \tone, e[2]] ++ tone) } };
+		at.(p[\hat], bar).do { |e| if(e[0] == step) { band.note(\hat, td, [\amp, e[1] * trim, \decay, e[2]] ++ chordTone) } };
 		at.(p[\stab], bar).do { |e|
 			if(e[0] == step) {
-				band.note(\stab, t, [\amp, e[1] * trim, \decay, e[2] * stepDur * 1.2, \freqs, chordHz.(chord, 55, 4)]);
+				band.note(\stab, t, [\amp, e[1] * back, \decay, e[2] * stepDur * 1.2, \freqs, chordHz.(chord, 55, 4)] ++ chordTone);
 			};
 		};
 		at.(p[\skank], bar).do { |e|
-			if(e[0] == step) { band.note(\skank, t, [\amp, e[1] * trim, \freqs, chordHz.(chord, 60, 4)]) };
+			if(e[0] == step) { band.note(\skank, t, [\amp, e[1] * back, \freqs, chordHz.(chord, 60, 4)] ++ chordTone) };
 		};
 		at.(p[\organ], bar).do { |e|
 			if(e[0] == step) {
-				band.note(\organ, t, [\amp, e[1] * trim, \dur, e[2] * stepDur * 0.6, \freqs, chordHz.(chord, 53, 3)]);
+				band.note(\organ, t, [\amp, e[1] * back, \dur, e[2] * stepDur * 0.6, \freqs, chordHz.(chord, 53, 3)] ++ chordTone);
 			};
 		};
 	};
@@ -191,7 +198,7 @@
 			wall0 = Date.getDate.rawSeconds;
 			logical0 = thisThread.seconds;
 			// Headroom for the whole band, so the limiter is not always working.
-			ctx[\deskAdd].(\band_trim, -24, 0, -6, { });
+			ctx[\deskAdd].(\band_trim, -24, 0, -8, { });
 			pick = ctx[\schedule].(wallNow.());
 			riddim = pick[\riddim];
 			riddimStart = pick[\start];

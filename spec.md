@@ -424,9 +424,36 @@ riddim. The rest follow.
 
 As built (`engine/band.scd`): voices 1 to 7, each note a short-lived synth
 on its own desk strip. Voice 8 is in the desk. Levels were set against the
-stems of the reference record by measurement. `band_trim` (-6 dB) is
+stems of the reference record by measurement. `band_trim` (-8 dB) is
 headroom for the whole band. Voices 9 to 13 and the hat's phaser are not
 built.
+
+### Character
+
+Six dials, each 0 to 1, named for what Eli asked for on first hearing the
+band (2026-12-26): "crunchier, sparser, a lot slower, deeper, less synth,
+less melodic". At 0 everything is as first built. They are on the Listen
+tab, are saved with the desk's tuning, and their defaults are the current
+guess at his sound.
+
+| Dial | Parameter | Default | What it does |
+| --- | --- | --- | --- |
+| Crunchier | `feel_crunch` | 0.5 | Every voice is clipped, then played back at a low sample rate and few bits. The bass keeps a clean sine and gains a clipped layer above it. |
+| Deeper | `feel_deep` | 0.65 | Kick tuned down and longer, drums tuned down, every filter lower, bass rounder with a longer release. |
+| Less synth | `feel_organic` | 0.7 | Stab: saws become struck tines. Skank: pulses become damped plucked strings. Hat: squares become noise. Organ loses its upper drawbars. The chord voices drop by up to 5 dB. |
+| Slower | `feel_slow` | 0.65 | Tempo, down to 55% of the first range. The default gives a grid of 82 to 102 BPM, felt at 41 to 51. |
+| Sparser | `feel_sparse` | 0.65 | Fewer kicks, hats, chops, bubbles, fills and bass notes, and the conductor keeps more of the band out. |
+| Less melodic | `feel_static` | 0.7 | More one-chord riddims; the bass stays on the root and fifth, in its bottom octave, and stops varying its odd bars. |
+
+The first three are read at every note. The last three are inputs to the
+generator, like the lean, so moving one deals the day's riddims again and
+the music jumps to wherever the new timetable has got to. Each dial has
+random numbers of its own, so it changes what it names and leaves the rest
+of a riddim alone.
+
+Alongside them, the same day: bus drive 6 dB, echo drive 9 dB, echo loop
+low-pass 2.2 kHz, chamber 5 s and darker, and record crackle in the room
+tone (`room_crackle`).
 
 ## 7. The riddim
 
@@ -435,9 +462,10 @@ and is fully described by a small data record:
 
 - root and mode (minor: aeolian or dorian), with the root chosen from the
   calibration file's good frequencies
-- tempo, fixed for the riddim's life. Starting range: **116 to 144 BPM grid
+- tempo, fixed for the riddim's life. First range: **116 to 144 BPM grid
   felt in half time** (effective 58 to 72 BPM pulse; dotted-eighth echo = 3
-  sixteenths of the grid)
+  sixteenths of the grid), scaled down by the Slower dial (section 6,
+  "Character"): 82 to 102 as it stands
 - drum skeleton: **one-drop**, **rockers**, or **steppers**
 - swing and how far behind the beat the drummer sits
 - one or two chords
@@ -452,8 +480,8 @@ file. The generator picks the root from the notes between the lowest usable
 frequency and A1, builds one or two chords in thirds on the scale, and
 writes one bass rhythm and contour that is sung over whichever chord the
 bar has. Drums come from the skeleton. Hooks and answers wait for voices 9
-and 12. The hand-written riddim of milestone 2 is kept, and is what plays
-until Eli switches to the broadcast.
+and 12. The hand-written riddim of milestone 2 is kept, at its first
+tempo, behind a button; the broadcast is what plays.
 
 ## 8. The conductor
 

@@ -69,7 +69,8 @@
 		var night = ((hour - 3) * 2pi / 24).cos * 0.5 + 0.5;
 		var seed = riddim[\scriptSeed] ? riddim[\seed];
 		(
-			d: (lerp.(0.68, 0.45, night) + [0.08, -0.05, -0.15][version]
+			// The Sparser dial also keeps more of the band out.
+			d: (lerp.(0.68, 0.45, night) - (0.22 * (get.(\feel_sparse) ? 0)) + [0.08, -0.05, -0.15][version]
 				+ ((noise.(seed, 1, bar) - 0.5) * 0.4) + get.(\cond_density) + leanSnap[\d]).clip(0, 1),
 			w: (lerp.(0.4, 0.55, night) + [0, 0.08, 0.18][version]
 				+ ((noise.(seed, 2, bar) - 0.5) * 0.4) + get.(\cond_wetness) + leanSnap[\w]).clip(0, 1),
@@ -277,7 +278,8 @@
 	};
 
 	ensure = { |riddim, start|
-		var key = [riddim[\seed], riddim[\scriptSeed], riddim[\bars], start, get.(\cond_density), get.(\cond_wetness), get.(\cond_tension), get.(\lean_on)];
+		var key = [riddim[\seed], riddim[\scriptSeed], riddim[\bars], start, get.(\cond_density), get.(\cond_wetness), get.(\cond_tension), get.(\lean_on),
+			(get.(\feel_sparse) ? 0).round(0.05)];
 		if(key != scriptKey) {
 			// The lean is read here and held for the life of the script:
 			// it changes by the hour, and a script should not be rewritten
