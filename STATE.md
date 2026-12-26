@@ -5,26 +5,15 @@ short. History is in `git log`.
 
 ## Now
 
-**A second batch is built and waiting for the engine to be restarted**
+**A second batch is built and running**
 (2026-12-26, afternoon). It came from `REVIEW.md`: its bugs are fixed and
 its ideas are built, each behind a control in a new section of the Lab
 tab, **New ideas**. All of them are off, and with them off the music is
 what it was: four riddims dumped before and after, at Eli's `e1`
 settings, matched line for line. None of it has been heard.
 
-**The live engine still runs the old code.** Eli was listening when this
-was built (he loaded presets at 14:25), so it was not restarted. The
-panel was, by mistake, at 14:45: an agent's `pkill` for the dev panel
-matched the real one (the gotcha at the foot of this file) and systemd
-brought it back in three seconds on the new code. The page is new as
-soon as it is reloaded, and says on the Lab tab that the newest ideas
-need the engine restarted. When he is ready:
-
-```
-systemctl --user restart spacedub-engine
-```
-
-The engine comes back silent; he presses Start.
+**The live engine and panel run the new code** since 14:47 (Eli: "you
+restart it whenever"). The engine came back silent, as it always does.
 
 What is in the batch, with what was measured, is in `spec.md`, section 6,
 "New ideas: the second batch". The short list: four **visitors**
@@ -138,7 +127,7 @@ What Eli has said, newest first:
 
 ## Next
 
-Eli restarts the engine and listens to the new ideas, one at a time. The
+Eli listens to the new ideas, one at a time. The
 visitors' "now" buttons are the quickest way in. Then, by what he says:
 raise a default, change a range, or take a thing out. Rules that stand:
 
