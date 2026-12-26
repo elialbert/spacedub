@@ -88,12 +88,26 @@ def on_preset(_addr: str, *args) -> None:
 
 on_preset.listed = []
 
+# The station: two presets mixed by the clock (engine/desk.scd).
+station = {"on": False, "day": "", "night": "", "mix": 0.0}
+
+
+def on_station(_addr: str, *args) -> None:
+    if len(args) < 4:
+        return
+    new = {"on": bool(args[0]), "day": str(args[1]), "night": str(args[2]), "mix": round(float(args[3]), 3)}
+    if new != station:
+        station.update(new)
+        if sockets:
+            asyncio.ensure_future(broadcast({"t": "station", "station": station}))
+
 
 def snapshot() -> dict:
     return {
         "t": "state",
         "preset": preset,
         "presets": preset_list(),
+        "station": station,
         "engine": engine_state,
         "engine_alive": time.monotonic() - engine_seen < 3,
         "others": watch["others"],
@@ -377,6 +391,9 @@ def handle_cmd(msg: dict) -> None:
             engine.send_message("/sd/preset/" + cmd[7:], [name])
     elif cmd == "desk_reset":
         engine.send_message("/sd/desk/reset", [])
+    elif cmd == "station":
+        engine.send_message("/sd/station/set", [
+            1 if msg.get("on") else 0, preset_name(msg.get("day")), preset_name(msg.get("night"))])
 
 
 async def ws_handler(request: web.Request) -> web.WebSocketResponse:
@@ -661,6 +678,7 @@ async def main() -> None:
     disp.map("/sd/marked", on_marked)
     disp.map("/sd/saved", on_saved)
     disp.map("/sd/preset", on_preset)
+    disp.map("/sd/station", on_station)
     osc = AsyncIOOSCUDPServer(
         ("127.0.0.1", int(system["panel_osc_port"])), disp, asyncio.get_running_loop()
     )

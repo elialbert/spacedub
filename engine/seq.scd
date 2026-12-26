@@ -17,7 +17,7 @@
 	var personWeights;
 	// The visitors (see band.scd): reveals asked for by hand, and what
 	// each plays while it is let in.
-	var manual = List.new, visit, motifOf, hash;
+	var manual = List.new, visit, motifOf, hash, answerOf, kickVar, kickFor;
 
 	// Smooth noise over the bars, 0 to 1: a random value every `period`
 	// bars, eased between.
@@ -112,6 +112,71 @@
 		};
 	};
 
+	// The horn's answer to that hook (`x_horn`): one to three notes an
+	// octave under it, [step, semitones above the key's root, length in
+	// steps, level]. It starts as the hook reaches its last note and has
+	// the rest of the two bars: the fewer steps are left, the fewer notes.
+	// The hook mostly falls, so the answer climbs, and it ends on whichever
+	// of the root and the fifth the hook did not.
+	answerOf = { |r, a, motif|
+		var rn = ctx[\rngMake].(ctx[\seedMix].(r[\seed] ? 0, (a * 999983).floor + 6));
+		var penta = if(r[\mode] == \phrygian) { [0, 1, 5, 7, 10] } { [0, 3, 5, 7, 10] };
+		var start = ((motif.last[0] + 2) / 2).ceil.asInteger * 2, space = 32 - start;
+		var k = if(space >= 12) { 3 } { if(space >= 6) { 2 } { 1 } };
+		var v1 = rn.value, v2 = rn.value, v3 = rn.value;
+		var offs = if(k == 3) { [[0, 3, 6], [0, 4, 6], [0, 2, 6], [0, 3, 8]][(v1 * 4).floor.asInteger.min(3)] } {
+			if(k == 2) { [[0, 3], [0, 4], [0, 2]][(v1 * 3).floor.asInteger.min(2)] } { [0] } };
+		// Up to the fifth, or up to the octave.
+		var target = if((motif.last[1] % 12) == 0) { 3 } { 5 };
+		k.collect { |i|
+			var last = i == (k - 1), st = start + offs[i];
+			var idx = (target - (k - 1 - i) - if((i == 0) and: { k > 1 } and: { v2 < 0.4 }) { 1 } { 0 }).max(0);
+			var len = if(last) { (space - offs[i] + 2).clip(2, 7) } { (offs[i + 1] - offs[i]) - 0.5 };
+			[st, penta[idx % 5] + (12 * (idx div: 5)), len, if(last) { 1 } { 0.8 + (v3 * 0.15) }];
+		};
+	};
+
+	// The kick by version (`x_kick_ver`). A riddim's three thirds are its
+	// versions (see the conductor). The first has the kick as the riddim
+	// was written. For each of the other two the dial is the odds that the
+	// kick is played another way, one of four for its skeleton, a bar or
+	// two bars long: a pickup into the next bar, a soft hit before the
+	// drop, or the skeleton next to it (a one-drop that gains its downbeat,
+	// a steppers that halves). The loudest hit stays where it was, since
+	// that is the one the conductor throws.
+	kickVar = (
+		onedrop: [
+			[[[8, 1], [14, 0.55]]],
+			[[[8, 1]], [[8, 1], [11, 0.5]]],
+			[[[0, 0.8], [8, 1]]],
+			[[[8, 1], [10, 0.6]], [[8, 1]]]
+		],
+		rockers: [
+			[[[0, 1], [8, 0.95], [14, 0.55]]],
+			[[[0, 1], [6, 0.5], [8, 0.95]]],
+			[[[0, 1], [8, 0.95]], [[0, 1], [3, 0.5], [8, 0.95], [11, 0.5]]],
+			[[[0, 1], [4, 0.8], [8, 0.95], [12, 0.8]]]
+		],
+		steppers: [
+			[[[0, 1], [8, 1]]],
+			[[[0, 1], [4, 0.9], [8, 1], [12, 0.9], [14, 0.55]]],
+			[[[0, 1], [4, 0.9], [8, 1], [12, 0.9]], [[0, 1], [4, 0.9], [8, 1], [11, 0.55], [12, 0.9]]],
+			[[[0, 1], [4, 0.9], [7, 0.5], [8, 1], [12, 0.9]]]
+		]
+	);
+	// The kick's pattern at a bar, or nil where it is the riddim's own.
+	kickFor = { |r, bar|
+		var x = ctx[\deskGet].(\x_kick_ver) ? 0, total = (r[\bars] - (r[\airlock] ? 0)).max(1);
+		var ver = ((bar * 3) div: total).clip(0, 2), list = kickVar[r[\skeleton]], seed = r[\seed] ? 0;
+		if((x <= 0) or: { ver == 0 } or: { list.isNil } or: { hash.(seed, ver, 91) >= x }) { nil } {
+			var i = (hash.(seed, 1, 92) * list.size).floor.asInteger.min(list.size - 1);
+			// The last third never has the middle third's.
+			if(ver == 2) { i = (i + 1 + (hash.(seed, 2, 92) * (list.size - 1)).floor.asInteger.min(list.size - 2)) % list.size };
+			list[i];
+		};
+	};
+	ctx[\kickFor] = kickFor;
+
 	// What one visitor plays on step n. `vz` is a reveal: (voice, from, to,
 	// a), in sixteenths from the riddim's start, `from` on a bar line.
 	visit = { |vz, n, when, r, chord, trim, tone|
@@ -149,6 +214,20 @@
 					var hz = chordHz.(chord, 60, 4);
 					band.note(\sigh, when, [\freqs, [hz[0], hz[2 % hz.size]], \dur, (vz[\to] - n).min(32) * stepDur * 0.9,
 						\amp, trim, \deep, tone[3]]);
+				};
+			},
+			\horn, {
+				// Its last time round the horn has the last word: one note,
+				// held, that falls off at its end.
+				var lastLap = (vz[\to] - n) <= 32;
+				if(vz[\answer].isNil) { vz[\answer] = answerOf.(r, a, motifOf.(r, a)) };
+				vz[\answer].do { |e, i|
+					var final = i == (vz[\answer].size - 1);
+					if((e[0] == (rel % 32)) and: { lastLap.not or: { final } }) {
+						band.note(\horn, when, [\freq, (r[\root] + 24 + e[1]).midicps,
+							\dur, e[2] * stepDur * if(lastLap) { 1.4 } { 1 }, \amp, e[3] * trim,
+							\fall, if(lastLap) { 1 } { 0 }] ++ tone);
+					};
 				};
 			},
 			\siren, {
@@ -273,6 +352,7 @@
 		//   x_octave   how many eight-bar blocks drop their downbeat an octave
 		//   x_tail     the ends of long bass notes bend down
 		var xVoic = get.(\x_voicing) ? 0, xGhost = get.(\x_ghosts) ? 0, xOct = get.(\x_octave) ? 0, xTail = get.(\x_tail) ? 0;
+		var kickPat;
 		var voiced = { |freqs|
 			if(xVoic <= 0) { freqs } {
 				var rv = ctx[\rngMake].((seed * 5.0) + ((bar div: 4) * 4409.0) + 71), a = rv.value, b = rv.value;
@@ -366,11 +446,16 @@
 				lastMid = hz;
 			};
 		};
-		at.(p[\kick], bar).do { |e|
+		// The kick, as written or as this third of the riddim plays it
+		// (`x_kick_ver`).
+		kickPat = p[\kick];
+		if(kickPat.notNil) { kickFor.(riddim, bar) !? { |kv| kickPat = kv } };
+		at.(kickPat, bar).do { |e|
 			if(e[0] == step) {
 				band.note(\kick, td, [\amp, e[1] * trim * hand.(1)[0]] ++ tone);
-				// The kick ducks the bass (`duck_db`), unless it is cut.
-				if(((get.(\duck_db) ? 0) > 0) and: { (get.('kick.mute') ? 0) < 0.5 }) { ctx[\duck].(td) };
+				// The kick ducks the bass (`duck_db`), unless it is cut. (Not
+				// the soft hits a version adds: every written hit is louder.)
+				if(((get.(\duck_db) ? 0) > 0) and: { (get.('kick.mute') ? 0) < 0.5 } and: { e[1] >= 0.75 }) { ctx[\duck].(td) };
 			};
 		};
 		at.(p[\snare], bar).do { |e| if(e[0] == step) {
@@ -387,7 +472,9 @@
 				band.note(\snare, td + hand.(3)[1], [\amp, (0.1 + (g * 0.5)) * trim, \tone, 0.15] ++ tone);
 			};
 			if((step == 14) and: { (bar % 4) == 3 } and: { p[\kick].notNil } and: { (bar * 3) >= riddim[\bars] }
-					and: { hash.(seed, bar div: 16, 77) < (xGhost * 0.7) }) {
+					and: { hash.(seed, bar div: 16, 77) < (xGhost * 0.7) }
+					// (Not on top of a hit this version's kick has there.)
+					and: { at.(kickPat, bar).every { |e| e[0] != 14 } }) {
 				band.note(\kick, td, [\amp, 0.45 * trim] ++ tone);
 			};
 		};
@@ -433,6 +520,8 @@
 				logical0 = thisThread.seconds;
 				now = wallNow.();
 				pick = ctx[\schedule].(now);
+				// The station moves the dials here, between riddims.
+				ctx[\stationApply] !? { |f| f.(pick[\start]) };
 				setRiddim.(pick[\riddim], pick[\start]);
 				nextStep = ((now - riddimStart) / stepDur).ceil.asInteger.max(0);
 			} {
@@ -486,6 +575,7 @@
 			wall0 = Date.getDate.rawSeconds;
 			logical0 = thisThread.seconds;
 			pick = ctx[\schedule].(wallNow.());
+			ctx[\stationApply] !? { |f| f.(pick[\start]) };
 			setRiddim.(pick[\riddim], pick[\start], true);
 			nextStep = ((wallNow.() - riddimStart) / stepDur).ceil.asInteger.max(0);
 			running = true;
@@ -519,13 +609,25 @@
 			ctx[\deskAdd].(\band_trim, -24, 0, -8, { });
 			// The second batch of experiments: see playStep.
 			[\x_voicing, \x_ghosts, \x_octave, \x_tail].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
+			// The third batch: the kick by version (see kickFor).
+			ctx[\deskAdd].(\x_kick_ver, 0, 1, 0, { });
+			// "Hook and answer now": the melodica and the horn together, the
+			// horn answering the hook the melodica plays. Not saved.
+			ctx[\deskAdd].(\visit_horn, 0, 1, 0, { |x|
+				if((x > 0.5) and: { running }) {
+					var from = ((nextStep + 1) / 16).ceil.asInteger * 16, a = 1.0.rand;
+					// (`manual` is an array once the sequencer has been through
+					// it, and an array that is full adds into a copy.)
+					[\melodica, \horn].do { |v| manual = manual.add((voice: v, from: from, to: from + 64, a: a)) };
+				};
+			}, false);
 			// "Play one now", from the Lab: a visitor comes in at the next
 			// bar line, for four bars (the siren for one). Not saved.
 			[\melodica, \perc, \sigh, \siren].do { |v|
 				ctx[\deskAdd].(("visit_" ++ v).asSymbol, 0, 1, 0, { |x|
 					if((x > 0.5) and: { running }) {
 						var from = ((nextStep + 1) / 16).ceil.asInteger * 16;
-						manual.add((voice: v, from: from, to: from + if(v == \siren) { 16 } { 64 }, a: 1.0.rand));
+						manual = manual.add((voice: v, from: from, to: from + if(v == \siren) { 16 } { 64 }, a: 1.0.rand));
 					};
 				}, false);
 			};

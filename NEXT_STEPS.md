@@ -48,7 +48,6 @@ was measured to do is in `STATE.md`. Nothing has been heard. Sections 1 to
 | Thump when a high-pass crosses 21 Hz (BUGS 9) | The new sweeps avoid it instead: they are on voices with nothing that low, and the kick's is set a step before the hit and released after the drum has rung out. The whole-mix sweep still has it. |
 | Spring's chirp path (BUGS 15) | Needs `scripts/build-dsp.sh`; Eli called the spring "fun" as it is. |
 | Phrygian is silent on one-chord riddims | The flat second is only in a second chord on the fifth or seventh degree. A bII chord or a passing flat second in the bass would make it heard everywhere, and would change riddims that are Phrygian today. |
-| Phaser on the stab and the echo return | Only the hat has it. |
 | A real four-bar phrase | Today's is the two-bar phrase with its fourth bar empty. A third bar of its own would need the planner's mutations to know about four bars. |
 
 ## 1. Artistic & Expressive Range

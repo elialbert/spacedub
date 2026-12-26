@@ -435,11 +435,11 @@ As built (`engine/band.scd`): voices 1 to 7, each note a short-lived synth
 on its own desk strip (the bass on three: see "The bass is the
 protagonist" below). Voice 8 is in the desk. Levels were set against the
 stems of the reference record by measurement. `band_trim` (-8 dB) is
-headroom for the whole band. Voices 9, 10, 11 and 13 are built as
-**visitors** (`melodica`, `perc`, `sigh`, `siren`): each has a strip, is
-silent until a reveal lets it in, and is off until its dial on the Lab tab
-is raised (see "New ideas" below). Voice 12, the counter-line, is not
-built. The hat's phaser is an experiment (`x_phaser`, off at 0).
+headroom for the whole band. Voices 9 to 13 are built as
+**visitors** (`melodica`, `perc`, `sigh`, `horn`, `siren`): each has a
+strip, is silent until a reveal lets it in, and is off until its dial on
+the Lab tab is raised (see "New ideas" and "Newest ideas" below). Voice
+12, the counter-line, is the horn: it comes only with the melodica. The hat's phaser is an experiment (`x_phaser`, off at 0).
 
 ### Character
 
@@ -554,6 +554,42 @@ and its peaks are a little under a stab's.
 
 The Lab also has **A / B**: a button that loads the preset that was loaded
 before this one, and so flips between two.
+
+### Newest ideas: the third batch
+
+The four things the second batch left, built later the same day under the
+same rule (off at 0; four riddims dumped before and after, matched line
+for line). They are on the Lab tab under "Newest ideas". None has been
+heard.
+
+| Control | Name | What it does |
+| --- | --- | --- |
+| Horn | `x_horn` | Voice 12, the counter-line. The odds that a visit of the melodica gets its answer, so it does nothing with `x_melodica` at 0. The horn plays an octave under the hook, from two steps after the hook reaches its last note to the end of the two bars: three notes where twelve or more sixteenths are left, two where six are, otherwise one. The hook mostly falls, so the answer climbs, and it ends on the fifth where the hook ended on the root, and on the root where it did not. Its last time round it plays one held note that falls off. Two saws through a low-pass that opens with the tongue, some breath, nothing under 130 Hz. |
+| Hook and answer now | `visit_horn` | The melodica and the horn together at the next bar line, for four bars. Not saved. |
+| Phaser feedback | `x_phase_fb` | Feedback round the strip phaser's six stages, for all three places it can be. 1 is a loop gain of 0.7. The server cannot close a loop of all-passes without a block of delay in it, which would make a comb, so the closed loop is worked out: the six stages, then a filter with their zeros and the loop's six poles (two first-order sections, two second-order). The notches stay where they were; the humps between them become peaks. |
+| The kick by version | `x_kick_ver` | The first third of a riddim has the kick as written. For each of the other two the dial is the odds that it is played another way, one of four for its skeleton: a soft pickup into the next bar, a soft hit before the drop, or the skeleton next to it (a one-drop that gains its downbeat, a rockers on all four, a steppers that halves). The last third never has the middle third's. The loudest hit stays where it was, since that is the one the conductor throws. The added soft hits do not duck the bass. |
+| The station | (a switch and two preset names, not dials) | Two presets and the clock: see section 9, "The station". |
+
+Measured on the private engine:
+
+- **Horn**: with the melodica and the horn at 100% on four riddims, 65
+  hooks and 65 answers. Alone with its sends it is 17.7 dB under the dry
+  band while it plays (the melodica 9 to 14, by the hook), with its
+  energy from 130 Hz to 2 kHz.
+- **Phaser feedback**: a tone through the stab strip, as the phaser sweeps
+  past it. The most it reaches over the strip with no phaser is +3.0 dB
+  with no feedback, +4.8 at 50%, +7.8 at 100%, at 400 Hz, 1 kHz and
+  2.5 kHz alike; the least is 20 to 40 dB down at every setting. The
+  mean level moves by under 2 dB. The safety check drives the desk hard
+  with all three phasers and the feedback at full, and the limits hold.
+- **The kick by version**, at 100%, on a rockers (kicks on one and three):
+  bar 10 unchanged; bar 250 has a third, soft hit on the "and" of four;
+  bar 400 has the kick on all four. At 0 all three bars are the
+  same.
+
+Fixed on the way: **two "now" buttons pressed within a bar of each other
+could lose the second visitor** (the list of them was an array that adds
+into a copy when full).
 
 Bugs fixed the same day that change the music:
 
@@ -684,7 +720,7 @@ gesture is. The local hour sets their baseline: sparser and heavier at night.
 | Time smear | Echo time moved while the loop is full |
 | Sweep | High-pass filter rides up a channel or the whole mix, then drops |
 | Strike | The spring is hit |
-| Reveal | A hidden voice (hook, voice, counter-line) let through for a phrase |
+| Reveal | A hidden voice (hook, voice, counter-line) let through for a phrase. The counter-line comes in with the hook, by its own odds |
 | Recording | A piece of something Eli recorded, into the echo (section 16) |
 | Headline | One of the day's titles, spoken through the chord (section 16) |
 | Wash out | Everything dissolved into the returns, then an airlock of 5 to 9 s with the band out and the echo held at 0.94 feedback into the chamber. The next riddim comes in under it and lets the feedback down over four bars (Arrive). It never goes silent: Eli asked for an eternal flame (2026-12-26) |
@@ -734,6 +770,45 @@ the wall clock when the band starts and at every change of riddim. Skip
 moves this engine's clock forward; "Back to the broadcast" undoes it. The
 time zone is read once when the engine starts.
 
+### The station
+
+Built on 2026-12-26 (the review's "Station mode"). It is a switch and two
+preset names, one for the day and one for the night, on the Lab tab under
+"Newest ideas". It is off unless Eli turns it on, and off is the engine as
+it was.
+
+- **The mix.** How much of the night preset there is at a moment is the
+  conductor's own night curve: all of it at 3:00, none at 15:00, half at
+  9:00 and 21:00. Every saved dial sits that far between the day preset's
+  value and the night preset's. A dial a preset does not name is at its
+  built-in value there, as when that preset is loaded. Switches change
+  over at the half. Four are left alone: the hand riddim, the conductor's
+  own switch, the tape's tempo and the echo time.
+- **When the dials move.** Only when a riddim starts, to the mix at that
+  moment. So a riddim is written and scripted once, nothing changes under
+  a note, and joining half way gives the same desk as having been there.
+  One riddim to the next is at most about 4% of the way.
+- **The timetable.** The dials that write the notes and set the tempo are
+  read by the clock for each riddim as it lays out the day, at that
+  riddim's own start. The day is still a function of the time, the two
+  presets and nothing else, and it never jumps while the station is on.
+  With `e1` by day and `deep night` by night, 2026-12-26 has 91 riddims
+  as it has without: the one at 4:00 is at 83 BPM, those from 11:00 to
+  18:00 at 97 to 109, the one at 1:35 at 81 (the seed has a say in each).
+  Dealt twice, the day is the same.
+- **The hand.** While it is on, the note-writing dials (Slower, Sparser,
+  Less melodic, Restless, the Bass buttons, Phrygian, Off the one,
+  Four-bar phrases, Odd cycles) are the station's and spring back. Any
+  other dial a hand moves is the hand's until the next riddim starts.
+  What the conductor is playing is left to it; a control it has borrowed
+  is told where it now rests.
+- **Off.** Every dial goes back to where the hand last left it, which is
+  where a restart would put it. Loading a preset or "Back to the preset
+  as saved" turns the station off. Turning it on or off deals the day
+  again where the two presets differ in Slower: the music jumps.
+- It is remembered across restarts (`state/station.txt`). A preset saved
+  over is played as saved from the next riddim.
+
 What this gives and what it does not:
 
 - Restarting the engine resumes the same riddim, bar and desk state.
@@ -773,7 +848,8 @@ when the phone disconnects or changes tab.
 - **Seven tabs.** Listen was split: **Listen** keeps Start, Now playing,
   the presets to tap, the output, Mark, and Levels folded away. **Sound**
   has the presets in full, Character and the conductor. **Lab** has the
-  experiments. **Outside** has the recordings, headlines and the lean.
+  experiments, in three sections by when they were built, and the
+  station's switch. **Outside** has the recordings, headlines and the lean.
   Then Dub, Desk and Cal. Each is at `/#name`, and a reload comes back to
   the tab it was on.
 - **Presets.** A preset is every saved dial, one file in

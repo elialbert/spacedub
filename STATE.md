@@ -5,50 +5,44 @@ short. History is in `git log`.
 
 ## Now
 
-**A second batch is built and running**
-(2026-12-26, afternoon). It came from `REVIEW.md`: its bugs are fixed and
-its ideas are built, each behind a control in a new section of the Lab
-tab, **New ideas**. All of them are off, and with them off the music is
-what it was: four riddims dumped before and after, at Eli's `e1`
-settings, matched line for line. None of it has been heard.
+**A third batch is built and running** (2026-12-26, late afternoon): the
+four things the second batch left. Each is behind a control in a new
+section at the bottom of the Lab tab, **Newest ideas**, all off, and off
+is the music as it was (four riddims dumped before and after, matched
+line for line). None of it has been heard. What each is and what was
+measured is in `spec.md`: section 6, "Newest ideas: the third batch", and
+section 9, "The station".
 
-**The live engine and panel run the new code** since 14:47 (Eli: "you
-restart it whenever"). The engine came back silent, as it always does.
+- **The horn** (`x_horn`, voice 12): answers the melodica's hook an
+  octave under it. It needs the Melodica fader up. "Hook and answer now"
+  plays both for four bars.
+- **Phaser feedback** (`x_phase_fb`): for the strip phaser of the second
+  batch, which has to be up on something. Peaks of +7.8 dB at full
+  against +3.0 with none.
+- **The kick by version** (`x_kick_ver`): the kick is played another way
+  in a riddim's second and last thirds. Nothing changes in the first
+  third, so tell him to look for "Version 2 of 3".
+- **The station**: a switch and two preset pickers. Every dial sits
+  between the day preset and the night one by the clock, and moves only
+  when a riddim starts. Turning it on or off makes the music jump to
+  another riddim where the two presets differ in Slower. It starts with
+  `e1` by day and `deep night` by night picked, and off.
 
-What is in the batch, with what was measured, is in `spec.md`, section 6,
-"New ideas: the second batch". The short list: four **visitors**
-(melodica, hand drums, sigh, siren) that the conductor lets in for a few
-bars, each with a "now" button; a second head on the echo; a phaser on
-whole strips; a tape brake; chord voicings; the drummer's ghost notes;
-octave drops and tails on the bass; stronger versions; an A/B button for
-presets; his voice backwards; headlines that pulse.
+**The second batch, from the early afternoon**, is in the Lab's "New
+ideas" and came from `REVIEW.md` (`spec.md`, section 6, "New ideas: the
+second batch"): four visitors (melodica, hand drums, sigh, siren) with
+"now" buttons, a second head on the echo, a phaser on whole strips, a
+tape brake, chord voicings, the drummer's ghost notes, octave drops and
+tails on the bass, stronger versions, an A/B button for presets, his
+voice backwards, headlines that pulse. All off, none heard. Its bug fixes
+changed which riddims are Phrygian, and "Now playing" says "phrygian".
 
-**Three things will be different after the restart with nothing turned
-up**, all bug fixes:
-
-- Which riddims are Phrygian. Phrygian shared a random number with
-  Sparser's thinning of the kick, so Phrygian riddims were nearly all
-  one-drops. The riddim at 14:00 today is now Phrygian and was not.
-- "Now playing" says "phrygian".
-- "Back to the preset as saved" goes back to the loaded preset after a
-  restart (it went to `config/desk.yaml`), and clears the "changes since"
-  mark.
-
-Also fixed, and not audible unless something was going wrong: the
-conductor could leave the kick thin or an effect's colour moved when it
-borrowed a control twice within a fifth of a second, or when a preset was
-loaded under it; the phone's stream started again by itself after a pause
-from the lock screen; a Wi-Fi stall could lock Start for 30 seconds (now
-the stream reconnects once it is 12 seconds behind); sliders could go
-deaf after a tab change; preset buttons were rebuilt under the finger.
-
-Not built from the review: the counter-line (voice 12), feedback in the
-phaser, kick patterns that change by version, and presets that drift with
-the time of day. Not fixed: the duck is a step behind a mute, and
+Not fixed from the review: the duck is a step behind a mute, and
 `echo.width` at 50% has a slight comb.
 
 Milestones 1 to 4 and the bonus list are built (`spec.md`). Of milestone
-5, voices 9, 10, 11 and 13 and the reveal exist as the visitors above.
+5, voices 9 to 13, the reveal, versions, recuts and the time of day all
+exist; what is left of it is Eli leaving it on all day, by choice.
 
 **The first batch, from the morning**, is in the Lab's Experiments
 section and in Eli's `e1` preset. What was measured for each on the
@@ -127,8 +121,8 @@ What Eli has said, newest first:
 
 ## Next
 
-Eli listens to the new ideas, one at a time. The
-visitors' "now" buttons are the quickest way in. Then, by what he says:
+Eli listens to the second and third batches, one thing at a time. The
+"now" buttons are the quickest way in. Then, by what he says:
 raise a default, change a range, or take a thing out. Rules that stand:
 
 - **Every new behaviour has a switch or a fader on the panel, and at its
@@ -150,9 +144,11 @@ the kick's is timed around the hit), and the spring's chirp path
 ## Waiting on Eli
 
 1. What each new idea sounds like. Start with the visitors (press "now"
-   with the band playing), the second echo head on headphones, and
-   Versions. The visitors' levels are a measurement and a guess: each has
-   a fader under "Their levels".
+   with the band playing, and "Hook and answer now" for the horn), the
+   second echo head on headphones, and Versions. The visitors' levels
+   are a measurement and a guess: each has a fader. Then the station,
+   left on for an evening: does the drift suit him, and are `e1` and
+   `deep night` the right pair?
 2. **Before the low shelf or the makeup goes up: both put more into the
    sub.** The limiter and the sub ceiling hold (checked with both at their
    most), but he should come up slowly.
@@ -204,7 +200,7 @@ under its own names and ports, and has no route to the speakers:
 ```
 SPACEDUB_INSTANCE=dev scripts/run-engine.sh &
 cd panel
-SPACEDUB_INSTANCE=dev uv run python ../scripts/check-safety.py   # 29 checks
+SPACEDUB_INSTANCE=dev uv run python ../scripts/check-safety.py   # 29 checks, about 4 min
 SPACEDUB_INSTANCE=dev uv run python ../scripts/render.py OUT.wav 60 +3600
 SPACEDUB_INSTANCE=dev uv run python ../scripts/dev-capture.py 20 OUT.wav
 SPACEDUB_INSTANCE=dev uv run --frozen python server.py           # panel on :8470
@@ -251,14 +247,26 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
 
 ## Known gotchas
 
-- **The desk has 23 strips** since the visitors: `melodica`, `perc`,
-  `sigh`, `siren` after `organ`. They are in the conductor's `voices`, so
+- **The desk has 24 strips** since the visitors: `melodica`, `perc`,
+  `sigh`, `siren`, `horn` after `organ`. They are in the conductor's `voices`, so
   a wash and the airlock cut them with the band.
 - **A visitor's notes come from the sequencer, asked for by the
   conductor's script** (`ctx[\revealsAt]`): with the conductor off only
   the "now" buttons bring one in, and with the band stopped nothing does.
 - **A control on its way back from the conductor is in `restoring`**
   (`conductor.scd`) until it lands. `lend` takes the value from there.
+- **The station sets dials without a hand** (`stSetAll` in `desk.scd`):
+  nothing it sets is remembered in `state/desk-last.yaml`, which is how
+  off finds its way back. `state/station.txt` holds the switch and the
+  two names. If a dial is somewhere odd, look at whether the station is
+  on before anything else.
+- **`/sd/dev/goto` to an earlier bar while the band plays is silent**
+  until the clock catches up: stop, go, play.
+- **sclang's output to a file comes in blocks.** A short line (an error,
+  say) may not be in the log until more is posted: `/sd/dev/dump` pushes
+  it out.
+- **A dump posts "DUMP kick in third" lines only with `x_kick_ver` up**,
+  so older dumps still compare.
 - **`recede` gestures have `depth`, the tape brake has `bend`**: the dump
   prints `bend` and not `depth`, so old dumps still compare.
 

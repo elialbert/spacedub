@@ -146,6 +146,9 @@
 		var xMel = get.(\x_melodica) ? 0, xPerc = get.(\x_perc) ? 0, xSigh = get.(\x_sigh) ? 0, xSiren = get.(\x_siren) ? 0;
 		var xBrake = get.(\x_brake) ? 0, xVer = get.(\x_versions) ? 0;
 		var coolVis = (melodica: 0, perc: 0, sigh: 0);
+		// The third batch: the horn, which answers the melodica (`x_horn`
+		// is the odds that a hook gets its answer). One number a phrase.
+		var rHorn = rngMake.((sSeed * 41.0) + 2713), xHorn = get.(\x_horn) ? 0;
 
 		pick = { |list| list[(rnd.value * list.size).floor.asInteger.min(list.size - 1)] };
 
@@ -300,11 +303,16 @@
 			// belong to the last third when the versions are pulled apart,
 			// the hand drums to the middle.
 			{
-				var z = 6.collect { rVisit.value }, ver = v[\version];
+				var z = 6.collect { rVisit.value }, zh = rHorn.value, ver = v[\version];
 				if((z[0] < (xMel * 0.35 * [1 - (0.8 * xVer), 1, 1 + xVer][ver])) and: { bar0 >= coolVis[\melodica] }
 						and: { bar0 >= 4 } and: { (bar0 + 8) <= washStart }) {
 					var len = [4, 8, 8][ix.(z[1], 3)];
 					vis.add((type: \reveal, name: \melodica, voice: \melodica, a: z[1], from: stp.(bar0, 0), to: stp.(bar0 + len, 0)));
+					// And the horn answers it, with the same number, so that
+					// it answers the hook the melodica has.
+					if(zh < xHorn) {
+						vis.add((type: \reveal, name: \horn, voice: \horn, a: z[1], from: stp.(bar0, 0), to: stp.(bar0 + len, 0)));
+					};
 					coolVis[\melodica] = bar0 + len + 16;
 				};
 				if((z[2] < (xSigh * 0.3 * [1 - (0.8 * xVer), 1, 1 + xVer][ver])) and: { bar0 >= coolVis[\sigh] }
@@ -574,7 +582,7 @@
 		var key = [riddim[\seed], riddim[\scriptSeed], riddim[\bars], start, get.(\cond_density), get.(\cond_wetness), get.(\cond_tension), get.(\lean_on),
 			(get.(\feel_sparse) ? 0).round(0.05), riddim[\feel]]
 			++ [\x_bass_throw, \x_kick_throw, \x_strip_sweep, \x_recede, \x_causal, \x_news_drops,
-				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions].collect { |k| (get.(k) ? 0).round(0.02) };
+				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn].collect { |k| (get.(k) ? 0).round(0.02) };
 		if(key != scriptKey) {
 			// The lean is read here and held for the life of the script:
 			// it changes by the hour, and a script should not be rewritten
@@ -727,6 +735,8 @@
 			// often a drop ends in a tape brake, and how far apart the
 			// riddim's three thirds are. All off at 0.
 			[\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions].do { |k| ctx[\deskAdd].(k, 0, 1, 0, regen) };
+			// The third batch: how often the horn answers the melodica.
+			ctx[\deskAdd].(\x_horn, 0, 1, 0, regen);
 			// Outside inputs (the panel sends these): small pushes on the
 			// same three variables. Not saved, and zero until they arrive.
 			[\lean_density, \lean_wetness, \lean_tension].do { |k|
@@ -762,6 +772,13 @@
 			// Where the hand left a control the conductor has borrowed, or
 			// nil: that, and not where the conductor has it, is the tuning.
 			ctx[\condBase] = { |key| base[key] };
+			// The station (desk.scd) moves a control the conductor has
+			// borrowed: where it rests is now there. True if it was borrowed.
+			// (One on its way back is no longer: the station sets it.)
+			ctx[\condRebase] = { |key, val|
+				restoring.removeAt(key);
+				if(base[key].notNil) { base[key] = val; true } { false };
+			};
 			ctx[\condHolds] = { |key|
 				seq.running and: { isAuto.() } and: { overrides.includes(key).not } and: { applied[key] == 1 };
 			};
@@ -799,6 +816,16 @@
 						r[\seed].asInteger, r[\root], r[\mode], r[\bpm], r[\bars], r[\airlock], r[\skeleton], r[\swing],
 						r[\lag], r[\chords], r[\chordBars]).postln;
 					[\kick, \snare, \hat, \skank, \organ, \stab].do { |v| "DUMP % %".format(v, fmt.(r[\patterns][v])).postln };
+					// The kick in the second and last thirds, where `x_kick_ver`
+					// has changed it. (Nothing is posted with the dial at 0, so
+					// older dumps still compare.)
+					if((get.(\x_kick_ver) ? 0) > 0) {
+						var total = r[\bars] - (r[\airlock] ? 0);
+						[1, 2].do { |ver|
+							var kp = ctx[\kickFor].(r, ((total * ver) / 3).ceil.asInteger);
+							"DUMP kick in third % %".format(ver + 1, if(kp.isNil) { "as written" } { fmt.(kp) }).postln;
+						};
+					};
 					(r[\plan] ? []).do { |b, k|
 						"DUMP plan % % dyn % lean % off % | % | mid %".format(k, b[\label], b[\dyn], b[\lean], b[\off],
 							fmt.(r[\bassPhrases][b[\bass]]), fmt.(r[\midPhrases][b[\bass]])).postln;

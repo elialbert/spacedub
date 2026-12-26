@@ -13,13 +13,13 @@
 // reference record, not by ear.
 { |ctx|
 	var s = ctx[\server];
-	// The last four are the visitors (milestone 5): they have strips like
+	// The last five are the visitors (milestone 5): they have strips like
 	// the rest and are silent until something asks for them.
 	var names = [\bass, \growl, \mid, \kick, \snare, \hat, \stab, \skank, \organ,
-		\melodica, \perc, \sigh, \siren];
+		\melodica, \perc, \sigh, \siren, \horn];
 	var defs = (bass: \sdBass, growl: \sdGrowl, mid: \sdGrowl, kick: \sdKick, snare: \sdSnare, hat: \sdHat,
 		stab: \sdStab, skank: \sdSkank, organ: \sdOrgan,
-		melodica: \sdMelodica, perc: \sdPerc, sigh: \sdSigh, siren: \sdSiren);
+		melodica: \sdMelodica, perc: \sdPerc, sigh: \sdSigh, siren: \sdSiren, horn: \sdHorn);
 	// The lowest note the sub is allowed: nothing is played below it.
 	var lowest = ctx[\lowestHz] ? 36.7;
 	var crunchFn;
@@ -317,6 +317,27 @@
 		var f = lfo.linexp(-1, 1, lo.clip(200, 3000), hi.clip(200, 4000)) * Line.kr(1, 1 - (fall.clip(0, 1) * 0.5), hold);
 		var sig = LPF.ar(Pulse.ar(f, 0.5) + (Saw.ar(f) * 0.3), 2800) * 0.34;
 		Out.ar(out, (sig * env * amp) ! 2);
+	}).add;
+
+	// Horn: the counter-line, which answers the melodica's hook an octave
+	// under it. Two saws a little apart (two players, not quite together)
+	// through a low-pass that opens with the tongue and closes as the note
+	// is held, and some breath. `fall` lets the note drop off at its end,
+	// as a horn section's last note does. Nothing under 130 Hz.
+	SynthDef(\sdHorn, { |out = 0, freq = 220, amp = 1, dur = 0.5, pan = 0.18, deep = 0, crunch = 0, fall = 0|
+		var hold = dur.max(0.08);
+		var env = EnvGen.ar(Env([0, 1, 0.75, 0], [0.045, hold, 0.16], [2, -1, -3]), doneAction: 2);
+		var vib = SinOsc.kr(4.6 + Rand(-0.3, 0.3)) * EnvGen.kr(Env([0, 0, 1], [0.25, 0.35])) * 0.005;
+		var drop = 1 - (fall.clip(0, 1) * 0.11 * EnvGen.kr(Env([0, 0, 1], [hold * 0.6, (hold * 0.4) + 0.16], 2)));
+		// It comes up into the note from a little under.
+		var f = freq * (1 - (0.02 * EnvGen.kr(Env([1, 0], [0.06], -3)))) * (1 + vib) * drop;
+		var blow = EnvGen.kr(Env([0.2, 1, 0.5], [0.07, hold], [2, -2]));
+		var saw = Mix(Saw.ar(f * [1, 1.006], [0.55, 0.45]));
+		var sig = RLPF.ar(saw, (f * (3 + (6 * blow)) * (1 - (deep * 0.4))).clip(200, 6500), 0.65);
+		sig = sig + (BPF.ar(WhiteNoise.ar, (f * 4).clip(500, 6000), 0.8) * 0.06 * blow);
+		sig = LPF.ar(HPF.ar(HPF.ar(sig, 130), 130), 4800);
+		sig = crunchFn.(sig * env * amp * 0.6, crunch * 0.5, 4500);
+		Out.ar(out, Pan2.ar(sig, pan));
 	}).add;
 
 	(

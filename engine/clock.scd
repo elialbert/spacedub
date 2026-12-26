@@ -77,7 +77,11 @@
 	layout = { |day, tint, feel|
 		var start = (day * 86400) + 14400 - tz, end = start + 86400, t = start, k = 0, out = List.new;
 		while { t < end } {
-			var r = riddimFor.(day, k, tint, feel), barDur = 240 / r[\bpm], len = r[\bars] * barDur;
+			// With the station on (desk.scd), each riddim is written with
+			// the dials as the two presets mix at the moment it starts, so
+			// the timetable is still a function of the time alone.
+			var r = riddimFor.(day, k, tint, (ctx[\stationFeel] !? { |fn| fn.(t) }) ? feel);
+			var barDur = 240 / r[\bpm], len = r[\bars] * barDur;
 			// Less than five minutes would be left: this one runs to the end.
 			if((end - (t + len)) < 300) {
 				r[\bars] = ((end - t) / barDur).floor.asInteger.max(r[\airlock] + 16);
@@ -92,8 +96,11 @@
 
 	find = { |now|
 		var day = dayOf.(now), list = cache[day], tint = tintNow.(), feel = feelNow.();
-		var key = [tint, feel[\slow], feel[\sparse], feel[\static], feel[\bass], feel[\restless],
-			feel[\phrygian], feel[\offbeat], feel[\phrase4], feel[\poly]];
+		var stKey = ctx[\stationKey] !? { |fn| fn.value };
+		// (The station moves the dials at every riddim. The day it deals
+		// does not depend on where they stand, and is not dealt again.)
+		var key = if(stKey.notNil) { [tint, stKey] } { [tint, feel[\slow], feel[\sparse], feel[\static], feel[\bass], feel[\restless],
+			feel[\phrygian], feel[\offbeat], feel[\phrase4], feel[\poly]] };
 		// A dial being dragged crosses many steps, and dealing a day is
 		// some sixty riddims of work on the thread that plays the notes.
 		// So the old day plays on until the dial has rested a moment.

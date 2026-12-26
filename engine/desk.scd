@@ -41,6 +41,12 @@
 		.("SPACEDUB_INSTANCE".getenv));
 	var presetNamePath = root +/+ "state/preset" ++ instTag ++ ".txt";
 	var presetName = "e1", presetDirty = false, cleanName, tuning, writeTuning, sendPreset, loadPreset;
+	// The station: two presets, one for the day and one for the night, and
+	// every dial somewhere between them by the clock. See "the station"
+	// below.
+	var stationPath = root +/+ "state/station" ++ instTag ++ ".txt";
+	var stOn = false, stDay = "", stNight = "", stA, stB, stRev = 0, stX = -1;
+	var stSkip, stSnap, stFeel, stRead, stNightAt, stMix, stSetAll, stApply, stNow, stRestore, stWrite, stOff, sendStation;
 	var tapeNames, tapePaths, tapeBufs, tapeDur = 0, tapeSeek = 0, tapeSeekAt = 0, tapePos = 0, tapeSynth;
 	var stripNames, strips, stripGroup, fxGroup, retGroup, outGroup;
 	var inBus, sendBus, fbBus, deskBus, fx, room, deskOut;
@@ -156,7 +162,7 @@
 	SynthDef(\sdStrip, { |in = 0, out = 0, busE = 0, busS = 0, busC = 0,
 			fader = 1, mute = 0, hpf = 20, pre = 0, throwLvl = 1,
 			sendE = 0, sendS = 0, sendC = 0, throwE = 0, throwS = 0, throwC = 0,
-			ride = 1, t_duck = 0, duckAmt = 0, shelf = 0, phaser = 0, phRate = 0.18|
+			ride = 1, t_duck = 0, duckAmt = 0, shelf = 0, phaser = 0, phRate = 0.18, phFb = 0|
 		var sig, filt, post, src, useHpf, preL;
 		sig = In.ar(in, 2);
 		// Down in 5 ms, held for 50, back over a fifth of a second.
@@ -172,12 +178,43 @@
 		// stages swept by a slow LFO, a quarter turn apart on the two
 		// sides so it moves across the stereo, mixed half and half with
 		// the dry signal. At 0 the strip is as it was.
+		//
+		// `phFb` is feedback: the end of the chain fed back to its start,
+		// which turns the gentle humps between the notches into peaks that
+		// ring as they sweep. A loop of all-passes cannot be closed here
+		// (the server would put a block of delay in it, and that is a comb,
+		// not a phaser), so the closed loop is worked out instead. With g
+		// the feedback and A the six stages, the fed-back chain is
+		// A / (1 - gA): the six stages as they are, then a filter with the
+		// stages' six zeros and the loop's six poles, which are known
+		// exactly (the sixth roots of g, each through one stage's map). Two
+		// first-order sections and two second-order ones. The mix is then
+		// (1 + A) / (1 - gA), scaled by the root of (1 - g) so that noise
+		// comes out as loud as with no feedback: the notches stay where
+		// they were and as deep. The peaks are 8 dB over the dry strip at
+		// the most (g = 0.7), against 3 without. At 0 the chain is switched
+		// past the filter and is exactly as it was.
 		{
-			var lfo = SinOsc.ar(phRate.clip(0.02, 4), [0, 0.5pi]);
+			var rate = phRate.clip(0.02, 4), lfo = SinOsc.ar(rate, [0, 0.5pi]);
 			var k = (pi * lfo.linexp(-1, 1, 350, 2600) / SampleRate.ir).tan, ap = sig;
+			var g = Lag.kr(phFb.clip(0, 0.7), 0.1), fbOn = g > 0.0005, r = g.max(0.000001) ** (1 / 6);
+			// The same sweep at control rate, for the loop's coefficients.
+			var kk = (pi * SinOsc.kr(rate, [0, 0.5pi]).linexp(-1, 1, 350, 2600) / SampleRate.ir).tan, res;
 			k = (k - 1) / (k + 1);
+			kk = (kk - 1) / (kk + 1);
 			6.do { ap = FOS.ar(ap, k, 1, k.neg) };
-			sig = sig + ((((sig + ap) * 0.7) - sig) * Lag.kr(phaser.clip(0, 1), 0.1));
+			res = FOS.ar(ap, 1 / (1 - (r * kk)), kk / (1 - (r * kk)), (r - kk) / (1 - (r * kk)));
+			res = FOS.ar(res, 1 / (1 + (r * kk)), kk / (1 + (r * kk)), (kk + r).neg / (1 + (r * kk)));
+			// The poles at a sixth and a third of a turn, with their mirrors.
+			[0.5, -0.5].do { |c|
+				var a0 = 1 - (2 * r * kk * c) + (r * r * kk * kk);
+				var a1 = 2 * ((kk * (1 + (r * r))) - (r * c * (1 + (kk * kk))));
+				var a2 = (kk * kk) - (2 * r * kk * c) + (r * r);
+				res = SOS.ar(res, 1 / a0, (2 * kk) / a0, (kk * kk) / a0, a1.neg / a0, a2.neg / a0);
+			};
+			ap = 2.collect { |i| Select.ar(fbOn, [ap[i], res[i]]) };
+			g = g * fbOn;
+			sig = sig + ((((sig + (ap * (1 + g))) * 0.7 * (1 - g).sqrt) - sig) * Lag.kr(phaser.clip(0, 1), 0.1));
 		}.value;
 		post = sig * Lag.kr(fader.clip(0, 4) * (1 - mute.clip(0, 1)), 0.03);
 		// Sends follow the fader and the mute, unless the strip is "pre".
@@ -426,7 +463,8 @@
 				melodica: (fader: -9, hpf: 250, echo: -8, chamber: -12),
 				perc: (fader: -4, hpf: 150, spring: -14, chamber: -18),
 				sigh: (fader: -12, hpf: 200, chamber: -6, echo: -14),
-				siren: (fader: -16, hpf: 300, echo: -4, spring: -14)
+				siren: (fader: -16, hpf: 300, echo: -4, spring: -14),
+				horn: (fader: -8, hpf: 140, echo: -12, chamber: -12)
 			);
 			stripNames.do { |n|
 				var st = strips[n], isRet = fxNames.includes(n);
@@ -488,6 +526,9 @@
 				[\stab, \skank, \organ].do { |n| if(strips[n].notNil) { strips[n].set(\phaser, v) } } });
 			add.(\x_phase_echo, 0, 1, 0, { |v| strips[\echo].set(\phaser, v) });
 			add.(\x_phase_rate, 0.03, 2, 0.18, { |v| strips.do { |st| st.set(\phRate, v) } });
+			// Feedback in the strip phaser, for all three places: 1 is a
+			// loop gain of 0.7 (see the strip).
+			add.(\x_phase_fb, 0, 1, 0, { |v| strips.do { |st| st.set(\phFb, v * 0.7) } });
 
 			add.('spring.decay', 0.3, 8, 2.5, { |v| fx[\spring].set(\decay, v) });
 			add.('spring.bright', 0, 1, 0.3, { |v| fx[\spring].set(\bright, v) });
@@ -650,6 +691,128 @@
 				} { "DESK no preset %".format(name).postln };
 				sendPreset.();
 			};
+			// ---- the station ------------------------------------------------
+			// Two presets and the clock. Every dial a preset holds sits
+			// between the day preset's value and the night preset's: wholly
+			// the night's at three in the morning, wholly the day's at three
+			// in the afternoon, half way at nine. (The same curve the
+			// conductor's "night" follows.) Switches, which have no half
+			// way, change over at nine.
+			//
+			// The dials move when a riddim starts and at no other time, to
+			// where the clock had the mix at that moment. So a riddim is
+			// written and scripted once, nothing changes under a note, and
+			// joining half way through gives the same desk as having been
+			// there. The dials that write the notes and set the tempo are
+			// read by the clock for each riddim as it lays out the day
+			// (`stationFeel`), so the timetable never jumps either.
+			//
+			// A dial moved by hand is the hand's until the next riddim
+			// starts, except those note-writing dials, which are the
+			// station's while it is on. Off, every dial goes back to where
+			// the hand last left it. Loading a preset by hand, or Reset,
+			// turns the station off.
+			stSkip = IdentitySet[\band_hand, \cond_auto, \tape_bpm, 'echo.time'];
+			stSnap = IdentitySet[\glue_on, \glue_sc_hpf, \x_causal, \x_news_drops, \x_mono_bass, \lean_on,
+				\mic_on, \news_on, \feel_bass];
+			stFeel = (slow: \feel_slow, sparse: \feel_sparse, static: \feel_static, bass: \feel_bass,
+				restless: \feel_restless, phrygian: \x_phrygian, offbeat: \x_offbeat, phrase4: \x_phrase4, poly: \x_poly);
+			stRead = { |name|
+				var path = presetDir +/+ name ++ ".yaml", y, out;
+				if(name.notEmpty and: { File.exists(path) }) { y = path.parseYAMLFile };
+				if(y.isKindOf(Dictionary)) {
+					out = Dictionary.new;
+					y.keysValuesDo { |k, v| out[k.asString] = v.asFloat };
+				};
+				out;
+			};
+			// How much of the night there is at a moment: 0 to 1.
+			stNightAt = { |t|
+				var hour = ((t + (ctx[\tzOffset] ? 0)) % 86400) / 3600;
+				(((hour - 3) * 2pi / 24).cos * 0.5) + 0.5;
+			};
+			// One dial, `x` of the way from the day preset to the night one.
+			// A dial a preset does not name is at its built-in value there,
+			// as it is when that preset is loaded.
+			stMix = { |key, x|
+				var p = params[key];
+				var a = (stA[key.asString] ? p[\def]).clip(p[\lo], p[\hi]), b = (stB[key.asString] ? p[\def]).clip(p[\lo], p[\hi]);
+				if(stSnap.includes(key) or: { key.asString.endsWith(".pre") }) { if(x < 0.5) { a } { b } } { a + ((b - a) * x) };
+			};
+			// Put every saved dial where `want` has it. What the conductor
+			// is playing at this moment is left to it; what it has borrowed
+			// is told where the control now rests.
+			stSetAll = { |want|
+				var held = (ctx[\condHeld] !? { |fn| fn.value }) ? [], moved = List.new;
+				order.do { |key|
+					if(noSave.includes(key).not and: { stSkip.includes(key).not }) {
+						var v = want.(key);
+						if(held.includes(key)) {
+							(ctx[\condRebase] !? { |fn| fn.(key, v) });
+						} {
+							if((values[key] - v).abs > 0.000001) { set.(key, v); moved.add(key) };
+						};
+					};
+				};
+				if(moved.notEmpty) { sendDesk.(moved) };
+				moved.size;
+			};
+			// `t` is when the riddim in play started.
+			stApply = { |t|
+				if(stOn and: { stA.notNil } and: { stB.notNil }) {
+					var x = stNightAt.(t), n = stSetAll.({ |key| stMix.(key, x) });
+					if((x - stX).abs > 0.0005) {
+						"DESK station: % of the way from % to %, % dials moved".format(x.round(0.001), stDay, stNight, n).postln;
+					};
+					stX = x;
+					sendStation.();
+				};
+			};
+			stNow = { ctx[\seq] !? { |sq| stApply.(ctx[\schedule].(sq.now)[\start]) } };
+			// Off: back to where the hand last left each dial, which is
+			// where the engine would start with them.
+			stRestore = {
+				stSetAll.({ |key|
+					var p = params[key], v = last[key.asString] ? preset[key.asString];
+					(if(v.notNil) { v.asFloat } { p[\def] }).clip(p[\lo], p[\hi]);
+				});
+			};
+			stWrite = {
+				File.mkdir(root +/+ "state");
+				File.use(stationPath, "w", { |f| f.write("%\n%\n%\n".format(if(stOn) { 1 } { 0 }, stDay, stNight)) });
+			};
+			// A preset was loaded by hand, or the desk reset: the dials are
+			// already where they should be.
+			stOff = { if(stOn) { stOn = false; stX = -1; stWrite.(); sendStation.() } };
+			sendStation = {
+				panelAddr.sendMsg('/sd/station', if(stOn) { 1 } { 0 }, stDay, stNight,
+					(if(stOn and: { stX >= 0 }) { stX } { stNightAt.(Date.getDate.rawSeconds) }).asFloat);
+			};
+			// For the clock: the note-writing dials for a riddim starting
+			// at `t`, or nil with the station off; and what the day's
+			// timetable then depends on.
+			ctx[\stationFeel] = { |t|
+				if(stOn and: { stA.notNil } and: { stB.notNil }) {
+					var x = stNightAt.(t), out = ();
+					stFeel.keysValuesDo { |name, key|
+						out[name] = if(params[key].isNil) { ctx[\feelDefault][name] } {
+							stMix.(key, x).round(if(name == \bass) { 1 } { 0.05 }) };
+					};
+					out;
+				} { nil };
+			};
+			ctx[\stationKey] = { if(stOn) { [stDay, stNight, stRev] } { nil } };
+			ctx[\stationApply] = { |t| stApply.(t) };
+			if(File.exists(stationPath)) {
+				var lines = File.readAllString(stationPath).split($\n);
+				stDay = cleanName.(lines[1] ? ""); stNight = cleanName.(lines[2] ? "");
+				stA = stRead.(stDay); stB = stRead.(stNight);
+				stOn = ((lines[0] ? "0").asInteger == 1) and: { stA.notNil } and: { stB.notNil };
+			};
+			// Once the sequencer and the conductor have added their dials.
+			SystemClock.sched(2.5, { if(stOn) { stNow.() }; nil });
+			SystemClock.sched(1, { sendStation.(); 2 });
+
 			// Has anything moved since it was loaded? Compare every dial
 			// with its file, once the sequencer and the conductor have added
 			// theirs. A dial the file does not name should be at its
@@ -663,6 +826,8 @@
 						var want = y[key.asString];
 						want = if(want.notNil) { want.asFloat.clip(params[key][\lo], params[key][\hi]) } { params[key][\def] };
 						noSave.includes(key).not and: { held.includes(key).not } and: { (values[key] - want).abs > 0.002 } } };
+				// (With the station on the dials are meant to be elsewhere.)
+				if(stOn) { presetDirty = false };
 				sendPreset.();
 				nil;
 			});
@@ -764,6 +929,9 @@
 			// /sd/p key value
 			onDesk.('/sd/p', { |msg|
 				var key = msg[1].asSymbol;
+				// With the station on, the dials that write the notes are
+				// its own: the clock has already laid the day out by them.
+				if(stOn and: { stFeel.includes(key) }) { sendDesk.([key]); key = nil };
 				if(params[key].notNil) {
 					set.(key, msg[2].asFloat);
 					sendDesk.([key]);
@@ -796,6 +964,7 @@
 				sendDesk.();
 				presetDirty = false;
 				sendPreset.();
+				stOff.();
 				"DESK reset".postln;
 			});
 
@@ -819,7 +988,7 @@
 			onDesk.('/sd/strike', { fx[\spring].set(\t_strike, 1) });
 			onDesk.('/sd/release', { release.() });
 			onDesk.('/sd/desk/save', { save.() });
-			onDesk.('/sd/desk/hello', { sendSpec.(); sendDesk.(); sendTape.(); sendPreset.() });
+			onDesk.('/sd/desk/hello', { sendSpec.(); sendDesk.(); sendTape.(); sendPreset.(); sendStation.() });
 			// /sd/preset/save name, /sd/preset/load name
 			onDesk.('/sd/preset/save', { |msg|
 				var name = cleanName.(msg[1] ? "");
@@ -833,6 +1002,9 @@
 						presetName = name; presetDirty = false;
 						File.mkdir(root +/+ "state");
 						File.use(presetNamePath, "w", { |f| f.write(name) });
+						// The station plays it as saved, from the next riddim.
+						if(stDay == name) { stA = stRead.(name) ? stA; stRev = stRev + 1 };
+						if(stNight == name) { stB = stRead.(name) ? stB; stRev = stRev + 1 };
 						"DESK preset % saved".format(name).postln;
 					};
 				};
@@ -846,7 +1018,20 @@
 			});
 			onDesk.('/sd/preset/load', { |msg|
 				var name = cleanName.(msg[1] ? "");
-				if(name.notEmpty) { loadPreset.(name) };
+				if(name.notEmpty) { stOff.(); loadPreset.(name) };
+			});
+			// /sd/station/set on day night: the station's switch and its two
+			// presets. It stays off unless both can be read.
+			onDesk.('/sd/station/set', { |msg|
+				var was = stOn, d = cleanName.(msg[2] ? ""), n = cleanName.(msg[3] ? "");
+				var a = stRead.(d), b = stRead.(n);
+				stDay = d; stNight = n; stA = a; stB = b; stRev = stRev + 1;
+				stOn = ((msg[1] ? 0).asFloat > 0.5) and: { a.notNil } and: { b.notNil };
+				stX = -1;
+				stWrite.();
+				if(stOn) { stNow.() } { if(was) { stRestore.() } };
+				sendStation.();
+				"DESK station % (% by day, % by night)".format(if(stOn) { "on" } { "off" }, d, n).postln;
 			});
 			SystemClock.sched(1, { sendPreset.(); 2 });
 

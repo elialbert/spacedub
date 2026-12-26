@@ -193,7 +193,8 @@ osc.send_message("/sd/cal/unlock", [0])
 # the glue compressor at full makeup, and the experiments that add level
 # (the bus makeup, the bass strip's low shelf, the glue compressor deaf to
 # the bass) at their most. The limits must hold all the same.
-STRIPS = ["bass", "growl", "mid", "kick", "snare", "hat", "stab", "skank", "organ", "mic", "news",
+STRIPS = ["bass", "growl", "mid", "kick", "snare", "hat", "stab", "skank", "organ",
+          "melodica", "perc", "sigh", "siren", "horn", "mic", "news",
           "tdrums", "tbass", "tvocals", "tother", "tape", "room", "echo", "spring", "chamber"]
 FX = ["echo", "spring", "chamber"]
 
@@ -219,6 +220,10 @@ p("glue_thresh", -30)
 p("glue_sc_hpf", 1)
 p("bus_makeup", 6)
 p("bass_shelf_db", 6)
+# The strip phaser with its feedback at full, everywhere it can go: its
+# peaks are 8 dB over the dry strip.
+for k in ("x_phase_hat", "x_phase_chords", "x_phase_echo", "x_phase_fb"):
+    p(k, 1)
 p("room_on", 1)
 desk_in("room", 400, 12)
 step("desk_400_hard", settle=6)
@@ -243,11 +248,14 @@ p("glue_on", 0)
 p("glue_sc_hpf", 0)
 p("bus_makeup", 0)
 p("bass_shelf_db", 0)
+for k in ("x_phase_hat", "x_phase_chords", "x_phase_echo", "x_phase_fb"):
+    p(k, 0)
 step("desk_20", settle=14)
 desk_in("room", 0, -200)
 # Back to how the engine starts. (A real run restarts the engine anyway.)
 for n in STRIPS:
-    p(f"{n}.fader", {"echo": 3, "spring": -2, "mic": -32, "news": -12}.get(n, 0))
+    p(f"{n}.fader", {"echo": 3, "spring": -2, "mic": -32, "news": -12, "melodica": -9, "perc": -4,
+                         "sigh": -12, "siren": -16, "horn": -8}.get(n, 0))
     for f in FX:
         p(f"{n}.send_{f}", -60)
 osc.send_message("/sd/release", [])

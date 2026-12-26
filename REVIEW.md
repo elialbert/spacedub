@@ -24,9 +24,11 @@ Worked through by the next agent. What was done is in `spec.md` (section 6,
   ideas"): the four visitors with reveals, the second echo head, the strip
   phaser, the tape brake, chord voicings, the drummer's hands, octave drops
   and tails, stronger versions, the A/B button, reversed slices and pulsing
-  headlines. **Not built:** the counter-line (voice 12), feedback in the
-  phaser, kick patterns that change by version, and the time-of-day drift
-  between presets ("Station mode").
+  headlines. The four it left were built later the same day ("Newest
+  ideas" on the Lab tab; `spec.md`, "Newest ideas: the third batch" and
+  "The station"): the counter-line as a horn that answers the melodica,
+  feedback in the phaser, kick patterns that change by version, and the
+  time-of-day drift between presets.
 
 The text below is the review as it was written.
 

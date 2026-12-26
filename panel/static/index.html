@@ -43,6 +43,7 @@
   button.warn.on { background: var(--warn); border-color: var(--warn); }
   button.stop { background: var(--stop); border-color: var(--stop); color: #fff; font-weight: 700; font-size: 20px; width: 100%; min-height: 64px; }
   button:disabled { opacity: 0.4; }
+  select { font: inherit; color: var(--text); background: #1f2925; border: 1px solid var(--line); border-radius: 10px; padding: 11px 8px; min-height: 48px; width: 100%; margin-top: 4px; }
   .row { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
   .row > button { flex: 1; }
   .kv { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 0; }
@@ -245,8 +246,28 @@
     <div class="row"><button id="abBtn" class="nowait" disabled>Load another preset first</button></div>
     <div class="dim">Flips between this preset and the one you had before it, as often as you like. Where their Slower differs, the music jumps to another riddim.</div>
   </section>
+  <section id="mBox" class="hidden">
+    <h2>Newest ideas</h2>
+    <div class="dim">The third batch, none of it heard yet. Off until you move it, and off is the music exactly as it was.</div>
+    <h3>THE HORN</h3>
+    <div class="dim">A fifth visitor, and it only ever comes with the melodica: it answers the hook, an octave under it, starting as the hook lands on its last note. One to three notes that climb where the hook fell, ending on the fifth if the hook ended on the root and on the root if not. The last time round it plays one held note that falls off. The fader is how many of the melodica's visits get the answer, so the Melodica fader above has to be up too. The button brings both in at the next bar line, for four bars.</div>
+    <div class="pads" id="mHornNow"></div>
+    <div id="mHorn"></div>
+    <h3>THE PHASER</h3>
+    <div class="dim">Feedback for the strip phaser above (hat, chords, echo return: one of those has to be up). The humps between the notches become peaks that ring as they sweep. At full the peaks are 8 dB over the dry strip, against 3 with none; the overall level stays the same.</div>
+    <div id="mFx"></div>
+    <h3>THE KICK</h3>
+    <div class="dim">A riddim has three thirds. The first always has the kick as written. The fader is the odds, for each of the other two, that the kick is played another way: a soft pickup, a hit before the drop, a one-drop that gains its downbeat, a steppers that halves. At 100% every riddim changes its kick twice. Heard on the next bar, if the riddim is past its first third: the line under "Now playing" says "Version 2 of 3".</div>
+    <div id="mKick"></div>
+    <h3>THE STATION</h3>
+    <div class="dim">Two presets and the clock. Every dial sits between the day preset and the night preset: all night at three in the morning, all day at three in the afternoon, half way at nine. The dials move only when a riddim starts, so nothing changes under a note. Turning it on or off deals the day again where the two differ in Slower: the music jumps to another riddim. While it is on, Slower, Sparser, Less melodic, Restless, the Bass buttons and the Lab's note-writing faders are the station's and spring back; any other dial you move is yours until the next riddim. Off, every dial goes back to where you left it. Loading a preset turns it off.</div>
+    <div class="row"><label class="dim" style="flex:1">By day<br><select id="stDay"></select></label><label class="dim" style="flex:1">By night<br><select id="stNight"></select></label></div>
+    <div class="row"><button id="stBtn" class="nowait">Station: off</button></div>
+    <div class="status" id="stTxt"></div>
+  </section>
   <div class="dim" id="labNone">The engine running does not have the experiments yet.</div>
   <div class="dim hidden" id="labOld">The newest ideas need the engine restarted: it is still running the code from before they were built.</div>
+  <div class="dim hidden" id="labOld3">The third batch (the horn, phaser feedback, the kick by version, the station) needs the engine restarted.</div>
 </div>
 
 <div id="outside" class="hidden">
@@ -393,7 +414,7 @@ function connect() {
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
-    if (m.t === 'state') { st = m; eng = m.engine || {}; dk = m.desk || {}; build(); render(); renderDesk(); renderPresets(); }
+    if (m.t === 'state') { st = m; eng = m.engine || {}; dk = m.desk || {}; build(); render(); renderDesk(); renderPresets(); renderStation(); }
     else if (m.t === 'desk') { Object.assign(dk, m.p); renderDesk(Object.keys(m.p)); }
     else if (m.t === 'tape') { st.tape = m.tape; renderTape(); }
     else if (m.t === 'band') { st.band = m.band; renderTape(); }
@@ -401,6 +422,7 @@ function connect() {
     else if (m.t === 'marked') $('mTxt').textContent = 'Marked ' + m.id + '. Tell the agent to look at the marks.';
     else if (m.t === 'saved') $('kSaveTxt').textContent = 'Saved to config/desk.yaml at ' + new Date().toLocaleTimeString() + '. Tell the agent to commit it.';
     else if (m.t === 'preset') { st.preset = m.preset; st.presets = m.presets; renderPresets(); }
+    else if (m.t === 'station') { st.station = m.station; renderStation(); }
     else if (m.t === 'meter') meters(m.v);
   };
   ws.onclose = () => { st = {}; eng = {}; render(); setTimeout(connect, 1500); };
@@ -720,7 +742,7 @@ function build() {
   ['dMutes', 'dThrowE', 'dThrowS', 'dThrowC', 'dRide', 'dDiv', 'kStrips', 'kEcho', 'kSpring', 'kChamber', 'kBus', 'kRoom',
     'oMicSw', 'oNewsSw', 'oLeanSw', 'cFeel', 'cFeel2', 'cBass',
     'xNotes', 'xNotesSw', 'xVoices', 'xCond', 'xCondSw', 'xBal', 'xBalSw',
-    'nVisit', 'nVisitNow', 'nVisitLv', 'nFx', 'nHands', 'nCond', 'nOut']
+    'nVisit', 'nVisitNow', 'nVisitLv', 'nFx', 'nHands', 'nCond', 'nOut', 'mHornNow', 'mHorn', 'mFx', 'mKick']
     .forEach(id => $(id).textContent = '');
   $('cBias').textContent = '';
   if (!strips.length) return;
@@ -791,6 +813,19 @@ function build() {
     ctl('nCond', 'x_brake', 'Tape brake: the echo sinks in pitch into the band\'s return', 'pct');
     ctl('nOut', 'x_reverse', 'Your voice backwards: how many slices', 'pct');
     ctl('nOut', 'x_news_pulse', 'Headlines pulse in time with the riddim', 'pct');
+  }
+  // The third batch ("Newest ideas").
+  const hasThird = !!(st.spec || {}).x_horn;
+  $('mBox').classList.toggle('hidden', !hasThird);
+  $('labOld3').classList.toggle('hidden', hasThird || !hasNew);
+  if (hasThird) {
+    const b = document.createElement('button'); b.textContent = 'Hook and answer now';
+    b.onclick = () => send({ cmd: 'p', k: 'visit_horn', v: 1 });
+    $('mHornNow').appendChild(b);
+    ctl('mHorn', 'x_horn', 'Horn: how many of the melodica\'s hooks it answers', 'pct');
+    ctl('mHorn', 'horn.fader', 'Horn: its level', 'db');
+    ctl('mFx', 'x_phase_fb', 'Phaser feedback', 'pct');
+    ctl('mKick', 'x_kick_ver', 'The kick changes in the second and last thirds', 'pct');
   }
   const BASS = [['Changing', 'A new style every few minutes; in between, the phrase changes a note at a time. Now playing says where it is.'],
     ['Drone', 'One long root a bar.'], ['Answer', 'A long root, then a short figure back in the next bar.'],
@@ -1006,7 +1041,9 @@ function renderPresets() {
   const gone = pr.name && list.length && !list.includes(pr.name);
   const txt = !pr.name ? 'Presets need a newer engine: restart it.'
     : 'Preset: ' + pr.name + (gone ? ' (deleted: the dials are as it left them)' : pr.dirty ? ', with changes since' : '');
-  $('pNow').textContent = txt; $('pNow2').textContent = txt;
+  const stn = st.station || {};
+  const shown = stn.on ? 'Station: "' + stn.day + '" by day, "' + stn.night + '" by night (' + Math.round((stn.mix || 0) * 100) + '% night)' : txt;
+  $('pNow').textContent = shown; $('pNow2').textContent = shown;
   if (pr.name && pr.name !== abNow) {
     if (abNow) { abPrev = abNow; try { localStorage.setItem('sd_ab', abPrev); } catch (e) {} }
     abNow = pr.name;
@@ -1036,6 +1073,38 @@ function renderPresets() {
   $('pSave').textContent = pr.name ? 'Save over "' + pr.name + '"' : 'Save over this one';
   $('pDel').textContent = pr.name ? 'Delete "' + pr.name + '"' : 'Delete this one';
 }
+// ---- the station: two presets mixed by the clock ----
+let stSig = '';
+function renderStation() {
+  const s = st.station || {}, list = st.presets || [];
+  const sig = JSON.stringify([list, s.day, s.night]);
+  // Only when the lists change: a rebuild closes an open picker.
+  if (sig !== stSig) {
+    stSig = sig;
+    [['stDay', s.day || 'e1'], ['stNight', s.night || 'deep night']].forEach(([id, want]) => {
+      const sel = $(id); sel.textContent = '';
+      list.forEach(name => { const o = document.createElement('option'); o.value = o.textContent = name; sel.appendChild(o); });
+      if (list.includes(want)) sel.value = want;
+    });
+  }
+  $('stBtn').textContent = 'Station: ' + (s.on ? 'on' : 'off');
+  $('stBtn').classList.toggle('on', !!s.on);
+  const night = Math.round((s.mix || 0) * 100);
+  $('stTxt').textContent = s.on
+    ? 'This riddim is ' + (100 - night) + '% "' + s.day + '" and ' + night + '% "' + s.night + '". The next one moves on.'
+    : 'Off. If it were on now: ' + (100 - night) + '% day, ' + night + '% night.';
+  // On the first tab too, so a moving dial is no surprise.
+  renderPresets();
+}
+const stSend = on => send({ cmd: 'station', on, day: $('stDay').value, night: $('stNight').value });
+$('stBtn').onclick = () => {
+  const on = !(st.station || {}).on;
+  if (on && $('stDay').value === $('stNight').value) { $('stTxt').textContent = 'Pick two different presets.'; return; }
+  const pr = st.preset || {};
+  if (on && pr.dirty && !confirm('Turn the station on? The dials move to the mix of the two presets. They come back to where you left them when it goes off.')) return;
+  stSend(on);
+};
+['stDay', 'stNight'].forEach(id => $(id).onchange = () => { if ((st.station || {}).on) stSend(true); });
 $('pSave').onclick = () => {
   const pr = st.preset || {};
   if (pr.name && confirm('Save the dials as they are over "' + pr.name + '"?')) { send({ cmd: 'preset_save', name: pr.name }); $('pTxt').textContent = 'Saved "' + pr.name + '".'; }
