@@ -114,7 +114,15 @@
 			u = t.value ** (2 ** ((0.5 - tint[1].clip(0, 1)) * 2));
 			r[\root] = sorted[(u * sorted.size).floor.asInteger.min(sorted.size - 1)];
 		};
-		scale = if(r[\mode] == \dorian) { [0, 2, 3, 5, 7, 9, 10] } { [0, 2, 3, 5, 7, 8, 10] };
+		// Phrygian, the flat second: darker. About one natural minor in
+		// five, and more of them when the lean is cold. It has a generator
+		// of its own, so nothing else about the riddim moves.
+		if((r[\mode] == \aeolian) and: { rngMake.(ctx[\seedMix].(seed, 6160)).value
+				< if(tint.notNil) { 0.1 + (0.3 * (1 - tint[0].clip(0, 1))) } { 0.2 } }) { r[\mode] = \phrygian };
+		scale = switch(r[\mode],
+			\dorian, { [0, 2, 3, 5, 7, 9, 10] },
+			\phrygian, { [0, 1, 3, 5, 7, 8, 10] },
+			{ [0, 2, 3, 5, 7, 8, 10] });
 		r[\bpm] = ((116 + (rnd.value * 29).floor) * (1 - (0.45 * slow))).round;
 		r[\skeleton] = pick.([\onedrop, \onedrop, \rockers, \steppers]);
 		// Sparser: four kicks a bar become two, and two become one.

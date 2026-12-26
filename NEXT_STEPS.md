@@ -6,6 +6,29 @@ what order.
 
 ---
 
+## Status (later the same day)
+
+Built from section 1, none of it heard:
+
+- **Sharper bass personalities**: the weights go to the seventh power, so
+  one personality mostly has the bass to itself.
+- **Slow motion in the drums and chords**: the stab's filter, the hat's
+  length and the snare's rim-against-body drift over 23 to 32 bars
+  (scaled by Wander).
+- **Stereo depth in the echo**: `echo.width` on the Desk tab, default 50%.
+- **A throw target**: one note of the bass's character, about one throw
+  in seven.
+- **Phrygian**: about one natural minor in five, more when the lean is
+  cold.
+- **Recordings at tape speed**: some slices at half speed or down a fifth.
+
+Not built: bass phrases of other lengths and empty downbeats, the
+conductor shaping the effects' colour, fader riding, gestures that cause
+each other, the phaser, headlines placed in the drops, and all of
+section 2. Section 2 was written before the speaker volume was taken out
+and the level problem it describes is gone ("definitely plenty loud now",
+Eli); what remains of it is balance, for his ear.
+
 ## 1. Artistic & Expressive Range
 
 Ideas for widening the sonic and musical range while staying true to the

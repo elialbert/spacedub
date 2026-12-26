@@ -460,6 +460,27 @@ and Restless below, are inputs to the generator, like the lean: the riddim
 playing is written again and heard at once. Only Slower moves the
 timetable, so only it makes the music jump to another place.
 
+### Built from NEXT_STEPS.md (2026-12-26, not heard)
+
+- The bass's five personalities are weighted to the seventh power, so
+  it dwells in one and the others are heard in the crossings.
+- The stab's filter (about 0.8 of an octave either way), the hat's length
+  and the snare's tone drift slowly, each on its own period, scaled by
+  Wander.
+- The echo's repeats are spread by two short allpasses, one a side
+  (`echo.width`, 0.5). The loop itself is still mono.
+- The conductor sometimes throws one note of the bass's character
+  (`growl`) from the downbeat. These choices have a random generator of
+  their own, so older gestures did not move.
+- A natural minor riddim is Phrygian about one time in five (0.1 to 0.4
+  by the lean's warmth), from a generator of its own.
+- A recording's slice plays at half speed about one time in four, and
+  down a fifth one in five.
+- **Less melodic below 0.7** turns roots and octaves after a bar's first
+  note into thirds and sevenths, and the odds of a single chord fall to
+  none at 0. Before, the dial only moved the odds of a few choices, and on
+  many riddims its whole range gave one bass line.
+
 ### The bass is the protagonist
 
 Built on 2026-12-26 from a note Eli passed on: "hypnotic without being

@@ -34,7 +34,10 @@
 	// The bass's character. It has five personalities, each a setting of
 	// the character synth (band.scd), and is always somewhere between
 	// them: each has a weight that rises and falls over a minute or three,
-	// on a period of its own, so it rarely arrives fully at any one. The
+	// on a period of its own. The weights are raised to a high power, so
+	// whichever is ahead mostly has the bass to itself and the others are
+	// heard in the crossings (at the third power it sat in the middle of
+	// all five nearly all the time). The
 	// plan can lean it toward one. Wander is how far from the middle of
 	// all five it is allowed to go.
 	//          level shape open  res   grit  pulse pluck string inharm tremor swell bloom ghost attack glide
@@ -49,7 +52,7 @@
 		\ghost, \attack, \glide];
 	character = { |r, pos, lean, wander, crunch, deep|
 		var seed = r[\seed] ? 0, mean = persons.sum / persons.size;
-		var w = persons.collect { |p, i| drift.(seed, 20 + i, pos, [41, 53, 67, 47, 59][i]) ** 3 };
+		var w = persons.collect { |p, i| drift.(seed, 20 + i, pos, [41, 53, 67, 47, 59][i]) ** 7 };
 		var v, out = ();
 		if(lean >= 0) { w[lean] = w[lean] + 0.5 };
 		w = w / w.sum.max(0.001);
@@ -218,11 +221,13 @@
 			};
 		};
 		at.(p[\kick], bar).do { |e| if(e[0] == step) { band.note(\kick, td, [\amp, e[1] * trim] ++ tone) } };
-		at.(p[\snare], bar).do { |e| if(e[0] == step) { band.note(\snare, td, [\amp, e[1] * trim, \tone, e[2]] ++ tone) } };
-		at.(p[\hat], bar).do { |e| if(e[0] == step) { band.note(\hat, td, [\amp, e[1] * trim, \decay, e[2]] ++ chordTone) } };
+		at.(p[\snare], bar).do { |e| if(e[0] == step) { band.note(\snare, td, [\amp, e[1] * trim, \tone, (e[2] + dr.(13, 29, 0.3)).clip(0, 1)] ++ tone) } };
+		at.(p[\hat], bar).do { |e| if(e[0] == step) { band.note(\hat, td, [\amp, e[1] * trim, \decay, e[2] * (1 + dr.(12, 23, 0.5))] ++ chordTone) } };
 		at.(p[\stab], bar).do { |e|
 			if(e[0] == step) {
-				band.note(\stab, t, [\amp, e[1] * back, \decay, e[2] * stepDur * 1.2, \freqs, chordHz.(chord, 55, 4)] ++ chordTone);
+				// The stab's filter opens and closes over some thirty bars.
+				band.note(\stab, t, [\amp, e[1] * back, \decay, e[2] * stepDur * 1.2, \freqs, chordHz.(chord, 55, 4),
+					\cutoff, 1300 * (2 ** dr.(11, 32, 1.1))] ++ chordTone);
 			};
 		};
 		at.(p[\skank], bar).do { |e|
@@ -288,7 +293,7 @@
 			// and the plan's block.
 			if(sentKey != [r[\seed], r[\feel], r[\bars], bar.max(0) div: 8]) { sendRiddim.() };
 			panelAddr.sendMsg('/sd/band', if(running) { 1 } { 0 }, bar, r[\bars], r[\bpm].asFloat,
-				noteNames[r[\root] % 12] ++ " minor", r[\skeleton].asString,
+				noteNames[r[\root] % 12] ++ if(r[\mode] == \phrygian) { " phrygian" } { " minor" }, r[\skeleton].asString,
 				r[\name].asString ++ if(r[\plan].notNil) { ", " ++ blockAt.(r, bar.max(0))[\label] } { "" },
 				r[\seed].asInteger.asString,
 				if(ctx[\clock].held) { 1 } { 0 }, offset.asFloat);

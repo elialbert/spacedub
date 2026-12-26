@@ -240,7 +240,10 @@ for n in STRIPS:
     for f in FX:
         p(f"{n}.send_{f}", -60)
 osc.send_message("/sd/release", [])
-time.sleep(3)
+# The chamber was driven as hard as it goes and takes half a minute to
+# die away (measured: -138 dBFS after 37 s). This checks that nothing is
+# left making sound, so it waits for the tail.
+time.sleep(25)
 step("end_idle")
 
 rec.send_signal(signal.SIGINT)

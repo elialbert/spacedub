@@ -152,8 +152,8 @@
 	// the loop, as moving a tape head does.
 	SynthDef(\sdEcho, { |inBus = 0, fbBus = 0, out = 0, time = 0.31, fb = 0.55,
 			runaway = 0, runFb = 1.5, loHz = 220, hiHz = 2800, drive = 2,
-			wow = 0.3, flutter = 0.3, inHpf = 180, smear = 0.4|
-		var in, loop, g, t, mod, d;
+			wow = 0.3, flutter = 0.3, inHpf = 180, smear = 0.4, width = 0.5|
+		var in, loop, g, t, mod, d, wide;
 		in = In.ar(inBus, 2) + InFeedback.ar(fbBus, 2);
 		// 12 dB of gain into the soft clip: the sends hit the machine hard.
 		in = (HPF.ar((in[0] + in[1]) * 0.5, inHpf.clip(20, 2000)) * 4).tanh;
@@ -169,7 +169,12 @@
 		drive = drive.clip(1, 16);
 		d = (d * drive).tanh / drive;
 		LocalOut.ar(d);
-		Out.ar(out, Sanitize.ar(d) ! 2);
+		d = Sanitize.ar(d);
+		// The loop is mono, and its repeats sat dead centre on the bass
+		// and the snare. Two short allpasses, different on each side,
+		// spread them. The master makes everything below 100 Hz mono.
+		wide = [AllpassN.ar(d, 0.05, 0.0113, 0.04), AllpassN.ar(d, 0.05, 0.0171, 0.04)];
+		Out.ar(out, (d ! 2) + ((wide - d) * Lag.kr(width.clip(0, 1), 0.1)));
 	}).add;
 
 	// Spring. The tank is Faust (dsp/SdSpring.dsp). Here: the send
@@ -249,9 +254,9 @@
 	// A slice of a microphone recording. It is high-passed and soft-clipped
 	// here, and the strip it plays on is mostly sends: it is meant to be
 	// heard in the echo, not as a sample.
-	SynthDef(\sdMicPlay, { |out = 0, buf = 0, start = 0, dur = 2, amp = 1|
+	SynthDef(\sdMicPlay, { |out = 0, buf = 0, start = 0, dur = 2, amp = 1, rate = 1|
 		var env = EnvGen.ar(Env.linen(0.03, (dur - 0.28).max(0.05), 0.25, 1, \sine), doneAction: 2);
-		var sig = PlayBuf.ar(1, buf, BufRateScale.kr(buf), 1, start * BufSampleRate.kr(buf), 0);
+		var sig = PlayBuf.ar(1, buf, BufRateScale.kr(buf) * rate, 1, start * BufSampleRate.kr(buf), 0);
 		sig = HPF.ar(HPF.ar(sig, 140), 140);
 		Out.ar(out, (sig * env * amp * 0.35).tanh ! 2);
 	}).add;
@@ -388,6 +393,7 @@
 			add.('echo.flutter', 0, 1, 0.3, { |v| fx[\echo].set(\flutter, v) });
 			add.('echo.smear', 0.02, 2, 0.4, { |v| fx[\echo].set(\smear, v) });
 			add.('echo.in_hpf', 20, 1000, 180, { |v| fx[\echo].set(\inHpf, v) });
+			add.('echo.width', 0, 1, 0.5, { |v| fx[\echo].set(\width, v) });
 
 			add.('spring.decay', 0.3, 8, 2.5, { |v| fx[\spring].set(\decay, v) });
 			add.('spring.bright', 0, 1, 0.3, { |v| fx[\spring].set(\bright, v) });
@@ -548,10 +554,15 @@
 				var list = clips[\mic];
 				if((list.size > 0) and: { values[\mic_on] > 0.5 }) {
 					var buf = list[(a * list.size).floor.asInteger.clip(0, list.size - 1)];
-					var len = clipDur.(buf), dur = (1.5 + (b * 2.5)).min(len);
-					var start = ((b * 7.13) % 1) * (len - dur);
+					// Tape varispeed: about one slice in four at half speed and
+					// one in five down a fifth, so a voice dissolves into
+					// the echo more than it speaks.
+					var h = (b * 13.37) % 1, rate = if(h < 0.25) { 0.5 } { if(h < 0.45) { 2 / 3 } { 1 } };
+					var len = clipDur.(buf), dur = (1.5 + (b * 2.5)).min(len / rate);
+					var start = ((b * 7.13) % 1) * (len - (dur * rate)).max(0);
 					s.sendBundle(when.max(0.01), Synth.basicNew(\sdMicPlay, s).newMsg(srcGroup,
-						[\out, inBus[\mic].index, \buf, buf.bufnum, \start, start, \dur, dur], \addToHead));
+						[\out, inBus[\mic].index, \buf, buf.bufnum, \start, start, \dur, dur, \rate, rate],
+						\addToHead));
 				};
 			};
 			// One spoken line, whole, on the chord given.

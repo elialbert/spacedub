@@ -66,6 +66,15 @@ fixed: the status is at the top of `BUGS.md`. Not tried on the phone: the
 hold buttons and the Record button's error handling. The panel now
 refuses sockets and changes asked for by another site's page.
 
+## Dials and next steps (2026-12-26)
+
+Eli moved Less melodic from 74% to 29% and heard nothing change. He was
+right: it gave the same bass line but for one note. It now does more
+below its default. The other generator dials (Sparser, Restless) work the
+same way, by moving the odds of single choices, and may be as hard to
+hear: not looked into. A first batch from `NEXT_STEPS.md` is built and
+unheard (its status is at the top of that file).
+
 ## Waiting on Eli
 
 In this order. All from the Listen and Dub tabs.

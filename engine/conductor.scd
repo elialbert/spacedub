@@ -98,6 +98,9 @@
 		var washBars = 8.min(total div: 4), washStart = total - washBars;
 		var dropEnd = 0, cool = (strike: 0, runaway: 0, smear: 0, sweep: 0);
 		var chords = [\stab, \skank, \organ], drums = [\kick, \snare, \hat];
+		// For choices added later: a generator of its own, so the older
+		// gestures stay where they were.
+		var rnd3 = rngMake.(((riddim[\scriptSeed] ? riddim[\seed]) * 13.0) + 707);
 		// The bass is three strips: the body, its character, the second bass.
 		var basses = [\bass, \growl, \mid];
 		var bar0 = 0, pick;
@@ -155,11 +158,16 @@
 
 			// Throws: open a send for one hit.
 			2.do {
+				var toBass = rnd3.value < 0.14;
 				if(rnd.value < (0.2 + (0.5 * v[\w]))) {
 					var voice = pick.([\snare, \snare, \stab, \stab, \skank, \hat]);
 					var bar = bar0 + (rnd.value * 4).floor.asInteger.min(3);
 					var fx = pick.([\echo, \echo, \echo, \spring, \chamber]);
-					var hit = hitStep.(riddim, voice, bar);
+					var hit;
+					// Now and then it is the bass's character that is
+					// thrown: one note of it, from the downbeat.
+					if(toBass) { voice = \growl };
+					hit = if(toBass) { 0 } { hitStep.(riddim, voice, bar) };
 					if(hit.notNil and: { bar < washStart }) {
 						out.add((type: \throw, name: (voice ++ " to " ++ fx).asSymbol,
 							key: (voice ++ ".throw_" ++ fx).asSymbol,
@@ -245,7 +253,7 @@
 		['echo.send_spring', -46, -24], ['echo.send_chamber', -40, -20],
 		['growl.send_chamber', -40, -22], ['mid.send_echo', -32, -16]
 	];
-	throwKeys = [\snare, \stab, \skank, \hat].collect { |v|
+	throwKeys = [\snare, \stab, \skank, \hat, \growl].collect { |v|
 		[\echo, \spring, \chamber].collect { |f| (v ++ ".throw_" ++ f).asSymbol }
 	}.flatten;
 
