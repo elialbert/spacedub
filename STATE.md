@@ -45,6 +45,16 @@ The bonus list was built to the readings in [`ANSWERS.md`](ANSWERS.md).
 Eli decided one thing himself: recordings go through the desk and so onto
 the phone stream too.
 
+## Levels (2026-12-26)
+
+Eli ran the speaker volume at -20 with the preamp gain turned up, and
+heard hiss and little bass. Measured: the mix peaks at the limiter but
+sits near -21 LUFS, so at -20 it reached the DAC about 28 dB under a
+commercial record. The bass was a bare sine at 37 to 70 Hz. Built, not
+heard: the Bass presence dial (`spec.md` section 6). Advice given: run
+the speaker volume at its top (-6) and turn the preamp gain down to
+suit. The ceiling was not raised; that is his to ask for.
+
 ## Waiting on Eli
 
 In this order. All from the Listen and Dub tabs.

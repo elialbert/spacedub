@@ -451,11 +451,12 @@ guess at his sound.
 | Crunchier | `feel_crunch` | 0.5 | Every voice is clipped, then played back at a low sample rate and few bits. The bass keeps a clean sine and gains a clipped layer above it. |
 | Deeper | `feel_deep` | 0.65 | Kick tuned down and longer, drums tuned down, every filter lower, bass rounder with a longer release. |
 | Less synth | `feel_organic` | 0.7 | Stab: saws become struck tines. Skank: pulses become damped plucked strings. Hat: squares become noise. Organ loses its upper drawbars. The chord voices drop by up to 5 dB. |
+| Bass presence | `bass_presence` | 0.7 | Moves part of each bass note from the fundamental to its second and third harmonics (70 to 200 Hz). At 0 the body is the bare sine it was first built as. The peak level does not change. |
 | Slower | `feel_slow` | 0.65 | Tempo, down to 55% of the first range. The default gives a grid of 82 to 102 BPM, felt at 41 to 51. |
 | Sparser | `feel_sparse` | 0.65 | Fewer kicks, hats, chops, bubbles, fills and bass notes, and the conductor keeps more of the band out. |
 | Less melodic | `feel_static` | 0.7 | More one-chord riddims; the bass stays on the root and fifth, in its bottom octave, and stops varying its odd bars. |
 
-The first three dials are read at every note. The last three, and Bass
+Crunchier, Deeper, Less synth and Bass presence are read at every note. The last three, and Bass
 and Restless below, are inputs to the generator, like the lean: the riddim
 playing is written again and heard at once. Only Slower moves the
 timetable, so only it makes the music jump to another place.
@@ -467,7 +468,11 @@ predictable", "bass maximalism, arrangement minimalism". Nothing here has
 been heard yet.
 
 **Two layers.** Every bass note is two synths on two strips. `bass` is the
-body: a clean fundamental, nothing above 260 Hz, hardly changing. `growl`
+body: the fundamental, nothing above 260 Hz, hardly changing. As a bare
+sine at 37 to 70 Hz it filled the mix's peak level and Eli could hardly
+hear it: his "this is it" mark had 12 to 15 dB less at 70 to 160 Hz than
+the reference record. **Bass presence** gives the body a second and third
+harmonic there, most on the lowest notes. `growl`
 is the character: everything above, high-passed at 95 Hz so it adds no
 weight. They share the pitch and nothing else. A third strip, `mid`, is a
 second bass an octave up, made from the character synth with a fundamental

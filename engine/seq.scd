@@ -182,7 +182,7 @@
 				var slide = (e[4] * stepDur * 0.45 * (0.4 + (ch[\glide] * 2.2))).max(0.03);
 				var dur = e[2] * stepDur;
 				band.note(\bass, t, [\freq, hz, \from, from, \slide, slide, \dur, dur, \amp, e[3] * trim * dyn,
-					\deep, deep, \attack, attack, \tone, 0.2 + (ch[\shape] * 0.5), \shape, ch[\shape] * 0.5]);
+					\deep, deep, \attack, attack, \pres, get.(\bass_presence) ? 0, \tone, 0.2 + (ch[\shape] * 0.5), \shape, ch[\shape] * 0.5]);
 				band.note(\growl, t, [\freq, hz, \from, from, \slide, slide, \dur, dur,
 					\amp, e[3] * trim * dyn * ch[\level], \attack, attack, \pulseHz, 1 / stepDur,
 					// A ghost is left behind by about one note in three.

@@ -129,6 +129,8 @@
 			ctx[\deskAdd].(\feel_bass, 0, 5, 0, { });
 			ctx[\deskAdd].(\feel_restless, 0, 1, ctx[\feelDefault][\restless], { });
 			ctx[\deskAdd].(\feel_wander, 0, 1, 0.7, { });
+			// How much of each bass note is harmonics the ear can find.
+			ctx[\deskAdd].(\bass_presence, 0, 1, 0.7, { });
 			ctx[\deskAdd].(\feel_deep, 0, 1, 0.65, { });
 			ctx[\deskAdd].(\feel_crunch, 0, 1, 0.5, { });
 			ctx[\deskAdd].(\feel_organic, 0, 1, 0.7, { });

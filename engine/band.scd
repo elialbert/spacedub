@@ -37,17 +37,27 @@
 
 	// The bass is two synths for every note, on two strips.
 	//
-	// Bass, the body: a clean fundamental and nothing above 260 Hz. It is
+	// Bass, the body: the fundamental and nothing above 260 Hz. It is
 	// the physical part and it hardly changes, so the character can go
 	// anywhere without the weight going with it. `from` is the previous
 	// note, for slides; `attack` is soft for some notes and immediate for
 	// others.
+	//
+	// `pres` (the Bass presence dial) moves some of the note from the
+	// fundamental to its second and third harmonics. The roots are at 37
+	// to 70 Hz, where the ear and the sub both do least, and as a bare
+	// sine the bass used all of the mix's peak level and was hardly
+	// heard (Eli, 2026-12-26). The harmonics land at 70 to 200 Hz and
+	// the peak stays where it was. Higher notes get less: their
+	// fundamental is already there.
 	SynthDef(\sdBass, { |out = 0, freq = 49, from = 49, slide = 0.03, amp = 1, dur = 0.3, tone = 0.3,
-			deep = 0, shape = 0, attack = 0.008|
+			deep = 0, shape = 0, attack = 0.008, pres = 0|
 		var f = XLine.kr(from.max(lowest), freq.max(lowest), slide.max(0.001));
 		var env = EnvGen.ar(Env.linen(attack.clip(0.003, 0.2), dur.max(0.02), 0.08 + (deep * 0.14), 1, \sine),
 			doneAction: 2);
-		var sig = SinOsc.ar(f) + (SinOsc.ar(f * 2, 0.6) * 0.15 * tone * (1 - (deep * 0.7)));
+		var p = pres.clip(0, 1) * f.explin(60, 120, 1, 0.3);
+		var sig = (SinOsc.ar(f) * (1 - (p * 0.35))) + (SinOsc.ar(f * 2, 0.6) * 0.15 * tone * (1 - (deep * 0.7)))
+			+ (SinOsc.ar(f * 2, 0.6) * 0.9 * p) + (SinOsc.ar(f * 3, 1.3) * 0.45 * p);
 		sig = (sig * (1 + tone + (shape * 2))).tanh / (1 + (shape * 0.3));
 		sig = LPF.ar(sig, 260) * 0.32;
 		Out.ar(out, (sig * env * amp) ! 2);
