@@ -128,11 +128,13 @@ limiter alone does not bound). So:
   a hard-capped low calibration gain and behind a UI safety unlock.
 - **Until calibration is done, the subsonic filter sits at a conservative
   35 Hz** and the limiter ceiling is low.
-- **Calibrated 2026-12-26: the filter stays at 35 Hz.** 39 Hz was the lowest
-  tone Eli heard well, and the port tuning could not be found by hand, so
-  the conservative setting is kept. The lowest bass root is therefore E1
-  (41.2 Hz). D1 and below sit in the filter's slope and are not used. The
-  speaker ceiling is -6 dB at a system volume of 76%.
+- **Calibrated 2026-12-26: the filter stays at 35 Hz, with a sharper
+  knee.** 39 Hz was the lowest tone Eli heard well through the first filter
+  shape, which was 9 dB down at its corner. The port tuning could not be
+  found by hand, so the corner was not lowered. At Eli's word the shape
+  became a 6th-order Butterworth instead: still 36 dB/oct below 35 Hz, but
+  only 2 dB down at D1. **The lowest bass root is D1 (36.7 Hz).** Nothing
+  below it is used. The speaker ceiling is -6 dB at a system volume of 76%.
 - **The box is ported.** Below the port's tuning frequency the driver is
   unloaded and can be damaged with little audible warning. Calibration finds
   the tuning by ear and by hand: sweeping down, the air moving at the port
@@ -301,14 +303,13 @@ limiter → watchdog gate.
 As built at milestone 0 (`engine/main.scd`), the protective stages only:
 
 - Mono below 100 Hz, 24 dB/oct split.
-- Subsonic HPF, 24 dB/oct at `subsonic_hz`.
+- Subsonic HPF at `subsonic_hz`: a 6th-order Butterworth, 36 dB/oct, in
+  three sections. Two sit here and the third is the final safety HPF below.
+  It is -3 dB at the corner, about -2 dB at D1, -9 dB at 30 Hz and -29 dB
+  at 20 Hz.
 - Sub-band RMS ceiling on the band below 160 Hz. It has its own split,
   higher than the mono split, so sustained bass cannot leak around it.
-- Final safety HPF, 12 dB/oct at `subsonic_hz`, and a DC blocker at about
-  4 Hz. Together with the subsonic HPF that is 36 dB/oct. **With the filter
-  at 35 Hz this costs about 8 dB at D1 (36.7 Hz) and 1.4 dB at 60 Hz.** The
-  low roots only get their level back when calibration moves the filter
-  down.
+- Final safety HPF (the third section) and a DC blocker at about 4 Hz.
 - Limiter at −1 dBFS. It is SuperCollider's look-ahead `Limiter`, not a
   true-peak limiter yet.
 - Speaker path only: volume, output switch, Yield fade, watchdog gate, then

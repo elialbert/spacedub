@@ -4,8 +4,9 @@
 # Do not lower subsonic_hz or raise speaker_ceiling_db or cal_cap_db unless
 # Eli asks. See spec.md, "Protecting the sub".
 
-# Subsonic high-pass, 24 dB/oct, plus a 12 dB/oct safety stage at the same
-# frequency. Conservative until calibration finds the port tuning.
+# Subsonic high-pass: 6th-order Butterworth, 36 dB/oct, -3 dB at this
+# frequency. About -2 dB at D1 (36.7 Hz), -9 dB at 30 Hz, -29 dB at 20 Hz.
+# The port tuning is unknown, so do not lower this.
 subsonic_hz: 35
 
 # Highest peak level (dBFS) that can reach the hardware sink when the system

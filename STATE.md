@@ -25,10 +25,13 @@ speakers are linked: stop the engine service and run a second engine with
 
 ## Waiting on Eli
 
-Calibration is settled, 2026-12-26: Eli chose to go with what we have. The
-filter stays at 35 Hz, 39 Hz is the lowest usable frequency, the lowest
-bass root is E1 (41.2 Hz), and the port tuning is unknown. Details in
-`config/calibration.yaml`.
+Calibration is settled, 2026-12-26. The filter's corner stays at 35 Hz
+because the port tuning is unknown, but at Eli's word its shape is now a
+6th-order Butterworth, 2 dB down at D1 instead of 8. **The lowest bass root
+is D1 (36.7 Hz).** Details in `config/calibration.yaml`.
+
+Worth a listen: a 36.7 Hz sine from the Calibrate tab, bypass off, to
+confirm D1 carries on the sub with the new shape.
 
 One check is left before milestone 0 is closed, when it suits him:
 
@@ -41,9 +44,9 @@ Nice to have: the hardware knob positions typed into the Results form.
 
 ## Known gotchas
 
-- **The safety filters are 36 dB/oct at 35 Hz in total**, which costs about
-  8 dB at D1 (36.7 Hz). Bass roots get their level back when calibration
-  moves `subsonic_hz` down, not before.
+- **The subsonic filter is one 6th-order Butterworth split over three
+  sections** (Qs 0.518, 1.932, 0.707). Don't add or stack sections: three
+  identical ones cost 8 dB at D1.
 - **`LeakDC` defaults to a corner near 38 Hz at 48 kHz.** Always pass a
   coefficient (0.9995 is about 4 Hz).
 - **Yield counts any running playback stream**, silent or not, other than

@@ -144,9 +144,14 @@ s.waitForBoot({
 		high = HPF.ar(HPF.ar(sig, 100), 100);
 		mono = (low[0] + low[1]) * 0.5;
 
-		// Subsonic filter, 24 dB/oct, on both bands so they stay in phase.
-		mono = HPF.ar(HPF.ar(mono, subsonic), subsonic);
-		high = HPF.ar(HPF.ar(high, subsonic), subsonic);
+		// Subsonic filter. Two sections here and one more after the RMS
+		// ceiling make a 6th-order Butterworth high-pass: 36 dB/oct below
+		// subsonic_hz, -3 dB at it, and nearly flat a few Hz above. (Three
+		// identical sections would be -9 dB at the corner and cost the
+		// low roots most of their level.) Section Qs: 0.518, 1.932, 0.707.
+		// The same sections go on both bands so they stay in phase.
+		mono = BHiPass.ar(BHiPass.ar(mono, subsonic, 1 / 0.5176), subsonic, 1 / 1.9319);
+		high = BHiPass.ar(BHiPass.ar(high, subsonic, 1 / 0.5176), subsonic, 1 / 1.9319);
 
 		sum = high + mono;
 
@@ -160,7 +165,8 @@ s.waitForBoot({
 		rmsGain = Lag.ar((rmsCeil / rms.max(0.00001)).min(1), 0.3);
 		sum = subHi + (subLo * rmsGain);
 
-		// Final safety filter and DC blocker. The DC blocker's corner is
+		// Third section of the subsonic filter (Q 0.707), placed last so
+		// nothing after the RMS ceiling can add subsonics. The DC blocker's corner is
 		// about 4 Hz (the default coefficient would put it near 38 Hz).
 		safe = LeakDC.ar(HPF.ar(sum, subsonic), 0.9995);
 

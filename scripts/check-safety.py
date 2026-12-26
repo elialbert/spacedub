@@ -49,11 +49,11 @@ def db(x: float) -> float:
     return 20 * math.log10(x) if x > 1e-9 else -180.0
 
 
-def hp_db(f: float, stages: int = 3) -> float:
-    """Expected gain of the subsonic filtering at f: three 2nd-order
-    Butterworth high-pass stages at SUB."""
-    x4 = (f / SUB) ** 4
-    return stages * 10 * math.log10(x4 / (1 + x4))
+def hp_db(f: float) -> float:
+    """Expected gain of the subsonic filter at f: a 6th-order Butterworth
+    high-pass at SUB."""
+    x12 = (f / SUB) ** 12
+    return 10 * math.log10(x12 / (1 + x12))
 
 
 def engine_reaches_hardware() -> bool:
@@ -128,6 +128,10 @@ tone("sine", 60, CALCAP)
 step("sine60")
 tone("sine", 60, 0.0)
 step("sine60_overcap")
+tone("sine", 36.71, CALCAP)
+step("sine_d1")
+tone("sine", 30, CALCAP)
+step("sine30_filtered")
 tone("sine", 20, CALCAP)
 step("sine20_filtered")
 tone("sine", 20, CALCAP, 1)
@@ -242,6 +246,12 @@ check("60 Hz tone on speakers", near(spk("sine60"), e + CEIL),
       f"{spk('sine60'):.1f}, expect {e + CEIL:.1f}")
 check("tone level capped", near(phone("sine60_overcap"), e),
       f"asked 0 dB, got {phone('sine60_overcap'):.1f}, expect {e:.1f}")
+ed1 = CALCAP + hp_db(36.71)
+check("D1 (36.7 Hz) passes", near(phone("sine_d1"), ed1, 0.7),
+      f"{phone('sine_d1'):.1f}, expect {ed1:.1f} ({hp_db(36.71):.1f} dB from the filter)")
+e30 = CALCAP + hp_db(30)
+check("30 Hz filtered", phone("sine30_filtered") < e30 + 1.0,
+      f"{phone('sine30_filtered'):.1f}, expect about {e30:.1f}")
 e20 = CALCAP + hp_db(20)
 check("20 Hz filtered", phone("sine20_filtered") < e20 + 1.5,
       f"{phone('sine20_filtered'):.1f}, expect about {e20:.1f}")
