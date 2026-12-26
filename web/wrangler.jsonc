@@ -1,0 +1,13 @@
+// The browser version on the web: https://spacedub.elialbert.com, a
+// Cloudflare Worker that is only static files (web/dist), no code.
+// Workers Builds (Cloudflare's Git integration) deploys it on a push to
+// main: root directory `web`, build `sh ci-build.sh`, deploy
+// `npx --yes wrangler@4 deploy`. See web/README.md, "On the web".
+{
+  "name": "spacedub",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "spacedub.elialbert.com", "custom_domain": true }],
+  "assets": { "directory": "./dist" }
+}
