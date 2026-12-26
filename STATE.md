@@ -5,39 +5,26 @@ short. History is in `git log`.
 
 ## Now
 
-Milestone 0 is built and running as three systemd user services, **with the
-speakers not linked** (`link_speakers: false` in `config/system.yaml`).
-Nothing has been played through the speakers yet. The phone side works:
+Milestone 0 is built and running as three systemd user services. **The
+speakers are linked** (`link_speakers: true`, 2026-12-26, at Eli's word):
+engine outputs 1-2 go straight to the hardware sink. The engine is silent
+until a tone is started from the Calibrate tab, and starts at -40 dB.
 
 - Panel: `http://<tailscale address>:8460/`
 - Stream: `http://<tailscale address>:8461/stream.mp3`
 
-`scripts/check-safety.py` passes all 22 checks against the engine's output
-ports: filters, caps, ceiling, limiter, Yield, watchdog.
-
-Not yet tried on a real phone: the page and background stream playback. It
-was checked with headless Chrome and a WebSocket client on the desktop.
+The phone side is confirmed by Eli on an iPhone: stream, unlock, tones,
+stop. `scripts/check-safety.py` passed all 22 checks before the link was
+made. It refuses to run while the speakers are linked.
 
 ## Waiting on Eli
 
-1. Open the panel on the phone. Listen tab, "Phone only", then Calibrate,
-   unlock, play a sine. Say whether the tone and the controls work.
-2. Say when to link the speakers. Then an agent sets `link_speakers: true`,
-   restarts the engine, and confirms the links. The engine is silent until a
-   tone is started from the Calibrate tab, and starts at -40 dB.
-3. Calibrate, at the desktop: ears, a hand at the port, the hardware knobs.
+1. Calibrate, at the desktop: ears, a hand at the port, the hardware knobs.
    Fill in the Results form and save. An agent commits
    `config/calibration.yaml` and sets `subsonic_hz` from it.
-4. With a tone playing, press the system volume keys. Does the tone follow?
-5. Play a film with the engine running. Does the engine yield, and does the
+2. With a tone playing, press the system volume keys. Does the tone follow?
+3. Play a film with the engine running. Does the engine yield, and does the
    film sound right?
-
-## Milestone 0, what is left
-
-- Steps 1, 3, 4, 5 and the Calibrate tab are done.
-- Step 2: the stream links are live. The hardware links are written and
-  wait on `link_speakers`.
-- Step 6: calibration itself. Step 7: film and volume-key checks.
 
 ## Known gotchas
 

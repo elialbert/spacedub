@@ -8,7 +8,7 @@ hardware_sink: alsa_output.pci-0000_09_00.4.analog-stereo
 # this is false nothing the engine does can reach the speakers; the phone
 # stream still works. Eli decides when this becomes true. Restart the engine
 # after changing it.
-link_speakers: false
+link_speakers: true
 
 # JACK client names.
 engine_client: spacedub
