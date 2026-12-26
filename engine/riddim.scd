@@ -86,7 +86,7 @@
 	generate = { |seed, tint, feel|
 		var rnd = rngMake.(seed), pick, chance, r = ();
 		var rf = rngMake.(ctx[\seedMix].(seed, 6160));
-		var slow, sparse, still;
+		var slow, sparse, still, tune;
 		var lowMidi = lowest.cpsmidi.ceil.asInteger, roots, scale, degree2, chordOn;
 		var cycle, barDur, minutes, lifeBars, rhythm, contour, bassBar, tones;
 		var stabSteps, hatBar, kickBar, snareBars, organBar, skankBar, low;
@@ -96,6 +96,8 @@
 
 		feel = feel ? ctx[\feelDefault];
 		slow = feel[\slow].clip(0, 1); sparse = feel[\sparse].clip(0, 1); still = feel[\static].clip(0, 1);
+		// How far the dial is below its default, toward melody: 0 to 1.
+		tune = ((0.7 - still) / 0.7).clip(0, 1);
 		pick = { |list| list[(rnd.value * list.size).floor.asInteger.min(list.size - 1)] };
 		chance = { |p| rnd.value < p };
 
@@ -132,7 +134,8 @@
 		u = rnd.value;
 		degree2 = pick.([3, 3, 6, 6, 4, 5]);
 		bars2 = pick.([[0, 0, 1, 1], [0, 0, 0, 1], [0, 1, 0, 1], [0, 0, 1, 0]]);
-		if(u < (0.4 + (0.55 * still))) {
+		// Below the default the odds of a single chord fall away to none.
+		if(u < if(still >= 0.7) { 0.4 + (0.55 * still) } { 0.785 * ((still / 0.7) ** 1.5) }) {
 			r[\chords] = [chordOn.(0)];
 			r[\chordBars] = [0, 0];
 		} {
@@ -233,6 +236,21 @@
 						};
 					}
 				);
+			};
+			// More melodic. The thresholds above only move the odds, and
+			// for many a riddim the whole range of the dial gave the same
+			// line (Eli, 2026-12-26: "largely the same"). So below the
+			// default, roots and octaves after a bar's first note turn
+			// into thirds and sevenths, more of them the further it goes.
+			if(tune > 0) {
+				ph = ph.collect { |evs, bar|
+					evs.collect { |e, i|
+						var h = ((q[(i + (bar * 3)) % 8] * 7.13) + (i * 0.37) + (bar * 0.61)) % 1;
+						if((i > 0) and: { [0, 4].includes(e[1]) } and: { h < (tune * 0.8) }) {
+							[e[0], if(((h * 97) % 1) < 0.5) { 1 } { 3 }, e[2], e[3], e[4]];
+						} { e };
+					};
+				};
 			};
 			if(restOdd and: { [1, 3, 5].includes(style) }) { ph[1] = ph[1].keep(1) };
 			ph;
