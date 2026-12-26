@@ -1,5 +1,6 @@
 """Shared by the panel and the stream relay: config and the bind address."""
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -9,8 +10,21 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def load_config(name: str) -> dict:
+    """A config file. With SPACEDUB_INSTANCE=dev set, system.yaml comes back
+    with the private development engine's names and ports (see
+    scripts/run-engine.sh)."""
     with open(ROOT / "config" / name) as f:
-        return yaml.safe_load(f) or {}
+        cfg = yaml.safe_load(f) or {}
+    inst = os.environ.get("SPACEDUB_INSTANCE", "")
+    if name == "system.yaml" and inst and inst != "live":
+        cfg["engine_client"] += "_" + inst
+        for key in ("engine_osc_port", "panel_osc_port", "panel_port"):
+            cfg[key] = int(cfg[key]) + 10
+    return cfg
+
+
+def instance() -> str:
+    return os.environ.get("SPACEDUB_INSTANCE", "") or "live"
 
 
 def tailscale_ip() -> str:

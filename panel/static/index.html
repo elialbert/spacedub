@@ -125,7 +125,10 @@
 
 <div id="dub" class="hidden">
   <section>
-    <h2>Tape</h2>
+    <h2>Band</h2>
+    <div class="status" id="bandTxt">The band is stopped</div>
+    <div class="row"><button id="bPlay">Start the band</button></div>
+    <h2 style="margin-top:14px">Tape</h2>
     <div class="status" id="tapeTxt">No tape loaded</div>
     <div class="row"><button id="tPlay">Play</button><button id="tRew">Back to start</button></div>
     <input id="tSeek" type="range" min="0" max="1" step="1" value="0">
@@ -134,6 +137,7 @@
     <div class="dim" id="dubOut"></div>
   </section>
   <section>
+    <div class="row"><button id="padBand">Pads: band</button><button id="padTape">Pads: tape</button></div>
     <h2>Channels: tap to cut, tap to bring back</h2>
     <div class="pads tall" id="dMutes"></div>
     <h2>Throw to echo: hold</h2>
@@ -251,6 +255,7 @@ function connect() {
     if (m.t === 'state') { st = m; eng = m.engine || {}; dk = m.desk || {}; build(); render(); renderDesk(); }
     else if (m.t === 'desk') { Object.assign(dk, m.p); renderDesk(Object.keys(m.p)); }
     else if (m.t === 'tape') { st.tape = m.tape; renderTape(); }
+    else if (m.t === 'band') { st.band = m.band; renderTape(); }
     else if (m.t === 'saved') $('kSaveTxt').textContent = 'Saved to config/desk.yaml at ' + new Date().toLocaleTimeString() + '. Tell the agent to commit it.';
     else if (m.t === 'meter') meters(m.v);
   };
@@ -365,7 +370,7 @@ function render() {
     waiting: 'buffering…', error: 'error, retrying', blocked: 'blocked by the browser, tap again',
   }[audioState]);
   $('streamTxt').className = 'status' + (audioState === 'playing' ? ' live' : (audioState === 'error' || audioState === 'blocked') ? ' bad' : '');
-  $('silentTxt').textContent = 'The engine plays nothing by itself yet. The tape and the desk are on the Dub tab.';
+  $('silentTxt').textContent = 'The engine starts silent. The band, the tape and the desk are on the Dub tab.';
   $('dubOut').textContent = !alive ? 'The engine is down.'
     : eng.speakers_linked === 0 ? 'Development mode: the speakers are not linked.'
     : (spk ? 'Speakers are on' : 'Speakers are switched off on the Listen tab')
@@ -497,25 +502,34 @@ function toggle(parent, key, label, onTxt, offTxt, lit) {
 }
 
 const FX = ['echo', 'spring', 'chamber'];
+const TAPE = ['tape', 'tdrums', 'tbass', 'tvocals', 'tother'];
 const cap = s => s[0].toUpperCase() + s.slice(1);
+const padName = n => n === 'tape' ? 'Tape' : TAPE.includes(n) ? cap(n.slice(1)) : cap(n);
+const stripName = n => FX.includes(n) ? cap(n) + ' return' : n === 'room' ? 'Room tone' : n === 'tape' ? 'Tape' : TAPE.includes(n) ? 'Tape ' + n.slice(1) : cap(n);
+let padsTape = false;
 
 function build() {
   const strips = st.strips || [];
-  const sig = strips.join(',') + '|' + Object.keys(st.spec || {}).length;
+  const hasBand = strips.some(n => !FX.includes(n) && n !== 'room' && !TAPE.includes(n));
+  const hasTape = strips.some(n => TAPE.includes(n));
+  const showTape = hasTape && (padsTape || !hasBand);
+  $('padBand').classList.toggle('on', !showTape); $('padTape').classList.toggle('on', showTape);
+  $('padBand').disabled = !hasBand; $('padTape').disabled = !hasTape;
+  const sig = strips.join(',') + '|' + Object.keys(st.spec || {}).length + '|' + showTape;
   if (sig === builtFor) return;
   builtFor = sig;
   for (const k of Object.keys(ctls)) delete ctls[k];
   ['dMutes', 'dThrowE', 'dThrowS', 'dThrowC', 'dRide', 'dDiv', 'kStrips', 'kEcho', 'kSpring', 'kChamber', 'kBus', 'kRoom']
     .forEach(id => $(id).textContent = '');
   if (!strips.length) return;
-  const sources = strips.filter(n => !FX.includes(n) && n !== 'room');
+  const sources = strips.filter(n => !FX.includes(n) && n !== 'room' && TAPE.includes(n) === showTape);
 
   // Dub
   sources.forEach(n => {
-    const b = toggle('dMutes', n + '.mute', cap(n), '', '', false);
+    const b = toggle('dMutes', n + '.mute', padName(n), '', '', false);
     b.dataset.mute = n;
     [['E', 'echo'], ['S', 'spring'], ['C', 'chamber']].forEach(([id, f]) => {
-      const t = document.createElement('button'); t.textContent = cap(n);
+      const t = document.createElement('button'); t.textContent = padName(n);
       hold(t, () => P(n + '.throw_' + f, 1), () => P(n + '.throw_' + f, 0));
       $('dThrow' + id).appendChild(t);
     });
@@ -536,7 +550,7 @@ function build() {
   // Desk
   strips.forEach(n => {
     const d = document.createElement('details'); d.id = 'ks_' + n;
-    d.innerHTML = '<summary>' + cap(n) + (FX.includes(n) ? ' return' : n === 'room' ? ' tone' : '') + '<small></small></summary><div class="row"></div><div class="body"></div>';
+    d.innerHTML = '<summary>' + stripName(n) + '<small></small></summary><div class="row"></div><div class="body"></div>';
     d.querySelector('.row').id = 'ksr_' + n; d.querySelector('.body').id = 'ksb_' + n;
     $('kStrips').appendChild(d);
     toggle('ksr_' + n, n + '.mute', '', 'Cut', 'Sounding', false);
@@ -591,7 +605,13 @@ function renderDesk(keys) {
 
 const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 function renderTape() {
-  const t = st.tape || {};
+  const t = st.tape || {}, b = st.band || {};
+  $('bandTxt').textContent = b.name === undefined ? 'No band' : (b.playing ? 'PLAYING bar ' + (b.bar + 1) + ' of ' + b.bars : 'The band is stopped')
+    + ' · ' + b.key + ' · ' + Math.round(b.bpm) + ' BPM · ' + b.skeleton + (b.seed ? ' · seed ' + b.seed : '');
+  $('bandTxt').classList.toggle('live', !!b.playing);
+  $('bPlay').textContent = b.playing ? 'Stop the band' : 'Start the band';
+  $('bPlay').classList.toggle('on', !!b.playing);
+  $('bPlay').disabled = b.name === undefined;
   const has = t.files > 0;
   $('tapeTxt').textContent = !has ? 'No tape loaded. See scripts/prepare-tape.sh.'
     : (t.playing ? 'PLAYING ' : 'Stopped at ') + clock(t.pos) + ' / ' + clock(t.dur) + (t.files > 1 ? ', ' + t.files + ' stems' : ', stereo mix');
@@ -602,6 +622,9 @@ function renderTape() {
   $('tSeek').max = Math.max(1, Math.floor(t.dur || 1));
   if (!dragging.tSeek) $('tSeek').value = t.pos || 0;
 }
+$('bPlay').onclick = () => send({ cmd: 'band', op: (st.band || {}).playing ? 'stop' : 'play' });
+$('padBand').onclick = () => { padsTape = false; send({ cmd: 'release' }); build(); renderDesk(); };
+$('padTape').onclick = () => { padsTape = true; send({ cmd: 'release' }); build(); renderDesk(); };
 $('tPlay').onclick = () => send({ cmd: 'tape', op: (st.tape || {}).playing ? 'stop' : 'play' });
 $('tRew').onclick = () => send({ cmd: 'tape', op: 'seek', pos: 0 });
 $('tSeek').addEventListener('input', () => dragging.tSeek = true);

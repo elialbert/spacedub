@@ -22,6 +22,7 @@ var state, master, srcGroup, mixBus, calBus, tone;
 var lastYieldMsg = 0, lastCalCmd = 0, unlockedAt = 0;
 var sendState, applyYield, stopTone, startTone, local, on, dbToAmp, fail;
 var ctx, desk, deskGlue = 0, applyGlue, setBal;
+var instance, portShift = 0, clientName, streamName, band, seq, cal;
 
 fail = { |why|
 	("ENGINE FATAL: " ++ why).postln;
@@ -85,19 +86,30 @@ sysVol = nil;
 compDb = compFor.(nil);
 limAmp = -1.dbamp;
 
-enginePort = num.(system, "engine_osc_port").asInteger;
-panelAddr = NetAddr("127.0.0.1", num.(system, "panel_osc_port").asInteger);
+// A private instance (SPACEDUB_INSTANCE=dev) runs beside the real engine
+// for development: other names and ports, and no way to the speakers.
+instance = "SPACEDUB_INSTANCE".getenv;
+if(instance.notNil and: { instance.isEmpty or: { instance == "live" } }) { instance = nil };
+clientName = str.(system, "engine_client");
+streamName = str.(system, "stream_client");
+if(instance.notNil) {
+	portShift = 10;
+	clientName = clientName ++ "_" ++ instance;
+	streamName = "none";
+};
+enginePort = num.(system, "engine_osc_port").asInteger + portShift;
+panelAddr = NetAddr("127.0.0.1", num.(system, "panel_osc_port").asInteger + portShift);
 // Both must agree before outputs 1-2 are linked to the hardware:
 // link_speakers in config/system.yaml, and SPACEDUB_SPEAKERS not set to 0.
 speakersLinked = (str.(system, "link_speakers") == "true")
-	and: { ("SPACEDUB_SPEAKERS".getenv ? "1") != "0" };
+	and: { ("SPACEDUB_SPEAKERS".getenv ? "1") != "0" } and: { instance.isNil };
 sysVolCmd = "% %".format((root +/+ "scripts/sysvol.sh").quote,
 	str.(system, "hardware_sink").quote);
 linkCmd = "% % % % %".format(
 	(root +/+ "scripts/link.sh").quote,
-	str.(system, "engine_client").quote,
+	clientName.quote,
 	str.(system, "hardware_sink").quote,
-	str.(system, "stream_client").quote,
+	streamName.quote,
 	if(speakersLinked) { 1 } { 0 }
 );
 
@@ -120,10 +132,11 @@ state = (
 );
 
 s = Server.default;
+if(instance.notNil) { s.addr = NetAddr("127.0.0.1", 57310) };
 s.options.numOutputBusChannels = 4;
 s.options.numInputBusChannels = 0;
 s.options.sampleRate = 48000;
-s.options.device = str.(system, "engine_client");
+s.options.device = clientName;
 s.options.memSize = 65536;
 
 ServerQuit.add({ fail.("scsynth quit") });
@@ -259,9 +272,18 @@ s.waitForBoot({
 		local: { |addr| addr.ip == "127.0.0.1" },
 		setGlue: { |v| deskGlue = v; applyGlue.() }
 	);
-	desk = (root +/+ "engine/desk.scd").load;
-	if(desk.isNil) { fail.("engine/desk.scd did not load") };
-	desk = desk.(ctx);
+	// The lowest note the sub may be given comes from calibration.
+	cal = (root +/+ "config/calibration.yaml").parseYAMLFile;
+	ctx[\lowestHz] = (cal["lowest_usable_hz"] ? "36.7").asFloat.clip(subsonic, 80);
+	[\band, \desk, \riddim, \seq].do { |n|
+		var f = (root +/+ "engine" +/+ n ++ ".scd").load;
+		if(f.isNil) { fail.("engine/" ++ n ++ ".scd did not load") };
+		ctx[(n ++ "Make").asSymbol] = f;
+	};
+	band = ctx[\bandMake].(ctx);
+	ctx[\band] = band;
+	ctx[\bandNames] = band[\names];
+	desk = ctx[\deskMake].(ctx);
 
 	s.sync;
 
@@ -528,6 +550,10 @@ s.waitForBoot({
 	ctx[\master] = master;
 	ctx[\mixBus] = mixBus;
 	desk[\start].value;
+	ctx[\riddims] = ctx[\riddimMake].(ctx);
+	seq = ctx[\seqMake].(ctx);
+	ctx[\seq] = seq;
+	seq[\begin].value;
 
 	// ---- links, made by name and re-made if anything restarts ---------
 	SystemClock.sched(0, { linkCmd.unixCmd(postOutput: false); 3 });

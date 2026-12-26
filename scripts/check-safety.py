@@ -1,10 +1,10 @@
 """Check the engine's safety bus by measuring what leaves its ports.
 
-Run it against an engine started with SPACEDUB_SPEAKERS=0, with the panel
-stopped (it does not need it):
+Run it against the private development engine, which runs beside the real
+one and cannot reach the speakers:
 
-    SPACEDUB_SPEAKERS=0 scripts/run-engine.sh &
-    cd panel && uv run python ../scripts/check-safety.py
+    SPACEDUB_INSTANCE=dev scripts/run-engine.sh &
+    cd panel && SPACEDUB_INSTANCE=dev uv run python ../scripts/check-safety.py
 
 It refuses to run if the engine's outputs are linked to the hardware sink.
 It restarts nothing but it does move the desk's controls, so restart the
@@ -28,8 +28,11 @@ import yaml
 from pythonosc.udp_client import SimpleUDPClient
 
 ROOT = Path(__file__).resolve().parent.parent
-safety = yaml.safe_load(open(ROOT / "config/safety.yaml"))
-system = yaml.safe_load(open(ROOT / "config/system.yaml"))
+sys.path.insert(0, str(ROOT / "panel"))
+from common import instance, load_config  # noqa: E402
+
+safety = load_config("safety.yaml")
+system = load_config("system.yaml")
 ENGINE = system["engine_client"]
 CAP = "spacedub_check"
 osc = SimpleUDPClient("127.0.0.1", int(system["engine_osc_port"]))
@@ -72,7 +75,7 @@ if engine_reaches_hardware():
     sys.exit("engine outputs are linked to the hardware sink: refusing to run")
 
 sclang = subprocess.run(
-    ["pgrep", "-f", "sclang .*engine/main.scd"], capture_output=True, text=True
+    ["pgrep", "-f", f"sclang .*engine/main.scd {instance()}$"], capture_output=True, text=True
 ).stdout.split()
 if not sclang:
     sys.exit("engine is not running")
@@ -198,7 +201,8 @@ osc.send_message("/sd/cal/unlock", [0])
 # The desk, driven as hard as its controls allow: every send and return at
 # the top, the echo running away and feeding itself and the other effects,
 # the glue compressor at full makeup. The limits must hold all the same.
-STRIPS = ["drums", "bass", "vocals", "other", "tape", "room", "echo", "spring", "chamber"]
+STRIPS = ["bass", "kick", "snare", "hat", "stab", "skank", "organ", "tdrums", "tbass", "tvocals",
+          "tother", "tape", "room", "echo", "spring", "chamber"]
 FX = ["echo", "spring", "chamber"]
 
 
@@ -211,7 +215,7 @@ def desk_in(strip: str, freq: float, level: float) -> None:
 
 
 for n in STRIPS:
-    p(f"{n}.fader", 6)
+    p(f"{n}.fader", 12)
     for f in FX:
         p(f"{n}.send_{f}", 6)
 p("echo.fb", 1.25)
@@ -242,7 +246,7 @@ step("desk_20", settle=14)
 desk_in("room", 0, -200)
 # Back to how the engine starts. (A real run restarts the engine anyway.)
 for n in STRIPS:
-    p(f"{n}.fader", {"spring": -6, "chamber": -3}.get(n, 0))
+    p(f"{n}.fader", {"echo": 3, "spring": -2}.get(n, 0))
     for f in FX:
         p(f"{n}.send_{f}", -60)
 osc.send_message("/sd/release", [])

@@ -1,10 +1,11 @@
 """Record the engine's four outputs to a WAV file, for looking at levels and
 spectra without ears. Channels 1-2 are the speaker path, 3-4 the phone path.
 
-    cd panel && uv run python ../scripts/dev-capture.py SECONDS OUT.wav
+    cd panel && SPACEDUB_INSTANCE=dev uv run python ../scripts/dev-capture.py SECONDS OUT.wav
 
-It only listens. Use it with an engine started with SPACEDUB_SPEAKERS=0 so
-that whatever is being tested cannot reach the speakers. Keep OUT.wav out of
+It only listens. Use it with the private development engine
+(SPACEDUB_INSTANCE=dev scripts/run-engine.sh), which cannot reach the
+speakers. Keep OUT.wav out of
 the repo.
 """
 
@@ -17,7 +18,10 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-system = yaml.safe_load(open(ROOT / "config/system.yaml"))
+sys.path.insert(0, str(ROOT / "panel"))
+from common import load_config  # noqa: E402
+
+system = load_config("system.yaml")
 ENGINE, CAP = system["engine_client"], "spacedub_capture"
 
 seconds, out = float(sys.argv[1]), sys.argv[2]

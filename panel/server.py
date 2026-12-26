@@ -43,6 +43,7 @@ desk: dict = {}    # parameter name -> value
 spec: dict = {}    # parameter name -> [lo, hi]
 strips: list = []  # strip names, in desk order
 tape = {"files": 0, "playing": 0, "pos": 0.0, "dur": 0.0}
+band: dict = {}    # what the band is playing: see on_band
 engine_seen = 0.0
 watch = {"others": [], "yielding": False, "system_volume": None, "system_muted": None}
 
@@ -63,6 +64,7 @@ def snapshot() -> dict:
         "spec": spec,
         "strips": strips,
         "tape": tape,
+        "band": band,
     }
 
 
@@ -127,6 +129,16 @@ def on_tape(_addr: str, *args) -> None:
             asyncio.ensure_future(broadcast({"t": "tape", "tape": tape}))
 
 
+def on_band(_addr: str, *args) -> None:
+    keys = ("playing", "bar", "bars", "bpm", "key", "skeleton", "name", "seed")
+    new = dict(zip(keys, args))
+    if new != band:
+        band.clear()
+        band.update(new)
+        if sockets:
+            asyncio.ensure_future(broadcast({"t": "band", "band": band}))
+
+
 def on_saved(_addr: str, *_args) -> None:
     log.info("desk tuning saved to config/desk.yaml")
     asyncio.ensure_future(broadcast({"t": "saved"}))
@@ -182,6 +194,9 @@ def handle_cmd(msg: dict) -> None:
     elif cmd == "tape":
         if msg.get("op") in ("play", "stop", "seek"):
             engine.send_message("/sd/tape", [msg["op"], num(msg, "pos")])
+    elif cmd == "band":
+        if msg.get("op") in ("play", "stop"):
+            engine.send_message("/sd/band", [msg["op"]])
     elif cmd == "strike":
         engine.send_message("/sd/strike", [])
     elif cmd == "release":
@@ -349,6 +364,7 @@ async def main() -> None:
     disp.map("/sd/spec", on_spec)
     disp.map("/sd/strips", on_strips)
     disp.map("/sd/tape", on_tape)
+    disp.map("/sd/band", on_band)
     disp.map("/sd/saved", on_saved)
     osc = AsyncIOOSCUDPServer(
         ("127.0.0.1", int(system["panel_osc_port"])), disp, asyncio.get_running_loop()

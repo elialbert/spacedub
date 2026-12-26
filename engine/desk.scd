@@ -27,6 +27,7 @@
 	var fxNames = [\echo, \spring, \chamber];
 	var tapeDir = root +/+ "reference/tape";
 	var stemNames = [\drums, \bass, \vocals, \other];
+	var bandNames = ctx[\bandNames] ? [];
 	var presetPath = root +/+ "config/desk.yaml";
 	var tapeNames, tapePaths, tapeBufs, tapeDur = 0, tapeSeek = 0, tapePos = 0, tapeSynth;
 	var stripNames, strips, stripGroup, fxGroup, retGroup, outGroup;
@@ -50,14 +51,15 @@
 
 	// ---- tape files ----------------------------------------------------
 	if(stemNames.every { |n| File.exists(tapeDir +/+ n ++ ".wav") }) {
-		tapeNames = stemNames;
+		// "t" for tape: the band has a bass of its own.
+		tapeNames = stemNames.collect { |n| ("t" ++ n).asSymbol };
 	} {
 		tapeNames = if(File.exists(tapeDir +/+ "mix.wav")) { [\tape] } { [] };
 	};
 	tapePaths = tapeNames.collect { |n|
-		tapeDir +/+ (if(n == \tape) { "mix" } { n.asString }) ++ ".wav"
+		tapeDir +/+ (if(n == \tape) { "mix" } { n.asString.drop(1) }) ++ ".wav"
 	};
-	stripNames = tapeNames ++ [\room] ++ fxNames;
+	stripNames = bandNames ++ tapeNames ++ [\room] ++ fxNames;
 
 	// ---- saved tuning --------------------------------------------------
 	preset = Dictionary.new;
@@ -99,7 +101,7 @@
 		filt = BHiPass.ar(BHiPass.ar(sig, hpf, 1 / 0.541), hpf, 1 / 1.307);
 		useHpf = Lag.kr(hpf > 21, 0.05);
 		sig = (filt * useHpf) + (sig * (1 - useHpf));
-		post = sig * Lag.kr(fader.clip(0, 2) * (1 - mute.clip(0, 1)), 0.03);
+		post = sig * Lag.kr(fader.clip(0, 4) * (1 - mute.clip(0, 1)), 0.03);
 		// Sends follow the fader and the mute, unless the strip is "pre".
 		preL = Lag.kr(pre.clip(0, 1), 0.03);
 		src = (sig * preL) + (post * (1 - preL));
@@ -230,7 +232,7 @@
 				if(tapeBufs.any { |b| b.numChannels != 2 }) {
 					"DESK WARNING: tape files must be stereo. Tape in is off.".postln;
 					tapeNames = []; tapeBufs = []; tapeDur = 0;
-					stripNames = [\room] ++ fxNames;
+					stripNames = bandNames ++ [\room] ++ fxNames;
 				};
 			};
 
@@ -242,6 +244,7 @@
 			deskBus = Bus.audio(s, 2);
 			inBus = IdentityDictionary.new;
 			stripNames.do { |n| inBus[n] = Bus.audio(s, 2) };
+			ctx[\inBus] = inBus;
 			sendBus = fxNames.collect { Bus.audio(s, 2) };
 			fbBus = fxNames.collect { Bus.audio(s, 2) };
 
@@ -284,8 +287,8 @@
 			stripNames.do { |n|
 				var st = strips[n], isRet = fxNames.includes(n);
 				var k = { |name| (n.asString ++ "." ++ name).asSymbol };
-				var fad = (echo: 0, spring: -6, chamber: -3)[n] ? 0;
-				add.(k.("fader"), -60, 6, fad, { |v| st.set(\fader, dbAmp.(v)) });
+				var fad = (echo: 3, spring: -2, chamber: 0)[n] ? 0;
+				add.(k.("fader"), -60, if(isRet) { 12 } { 6 }, fad, { |v| st.set(\fader, dbAmp.(v)) });
 				add.(k.("mute"), 0, 1, 0, { |v| st.set(\mute, v.round) }, false);
 				add.(k.("hpf"), 20, 4000, if(isRet) { 150 } { 20 }, { |v| st.set(\hpf, v) });
 				add.(k.("pre"), 0, 1, 0, { |v| st.set(\pre, v.round) });
@@ -398,6 +401,12 @@
 					};
 				}, path, recvPort: enginePort);
 			};
+
+			// For the sequencer and the conductor.
+			ctx[\onDesk] = onDesk;
+			ctx[\deskSet] = { |key, v| if(params[key].notNil) { set.(key, v); sendDesk.([key]) } };
+			ctx[\deskGet] = { |key| values[key] };
+			ctx[\strike] = { fx[\spring].set(\t_strike, 1) };
 
 			// /sd/p key value
 			onDesk.('/sd/p', { |msg|
