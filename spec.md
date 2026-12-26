@@ -557,7 +557,12 @@ scripts/            launchers, link.sh, check-safety.py, systemd units
 ## 15. Open items
 
 - **Does the amp filter suit films?** Checked at milestone 0.
-- **Does the sub bleed mids badly without a low-pass?** Checked at milestone 0.
+- **The sub does bleed mids.** At milestone 0 Eli could hear the 200 and
+  400 Hz tones coming from the sub. Not urgent, but a crossover is wanted
+  eventually. He likes the idea of a dedicated sub output from the surround
+  jacks; the inline low-pass in front of the RPA9 is the option that leaves
+  the desktop's audio profile alone. To decide once there is music to judge
+  it with.
 - **Low-latency phone mode.** HTTP stream (AAC/MP3) is chosen for version one
   so background playback works cleanly; live hand-dubbing happens on the
   speakers. A WebRTC/WebAudio low-latency mode is deferred unless quiet-house

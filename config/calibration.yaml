@@ -3,13 +3,13 @@
 #
 # Nothing reads lowest_usable_hz or port_tuning_hz automatically yet. The
 # subsonic filter is set by hand in config/safety.yaml once these are known.
-calibrated_on: null
+calibrated_on: '2026-12-26 (partial)'
 lowest_usable_hz: null
 port_tuning_hz: null
 subsonic_hz_chosen: null
 problem_hz: null
-mid_bleed: null
-system_volume_pct: null
+mid_bleed: Eli is pretty sure the higher tones (200, 400 Hz) come out of the sub.
+system_volume_pct: 76
 preamp_gain: null
 preamp_bass: null
 preamp_treble: null
@@ -17,4 +17,15 @@ sub_dial: null
 amp_filter: null
 baseline: null
 film_check: null
-notes: null
+notes: |-
+  Session 1, 2026-12-26, limits at speaker ceiling -6 dB, tone cap -10 dB.
+  - 39 Hz was the lowest tone Eli could make out well, with everything at
+    maximum. That was with the 35 Hz subsonic filter in the path, which
+    takes about 6.5 dB off at 39 Hz and 9 dB at 35 Hz. So this is where the
+    engine's filter runs out, not yet where the sub does. The sub's own
+    floor and the port tuning have not been looked for (needs bypass).
+  - Level: tones at maximum were "good for lots of noise at high volume, not
+    too loud". The current ceiling is a comfortable top for now.
+  - System volume keys did not change the tone's loudness: compensation
+    works by ear.
+  - Hardware knob positions not recorded yet.

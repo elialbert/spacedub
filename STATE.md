@@ -25,11 +25,17 @@ speakers are linked: stop the engine service and run a second engine with
 
 ## Waiting on Eli
 
-1. Calibrate, at the desktop: ears, a hand at the port, the hardware knobs.
-   Fill in the Results form and save. An agent commits
-   `config/calibration.yaml` and sets `subsonic_hz` from it.
-2. With a tone playing, press the system volume keys. Does the tone follow?
-3. Play a film with the engine running. Does the engine yield, and does the
+First calibration session done, 2026-12-26: see `config/calibration.yaml`.
+Levels feel right at the current limits, the volume-key compensation works
+by ear, and the sub audibly bleeds mids. Still open:
+
+1. The sub's real floor and the port tuning. 39 Hz was the lowest tone he
+   heard well, but the 35 Hz filter was in the path, so that is the filter,
+   not the sub. Needs bypass on, quiet, a hand at the port. Until this is
+   done `subsonic_hz` stays at 35.
+2. Hardware knob positions, written into the Results form.
+3. Pink noise to set the sub dial against the speakers.
+4. Play a film with the engine running. Does the engine yield, and does the
    film sound right?
 
 ## Known gotchas
