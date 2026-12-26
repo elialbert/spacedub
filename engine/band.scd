@@ -13,9 +13,13 @@
 // reference record, not by ear.
 { |ctx|
 	var s = ctx[\server];
-	var names = [\bass, \growl, \mid, \kick, \snare, \hat, \stab, \skank, \organ];
+	// The last four are the visitors (milestone 5): they have strips like
+	// the rest and are silent until something asks for them.
+	var names = [\bass, \growl, \mid, \kick, \snare, \hat, \stab, \skank, \organ,
+		\melodica, \perc, \sigh, \siren];
 	var defs = (bass: \sdBass, growl: \sdGrowl, mid: \sdGrowl, kick: \sdKick, snare: \sdSnare, hat: \sdHat,
-		stab: \sdStab, skank: \sdSkank, organ: \sdOrgan);
+		stab: \sdStab, skank: \sdSkank, organ: \sdOrgan,
+		melodica: \sdMelodica, perc: \sdPerc, sigh: \sdSigh, siren: \sdSiren);
 	// The lowest note the sub is allowed: nothing is played below it.
 	var lowest = ctx[\lowestHz] ? 36.7;
 	var crunchFn;
@@ -54,8 +58,11 @@
 	// (the sequencer shortens it when it keeps the bass to one note at a
 	// time).
 	SynthDef(\sdBass, { |out = 0, freq = 49, from = 49, slide = 0.03, amp = 1, dur = 0.3, tone = 0.3,
-			deep = 0, shape = 0, attack = 0.008, pres = 0, rel = -1|
-		var f = XLine.kr(from.max(lowest), freq.max(lowest), slide.max(0.001));
+			deep = 0, shape = 0, attack = 0.008, pres = 0, rel = -1, tail = 0|
+		// `tail` bends the end of the note down, by a semitone at 1, and
+		// never below the lowest note the sub is allowed. At 0 it does nothing.
+		var f = (XLine.kr(from.max(lowest), freq.max(lowest), slide.max(0.001))
+			* (1 - (tail.clip(0, 1) * 0.06 * EnvGen.kr(Env([0, 0, 1], [dur.max(0.02) * 0.55, (dur.max(0.02) * 0.45) + 0.1], 2))))).max(lowest);
 		var env = EnvGen.ar(Env.linen(attack.clip(0.003, 0.2), dur.max(0.02),
 			Select.kr(rel < 0, [rel.max(0.01), 0.08 + (deep * 0.14)]), 1, \sine), doneAction: 2);
 		var p = pres.clip(0, 1) * f.explin(60, 120, 1, 0.3);
@@ -85,9 +92,11 @@
 	// strip), which plays an octave up.
 	SynthDef(\sdGrowl, { |out = 0, freq = 49, from = 49, slide = 0.03, amp = 1, dur = 0.3, attack = 0.008,
 			shape = 0.3, open = 0.4, res = 0.2, grit = 0, pulse = 0, pulseHz = 6, pluck = 0, string = 0,
-			inharm = 0, tremor = 0, swell = 0, bloom = 0, ghost = 0, fund = 0|
-		var f = XLine.kr(from.max(lowest), freq.max(lowest), slide.max(0.001));
+			inharm = 0, tremor = 0, swell = 0, bloom = 0, ghost = 0, fund = 0, tail = 0|
 		var hold = dur.max(0.05);
+		// The same bend as the body's, so the two stay one note.
+		var f = (XLine.kr(from.max(lowest), freq.max(lowest), slide.max(0.001))
+			* (1 - (tail.clip(0, 1) * 0.06 * EnvGen.kr(Env([0, 0, 1], [dur.max(0.02) * 0.55, (dur.max(0.02) * 0.45) + 0.1], 2))))).max(lowest);
 		var env = EnvGen.ar(Env.linen(attack.clip(0.003, 0.2), hold, 0.12, 1, \sine));
 		var prog = Line.ar(0, 1, hold);
 		var fall = EnvGen.ar(Env.perc(0.004, (hold * 0.9) + 0.25, 1, -3));
@@ -239,6 +248,75 @@
 		sig = LPF.ar(HPF.ar(sig, 260), 3200 * (1 - (deep * 0.5)));
 		sig = crunchFn.(sig * env * amp, crunch, 3600);
 		Out.ar(out, Pan2.ar(sig, pan));
+	}).add;
+
+	// ---- the visitors ---------------------------------------------------
+	// Four voices that are not in the band. The conductor lets one in for
+	// a few bars (a reveal) and they live mostly in the effects: their
+	// strips start with the sends up and the fader low (desk.scd).
+
+	// Melodica: a reed. Two pulses and a saw a little apart, a breath of
+	// noise, a scoop up into the note and a vibrato that arrives late.
+	SynthDef(\sdMelodica, { |out = 0, freq = 440, amp = 1, dur = 0.5, pan = -0.12, deep = 0, crunch = 0, scoop = 0.4|
+		var hold = dur.max(0.08);
+		var env = EnvGen.ar(Env([0, 1, 0.8, 0], [0.035, hold, 0.14], [2, 0, -3]), doneAction: 2);
+		var vib = SinOsc.kr(5.2 + Rand(-0.4, 0.4)) * EnvGen.kr(Env([0, 0, 1], [0.18, 0.3])) * 0.006;
+		var f = freq * (1 - (scoop * 0.03 * EnvGen.kr(Env([1, 0], [0.07], -3)))) * (1 + vib);
+		var breath = EnvGen.kr(Env([0.6, 1, 0.9], [0.05, hold]));
+		var reed = (Pulse.ar(f, 0.32 + (breath * 0.1)) * 0.6) + (Saw.ar(f * 1.003) * 0.3) + (Pulse.ar(f * 0.997, 0.5) * 0.25);
+		var sig = reed + (BPF.ar(WhiteNoise.ar, (f * 3).clip(400, 9000), 0.6) * 0.06 * breath);
+		// The box it sounds in.
+		sig = BPF.ar(sig, 1100, 1.4) + (BPF.ar(sig, 2500, 0.8) * 0.4) + (sig * 0.15);
+		sig = LPF.ar(HPF.ar(sig, 250), 4200 * (1 - (deep * 0.45)));
+		sig = crunchFn.(sig * env * amp * 0.7, crunch * 0.5, 4500);
+		Out.ar(out, Pan2.ar(sig, pan));
+	}).add;
+
+	// Hand percussion: a tuned skin (a sine that falls a little, and three
+	// modes of the head), a slap, or with `shake` a shaker. Nothing under
+	// 140 Hz: it stays out of the sub's way.
+	SynthDef(\sdPerc, { |out = 0, freq = 190, amp = 1, decay = 0.18, pan = 0, slap = 0.2, shake = 0, deep = 0, crunch = 0|
+		var hit = EnvGen.ar(Env.perc(0.0005, 0.006));
+		var f = freq * (1 - (deep * 0.2));
+		var skin = SinOsc.ar(f * (1 + (EnvGen.ar(Env.perc(0, 0.03)) * 0.35))) * EnvGen.ar(Env.perc(0.001, decay, 1, -5));
+		var modes = Mix(Ringz.ar(hit * PinkNoise.ar, f * [1.59, 2.14, 2.65], decay * [0.5, 0.35, 0.25], [0.3, 0.2, 0.12])) * 0.2;
+		var sl = HPF.ar(WhiteNoise.ar, 2200) * EnvGen.ar(Env.perc(0.0005, 0.02)) * slap;
+		var sh = BPF.ar(WhiteNoise.ar, 6200, 0.5) * EnvGen.ar(Env.perc(0.004, 0.05)) * shake;
+		var sig = ((skin + modes + sl) * (1 - shake.clip(0, 1))) + sh;
+		EnvGen.kr(Env.linen(0, decay + 0.3, 0.05), doneAction: 2);
+		sig = HPF.ar(sig, 140);
+		sig = crunchFn.((sig * amp * 0.5).tanh, crunch, 4000);
+		Out.ar(out, Pan2.ar(sig, pan));
+	}).add;
+
+	// Sigh: a wordless voice. Two chord notes in saws with some air,
+	// through three formants that move from "ah" to "oo" while the pitch
+	// sags a little, as a sigh does. Slow in, slow out.
+	SynthDef(\sdSigh, { |out = 0, amp = 1, dur = 3, deep = 0|
+		var freqs = \freqs.ir([196, 293.7]);
+		var hold = dur.max(0.5);
+		var env = EnvGen.ar(Env([0, 1, 0.7, 0], [hold * 0.35, hold * 0.35, (hold * 0.3) + 0.4], [2, 0, -2]), doneAction: 2);
+		var m = Line.kr(0, 1, hold);
+		var fall = 1 - (0.02 * m.squared);
+		var src = Mix(freqs.collect { |f, i|
+			Saw.ar(f * fall * (1 + (SinOsc.kr(4.6 + i, Rand(0, 2pi)) * 0.004)) * [1, 1.004]) }) * 0.2;
+		var x = src + (PinkNoise.ar(0.08 ! 2));
+		var sig = BPF.ar(x, m.linexp(0, 1, 750, 320), 0.12) + (BPF.ar(x, m.linexp(0, 1, 1200, 800), 0.1) * 0.6)
+			+ (BPF.ar(x, 2600, 0.08) * 0.15);
+		sig = LPF.ar(HPF.ar(sig, 200), 3500 * (1 - (deep * 0.4)));
+		Out.ar(out, (sig * env * amp * 6).tanh);
+	}).add;
+
+	// Siren: a square wave whose pitch an LFO sweeps between two notes.
+	// `shape` is the LFO: 0 a triangle, 1 a ramp, 2 two notes in turn.
+	// `fall` lets the whole thing sink as it goes.
+	SynthDef(\sdSiren, { |out = 0, amp = 1, dur = 2, lo = 520, hi = 1150, rate = 4, shape = 0, fall = 0|
+		var hold = dur.max(0.2);
+		var env = EnvGen.ar(Env.linen(0.01, hold, 0.08), doneAction: 2);
+		var lfo = Select.kr(shape.clip(0, 2), [LFTri.kr(rate), LFSaw.kr(rate), (LFPulse.kr(rate, 0, 0.5) * 2) - 1]);
+		var f = lfo.linexp(-1, 1, lo.clip(200, 3000), hi.clip(200, 4000)) * Line.kr(1, 1 - (fall.clip(0, 1) * 0.5), hold);
+		var sig = LPF.ar(Pulse.ar(f, 0.5) + (Saw.ar(f) * 0.3), 2800) * 0.34;
+		Out.ar(out, (sig * env * amp) ! 2);
 	}).add;
 
 	(

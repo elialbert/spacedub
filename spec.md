@@ -435,8 +435,11 @@ As built (`engine/band.scd`): voices 1 to 7, each note a short-lived synth
 on its own desk strip (the bass on three: see "The bass is the
 protagonist" below). Voice 8 is in the desk. Levels were set against the
 stems of the reference record by measurement. `band_trim` (-8 dB) is
-headroom for the whole band. Voices 9 to 13 are not built. The hat's
-phaser is an experiment (`x_phaser`, off at 0).
+headroom for the whole band. Voices 9, 10, 11 and 13 are built as
+**visitors** (`melodica`, `perc`, `sigh`, `siren`): each has a strip, is
+silent until a reveal lets it in, and is off until its dial on the Lab tab
+is raised (see "New ideas" below). Voice 12, the counter-line, is not
+built. The hat's phaser is an experiment (`x_phaser`, off at 0).
 
 ### Character
 
@@ -516,6 +519,53 @@ Also built that day, without controls of their own:
   note into thirds and sevenths, and the odds of a single chord fall to
   none at 0. Before, the dial only moved the odds of a few choices, and on
   many riddims its whole range gave one bass line.
+
+### New ideas: the second batch
+
+Built on 2026-12-26 from `REVIEW.md`, section 3, under the same rule: every
+one is off at 0, and at 0 the music is what it was (four riddims dumped
+before and after, at Eli's `e1` settings, matched line for line). They are
+on the Lab tab under "New ideas". None has been heard.
+
+| Control | Name | What it does |
+| --- | --- | --- |
+| Melodica | `x_melodica` | How often the conductor lets the melodica in, for four or eight bars: a hook of three to five notes of the minor pentatonic (with the flat second in a Phrygian riddim), two bars long, mostly falling, ending on the root or the fifth. Its last time round it plays only its first notes. |
+| Hand drums | `x_perc` | A low drum tuned to the key (one-two, one-two), a higher one that talks, different in each pair of bars, and a shaker on the offbeats. Eight bars at a time, and over a bass room (the drums out) at the dial's own odds. Nothing in it under 140 Hz. |
+| Sigh | `x_sigh` | Two chord notes through three formants that go from "ah" to "oo" over two bars while the pitch sags by a third of a semitone. Four bars: two sighs. |
+| Siren | `x_siren` | A square wave swept between two notes by an LFO in time with the riddim, through the last bar of a drop, into the echo. |
+| Play one now | `visit_melodica` and the rest | The Lab's four buttons: that visitor at the next bar line for four bars (the siren for one), while the band plays. Not saved. |
+| Second echo head | `echo.head2`, `echo.head2_ratio` | A second playback head on the same tape, at a multiple of the first head's time (1.33, a quarter note against the dotted eighth, by default). It is heard on the right while the first leans left, and is not fed back, so the loop's gain and a runaway are what they were. |
+| Phaser on a strip | `x_phase_hat`, `x_phase_chords`, `x_phase_echo`, `x_phase_rate` | Six all-pass stages on the whole strip, swept between 350 Hz and 2.6 kHz by an LFO a quarter turn apart on the two sides, mixed half and half with the dry strip. On the hat, on the stab, skank and organ together, or on the echo's return. |
+| Chord voicings | `x_voicing` | The odds, for each stretch of four bars, that the stab, skank and organ spread the chord another way: drop 2, open, first inversion, or the top note underneath. The notes are the same. |
+| The drummer's hands | `x_ghosts` | Quiet rim taps on the sixteenths between the hits (a pattern of four bars that changes every sixteen), each hit up to 18% louder or softer and up to 10 ms late, and from the riddim's second third a soft kick on the "and" of four into every fourth bar. |
+| Octave drops | `x_octave` | The odds, for each block of eight bars, that the bass phrase's downbeat is played an octave down. Only where that note is at or above the lowest the sub is allowed. |
+| Tails | `x_tail` | Bass notes of a beat or longer bend down over their second half, by a semitone at 1. Never below the lowest note. |
+| Versions | `x_versions` | How far apart the riddim's three thirds are. The leans on density, wetness and tension that each third already had are multiplied by up to 2.5; strip sweeps and receding move to the middle third; the melodica and the sigh to the last, the hand drums to the middle; and the last third's chamber is up to 1.8 times as long. |
+| Tape brake | `x_brake` | The odds that a drop ends with the echo's time stretching to two or three times over its last bar, faster and faster, so that everything in the loop sinks in pitch, with one hit thrown in at the start. It springs back on the downbeat. |
+| Your voice backwards | `x_reverse` | How many slices of a recording play from their end to their start. |
+| Headlines pulse | `x_news_pulse` | The vocoder's carrier opens and closes on the riddim's eighth notes, by up to 85%. |
+
+Measured on the private engine, on the riddim at 14:00 on 2026-12-26 (564
+bars, about twenty minutes), with the visitors' dials and Versions and the
+brake all at 30%: 10 melodica reveals, 10 sighs, 8 sirens, 7 brakes; and
+at 100%: 17, 21, 23 and 22. The visitors' levels were set by measurement:
+with their sends, each is 15 to 18 dB under the dry band while it plays,
+and its peaks are a little under a stab's.
+
+The Lab also has **A / B**: a button that loads the preset that was loaded
+before this one, and so flips between two.
+
+Bugs fixed the same day that change the music:
+
+- **Phrygian had the same random number as Sparser's thinning of the
+  kick**, so a Phrygian riddim was nearly always a one-drop. It has its own
+  now. Which riddims are Phrygian has changed; nothing else about any
+  riddim has. Of the day's 91 riddims 21 are Phrygian, 5 of them steppers.
+- **"Now playing" says "phrygian"** where it said "minor".
+- **With Gestures cause each other on**, a kick throw that is dropped
+  because the kick is out takes its thinning with it, and the hit that
+  feeds a moved runaway comes from a voice that has one in that bar.
+- **One bass note at a time** looks into the next block for the next note.
 
 ### The bass is the protagonist
 
@@ -647,7 +697,9 @@ a return, and it will not leave the mix full for too long.
 different rules, like the A and B sides of a single: a fuller version first,
 then sparser, stranger ones.
 
-As built (`engine/conductor.scd`): every gesture but Reveal. The script is
+As built (`engine/conductor.scd`): every gesture. Reveal, the tape brake
+and the stronger versions are experiments, off until their dials are
+raised (section 6, "New ideas"). The script is
 written when a riddim starts, and the desk at any step is the resting
 values changed by whichever gestures are active, so nothing depends on
 having been there earlier. Wetness also sets quiet standing sends. A

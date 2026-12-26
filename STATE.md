@@ -5,18 +5,66 @@ short. History is in `git log`.
 
 ## Now
 
-**Everything left in `NEXT_STEPS.md` is built, each thing behind a control,
-and none of it has been heard** (2026-12-26). The controls are in a new
-section, **Experiments**, on the Listen tab. At their defaults the music is
-what it was this morning, note for note: that was checked by dumping every
-note and gesture of four riddims before and after.
+**A second batch is built and waiting for the engine to be restarted**
+(2026-12-26, afternoon). It came from `REVIEW.md`: its bugs are fixed and
+its ideas are built, each behind a control in a new section of the Lab
+tab, **New ideas**. All of them are off, and with them off the music is
+what it was: four riddims dumped before and after, at Eli's `e1`
+settings, matched line for line. None of it has been heard.
 
-Milestones 1 to 4 and the bonus list are built (`spec.md`); milestone 5's
-voices 9 to 13 and the reveal gesture are not started.
+**The live engine still runs the old code.** Eli was listening when this
+was built (he loaded presets at 14:25), so it was not restarted. The
+panel was, by mistake, at 14:45: an agent's `pkill` for the dev panel
+matched the real one (the gotcha at the foot of this file) and systemd
+brought it back in three seconds on the new code. The page is new as
+soon as it is reloaded, and says on the Lab tab that the newest ideas
+need the engine restarted. When he is ready:
 
-The table of experiments, with what each does, is in `spec.md`
-("Experiments"). What was measured for each on the private engine, on the
-riddim at 14:00 on 2026-12-26 (a steppers in D, 483 bars) unless said:
+```
+systemctl --user restart spacedub-engine
+```
+
+The engine comes back silent; he presses Start.
+
+What is in the batch, with what was measured, is in `spec.md`, section 6,
+"New ideas: the second batch". The short list: four **visitors**
+(melodica, hand drums, sigh, siren) that the conductor lets in for a few
+bars, each with a "now" button; a second head on the echo; a phaser on
+whole strips; a tape brake; chord voicings; the drummer's ghost notes;
+octave drops and tails on the bass; stronger versions; an A/B button for
+presets; his voice backwards; headlines that pulse.
+
+**Three things will be different after the restart with nothing turned
+up**, all bug fixes:
+
+- Which riddims are Phrygian. Phrygian shared a random number with
+  Sparser's thinning of the kick, so Phrygian riddims were nearly all
+  one-drops. The riddim at 14:00 today is now Phrygian and was not.
+- "Now playing" says "phrygian".
+- "Back to the preset as saved" goes back to the loaded preset after a
+  restart (it went to `config/desk.yaml`), and clears the "changes since"
+  mark.
+
+Also fixed, and not audible unless something was going wrong: the
+conductor could leave the kick thin or an effect's colour moved when it
+borrowed a control twice within a fifth of a second, or when a preset was
+loaded under it; the phone's stream started again by itself after a pause
+from the lock screen; a Wi-Fi stall could lock Start for 30 seconds (now
+the stream reconnects once it is 12 seconds behind); sliders could go
+deaf after a tab change; preset buttons were rebuilt under the finger.
+
+Not built from the review: the counter-line (voice 12), feedback in the
+phaser, kick patterns that change by version, and presets that drift with
+the time of day. Not fixed: the duck is a step behind a mute, and
+`echo.width` at 50% has a slight comb.
+
+Milestones 1 to 4 and the bonus list are built (`spec.md`). Of milestone
+5, voices 9, 10, 11 and 13 and the reveal exist as the visitors above.
+
+**The first batch, from the morning**, is in the Lab's Experiments
+section and in Eli's `e1` preset. What was measured for each on the
+private engine, on the riddim at 14:00 on 2026-12-26 (a steppers in D,
+483 bars as the dials then stood) unless said:
 
 - **Off the one** at 100%: all 61 blocks of the plan changed; the first
   phrase's downbeat note moved from step 0 to step 2.
@@ -90,7 +138,8 @@ What Eli has said, newest first:
 
 ## Next
 
-Eli listens to the experiments, one at a time. Then, by what he says:
+Eli restarts the engine and listens to the new ideas, one at a time. The
+visitors' "now" buttons are the quickest way in. Then, by what he says:
 raise a default, change a range, or take a thing out. Rules that stand:
 
 - **Every new behaviour has a switch or a fader on the panel, and at its
@@ -111,9 +160,10 @@ the kick's is timed around the hit), and the spring's chirp path
 
 ## Waiting on Eli
 
-1. What each experiment sounds like. Start with the ones that change the
-   most: Off the one, Odd cycles, Voices recede, Gestures cause each
-   other, The kick ducks the bass.
+1. What each new idea sounds like. Start with the visitors (press "now"
+   with the band playing), the second echo head on headphones, and
+   Versions. The visitors' levels are a measurement and a guess: each has
+   a fader under "Their levels".
 2. **Before the low shelf or the makeup goes up: both put more into the
    sub.** The limiter and the sub ceiling hold (checked with both at their
    most), but he should come up slowly.
@@ -211,6 +261,17 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
   Eli asks for a machine that plays on boot.
 
 ## Known gotchas
+
+- **The desk has 23 strips** since the visitors: `melodica`, `perc`,
+  `sigh`, `siren` after `organ`. They are in the conductor's `voices`, so
+  a wash and the airlock cut them with the band.
+- **A visitor's notes come from the sequencer, asked for by the
+  conductor's script** (`ctx[\revealsAt]`): with the conductor off only
+  the "now" buttons bring one in, and with the band stopped nothing does.
+- **A control on its way back from the conductor is in `restoring`**
+  (`conductor.scd`) until it lands. `lend` takes the value from there.
+- **`recede` gestures have `depth`, the tape brake has `bend`**: the dump
+  prints `bend` and not `depth`, so old dumps still compare.
 
 - **The engine remembers the speakers switch** (`state/speakers.txt`)
   since 2026-12-26. Before, a restart brought the speakers back on after

@@ -157,6 +157,15 @@ def work_out(st: dict, home) -> dict:
     return out
 
 
+def send_lean(send) -> None:
+    """Tell the engine the lean as it stands."""
+    send("lean_density", lean.get("density", 0.0))
+    send("lean_wetness", lean.get("wetness", 0.0))
+    send("lean_tension", lean.get("tension", 0.0))
+    send("lean_warm", lean.get("warm", -1.0) if lean.get("warm") is not None else -1.0)
+    send("lean_light", lean.get("light", -1.0) if lean.get("light") is not None else -1.0)
+
+
 async def lean_loop(send) -> None:
     """Fetch at most hourly; tell the engine every half minute, so that an
     engine that restarts gets the lean back."""
@@ -200,11 +209,7 @@ async def lean_loop(send) -> None:
                 # Past 4:00 with yesterday's keys: let go until the next fetch.
                 lean.pop("warm", None)
                 lean.pop("light", None)
-            send("lean_density", lean.get("density", 0.0))
-            send("lean_wetness", lean.get("wetness", 0.0))
-            send("lean_tension", lean.get("tension", 0.0))
-            send("lean_warm", lean.get("warm", -1.0) if lean.get("warm") is not None else -1.0)
-            send("lean_light", lean.get("light", -1.0) if lean.get("light") is not None else -1.0)
+            send_lean(send)
         except Exception as e:
             log.warning("lean: %s", type(e).__name__)
         await asyncio.sleep(30)

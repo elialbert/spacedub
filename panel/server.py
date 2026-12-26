@@ -370,6 +370,8 @@ def handle_cmd(msg: dict) -> None:
         if cmd == "preset_delete":
             # The file goes; the dials stay where they are.
             (PRESET_DIR / f"{name}.yaml").unlink(missing_ok=True)
+            # If it was the one loaded, the engine says so no longer.
+            engine.send_message("/sd/preset/gone", [name])
             on_preset()
         else:
             engine.send_message("/sd/preset/" + cmd[7:], [name])
@@ -497,6 +499,8 @@ async def alive_ticker() -> None:
             if alive:  # the engine (re)started: ask for the desk's layout
                 engine.send_message("/sd/desk/hello", [])
                 send_clips()
+                # And the lean at once: its own loop comes round slowly.
+                outside.send_lean(lambda k, v: engine.send_message("/sd/p", [k, float(v)]))
             await broadcast(snapshot())
         await asyncio.sleep(1)
 

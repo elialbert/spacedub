@@ -84,6 +84,22 @@
 		var y = presetPath.parseYAMLFile;
 		if(y.isKindOf(Dictionary)) { preset = y };
 	};
+	// The preset that was loaded when the engine last ran is the saved
+	// tuning, where its file is still there: Reset goes back to it, and
+	// not to config/desk.yaml under that preset's name.
+	if(File.exists(presetNamePath)) {
+		var n = File.readAllString(presetNamePath).toLower.select { |c| c.isAlphaNum or: { "-_ ".includes(c) } }
+			.keep(24).stripWhiteSpace;
+		var path = presetDir +/+ n ++ ".yaml", y;
+		if(n.notEmpty) {
+			presetName = n;
+			if(File.exists(path)) { y = path.parseYAMLFile };
+			if(y.isKindOf(Dictionary)) {
+				preset = Dictionary.new;
+				y.keysValuesDo { |k, v| preset[k.asString] = v };
+			};
+		};
+	};
 
 	last = Dictionary.new;
 	if(File.exists(lastPath)) {
@@ -140,7 +156,7 @@
 	SynthDef(\sdStrip, { |in = 0, out = 0, busE = 0, busS = 0, busC = 0,
 			fader = 1, mute = 0, hpf = 20, pre = 0, throwLvl = 1,
 			sendE = 0, sendS = 0, sendC = 0, throwE = 0, throwS = 0, throwC = 0,
-			ride = 1, t_duck = 0, duckAmt = 0, shelf = 0|
+			ride = 1, t_duck = 0, duckAmt = 0, shelf = 0, phaser = 0, phRate = 0.18|
 		var sig, filt, post, src, useHpf, preL;
 		sig = In.ar(in, 2);
 		// Down in 5 ms, held for 50, back over a fifth of a second.
@@ -152,6 +168,17 @@
 		filt = BHiPass.ar(BHiPass.ar(sig, hpf, 1 / 0.541), hpf, 1 / 1.307);
 		useHpf = Lag.kr(hpf > 21, 0.05);
 		sig = (filt * useHpf) + (sig * (1 - useHpf));
+		// A phaser on the strip (an experiment: `x_phase_*`): six all-pass
+		// stages swept by a slow LFO, a quarter turn apart on the two
+		// sides so it moves across the stereo, mixed half and half with
+		// the dry signal. At 0 the strip is as it was.
+		{
+			var lfo = SinOsc.ar(phRate.clip(0.02, 4), [0, 0.5pi]);
+			var k = (pi * lfo.linexp(-1, 1, 350, 2600) / SampleRate.ir).tan, ap = sig;
+			k = (k - 1) / (k + 1);
+			6.do { ap = FOS.ar(ap, k, 1, k.neg) };
+			sig = sig + ((((sig + ap) * 0.7) - sig) * Lag.kr(phaser.clip(0, 1), 0.1));
+		}.value;
 		post = sig * Lag.kr(fader.clip(0, 4) * (1 - mute.clip(0, 1)), 0.03);
 		// Sends follow the fader and the mute, unless the strip is "pre".
 		preL = Lag.kr(pre.clip(0, 1), 0.03);
@@ -170,8 +197,8 @@
 	// the loop, as moving a tape head does.
 	SynthDef(\sdEcho, { |inBus = 0, fbBus = 0, out = 0, time = 0.31, fb = 0.55,
 			runaway = 0, runFb = 1.5, loHz = 220, hiHz = 2800, drive = 2,
-			wow = 0.3, flutter = 0.3, inHpf = 180, smear = 0.4, width = 0.5|
-		var in, loop, g, t, mod, d, wide;
+			wow = 0.3, flutter = 0.3, inHpf = 180, smear = 0.4, width = 0.5, head2 = 0, ratio2 = 1.3333|
+		var in, loop, g, t, mod, d, wide, d2, h2, mix;
 		in = In.ar(inBus, 2) + InFeedback.ar(fbBus, 2);
 		// 12 dB of gain into the soft clip: the sends hit the machine hard.
 		in = (HPF.ar((in[0] + in[1]) * 0.5, inHpf.clip(20, 2000)) * 4).tanh;
@@ -182,6 +209,12 @@
 			+ (LFNoise2.kr(11) * 0.0008 * flutter);
 		// LocalIn is one control block late: take that off the delay.
 		d = DelayC.ar(in + (loop * g), 2.6, ((t * mod) - ControlDur.ir).clip(0.005, 2.5));
+		// A second playback head on the same tape (`echo.head2`), further
+		// along or nearer. It is heard and not fed back, so the loop's
+		// gain is what it was.
+		d2 = DelayC.ar(in + (loop * g), 2.6, ((t * Lag2.kr(ratio2.clip(0.25, 2), 0.3) * mod) - ControlDur.ir).clip(0.005, 2.5));
+		d2 = LPF.ar(HPF.ar(d2, loHz.clip(20, 2000)), hiHz.clip(300, 12000));
+		d2 = Sanitize.ar((LeakDC.ar(d2, 0.999) * drive.clip(1, 16)).tanh / drive.clip(1, 16));
 		d = LPF.ar(HPF.ar(d, loHz.clip(20, 2000)), hiHz.clip(300, 12000));
 		d = LeakDC.ar(d, 0.999);
 		drive = drive.clip(1, 16);
@@ -192,7 +225,11 @@
 		// and the snare. Two short allpasses, different on each side,
 		// spread them. The master makes everything below 100 Hz mono.
 		wide = [AllpassN.ar(d, 0.05, 0.0113, 0.04), AllpassN.ar(d, 0.05, 0.0171, 0.04)];
-		Out.ar(out, (d ! 2) + ((wide - d) * Lag.kr(width.clip(0, 1), 0.1)));
+		// With the second head up, the first leans left and the second
+		// sits right: two rhythms, one in each ear.
+		h2 = Lag.kr(head2.clip(0, 1), 0.1);
+		mix = (d ! 2) + ((wide - d) * Lag.kr(width.clip(0, 1), 0.1));
+		Out.ar(out, (mix * [1, 1 - (h2 * 0.6)]) + ([0.25, 1] * d2 * h2));
 	}).add;
 
 	// Spring. The tank is Faust (dsp/SdSpring.dsp). Here: the send
@@ -287,13 +324,16 @@
 	// closes eighteen bands of the carrier, which is the riddim's chord in
 	// saws with a little noise for the consonants, so what comes out is the
 	// chord talking. None of the speech itself reaches the output.
-	SynthDef(\sdNews, { |out = 0, buf = 0, dur = 3, amp = 1, breath = 0.3|
+	// `pulse` opens and closes the carrier in time (`pulseHz`), so the
+	// line sits in the riddim's pocket. At 0 it is steady.
+	SynthDef(\sdNews, { |out = 0, buf = 0, dur = 3, amp = 1, breath = 0.3, pulse = 0, pulseHz = 4|
 		var freqs = \freqs.ir([110, 130.8, 164.8, 196]);
 		var env = EnvGen.ar(Env.linen(0.02, (dur - 0.1).max(0.05), 0.08), doneAction: 2);
 		var mod = HPF.ar(PlayBuf.ar(1, buf, BufRateScale.kr(buf)), 90);
 		var car, sig, bands = Array.geom(18, 170, (7200 / 170) ** (1 / 17));
 		car = Mix(freqs.collect { |f| Mix(Saw.ar(f * [0.5, 1.004, 2.003], [0.7, 1, 0.5])) }) * 0.1;
 		car = car + (WhiteNoise.ar * breath * 0.2);
+		car = car * (1 - (pulse.clip(0, 1) * 0.85 * (0.5 - (SinOsc.kr(pulseHz.clip(0.5, 20), 0.5pi) * 0.5))));
 		sig = Mix(bands.collect { |f|
 			var a = Amplitude.ar(BPF.ar(mod, f, 0.16), 0.004, 0.03);
 			BPF.ar(car, f, 0.16) * a;
@@ -381,7 +421,12 @@
 			// all sends, taken before a low fader: it lives in the echo.
 			stripDefs = (
 				mic: (fader: -32, hpf: 200, pre: 1, echo: -16, chamber: -20),
-				news: (fader: -12, hpf: 180, echo: -10, chamber: -14)
+				news: (fader: -12, hpf: 180, echo: -10, chamber: -14),
+				// The visitors: low in the mix and well into the effects.
+				melodica: (fader: -9, hpf: 250, echo: -8, chamber: -12),
+				perc: (fader: -4, hpf: 150, spring: -14, chamber: -18),
+				sigh: (fader: -12, hpf: 200, chamber: -6, echo: -14),
+				siren: (fader: -16, hpf: 300, echo: -4, spring: -14)
 			);
 			stripNames.do { |n|
 				var st = strips[n], isRet = fxNames.includes(n);
@@ -433,6 +478,16 @@
 			add.('echo.smear', 0.02, 2, 0.4, { |v| fx[\echo].set(\smear, v) });
 			add.('echo.in_hpf', 20, 1000, 180, { |v| fx[\echo].set(\inHpf, v) });
 			add.('echo.width', 0, 1, 0.5, { |v| fx[\echo].set(\width, v) });
+			// The second head: how loud, and where (times the first head's
+			// time: 1.33 is a quarter note against the dotted eighth).
+			add.('echo.head2', 0, 1, 0, { |v| fx[\echo].set(\head2, v) });
+			add.('echo.head2_ratio', 0.5, 2, 4 / 3, { |v| fx[\echo].set(\ratio2, v) });
+			// The strip phaser, on three places, and its speed.
+			add.(\x_phase_hat, 0, 1, 0, { |v| if(strips[\hat].notNil) { strips[\hat].set(\phaser, v) } });
+			add.(\x_phase_chords, 0, 1, 0, { |v|
+				[\stab, \skank, \organ].do { |n| if(strips[n].notNil) { strips[n].set(\phaser, v) } } });
+			add.(\x_phase_echo, 0, 1, 0, { |v| strips[\echo].set(\phaser, v) });
+			add.(\x_phase_rate, 0.03, 2, 0.18, { |v| strips.do { |st| st.set(\phRate, v) } });
 
 			add.('spring.decay', 0.3, 8, 2.5, { |v| fx[\spring].set(\decay, v) });
 			add.('spring.bright', 0, 1, 0.3, { |v| fx[\spring].set(\bright, v) });
@@ -464,6 +519,10 @@
 			// How many of the recordings' slices play at tape speed: five
 			// in nine of those at half speed, the rest down a fifth.
 			add.(\x_varispeed, 0, 1, 0.45, { });
+			// How many of the recordings' slices play backwards, and how
+			// deeply the spoken lines pulse in time.
+			add.(\x_reverse, 0, 1, 0, { });
+			add.(\x_news_pulse, 0, 1, 0, { });
 			add.(\mic_on, 0, 1, 1, { });
 			add.(\news_on, 0, 1, 1, { });
 			add.(\room_on, 0, 1, 0, { |v| room.set(\on, v.round) }, false);
@@ -591,18 +650,19 @@
 				} { "DESK no preset %".format(name).postln };
 				sendPreset.();
 			};
-			if(File.exists(presetNamePath)) {
-				var n = cleanName.(File.readAllString(presetNamePath));
-				if(n.notEmpty) { presetName = n };
-			};
-			// Has anything moved since it was loaded? Compare with its file,
-			// once the sequencer and the conductor have added their dials.
+			// Has anything moved since it was loaded? Compare every dial
+			// with its file, once the sequencer and the conductor have added
+			// theirs. A dial the file does not name should be at its
+			// built-in value, as it is after loading.
 			SystemClock.sched(3, {
 				var path = presetDir +/+ presetName ++ ".yaml", y;
+				var held = (ctx[\condHeld] !? { |fn| fn.value }) ? [];
 				if(File.exists(path)) { y = path.parseYAMLFile };
 				presetDirty = y.isKindOf(Dictionary).not or: {
-					y.keys.any { |k| params[k.asSymbol].notNil and: { noSave.includes(k.asSymbol).not }
-						and: { (values[k.asSymbol] - y[k].asFloat).abs > 0.002 } } };
+					order.any { |key|
+						var want = y[key.asString];
+						want = if(want.notNil) { want.asFloat.clip(params[key][\lo], params[key][\hi]) } { params[key][\def] };
+						noSave.includes(key).not and: { held.includes(key).not } and: { (values[key] - want).abs > 0.002 } } };
 				sendPreset.();
 				nil;
 			});
@@ -673,6 +733,8 @@
 					var rate = if(h < (vs * 5 / 9)) { 0.5 } { if(h < vs) { 2 / 3 } { 1 } };
 					var len = clipDur.(buf), dur = (1.5 + (b * 2.5)).min(len / rate);
 					var start = ((b * 7.13) % 1) * (len - (dur * rate)).max(0);
+					// Backwards (`x_reverse`): the same slice from its end.
+					if(((b * 29.77) % 1) < (values[\x_reverse] ? 0)) { start = start + (dur * rate); rate = rate.neg };
 					s.sendBundle(when.max(0.01), Synth.basicNew(\sdMicPlay, s).newMsg(srcGroup,
 						[\out, inBus[\mic].index, \buf, buf.bufnum, \start, start, \dur, dur, \rate, rate],
 						\addToHead));
@@ -684,7 +746,9 @@
 				if((list.size > 0) and: { values[\news_on] > 0.5 }) {
 					var buf = list[(a * list.size).floor.asInteger.clip(0, list.size - 1)];
 					s.sendBundle(when.max(0.01), Synth.basicNew(\sdNews, s).newMsg(srcGroup,
-						[\out, inBus[\news].index, \buf, buf.bufnum, \dur, clipDur.(buf), \freqs, freqs.keep(4)],
+						[\out, inBus[\news].index, \buf, buf.bufnum, \dur, clipDur.(buf), \freqs, freqs.keep(4),
+							// Eighth notes of the grid the riddim is on.
+							\pulse, values[\x_news_pulse] ? 0, \pulseHz, (values[\tape_bpm] ? 120) / 30],
 						\addToHead));
 				};
 			};
@@ -730,6 +794,8 @@
 				// The conductor starts again from the reset desk.
 				ctx[\onReset] !? { |f| f.value };
 				sendDesk.();
+				presetDirty = false;
+				sendPreset.();
 				"DESK reset".postln;
 			});
 
@@ -770,6 +836,12 @@
 						"DESK preset % saved".format(name).postln;
 					};
 				};
+				sendPreset.();
+			});
+			// The panel deleted a preset's file. If it was the one loaded,
+			// the dials stay and are no longer anything saved.
+			onDesk.('/sd/preset/gone', { |msg|
+				if(cleanName.(msg[1] ? "") == presetName) { presetDirty = true };
 				sendPreset.();
 			});
 			onDesk.('/sd/preset/load', { |msg|

@@ -15,6 +15,9 @@
 	var lookahead = 0.15, noteNames = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 	var hooks = List.new, json, sendRiddim, sentKey = nil, drift, blockAt, character, persons, personKeys, lastMid = nil;
 	var personWeights;
+	// The visitors (see band.scd): reveals asked for by hand, and what
+	// each plays while it is let in.
+	var manual = List.new, visit, motifOf, hash;
 
 	// Smooth noise over the bars, 0 to 1: a random value every `period`
 	// bars, eased between.
@@ -83,6 +86,80 @@
 		out[\args] = [\shape, \open, \res, \grit, \pulse, \pluck, \string, \inharm, \tremor, \swell, \bloom]
 			.collect { |k| [k, out[k]] }.flatten;
 		out;
+	};
+
+	// A number from 0 to 1 that depends only on what it is given.
+	hash = { |seed, a, b = 0| ctx[\rngMake].((seed * 3.0) + (a * 7919.0) + (b * 104729.0) + 31).value };
+
+	// The melodica's hook for one reveal: two bars of [step 0 to 31,
+	// semitones above the key's root, length in steps, level]. Three to
+	// five notes of the minor pentatonic (with the flat second when the
+	// riddim is phrygian), mostly falling, ending on the root or the fifth.
+	motifOf = { |r, a|
+		var rn = ctx[\rngMake].(ctx[\seedMix].(r[\seed] ? 0, (a * 999983).floor + 5));
+		var penta = if(r[\mode] == \phrygian) { [0, 1, 5, 7, 10] } { [0, 3, 5, 7, 10] };
+		var steps = [[0, 6, 12, 20, 24], [2, 8, 14, 16, 26], [0, 3, 6, 16, 22], [4, 10, 12, 22, 28], [0, 8, 11, 14, 24],
+			[2, 6, 16, 19, 22]][(rn.value * 6).floor.asInteger.min(5)];
+		var k = 3 + (rn.value * 3).floor.asInteger.min(2), idx = 2 + (rn.value * 3).floor.asInteger.min(2);
+		steps = steps.keep(k);
+		steps.collect { |st, i|
+			var last = i == (k - 1), len = if(last) { 7 } { ((steps[i + 1] - st) - 0.5).min(6) };
+			var semi;
+			if(i > 0) { idx = (idx + [-2, -1, -1, 1, 1, -1][(rn.value * 6).floor.asInteger.min(5)]).clip(0, 6) };
+			if(last) { idx = [0, 3, 5][(rn.value * 3).floor.asInteger.min(2)] };
+			semi = penta[idx % 5] + (12 * (idx div: 5));
+			[st, semi, len, if(i == 0) { 1 } { 0.75 + (rn.value * 0.2) }];
+		};
+	};
+
+	// What one visitor plays on step n. `vz` is a reveal: (voice, from, to,
+	// a), in sixteenths from the riddim's start, `from` on a bar line.
+	visit = { |vz, n, when, r, chord, trim, tone|
+		var rel = n - vz[\from], bar = n div: 16, step = n % 16, seed = r[\seed] ? 0, a = vz[\a] ? 0.5;
+		switch(vz[\voice],
+			\melodica, {
+				if(vz[\motif].isNil) { vz[\motif] = motifOf.(r, a) };
+				vz[\motif].do { |e|
+					// The last time round, only its first two notes: it trails off.
+					var lastLap = (vz[\to] - n) <= 32;
+					if((e[0] == (rel % 32)) and: { lastLap.not or: { e[0] < 14 } }) {
+						band.note(\melodica, when, [\freq, (r[\root] + 36 + e[1]).midicps, \dur, e[2] * stepDur,
+							\amp, e[3] * trim] ++ tone);
+					};
+				};
+			},
+			\perc, {
+				// The heartbeat, low: one-two, one-two. Over it a higher
+				// drum that talks, different in each pair of bars, and a
+				// shaker on the offbeats.
+				var low = (r[\root] + 24).midicps, h = hash.(seed, (a * 1000).floor + (bar % 2), step);
+				[[0, 1], [2, 0.6], [8, 0.9], [10, 0.55]].do { |e|
+					if(e[0] == step) { band.note(\perc, when, [\freq, low, \amp, e[1] * trim, \decay, 0.2, \slap, 0.1, \pan, -0.2] ++ tone) };
+				};
+				if([3, 5, 6, 7, 11, 13, 14, 15].includes(step) and: { h < 0.35 }) {
+					band.note(\perc, when, [\freq, (r[\root] + 36 + [0, 3, 7, 5][(h * 11.43).floor.asInteger.min(3)]).midicps,
+						\amp, (0.5 + (h * 0.8)) * trim, \decay, 0.1, \slap, 0.35, \pan, 0.3] ++ tone);
+				};
+				if([2, 6, 10, 14].includes(step)) {
+					band.note(\perc, when, [\amp, 0.3 * trim, \shake, 1, \pan, 0.1] ++ tone);
+				};
+			},
+			\sigh, {
+				if(((rel % 32) == 0) and: { (vz[\to] - n) >= 16 }) {
+					var hz = chordHz.(chord, 60, 4);
+					band.note(\sigh, when, [\freqs, [hz[0], hz[2 % hz.size]], \dur, (vz[\to] - n).min(32) * stepDur * 0.9,
+						\amp, trim, \deep, tone[3]]);
+				};
+			},
+			\siren, {
+				if(rel == 0) {
+					var lo = 450 + (a * 250);
+					band.note(\siren, when, [\dur, (vz[\to] - vz[\from]) * stepDur, \lo, lo, \hi, lo * (1.6 + (((a * 7) % 1) * 0.8)),
+						\rate, [0.5, 1, 1, 2][(((a * 17) % 1) * 4).floor.asInteger.min(3)] / (stepDur * 4),
+						\shape, (((a * 13) % 1) * 3).floor.min(2), \fall, if(((a * 29) % 1) < 0.4) { 1 } { 0 }, \amp, trim]);
+				};
+			}
+		);
 	};
 
 	// A clock that follows the language's logical time exactly, set from
@@ -155,6 +232,7 @@
 		stepDur = 60 / r[\bpm] / 4;
 		lastBass = nil;
 		lastMid = nil;
+		if(changed) { manual = List.new };
 		// The echo is in time with the riddim: three sixteenths.
 		if(moved) {
 			ctx[\deskSet].(\tape_bpm, r[\bpm]);
@@ -188,6 +266,32 @@
 		var xDrift = get.(\x_drift) ? 0.7;
 		var dr2 = { |chan, period, span| (drift.(seed, chan, pos, period) - 0.5) * 2 * span * xDrift };
 		var mono = (get.(\x_mono_bass) ? 0) > 0.5, phaser = get.(\x_phaser) ? 0;
+		// The second batch of experiments (the Lab's "New ideas"). Each at
+		// 0 leaves every note as it was.
+		//   x_voicing  how many four-bar stretches spread the chord another way
+		//   x_ghosts   the drummer's hands: ghost notes, uneven hits, loose time
+		//   x_octave   how many eight-bar blocks drop their downbeat an octave
+		//   x_tail     the ends of long bass notes bend down
+		var xVoic = get.(\x_voicing) ? 0, xGhost = get.(\x_ghosts) ? 0, xOct = get.(\x_octave) ? 0, xTail = get.(\x_tail) ? 0;
+		var voiced = { |freqs|
+			if(xVoic <= 0) { freqs } {
+				var rv = ctx[\rngMake].((seed * 5.0) + ((bar div: 4) * 4409.0) + 71), a = rv.value, b = rv.value;
+				if(a >= xVoic) { freqs } {
+					var f = freqs.copy.sort, top = f.size - 1;
+					switch((b * 4).floor.asInteger.min(3),
+						0, { f[top - 1] = f[top - 1] / 2 },   // drop 2
+						1, { f[1] = f[1] * 2 },               // open
+						2, { f[0] = f[0] * 2 },               // first inversion
+						3, { f[top] = f[top] / 2 }            // the top note underneath
+					);
+					f.sort;
+				};
+			};
+		};
+		// A drum hit's own unevenness: level and lateness.
+		var hand = { |salt| if(xGhost <= 0) { [1, 0] } {
+			[1 + ((hash.(seed, n, salt) - 0.5) * 0.36 * xGhost), (hash.(seed, n, salt + 0.5) - 0.3) * 0.014 * xGhost] } };
+		var inLock = bar >= (riddim[\bars] - (riddim[\airlock] ? 0));
 		var blk = blockAt.(riddim, bar), off = [], bassPat = p[\bass], midPat = nil, dyn = 1;
 		var ch = character.(riddim, pos, if(blk.notNil) { blk[\lean] } { -1 }, wander, crunch, deep);
 		if(blk.notNil) {
@@ -214,7 +318,12 @@
 		// and nothing else, and sit on two strips (bass and growl).
 		at.(bassPat, bar).do { |e|
 			if(e[0] == step) {
-				var hz = band.safeHz((riddim[\root] + e[1]).midicps);
+				var hz0 = band.safeHz((riddim[\root] + e[1]).midicps);
+				// The phrase's downbeat an octave down, where the sub is
+				// allowed the note (`x_octave`).
+				var hz = if((xOct > 0) and: { e[0] == 0 } and: { bar.even } and: { (hz0 / 2) >= (band[\lowest] * 0.995) }
+					and: { hash.(seed, bar div: 8, 3) < (xOct * 0.6) }) { hz0 / 2 } { hz0 };
+				var tail = if(e[2] >= 4) { xTail } { 0 };
 				var rn = ctx[\rngMake].((seed * 3.0) + (n * 7919.0) + 17), soft = rn.value < ch[\attack];
 				var attack = if(soft) { 0.03 + (rn.value * 0.09) } { 0.004 };
 				var from = if((e[4] > 0) and: { lastBass.notNil }) { lastBass } { hz };
@@ -225,7 +334,10 @@
 				// included, is cut to end there instead.
 				if(mono) {
 					var here = at.(bassPat, bar).select { |x| x[0] > e[0] }.collect { |x| x[0] };
-					var next = at.(bassPat, bar + 1).collect { |x| x[0] + 16 };
+					// (The next bar may be the next block's phrase.)
+					var nb = blockAt.(riddim, bar + 1);
+					var nextPat = if(nb.notNil and: { riddim[\bassPhrases].notNil }) { riddim[\bassPhrases][nb[\bass]] } { bassPat };
+					var next = at.(nextPat, bar + 1).collect { |x| x[0] + 16 };
 					var gap = (((here ++ next).minItem ? 64) - e[0]) * stepDur;
 					if((attack + dur + 0.08 + (deep * 0.14)) > gap) {
 						rel = 0.03;
@@ -234,8 +346,8 @@
 				};
 				band.note(\bass, t, [\freq, hz, \from, from, \slide, slide, \dur, bodyDur, \amp, e[3] * trim * dyn,
 					\deep, deep, \attack, attack, \pres, get.(\bass_presence) ? 0, \tone, 0.2 + (ch[\shape] * 0.5), \shape, ch[\shape] * 0.5,
-					\rel, rel]);
-				band.note(\growl, t, [\freq, hz, \from, from, \slide, slide, \dur, dur,
+					\rel, rel, \tail, tail]);
+				band.note(\growl, t, [\freq, hz, \from, from, \slide, slide, \dur, dur, \tail, tail,
 					\amp, e[3] * trim * dyn * ch[\level], \attack, attack, \pulseHz, 1 / stepDur,
 					// A ghost is left behind by about one note in three.
 					\ghost, if(rn.value < 0.35) { ch[\ghost] } { 0 }] ++ ch[\args]);
@@ -256,29 +368,54 @@
 		};
 		at.(p[\kick], bar).do { |e|
 			if(e[0] == step) {
-				band.note(\kick, td, [\amp, e[1] * trim] ++ tone);
+				band.note(\kick, td, [\amp, e[1] * trim * hand.(1)[0]] ++ tone);
 				// The kick ducks the bass (`duck_db`), unless it is cut.
 				if(((get.(\duck_db) ? 0) > 0) and: { (get.('kick.mute') ? 0) < 0.5 }) { ctx[\duck].(td) };
 			};
 		};
-		at.(p[\snare], bar).do { |e| if(e[0] == step) { band.note(\snare, td, [\amp, e[1] * trim, \tone, (e[2] + dr2.(13, 29, 0.3)).clip(0, 1)] ++ tone) } };
+		at.(p[\snare], bar).do { |e| if(e[0] == step) {
+			var h = hand.(2);
+			band.note(\snare, td + h[1], [\amp, e[1] * trim * h[0], \tone, (e[2] + dr2.(13, 29, 0.3)).clip(0, 1)] ++ tone) } };
+		// Ghost notes (`x_ghosts`): quiet rim taps on the sixteenths between,
+		// a pattern of four bars that changes every sixteen, and from the
+		// riddim's second third a soft kick on the "and" of four going
+		// into every fourth bar.
+		if((xGhost > 0) and: { inLock.not }) {
+			var g = hash.(seed, ((bar div: 16) * 37) + (bar % 4), step + 40);
+			if([3, 6, 7, 10, 11, 13, 15].includes(step) and: { p[\snare].notNil } and: { g < (xGhost * 0.3) }
+					and: { at.(p[\snare], bar).every { |e| e[0] != step } }) {
+				band.note(\snare, td + hand.(3)[1], [\amp, (0.1 + (g * 0.5)) * trim, \tone, 0.15] ++ tone);
+			};
+			if((step == 14) and: { (bar % 4) == 3 } and: { p[\kick].notNil } and: { (bar * 3) >= riddim[\bars] }
+					and: { hash.(seed, bar div: 16, 77) < (xGhost * 0.7) }) {
+				band.note(\kick, td, [\amp, 0.45 * trim] ++ tone);
+			};
+		};
 		// The hat's phaser (`x_phaser`): its notches move over six bars,
 		// against the eight of everything else.
-		at.(p[\hat], bar).do { |e| if(e[0] == step) { band.note(\hat, td, [\amp, e[1] * trim, \decay, e[2] * (1 + dr2.(12, 23, 0.5)),
+		at.(p[\hat], bar).do { |e| if(e[0] == step) { var h = hand.(4); band.note(\hat, td + h[1], [\amp, e[1] * trim * h[0], \decay, e[2] * (1 + dr2.(12, 23, 0.5)),
 			\phaser, phaser, \phHz, 2200 * (2 ** (1.1 + (1.1 * (pos * 2pi / 6).sin)))] ++ chordTone) } };
 		at.(p[\stab], bar).do { |e|
 			if(e[0] == step) {
 				// The stab's filter opens and closes over some thirty bars.
-				band.note(\stab, t, [\amp, e[1] * back, \decay, e[2] * stepDur * 1.2, \freqs, chordHz.(chord, 55, 4),
+				band.note(\stab, t, [\amp, e[1] * back, \decay, e[2] * stepDur * 1.2, \freqs, voiced.(chordHz.(chord, 55, 4)),
 					\cutoff, 1300 * (2 ** dr2.(11, 32, 1.1))] ++ chordTone);
 			};
 		};
 		at.(p[\skank], bar).do { |e|
-			if(e[0] == step) { band.note(\skank, t, [\amp, e[1] * back, \freqs, chordHz.(chord, 60, 4)] ++ chordTone) };
+			if(e[0] == step) { band.note(\skank, t, [\amp, e[1] * back, \freqs, voiced.(chordHz.(chord, 60, 4))] ++ chordTone) };
 		};
 		at.(p[\organ], bar).do { |e|
 			if(e[0] == step) {
-				band.note(\organ, t, [\amp, e[1] * back, \dur, e[2] * stepDur * 0.6, \freqs, chordHz.(chord, 53, 3)] ++ chordTone);
+				band.note(\organ, t, [\amp, e[1] * back, \dur, e[2] * stepDur * 0.6, \freqs, voiced.(chordHz.(chord, 53, 3))] ++ chordTone);
+			};
+		};
+		// The visitors: whoever the conductor's script has let in at this
+		// step, and whoever a hand has asked for.
+		manual = manual.reject { |m| n >= m[\to] };
+		if(inLock.not) {
+			((ctx[\revealsAt] !? { |f| f.(n) } ? []) ++ manual).do { |vz|
+				if((n >= vz[\from]) and: { n < vz[\to] }) { visit.(vz, n, t, riddim, chord, trim, tone) };
 			};
 		};
 	};
@@ -380,6 +517,18 @@
 			logical0 = thisThread.seconds;
 			// Headroom for the whole band, so the limiter is not always working.
 			ctx[\deskAdd].(\band_trim, -24, 0, -8, { });
+			// The second batch of experiments: see playStep.
+			[\x_voicing, \x_ghosts, \x_octave, \x_tail].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
+			// "Play one now", from the Lab: a visitor comes in at the next
+			// bar line, for four bars (the siren for one). Not saved.
+			[\melodica, \perc, \sigh, \siren].do { |v|
+				ctx[\deskAdd].(("visit_" ++ v).asSymbol, 0, 1, 0, { |x|
+					if((x > 0.5) and: { running }) {
+						var from = ((nextStep + 1) / 16).ceil.asInteger * 16;
+						manual.add((voice: v, from: from, to: from + if(v == \siren) { 16 } { 64 }, a: 1.0.rand));
+					};
+				}, false);
+			};
 			pick = ctx[\schedule].(wallNow.());
 			riddim = pick[\riddim];
 			riddimStart = pick[\start];
@@ -462,8 +611,8 @@
 				});
 				// /sd/dev/goto bar: shift the clock so that the riddim is at this bar.
 				ctx[\onDesk].('/sd/dev/goto', { |msg|
-					var pos = (wallNow.() - offset) - ctx[\schedule].(wallNow.() - offset)[\start];
-					offset = (msg[1].asFloat * stepDur * 16) - pos;
+					var pk = ctx[\schedule].(wallNow.() - offset), pos = (wallNow.() - offset) - pk[\start];
+					offset = (msg[1].asFloat * 240 / pk[\riddim][\bpm]) - pos;
 				});
 			};
 			SystemClock.sched(0, { tick.(); 0.03 });

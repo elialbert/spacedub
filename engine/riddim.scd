@@ -129,8 +129,10 @@
 		// one natural minor in five, and more of them when the lean is
 		// cold (from half the dial's odds on a warm day to twice on a cold
 		// one). It has a generator of its own, so nothing else about the
-		// riddim moves.
-		if((r[\mode] == \aeolian) and: { rngMake.(ctx[\seedMix].(seed, 6160)).value
+		// riddim moves. (Its seed was once the same as `rf`'s, whose first
+		// number also thins the kick: every phrygian riddim was then one
+		// that Sparser had thinned, and hardly any was a steppers.)
+		if((r[\mode] == \aeolian) and: { rngMake.(ctx[\seedMix].(seed, 6161)).value
 				< if(tint.notNil) { xPhryg * (0.5 + (1.5 * (1 - tint[0].clip(0, 1)))) } { xPhryg } }) { r[\mode] = \phrygian };
 		scale = switch(r[\mode],
 			\dorian, { [0, 2, 3, 5, 7, 9, 10] },
@@ -393,7 +395,7 @@
 		r[\bars] = lifeBars + r[\airlock];
 		r[\name] = "% in % %".format(
 			(onedrop: "one-drop", rockers: "rockers", steppers: "steppers")[r[\skeleton]],
-			names[r[\root] % 12], if(r[\mode] == \dorian) { "minor (dorian)" } { "minor" });
+			names[r[\root] % 12], (dorian: "minor (dorian)", phrygian: "phrygian")[r[\mode]] ? "minor");
 		// ---- the plan -------------------------------------------------
 		// The riddim is planned in blocks of eight bars. The plan is the
 		// machine's model of boredom. It keeps, for six dimensions of the
