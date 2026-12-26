@@ -227,6 +227,12 @@ Choices made for him that he may want otherwise:
 
 ## What is running
 
+**The engine may be off on purpose.** The Listen tab has an on/off button
+(2026-12-26, Eli's asking) that stops the engine and stream services to
+free the memory. While `state/off` exists `systemctl --user start` skips
+those two without an error: use the button, or delete the file first. Do
+not turn it back on for him; use the dev engine.
+
 Three systemd user services: `spacedub-engine`, `spacedub-stream`,
 `spacedub-panel`. The speakers are linked. The engine starts silent: band
 stopped, tape stopped, room tone off.

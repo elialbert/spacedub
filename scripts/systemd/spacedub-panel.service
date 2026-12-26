@@ -8,6 +8,8 @@ Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 ExecStart=%h/Projects/spacedub/scripts/run-panel.sh
 Restart=always
 RestartSec=3
+# Python ends with 143 when it is asked to stop: that is not a failure.
+SuccessExitStatus=143
 # Stopping the unit stops every child (scsynth, ffmpeg) with it.
 KillMode=control-group
 

@@ -120,6 +120,10 @@
   <section>
     <button id="show" class="show">START</button>
     <div class="dim" id="showTxt" style="margin-top:8px"></div>
+    <div id="powerBox" class="hidden" style="margin-top:12px">
+      <button id="power" class="nowait" style="width:100%"></button>
+      <div class="dim" id="powerTxt" style="margin-top:6px"></div>
+    </div>
   </section>
   <section>
     <h2>Now playing</h2>
@@ -414,7 +418,7 @@ function connect() {
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
-    if (m.t === 'state') { st = m; eng = m.engine || {}; dk = m.desk || {}; build(); render(); renderDesk(); renderPresets(); renderStation(); }
+    if (m.t === 'state') { st = m; eng = m.engine || {}; dk = m.desk || {}; build(); render(); renderDesk(); renderPresets(); renderStation(); renderPower(); }
     else if (m.t === 'desk') { Object.assign(dk, m.p); renderDesk(Object.keys(m.p)); }
     else if (m.t === 'tape') { st.tape = m.tape; renderTape(); }
     else if (m.t === 'band') { st.band = m.band; renderTape(); }
@@ -425,7 +429,7 @@ function connect() {
     else if (m.t === 'station') { st.station = m.station; renderStation(); }
     else if (m.t === 'meter') meters(m.v);
   };
-  ws.onclose = () => { st = {}; eng = {}; render(); setTimeout(connect, 1500); };
+  ws.onclose = () => { st = {}; eng = {}; render(); renderPower(); setTimeout(connect, 1500); };
 }
 
 const db = x => x > 1e-6 ? 20 * Math.log10(x) : -120;
@@ -464,8 +468,8 @@ function audioOn(on) {
 
 function render() {
   const alive = !!st.engine_alive;
-  $('pEngine').textContent = !ws || ws.readyState !== 1 ? 'panel offline' : alive ? 'engine' : 'engine down';
-  $('pEngine').className = 'pill ' + (alive ? 'ok' : 'bad');
+  $('pEngine').textContent = !ws || ws.readyState !== 1 ? 'panel offline' : alive ? 'engine' : (st.power || {}).off ? 'engine off' : 'engine down';
+  $('pEngine').className = 'pill ' + (alive ? 'ok' : (st.power || {}).off ? '' : 'bad');
   const yielding = alive && eng.yield_enabled && eng.yielding;
   $('pYield').classList.toggle('hidden', !yielding);
   $('pYield').classList.add('warn');
@@ -525,7 +529,7 @@ function render() {
   }[audioState]);
   $('streamTxt').className = 'status' + (audioState === 'playing' ? ' live' : (audioState === 'error' || audioState === 'blocked') ? ' bad' : '');
   $('silentTxt').textContent = 'The engine starts silent. The pads and the tape are on the Dub tab, every dial on the Desk tab.';
-  $('dubOut').textContent = !alive ? 'The engine is down.'
+  $('dubOut').textContent = !alive ? ((st.power || {}).off ? 'The engine is off. Turn it on from the Listen tab.' : 'The engine is down.')
     : eng.speakers_linked === 0 ? 'Development mode: the speakers are not linked.'
     : (spk ? 'Speakers are on' : 'Speakers are switched off on the Listen tab')
       + (yielding ? ', but yielding to another app.' : '.')
@@ -540,6 +544,30 @@ function render() {
   $('bypass').textContent = 'Bypass: ' + (bypass ? 'ON' : 'off');
   $('bypass').classList.toggle('on', bypass);
 }
+
+// ---- power ----
+// Stops the engine and the stream for real, which gives the computer its
+// memory and processor back. The panel stays up to turn them on again.
+function renderPower() {
+  const p = st.power || {}, alive = !!st.engine_alive;
+  $('powerBox').classList.toggle('hidden', !p.can);
+  if (!p.can) return;
+  if (p.off && wantAudio) { audioOn(false); render(); }  // or it retries for ever
+  $('power').disabled = !!p.busy;
+  $('power').textContent = p.busy === 'starting' ? 'Turning on…' : p.busy === 'stopping' ? 'Turning off…'
+    : alive ? 'Turn the engine off' : 'Turn the engine on';
+  $('powerTxt').textContent = (p.error ? 'That did not work: ' + p.error + '. ' : '')
+    + (p.busy === 'starting' ? 'Give it a few seconds. It comes back silent.'
+      : p.busy === 'stopping' ? 'Letting the echoes finish first.'
+      : alive ? 'Stop only stops the music. This frees the memory and processor too, and stays off after a reboot. Your dials are kept.'
+      : p.off ? 'Off. It comes back silent, with your dials where you left them.'
+      : 'The engine is not answering.');
+}
+$('power').onclick = () => {
+  const on = !st.engine_alive;
+  if (!on && showOn() && !confirm('Music is playing. Stop it and turn the engine off?')) return;
+  send({ cmd: 'power', on });
+};
 
 // ---- Listen ----
 $('oSpeakers').onclick = () => { audioOn(false); send({ cmd: 'speakers', on: true }); render(); };

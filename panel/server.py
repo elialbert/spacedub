@@ -26,7 +26,7 @@ from pythonosc.osc_server import AsyncIOOSCUDPServer
 from pythonosc.udp_client import SimpleUDPClient
 
 import outside
-from common import ROOT, load_config, tailscale_ip
+from common import ROOT, instance, load_config, tailscale_ip
 
 log = logging.getLogger("panel")
 STATIC = Path(__file__).resolve().parent / "static"
@@ -102,9 +102,92 @@ def on_station(_addr: str, *args) -> None:
             asyncio.ensure_future(broadcast({"t": "station", "station": station}))
 
 
+# ---- power -----------------------------------------------------------------
+# The engine works as hard idle as playing, so the page can stop it and the
+# stream for real. This process stays: it is what serves the button. While
+# OFF_FLAG exists the two units refuse to start (ConditionPathExists in
+# scripts/systemd), so off is still off after a reboot.
+
+OFF_FLAG = ROOT / "state" / "off"
+POWER_UNITS = ["spacedub-engine.service", "spacedub-stream.service"]
+CAN_POWER = instance() == "live"  # a dev panel must not touch the real units
+power = {"busy": "", "error": ""}
+power_task: asyncio.Task | None = None
+peak = 0.0  # the louder of the speakers and the stream, from the last meter
+
+
+def is_off() -> bool:
+    return CAN_POWER and OFF_FLAG.exists()
+
+
+async def systemctl(*args: str) -> None:
+    proc = await asyncio.create_subprocess_exec(
+        "systemctl", "--user", *args,
+        stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
+    _, err = await outside.finish(proc, proc.communicate(), 100)
+    if proc.returncode != 0:
+        raise RuntimeError(err.decode(errors="replace").strip()[:200] or "systemctl failed")
+
+
+async def quiet_down() -> None:
+    """Take the sound down first: a server killed in mid-note is a click
+    into the sub. Waits for the tails, and for the engine to write down the
+    dials, which it does within three seconds of a move."""
+    engine.send_message("/sd/release", [])
+    engine.send_message("/sd/cal/stop", [])
+    engine.send_message("/sd/show", ["stop"])
+    start = time.monotonic()
+    await asyncio.sleep(3.5)
+    while peak > 0.001 and time.monotonic() - start < 12:
+        await asyncio.sleep(0.2)
+
+
+async def set_power(on: bool) -> None:
+    global peak
+    power.update(busy="starting" if on else "stopping", error="")
+    await broadcast(snapshot())
+    try:
+        if on:
+            OFF_FLAG.unlink(missing_ok=True)
+            await systemctl("reset-failed", *POWER_UNITS)
+            await systemctl("start", *POWER_UNITS)
+            for _ in range(120):  # until the engine is heard from
+                if time.monotonic() - engine_seen < 2:
+                    break
+                await asyncio.sleep(0.5)
+            else:
+                raise RuntimeError("the engine started but has not answered in a minute")
+        else:
+            if time.monotonic() - engine_seen < 3:
+                await quiet_down()
+            OFF_FLAG.parent.mkdir(exist_ok=True)
+            OFF_FLAG.touch()
+            await systemctl("stop", *POWER_UNITS)
+            # What it was playing is no longer so.
+            band.clear()
+            cond.clear()
+            tape.update(files=0, playing=0, pos=0.0, dur=0.0)
+            peak = 0.0
+        log.info("power %s", "on" if on else "off")
+    except Exception as e:
+        power["error"] = str(e) or type(e).__name__
+        log.warning("power: %s", power["error"])
+    finally:
+        power["busy"] = ""
+        await broadcast(snapshot())
+
+
+def ask_power(on: bool) -> None:
+    global power_task
+    if CAN_POWER and not power["busy"]:
+        power["busy"] = "starting" if on else "stopping"  # one press at a time
+        power_task = asyncio.ensure_future(set_power(on))
+
+
 def snapshot() -> dict:
     return {
         "t": "state",
+        "power": {"can": CAN_POWER, "off": is_off(), **power},
         "preset": preset,
         "presets": preset_list(),
         "station": station,
@@ -149,6 +232,8 @@ def on_state(_addr: str, *args) -> None:
 
 
 def on_meter(_addr: str, *args) -> None:
+    global peak
+    peak = max(map(float, args[:2]), default=0.0)
     if sockets:
         asyncio.ensure_future(broadcast({"t": "meter", "v": [round(float(a), 5) for a in args]}))
 
@@ -329,7 +414,9 @@ def handle_cmd(msg: dict) -> None:
         cmd == "p" and not str(msg.get("k", "")).endswith(MOMENTS))
     if not quiet:
         log.info("command %s", json.dumps(msg))
-    if cmd == "speakers":
+    if cmd == "power":
+        ask_power(bool(msg.get("on")))
+    elif cmd == "speakers":
         engine.send_message("/sd/speakers", [1 if msg.get("on") else 0])
     elif cmd == "yield_enabled":
         engine.send_message("/sd/yield_enabled", [1 if msg.get("on") else 0])
@@ -465,6 +552,10 @@ async def watcher() -> None:
     active_since = quiet_since = None
     last_sent = last_vol = 0.0
     while True:
+        if is_off() and not power["busy"]:  # nobody to yield: do not look
+            active_since = quiet_since = None
+            await asyncio.sleep(1)
+            continue
         try:
             dump = json.loads(await run("pw-dump"))
             others = other_streams(dump)
@@ -707,7 +798,7 @@ async def main() -> None:
     await asyncio.gather(
         watcher(), alive_ticker(), clip_keeper(), lean_watch(),
         outside.lean_loop(lambda k, v: engine.send_message("/sd/p", [k, float(v)])),
-        outside.news_loop(send_clips),
+        outside.news_loop(send_clips, is_off),
     )
 
 

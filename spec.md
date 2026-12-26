@@ -264,6 +264,12 @@ Three processes, each a systemd user service.
   Nothing listens on the LAN or the internet, with one exception that
   cannot be configured away: `sclang` opens its UDP ports (57120 and 57141) on every interface.
   The engine's OSC handlers ignore anything not sent from 127.0.0.1.
+- **Off.** `scsynth` costs the same idle as playing, so the Listen tab has
+  "Turn the engine off": it stops the sound, waits for the tails and stops
+  the engine and stream services. The panel stays up, to turn them on
+  again, but stops watching PipeWire and speaking headlines. Off is the
+  file `state/off`: the two units do not start while it exists, so it
+  lasts through a reboot. The engine comes back silent.
 - Ports: panel 8460, stream 8461, engine OSC 57141, panel OSC 57142
   (`config/system.yaml`).
 

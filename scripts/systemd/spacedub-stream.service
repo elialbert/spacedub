@@ -2,12 +2,17 @@
 Description=spacedub stream (MP3 over HTTP on the Tailscale address)
 After=pipewire.service wireplumber.service
 Wants=pipewire.service
+# Switched off from the panel (panel/server.py, "power"). While this file
+# exists, `systemctl start` does nothing, and says nothing.
+ConditionPathExists=!%h/Projects/spacedub/state/off
 
 [Service]
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 ExecStart=%h/Projects/spacedub/scripts/run-stream.sh
 Restart=always
 RestartSec=3
+# Python ends with 143 when it is asked to stop: that is not a failure.
+SuccessExitStatus=143
 # Stopping the unit stops every child (scsynth, ffmpeg) with it.
 KillMode=control-group
 

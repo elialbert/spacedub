@@ -2,6 +2,9 @@
 Description=spacedub engine (SuperCollider under pw-jack)
 After=pipewire.service wireplumber.service
 Wants=pipewire.service
+# Switched off from the panel (panel/server.py, "power"). While this file
+# exists, `systemctl start` does nothing, and says nothing.
+ConditionPathExists=!%h/Projects/spacedub/state/off
 
 [Service]
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin

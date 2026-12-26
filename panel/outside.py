@@ -317,13 +317,15 @@ async def speak(lines: list[str]) -> list[str]:
     return [str(p) for p in json.loads(out or b"[]")]
 
 
-async def news_loop(send_files) -> None:
+async def news_loop(send_files, paused=lambda: False) -> None:
     cmd = local.get("library_cmd")
     if not cmd or not local.get("kokoro_dir"):
         log.info("news: not configured (config/local.yaml)")
         return
     await asyncio.sleep(15)
     while True:
+        while paused():  # the engine is off: the voice model is large, leave it be
+            await asyncio.sleep(10)
         try:
             proc = await asyncio.create_subprocess_exec(
                 *[str(c) for c in cmd], stdout=asyncio.subprocess.PIPE,
