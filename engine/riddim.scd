@@ -75,7 +75,15 @@
 	//   static  less melody: one chord, a bass that stays on the root
 	//   bass    how the bass is written: 0 the seed's choice, 1 to 5 a style
 	//   restless  how fast the plan's novelty budget fills (see the plan)
-	ctx[\feelDefault] = (slow: 0.65, sparse: 0.65, static: 0.7, bass: 0, restless: 0.5);
+	// The experiments (the panel's Experiments section), each the odds of
+	// something, 0 to 1. At their defaults the generator writes what it
+	// wrote before they existed:
+	//   phrygian  how many natural minors become phrygian (0.2: one in five)
+	//   offbeat   bass phrases that start off the one
+	//   phrase4   bass phrases of four bars, the fourth empty
+	//   poly      bass figures of three bars, or of five beats
+	ctx[\feelDefault] = (slow: 0.65, sparse: 0.65, static: 0.7, bass: 0, restless: 0.5,
+		phrygian: 0.2, offbeat: 0, phrase4: 0, poly: 0);
 
 	// `tint` is nil, or [warm, light], each 0 to 1: a lean on the key from
 	// outside (see "Outside inputs" in spec.md). Warm days lean dorian,
@@ -91,6 +99,7 @@
 		var cycle, barDur, minutes, lifeBars, rhythm, contour, bassBar, tones;
 		var stabSteps, hatBar, kickBar, snareBars, organBar, skankBar, low;
 		var u, bars2, vary, restOdd, top, fill, asked, choose, fit, ix, altOf, basePhrase, render;
+		var xPhryg, xOff, xFour, xPoly, offbeat;
 		// The bass style's own random numbers.
 		var rb = rngMake.(ctx[\seedMix].(seed, 7270)), q = 8.collect { rb.value };
 
@@ -98,6 +107,8 @@
 		slow = feel[\slow].clip(0, 1); sparse = feel[\sparse].clip(0, 1); still = feel[\static].clip(0, 1);
 		// How far the dial is below its default, toward melody: 0 to 1.
 		tune = ((0.7 - still) / 0.7).clip(0, 1);
+		xPhryg = (feel[\phrygian] ? 0.2).clip(0, 1); xOff = (feel[\offbeat] ? 0).clip(0, 1);
+		xFour = (feel[\phrase4] ? 0).clip(0, 1); xPoly = (feel[\poly] ? 0).clip(0, 1);
 		pick = { |list| list[(rnd.value * list.size).floor.asInteger.min(list.size - 1)] };
 		chance = { |p| rnd.value < p };
 
@@ -114,11 +125,13 @@
 			u = t.value ** (2 ** ((0.5 - tint[1].clip(0, 1)) * 2));
 			r[\root] = sorted[(u * sorted.size).floor.asInteger.min(sorted.size - 1)];
 		};
-		// Phrygian, the flat second: darker. About one natural minor in
-		// five, and more of them when the lean is cold. It has a generator
-		// of its own, so nothing else about the riddim moves.
+		// Phrygian, the flat second: darker. At the dial's default about
+		// one natural minor in five, and more of them when the lean is
+		// cold (from half the dial's odds on a warm day to twice on a cold
+		// one). It has a generator of its own, so nothing else about the
+		// riddim moves.
 		if((r[\mode] == \aeolian) and: { rngMake.(ctx[\seedMix].(seed, 6160)).value
-				< if(tint.notNil) { 0.1 + (0.3 * (1 - tint[0].clip(0, 1))) } { 0.2 } }) { r[\mode] = \phrygian };
+				< if(tint.notNil) { xPhryg * (0.5 + (1.5 * (1 - tint[0].clip(0, 1)))) } { xPhryg } }) { r[\mode] = \phrygian };
 		scale = switch(r[\mode],
 			\dorian, { [0, 2, 3, 5, 7, 9, 10] },
 			\phrygian, { [0, 1, 3, 5, 7, 8, 10] },
@@ -263,13 +276,54 @@
 			if(restOdd and: { [1, 3, 5].includes(style) }) { ph[1] = ph[1].keep(1) };
 			ph;
 		};
+		// Off the one: a bar's downbeat note waits for the "and" of one or
+		// for beat two, and is that much shorter. A bar whose next note is
+		// already there keeps its downbeat. `v` and `w` are random numbers.
+		offbeat = { |ph, v, w|
+			ph.collect { |bar, bi|
+				var to = if(v < 0.5) { 2 } { 4 }, first = bar.detect { |e| e[0] == 0 };
+				if(first.notNil and: { (bi == 0) or: { w < 0.6 } }
+						and: { bar.every { |e| (e === first) or: { e[0] > to } } }) {
+					bar.collect { |e| if(e === first) { [to, e[1], (e[2] - to).max(1), e[3], e[4]] } { e } };
+				} { bar };
+			};
+		};
 		// A phrase as notes: one bar for each bar of the chord cycle, in
 		// semitones from the key's root. `up` lifts it for the second bass.
-		render = { |ph, up = 0|
-			cycle.max(2).collect { |bar|
+		// `form` is how the two bars are laid over the riddim:
+		//   0  as they are, round and round
+		//   4  four bars: the first, the second, the first, and an empty
+		//      bar for the echo to answer in
+		//   3  a cycle of three bars (first, second, first) against the
+		//      drums' four and the plan's eight
+		//   5  a figure of five beats: the first bar and the next downbeat,
+		//      twenty sixteenths, round and round across the bar lines
+		// The sequencer plays bar (n mod the pattern's length), so each
+		// form is written out until it meets the chord cycle again.
+		render = { |ph, up = 0, form = 0|
+			var note = { |e, bar, st|
 				var tn = tones.(r[\chords][r[\chordBars][bar % cycle]]);
-				ph[bar % 2].collect { |e| [e[0], fit.(tn[e[1]]) + up, e[2], e[3], e[4]] };
+				[st, fit.(tn[e[1]]) + up, e[2], e[3], e[4]];
 			};
+			switch(form,
+				4, { 4.collect { |bar| if(bar == 3) { [] } { ph[bar % 2].collect { |e| note.(e, bar, e[0]) } } } },
+				3, { (3 * cycle.max(2)).collect { |bar| [ph[0], ph[1], ph[0]][bar % 3].collect { |e| note.(e, bar, e[0]) } } },
+				5, {
+					var fig = ph[0] ++ ph[1].select { |e| e[0] < 4 }.collect { |e| [e[0] + 16] ++ e.drop(1) };
+					var bars = Array.fill(5 * cycle.max(2), { List.new });
+					(4 * cycle.max(2)).do { |k| fig.do { |e|
+						var st = (k * 20) + e[0], bar = (st / 16).floor.asInteger;
+						bars[bar].add(note.(e, bar, st - (bar * 16)));
+					} };
+					bars.collect(_.asArray);
+				},
+				{
+					cycle.max(2).collect { |bar|
+						var tn = tones.(r[\chords][r[\chordBars][bar % cycle]]);
+						ph[bar % 2].collect { |e| [e[0], fit.(tn[e[1]]) + up, e[2], e[3], e[4]] };
+					};
+				}
+			);
 		};
 
 		// Drums, by skeleton.
@@ -366,6 +420,10 @@
 			var stale = IdentityDictionary.new, budget = 0;
 			var style = 0, phrase, left = 0, history = List.new, phrases = List.new, mids = List.new;
 			var off = [], lean = -1, dyn = 1, duet = 0, duetKind = 0, midPh;
+			// The experiments' own random numbers: five for every chapter,
+			// drawn whether or not a dial asks for anything, so that moving
+			// one dial leaves what the others chose alone.
+			var rx = rngMake.(ctx[\seedMix].(seed, 9490)), form = 0, offOne = false;
 			var layers = [\hat, \skank, \organ, \stab];
 			var copy = { |ph| ph.collect { |bar| bar.collect { |e| e.copy } } };
 			var count = { |ph| ph[0].size + ph[1].size };
@@ -457,6 +515,12 @@
 					if((asked == 0) and: { style == was }) { style = choose.(u.()) };
 					phrase = basePhrase.(style, 8.collect { u.() });
 					left = 6 + ix.(u.(), 7);
+					{
+						var z = 5.collect { rx.value };
+						form = if(z[0] < xPoly) { if(z[1] < 0.5) { 3 } { 5 } } { if(z[2] < xFour) { 4 } { 0 } };
+						offOne = z[3] < xOff;
+						if(offOne) { phrase = offbeat.(phrase, z[4], (z[4] * 7.3) % 1) };
+					}.value;
 					[\pitch, \place, \dur].do { |d| stale[d] = 0 };
 				} {
 					budget = (budget + 0.25 + (restless * 1.1) + (u.() * 0.3)).min(2);
@@ -491,25 +555,27 @@
 					var hold = 2.collect { [[0, 0, 12, 1, 0]] };
 					if(count.(moving) < 2) { moving = [[[6, 2, 2, 0.8, 0], [10, 0, 2, 0.8, 0]], [[11, 4, 1.5, 0.8, 0], [14, 2, 2, 0.8, 1]]] };
 					if(duetKind == 0) {
-						phrases.add(render.(hold)); midPh = render.(moving, 12);
+						phrases.add(render.(hold)); midPh = render.(moving, 12, form);
 					} {
-						phrases.add(render.(phrase)); midPh = render.(2.collect { [[2, 2, 11, 0.8, 0]] }, 12);
+						phrases.add(render.(phrase, 0, form)); midPh = render.(2.collect { [[2, 2, 11, 0.8, 0]] }, 12);
 					};
 					duet = duet - 1;
 				} {
-					phrases.add(render.(phrase));
+					phrases.add(render.(phrase, 0, form));
 				};
 				mids.add(midPh);
 				(bass: k, mid: if(midPh.notNil) { 1 } { 0 }, off: off, lean: lean, dyn: dyn, style: style,
 					label: ["drone", "answer", "pulse", "slide", "walk"][style - 1] ++ " bass"
-						++ if(midPh.notNil) { ", two basses" } { "" } ++ if(label.notNil) { ", " ++ label } { "" });
+						++ if(midPh.notNil) { ", two basses" } { "" } ++ if(label.notNil) { ", " ++ label } { "" }
+						++ ["", "", "", ", in threes", ", four bars", ", in five beats"][form]
+						++ if(offOne) { ", off the one" } { "" });
 			};
 			r[\bassPhrases] = phrases.asArray;
 			r[\midPhrases] = mids.asArray;
 		}.value;
 		// What the dials were, so the sequencer can tell a riddim that
 		// has been written again from the one it is playing.
-		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5)];
+		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly];
 		r;
 	};
 

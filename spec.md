@@ -384,8 +384,9 @@ As built at milestone 1 (`engine/desk.scd`, `dsp/SdSpring.dsp`):
   output and not inside the master, so calibration tones stay clean.
 - **Glue compression** is in the master where the order above puts it. It
   is switched out while a calibration tone plays.
-- **Not built yet**: the phaser, kick-to-bass ducking, and low-pass shaping
-  on the sends (the returns have it).
+- **Not built yet**: low-pass shaping on the sends (the returns have it).
+  The kick's duck of the bass and the hat's phaser are experiments, off
+  until turned up (see "Experiments").
 - **Every control is a named parameter** with a range, set by `/sd/p name
   value`. "Save tuning" on the Desk tab writes them to `config/desk.yaml`,
   which the engine reads at start. Mutes, throws, the sweep and the room
@@ -434,8 +435,8 @@ As built (`engine/band.scd`): voices 1 to 7, each note a short-lived synth
 on its own desk strip (the bass on three: see "The bass is the
 protagonist" below). Voice 8 is in the desk. Levels were set against the
 stems of the reference record by measurement. `band_trim` (-8 dB) is
-headroom for the whole band. Voices 9 to 13 and the hat's phaser are not
-built.
+headroom for the whole band. Voices 9 to 13 are not built. The hat's
+phaser is an experiment (`x_phaser`, off at 0).
 
 ### Character
 
@@ -460,22 +461,57 @@ and Restless below, are inputs to the generator, like the lean: the riddim
 playing is written again and heard at once. Only Slower moves the
 timetable, so only it makes the music jump to another place.
 
-### Built from NEXT_STEPS.md (2026-12-26, not heard)
+### Experiments
 
-- The bass's five personalities are weighted to the seventh power, so
-  it dwells in one and the others are heard in the crossings.
-- The stab's filter (about 0.8 of an octave either way), the hat's length
-  and the snare's tone drift slowly, each on its own period, scaled by
-  Wander.
-- The echo's repeats are spread by two short allpasses, one a side
-  (`echo.width`, 0.5). The loop itself is still mono.
-- The conductor sometimes throws one note of the bass's character
-  (`growl`) from the downbeat. These choices have a random generator of
-  their own, so older gestures did not move.
-- A natural minor riddim is Phrygian about one time in five (0.1 to 0.4
-  by the lean's warmth), from a generator of its own.
-- A recording's slice plays at half speed about one time in four, and
-  down a fifth one in five.
+Everything built from `NEXT_STEPS.md` on 2026-12-26 has a switch or a
+fader in the Experiments section of the Listen tab, so that Eli can turn
+one thing on and hear what it does. None has been heard yet. The rule:
+**at its default a control leaves the music exactly as it was before the
+control existed**, note for note and gesture for gesture
+(`/sd/dev/dump` posts every note and gesture of the playing riddim, and
+two dumps that match are the same music). Each experiment that makes
+choices has a random generator of its own, drawn from whether or not its
+dial asks for anything, so moving one dial leaves the others' choices
+where they were.
+
+The first six were built at a fixed amount before they had controls.
+Their defaults are those amounts.
+
+| Control | Name | Default | What it does |
+| --- | --- | --- | --- |
+| Bass personalities | `x_persona` | 0.67 | The power the five personalities' weights are raised to: the third at 0 (a blend of all five), the seventh at the default, the fortieth at 1. On one riddim the personality ahead had 45%, 57% and 82% of the bass on average. |
+| Drift | `x_drift` | 0.7 | How far the stab's filter (0.8 of an octave either way at the default), the hat's length and the snare's tone wander, each on its own period. |
+| Echo width | `echo.width` | 0.5 | Two short allpasses, one a side, spread the echo's repeats. The loop is still mono. On the Desk tab. |
+| Throws of the bass's character | `x_bass_throw` | 0.14 | The odds that a throw is one note of `growl`, from the downbeat. |
+| Phrygian | `x_phrygian` | 0.2 | The odds that a natural minor riddim is Phrygian (half that on a warm day, twice on a cold one, by the lean). It changes the notes only where the second chord is on the fifth or the seventh degree. |
+| Your voice at tape speed | `x_varispeed` | 0.45 | How many slices of a recording play slow: five in nine of those at half speed, the rest down a fifth. |
+| Off the one | `x_offbeat` | 0 | The odds, for each chapter of the plan, that its bass phrase starts on the "and" of one or on beat two. The downbeat note waits and is that much shorter. |
+| Four-bar phrases | `x_phrase4` | 0 | The odds that a chapter's phrase is four bars: first, second, first, and an empty bar. |
+| Odd cycles | `x_poly` | 0 | The odds that a chapter's phrase goes round in three bars (first, second, first) or in five beats (the first bar and the next downbeat, twenty sixteenths), against the drums' four. |
+| One bass note at a time | `x_mono_bass` | off | A bass note that would still sound when the next begins is cut to end there, with a 30 ms release. |
+| Phaser on the hat | `x_phaser` | 0 | Four all-pass stages mixed with the dry hat. The notches move from note to note, over six bars. |
+| Effects change colour | `x_fx_colour` | 0 | The conductor moves `echo.hi`, `echo.lo`, `echo.wow`, `echo.flutter`, `spring.decay` and `chamber.lpf` around wherever the hand left them: darker at night, brighter with tension, and a runaway opens as it goes. At 0, and on Stop, they go back to the hand's values. |
+| One voice's high-pass sweeps | `x_strip_sweep` | 0 | A gesture: the high-pass of the stab, skank, organ, hat or snare alone rides up over two or four bars and drops back. |
+| Voices recede | `x_recede` | 0 | A gesture: some of the chords, the snare or the hat drop 8 to 14 dB dry for four or eight bars while their sends come up to -12 dB. The dry gain is the strip's `ride`, after the sends are taken, so Eli's faders are not moved. |
+| Throws of a thinned kick | `x_kick_throw` | 0 | The odds that a throw is one hit of the kick, with the kick strip's high-pass at 260 Hz for that hit, or of the second bass where the plan has one. |
+| Gestures cause each other | `x_causal` | off | A sweep or a runaway within eight bars of the end of a drop moves to end on it; a drop nothing lands on gets a two-bar sweep one time in three; one throw in three is a ghost (the dry hit is taken out and only the effect is heard); and a voice that a drop has out is not thrown. |
+| Headlines wait for a drop | `x_news_drops` | off | A headline moves to the start of the nearest stretch with the chords out, when one is within 24 bars. |
+| The kick ducks the bass | `duck_db` | 0 | The bass and its character dip by up to 6 dB when the kick lands: down in 5 ms, held for 50, back over 200. |
+| Low shelf on the bass | `bass_shelf_db` | 0 | Up to 6 dB at 80 Hz and under, on the bass strip. It is more level into the sub; the master's filter and ceilings are after it. |
+| Makeup after the bus drive | `bus_makeup` | 0 | Up to 6 dB after the desk's saturation, which holds the mix under minus the drive. |
+| The glue ignores the bass | `glue_sc_hpf` | off | The glue compressor's detector hears only what is above 120 Hz. |
+
+A phrase's form shows in "Now playing": "off the one", "four bars", "in
+threes", "in five beats".
+
+The conductor borrows the controls it colours and sweeps: it remembers
+where the hand left each and puts it back when it is done, when the dial
+goes to 0, when the conductor is switched off and on Stop. A hand on one
+takes it over until "Give the desk back", as with every control the
+conductor plays.
+
+Also built that day, without controls of their own:
+
 - **Less melodic below 0.7** turns roots and octaves after a bar's first
   note into thirds and sevenths, and the odds of a single chord fall to
   none at 0. Before, the dial only moved the odds of a few choices, and on

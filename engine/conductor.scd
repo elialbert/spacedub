@@ -23,7 +23,11 @@
 	var script = [], scriptKey = nil, applied = IdentityDictionary.new, overrides = IdentitySet.new;
 	var owned = IdentitySet.new, epoch = 0, lastVars = (d: 0.5, w: 0.5, t: 0.5, version: 0), lastActive = [];
 	var tzOffset, rngMake, noise, varsAt, makeScript, desired, hook, apply, sendCond, ensure;
-	var sendKeys, throwKeys, isAuto, stp, hitStep, lerp;
+	var sendKeys, throwKeys, isAuto, stp, hitStep, lerp, midHit;
+	// Controls that are the hand's and that the conductor borrows for a
+	// while (an effect's colour, a strip's high-pass): what each was when
+	// it was taken, to put back when the conductor is done with it.
+	var base = IdentityDictionary.new, lend, giveBack;
 	// The lean from outside, as it stood when the script was written.
 	var leanSnap = (d: 0, w: 0, t: 0);
 
@@ -69,6 +73,7 @@
 		var night = ((hour - 3) * 2pi / 24).cos * 0.5 + 0.5;
 		var seed = riddim[\scriptSeed] ? riddim[\seed];
 		(
+			night: night,
 			// The Sparser dial also keeps more of the band out.
 			d: (lerp.(0.68, 0.45, night) - (0.22 * (get.(\feel_sparse) ? 0)) + [0.08, -0.05, -0.15][version]
 				+ ((noise.(seed, 1, bar) - 0.5) * 0.4) + get.(\cond_density) + leanSnap[\d]).clip(0, 1),
@@ -92,6 +97,18 @@
 		};
 	};
 
+	// The step in a bar where the second bass first plays, or nil when
+	// the plan has none there.
+	midHit = { |riddim, bar|
+		var plan = riddim[\plan], blk, pat, evs;
+		if(plan.isNil) { nil } {
+			blk = plan[(bar div: 8).clip(0, plan.size - 1)];
+			pat = if(blk[\mid] > 0) { riddim[\midPhrases][blk[\bass]] } { nil };
+			evs = if(pat.isNil or: { pat.isEmpty }) { [] } { pat[bar % pat.size] };
+			if(evs.isEmpty) { nil } { evs[0][0].asInteger };
+		};
+	};
+
 	makeScript = { |riddim, start|
 		var out = List.new, rnd = rngMake.(((riddim[\scriptSeed] ? riddim[\seed]) * 7.0) + 101);
 		var total = riddim[\bars] - (riddim[\airlock] ? 0);
@@ -104,6 +121,17 @@
 		// The bass is three strips: the body, its character, the second bass.
 		var basses = [\bass, \growl, \mid];
 		var bar0 = 0, pick;
+		// The experiments (the panel's Experiments section). Each has
+		// random numbers of its own, drawn whether or not its dial asks
+		// for anything, so that at its default the script is what it was
+		// and moving one dial leaves the others' choices alone.
+		var sSeed = riddim[\scriptSeed] ? riddim[\seed];
+		var rKick = rngMake.((sSeed * 17.0) + 911), rSweep = rngMake.((sSeed * 19.0) + 1213);
+		var rRecede = rngMake.((sSeed * 23.0) + 1517), rCausal = rngMake.((sSeed * 29.0) + 1811);
+		var xBass = get.(\x_bass_throw) ? 0.14, xKick = get.(\x_kick_throw) ? 0;
+		var xSweep = get.(\x_strip_sweep) ? 0, xRecede = get.(\x_recede) ? 0;
+		var xCausal = (get.(\x_causal) ? 0) > 0.5, xNews = (get.(\x_news_drops) ? 0) > 0.5;
+		var coolStrip = 0, coolRecede = 0, ix = { |v, n| (v * n).floor.asInteger.min(n - 1) };
 
 		pick = { |list| list[(rnd.value * list.size).floor.asInteger.min(list.size - 1)] };
 
@@ -158,7 +186,8 @@
 
 			// Throws: open a send for one hit.
 			2.do {
-				var toBass = rnd3.value < 0.14;
+				var toBass = rnd3.value < xBass;
+				var k1 = rKick.value, k2 = rKick.value;
 				if(rnd.value < (0.2 + (0.5 * v[\w]))) {
 					var voice = pick.([\snare, \snare, \stab, \stab, \skank, \hat]);
 					var bar = bar0 + (rnd.value * 4).floor.asInteger.min(3);
@@ -168,10 +197,25 @@
 					// thrown: one note of it, from the downbeat.
 					if(toBass) { voice = \growl };
 					hit = if(toBass) { 0 } { hitStep.(riddim, voice, bar) };
+					// Or, by its own dial, the second bass where there is
+					// one, or one hit of the kick with its bottom taken off
+					// for that moment.
+					if(k1 < xKick) {
+						var m = midHit.(riddim, bar);
+						if((k2 < 0.4) and: { m.notNil }) { voice = \mid; hit = m } {
+							voice = \kick; hit = hitStep.(riddim, \kick, bar);
+						};
+					};
 					if(hit.notNil and: { bar < washStart }) {
 						out.add((type: \throw, name: (voice ++ " to " ++ fx).asSymbol,
-							key: (voice ++ ".throw_" ++ fx).asSymbol,
+							key: (voice ++ ".throw_" ++ fx).asSymbol, voice: voice,
 							from: stp.(bar, hit) - 1, to: stp.(bar, hit) + 2));
+						// The strip's own high-pass, from a step before the
+						// hit until the drum has rung out.
+						if(voice == \kick) {
+							out.add((type: \set, name: 'kick thinned', key: 'kick.hpf', val: 260,
+								from: stp.(bar, hit) - 1, to: stp.(bar, hit) + 5));
+						};
 					};
 				};
 			};
@@ -211,6 +255,31 @@
 				cool[\sweep] = bar0 + 16;
 			};
 
+			// One voice's high-pass rides up by itself and drops back.
+			{
+				var z = 4.collect { rSweep.value };
+				if((z[0] < (xSweep * 0.6)) and: { bar0 >= coolStrip } and: { (bar0 + 4) <= washStart }) {
+					var voice = [\stab, \skank, \organ, \hat, \snare][ix.(z[1], 5)], len = [2, 4, 4][ix.(z[2], 3)];
+					out.add((type: \stripsweep, name: (voice ++ " sweep").asSymbol, key: (voice ++ ".hpf").asSymbol,
+						from: stp.(bar0 + 4 - len, 0), to: stp.(bar0 + 4, 0), top: 500 * (6 ** z[3])));
+					coolStrip = bar0 + 8;
+				};
+			}.value;
+
+			// Receding: some voices go back into the room. Their dry sound
+			// comes down 8 to 14 dB and their sends come up, so what is
+			// left of them is mostly their echo.
+			{
+				var z = 4.collect { rRecede.value };
+				if((z[0] < (xRecede * 0.5)) and: { bar0 >= coolRecede } and: { bar0 > 0 }) {
+					var who = [chords, [\stab], [\skank, \organ], [\snare], [\hat], chords ++ [\hat]][ix.(z[1], 6)];
+					var len = [4, 8, 8][ix.(z[2], 3)], to = (bar0 + len).min(washStart);
+					out.add((type: \recede, name: \recede, voices: who, depth: -8 - (z[3] * 6),
+						from: stp.(bar0, 0), to: stp.(to, 0)));
+					coolRecede = to + 4;
+				};
+			}.value;
+
 			bar0 = bar0 + 4;
 		};
 
@@ -239,6 +308,80 @@
 			};
 		}.value;
 
+		// Headlines in the drops: a line that would have been spoken over
+		// the chords waits for, or comes early to, the nearest stretch
+		// with the chords out, when there is one within 24 bars.
+		if(xNews) {
+			var rooms = out.select { |g| (g[\type] == \mute) and: { [\chordsout, \bassroom, \drumsbass, \drumsonly].includes(g[\name]) } };
+			var used = IdentitySet.new;
+			out.do { |g|
+				if(g[\type] == \news) {
+					var near = rooms.select { |d| used.includes(d).not and: { (d[\from] - g[\from]).abs <= 384 } };
+					if(near.notEmpty) {
+						var d = near.inject(near[0], { |best, x|
+							if((x[\from] - g[\from]).abs < (best[\from] - g[\from]).abs) { x } { best } });
+						used.add(d);
+						g[\from] = d[\from];
+						g[\to] = (d[\from] + 48).min(stp.(washStart, 0));
+						g[\placed] = true;
+					};
+				};
+			};
+		};
+
+		// Gestures that cause each other.
+		if(xCausal) {
+			var drops = out.select { |g| (g[\type] == \mute) and: { g[\name] != \clearsub } };
+			var landed = IdentitySet.new, more = List.new, last = stp.(washStart, 0);
+			var cutAt = { |voice, n| drops.detect { |d| d[\voices].includes(voice) and: { n >= d[\from] } and: { n < d[\to] } } };
+			// A voice that a drop has out is not thrown: nothing would be
+			// sent, and the panel would name a throw nobody heard.
+			out = out.reject { |g| (g[\type] == \throw) and: { g[\name] != \feed } and: { cutAt.(g[\voice], g[\from] + 1).notNil } };
+			// A sweep or a runaway that ends within eight bars of the end
+			// of a drop moves to end on it: the band comes back as the
+			// sweep lets go, or out of the runaway.
+			out.do { |g, i|
+				if([\sweep, \runaway].includes(g[\type])) {
+					var near = drops.select { |d| landed.includes(d).not and: { d[\to] < last }
+						and: { (d[\to] - g[\to]).abs <= 128 } and: { (g[\from] + (d[\to] - g[\to])) >= 32 } };
+					if(near.notEmpty) {
+						var d = near.inject(near[0], { |best, x|
+							if((x[\to] - g[\to]).abs < (best[\to] - g[\to]).abs) { x } { best } });
+						var shift = d[\to] - g[\to], feed = if(i > 0) { out[i - 1] } { nil };
+						landed.add(d);
+						g[\from] = g[\from] + shift; g[\to] = d[\to];
+						g[\name] = (g[\type] ++ " into the return").asSymbol;
+						if((g[\type] == \runaway) and: { feed.notNil } and: { feed[\name] == \feed }) {
+							// The hit that feeds it comes from a voice the
+							// drop has left playing.
+							var ok = [\snare, \stab, \skank, \hat].detect { |vc| d[\voices].includes(vc).not };
+							feed[\from] = feed[\from] + shift; feed[\to] = feed[\to] + shift;
+							if(ok.notNil) { feed[\key] = (ok ++ ".throw_echo").asSymbol };
+						};
+					};
+				};
+			};
+			// A drop that nothing lands on gets, about one time in three,
+			// a sweep over its last two bars.
+			drops.do { |d|
+				var c1 = rCausal.value, c2 = rCausal.value;
+				if(landed.includes(d).not and: { c1 < 0.35 } and: { d[\to] < last } and: { d[\to] >= 48 }) {
+					more.add((type: \sweep, name: 'sweep into the return', from: d[\to] - 32, to: d[\to], top: 700 * (4 ** c2)));
+				};
+			};
+			// Ghost throws: about one throw in three is heard in the
+			// effect alone, its dry hit taken out.
+			out.do { |g|
+				if((g[\type] == \throw) and: { g[\name] != \feed }) {
+					if((rCausal.value < 0.35) and: { [\snare, \stab, \skank, \hat].includes(g[\voice]) }) {
+						more.add((type: \ghost, name: (g[\voice] ++ " ghost").asSymbol, voice: g[\voice],
+							from: g[\from], to: g[\to] + 2));
+					};
+				};
+			};
+			out.addAll(more);
+		};
+
 		// Wash out, then the airlock: the band is gone and the echo is left
 		// turning until the next riddim comes in under it.
 		out.add((type: \wash, name: \washout, from: stp.(washStart, 0), to: stp.(total, 0)));
@@ -253,7 +396,7 @@
 		['echo.send_spring', -46, -24], ['echo.send_chamber', -40, -20],
 		['growl.send_chamber', -40, -22], ['mid.send_echo', -32, -16]
 	];
-	throwKeys = [\snare, \stab, \skank, \hat, \growl].collect { |v|
+	throwKeys = [\snare, \stab, \skank, \hat, \growl, \kick, \mid].collect { |v|
 		[\echo, \spring, \chamber].collect { |f| (v ++ ".throw_" ++ f).asSymbol }
 	}.flatten;
 
@@ -261,8 +404,23 @@
 	desired = { |riddim, start, n|
 		var out = IdentityDictionary.new, stepDur = 60 / riddim[\bpm] / 4;
 		var v = varsAt.(riddim, start, n div: 16), active = List.new;
+		var colour = get.(\x_fx_colour) ? 0;
 		lastVars = v;
-		voices.do { |vc| out[(vc ++ ".mute").asSymbol] = 0 };
+		voices.do { |vc| out[(vc ++ ".mute").asSymbol] = 0; out[(vc ++ ".ride").asSymbol] = 0 };
+		// The effects' colour (`x_fx_colour`): darker at night, brighter
+		// with tension, each with a slow wander of its own, around
+		// wherever the hand left them. At 0 they are the hand's alone.
+		if(colour > 0) {
+			var seed = riddim[\scriptSeed] ? riddim[\seed], bar = n div: 16;
+			var bright = ((v[\t] - 0.5) * 1.6) - ((v[\night] - 0.5) * 1.0) + ((noise.(seed, 5, bar) - 0.5) * 0.8);
+			out['echo.hi'] = (lend.('echo.hi') * (2 ** (colour * bright))).clip(500, 8000).round(50);
+			out['echo.lo'] = (lend.('echo.lo') * (2 ** (colour * (noise.(seed, 6, bar) - 0.5) * 2))).clip(40, 1000).round(10);
+			out['echo.wow'] = (lend.('echo.wow') + (colour * (v[\w] - 0.45) * 1.2)).clip(0, 1).round(0.02);
+			out['echo.flutter'] = (lend.('echo.flutter') + (colour * (v[\t] - 0.45) * 1.2)).clip(0, 1).round(0.02);
+			out['spring.decay'] = (lend.('spring.decay')
+				* (2 ** (colour * (((v[\night] - 0.5) * 1.2) + (noise.(seed, 7, bar) - 0.5))))).clip(0.3, 8).round(0.1);
+			out['chamber.lpf'] = (lend.('chamber.lpf') * (2 ** (colour * bright * 0.8))).clip(500, 10000).round(50);
+		};
 		throwKeys.do { |k| out[k] = 0 };
 		sendKeys.do { |sk| out[sk[0]] = lerp.(sk[1], sk[2], v[\w]).round(1) };
 		out['echo.fb'] = lerp.(0.42, 0.72, v[\w]).round(0.02);
@@ -280,7 +438,29 @@
 				switch(g[\type],
 					\mute, { g[\voices].do { |vc| out[(vc ++ ".mute").asSymbol] = 1 } },
 					\throw, { out[g[\key]] = 1 },
-					\runaway, { out['echo.runaway'] = 1 },
+					\runaway, {
+						out['echo.runaway'] = 1;
+						// With the colour on, a runaway opens up as it goes.
+						if(colour > 0) { out['echo.hi'] = (out['echo.hi'] * (2 ** (colour * 0.8 * x))).clip(500, 8000).round(50) };
+					},
+					\set, { lend.(g[\key]); out[g[\key]] = g[\val] },
+					\stripsweep, {
+						var b = lend.(g[\key]).max(40);
+						out[g[\key]] = (b * ((g[\top].max(b) / b) ** x)).round(1);
+					},
+					\recede, {
+						var env = (x * 4).min((1 - x) * 4).min(1);
+						g[\voices].do { |vc|
+							var k = (vc ++ ".ride").asSymbol;
+							out[k] = out[k].min((g[\depth] * env).round(0.5));
+							sendKeys.do { |sk|
+								if(sk[0].asString.beginsWith(vc ++ ".send_")) {
+									out[sk[0]] = lerp.(out[sk[0]], out[sk[0]].max(-12), env).round(1);
+								};
+							};
+						};
+					},
+					\ghost, { out[(g[\voice] ++ ".ride").asSymbol] = -60 },
 					\smear, { out['echo.time'] = stepDur * 3 * g[\factor] },
 					\sweep, { out[\bus_sweep] = (60 * ((g[\top] / 60) ** x)).round(1) },
 					\wash, {
@@ -311,7 +491,8 @@
 
 	ensure = { |riddim, start|
 		var key = [riddim[\seed], riddim[\scriptSeed], riddim[\bars], start, get.(\cond_density), get.(\cond_wetness), get.(\cond_tension), get.(\lean_on),
-			(get.(\feel_sparse) ? 0).round(0.05), riddim[\feel]];
+			(get.(\feel_sparse) ? 0).round(0.05), riddim[\feel]]
+			++ [\x_bass_throw, \x_kick_throw, \x_strip_sweep, \x_recede, \x_causal, \x_news_drops].collect { |k| (get.(k) ? 0).round(0.02) };
 		if(key != scriptKey) {
 			// The lean is read here and held for the life of the script:
 			// it changes by the hour, and a script should not be rewritten
@@ -325,6 +506,32 @@
 	};
 
 	isAuto = { get.(\cond_auto) > 0.5 };
+
+	// Borrow a control: remember where the hand had it.
+	lend = { |key|
+		if(base[key].isNil) { base[key] = get.(key) };
+		base[key];
+	};
+	// Put back every borrowed control that `want` no longer plays (all of
+	// them with no `want`), `when` seconds from now.
+	giveBack = { |want, when = 0|
+		base.keys.asArray.do { |key|
+			if(want.isNil or: { want[key].isNil }) {
+				var val = base[key], e = epoch, mine = overrides.includes(key).not;
+				base.removeAt(key);
+				owned.remove(key);
+				applied.removeAt(key);
+				overrides.remove(key);
+				// A hand that moved it meanwhile has already put it where
+				// it wants it.
+				if(mine) {
+					if(when <= 0) { set.(key, val) } {
+						SystemClock.sched(when + 0.02, { if(e == epoch) { set.(key, val) }; nil });
+					};
+				};
+			};
+		};
+	};
 
 	// Put the desk where the script says, `when` seconds from now.
 	apply = { |want, when|
@@ -350,15 +557,19 @@
 			epoch = epoch + 1;
 			set.(\bus_sweep, 20);
 			set.(\room_on, 0);
+			voices.do { |vc| set.((vc ++ ".ride").asSymbol, 0) };
+			giveBack.(nil);
 			applied = IdentityDictionary.new;
 			overrides = IdentitySet.new;
 			lastActive = [];
 		}
 		{ n.isNil } { applied = IdentityDictionary.new }
 		{ isAuto.() } {
-			var start = seq.riddimStart, e = epoch;
+			var start = seq.riddimStart, e = epoch, want;
 			ensure.(riddim, start);
-			apply.(desired.(riddim, start, n), when);
+			want = desired.(riddim, start, n);
+			apply.(want, when);
+			if(base.notEmpty) { giveBack.(want, when) };
 			script.do { |g|
 				if(g[\from] == n) {
 					switch(g[\type],
@@ -371,6 +582,11 @@
 					);
 				};
 			};
+		}
+		// The conductor was switched off with something borrowed.
+		{ base.notEmpty } {
+			giveBack.(nil);
+			voices.do { |vc| set.((vc ++ ".ride").asSymbol, 0) };
 		};
 	};
 
@@ -390,6 +606,16 @@
 			ctx[\deskAdd].(\cond_density, -0.5, 0.5, 0, regen);
 			ctx[\deskAdd].(\cond_wetness, -0.5, 0.5, 0, regen);
 			ctx[\deskAdd].(\cond_tension, -0.5, 0.5, 0, regen);
+			// The experiments (see "Experiments" in spec.md). All but the
+			// first are off at 0, and the first at its default is the 0.14
+			// it was built with.
+			ctx[\deskAdd].(\x_bass_throw, 0, 0.5, 0.14, regen);
+			ctx[\deskAdd].(\x_kick_throw, 0, 1, 0, regen);
+			ctx[\deskAdd].(\x_strip_sweep, 0, 1, 0, regen);
+			ctx[\deskAdd].(\x_recede, 0, 1, 0, regen);
+			ctx[\deskAdd].(\x_causal, 0, 1, 0, regen);
+			ctx[\deskAdd].(\x_news_drops, 0, 1, 0, regen);
+			ctx[\deskAdd].(\x_fx_colour, 0, 1, 0, { });
 			// Outside inputs (the panel sends these): small pushes on the
 			// same three variables. Not saved, and zero until they arrive.
 			[\lean_density, \lean_wetness, \lean_tension].do { |k|
@@ -407,6 +633,9 @@
 						applied.removeAt(key);
 					} {
 						overrides.add(key);
+						// A borrowed control goes back to where the hand
+						// has now put it.
+						if(base[key].notNil) { base[key] = val };
 					};
 				};
 			};
@@ -422,6 +651,8 @@
 			ctx[\onReset] = {
 				overrides = IdentitySet.new;
 				applied = IdentityDictionary.new;
+				// Everything is back at its saved value: borrow afresh.
+				base = IdentityDictionary.new;
 			};
 			ctx[\onDesk].('/sd/cond/giveback', {
 				overrides = IdentitySet.new;
@@ -433,6 +664,31 @@
 
 			if(ctx[\speakersLinked].not) {
 				// /sd/dev/script: post the current riddim's script.
+				// /sd/dev/dump: post everything that is decided ahead for the
+				// current riddim: its record, every block of the plan with its
+				// phrases in full, and every gesture of the script. Two dumps
+				// of the same moment that match line for line are the same
+				// music.
+				ctx[\onDesk].('/sd/dev/dump', {
+					var pick = ctx[\schedule].(seq.now), r = pick[\riddim];
+					var sc = makeScript.(r, pick[\start]);
+					var fmt = { |pat| (pat ? []).collect { |bar|
+						bar.collect { |e| e.collect { |x| x.round(0.01) }.join(":") }.join(" ") }.join(" / ") };
+					"DUMP riddim seed % root % mode % bpm % bars % airlock % % swing % lag % chords % %".format(
+						r[\seed].asInteger, r[\root], r[\mode], r[\bpm], r[\bars], r[\airlock], r[\skeleton], r[\swing],
+						r[\lag], r[\chords], r[\chordBars]).postln;
+					[\kick, \snare, \hat, \skank, \organ, \stab].do { |v| "DUMP % %".format(v, fmt.(r[\patterns][v])).postln };
+					(r[\plan] ? []).do { |b, k|
+						"DUMP plan % % dyn % lean % off % | % | mid %".format(k, b[\label], b[\dyn], b[\lean], b[\off],
+							fmt.(r[\bassPhrases][b[\bass]]), fmt.(r[\midPhrases][b[\bass]])).postln;
+					};
+					sc.copy.sort { |a, b| if(a[\from] == b[\from]) { a[\name].asString < b[\name].asString } { a[\from] < b[\from] } }.do { |g|
+						"DUMP gesture % % % %-% %".format(g[\type], g[\name], g[\key] ? "", g[\from], g[\to],
+							(g[\voices] ? "").asString ++ " " ++ ((g[\factor] ? g[\top]) ? "").asString
+							++ " " ++ (g[\a] ? "").asString ++ " " ++ (g[\b] ? "").asString).postln;
+					};
+					"DUMP end".postln;
+				});
 				ctx[\onDesk].('/sd/dev/script', {
 					var pick = ctx[\schedule].(seq.now), r = pick[\riddim];
 					var counts = IdentityDictionary.new;

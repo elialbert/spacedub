@@ -1,87 +1,55 @@
 # Next Steps — Artistic Expression & Technical Priorities
 
 Written 2026-12-26 following the code/loudness audit ([`BUGS.md`](BUGS.md)).
-Nothing here has been implemented yet; Eli's ears decide what stays and in
-what order.
+Eli's ears decide what stays.
 
 ---
 
-## Handoff (2026-12-26, end of the day's second session)
+## Status (2026-12-26, the day's third session)
 
-Eli's word: **"we'll build all the others with on/off or faders so I can
-properly experiment."** Everything below is the plan for that. Sections 1
-to 3 further down are the first agent's notes, unchanged, for the detail.
+**Everything in sections 1 and 2 below is built, each thing behind a
+control** in the panel's Experiments section, except the two bugs named at
+the end. The table of controls is in `spec.md` ("Experiments"); what each
+was measured to do is in `STATE.md`. Nothing has been heard. Sections 1 to
+3 are the first agent's notes, unchanged, for the reasoning.
 
 ### How to add a control
 
 1. `ctx[\deskAdd].(\name, lo, hi, default, { |v| ... })` once the desk has
-   started (see `clock.scd` `begin`). It is saved with the tuning and
-   remembered across restarts.
-2. One line in `build()` in `panel/static/index.html`:
-   `ctl('parentId', 'name', 'Label', 'pct')` for a fader,
-   `toggle('parentId', 'name', 'Label ', 'on', 'off', true)` for a switch.
-   A new parent needs a `<div id>` in the page and its id in the list
-   that `build()` empties. Put these in one new section, "Experiments",
-   on the Listen tab.
+   started (see `clock.scd` `begin`), or `add.(...)` in `desk.scd`. It is
+   saved with the tuning and remembered across restarts.
+2. One line in `build()` in `panel/static/index.html`, inside the
+   Experiments block: `ctl('parentId', 'name', 'Label', 'pct')` for a
+   fader, `toggle('parentId', 'name', 'Label ', 'on', 'off', true)` for a
+   switch.
 3. Where it is read decides when it is heard:
    - **In `playStep` (`seq.scd`)** by `get.(\name)`: heard on the next note.
-   - **In the generator (`riddim.scd`)**: add it to `feelNow` and the cache
-     key in `clock.scd`, and to `r[\feel]`, or the riddim is not written
-     again when it moves.
+   - **In the generator (`riddim.scd`)**: add it to `feelDefault`, to
+     `feelNow` and the cache key in `clock.scd`, and to `r[\feel]`, or the
+     riddim is not written again when it moves.
    - **In the conductor's script**: add it to the key in `ensure`
      (`conductor.scd`), or the script is not written again.
-4. **Default off or zero, and off must be today's music note for note.**
-   New random choices draw from a generator of their own
-   (`rngMake.(seedMix.(seed, someNumber))`), never from `rnd` or `rf`, or
-   every existing riddim and script moves.
-5. Check on the private engine (`STATE.md`), with `/sd/dev/plan`,
-   `/sd/dev/script` or a render, that the control changes what it should
-   and that off changes nothing. Tell Eli what it changed.
+   - **A hand control the conductor moves** (anything saved with the
+     tuning): take it with `lend.(key)` in `desired`, and it is given back
+     when `desired` stops naming it.
+4. **At its default the music must be what it was, note for note.** New
+   random choices draw from a generator of their own
+   (`rngMake.(seedMix.(seed, someNumber))`), the same number of draws
+   whatever the dial says, never from `rnd` or `rf`, or every existing
+   riddim and script moves.
+5. Check on the private engine (`STATE.md`) with `/sd/dev/dump` before
+   and after, at a fixed clock, that the default changes nothing and the
+   control changes what it should. Tell Eli what it changed.
 
-### Built today at fixed amounts: give each a control
+### Left
 
-| What | Where | Control to add |
-| --- | --- | --- |
-| Bass dwells in one personality | `seq.scd` `character`, the power 7 | `x_persona`, 0 to 1: the power from 3 (the old blend) to 9 |
-| Stab filter, hat length, snare tone drift | `seq.scd` `playStep`, `dr.(11..13, ...)` | `x_drift`, 0 to 1, in place of Wander's scaling |
-| Echo spread | `desk.scd` `sdEcho` | has one: `echo.width` |
-| Throws of the bass's character | `conductor.scd`, `toBass`, 0.14 | `x_bass_throw`, the odds, 0 to 0.5 (script key) |
-| Phrygian | `riddim.scd`, after the tint block | `x_phrygian`, the odds, 0 to 1 (generator input) |
-| Recordings at tape speed | `desk.scd` `micPlay` | `x_varispeed`, the odds, 0 to 1 |
-| More melodic below 0.7 | `riddim.scd` `basePhrase`, `tune` | is the Less melodic dial |
-
-### Not built: build each behind a control
-
-| What | Control | Where and how |
-| --- | --- | --- |
-| Bass phrases that start off the one | `x_offbeat`, odds | `riddim.scd`: `basePhrase` always puts a note on step 0 and the planner's `anyNote` never moves it |
-| Four-bar phrases, the fourth bar empty | `x_phrase4`, odds | `render` plays `ph[bar % 2]` over `cycle.max(2)` bars: both assume two |
-| Three-bar or five-beat bass cycles | `x_poly`, odds | the same two places, and the plan's 8-bar blocks |
-| Conductor shapes the effects' colour | `x_fx_colour`, depth | `conductor.scd` `desired`: add `echo.hi`, `echo.lo`, `echo.wow`, `echo.flutter`, `spring.decay`, `chamber.lpf`, by `varsAt`'s night and tension. Keys in `desired` become the conductor's, so a hand on one takes it over until "Give the desk back" |
-| Strip high-pass sweeps, one voice at a time | `x_strip_sweep`, odds | a new gesture in `makeScript` on `<voice>.hpf` |
-| Fader riding: a voice recedes, its sends stay | `x_recede`, odds | do not move `<voice>.fader`: Eli tunes those (his `bass.fader` is 1.71). Give `sdStrip` a `ride` gain after the pre-fader send tap and let the conductor play that |
-| Gestures that cause each other | `x_causal`, switch | `makeScript`: end a sweep or a runaway on the bar a drop ends (`dropEnd`); a "ghost throw" is a throw with the dry strip muted |
-| Throws of a high-passed kick, and of `mid` | `x_kick_throw`, odds | `throwKeys` and the throw block; the kick strip's own `hpf` for the moment of the throw |
-| Phaser on the hat | `x_phaser`, depth | `band.scd` `sdHat` (the spec's voice list has it). Optionally the stab and the echo return |
-| Headlines placed in the drops | `x_news_drops`, switch | the outside block at the end of `makeScript`: look in `out` for `chordsout` and `bassroom` mutes |
-
-From section 2 (balance, now that level is solved) and the bugs left
-alone because they change the sound:
-
-| What | Control | Note |
-| --- | --- | --- |
-| The desk's drive caps the mix at minus the drive (BUGS 8) | `bus_makeup`, 0 to 6 dB | after the saturation in `sdDeskOut`. The master's limiter and RMS ceiling are after it |
-| Glue compressor ducks the bass on every drum hit | `glue_sc_hpf`, switch | a high-pass on the detector only, in `sdMaster`. Run `check-safety.py` |
-| Kick ducks the bass | `duck_db`, 0 to 6 | in the spec, section 5, never built |
-| A low shelf, since the engine bypasses the system's bass boost | `bass_shelf_db`, 0 to 6 | on the bass strip, before the master, so the subsonic filter and both ceilings still hold. Tell Eli before turning it up: it is more level into the sub |
-| One bass note at a time (BUGS 17) | `x_mono_bass`, switch | notes are separate synths with a 0.17 s release |
-| Thump when a high-pass crosses 21 Hz (BUGS 9) | none | fix when a sweep is being worked on |
-| Spring's chirp path (BUGS 15) | none | needs `scripts/build-dsp.sh`; Eli called the spring "fun" as it is |
-| Throws onto muted voices (BUGS 25) | part of `x_causal` | |
-
-Sparser and Restless have the same weakness Less melodic had: on a given
-riddim their whole range may give the same notes. Print the plan at
-three settings of each before believing either.
+| What | Why |
+| --- | --- |
+| Thump when a high-pass crosses 21 Hz (BUGS 9) | The new sweeps avoid it instead: they are on voices with nothing that low, and the kick's is set a step before the hit and released after the drum has rung out. The whole-mix sweep still has it. |
+| Spring's chirp path (BUGS 15) | Needs `scripts/build-dsp.sh`; Eli called the spring "fun" as it is. |
+| Phrygian is silent on one-chord riddims | The flat second is only in a second chord on the fifth or seventh degree. A bII chord or a passing flat second in the bass would make it heard everywhere, and would change riddims that are Phrygian today. |
+| Phaser on the stab and the echo return | Only the hat has it. |
+| A real four-bar phrase | Today's is the two-bar phrase with its fourth bar empty. A third bar of its own would need the planner's mutations to know about four bars. |
 
 ## 1. Artistic & Expressive Range
 

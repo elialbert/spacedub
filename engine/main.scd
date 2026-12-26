@@ -134,8 +134,8 @@ s.waitForBoot({
 	// compressor is the only stage here that is not protective and the
 	// only one with controls.
 	SynthDef(\sdMaster, { |inBus = 0, calBus = 0, spkOn = 1, yield = 0, t_beat = 0,
-			glueOn = 0, glueThresh = 0.25, glueSlope = 0.5, glueMakeup = 1, bal = 0|
-		var sig, low, high, mono, subLo, subHi, rms, rmsGain, sum, safe, cal, lim, glued, glueMix;
+			glueOn = 0, glueThresh = 0.25, glueSlope = 0.5, glueMakeup = 1, bal = 0, glueScHpf = 0|
+		var sig, low, high, mono, subLo, subHi, rms, rmsGain, sum, safe, cal, lim, glued, glueMix, det, detHi, scMix;
 		var age, alive, gate, spk, spkPeak, phonePeak;
 
 		sig = Sanitize.ar(In.ar(inBus, 2));
@@ -159,7 +159,15 @@ s.waitForBoot({
 		// Glue compression, both channels moved together. Switched out
 		// while a calibration tone plays. Makeup is at most 9 dB, and the
 		// RMS ceiling and the limiter come after it.
-		glued = Compander.ar(sum, max(sum[0].abs, sum[1].abs), glueThresh.clip(0.03, 1),
+		// What it listens to is the whole mix, or with `glueScHpf` the
+		// mix above 120 Hz, so that the bass neither works it nor is
+		// pulled down by every drum. Only the detector is filtered.
+		det = max(sum[0].abs, sum[1].abs);
+		detHi = HPF.ar(HPF.ar(sum, 120), 120);
+		detHi = max(detHi[0].abs, detHi[1].abs);
+		scMix = Lag.kr(glueScHpf.clip(0, 1), 0.1);
+		det = (detHi * scMix) + (det * (1 - scMix));
+		glued = Compander.ar(sum, det, glueThresh.clip(0.03, 1),
 			1, glueSlope.clip(0.16, 1), 0.03, 0.25) * Lag.kr(glueMakeup.clip(1, 2.82), 0.1);
 		glueMix = Lag.kr(glueOn.clip(0, 1), 0.1);
 		sum = (glued * glueMix) + (sum * (1 - glueMix));

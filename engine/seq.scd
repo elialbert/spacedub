@@ -14,6 +14,7 @@
 	var wallNow, setRiddim, playStep, tick, start, stop, sendBand, chordHz, at;
 	var lookahead = 0.15, noteNames = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 	var hooks = List.new, json, sendRiddim, sentKey = nil, drift, blockAt, character, persons, personKeys, lastMid = nil;
+	var personWeights;
 
 	// Smooth noise over the bars, 0 to 1: a random value every `period`
 	// bars, eased between.
@@ -37,7 +38,10 @@
 	// on a period of its own. The weights are raised to a high power, so
 	// whichever is ahead mostly has the bass to itself and the others are
 	// heard in the crossings (at the third power it sat in the middle of
-	// all five nearly all the time). The
+	// all five nearly all the time). `x_persona` is the power: 0 is the
+	// third, its default (two thirds) the seventh, and from there it
+	// climbs steeply to the fortieth at 1, where the one ahead has the
+	// bass to itself nearly all the time. The
 	// plan can lean it toward one. Wander is how far from the middle of
 	// all five it is allowed to go.
 	//          level shape open  res   grit  pulse pluck string inharm tremor swell bloom ghost attack glide
@@ -50,12 +54,24 @@
 	];
 	personKeys = [\level, \shape, \open, \res, \grit, \pulse, \pluck, \string, \inharm, \tremor, \swell, \bloom,
 		\ghost, \attack, \glide];
-	character = { |r, pos, lean, wander, crunch, deep|
-		var seed = r[\seed] ? 0, mean = persons.sum / persons.size;
-		var w = persons.collect { |p, i| drift.(seed, 20 + i, pos, [41, 53, 67, 47, 59][i]) ** 7 };
-		var v, out = ();
+	// How much of the bass each personality has at a bar: five shares
+	// that add up to one.
+	personWeights = { |r, pos, lean|
+		var seed = r[\seed] ? 0;
+		var x = (ctx[\deskGet].(\x_persona) ? (2 / 3)).clip(0, 1);
+		var power = if(x <= 0.667) { (3 + (6 * x)).round(0.1) } { 7 * ((40 / 7) ** ((x - 0.667) * 3)) };
+		var w = persons.collect { |p, i| drift.(seed, 20 + i, pos, [41, 53, 67, 47, 59][i]) };
+		// Above the seventh power the weights are measured against the
+		// one ahead: raised that high by themselves they would all be
+		// too small to divide by.
+		w = if(power <= 7) { w ** power } { (w / w.maxItem.max(0.0001)) ** power };
 		if(lean >= 0) { w[lean] = w[lean] + 0.5 };
-		w = w / w.sum.max(0.001);
+		w / w.sum.max(0.001);
+	};
+	character = { |r, pos, lean, wander, crunch, deep|
+		var mean = persons.sum / persons.size;
+		var w = personWeights.(r, pos, lean);
+		var v, out = ();
 		v = (persons * w).sum;
 		v = mean + ((v - mean) * (wander / 0.7).clip(0, 1.5));
 		personKeys.do { |k, i| out[k] = v[i].clip(0, 1) };
@@ -167,6 +183,11 @@
 		// on every hearing.
 		var wander = get.(\feel_wander) ? 0, seed = riddim[\seed] ? 0, pos = bar + (step / 16);
 		var dr = { |chan, period, span| (drift.(seed, chan, pos, period) - 0.5) * 2 * span * wander };
+		// The stab's filter, the hat's length and the snare's tone drift by
+		// a dial of their own (`x_drift`; they were Wander's at first).
+		var xDrift = get.(\x_drift) ? 0.7;
+		var dr2 = { |chan, period, span| (drift.(seed, chan, pos, period) - 0.5) * 2 * span * xDrift };
+		var mono = (get.(\x_mono_bass) ? 0) > 0.5, phaser = get.(\x_phaser) ? 0;
 		var blk = blockAt.(riddim, bar), off = [], bassPat = p[\bass], midPat = nil, dyn = 1;
 		var ch = character.(riddim, pos, if(blk.notNil) { blk[\lean] } { -1 }, wander, crunch, deep);
 		if(blk.notNil) {
@@ -198,9 +219,22 @@
 				var attack = if(soft) { 0.03 + (rn.value * 0.09) } { 0.004 };
 				var from = if((e[4] > 0) and: { lastBass.notNil }) { lastBass } { hz };
 				var slide = (e[4] * stepDur * 0.45 * (0.4 + (ch[\glide] * 2.2))).max(0.03);
-				var dur = e[2] * stepDur;
-				band.note(\bass, t, [\freq, hz, \from, from, \slide, slide, \dur, dur, \amp, e[3] * trim * dyn,
-					\deep, deep, \attack, attack, \pres, get.(\bass_presence) ? 0, \tone, 0.2 + (ch[\shape] * 0.5), \shape, ch[\shape] * 0.5]);
+				var dur = e[2] * stepDur, bodyDur = dur, rel = -1;
+				// One bass note at a time (`x_mono_bass`): a note that would
+				// still be sounding when the next begins, its release
+				// included, is cut to end there instead.
+				if(mono) {
+					var here = at.(bassPat, bar).select { |x| x[0] > e[0] }.collect { |x| x[0] };
+					var next = at.(bassPat, bar + 1).collect { |x| x[0] + 16 };
+					var gap = (((here ++ next).minItem ? 64) - e[0]) * stepDur;
+					if((attack + dur + 0.08 + (deep * 0.14)) > gap) {
+						rel = 0.03;
+						bodyDur = (gap - attack - rel).max(0.02);
+					};
+				};
+				band.note(\bass, t, [\freq, hz, \from, from, \slide, slide, \dur, bodyDur, \amp, e[3] * trim * dyn,
+					\deep, deep, \attack, attack, \pres, get.(\bass_presence) ? 0, \tone, 0.2 + (ch[\shape] * 0.5), \shape, ch[\shape] * 0.5,
+					\rel, rel]);
 				band.note(\growl, t, [\freq, hz, \from, from, \slide, slide, \dur, dur,
 					\amp, e[3] * trim * dyn * ch[\level], \attack, attack, \pulseHz, 1 / stepDur,
 					// A ghost is left behind by about one note in three.
@@ -220,14 +254,23 @@
 				lastMid = hz;
 			};
 		};
-		at.(p[\kick], bar).do { |e| if(e[0] == step) { band.note(\kick, td, [\amp, e[1] * trim] ++ tone) } };
-		at.(p[\snare], bar).do { |e| if(e[0] == step) { band.note(\snare, td, [\amp, e[1] * trim, \tone, (e[2] + dr.(13, 29, 0.3)).clip(0, 1)] ++ tone) } };
-		at.(p[\hat], bar).do { |e| if(e[0] == step) { band.note(\hat, td, [\amp, e[1] * trim, \decay, e[2] * (1 + dr.(12, 23, 0.5))] ++ chordTone) } };
+		at.(p[\kick], bar).do { |e|
+			if(e[0] == step) {
+				band.note(\kick, td, [\amp, e[1] * trim] ++ tone);
+				// The kick ducks the bass (`duck_db`), unless it is cut.
+				if(((get.(\duck_db) ? 0) > 0) and: { (get.('kick.mute') ? 0) < 0.5 }) { ctx[\duck].(td) };
+			};
+		};
+		at.(p[\snare], bar).do { |e| if(e[0] == step) { band.note(\snare, td, [\amp, e[1] * trim, \tone, (e[2] + dr2.(13, 29, 0.3)).clip(0, 1)] ++ tone) } };
+		// The hat's phaser (`x_phaser`): its notches move over six bars,
+		// against the eight of everything else.
+		at.(p[\hat], bar).do { |e| if(e[0] == step) { band.note(\hat, td, [\amp, e[1] * trim, \decay, e[2] * (1 + dr2.(12, 23, 0.5)),
+			\phaser, phaser, \phHz, 2200 * (2 ** (1.1 + (1.1 * (pos * 2pi / 6).sin)))] ++ chordTone) } };
 		at.(p[\stab], bar).do { |e|
 			if(e[0] == step) {
 				// The stab's filter opens and closes over some thirty bars.
 				band.note(\stab, t, [\amp, e[1] * back, \decay, e[2] * stepDur * 1.2, \freqs, chordHz.(chord, 55, 4),
-					\cutoff, 1300 * (2 ** dr.(11, 32, 1.1))] ++ chordTone);
+					\cutoff, 1300 * (2 ** dr2.(11, 32, 1.1))] ++ chordTone);
 			};
 		};
 		at.(p[\skank], bar).do { |e|
@@ -403,9 +446,19 @@
 					var r = ctx[\schedule].(wallNow.())[\riddim];
 					(r[\plan] ? []).do { |b, k|
 						"PLAN % % dyn % lean % off % | %".format(k, b[\label], b[\dyn], b[\lean], b[\off],
-							r[\bassPhrases][b[\bass]].keep(2).collect { |bar|
+							r[\bassPhrases][b[\bass]].collect { |bar|
 								bar.collect { |e| "%:%".format(e[0], e[1]) }.join(" ") }.join(" / ")).postln;
 					};
+				});
+				// /sd/dev/persona: post how much of the bass its leading
+				// personality has, over the playing riddim, at the dial's
+				// present setting.
+				ctx[\onDesk].('/sd/dev/persona', {
+					var r = ctx[\schedule].(wallNow.())[\riddim], n = (r[\bars] div: 4).max(1);
+					var tops = n.collect { |i| personWeights.(r, i * 4, -1).maxItem };
+					"PERSONA x_persona % leader's share: mean % least % most %, above 0.8 for % of the riddim".format(
+						ctx[\deskGet].(\x_persona).round(0.01), tops.mean.round(0.01), tops.minItem.round(0.01),
+						tops.maxItem.round(0.01), (tops.count { |x| x > 0.8 } / n).round(0.01)).postln;
 				});
 				// /sd/dev/goto bar: shift the clock so that the riddim is at this bar.
 				ctx[\onDesk].('/sd/dev/goto', { |msg|

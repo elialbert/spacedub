@@ -123,11 +123,22 @@
 	};
 
 	// ---- SynthDefs -----------------------------------------------------
+	// Three things on a strip are experiments, and each at its resting
+	// value leaves the strip as it was:
+	//   ride     a gain on the dry signal only, after the sends are taken:
+	//            the conductor's, for a voice that recedes while its
+	//            echoes stay
+	//   t_duck, duckAmt   a short dip when the kick lands (the bass strips)
+	//   shelf    a low shelf at 80 Hz, in dB (the bass strip)
 	SynthDef(\sdStrip, { |in = 0, out = 0, busE = 0, busS = 0, busC = 0,
 			fader = 1, mute = 0, hpf = 20, pre = 0, throwLvl = 1,
-			sendE = 0, sendS = 0, sendC = 0, throwE = 0, throwS = 0, throwC = 0|
+			sendE = 0, sendS = 0, sendC = 0, throwE = 0, throwS = 0, throwC = 0,
+			ride = 1, t_duck = 0, duckAmt = 0, shelf = 0|
 		var sig, filt, post, src, useHpf, preL;
 		sig = In.ar(in, 2);
+		// Down in 5 ms, held for 50, back over a fifth of a second.
+		sig = sig * (1 - (EnvGen.kr(Env([0, 1, 1, 0], [0.005, 0.05, 0.2], [\lin, \lin, \sine]), t_duck) * duckAmt.clip(0, 0.5)));
+		sig = BLowShelf.ar(sig, 80, 1, Lag.kr(shelf.clip(0, 6), 0.1));
 		// Sweepable high-pass, 24 dB/oct. At the bottom of its range it
 		// is switched out, so a bass strip keeps its lowest notes.
 		hpf = Lag.kr(hpf.clip(20, 8000), 0.08);
@@ -138,7 +149,7 @@
 		// Sends follow the fader and the mute, unless the strip is "pre".
 		preL = Lag.kr(pre.clip(0, 1), 0.03);
 		src = (sig * preL) + (post * (1 - preL));
-		Out.ar(out, post);
+		Out.ar(out, post * Lag.kr(ride.clip(0, 1), 0.06));
 		Out.ar(busE, src * Lag.kr((sendE + (throwE.clip(0, 1) * throwLvl)).clip(0, 2), 0.02));
 		Out.ar(busS, src * Lag.kr((sendS + (throwS.clip(0, 1) * throwLvl)).clip(0, 2), 0.02));
 		Out.ar(busC, src * Lag.kr((sendC + (throwC.clip(0, 1) * throwLvl)).clip(0, 2), 0.02));
@@ -239,7 +250,10 @@
 	// Desk out: a high-pass to sweep over the whole mix, then the shared
 	// saturation. The saturation never raises the level: quiet signals pass
 	// at unity and loud ones are squashed.
-	SynthDef(\sdDeskOut, { |in = 0, out = 0, sweep = 20, drive = 1.4|
+	// `makeup` is gain after the saturation, at most 6 dB: the saturation
+	// holds the mix under minus the drive, and this gives some of that
+	// back. The master's ceilings and its limiter come after it.
+	SynthDef(\sdDeskOut, { |in = 0, out = 0, sweep = 20, drive = 1.4, makeup = 1|
 		var sig, filt, f, use;
 		sig = In.ar(in, 2);
 		f = Lag.kr(sweep.clip(20, 8000), 0.08);
@@ -248,6 +262,7 @@
 		sig = (filt * use) + (sig * (1 - use));
 		drive = Lag.kr(drive.clip(1, 16), 0.1);
 		sig = (sig * drive).tanh / drive;
+		sig = sig * Lag.kr(makeup.clip(1, 2), 0.1);
 		Out.ar(out, Sanitize.ar(sig));
 	}).add;
 
@@ -375,7 +390,24 @@
 					add.(k.("throw_" ++ f[0]), 0, 1, 0, { |v| st.set(f[2], v.round) }, false);
 					momentary.add(k.("throw_" ++ f[0]));
 				};
+				// The conductor's own gain on the dry signal, in dB. Not a
+				// tuning: it rests at 0.
+				if(bandNames.includes(n)) {
+					add.(k.("ride"), -60, 0, 0, { |v| st.set(\ride, dbAmp.(v)) }, false);
+				};
 			};
+			// The kick ducks the bass by this much, for a quarter of a second.
+			add.(\duck_db, 0, 6, 0, { |v|
+				[\bass, \growl].do { |n| if(strips[n].notNil) { strips[n].set(\duckAmt, 1 - v.neg.dbamp) } };
+			});
+			ctx[\duck] = { |when|
+				[\bass, \growl].do { |n|
+					if(strips[n].notNil) { s.sendBundle(when.max(0.01), strips[n].setMsg(\t_duck, 1)) };
+				};
+			};
+			// More of the bottom of the bass, ahead of the master: the
+			// subsonic filter and both ceilings still hold what comes out.
+			add.(\bass_shelf_db, 0, 6, 0, { |v| if(strips[\bass].notNil) { strips[\bass].set(\shelf, v) } });
 			add.(\dub_throw_db, -18, 6, 6, { |v| strips.do { |st| st.set(\throwLvl, v.dbamp) } });
 
 			add.(\tape_trim, -24, 0, -6, { |v| if(tapeSynth.notNil) { tapeSynth.set(\trim, v.dbamp) } });
@@ -412,12 +444,19 @@
 
 			add.(\bus_sweep, 20, 4000, 20, { |v| deskOut.set(\sweep, v) }, false);
 			add.(\bus_drive, 0, 18, 6, { |v| deskOut.set(\drive, v.dbamp) });
+			add.(\bus_makeup, 0, 6, 0, { |v| deskOut.set(\makeup, v.dbamp) });
 
 			add.(\glue_on, 0, 1, 1, { |v| ctx[\setGlue].(v.round) });
 			add.(\glue_thresh, -30, 0, -12, { |v| master.set(\glueThresh, v.dbamp) });
 			add.(\glue_ratio, 1, 6, 2, { |v| master.set(\glueSlope, 1 / v) });
 			add.(\glue_makeup, 0, 9, 2, { |v| master.set(\glueMakeup, v.dbamp) });
+			// The glue listens above 120 Hz only, so the bass does not
+			// make it work and the drums do not pull the bass down.
+			add.(\glue_sc_hpf, 0, 1, 0, { |v| master.set(\glueScHpf, v.round) });
 
+			// How many of the recordings' slices play at tape speed: five
+			// in nine of those at half speed, the rest down a fifth.
+			add.(\x_varispeed, 0, 1, 0.45, { });
 			add.(\mic_on, 0, 1, 1, { });
 			add.(\news_on, 0, 1, 1, { });
 			add.(\room_on, 0, 1, 0, { |v| room.set(\on, v.round) }, false);
@@ -554,10 +593,11 @@
 				var list = clips[\mic];
 				if((list.size > 0) and: { values[\mic_on] > 0.5 }) {
 					var buf = list[(a * list.size).floor.asInteger.clip(0, list.size - 1)];
-					// Tape varispeed: about one slice in four at half speed and
-					// one in five down a fifth, so a voice dissolves into
-					// the echo more than it speaks.
-					var h = (b * 13.37) % 1, rate = if(h < 0.25) { 0.5 } { if(h < 0.45) { 2 / 3 } { 1 } };
+					// Tape varispeed: at the dial's default about one slice in
+					// four at half speed and one in five down a fifth, so a
+					// voice dissolves into the echo more than it speaks.
+					var h = (b * 13.37) % 1, vs = values[\x_varispeed] ? 0.45;
+					var rate = if(h < (vs * 5 / 9)) { 0.5 } { if(h < vs) { 2 / 3 } { 1 } };
 					var len = clipDur.(buf), dur = (1.5 + (b * 2.5)).min(len / rate);
 					var start = ((b * 7.13) % 1) * (len - (dur * rate)).max(0);
 					s.sendBundle(when.max(0.01), Synth.basicNew(\sdMicPlay, s).newMsg(srcGroup,

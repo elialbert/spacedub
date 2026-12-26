@@ -20,8 +20,11 @@ fixed what was a bug. The numbers are Part 2's.
 - **Also found:** a dial moved for the first time was never remembered
   ("Index out of range" on every `/sd/p`), and the room tone's hiss and
   crackle were far too loud once the volume changed. Both fixed.
-- **Left for Eli's ear, because they change the sound:** 8 (the desk's
-  drive), 9, 15, 17, 25. And 26 and 27, which are small.
+- **Left for Eli's ear, because they change the sound:** 9 and 15. And 26
+  and 27, which are small.
+- **Behind a control in the panel's Experiments, off until he turns it
+  on** (the third session): 8 (`bus_makeup`), 17 (`x_mono_bass`), 25
+  (part of `x_causal`).
 - **Not heard or tried on the phone:** 40 and 41 were written from the
   description and checked only for syntax.
 

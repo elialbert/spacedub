@@ -146,6 +146,25 @@
     <div class="row" style="margin-top:12px"><button id="cReset">Reset every dial</button></div>
     <div class="dim">Your settings are remembered across restarts. Reset puts every dial here and on the Desk tab back to its starting value.</div>
   </section>
+  <section id="xBox" class="hidden">
+    <h2>Experiments</h2>
+    <div class="dim">Each of these is one idea, off or at the amount it was built with until you move it. Turn one up and listen. Reset every dial, above, puts them all back.</div>
+    <h3>THE BASS LINE</h3>
+    <div class="dim">These write the playing riddim again, in place. "Now playing" says when a phrase is off the one, in four bars, in threes or in five beats.</div>
+    <div id="xNotes"></div>
+    <div class="row" id="xNotesSw"></div>
+    <h3>THE SOUND OF THE VOICES</h3>
+    <div class="dim">Heard on the next note.</div>
+    <div id="xVoices"></div>
+    <h3>THE CONDUCTOR</h3>
+    <div class="dim">These write the conductor's script again: how often it does each thing. "Now playing" names what it is doing.</div>
+    <div id="xCond"></div>
+    <div class="row" id="xCondSw"></div>
+    <h3>BALANCE</h3>
+    <div class="dim">Level and weight. The low shelf and the makeup put more into the sub: the limiter and the sub ceiling still hold, but come up slowly.</div>
+    <div id="xBal"></div>
+    <div class="row" id="xBalSw"></div>
+  </section>
   <section>
     <h2>From outside</h2>
     <h3 style="margin-top:0">YOUR VOICE</h3>
@@ -583,7 +602,8 @@ function build() {
   builtFor = sig;
   for (const k of Object.keys(ctls)) delete ctls[k];
   ['dMutes', 'dThrowE', 'dThrowS', 'dThrowC', 'dRide', 'dDiv', 'kStrips', 'kEcho', 'kSpring', 'kChamber', 'kBus', 'kRoom',
-    'oMicSw', 'oNewsSw', 'oLeanSw', 'cFeel', 'cFeel2', 'cBass']
+    'oMicSw', 'oNewsSw', 'oLeanSw', 'cFeel', 'cFeel2', 'cBass',
+    'xNotes', 'xNotesSw', 'xVoices', 'xCond', 'xCondSw', 'xBal', 'xBalSw']
     .forEach(id => $(id).textContent = '');
   $('cBias').textContent = '';
   if (!strips.length) return;
@@ -599,6 +619,31 @@ function build() {
   ctl('cFeel2', 'feel_sparse', 'Sparser', 'pct');
   ctl('cFeel2', 'feel_static', 'Less melodic', 'pct');
   ctl('cFeel2', 'feel_restless', 'Restless: how often something changes', 'pct');
+  // Experiments: see "Experiments" in spec.md. An engine from before
+  // they were built does not have them: then the section stays hidden.
+  $('xBox').classList.toggle('hidden', !(st.spec || {}).x_offbeat);
+  if ((st.spec || {}).x_offbeat) {
+  ctl('xNotes', 'x_offbeat', 'Off the one: how many bass phrases start late, on the "and" or on beat two', 'pct');
+  ctl('xNotes', 'x_phrase4', 'Four-bar phrases: how many leave their fourth bar empty', 'pct');
+  ctl('xNotes', 'x_poly', 'Odd cycles: how many phrases go round in three bars or five beats', 'pct');
+  ctl('xNotes', 'x_phrygian', 'Phrygian: how many minor riddims take the flat second (was 20%)', 'pct');
+  toggle('xNotesSw', 'x_mono_bass', 'One bass note at a time: ', 'on', 'off', true);
+  ctl('xVoices', 'x_persona', 'Bass personalities: from a blend of all five to one at a time (was 67%)', 'pct');
+  ctl('xVoices', 'x_drift', 'Drift: the stab\'s filter, the hat\'s length and the snare\'s tone wander (was 70%)', 'pct');
+  ctl('xVoices', 'x_phaser', 'Phaser on the hat', 'pct');
+  ctl('xVoices', 'x_varispeed', 'Your voice at tape speed: how many slices play slow (was 45%)', 'pct');
+  ctl('xCond', 'x_fx_colour', 'Effects change colour: darker at night, brighter with tension', 'pct');
+  ctl('xCond', 'x_strip_sweep', 'One voice\'s high-pass sweeps up by itself', 'pct');
+  ctl('xCond', 'x_recede', 'Voices recede: the dry sound drops and the echoes stay', 'pct');
+  ctl('xCond', 'x_bass_throw', 'Throws of the bass\'s character (was 14%)', 'pct');
+  ctl('xCond', 'x_kick_throw', 'Throws of a thinned kick, and of the second bass', 'pct');
+  toggle('xCondSw', 'x_causal', 'Gestures cause each other: ', 'on', 'off', true);
+  toggle('xCondSw', 'x_news_drops', 'Headlines wait for a drop: ', 'on', 'off', true);
+  ctl('xBal', 'duck_db', 'The kick ducks the bass', 'db');
+  ctl('xBal', 'bass_shelf_db', 'Low shelf on the bass, 80 Hz and under (more into the sub)', 'db');
+  ctl('xBal', 'bus_makeup', 'Makeup after the bus drive (the whole mix louder)', 'db');
+  toggle('xBalSw', 'glue_sc_hpf', 'The glue compressor ignores the bass: ', 'on', 'off', true);
+  }
   const BASS = [['Changing', 'A new style every few minutes; in between, the phrase changes a note at a time. Now playing says where it is.'],
     ['Drone', 'One long root a bar.'], ['Answer', 'A long root, then a short figure back in the next bar.'],
     ['Pulse', 'Short hits on the root: a rhythm more than a line.'], ['Slide', 'Long notes that glide into each other.'],

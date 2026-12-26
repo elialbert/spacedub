@@ -50,11 +50,14 @@
 	// heard (Eli, 2026-12-26). The harmonics land at 70 to 200 Hz and
 	// the peak stays where it was. Higher notes get less: their
 	// fundamental is already there.
+	// `rel` is the release in seconds, or below zero for the usual one
+	// (the sequencer shortens it when it keeps the bass to one note at a
+	// time).
 	SynthDef(\sdBass, { |out = 0, freq = 49, from = 49, slide = 0.03, amp = 1, dur = 0.3, tone = 0.3,
-			deep = 0, shape = 0, attack = 0.008, pres = 0|
+			deep = 0, shape = 0, attack = 0.008, pres = 0, rel = -1|
 		var f = XLine.kr(from.max(lowest), freq.max(lowest), slide.max(0.001));
-		var env = EnvGen.ar(Env.linen(attack.clip(0.003, 0.2), dur.max(0.02), 0.08 + (deep * 0.14), 1, \sine),
-			doneAction: 2);
+		var env = EnvGen.ar(Env.linen(attack.clip(0.003, 0.2), dur.max(0.02),
+			Select.kr(rel < 0, [rel.max(0.01), 0.08 + (deep * 0.14)]), 1, \sine), doneAction: 2);
 		var p = pres.clip(0, 1) * f.explin(60, 120, 1, 0.3);
 		var sig = (SinOsc.ar(f) * (1 - (p * 0.35))) + (SinOsc.ar(f * 2, 0.6) * 0.15 * tone * (1 - (deep * 0.7)))
 			+ (SinOsc.ar(f * 2, 0.6) * 0.9 * p) + (SinOsc.ar(f * 3, 1.3) * 0.45 * p);
@@ -155,8 +158,12 @@
 	// Hat: six square waves at unrelated pitches, band-passed. decay is
 	// short for a closed hat, longer for an open one. `organic` turns the
 	// squares into plain noise, a shaker more than a machine. `deep`
-	// closes the top.
-	SynthDef(\sdHat, { |out = 0, amp = 1, decay = 0.035, pan = 0.25, crunch = 0, deep = 0, organic = 0|
+	// closes the top. `phaser` is the depth of a phaser, four all-pass
+	// stages mixed with the dry hat; `phHz` is where its notches sit for
+	// this note, and the sequencer moves that from note to note. At 0 the
+	// hat is as it was.
+	SynthDef(\sdHat, { |out = 0, amp = 1, decay = 0.035, pan = 0.25, crunch = 0, deep = 0, organic = 0,
+			phaser = 0, phHz = 4000|
 		var env = EnvGen.ar(Env.perc(0.0008 + (organic * 0.004), decay, 1, -6), doneAction: 2);
 		var sq = Mix(Pulse.ar([205.3, 304.4, 369.6, 522.7, 540, 800] * 2.1, 0.5)) / 6;
 		var metal = HPF.ar(BPF.ar(sq, 9200, 0.7), 6500) + (HPF.ar(WhiteNoise.ar, 8000) * 0.12);
@@ -164,6 +171,15 @@
 		var sig = metal + ((shake - metal) * organic);
 		sig = LPF.ar(sig, deep.linexp(0, 1, 16000, 3800));
 		sig = crunchFn.(sig * env * amp * 2.5, crunch, 5000);
+		{
+			var ap = sig, k;
+			[0.6, 1, 1.7, 2.6].do { |m|
+				k = (pi * (phHz * m).clip(300, 18000) / SampleRate.ir).tan;
+				k = (k - 1) / (k + 1);
+				ap = FOS.ar(ap, k, 1, k.neg);
+			};
+			sig = sig + ((((sig + ap) * 0.7) - sig) * phaser.clip(0, 1));
+		}.value;
 		Out.ar(out, Pan2.ar(sig, pan));
 	}).add;
 

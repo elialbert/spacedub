@@ -5,65 +5,110 @@ short. History is in `git log`.
 
 ## Now
 
-**Eli is listening and tuning by ear** (2026-12-26). The broadcast plays
-on the speakers, he moves dials on the panel and says what he hears.
+**Everything left in `NEXT_STEPS.md` is built, each thing behind a control,
+and none of it has been heard** (2026-12-26). The controls are in a new
+section, **Experiments**, on the Listen tab. At their defaults the music is
+what it was this morning, note for note: that was checked by dumping every
+note and gesture of four riddims before and after.
+
 Milestones 1 to 4 and the bonus list are built (`spec.md`); milestone 5's
 voices 9 to 13 and the reveal gesture are not started.
 
-What he has said so far, newest first:
+The table of experiments, with what each does, is in `spec.md`
+("Experiments"). What was measured for each on the private engine, on the
+riddim at 14:00 on 2026-12-26 (a steppers in D, 483 bars) unless said:
 
-- **"We'll build all the others with on/off or faders so I can properly
-  experiment."** This is the next job: see "Next" below.
+- **Off the one** at 100%: all 61 blocks of the plan changed; the first
+  phrase's downbeat note moved from step 0 to step 2.
+- **Four-bar phrases** at 100%: every block a four-bar phrase, fourth bar
+  empty. **Odd cycles** at 100%: 29 blocks in threes, 32 in five beats.
+- **Phrygian** at 100% changed nothing on that riddim but its name: it has
+  one chord. The flat second is only in a second chord on the fifth or
+  seventh degree. Eli's Less melodic is low, so most of his riddims have
+  two chords.
+- **Bass personalities**: the one ahead has 45% of the bass on average at
+  0, 57% at the default, 71% at 85%, 82% at 100%.
+- **Throws of the bass's character**: 21 of 78 throws at the default, none
+  at 0, 49 at 50%. **Thinned kick** at 100%: 96 kick throws and 6 of the
+  second bass. **Strip sweeps** at 100%: 45. **Receding** at 100%: 34.
+  **Gestures cause each other**: 15 ghost throws, 3 sweeps added, 5 throws
+  onto cut voices dropped. **Headlines wait for a drop**: 8 moved.
+- **Effects change colour** at 100%, over 75 seconds at three places:
+  `echo.hi` went from a hand's 3000 to 3800 and above (twenty values),
+  `spring.decay` from 2.5 to 1.7 to 2.5. All six came back to the hand's
+  values when the dial went to 0.
+- **The kick ducks the bass** at 6 dB: a steady tone through the bass
+  strip dipped 5.5 dB at each kick. The first shape was 20 ms long and
+  could not have been heard.
+- **Low shelf** at 6 dB: 35 to 100 Hz up 3.0 dB. **Makeup** at 6 dB: the
+  mix up 4.7 dB (the glue and the limiter take the rest).
+- **The glue ignores the bass**: 0.2 dB more bass on that stretch. The
+  glue was hardly working there. It may do more on a louder riddim.
+- **Phaser** at 100%: 0.8 dB less above 6 kHz. **One bass note at a
+  time**: peak 0.6 dB lower, the level the same.
+
+Sparser and Restless were checked as the handoff asked, at three settings
+on two riddims. Both work over their whole range: Sparser from 10% to 100%
+took the bass from 5.9 to 4.2 notes a phrase; Restless at 0, 50% and 100%
+changed the bass phrase at 16, 39 and 39 of 60 block joins (11, 25, 34 of
+40 on the other riddim) and made 12, 24 and 30 different phrases.
+
+What Eli has said, newest first:
+
+- "We'll build all the others with on/off or faders so I can properly
+  experiment." Done: see above.
 - The dials "sound largely the same". He was right about Less melodic
-  (fixed below its default). Sparser and Restless work the same way, by
-  moving the odds of single choices, and have not been looked into.
+  (fixed below its default).
 - Hiss, then crackle: both were the room tone, both heard as faults. The
   hiss is at -70 dB and the crackle is off.
 - "Definitely plenty loud now", after the speaker volume was taken out.
   The computer's main volume is the engine's volume.
 - He could hardly hear the bass: it was a bare sine at 37 to 70 Hz. The
-  Bass presence dial gives it harmonics. He has not said how it sounds.
+  Bass presence dial gives it harmonics. He has it at 11%.
 - Earlier: "crunchier, sparser, a lot slower, deeper, less synth, less
   melodic" (the Character dials), liked all five bass styles, wants slow
   constant variety and no silence between riddims.
 
-Built today and not yet commented on by him: Bass presence, the first
-batch from `NEXT_STEPS.md` (listed at the top of that file), the bug
-fixes (`BUGS.md`, status at the top), the hold-button and Record fixes
-on the phone.
+## Next
 
-## Next: everything left in NEXT_STEPS.md, each behind a control
+Eli listens to the experiments, one at a time. Then, by what he says:
+raise a default, change a range, or take a thing out. Rules that stand:
 
-The plan, with a control name and a place in the code for every item, is
-at the top of [`NEXT_STEPS.md`](NEXT_STEPS.md) ("Handoff"). The rules Eli
-set and the ones that follow from today:
-
-- **Every new behaviour has a switch or a fader on the panel, and at off
-  or zero the music is exactly what it is today.** He wants to turn one
-  thing on and hear what it does.
-- **The first batch needs controls too.** It was built at fixed amounts
-  before he asked for this. Only the echo's width has a fader.
-- **Tell him what each control did to the notes or the sound in a
-  render**, in numbers or a printed plan. A dial that changes nothing on
-  the riddim playing is what made him doubt all of them.
+- **Every new behaviour has a switch or a fader on the panel, and at its
+  default the music is exactly what it was before.** How to add one is at
+  the top of [`NEXT_STEPS.md`](NEXT_STEPS.md).
+- **Tell him what each control did to the notes or the sound**, in
+  numbers or a printed plan. A dial that changes nothing on the riddim
+  playing is what made him doubt all of them.
 - **Do not restart the engine while the show plays** unless he says so.
   The panel log's last `"show"` command says whether it is playing. A
   fault he reports can often be fixed at once without a restart:
   `/sd/p name value` to port 57141 sets a control on the live engine.
 
+Not done, and not behind a control: the thump when a high-pass crosses
+21 Hz (BUGS 9; the new sweeps are on voices with nothing down there, and
+the kick's is timed around the hit), and the spring's chirp path
+(BUGS 15).
+
 ## Waiting on Eli
 
-1. How does the bass sound with Bass presence? (Character, Listen tab.)
-2. Do the hold buttons work on the phone now, and does the panel load
-   over HTTPS? The panel checks who is asking since today
-   (`same_origin` in `panel/server.py`): if the phone's page cannot
-   connect, look there first.
-3. Is the sub amp's 150 Hz low-pass switched in? It would take the top
-   off the bass's new harmonics. (`spec.md` section 15.)
-4. Anything in the first batch he likes or wants gone.
+1. What each experiment sounds like. Start with the ones that change the
+   most: Off the one, Odd cycles, Voices recede, Gestures cause each
+   other, The kick ducks the bass.
+2. **Before the low shelf or the makeup goes up: both put more into the
+   sub.** The limiter and the sub ceiling hold (checked with both at their
+   most), but he should come up slowly.
+3. Do the hold buttons work on the phone now, and does the panel load
+   over HTTPS? The panel checks who is asking (`same_origin` in
+   `panel/server.py`): if the phone's page cannot connect, look there
+   first.
+4. Is the sub amp's 150 Hz low-pass switched in? It would take the top
+   off the bass's harmonics. (`spec.md` section 15.)
 
 Choices made for him that he may want otherwise:
 
+- **The first batch's controls start at the amounts they were built
+  with**, not at off, so that nothing changed when the controls arrived.
 - **Recordings last 24 hours**, twelve at most.
 - **Headlines are titles of today's articles and podcast episodes**, in a
   British male Kokoro voice (`news_voice` in `config/local.yaml`).
@@ -101,7 +146,7 @@ under its own names and ports, and has no route to the speakers:
 ```
 SPACEDUB_INSTANCE=dev scripts/run-engine.sh &
 cd panel
-SPACEDUB_INSTANCE=dev uv run python ../scripts/check-safety.py   # 28 checks
+SPACEDUB_INSTANCE=dev uv run python ../scripts/check-safety.py   # 29 checks
 SPACEDUB_INSTANCE=dev uv run python ../scripts/render.py OUT.wav 60 +3600
 SPACEDUB_INSTANCE=dev uv run python ../scripts/dev-capture.py 20 OUT.wav
 SPACEDUB_INSTANCE=dev uv run --frozen python server.py           # panel on :8470
@@ -120,7 +165,12 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
   once a second that nothing is yielding, and the Yield check fails.
 - Development-only messages: `/sd/dev/goto bar`, `/sd/dev/clock seconds`,
   `/sd/dev/script` and `/sd/dev/day` (post the conductor's script and the
-  day's riddims to the log), `/sd/dev/gen n`, `/sd/dev/in strip freq db`.
+  day's riddims to the log), `/sd/dev/gen n`, `/sd/dev/in strip freq db`,
+  `/sd/dev/plan`, `/sd/dev/persona`.
+- **`/sd/dev/dump` posts every note and gesture of the riddim at the
+  clock's moment.** Set the clock to a fixed time, dump before and after a
+  change, and compare the `DUMP` lines: that is the test that a control at
+  its default changes nothing.
 - Run `check-safety.py` after any change to the master bus or the desk's
   signal path, then restart the dev engine: the check moves its controls.
 - `render.py` writes a spectrogram. Look at it: drops, throws and the
@@ -142,6 +192,17 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
   Eli asks for a machine that plays on boot.
 
 ## Known gotchas
+
+- **`check-safety.py` measures the two "desk driven hard, 60 Hz" checks
+  under 160 Hz** since 2026-12-26. Driven that hard the output is mostly
+  echo and harmonics above the sub band, and with the makeup at 6 dB the
+  full-band figure went over the sub ceiling while the band under 160 Hz
+  was 12 dB under it. The limits themselves were not touched.
+- **A SynthDef argument `t_x` and another named `x` clash** ("already
+  declared"): the strip's duck depth is `duckAmt` for that reason.
+- **The conductor borrows hand controls** (`base` in `conductor.scd`) for
+  the effects' colour, strip sweeps and the thinned kick, and gives them
+  back. If one is ever left moved, look at `giveBack`.
 
 - **The Slower dial re-deals the day's timetable.** The music jumps when
   it moves, sometimes into an airlock (silence for up to 30 s: Skip).

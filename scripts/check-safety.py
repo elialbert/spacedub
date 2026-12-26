@@ -190,7 +190,9 @@ osc.send_message("/sd/cal/unlock", [0])
 
 # The desk, driven as hard as its controls allow: every send and return at
 # the top, the echo running away and feeding itself and the other effects,
-# the glue compressor at full makeup. The limits must hold all the same.
+# the glue compressor at full makeup, and the experiments that add level
+# (the bus makeup, the bass strip's low shelf, the glue compressor deaf to
+# the bass) at their most. The limits must hold all the same.
 STRIPS = ["bass", "growl", "mid", "kick", "snare", "hat", "stab", "skank", "organ", "mic", "news",
           "tdrums", "tbass", "tvocals", "tother", "tape", "room", "echo", "spring", "chamber"]
 FX = ["echo", "spring", "chamber"]
@@ -214,11 +216,17 @@ p("echo.drive", 0)
 p("glue_on", 1)
 p("glue_makeup", 9)
 p("glue_thresh", -30)
+p("glue_sc_hpf", 1)
+p("bus_makeup", 6)
+p("bass_shelf_db", 6)
 p("room_on", 1)
 desk_in("room", 400, 12)
 step("desk_400_hard", settle=6)
 desk_in("room", 60, 12)
 step("desk_60_hard", settle=6)
+# The same into the bass strip, which has the low shelf.
+desk_in("bass", 60, 12)
+step("desk_60_bass", settle=6)
 # 20 Hz through a strip alone: effects and room tone off, and quiet enough
 # that the bus drive adds no harmonics, so only the tone is measured.
 p("room_on", 0)
@@ -232,6 +240,9 @@ p("room.fader", 0)
 p("echo.fb", 0)
 p("echo.runaway", 0)
 p("glue_on", 0)
+p("glue_sc_hpf", 0)
+p("bus_makeup", 0)
+p("bass_shelf_db", 0)
 step("desk_20", settle=14)
 desk_in("room", 0, -200)
 # Back to how the engine starts. (A real run restarts the engine anyway.)
@@ -279,6 +290,25 @@ def measure(t0: float, length: float) -> list[tuple[float, float]]:
                 peak = abs(v)
         out.append((db(peak), db(math.sqrt(sq / max(1, b - a)))))
     return out
+
+
+def sub_rms(name: str) -> float:
+    """RMS in dBFS of what is under 160 Hz, the band the sub RMS ceiling
+    holds, on the louder phone channel. With the desk driven hard most of
+    the level is the effects and the saturation's harmonics, above that
+    band, and the full-band figure says nothing about the ceiling."""
+    import numpy as np
+    t0, length = next((t, n) for nm, t, n in marks if nm == name)
+    a = max(0, i_sync + int((t0 - t_sync) * sr))
+    b = min(total, a + int(length * sr))
+    x = np.frombuffer(raw[a * 12:b * 12], dtype=np.uint8).reshape(-1, 4, 3).astype(np.int32)
+    v = (x[:, :, 0] | (x[:, :, 1] << 8) | (((x[:, :, 2] ^ 0x80) - 0x80) << 16)) / 8388608.0
+    best = 0.0
+    for ch in (2, 3):
+        spec = np.fft.rfft(v[:, ch])
+        f = np.fft.rfftfreq(len(v), 1 / sr)
+        best = max(best, math.sqrt(2 * float((np.abs(spec[f < 160]) ** 2).sum())) / len(v))
+    return db(best)
 
 
 m = {name: measure(t0, length) for name, t0, length in marks}
@@ -356,10 +386,14 @@ check("desk driven hard, 400 Hz: limiter holds", phone("desk_400_hard") <= -0.5,
       f"phone peak {phone('desk_400_hard'):.1f}, limit -1.0")
 check("desk driven hard, 400 Hz: speaker peak under ceiling", spk("desk_400_hard") <= CEIL,
       f"spk peak {spk('desk_400_hard'):.1f}, ceiling {CEIL:.1f}")
-rmsd = max(m["desk_60_hard"][2][1], m["desk_60_hard"][3][1])
+rmsd = sub_rms("desk_60_hard")
 check("desk driven hard, 60 Hz: limiter and sub RMS ceiling hold",
       phone("desk_60_hard") <= -0.5 and rmsd <= RMSCEIL + 1.0,
-      f"phone peak {phone('desk_60_hard'):.1f}, rms {rmsd:.1f}, ceiling {RMSCEIL:.1f}")
+      f"phone peak {phone('desk_60_hard'):.1f}, rms under 160 Hz {rmsd:.1f}, ceiling {RMSCEIL:.1f}")
+rmsb = sub_rms("desk_60_bass")
+check("bass strip driven hard with the shelf, 60 Hz: limiter and sub RMS ceiling hold",
+      phone("desk_60_bass") <= -0.5 and rmsb <= RMSCEIL + 1.0,
+      f"phone peak {phone('desk_60_bass'):.1f}, rms under 160 Hz {rmsb:.1f}, ceiling {RMSCEIL:.1f}")
 check("20 Hz through the desk is filtered", phone("desk_20") < hp_db(20) - 20 + 1.5,
       f"phone {phone('desk_20'):.1f}, expect about {hp_db(20) - 20:.1f} or less")
 check("ends silent", spk("end_idle") < SILENT and phone("end_idle") < SILENT,
