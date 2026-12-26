@@ -52,8 +52,9 @@ heard hiss and little bass. Measured: the mix peaks at the limiter but
 sits near -21 LUFS, so at -20 it reached the DAC about 28 dB under a
 commercial record. The bass was a bare sine at 37 to 70 Hz. Built, not
 heard: the Bass presence dial (`spec.md` section 6). Advice given: run
-the speaker volume at its top (-6) and turn the preamp gain down to
-suit. The ceiling was not raised; that is his to ask for.
+the speaker volume near its top and turn the preamp gain down to
+suit. With the hiss gone -6 was too quiet, so he had the ceiling raised
+to 0. Next if still quiet: a denser mix under the same peak.
 
 ## Waiting on Eli
 
@@ -154,7 +155,7 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
 - Subsonic filter: 6th-order Butterworth at 35 Hz. Port tuning unknown, so
   never lower it. **Lowest bass note: D1 (36.7 Hz)**, read from
   `config/calibration.yaml` by the band and the generator.
-- Speaker ceiling -6 dB, referenced to system volume 76%. Eli's call.
+- Speaker ceiling 0 dB, referenced to system volume 76%. Eli's call (was -6: too quiet against the preamp's hiss). Below 76% the top of the slider is lower.
 - The engine cancels out the system volume keys.
 - **Speaker volume is remembered** across restarts and Stop, at Eli's
   word (`state/volume.txt`). So Start can be loud: still never press it

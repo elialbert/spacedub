@@ -147,7 +147,7 @@ limiter alone does not bound). So:
   found by hand, so the corner was not lowered. At Eli's word the shape
   became a 6th-order Butterworth instead: still 36 dB/oct below 35 Hz, but
   only 2 dB down at D1. **The lowest bass root is D1 (36.7 Hz).** Nothing
-  below it is used. The speaker ceiling is -6 dB at a system volume of 76%.
+  below it is used. The speaker ceiling is 0 dB at a system volume of 76% (Eli, 2026-12-26).
 - **The box is ported.** Below the port's tuning frequency the driver is
   unloaded and can be damaged with little audible warning. Calibration finds
   the tuning by ear and by hand: sweeping down, the air moving at the port

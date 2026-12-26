@@ -12,8 +12,12 @@ subsonic_hz: 35
 # Highest peak level (dBFS) that can reach the hardware sink when the system
 # volume is at system_volume_ref_pct. The speaker volume slider tops out here
 # and the output is hard-clipped here.
-# Raised from -12 on 2026-12-26 at Eli's word: tones were too quiet to judge.
-speaker_ceiling_db: -6
+# Raised from -12 to -6 on 2026-12-26 at Eli's word: tones were too quiet to
+# judge. Raised to 0 the same day, at his word: at -6 the engine was 13 dB
+# quieter than a record and the preamp gain that made up for it hissed. At
+# 0 its peaks are as high as any record's at the same system volume. Below
+# the reference system volume the engine cannot make up the difference.
+speaker_ceiling_db: 0
 
 # The desktop's volume keys move the hardware sink and so scale the engine.
 # The engine reads the system volume twice a second and cancels the change,
