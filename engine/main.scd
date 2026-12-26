@@ -283,7 +283,7 @@ s.waitForBoot({
 	// The lowest note the sub may be given comes from calibration.
 	cal = (root +/+ "config/calibration.yaml").parseYAMLFile;
 	ctx[\lowestHz] = (cal["lowest_usable_hz"] ? "36.7").asFloat.clip(subsonic, 80);
-	[\band, \desk, \riddim, \seq, \conductor].do { |n|
+	[\band, \desk, \riddim, \clock, \seq, \conductor].do { |n|
 		var f = (root +/+ "engine" +/+ n ++ ".scd").load;
 		if(f.isNil) { fail.("engine/" ++ n ++ ".scd did not load") };
 		ctx[(n ++ "Make").asSymbol] = f;
@@ -576,6 +576,8 @@ s.waitForBoot({
 	ctx[\mixBus] = mixBus;
 	desk[\start].value;
 	ctx[\riddims] = ctx[\riddimMake].(ctx);
+	ctx[\clock] = ctx[\clockMake].(ctx);
+	ctx[\clock][\begin].value;
 	seq = ctx[\seqMake].(ctx);
 	ctx[\seq] = seq;
 	seq[\begin].value;

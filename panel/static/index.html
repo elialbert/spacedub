@@ -110,6 +110,9 @@
     <h2>Now playing</h2>
     <div class="status" id="nowTxt">The band is stopped</div>
     <div class="row"><button id="bPlay2">Start the band</button></div>
+    <div class="row"><button id="bHold">Hold this riddim</button><button id="bSkip">Skip to the next</button></div>
+    <div class="row"><button id="bHand">Riddim: hand-written</button><button id="bCast">Back to the broadcast</button></div>
+    <div class="dim" id="castTxt"></div>
     <div class="dim" id="condTxt"></div>
     <div class="meter"><div class="lbl"><span>Density</span><span id="cDT"></span></div><div class="bar"><i id="cD"></i></div></div>
     <div class="meter"><div class="lbl"><span>Wetness</span><span id="cWT"></span></div><div class="bar"><i id="cW"></i></div></div>
@@ -634,7 +637,15 @@ const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStar
 function renderTape() {
   const t = st.tape || {}, b = st.band || {};
   $('bandTxt').textContent = b.name === undefined ? 'No band' : (b.playing ? 'PLAYING bar ' + (b.bar + 1) + ' of ' + b.bars : 'The band is stopped')
-    + ' · ' + b.key + ' · ' + Math.round(b.bpm) + ' BPM · ' + b.skeleton + (b.seed ? ' · seed ' + b.seed : '');
+    + ' · ' + b.name + ' · ' + Math.round(b.bpm) + ' BPM' + (b.seed && b.seed !== '0' ? ' · seed ' + b.seed : '');
+  const hand = !!dk.band_hand, off = Math.abs(b.offset || 0) > 1;
+  $('bHold').textContent = b.held ? 'Holding: let it go' : 'Hold this riddim'; $('bHold').classList.toggle('on', !!b.held);
+  $('bHand').textContent = hand ? 'Playing the hand-written riddim' : 'Playing the broadcast'; $('bHand').classList.toggle('on', hand);
+  $('bHold').disabled = $('bSkip').disabled = hand;
+  $('bCast').disabled = !off && !b.held;
+  $('castTxt').textContent = hand ? 'The hand-written riddim of milestone 2, on a loop. Tap to hear the generated broadcast.'
+    : off ? 'You have skipped ahead: this is ' + Math.round(b.offset / 60) + ' minutes from the broadcast.'
+    : b.held ? 'Held on a loop. The broadcast has moved on.' : 'This is the broadcast: what the clock says should be playing now.';
   $('bandTxt').classList.toggle('live', !!b.playing);
   $('bPlay').textContent = b.playing ? 'Stop the band' : 'Start the band';
   $('bPlay').classList.toggle('on', !!b.playing);
@@ -662,6 +673,11 @@ function renderTape() {
   if (!dragging.tSeek) $('tSeek').value = t.pos || 0;
 }
 $('bPlay').onclick = $('bPlay2').onclick = () => send({ cmd: 'band', op: (st.band || {}).playing ? 'stop' : 'play' });
+$('bHold').onclick = () => send({ cmd: 'band', op: (st.band || {}).held ? 'unhold' : 'hold' });
+$('bSkip').onclick = () => send({ cmd: 'band', op: 'skip' });
+$('bCast').onclick = () => send({ cmd: 'band', op: 'broadcast' });
+$('bHand').onclick = () => { P('band_hand', dk.band_hand ? 0 : 1); renderTape(); };
+reg('band_hand', () => renderTape());
 $('cAuto').onclick = () => { P('cond_auto', dk.cond_auto ? 0 : 1); renderTape(); };
 $('cGive').onclick = () => send({ cmd: 'giveback' });
 const tags = new Set();

@@ -65,7 +65,7 @@
 		var hour = ((start + (bar * 240 / riddim[\bpm]) + tzOffset) % 86400) / 3600;
 		// 1 in the small hours, 0 in the afternoon.
 		var night = ((hour - 3) * 2pi / 24).cos * 0.5 + 0.5;
-		var seed = riddim[\seed];
+		var seed = riddim[\scriptSeed] ? riddim[\seed];
 		(
 			d: (lerp.(0.68, 0.45, night) + [0.08, -0.05, -0.15][version]
 				+ ((noise.(seed, 1, bar) - 0.5) * 0.4) + get.(\cond_density)).clip(0, 1),
@@ -90,7 +90,7 @@
 	};
 
 	makeScript = { |riddim, start|
-		var out = List.new, rnd = rngMake.((riddim[\seed] * 7.0) + 101);
+		var out = List.new, rnd = rngMake.(((riddim[\scriptSeed] ? riddim[\seed]) * 7.0) + 101);
 		var total = riddim[\bars] - (riddim[\airlock] ? 0);
 		var washBars = 8.min(total div: 4), washStart = total - washBars;
 		var dropEnd = 0, cool = (strike: 0, runaway: 0, smear: 0, sweep: 0);
@@ -247,7 +247,7 @@
 	};
 
 	ensure = { |riddim, start|
-		var key = [riddim[\seed], start, get.(\cond_density), get.(\cond_wetness), get.(\cond_tension)];
+		var key = [riddim[\seed], riddim[\scriptSeed], riddim[\bars], start, get.(\cond_density), get.(\cond_wetness), get.(\cond_tension)];
 		if(key != scriptKey) {
 			script = makeScript.(riddim, start);
 			scriptKey = key;

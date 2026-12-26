@@ -1,0 +1,105 @@
+// spacedub clock: which riddim is playing at any moment.
+//
+// The answer is a function of the time and nothing else. Each local day,
+// counted from 4:00 in the morning, has a seed that comes from its date.
+// The seed gives the day's list of riddims, one after another from 4:00.
+// The last one is cut to end at the next 4:00. So starting the engine joins
+// a broadcast that has, in effect, always been playing.
+//
+// Some riddims are recuts: the notes of a riddim from an earlier day, with
+// a new script from the conductor.
+//
+// Two local overrides, neither of which changes the broadcast: Hold stays
+// on a riddim, and the hand-written riddim of milestone 2 can be played in
+// place of the broadcast.
+//
+// The time zone is read once, when the engine starts. Across a clock change
+// the day's boundary is an hour out until the engine restarts.
+{ |ctx|
+	var riddims = ctx[\riddims], mix = ctx[\seedMix];
+	var tz, dayOf, layout, cache = IdentityDictionary.new, held = nil, epochHand = 1767225600;
+	var daySeed, riddimFor, find;
+
+	tz = {
+		var d = Date.getDate;
+		var off = (((d.hour * 3600) + (d.minute * 60) + d.second) - (d.rawSeconds % 86400)).round(900);
+		if(off > 43200) { off = off - 86400 };
+		if(off < -43200) { off = off + 86400 };
+		off;
+	}.value;
+	ctx[\tzOffset] = tz;
+
+	// Days are numbered from the Unix epoch, in local time, turning over
+	// at 4:00.
+	dayOf = { |t| ((t + tz - 14400) / 86400).floor.asInteger };
+	daySeed = { |day| mix.(day, 4242) };
+
+	// The k-th riddim of a day. About one in seven is a recut of a riddim
+	// from one of the fortnight before.
+	riddimFor = { |day, k|
+		var seed = mix.(daySeed.(day), k + 1), f = ctx[\rngMake].(seed + 99), r;
+		if(f.value < 0.14) {
+			var back = 1 + (f.value * 14).floor.asInteger, kk = (f.value * 40).floor.asInteger;
+			r = riddims[\make].(nil, mix.(daySeed.(day - back), kk + 1));
+			r[\scriptSeed] = seed;
+			r[\name] = r[\name] ++ ", recut";
+		} {
+			r = riddims[\make].(nil, seed);
+		};
+		r;
+	};
+
+	// The day's riddims with their start times.
+	layout = { |day|
+		var start = (day * 86400) + 14400 - tz, end = start + 86400, t = start, k = 0, out = List.new;
+		while { t < end } {
+			var r = riddimFor.(day, k), barDur = 240 / r[\bpm], len = r[\bars] * barDur;
+			// Less than five minutes would be left: this one runs to the end.
+			if((end - (t + len)) < 300) {
+				r[\bars] = ((end - t) / barDur).floor.asInteger.max(r[\airlock] + 16);
+				len = end - t;
+			};
+			out.add((riddim: r, start: t, end: t + len));
+			t = t + len;
+			k = k + 1;
+		};
+		out.asArray;
+	};
+
+	find = { |now|
+		var day = dayOf.(now), list = cache[day];
+		if(list.isNil) {
+			// Keep today and drop the rest.
+			cache = IdentityDictionary.new;
+			list = layout.(day);
+			cache[day] = list;
+		};
+		list.detect { |e| (now >= e[\start]) and: { now < e[\end] } } ? list.last;
+	};
+
+	ctx[\schedule] = { |now|
+		case
+		{ ctx[\deskGet].(\band_hand) > 0.5 } {
+			var hand = riddims.hand, life = hand[\bars] * 240 / hand[\bpm];
+			(riddim: hand, start: epochHand + (((now - epochHand) / life).floor * life));
+		}
+		{ held.notNil } {
+			var life = held[\end] - held[\start];
+			(riddim: held[\riddim], start: held[\start] + (((now - held[\start]) / life).floor * life));
+		}
+		{ find.(now) };
+	};
+
+	(
+		begin: {
+			ctx[\deskAdd].(\band_hand, 0, 1, 1, { });
+		},
+		// Stay on the riddim playing at `now`, or let go.
+		hold: { |self, now, on| held = if(on) { find.(now) } { nil } },
+		held: { held.notNil },
+		// When the riddim playing at `now` ends.
+		endOf: { |self, now| find.(now)[\end] },
+		// For tests: the day's list.
+		dayList: { |self, now| layout.(dayOf.(now)) }
+	);
+}

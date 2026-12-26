@@ -9,7 +9,6 @@
 // The band is stopped when the engine starts.
 { |ctx|
 	var band = ctx[\band], panelAddr = ctx[\panelAddr];
-	var epoch = 1767225600;  // 2026-01-01 00:00 UTC. Fixed for ever: never change it.
 	var running = false, riddim, riddimStart = 0, stepDur = 0.1, nextStep = 0;
 	var wall0 = 0, logical0 = 0, lastBass = nil, offset = 0;
 	var wallNow, setRiddim, playStep, tick, start, stop, sendBand, chordHz, at;
@@ -48,7 +47,7 @@
 	sendRiddim = { if(riddim.notNil) { panelAddr.sendMsg('/sd/riddim', json.(riddim)) } };
 
 	setRiddim = { |r, startTime|
-		var changed = riddim.isNil or: { riddim[\seed] != r[\seed] };
+		var changed = riddim.isNil or: { riddim[\seed] != r[\seed] } or: { riddim[\bars] != r[\bars] };
 		riddim = r;
 		riddimStart = startTime;
 		stepDur = 60 / r[\bpm] / 4;
@@ -104,6 +103,12 @@
 		if(running) {
 			var pick = ctx[\schedule].(now);
 			if(pick[\riddim][\seed] != riddim[\seed] or: { pick[\start] != riddimStart }) {
+				// A new riddim, which begins in the quiet of the airlock:
+				// the moment to set this clock by the wall clock again.
+				wall0 = Date.getDate.rawSeconds;
+				logical0 = thisThread.seconds;
+				now = wallNow.();
+				pick = ctx[\schedule].(now);
 				setRiddim.(pick[\riddim], pick[\start]);
 				nextStep = ((now - riddimStart) / stepDur).ceil.asInteger.max(0);
 			};
@@ -118,11 +123,20 @@
 	};
 
 	sendBand = {
-		var bar = 0, r = riddim;
+		var bar = 0, r;
+		if(running.not) {
+			// Stopped: still show what the broadcast has reached.
+			var pick = ctx[\schedule].(wallNow.());
+			riddim = pick[\riddim];
+			riddimStart = pick[\start];
+			stepDur = 60 / riddim[\bpm] / 4;
+		};
+		r = riddim;
 		if(r.notNil) {
-			if(running) { bar = ((wallNow.() - riddimStart) / (stepDur * 16)).floor.asInteger };
+			bar = ((wallNow.() - riddimStart) / (stepDur * 16)).floor.asInteger;
 			panelAddr.sendMsg('/sd/band', if(running) { 1 } { 0 }, bar, r[\bars], r[\bpm].asFloat,
-				noteNames[r[\root] % 12] ++ " minor", r[\skeleton].asString, r[\name].asString, r[\seed]);
+				noteNames[r[\root] % 12] ++ " minor", r[\skeleton].asString, r[\name].asString, r[\seed].asInteger.asString,
+				if(ctx[\clock].held) { 1 } { 0 }, offset.asFloat);
 		};
 	};
 
@@ -146,19 +160,7 @@
 		sendBand.();
 	};
 
-	// Until the generator and the day's schedule exist (milestone 4), the
-	// schedule is one riddim that began at the epoch and loops.
-	if(ctx[\schedule].isNil) {
-		var hand = ctx[\riddims].hand;
-		ctx[\schedule] = { |now|
-			var barDur = 60 / hand[\bpm] * 4;
-			var life = hand[\bars] * barDur;
-			(riddim: hand, start: epoch + (((now - epoch) / life).floor * life));
-		};
-	};
-
 	(
-		epoch: epoch,
 		running: { running },
 		riddim: { riddim },
 		now: { wallNow.() },
@@ -168,22 +170,57 @@
 		setOffset: { |self, seconds| offset = seconds },
 
 		begin: {
-			var pick = ctx[\schedule].(Date.getDate.rawSeconds);
+			var pick;
 			wall0 = Date.getDate.rawSeconds;
 			logical0 = thisThread.seconds;
 			// Headroom for the whole band, so the limiter is not always working.
 			ctx[\deskAdd].(\band_trim, -24, 0, -6, { });
+			pick = ctx[\schedule].(wallNow.());
 			riddim = pick[\riddim];
 			riddimStart = pick[\start];
 			stepDur = 60 / riddim[\bpm] / 4;
 
-			// /sd/band play | stop
+			// /sd/band play | stop | skip | hold | unhold | broadcast
 			ctx[\onDesk].('/sd/band', { |msg|
-				if(msg[1].asSymbol == \play) { start.() } { stop.() };
+				var clock = ctx[\clock];
+				switch(msg[1].asSymbol,
+					\play, { start.() },
+					\stop, { stop.() },
+					// Skip: move this engine's clock to the next riddim.
+					\skip, { clock.hold(wallNow.(), false); offset = offset + (clock.endOf(wallNow.()) - wallNow.()) + 0.2 },
+					\hold, { clock.hold(wallNow.(), true) },
+					\unhold, { clock.hold(wallNow.(), false) },
+					// Back to the broadcast as everyone would hear it.
+					\broadcast, { clock.hold(wallNow.(), false); offset = 0 }
+				);
+				sendBand.();
 			});
 			if(ctx[\speakersLinked].not) {
 				// /sd/dev/clock seconds: shift the clock, to visit another moment.
 				ctx[\onDesk].('/sd/dev/clock', { |msg| offset = msg[1].asFloat });
+				// /sd/dev/day: post today's riddims. /sd/dev/gen n: make n
+				// riddims and post the lowest bass note of any of them.
+				ctx[\onDesk].('/sd/dev/day', {
+					var list = ctx[\clock].dayList(wallNow.());
+					"DAY % riddims".format(list.size).postln;
+					list.do { |e, i|
+						var r = e[\riddim];
+						"DAY % +%min % bpm % bars % seed %".format(i, ((e[\start] - list[0][\start]) / 60).round(0.1),
+							r[\bpm], r[\bars], r[\name], r[\seed].asInteger).postln;
+					};
+				});
+				ctx[\onDesk].('/sd/dev/gen', { |msg|
+					var lowHz = 1000, hiHz = 0, n = msg[1].asInteger, skel = IdentityDictionary.new;
+					n.do { |i|
+						var r = ctx[\riddims][\make].(nil, ctx[\seedMix].(i, 777));
+						skel[r[\skeleton]] = (skel[r[\skeleton]] ? 0) + 1;
+						r[\patterns][\bass].do { |bar| bar.do { |e|
+							var hz = (r[\root] + e[1]).midicps;
+							lowHz = lowHz.min(hz); hiHz = hiHz.max(hz);
+						} };
+					};
+					"GEN % riddims, bass from % to % Hz, %".format(n, lowHz.round(0.1), hiHz.round(0.1), skel).postln;
+				});
 				// /sd/dev/goto bar: shift the clock so that the riddim is at this bar.
 				ctx[\onDesk].('/sd/dev/goto', { |msg|
 					var pos = (wallNow.() - offset) - ctx[\schedule].(wallNow.() - offset)[\start];

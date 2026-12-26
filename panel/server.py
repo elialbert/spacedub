@@ -137,7 +137,7 @@ def on_tape(_addr: str, *args) -> None:
 
 
 def on_band(_addr: str, *args) -> None:
-    keys = ("playing", "bar", "bars", "bpm", "key", "skeleton", "name", "seed")
+    keys = ("playing", "bar", "bars", "bpm", "key", "skeleton", "name", "seed", "held", "offset")
     new = dict(zip(keys, args))
     if new != band:
         band.clear()
@@ -240,7 +240,7 @@ def num(msg: dict, key: str, default: float = 0.0) -> float:
         return default
 
 
-MOMENTS = (".mute", ".pre", "runaway", "_on", "_auto") + tuple(
+MOMENTS = (".mute", ".pre", "runaway", "_on", "_auto", "_hand") + tuple(
     f".throw_{f}" for f in ("echo", "spring", "chamber"))
 
 
@@ -282,7 +282,7 @@ def handle_cmd(msg: dict) -> None:
         if msg.get("op") in ("play", "stop", "seek"):
             engine.send_message("/sd/tape", [msg["op"], num(msg, "pos")])
     elif cmd == "band":
-        if msg.get("op") in ("play", "stop"):
+        if msg.get("op") in ("play", "stop", "skip", "hold", "unhold", "broadcast"):
             engine.send_message("/sd/band", [msg["op"]])
     elif cmd == "giveback":
         engine.send_message("/sd/cond/giveback", [])
