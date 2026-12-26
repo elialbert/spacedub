@@ -92,6 +92,12 @@ Consequences:
 
 ### The sub gets a full-range signal
 
+**Update 2026-12-26: the sub amp has a 150 Hz low-pass after all.** Eli
+found it while dubbing. Whether it is switched in, and how steep it is, is
+not recorded yet. If it is in, the bleed described below is mostly dealt
+with in hardware and the crossover in section 15 may not be needed. The
+rest of this section is what was believed before.
+
 Neither the preamp nor the RPA9 has a low-pass, so mids and highs reach the
 sub. Decided 2026-12-26: **start with it as it is and listen.**
 
@@ -620,6 +626,9 @@ scripts/            launchers, link.sh, check-safety.py, systemd units
 - **Does the amp filter suit films?** Not answered: the hardware knobs were
   left as they were at milestone 0, so nothing changed for films. Yield was
   confirmed with Spotify playing.
+- **The sub amp has a 150 Hz low-pass** (found 2026-12-26). To confirm:
+  is it switched in, and do the 200 and 400 Hz tones still come out of the
+  sub with it in? If not, the crossover question below is closed.
 - **The sub does bleed mids.** At milestone 0 Eli could hear the 200 and
   400 Hz tones coming from the sub. Not urgent, but a crossover is wanted
   eventually. He likes the idea of a dedicated sub output from the surround

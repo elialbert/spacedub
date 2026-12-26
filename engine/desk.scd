@@ -120,7 +120,8 @@
 			wow = 0.3, flutter = 0.3, inHpf = 180, smear = 0.4|
 		var in, loop, g, t, mod, d;
 		in = In.ar(inBus, 2) + InFeedback.ar(fbBus, 2);
-		in = HPF.ar((in[0] + in[1]) * 0.5, inHpf.clip(20, 2000)).tanh;
+		// 12 dB of gain into the soft clip: the sends hit the machine hard.
+		in = (HPF.ar((in[0] + in[1]) * 0.5, inHpf.clip(20, 2000)) * 4).tanh;
 		loop = LocalIn.ar(1);
 		g = Lag.kr(fb.clip(0, 1.3).max(runaway.clip(0, 1) * runFb.clip(0, 2)), 0.08);
 		t = Lag2.kr(time.clip(0.03, 2), smear.clip(0.01, 3));
@@ -147,9 +148,9 @@
 		in = HPF.ar((in[0] + in[1]) * 0.5, inHpf.clip(20, 2000));
 		env = EnvGen.ar(Env.perc(0.0005, 0.045, 1, -6), t_strike);
 		strike = env * (LPF.ar(WhiteNoise.ar, TRand.kr(900, 2200, t_strike))
-			+ SinOsc.ar(TRand.kr(70, 110, t_strike), 0, 0.7)) * strikeLvl * 3;
+			+ SinOsc.ar(TRand.kr(70, 110, t_strike), 0, 0.7)) * strikeLvl * 8;
 		drive = drive.clip(1, 16);
-		x = ((in * drive) + strike).tanh;
+		x = ((in * drive * 4) + strike).tanh;
 		sig = if(hasSpring) {
 			\SdSpring.asClass.ar(x, decay.clip(0.3, 8), bright.clip(0, 1), wobble.clip(0, 1));
 		} {
@@ -170,7 +171,7 @@
 			size = 3, predelay = 0.04, inHpf = 250, lpf = 2500|
 		var in, sig;
 		in = In.ar(inBus, 2) + InFeedback.ar(fbBus, 2);
-		in = HPF.ar(in, inHpf.clip(20, 2000)).tanh;
+		in = (HPF.ar(in, inHpf.clip(20, 2000)) * 4).tanh;
 		in = DelayN.ar(in, 0.25, predelay.clip(0, 0.25));
 		sig = JPverb.ar(in, time.clip(0.3, 30), damp.clip(0, 1), size.clip(0.5, 5),
 			0.707, 0.12, 0.7, 1, 0.9, 0.5, 400, 2500);
@@ -283,7 +284,7 @@
 			stripNames.do { |n|
 				var st = strips[n], isRet = fxNames.includes(n);
 				var k = { |name| (n.asString ++ "." ++ name).asSymbol };
-				var fad = (echo: -6, spring: -9, chamber: -9)[n] ? 0;
+				var fad = (echo: 0, spring: -6, chamber: -3)[n] ? 0;
 				add.(k.("fader"), -60, 6, fad, { |v| st.set(\fader, dbAmp.(v)) });
 				add.(k.("mute"), 0, 1, 0, { |v| st.set(\mute, v.round) }, false);
 				add.(k.("hpf"), 20, 4000, if(isRet) { 150 } { 20 }, { |v| st.set(\hpf, v) });
@@ -294,7 +295,7 @@
 					momentary.add(k.("throw_" ++ f[0]));
 				};
 			};
-			add.(\dub_throw_db, -18, 6, 0, { |v| strips.do { |st| st.set(\throwLvl, v.dbamp) } });
+			add.(\dub_throw_db, -18, 6, 6, { |v| strips.do { |st| st.set(\throwLvl, v.dbamp) } });
 
 			add.(\tape_trim, -24, 0, -6, { |v| if(tapeSynth.notNil) { tapeSynth.set(\trim, v.dbamp) } });
 			add.(\tape_bpm, 50, 200, 145, { });

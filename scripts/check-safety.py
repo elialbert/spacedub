@@ -242,7 +242,7 @@ step("desk_20", settle=14)
 desk_in("room", 0, -200)
 # Back to how the engine starts. (A real run restarts the engine anyway.)
 for n in STRIPS:
-    p(f"{n}.fader", {"echo": -6, "spring": -9, "chamber": -9}.get(n, 0))
+    p(f"{n}.fader", {"spring": -6, "chamber": -3}.get(n, 0))
     for f in FX:
         p(f"{n}.send_{f}", -60)
 osc.send_message("/sd/release", [])
