@@ -62,7 +62,8 @@ What Eli described downstream:
 ```
 desktop analog out
   -> Fosi P4 preamp (gain switch, bass and treble knobs)
-       -> big subwoofer, own amp with a volume dial, no crossover
+       -> Rockville RPA9 power amp, bridged, volume dial, no crossover
+            -> big passive subwoofer, ported, make unknown
        -> speaker amp with an adjustable low-pass / high-pass filter
             -> two medium speakers, each with a small sub
 ```
@@ -87,6 +88,42 @@ Consequences:
 - **A subsonic filter around 25 Hz and a limiter sit on the output** to
   protect the sub and the headroom. The exact filter frequency comes out of
   calibration.
+
+### The sub gets a full-range signal
+
+Neither the preamp nor the RPA9 has a low-pass, so mids and highs reach the
+sub. Decided 2026-12-26: **start with it as it is and listen.**
+
+- The engine keeps its own output above the bass range clean, and the sub's
+  natural roll-off does the rest.
+- If the bass turns out muddy or the sub is easy to locate by ear, the next
+  things to try, in order:
+  1. A dedicated subwoofer output from the desktop's surround jacks,
+     low-passed in software. Best result, but it changes the desktop's audio
+     profile and cabling, so it touches the home theater.
+  2. A hardware low-pass box in front of the RPA9.
+
+### Protecting the sub
+
+The sub's specs are unknown, the amp is bridged, and it has no limiter.
+Sustained low sine bass is the hardest signal a driver can be given. So:
+
+- **Calibration finds the limits by ear, from quiet upward.** The sweep
+  starts at low level. The lowest usable frequency is where output drops
+  away or the driver starts to sound strained, and the subsonic filter goes
+  just below it.
+- **Until calibration is done, the subsonic filter sits at a conservative
+  35 Hz** and the limiter ceiling is low.
+- **The box is ported.** Below the port's tuning frequency the driver is
+  unloaded and can be damaged with little audible warning. Calibration finds
+  the tuning by ear and by hand: sweeping down, the air moving at the port
+  is strongest at tuning, and below it the port goes quiet while the cone
+  visibly moves much more. The subsonic filter is steep and sits at or just
+  above that frequency. Nothing the engine plays goes below it.
+- **The riddim generator never picks a root below the filter.** The lowest
+  bass note is set by this sub, not by taste.
+- "Push it hard" is the goal, and it is reached by raising the ceiling in
+  steps after calibration, not by starting there.
 
 ### Sharing the system with the home theater
 
@@ -369,8 +406,8 @@ scripts/            render, service units, install notes
 
 ## 15. Open items
 
-- **Does the sub's amp have a low-pass as well as the volume dial?** Not
-  needed, but worth knowing.
+- **What is the sub?** A label on the back or the driver size would still
+  help. Not blocking.
 - **Does the amp filter suit films?** Checked at milestone 0.
 - **Stream delay.** A few seconds is assumed to be tolerable for dial
   turning. If it is not, a low-latency stream is a bigger piece of work.

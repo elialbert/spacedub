@@ -1,0 +1,40 @@
+# AGENTS.md
+
+This repo is AI-driven. Agents write the code and the docs. Eli listens,
+decides, and turns the physical knobs.
+
+## How to work here
+
+- **Commit and push always.** When a change is complete and checked, commit it
+  and push it without being asked. Write messages that say what changed and
+  why.
+- **No branches.** Work on `main`. No feature branches, no pull requests.
+- **Roll forward.** When something is wrong, fix it with a new commit. Don't
+  revert, reset, or rewrite history.
+- **Push over SSH.** The remote is `git@github.com:elialbert/spacedub.git`.
+  HTTPS pushes are refused.
+- **Eli runs sudo.** Give him the command to paste. Don't run it.
+
+## Read first
+
+- [`spec.md`](spec.md) says what gets built and in what order.
+- [`brief.md`](brief.md) says why.
+
+Keep `spec.md` current in the same commit as any change that contradicts it.
+
+## Things that are easy to get wrong
+
+- **You cannot hear the output.** Eli's ears are the only judge of the sound.
+  Use renders, spectra and his marks, and don't claim something sounds good.
+- **The speakers are also the home theater.** Don't change anything
+  system-wide: the default output, PipeWire settings, Easy Effects, or the
+  bass boost filter.
+- **The subwoofer can be damaged.** It is ported, driven by a bridged amp with
+  no limiter. Never lower or remove the subsonic filter or raise the limiter
+  ceiling without Eli asking. Never start audio on the speakers at more than
+  a low level. See `spec.md`, "Protecting the sub".
+- **Babies sleep in this house.** Don't play anything through the speakers
+  unless Eli has asked for it in the current session.
+- **Reference recordings stay out of the repo.** They are copyrighted. The
+  output of the machine is synthesized.
+- **The panel and stream bind to the Tailscale address only.**
