@@ -5,108 +5,69 @@ short. History is in `git log`.
 
 ## Now
 
-**Milestones 1 to 4 and the bonus list are built. Only milestone 1 has
-been heard** (2026-12-26). Everything after it was built against
-measurements, with no ears.
+**Eli is listening and tuning by ear** (2026-12-26). The broadcast plays
+on the speakers, he moves dials on the panel and says what he hears.
+Milestones 1 to 4 and the bonus list are built (`spec.md`); milestone 5's
+voices 9 to 13 and the reveal gesture are not started.
 
-| # | What | Where | Heard? |
-| --- | --- | --- | --- |
-| 1 | Desk, echo, spring, chamber, Dub and Desk tabs | `engine/desk.scd`, `dsp/` | Yes: "fun", wants stronger effects. No formal yes yet. |
-| 2 | Seven voices, a hand-written riddim | `engine/band.scd`, `riddim.scd`, `seq.scd` | No |
-| 3 | Conductor, marks, rendering | `engine/conductor.scd`, `scripts/render.py` | No |
-| 4 | Riddim generator, the day's clock, Hold and Skip | `engine/riddim.scd`, `clock.scd` | No |
-| B | Bonus list: HTTPS and home-screen app, whole-show Start / Stop, the lean from the website's numbers, the record button, vocoded headlines | `panel/outside.py`, `news_tts.py`, `spec.md` section 16 | No |
-| 5 | Voices 9 to 13, phaser, reveal gesture | not started | |
+What he has said so far, newest first:
 
-**Tuning to Eli's ear has started** (2026-12-26). After a few minutes of
-the broadcast he asked for "crunchier, sparser, a lot slower, deeper, less
-synth, less melodic". Each word is now a dial under "Character" on the
-Listen tab (`spec.md` section 6), with defaults that are a first guess in
-his direction. He heard them: "sounded really cool", but the bass was
-only ever one sustained note and Less melodic did little. Two causes,
-both fixed: the sparse rhythms left the dial nothing to change, and a
-dial that did not change the tempo was not heard until the next riddim.
-The bass got five styles, and he liked all five. He asked for more
-variety, slow and constant, and no silence between riddims ("the eternal
-flame in a synagogue"), then passed on a note of seven ideas to "code
-in" (`spec.md` section 6, "The bass is the protagonist"). All built, none
-heard: the bass as a clean body plus a character that morphs between
-five personalities, notes with a life, a phrase that mutates and
-remembers, a second bass, a Sub out gesture, and a plan driven by a model
-of boredom. Dials added: Wander, Restless. Next: he listens. Things to
-ask about: the character's level against the body (`growl` fader), how
-loud the wash's runaway is, and whether changes come too often or too
-seldom (Restless).
+- **"We'll build all the others with on/off or faders so I can properly
+  experiment."** This is the next job: see "Next" below.
+- The dials "sound largely the same". He was right about Less melodic
+  (fixed below its default). Sparser and Restless work the same way, by
+  moving the odds of single choices, and have not been looked into.
+- Hiss, then crackle: both were the room tone, both heard as faults. The
+  hiss is at -70 dB and the crackle is off.
+- "Definitely plenty loud now", after the speaker volume was taken out.
+  The computer's main volume is the engine's volume.
+- He could hardly hear the bass: it was a bare sine at 37 to 70 Hz. The
+  Bass presence dial gives it harmonics. He has not said how it sounds.
+- Earlier: "crunchier, sparser, a lot slower, deeper, less synth, less
+  melodic" (the Character dials), liked all five bass styles, wants slow
+  constant variety and no silence between riddims.
 
-Recuts, versions and the time-of-day lean (milestone 5 in the spec) are
-already in the clock and the conductor.
+Built today and not yet commented on by him: Bass presence, the first
+batch from `NEXT_STEPS.md` (listed at the top of that file), the bug
+fixes (`BUGS.md`, status at the top), the hold-button and Record fixes
+on the phone.
 
-The bonus list was built to the readings in [`ANSWERS.md`](ANSWERS.md).
-Eli decided one thing himself: recordings go through the desk and so onto
-the phone stream too.
+## Next: everything left in NEXT_STEPS.md, each behind a control
 
-## Levels (2026-12-26)
+The plan, with a control name and a place in the code for every item, is
+at the top of [`NEXT_STEPS.md`](NEXT_STEPS.md) ("Handoff"). The rules Eli
+set and the ones that follow from today:
 
-Eli ran the speaker volume at -20 with the preamp gain turned up, and
-heard hiss and little bass. Measured: the mix peaks at the limiter but
-sits near -21 LUFS, so at -20 it reached the DAC about 28 dB under a
-commercial record. The bass was a bare sine at 37 to 70 Hz. Built, not
-heard: the Bass presence dial (`spec.md` section 6). Advice given: run
-the speaker volume near its top and turn the preamp gain down to
-suit. With the hiss gone that was too quiet, so he had the speaker volume
-and the cancelling of the volume keys taken out: the main volume is the
-volume now. Against Spotify at the same main volume the mix is still
-about 7 dB quieter, because it is sparse. Next if he wants it: a denser
-mix under the same peak.
-
-## Bugs (2026-12-26)
-
-Another agent wrote `BUGS.md` and `NEXT_STEPS.md`. Most of the bugs are
-fixed: the status is at the top of `BUGS.md`. Not tried on the phone: the
-hold buttons and the Record button's error handling. The panel now
-refuses sockets and changes asked for by another site's page.
-
-## Dials and next steps (2026-12-26)
-
-Eli moved Less melodic from 74% to 29% and heard nothing change. He was
-right: it gave the same bass line but for one note. It now does more
-below its default. The other generator dials (Sparser, Restless) work the
-same way, by moving the odds of single choices, and may be as hard to
-hear: not looked into. A first batch from `NEXT_STEPS.md` is built and
-unheard (its status is at the top of that file).
+- **Every new behaviour has a switch or a fader on the panel, and at off
+  or zero the music is exactly what it is today.** He wants to turn one
+  thing on and hear what it does.
+- **The first batch needs controls too.** It was built at fixed amounts
+  before he asked for this. Only the echo's width has a fader.
+- **Tell him what each control did to the notes or the sound in a
+  render**, in numbers or a printed plan. A dial that changes nothing on
+  the riddim playing is what made him doubt all of them.
+- **Do not restart the engine while the show plays** unless he says so.
+  The panel log's last `"show"` command says whether it is playing. A
+  fault he reports can often be fixed at once without a restart:
+  `/sd/p name value` to port 57141 sets a control on the live engine.
 
 ## Waiting on Eli
 
-In this order. All from the Listen and Dub tabs.
-
-1. **Open `https://<machine name>:8448/` on the phone and Add to Home
-   Screen.** (`scripts/serve-https.sh` prints the address.) Does it load,
-   does "Phone only" play, does Record ask for the microphone?
-2. **Milestone 2.** Conductor off, start the band. It plays the
-   hand-written riddim, dry and full. Worth nodding to on the sub? Every
-   voice's sound and level is a guess: say which are wrong.
-3. **Milestone 3.** Press START (band with the conductor on), leave it for
-   half an hour. Use Mark when something is right or wrong.
-4. **Milestone 4.** The broadcast now plays by default. Skip moves to the
-   next riddim. Is any riddim a dud? Which Character dials are wrong?
-5. **The bonus list, by ear.** Each has a switch under "From outside".
-   - Record something. Is its echo too loud, too quiet, too often? (`mic`
-     strip on the Desk tab; a piece about every 80 seconds.)
-   - "Say one now": can the headline be made out at all, and should it
-     be? (`news` strip; one every two or three minutes.)
-   - The lean cannot be heard as such. Which way each number pushes is a
-     guess (table in `spec.md` section 16): say if any should differ.
-6. Is the sub amp's 150 Hz low-pass switched in? (`spec.md` section 15.)
-7. Do the hold buttons feel reliable on the phone?
+1. How does the bass sound with Bass presence? (Character, Listen tab.)
+2. Do the hold buttons work on the phone now, and does the panel load
+   over HTTPS? The panel checks who is asking since today
+   (`same_origin` in `panel/server.py`): if the phone's page cannot
+   connect, look there first.
+3. Is the sub amp's 150 Hz low-pass switched in? It would take the top
+   off the bass's new harmonics. (`spec.md` section 15.)
+4. Anything in the first batch he likes or wants gone.
 
 Choices made for him that he may want otherwise:
 
 - **Recordings last 24 hours**, twelve at most.
 - **Headlines are titles of today's articles and podcast episodes**, in a
   British male Kokoro voice (`news_voice` in `config/local.yaml`).
-- **`ANSWERS.md` is committed**, and this repo is public. It names his
-  other projects and says what his website's numbers are. He offered to
-  make the repo private; nothing built here needs that.
+- **`ANSWERS.md` is committed**, and this repo is public.
 
 ## What is running
 
