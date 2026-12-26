@@ -193,7 +193,12 @@
       <h2 style="margin-top:14px">Speaker volume</h2>
       <div class="kv"><span><b id="vol2Txt">–</b></span><span class="dim" id="ceil2Txt"></span></div>
       <input id="vol2" type="range" min="-60" max="-12" step="0.5" value="-60">
-      <div class="status" id="totalTxt"></div>
+      <h2 style="margin-top:14px">Left / right</h2>
+      <div class="kv"><span><b id="balTxt">Both channels</b></span><span class="dim">speakers only</span></div>
+      <input id="bal" type="range" min="-1" max="1" step="0.05" value="0">
+      <div class="row"><button data-bal="-1">Left only</button><button data-bal="0">Both</button><button data-bal="1">Right only</button></div>
+      <div class="dim">Turns one channel down at the speaker output, after the bass has been made mono, so both channels carry the same tone. If the sub goes quiet on one side, that channel is not reaching it. Goes back to both when Calibrate locks.</div>
+      <div class="status" id="totalTxt" style="margin-top:10px"></div>
       <div class="dim">The speakers get the tone level plus the speaker volume. At the start that is −80 dB, which is silent: raise the speaker volume slowly until you hear the tone. The phone stream ignores the speaker volume.</div>
     </section>
     <section>
@@ -330,6 +335,11 @@ function render() {
     (st.system_muted ? ' (muted)' : '') + '. The engine compensates ' +
     (eng.comp_db > 0 ? '+' : '') + eng.comp_db + ' dB to stay where it was at ' + eng.sys_ref_pct + '%.';
 
+  const bal = eng.bal || 0;
+  if (!dragging.bal) $('bal').value = bal;
+  $('balTxt').textContent = bal <= -0.99 ? 'Left only' : bal >= 0.99 ? 'Right only' : Math.abs(bal) < 0.01 ? 'Both channels'
+    : bal < 0 ? 'Right turned down ' + (20 * Math.log10(1 + bal)).toFixed(0) + ' dB' : 'Left turned down ' + (20 * Math.log10(1 - bal)).toFixed(0) + ' dB';
+  document.querySelectorAll('[data-bal]').forEach(b => b.classList.toggle('on', Math.abs(parseFloat(b.dataset.bal) - bal) < 0.01));
   const unlocked = eng.unlocked === 1;
   $('lockBox').classList.toggle('hidden', unlocked);
   $('calBody').classList.toggle('hidden', !unlocked);
@@ -391,6 +401,8 @@ function slider(id, fn) {
 }
 slider('vol', v => send({ cmd: 'volume', db: v <= -60 ? -90 : v }));
 slider('vol2', v => send({ cmd: 'volume', db: v <= -60 ? -90 : v }));
+slider('bal', v => send({ cmd: 'cal_bal', value: Math.abs(v) < 0.08 ? 0 : v }));
+document.querySelectorAll('[data-bal]').forEach(b => b.onclick = () => send({ cmd: 'cal_bal', value: parseFloat(b.dataset.bal) }));
 slider('vol3', v => send({ cmd: 'volume', db: v <= -60 ? -90 : v }));
 slider('lvl', v => { lvl = v; $('lvlTxt').textContent = v.toFixed(1) + ' dB'; send({ cmd: 'cal_set', key: 'db', value: v }); });
 

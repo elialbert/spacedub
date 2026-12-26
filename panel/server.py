@@ -148,7 +148,7 @@ MOMENTS = (".mute", ".pre", "runaway", "_on") + tuple(
 def handle_cmd(msg: dict) -> None:
     cmd = msg.get("cmd")
     # Sliders would flood the log. Buttons on the desk are logged.
-    quiet = cmd in ("volume", "cal_set", "hello") or (
+    quiet = cmd in ("volume", "cal_set", "cal_bal", "hello") or (
         cmd == "p" and not str(msg.get("k", "")).endswith(MOMENTS))
     if not quiet:
         log.info("command %s", json.dumps(msg))
@@ -170,6 +170,8 @@ def handle_cmd(msg: dict) -> None:
     elif cmd == "cal_set":
         if msg.get("key") in ("freq", "db", "run"):
             engine.send_message("/sd/cal/set", [msg["key"], num(msg, "value")])
+    elif cmd == "cal_bal":
+        engine.send_message("/sd/cal/bal", [num(msg, "value")])
     elif cmd == "cal_stop":
         engine.send_message("/sd/cal/stop", [])
     elif cmd == "hello":

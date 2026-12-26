@@ -66,7 +66,7 @@ speaker volume and his unsaved desk settings.
 ## How to test without ears, and without the speakers
 
 `scripts/check-safety.py` measures the safety bus from the engine's output
-ports (30 checks, the last four with the desk driven as hard as it goes).
+ports (32 checks, the last four with the desk driven as hard as it goes).
 It refuses to run while the speakers are linked. To run it, or to try any
 engine change:
 

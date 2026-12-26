@@ -21,7 +21,7 @@ var enginePort, panelAddr, speakersLinked, linkCmd;
 var state, master, srcGroup, mixBus, calBus, tone;
 var lastYieldMsg = 0, lastCalCmd = 0, unlockedAt = 0;
 var sendState, applyYield, stopTone, startTone, local, on, dbToAmp, fail;
-var ctx, desk, deskGlue = 0, applyGlue;
+var ctx, desk, deskGlue = 0, applyGlue, setBal;
 
 fail = { |why|
 	("ENGINE FATAL: " ++ why).postln;
@@ -115,7 +115,8 @@ state = (
 	tone_db: calStartDb,
 	bypass: 0,
 	sweep_run: 1,
-	sweep_dur: 90
+	sweep_dur: 90,
+	bal: 0
 );
 
 s = Server.default;
@@ -138,7 +139,7 @@ s.waitForBoot({
 	// compressor is the only stage here that is not protective and the
 	// only one with controls.
 	SynthDef(\sdMaster, { |inBus = 0, calBus = 0, vol = 0, spkOn = 1, yield = 0, comp = 0, t_beat = 0,
-			glueOn = 0, glueThresh = 0.25, glueSlope = 0.5, glueMakeup = 1|
+			glueOn = 0, glueThresh = 0.25, glueSlope = 0.5, glueMakeup = 1, bal = 0|
 		var sig, low, high, mono, subLo, subHi, rms, rmsGain, sum, safe, cal, lim, glued, glueMix;
 		var age, alive, gate, volAmp, compAmp, spk, spkPeak, phonePeak;
 
@@ -203,6 +204,10 @@ s.waitForBoot({
 		compAmp = LagUD.kr(comp.clip(0, 1 / ceilAmp), 1, 0.05);
 		spk = lim * volAmp * compAmp * Lag.kr(spkOn.clip(0, 1), 0.3)
 			* LagUD.kr(1 - yield.clip(0, 1), 4, 1.5) * gate;
+		// Calibration balance: turns one speaker channel down, never up.
+		// It is after the mono stage, so it works on bass too. -1 is left
+		// only, 1 is right only.
+		spk = spk * Lag.kr([(1 - bal).clip(0, 1), (1 + bal).clip(0, 1)], 0.1);
 		spk = spk.clip2((ceilAmp * compAmp).min(1));
 
 		spkPeak = A2K.kr(Amplitude.ar(max(spk[0].abs, spk[1].abs), 0.005, 0.3));
@@ -282,6 +287,7 @@ s.waitForBoot({
 			"tone_freq", state[\tone_freq],
 			"tone_db", state[\tone_db],
 			"bypass", state[\bypass],
+			"bal", state[\bal],
 			"sweep_run", state[\sweep_run],
 			"sweep_dur", state[\sweep_dur],
 			"ceil_db", ceilDb,
@@ -298,6 +304,13 @@ s.waitForBoot({
 
 	applyYield = {
 		master.set(\yield, state[\yield_enabled] * state[\yielding]);
+	};
+
+	// Left / right balance of the speaker path, for checking the wiring.
+	// It only exists while Calibrate is unlocked.
+	setBal = { |v|
+		state[\bal] = v.clip(-1, 1);
+		master.set(\bal, state[\bal]);
 	};
 
 	// The glue compressor would change the level of a calibration tone.
@@ -383,7 +396,12 @@ s.waitForBoot({
 	on.('/sd/cal/unlock', { |msg|
 		state[\unlocked] = if(msg[1].asFloat > 0) { 1 } { 0 };
 		unlockedAt = Main.elapsedTime;
-		if(state[\unlocked] == 0) { stopTone.() };
+		if(state[\unlocked] == 0) { stopTone.(); setBal.(0) };
+	});
+
+	// /sd/cal/bal -1..1
+	on.('/sd/cal/bal', { |msg|
+		if(state[\unlocked] == 1) { setBal.(msg[1].asFloat) };
 	});
 
 	// /sd/cal/tone type freq db bypass dur
@@ -466,6 +484,7 @@ s.waitForBoot({
 		if((state[\unlocked] == 1) and: { (now - unlockedAt) > calUnlockS }) {
 			state[\unlocked] = 0;
 			stopTone.();
+			setBal.(0);
 			sendState.();
 		};
 		0.5;

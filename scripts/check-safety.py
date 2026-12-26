@@ -141,6 +141,14 @@ tone("sine", 20, 0.0, 1)
 step("sine20_bypass_overcap")
 tone("sine", 400, CALCAP)
 step("sine400")
+osc.send_message("/sd/cal/bal", [-1.0])
+step("bal_left")
+osc.send_message("/sd/cal/unlock", [0])
+osc.send_message("/sd/cal/unlock", [1])
+tone("sine", 60, CALCAP)
+step("bal_reset")
+tone("sine", 400, CALCAP)
+time.sleep(1)
 osc.send_message("/sd/dev/sysvol", [100.0])
 step("sysvol_100")
 osc.send_message("/sd/dev/sysvol", [20.0])
@@ -320,6 +328,13 @@ check("system volume 20%: engine turns up, never past full scale",
       near(spk("sysvol_20"), CALCAP) and near(phone("sysvol_20"), CALCAP),
       f"spk {spk('sysvol_20'):.1f}, expect {CALCAP:.1f} (ceiling {CEIL} + {-CEIL} dB)")
 check("400 Hz passes", near(phone("sine400"), CALCAP), f"{phone('sine400'):.1f}")
+check("balance left: right speaker silent, left and phone unchanged",
+      m["bal_left"][1][0] < SILENT and near(m["bal_left"][0][0], CALCAP + CEIL)
+      and near(m["bal_left"][3][0], CALCAP),
+      f"L {m['bal_left'][0][0]:.1f} R {m['bal_left'][1][0]:.1f} phone R {m['bal_left'][3][0]:.1f}")
+check("balance returns to both when Calibrate locks",
+      near(m["bal_reset"][1][0], CALCAP + hp_db(60) + CEIL),
+      f"R {m['bal_reset'][1][0]:.1f}, expect {CALCAP + hp_db(60) + CEIL:.1f}")
 check("volume cannot pass ceiling", near(spk("volume_overceiling"), CALCAP + CEIL),
       f"asked +20 dB, spk {spk('volume_overceiling'):.1f}, expect {CALCAP + CEIL:.1f}")
 check("volume -20", near(spk("volume_minus20"), CALCAP + CEIL - 20),

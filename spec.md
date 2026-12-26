@@ -204,6 +204,9 @@ and again if the room or gear changes:
 - Mid-band check tones (200, 400, 800 Hz) to hear how much midrange the sub
   bleeds without a hardware low-pass.
 - Pink noise for setting the sub's level against the speakers.
+- A left / right balance on the speaker output, to check that both
+  channels reach the sub. It sits after the mono stage, only turns a
+  channel down, and goes back to both when the page locks.
 - The results go in a `calibration` file: lowest usable frequency, problem
   frequencies, preamp and amp settings (and baseline home-theater positions).
   The riddim generator reads it when choosing keys.
