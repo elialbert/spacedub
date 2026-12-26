@@ -3,10 +3,10 @@
 #
 # Nothing reads lowest_usable_hz or port_tuning_hz automatically yet. The
 # subsonic filter is set by hand in config/safety.yaml once these are known.
-calibrated_on: '2026-12-26 (partial)'
-lowest_usable_hz: null
+calibrated_on: '2026-12-26'
+lowest_usable_hz: 39
 port_tuning_hz: null
-subsonic_hz_chosen: null
+subsonic_hz_chosen: 35
 problem_hz: null
 mid_bleed: Eli is pretty sure the higher tones (200, 400 Hz) come out of the sub.
 system_volume_pct: 76
@@ -29,3 +29,7 @@ notes: |-
   - System volume keys did not change the tone's loudness: compensation
     works by ear.
   - Hardware knob positions not recorded yet.
+  - Decision, same day: go with what we have. The filter stays at 35 Hz and
+    39 Hz is treated as the lowest usable frequency. The port tuning was not
+    found (Eli could not feel air at the port at these levels) and is not
+    being chased. Do not lower subsonic_hz without it.

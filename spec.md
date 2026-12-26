@@ -128,6 +128,11 @@ limiter alone does not bound). So:
   a hard-capped low calibration gain and behind a UI safety unlock.
 - **Until calibration is done, the subsonic filter sits at a conservative
   35 Hz** and the limiter ceiling is low.
+- **Calibrated 2026-12-26: the filter stays at 35 Hz.** 39 Hz was the lowest
+  tone Eli heard well, and the port tuning could not be found by hand, so
+  the conservative setting is kept. The lowest bass root is therefore E1
+  (41.2 Hz). D1 and below sit in the filter's slope and are not used. The
+  speaker ceiling is -6 dB at a system volume of 76%.
 - **The box is ported.** Below the port's tuning frequency the driver is
   unloaded and can be damaged with little audible warning. Calibration finds
   the tuning by ear and by hand: sweeping down, the air moving at the port

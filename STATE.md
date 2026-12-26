@@ -25,18 +25,19 @@ speakers are linked: stop the engine service and run a second engine with
 
 ## Waiting on Eli
 
-First calibration session done, 2026-12-26: see `config/calibration.yaml`.
-Levels feel right at the current limits, the volume-key compensation works
-by ear, and the sub audibly bleeds mids. Still open:
+Calibration is settled, 2026-12-26: Eli chose to go with what we have. The
+filter stays at 35 Hz, 39 Hz is the lowest usable frequency, the lowest
+bass root is E1 (41.2 Hz), and the port tuning is unknown. Details in
+`config/calibration.yaml`.
 
-1. The sub's real floor and the port tuning. 39 Hz was the lowest tone he
-   heard well, but the 35 Hz filter was in the path, so that is the filter,
-   not the sub. Needs bypass on, quiet, a hand at the port. Until this is
-   done `subsonic_hz` stays at 35.
-2. Hardware knob positions, written into the Results form.
-3. Pink noise to set the sub dial against the speakers.
-4. Play a film with the engine running. Does the engine yield, and does the
-   film sound right?
+One check is left before milestone 0 is closed, when it suits him:
+
+- Play a film with the engine running and a tone on. Does the engine yield,
+  and does the film sound right?
+
+Nice to have: the hardware knob positions typed into the Results form.
+
+**Next: milestone 1 (desk and effects)**, `spec.md` section 13. Not started.
 
 ## Known gotchas
 
