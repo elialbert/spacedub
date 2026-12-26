@@ -39,13 +39,13 @@ are for calibration, and the sound gets found by iterating.
 
 | Question | Decision |
 | --- | --- |
-| Style axis | Lean Rhythm & Sound. Start with roots structure (full riddim, skank, one-drop) and adjust by ear. |
+| Style axis | Lean Rhythm & Sound. Start with roots structure (full riddim, skank, one-drop / rockers / steppers) and adjust by ear. |
 | Samples | None in the output to start. Real records allowed as development input. |
 | Voices | Yes, synthesized. |
 | Playback | Desktop only, through the big sub. |
 | Remote | Phone listening and a control panel, private to the tailnet. |
 | Clock-driven composition | Yes, from the start. |
-| Synthesis engine | SuperCollider, with Faust for the echo and spring. |
+| Synthesis engine | SuperCollider, with Faust for the spring (and any custom oversampled DSP that needs single-sample feedback). |
 
 ## 3. The playback chain
 
@@ -96,32 +96,46 @@ sub. Decided 2026-12-26: **start with it as it is and listen.**
 
 - The engine keeps its own output above the bass range clean, and the sub's
   natural roll-off does the rest.
+- In dub, the snare, chord stabs, spring, and echo carry heavy 150–800 Hz
+  energy where a large woofer still projects loudly and spends amp headroom,
+  so Milestone 0 calibration checks mid-band bleed explicitly.
 - If the bass turns out muddy or the sub is easy to locate by ear, the next
   things to try, in order:
-  1. A dedicated subwoofer output from the desktop's surround jacks,
-     low-passed in software. Best result, but it changes the desktop's audio
-     profile and cabling, so it touches the home theater.
-  2. A hardware low-pass box in front of the RPA9.
+  1. A cheap inline passive RCA low-pass (e.g. 70–100 Hz FMOD) or a small
+     active crossover in front of the RPA9. Fixes it for both spacedub and
+     the home theater without touching Linux's audio profile.
+  2. A dedicated subwoofer output from the desktop's surround jacks,
+     low-passed in software. Cleanest control, but it changes the desktop's
+     audio profile and cabling, so it touches the home theater.
 
 ### Protecting the sub
 
 The sub's specs are unknown, the amp is bridged, and it has no limiter.
-Sustained low sine bass is the hardest signal a driver can be given. So:
+Sustained low sine bass played for hours is both an **excursion** hazard and
+a **thermal** hazard (low crest factor, which a peak limiter alone does not
+bound). So:
 
 - **Calibration finds the limits by ear, from quiet upward.** The sweep
   starts at low level. The lowest usable frequency is where output drops
   away or the driver starts to sound strained, and the subsonic filter goes
-  just below it.
+  just below it. Calibration sweeps (20–120 Hz) may bypass the subsonic
+  filter *only* under a hard-capped low calibration gain and behind a UI
+  safety unlock.
 - **Until calibration is done, the subsonic filter sits at a conservative
   35 Hz** and the limiter ceiling is low.
 - **The box is ported.** Below the port's tuning frequency the driver is
   unloaded and can be damaged with little audible warning. Calibration finds
   the tuning by ear and by hand: sweeping down, the air moving at the port
   is strongest at tuning, and below it the port goes quiet while the cone
-  visibly moves much more. The subsonic filter is steep and sits at or just
-  above that frequency. Nothing the engine plays goes below it.
+  visibly moves much more. The subsonic filter is steep (24 dB/oct) and sits
+  at or just above that frequency. Nothing the engine plays goes below it.
 - **The riddim generator never picks a root below the filter.** The lowest
   bass note is set by this sub, not by taste.
+- **Thermal guard and crash watchdog.** The master bus includes a gentle
+  sub-band RMS ceiling in addition to the brickwall peak limiter. `sclang`
+  sends a periodic heartbeat to `scsynth`; if it stops for more than 2 s
+  (hang or crash), `scsynth` ramps speaker output to zero so a stuck bass
+  note or runaway echo cannot sit on the bridged amp.
 - "Push it hard" is the goal, and it is reached by raising the ceiling in
   steps after calibration, not by starting there.
 
@@ -136,6 +150,10 @@ exactly as it does now.
 - **Other apps are unaffected.** Films and everything else keep going through
   Easy Effects and the bass boost as before, and PipeWire mixes the two at
   the hardware.
+- **System volume check.** Milestone 0 verifies whether Ubuntu's volume keys
+  control Easy Effects or the raw ALSA hardware sink — if they move the raw
+  sink, the engine's software ceiling is only fixed relative to digital
+  0 dBFS, and that gets documented alongside the hardware knobs.
 - **Hardware changes are shared.** The amp's high-pass, the sub dial and the
   preamp knobs affect films too. A high-pass on the mains with the big sub
   carrying the bass is a normal home theater arrangement, but Eli should
@@ -143,20 +161,25 @@ exactly as it does now.
   wins and the engine adapts in software.
 - **Yield.** The engine watches for other apps playing audio and fades its
   speaker output to silence while they do, then fades back after they have
-  been quiet for a while. The stream to the phone keeps going. This is on by
-  default and can be switched off in the panel.
+  been quiet for a while. To avoid cutting out on notification dings or brief
+  previews, Yield ignores system event streams and requires sustained audio
+  (~1–2 s active) before fading out, and ~5–10 s of quiet before fading back
+  in. The stream to the phone keeps going. This is on by default and can be
+  switched off in the panel.
 
 ### Calibration
 
-A page in the control panel, used once at the start and again if the room or
-gear changes:
+A page in the control panel (behind a safety unlock), used once at the start
+and again if the room or gear changes:
 
 - Sine tones and a slow sweep from 20 to 120 Hz, to find where the sub stops
-  being useful and where the room booms.
+  being useful, where the port is tuned, and where the room booms.
+- Mid-band check tones (200, 400, 800 Hz) to hear how much midrange the sub
+  bleeds without a hardware low-pass.
 - Pink noise for setting the sub's level against the speakers.
 - The results go in a `calibration` file: lowest usable frequency, problem
-  frequencies, preamp and amp settings. The riddim generator reads it when
-  choosing keys.
+  frequencies, preamp and amp settings (and baseline home-theater positions).
+  The riddim generator reads it when choosing keys.
 
 ## 4. Architecture
 
@@ -165,13 +188,19 @@ Three processes, each a systemd user service.
 | Process | Job | Built with |
 | --- | --- | --- |
 | **Engine** | All sound and all musical decisions | SuperCollider (`scsynth` + `sclang`), headless |
-| **Panel** | Web page with dials, bridge to the engine | Python, one static HTML page, WebSocket to OSC |
-| **Stream** | Encodes the engine's output for the phone | ffmpeg reading a PipeWire tap |
+| **Panel** | Web page with dials, OSC bridge, PipeWire Yield watcher | Python, one static HTML page, WebSocket to OSC |
+| **Stream** | Encodes the engine's phone bus over HTTP | ffmpeg reading a dedicated PipeWire virtual sink |
 
 - The engine is one language on purpose. Sequencing, the desk and the
   conductor all live in `sclang`.
-- The panel talks to the engine over OSC on localhost. The engine works with
-  the panel stopped.
+- **`scsynth` exposes 4 output channels.** Channels 1–2 connect straight to
+  the hardware ALSA sink (speaker volume, Yield fade, sub-calibrated filter
+  and ceiling, watchdog). Channels 3–4 feed a dedicated PipeWire virtual sink
+  tapped by `ffmpeg` for the phone stream, always live regardless of speaker
+  mute or Yield.
+- The panel talks to the engine over OSC on localhost and monitors PipeWire
+  for other active audio streams to drive Yield. The engine works with the
+  panel stopped.
 - The panel and stream bind to the Tailscale address only. Nothing listens on
   the LAN or the internet.
 
@@ -191,22 +220,31 @@ Every voice goes through a channel strip. Each strip has:
 - three sends: echo, spring, chamber
 
 The returns come back as channels of their own, so the echo can be sent to
-the spring, and to itself.
+the spring, and to itself. Each effect send/return has tunable high-pass
+(default ~120–250 Hz) and low-pass shaping so reverb and delay tails stay out
+of the sub unless intentionally thrown there. Feedback loops (echo, spring)
+include DC blockers so driven saturation cannot accumulate DC offset or
+subsonic rumble. The desk also provides optional gentle kick-to-bass ducking
+so the kick and sub stay out of each other's way.
 
 | Effect | Character | Built with |
 | --- | --- | --- |
-| Tape echo | Filter and saturation inside the feedback loop, feedback rideable past unity, wow and flutter, delay time movable while sounding | Faust |
-| Spring | Splashy, can be "struck" as a gesture | Faust |
+| Tape echo | Filter, DC blocker and saturation inside the feedback loop, feedback rideable past unity, wow and flutter, delay time movable while sounding | SuperCollider first (instant tuning; check `sc3-plugins` / `PortedPlugins` for tape saturation); move to Faust later only if custom oversampled tape physics is needed |
+| Spring | Splashy, dispersive tank, can be "struck" as a gesture | Faust (or verified existing UGen) |
 | Chamber | Long, dark, for the far distance | SuperCollider built-ins or sc3-plugins |
 | Phaser | Mainly for hats | SuperCollider |
 
-The master bus: shared saturation, glue compression, mono below about 100 Hz,
-subsonic filter, limiter.
+The master bus, in strict order: shared saturation → mono below ~100 Hz →
+steep subsonic HPF (24 dB/oct) + DC blocker → glue compression → gentle
+sub-band RMS ceiling → final safety HPF + DC blocker + brickwall true-peak
+limiter → watchdog gate.
 
-One spare strip, **tape in**, accepts external audio. In development it
-carries a real reggae record so the effects can be tuned against known
-material. It is muted in normal running. It is also where recorded material
-would enter if that is ever allowed.
+**Tape in** accepts external audio on up to four temporary development strips
+(either a stereo track or 4 locally stem-separated channels — drums, bass,
+vocals, other — split locally with `demucs` from a reference record kept out
+of the repo). In Milestone 1 this enables true multitrack dubbing on the desk
+before building any synthesized voices. It is muted in normal running, and is
+also where recorded material would enter if that is ever allowed.
 
 ## 6. The band
 
@@ -217,10 +255,10 @@ riddim. The rest follow.
 | --- | --- | --- | --- |
 | 1 | Bass | The melody of the track | Sine with light saturation, real fundamentals from the mid 30s Hz, slides and ghost notes |
 | 2 | Kick | Weight, kept clear of the bass | Pitch-swept sine, short click |
-| 3 | Snare / rim | The one-drop, main echo target | Noise plus tuned resonators |
+| 3 | Snare / rim | Backbeat / one-drop accent, main echo target | Noise plus tuned resonators |
 | 4 | Hat | Pulse | Metallic oscillators and noise, through the phaser |
 | 5 | Chord stab | The Rhythm & Sound signature | Detuned saws, resonant low-pass, short envelope |
-| 6 | Skank | Offbeat chop | Muted plucked string model |
+| 6 | Skank | Offbeat chop | Rhodes / clav / organ / filtered-chord chops (damped plucked string as one flavour) |
 | 7 | Organ bubble | Motion between the beats | Additive drawbar tones |
 | 8 | Room tone | Hum, air, hiss; feeds the echo when the band is muted | Filtered noise and low sines |
 | 9 | Lead hook | Melodica-like fragment | Reed-style oscillator |
@@ -236,8 +274,10 @@ and is fully described by a small data record:
 
 - root and mode (minor: aeolian or dorian), with the root chosen from the
   calibration file's good frequencies
-- tempo, fixed for the riddim's life. Starting range: 62 to 72 BPM felt in
-  half time
+- tempo, fixed for the riddim's life. Starting range: **116 to 144 BPM grid
+  felt in half time** (effective 58 to 72 BPM pulse; dotted-eighth echo = 3
+  sixteenths of the grid)
+- drum skeleton: **one-drop**, **rockers**, or **steppers**
 - swing and how far behind the beat the drummer sits
 - one or two chords
 - a pattern for each voice, one to four bars long
@@ -267,7 +307,7 @@ gesture is. The local hour sets their baseline: sparser and heavier at night.
 | Sweep | High-pass filter rides up a channel or the whole mix, then drops |
 | Strike | The spring is hit |
 | Reveal | A hidden voice (hook, voice, counter-line) let through for a phrase |
-| Wash out | Everything dissolved into the returns; used to end a riddim |
+| Wash out | Everything dissolved into the returns, followed by a 15–30 s room-tone / chamber airlock so key and echo tempo dissolve before the next riddim enters |
 
 **Tension accounting.** The conductor tracks how long the bass has been
 withheld and how long since the last payoff. It will not stack drops without
@@ -282,15 +322,20 @@ then sparser, stranger ones.
 The whole composition layer is a pure function of the time.
 
 - A fixed epoch is chosen once and never changed.
-- Each UTC day has a seed derived from the date. From it comes the day's
-  ordered list of riddims and their lengths.
+- Each **local day anchored at 4:00 AM** has a seed derived from the date
+  (avoiding a 00:00 UTC seam during evening listening). From it comes the
+  day's ordered list of riddims and their lengths.
 - At a riddim's start the conductor generates the **entire gesture script**
-  for that riddim from its seed.
-- To join at any moment: find today's riddim containing now, regenerate its
-  script, and seek to the current bar.
+  for that riddim from its seed using an **explicit, self-contained
+  deterministic PRNG** (never SuperCollider's global thread RNG).
+- To join at any moment: find the current day's riddim containing now,
+  regenerate its script, and seek to the current bar.
+- Wash-out transitions include a 15–30 s room-tone / chamber airlock, which
+  both clears the previous key/echo pulse and gives an inaudible window to
+  re-sync `scsynth`'s audio clock to wall-clock time on multi-day runs.
 - Some riddims are **recuts**: their seed points back to a riddim from an
   earlier day, played with a new script.
-- Local time, not UTC, drives the time-of-day baseline.
+- Local time drives the time-of-day baseline.
 
 What this gives and what it does not:
 
@@ -304,7 +349,22 @@ What this gives and what it does not:
 
 ## 10. The panel and phone listening
 
-One web page, reachable only over Tailscale, built for a phone.
+One static web page, reachable only over Tailscale, built for a phone and
+organized into four tabs:
+
+1. **Listen** (default): output switch, Yield toggle, speaker volume, stream
+   player + band meters, current riddim info + Hold/Skip, density/wetness/tension
+   biases, and a big **Mark** button with 1-tap tags.
+2. **Dub**: touch-friendly performance pads — group mutes, momentary **Throw**
+   buttons (hold to send snare/stab/voice to echo, release to close),
+   **Spring Strike**, **Runaway**, and large Master HPF sweep and Echo
+   Feedback/Time controls.
+3. **Desk**: full per-channel strips (fader, mute, HPF, sends), FX parameters
+   (echo time/feedback/filter/wow, spring/chamber levels, bus drive), and the
+   **auto / manual** switch.
+4. **Calibrate**: Milestone 0 sweep, mid-band check, and pink-noise controls,
+   behind a safety unlock so an accidental tap cannot fire low-frequency test
+   tones.
 
 **Output**
 
@@ -318,35 +378,40 @@ One web page, reachable only over Tailscale, built for a phone.
 
 **Stream**
 
-- Compressed audio over HTTP, played by the page. Expect a delay of a few
-  seconds between turning a dial and hearing it.
+- Compressed audio over HTTP (**AAC or MP3**, for reliable screen-locked
+  background playback across iOS and Android), played by the page. Expect a
+  delay of a few seconds between turning a dial and hearing it.
+- **Control split:** live hand-dubbing happens in the room on the speakers
+  (where WebSocket → OSC is instant). Phone-only listening is for monitoring,
+  slow bias tweaks, and marking.
 - A level meter split into bands, including the sub band. A phone cannot
   reproduce 35 Hz, so the meter is how you see what the sub would be doing.
 
 **Limit worth stating:** bass weight can only be judged on the sub. The phone
 is good for judging the desk, the effects, the patterns and the pacing.
 
-**Desk**
-
-- Per channel: fader, mute, sends.
-- Echo: time, feedback, filter, wow. Spring and chamber levels. Bus drive.
-- A switch between **auto** (the conductor plays) and **manual** (you play
-  the desk yourself).
-
 **Conductor and riddim**
 
 - Bias dials for density, wetness and tension.
-- Current riddim: seed, key, tempo, bar, version.
+- Current riddim: seed, key, tempo, skeleton, bar, version.
 - Hold (stay on this riddim) and skip. Both are local overrides.
 
 **Feedback log**
 
-- A **mark** button with an optional note ("bass too boomy", "this is it").
-- Each mark saves the time, seed, bar and every parameter value to a log file
-  in the repo.
-- This is the main iteration loop. Claude cannot hear the output, so the
-  marks are how Eli's ears reach the code. Any marked moment can be
-  re-rendered exactly.
+- A **mark** button with 1-tap quick tags ("this is it", "boomy", "muddy",
+  "thin", "repetitive", "harsh") and an optional free-text note.
+- Each mark saves a self-contained record to a log file in the repo:
+  timestamp, git commit hash, active preset, the **full resolved riddim
+  record** (seed, key, tempo, skeleton, patterns, bar, version), and every
+  desk and conductor parameter value — so marked moments remain reproducible
+  even after calibration or generator changes.
+- The engine keeps a rolling **20 to 30 second ring buffer** of live output
+  and dumps it to a local gitignored `renders/` folder on every mark, so
+  spectral and loudness analysis can inspect the exact audio heard (including
+  non-reproducible echo tails).
+- This is the main iteration loop. Agents cannot hear the output, so the
+  marks and clips are how Eli's ears reach the code. Any marked moment can
+  also be re-rendered offline after a change.
 
 **Presets**
 
@@ -381,8 +446,8 @@ Each one ends with something Eli listens to and a yes or no.
 
 | # | Build | Done when |
 | --- | --- | --- |
-| 0 | **Plumbing.** Install, headless engine connected straight to the hardware, panel with output switch and volume, yield, stream to the phone, calibration page | A test tone plays on the sub and on the phone, switchable from the phone, the calibration file is filled in, and a film still sounds right with the engine running and yielding |
-| 1 | **Desk and effects.** Strips, echo, spring, chamber, master bus, room tone. Tuned with a real record on tape in, played by hand from the panel | Dubbing a record by hand from the phone sounds like dub |
+| 0 | **Plumbing.** Install, headless 4-channel engine (hardware sink + phone tap), watchdog, panel with output switch/volume/yield, HTTP stream to phone, safety-locked calibration page (including mid-band check and system-volume check) | A test tone plays on the sub and on the phone, switchable from the phone, the calibration file is filled in, and a film still sounds right with the engine running and yielding |
+| 1 | **Desk and effects.** Strips, SC tape echo, Faust spring, chamber, master safety bus, room tone, Dub/Desk tabs. Tuned with a real record (stereo or 4 local `demucs` stems) on tape in, played by hand from the phone on the speakers | Dubbing a record by hand from the phone on the speakers sounds like dub |
 | 2 | **First riddim.** Voices 1 to 8, one hand-written riddim | The riddim alone, played dry and full, is worth nodding to on the sub |
 | 3 | **Conductor.** Gesture script over the one riddim, marks, offline render | Thirty minutes of one riddim, desk only, that Eli would leave on |
 | 4 | **Generator and clock.** Riddims from seeds, day schedule, seek on start, wash-out transitions | It runs for a day, survives a restart mid-riddim, and no riddim is a dud |
@@ -397,10 +462,11 @@ not hold up for half an hour, nothing after it will fix that.
 brief.md            original exchange and critique
 spec.md             this file
 engine/             SuperCollider: synthdefs, desk, conductor, clock
-dsp/                Faust sources for echo and spring
+dsp/                Faust sources (spring reverb, custom oversampled DSP)
 panel/              Python bridge and the web page
 config/             calibration, presets, volume ceiling
 marks/              feedback log
+renders/            offline renders and mark audio clips (gitignored)
 scripts/            render, service units, install notes
 ```
 
@@ -409,7 +475,10 @@ scripts/            render, service units, install notes
 - **What is the sub?** A label on the back or the driver size would still
   help. Not blocking.
 - **Does the amp filter suit films?** Checked at milestone 0.
-- **Stream delay.** A few seconds is assumed to be tolerable for dial
-  turning. If it is not, a low-latency stream is a bigger piece of work.
+- **Does the sub bleed mids badly without a low-pass?** Checked at milestone 0.
+- **Low-latency phone mode.** HTTP stream (AAC/MP3) is chosen for version one
+  so background playback works cleanly; live hand-dubbing happens on the
+  speakers. A WebRTC/WebAudio low-latency mode is deferred unless quiet-house
+  live dubbing on headphones becomes a priority.
 - **Tempo range and the exact voice list** are starting points and expected
   to change at milestones 2 and 3.
