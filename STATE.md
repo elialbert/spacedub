@@ -5,98 +5,112 @@ short. History is in `git log`.
 
 ## Now
 
-**Read this first (2026-12-26, mid-morning).** Eli went out for a few hours
-and asked the agent to carry on alone. Milestones 2 and 3 were built while
-he was away and nothing in them has been heard: the band
-(`engine/band.scd`), a hand-written riddim (`engine/riddim.scd`), the
-sequencer (`engine/seq.scd`), the conductor (`engine/conductor.scd`), marks
-and `scripts/render.py`. The band is stopped when the engine starts. The
-rest of this file predates that and is being rewritten.
+**Milestones 1 to 4 are built. Only milestone 1 has been heard**
+(2026-12-26). Eli dubbed the reference record by hand and said it was fun
+and that the effects could be stronger; the return levels were raised
+after that. He then went out and asked the agent to carry on alone, so
+milestones 2, 3 and 4 were built against measurements, with no ears:
 
-Develop on the private engine, which runs beside the real one and cannot
-reach the speakers: `SPACEDUB_INSTANCE=dev scripts/run-engine.sh`, then
-`SPACEDUB_INSTANCE=dev` in front of `check-safety.py`, `dev-capture.py`,
-`render.py` and `server.py` (panel on port 8470).
+| # | What | Where | Heard? |
+| --- | --- | --- | --- |
+| 1 | Desk, echo, spring, chamber, Dub and Desk tabs | `engine/desk.scd`, `dsp/` | Yes: "fun", wants stronger effects. No formal yes yet. |
+| 2 | Seven voices, a hand-written riddim | `engine/band.scd`, `riddim.scd`, `seq.scd` | No |
+| 3 | Conductor, marks, rendering | `engine/conductor.scd`, `scripts/render.py` | No |
+| 4 | Riddim generator, the day's clock, Hold and Skip | `engine/riddim.scd`, `clock.scd` | No |
+| 5 | Voices 9 to 13, phaser, reveal gesture | not started | |
 
-
-**Milestone 1 is built and has not been heard** (2026-12-26). It is done
-when dubbing a record by hand from the phone, on the speakers, sounds like
-dub to Eli. Everything below "Waiting on Eli" is the next step.
-
-Built: tape in (the reference track, as four demucs stems), strips, tape
-echo, Faust spring, chamber, room tone, bus drive, glue compression, and
-the Dub and Desk tabs. What each one is: `spec.md` section 5, "As built at
-milestone 1". Every default is a first guess made without ears.
+Recuts, versions and the time-of-day lean (milestone 5 in the spec) are
+already in the clock and the conductor.
 
 ## Waiting on Eli
 
-1. Open the panel, Dub tab. Press Play, raise the speaker volume.
-2. Dub it: cut channels, hold the throws, strike the spring, hold Runaway,
-   ride the sweep and the feedback.
-3. Say what is wrong in plain words ("echo too bright", "spring sounds like
-   a tin can", "throws too quiet"). Tune on the Desk tab, press Save
-   tuning, and tell the agent to commit `config/desk.yaml`.
-4. Yes or no on milestone 1.
+In this order, each a yes or no. All from the Listen and Dub tabs.
 
-Nice to have: the hardware knob positions in the Results form on Calibrate.
+1. **Milestone 2.** Listen tab: turn the conductor off, start the band.
+   It plays the hand-written riddim, dry and full. Worth nodding to on
+   the sub? Every voice's sound and level is a guess: say which are wrong.
+2. **Milestone 3.** Conductor on, leave it for half an hour. Use Mark
+   when something is right or wrong.
+3. **Milestone 4.** Tap "Playing the hand-written riddim" to switch to the
+   broadcast. Skip moves to the next riddim. Is any riddim a dud?
+4. Is the sub amp's 150 Hz low-pass switched in? (`spec.md` section 15.)
+
+## Eli's bonus list (asked for 2026-12-26, not started)
+
+His words: "make the control panel permanent on the server, start/stop,
+button to record audio that gets auto mixed in subtly, other random
+inputs same as what my personal website uses, some library news inputs
+that get vocoded in". Before building, ask him:
+
+- **Permanent panel**: the panel is already a systemd user service that
+  starts at login. Does he mean surviving a reboot without logging in
+  (`loginctl enable-linger`, which he runs), a home-screen app, or a
+  stable name in place of the Tailscale address?
+- **Start/stop**: the band has Start/Stop on Listen and Dub. Does he mean
+  one for the whole machine (services), or is that enough?
+- **Record button**: record from the phone's microphone, presumably, into
+  the desk's spare input, mixed in quietly by the conductor. This is the
+  first recorded sound in the output: `spec.md` section 1 says none in
+  version one, so change the spec in the same commit.
+- **Random inputs "same as my personal website"**: find out what the site
+  uses. Do not guess.
+- **Library news, vocoded**: which library, which feed, and text to speech
+  with what? A vocoder needs a carrier (the chord stab is the obvious one).
 
 ## What is running
 
 Three systemd user services: `spacedub-engine`, `spacedub-stream`,
-`spacedub-panel`. The speakers are linked. The engine starts silent: tape
-stopped, room tone off, speaker volume -40 dB.
+`spacedub-panel`. The speakers are linked. The engine starts silent: band
+stopped, tape stopped, room tone off, speaker volume -40 dB.
 
 - Panel: `http://<tailscale address>:8460/` (`tailscale ip -4`), tabs at
-  `/#dub`, `/#desk`
+  `/#dub`, `/#desk`, `/#cal`
 - Stream: `http://<tailscale address>:8461/stream.mp3`
 - Logs: `journalctl --user -u spacedub-engine -f`. The panel logs every
   button the phone presses, not slider moves.
 
-Restarting the engine service is safe at any time, but **check the panel
-log first**: Eli may be in the middle of using it, and a restart drops his
-speaker volume and his unsaved desk settings.
+**Before restarting the engine, read the panel log.** Eli may be using it,
+and a restart stops the music and drops his speaker volume and unsaved desk
+settings. An agent once stopped his calibration tone this way.
 
-## Likely next work, after Eli's verdict
+## How to work without ears, and without the speakers
 
-- Whatever he says about the sound. Expect the spring and the echo's tone
-  to need the most work. The spring is a textbook model that nobody has
-  listened to.
-- Not built from `spec.md` section 5: phaser, kick-to-bass ducking,
-  low-pass on the sends. From section 10: band meters, Mark.
-- The tape's tempo is a parameter (`tape_bpm`, 145, measured). The echo
-  time buttons use it.
+There is a private engine for development. It runs beside the real one
+under its own names and ports, and has no route to the speakers:
 
-## Settled at milestone 0
+```
+SPACEDUB_INSTANCE=dev scripts/run-engine.sh &
+cd panel
+SPACEDUB_INSTANCE=dev uv run python ../scripts/check-safety.py   # 32 checks
+SPACEDUB_INSTANCE=dev uv run python ../scripts/render.py OUT.wav 60 +3600
+SPACEDUB_INSTANCE=dev uv run python ../scripts/dev-capture.py 20 OUT.wav
+SPACEDUB_INSTANCE=dev uv run --frozen python server.py           # panel on :8470
+pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
+```
+
+- Its OSC port is 57151. `/sd/p name value` sets any desk control,
+  `/sd/band play|stop|skip|hold`, `/sd/tape play|stop|seek`.
+- Development-only messages: `/sd/dev/goto bar`, `/sd/dev/clock seconds`,
+  `/sd/dev/script` and `/sd/dev/day` (post the conductor's script and the
+  day's riddims to the log), `/sd/dev/gen n`, `/sd/dev/in strip freq db`.
+- Run `check-safety.py` after any change to the master bus or the desk's
+  signal path, then restart the dev engine: the check moves its controls.
+- `render.py` writes a spectrogram. Look at it: drops, throws and the
+  wash-out are all visible.
+- Headless Chrome can screenshot the dev panel:
+  `google-chrome --headless=new --screenshot=x.png http://<addr>:8470/#dub`.
+- Voice levels were set by comparing band spectra with the stems of the
+  reference record in `reference/tape/`. That is the only yardstick so far.
+
+## Settled
 
 - Subsonic filter: 6th-order Butterworth at 35 Hz. Port tuning unknown, so
-  never lower it. **Lowest bass root: D1 (36.7 Hz).**
-- Speaker ceiling -6 dB, referenced to system volume 76%. Raising it is
-  Eli's call.
+  never lower it. **Lowest bass note: D1 (36.7 Hz)**, read from
+  `config/calibration.yaml` by the band and the generator.
+- Speaker ceiling -6 dB, referenced to system volume 76%. Eli's call.
 - The engine cancels out the system volume keys.
-- The sub audibly plays mids. A crossover is wanted eventually
-  (`spec.md` section 15).
-- Everything else: `config/calibration.yaml`.
-
-## How to test without ears, and without the speakers
-
-`scripts/check-safety.py` measures the safety bus from the engine's output
-ports (32 checks, the last four with the desk driven as hard as it goes).
-It refuses to run while the speakers are linked. To run it, or to try any
-engine change:
-
-```
-systemctl --user stop spacedub-engine spacedub-panel
-SPACEDUB_SPEAKERS=0 scripts/run-engine.sh &      # nothing reaches the speakers
-(cd panel && uv run python ../scripts/check-safety.py)
-# kill that sclang and its scsynth, then:
-systemctl --user start spacedub-engine spacedub-panel
-```
-
-Run it after any change to the master bus or the desk's signal path. To
-look at a sound: drive the unlinked engine over OSC (`/sd/p name value`,
-`/sd/tape play`, `/sd/dev/in strip freq db`) and record with
-`scripts/dev-capture.py`. The panel runs fine against an unlinked engine,
-and headless Chrome can screenshot it.
+- The engine never starts making sound by itself. Keep it that way until
+  Eli asks for a machine that plays on boot.
 
 ## Known gotchas
 
@@ -105,28 +119,38 @@ and headless Chrome can screenshot it.
 - **`LeakDC` defaults to a corner near 38 Hz at 48 kHz.** Always pass a
   coefficient (0.9995 is about 4 Hz).
 - **sclang has no operator precedence.** `a + b * c` is `(a + b) * c`.
+- **sclang variable names start with a lower-case letter**, and an Event
+  key named `generate` did not answer as a method. Call Event functions
+  whose names might clash as `ev[\name].(nil, args)`.
+- **The band and the tape both have a bass.** Tape stem strips are
+  `tdrums`, `tbass`, `tvocals`, `tother`.
 - **Sends are after the fader.** A strip with its fader down sends nothing
   unless its "sends before the fader" switch is on.
-- **Saturation makes harmonics.** A loud 20 Hz tone through the bus drive
-  comes out with 60 and 100 Hz in it, which the subsonic filter rightly
-  passes. Measure filters with quiet tones.
-- **A runaway from near silence is slow**: it grows a few dB per repeat.
+- **The effects need hot sends.** The music is 90% bass by energy and the
+  sends are high-passed. Each effect has 12 dB of input gain for this.
+- **The conductor's script depends on the hour**, so the same riddim gets
+  a different script at night. Two listings made in different loops of
+  the hand riddim will not match. That is intended.
+- **Seeds must not be neighbours.** The random generator is linear:
+  `seedMix` in `riddim.scd` breaks that up. Use it to derive seeds.
+- **Saturation makes harmonics.** Measure filters with quiet tones.
 - **`faust2supercollider` writes an empty class file** (it wants Ruby).
-  `dsp/SdSpring.sc` is written by hand and must match the control order in
-  the `.dsp`.
-- **Captures start about 1.5 s before the links are made.** Line up
-  measurements on a sync burst, not on wall-clock time.
+  `dsp/SdSpring.sc` is written by hand and must match the `.dsp`.
+- **Captures start about 1.5 s before the links are made.**
+  `render.py` trims it; in your own scripts, line up on a sync burst.
+- **Rendering is in real time.** The spec asked for faster. That needs the
+  engine rebuilt for SuperCollider's offline mode and has not been done.
+- **The time zone is read once at engine start.** After a clock change the
+  4:00 day boundary is an hour out until a restart.
 - **Yield counts any running playback stream** other than this project,
-  Easy Effects, the bass boost and event sounds. Untested with a paused
-  browser tab.
+  Easy Effects, the bass boost and event sounds.
 - **`sclang` listens for UDP on all interfaces.** Handlers drop anything
-  not from 127.0.0.1. Use the `on` helper (`onDesk` in `desk.scd`).
-- **The phone is iOS Chrome.** The Dub and Desk tabs have only been seen in
-  desktop headless Chrome. The hold buttons use pointer capture and are
-  the part most likely to misbehave on the phone.
-- **Scripts run from `panel/` write files there.** Keep scratch output out
-  of the repo.
-- **Deterministic randomness in `sclang`:** write a small self-contained
-  generator, inside 32-bit integers.
-- **PortedPlugins is not packaged.** Build from source if its tape model is
-  wanted.
+  not from 127.0.0.1. Use the `on` helper, or `ctx[\onDesk]`.
+- **The phone is iOS Chrome.** New tabs are only ever seen in desktop
+  headless Chrome first. The panel log shows some hold buttons going on
+  and off within 50 ms: possibly taps, possibly the hold flapping on iOS.
+  Ask Eli whether holds feel reliable.
+- **Scripts run from `panel/` write files there.** Keep scratch out of
+  the repo.
+- **`pkill -f "python server.py"` matches the real panel too.** Stop a dev
+  panel by its PID.

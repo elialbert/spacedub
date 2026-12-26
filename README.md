@@ -4,9 +4,10 @@ A machine that plays dub continuously, inspired by Zion's dub in
 *Neuromancer*. It synthesizes a full reggae band and dubs it live through a
 simulated mixing desk.
 
-Milestone 0 (plumbing) is done. Milestone 1 is built and waiting for a
-listen: a mixing desk with tape echo, spring and chamber, played by hand
-from the phone over a record on the tape input. No synthesized band yet.
+Built so far: a mixing desk with tape echo, spring and chamber; a
+seven-voice synthesized band; a conductor that dubs it; and a generator
+and clock that decide what is playing from the time alone. Most of it has
+not been listened to yet: see STATE.md.
 
 ```
 scripts/build-dsp.sh               # compile and install the Faust spring

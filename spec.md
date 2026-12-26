@@ -1,7 +1,7 @@
 # spacedub — spec
 
-Written 2026-12-26. Status: milestone 0 is done. Milestone 1 is built and
-waiting for Eli's ears (see [`STATE.md`](STATE.md)). The reasoning
+Written 2026-12-26. Status: milestones 1 to 4 are built, and only
+milestone 1 has been heard (see [`STATE.md`](STATE.md)). The reasoning
 behind these choices is in [`brief.md`](brief.md). This file says what gets
 built.
 
@@ -408,6 +408,12 @@ riddim. The rest follow.
 | 12 | Counter-line | Horn-ish answer to the hook | Filtered saw with breath noise |
 | 13 | Siren and one-shots | Desk punctuation | Swept oscillators |
 
+As built (`engine/band.scd`): voices 1 to 7, each note a short-lived synth
+on its own desk strip. Voice 8 is in the desk. Levels were set against the
+stems of the reference record by measurement. `band_trim` (-6 dB) is
+headroom for the whole band. Voices 9 to 13 and the hat's phaser are not
+built.
+
 ## 7. The riddim
 
 A riddim is the unit of composition. It is generated whole from a single seed
@@ -426,6 +432,14 @@ and is fully described by a small data record:
 - length in bars, giving a life of 10 to 20 minutes
 
 The same seed always produces the same riddim.
+
+As built (`engine/riddim.scd`): the record is documented at the top of the
+file. The generator picks the root from the notes between the lowest usable
+frequency and A1, builds one or two chords in thirds on the scale, and
+writes one bass rhythm and contour that is sung over whichever chord the
+bar has. Drums come from the skeleton. Hooks and answers wait for voices 9
+and 12. The hand-written riddim of milestone 2 is kept, and is what plays
+until Eli switches to the broadcast.
 
 ## 8. The conductor
 
@@ -458,6 +472,13 @@ a return, and it will not leave the mix full for too long.
 different rules, like the A and B sides of a single: a fuller version first,
 then sparser, stranger ones.
 
+As built (`engine/conductor.scd`): every gesture but Reveal. The script is
+written when a riddim starts, and the desk at any step is the resting
+values changed by whichever gestures are active, so nothing depends on
+having been there earlier. Wetness also sets quiet standing sends. A
+control moved from the panel stays with the hand until "Give the desk
+back". Moving a bias dial rewrites the rest of the script.
+
 ## 9. The clock
 
 The whole composition layer is a pure function of the time.
@@ -480,6 +501,12 @@ The whole composition layer is a pure function of the time.
   earlier day, played with a new script.
 - Local time drives the time-of-day baseline.
 
+As built (`engine/clock.scd`, `engine/seq.scd`): as above, with about 90
+riddims a day and one in seven a recut. The sequencer's clock is set from
+the wall clock when the band starts and at every change of riddim. Skip
+moves this engine's clock forward; "Back to the broadcast" undoes it. The
+time zone is read once when the engine starts.
+
 What this gives and what it does not:
 
 - Restarting the engine resumes the same riddim, bar and desk state.
@@ -493,9 +520,10 @@ What this gives and what it does not:
 ## 10. The panel and phone listening
 
 One static web page, reachable only over Tailscale, built for a phone and
-organized into four tabs. Listen, Dub, Desk and Calibrate exist. Still to
-come: the band meters, riddim info, biases and Mark on Listen, group mutes
-for the band, and the auto / manual switch, which wait for the conductor.
+organized into four tabs, all of which exist. Listen has the riddim, Hold
+and Skip, the conductor's switch and bias dials, and Mark. Dub has pads
+for the band or the tape. Still to come: the band meters. Marks go to
+`marks/marks.jsonl`, one JSON object a line, with a clip in `renders/`.
 `/#dub` and `/#desk` open a tab directly. A held throw or runaway is let go
 when the phone disconnects or changes tab.
 
@@ -569,6 +597,11 @@ is good for judging the desk, the effects, the patterns and the pacing.
 
 ## 11. Offline rendering
 
+As built: `scripts/render.py` renders any moment from the private
+development engine, **in real time**, with a spectrogram and loudness
+figures. Faster than real time needs the engine rebuilt for SuperCollider's
+offline mode. Marks (section 10) save the last 30 seconds as heard.
+
 A command renders any time range to an audio file faster than real time,
 with a spectrogram and loudness figures. Uses:
 
@@ -610,7 +643,8 @@ not hold up for half an hour, nothing after it will fix that.
 ```
 brief.md            original exchange and critique
 spec.md             this file
-engine/             SuperCollider: synthdefs, desk, conductor, clock
+engine/             SuperCollider: main (safety bus), desk, band, riddim,
+                    clock, seq, conductor
 dsp/                Faust sources and their SuperCollider class files
 panel/              Python: panel server, stream relay, the web page
 config/             safety.yaml (limits), system.yaml (names, ports),
@@ -618,7 +652,8 @@ config/             safety.yaml (limits), system.yaml (names, ports),
 reference/          records for tape in (gitignored)
 marks/              feedback log
 renders/            offline renders and mark audio clips (gitignored)
-scripts/            launchers, link.sh, check-safety.py, systemd units
+scripts/            launchers, link.sh, check-safety.py, render.py,
+                    dev-capture.py, prepare-tape.sh, build-dsp.sh, systemd units
 ```
 
 ## 15. Open items
