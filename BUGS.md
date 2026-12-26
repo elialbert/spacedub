@@ -1,0 +1,473 @@
+# Bug & Subwoofer Loudness Audit
+
+Full code audit of `spacedub` on `main` (commit `bf0d88c`, 2026-12-26).
+
+Part 1 lists all reasons the subwoofer may not sound loud enough. Part 2 lists
+every bug found across the engine, DSP, panel, outside inputs, frontend, and
+scripts, grouped by area and ordered roughly by severity.
+
+---
+
+## Part 1 — Why the subwoofer might not sound loud enough
+
+Multiple gain-staging, DSP, arrangement, and system-routing factors compound to
+put the subwoofer roughly **15–20 dB below** commercial tracks played through
+the same desktop and hardware knobs:
+
+1. **Bypassing PipeWire's `bassboost` filter chain (system routing)**
+   - Normal desktop music playback routes through PipeWire's `bassboost`
+     filter chain, which applies a **+6.0 dB low-shelf boost at 110 Hz**
+     (`Q = 0.7`) straight to the hardware sink.
+   - `spacedub` intentionally bypasses `bassboost` (`spec.md` §3). Combined
+     with commercial masters sitting near −8 to −10 LUFS vs `spacedub`'s
+     −19 to −21 LUFS, the sub receives far less voltage at the same preamp and
+     sub-amp knob positions.
+
+2. **`sdDeskOut` divides by `drive`, hard-capping the entire desk at −6 dBFS (`engine/desk.scd:217`)**
+   - `sig = (sig * drive).tanh / drive;`
+   - With default `bus_drive = 6 dB` (`drive = 2.0`), the desk's maximum
+     possible output peak is `1 / 2.0 = 0.5` (**−6.0 dBFS**).
+   - Turning `bus_drive` *up* lowers the ceiling further (**−12 dBFS** at
+     12 dB drive, **−18 dBFS** at 18 dB drive). Even with +2 dB glue makeup
+     afterward, sustained mix levels stay well below the −1 dBFS limiter and
+     the −9 dBFS sub-band RMS thermal ceiling.
+
+3. **Very conservative bass gain staging + high crest factor (`engine/band.scd:59`, `engine/seq.scd:280`)**
+   - Inside `sdBass`, the saturated waveform is scaled by `* 0.32`
+     (**−9.9 dB**). `band_trim` subtracts another **−8.0 dB** (`0.398`). Note
+     velocity (`0.7–1.0`) and plan dynamics (`0.8–1.05`) take another 0–3 dB.
+   - A bass note enters the desk around **−19 dBFS peak / −21 to −22 dBFS RMS**.
+     In the saved mark clip (`renders/mark-20261226-110033.wav`), total peak
+     was −2.0 dBFS while 35–70 Hz sub RMS was only **−19.2 dBFS** — more than
+     **10 dB below** `sub_rms_ceiling_db` (−9 dBFS), with a ~17 dB crest
+     factor.
+   - Meanwhile, `sdKick` at default `crunch = 0.5` peaks ~8.5 dB hotter than
+     `sdBass` (−10.7 vs −19.3 dBFS), so drums/transients eat the headroom and
+     hit the glue compressor while the sub sits far below it.
+
+4. **Default `bass_presence = 0.7` cuts the sub fundamental by 3.4 dB (`engine/band.scd:55-58`)**
+   - For notes ≤ 60 Hz (almost every root, D1–B1), `SinOsc.ar(f)` is scaled by
+     `1 - (p * 0.35)` (−2.4 dB at default `0.7`, −3.7 dB at `1.0`), and the
+     added 2nd/3rd harmonics (`0.9 * p` and `0.45 * p`) drive `.tanh` harder,
+     compressing the fundamental further.
+   - Measured on F1 (43.65 Hz): `bass_presence = 0.7` drops the 44 Hz
+     fundamental by **−3.4 dB** (from −19.7 to −23.1 dBFS) and total bass RMS
+     by **−1.2 dB**. At `1.0`, the 44 Hz fundamental drops **−7.2 dB**.
+   - If the Rockville RPA9's **150 Hz low-pass** is switched in (still
+     unconfirmed), those upper harmonics are attenuated by the sub amp anyway,
+     leaving a net loss at the subwoofer.
+
+5. **Output attenuation: remembered volume (`−5 dB`), system volume (`70%` vs `76%` ref), and broken upward compensation (`engine/main.scd:211`, `state/volume.txt`)**
+   - `state/volume.txt` is currently at **−5.0 dB**.
+   - The hardware sink is currently at **70%** (below `system_volume_ref_pct: 76`
+     -> **−2.14 dB** on `wpctl`'s cubic scale).
+   - Because `speaker_ceiling_db` is `0` (`ceilAmp = 1.0`), `comp.clip(0, 1 / ceilAmp)`
+     clamps `compAmp` to `<= 1.0` (0 dB), so the engine refuses to compensate
+     upward even when `vol_db < 0` leaves unused digital headroom (Bug 2
+     below). Together, that loses **−7.14 dB** at the output right now.
+   - Additionally, if the volume slider is pushed all the way to `0.0 dB`,
+     Bug 1 resets it to **−40 dB** on the next engine restart.
+
+6. **Subsonic filter loss on the weighted lowest roots + split-filter bump (`engine/main.scd:173-191`, `engine/riddim.scd:124`)**
+   - The 35 Hz 6th-order Butterworth HPF removes **−2.0 dB** at D1 (36.7 Hz)
+     and **−1.2 dB** at Eb1 (38.9 Hz), and the generator picks roots `<= F1`
+     twice as often as higher roots. (Do not lower `subsonic_hz` without
+     finding port tuning.)
+   - Because the resonant `Q = 1.9319` section runs *before* the glue
+     compressor and sub-RMS detector while the `Q = 0.7071` section runs
+     *after*, 37–45 Hz energy is +1.0 to +1.25 dB hotter inside the dynamics
+     detectors than at the output.
+
+7. **Full-band glue compressor without sidechain HPF, and no kick-to-bass ducking (`engine/main.scd:179`)**
+   - Any snare, kick, stab, or echo peak exceeding `glue_thresh` (−12 dBFS)
+     ducks the entire mix — including the sub-bass — with a 250 ms release.
+   - Without kick-to-bass ducking (`spec.md` §5, unbuilt), simultaneous kick
+     and bass hits can partially cancel or push transients into `sdDeskOut` /
+     `Compander`.
+
+8. **Sparse bass duty cycle & frequent sub-muting (`engine/conductor.scd:127`, `engine/riddim.scd`, `engine/band.scd:53`)**
+   - 4 of the 8 conductor arrangement drop types mute the bass body
+     (`\bassdrop`, `\subout` ×2, `\drumsonly` — 50% of all drops), and
+     `\subout` mutes `bass` for **5–10 bars** (up to ~30 s at slow tempos).
+   - Default `feel_sparse = 0.65`, `restOdd`, short `pulse`/`drone` lengths
+     (a `drone` bar can be just 4 sixteenths = 1 beat out of 4), and soft
+     bass attacks (`0.03–0.12 s`) keep the sub's average duty cycle low.
+   - `sdBass` is polyphonic with a ~171 ms release at default `deep = 0.65`,
+     so consecutive bass notes overlap and can partially phase-cancel on
+     transitions instead of playing monophonically.
+
+9. **Unverified hardware settings (`config/calibration.yaml`, `STATE.md`)**
+   - `amp_filter` (high-pass on the medium speakers' amp) is still unset: the
+     mains' small subs play the same bass as the 15" sub, risking room-level
+     phase cancellation and limiting preamp level before the mains distort.
+   - `sub_dial`, `preamp_gain`, `preamp_bass`, and the RPA9's 150 Hz low-pass
+     switch position are unrecorded.
+
+---
+
+## Part 2 — All Bugs Found
+
+### Engine: Master Bus & Plumbing (`engine/main.scd`)
+
+1. **Speaker volume at `0 dB` ceiling resets to `−40 dB` on restart** (`engine/main.scd:123-126`)
+   - `if(v.isNaN.not and: { v < 0 })` uses strict `< 0`. Since
+     `speaker_ceiling_db` was raised to `0`, setting the slider to `0.0 dB`
+     writes `0.0` to `state/volume.txt`, which fails `v < 0` on restart and
+     silently resets speaker volume to `startDb` (`−40 dB`). Also,
+     `File.readAllString(volPath).asFloat` returns `0.0` for an empty/corrupt
+     file, so numeric validity should be checked explicitly rather than via
+     `v < 0`.
+
+2. **System volume compensation is permanently blocked from turning up when `speaker_ceiling_db == 0`, even when `vol_db < 0`** (`engine/main.scd:211-215, 325`)
+   - `compAmp = LagUD.kr(comp.clip(0, 1 / ceilAmp), 1, 0.05);`
+   - At `ceilDb = 0`, `1 / ceilAmp == 1.0`, so `compAmp` is capped at 0 dB
+     even when `vol_db` is e.g. −5 dB (leaving 5 dB of digital headroom).
+     Instead of clamping `comp` alone against `1 / ceilAmp`, the combined gain
+     `volAmp * compAmp` should be capped at `1.0` (with the existing final
+     `.clip2((ceilAmp * compAmp).min(1))` preserving the ceiling). Likewise
+     `comp_db` on line 325 reports `compDb.min(ceilDb.neg)`, always showing
+     `0.0` when system volume is below `sysRef`.
+
+3. **Speaker volume and desk dials silently fail to persist on a fresh checkout** (`engine/main.scd:377-382`, `engine/desk.scd:89-96`)
+   - Neither `main.scd` (`state/volume.txt`) nor `desk.scd`
+     (`state/desk-last.yaml`) creates the gitignored `state/` directory
+     (`File.mkdir(root +/+ "state")`) before opening the file for writing.
+     Without `config/local.yaml` (which lets `outside.py` create `state/`),
+     both writes fail silently (`f.isOpen` is `false`).
+
+4. **Mark ring-buffer capture races with live recording and async disk write** (`engine/main.scd:441-450`, `panel/server.py:209-225`)
+   - `ringBuf.write(path, "wav", "int24")` runs asynchronously on `scsynth`'s
+     NRT thread while `sdRing` (`BufWr.ar`) keeps overwriting `ringBuf` in
+     place. `pos` is sampled *before* `b_write` begins, so by the time
+     `b_write` finishes, `Phasor` has overwritten samples just past `pos`
+     (which `unroll()` puts at the start of the clip -> audible splice/shift).
+   - `/sd/marked` is sent immediately rather than in `ringBuf.write`'s
+     completion action; `panel/server.py` guesses with `time.sleep(2)` and
+     overwrites `path` non-atomically.
+
+5. **Synchronous `pollSysVol` blocks `sclang`'s `SystemClock` twice a second** (`engine/main.scd:487-504`)
+   - `sysVolCmd.unixCmdGetStdOut` blocks the single `sclang` interpreter
+     thread every 0.5 s while spawning `/bin/sh` -> `pw-cli` -> `awk` ->
+     `wpctl`. Any PipeWire stall > 150 ms delays note scheduling; a stall
+     > 2 s trips the `scsynth` watchdog and mutes the speakers.
+
+6. **Sub-band RMS detector averages stereo before squaring (misses out-of-phase 100–160 Hz energy) and sits between split Butterworth sections** (`engine/main.scd:173-191`)
+   - Between 100 Hz (mono split) and 160 Hz (sub-RMS split), `(subLo[0] + subLo[1]) * 0.5`
+     cancels out-of-phase stereo content.
+   - Placing the `Q = 1.9319` high-pass section before `Compander` and the
+     sub-RMS detector (and `Q = 0.7071` after) exposes both dynamics stages
+     to a +1.25 dB resonant bump around 38–44 Hz that is not present at the
+     output.
+
+7. **Dead `ctx[\volReset]` helper left behind** (`engine/main.scd:387-391`)
+   - `ctx[\volReset]` is never called anywhere (and if it were, it does not
+     mark `volDirty = true`, so `state/volume.txt` would stay stale).
+
+---
+
+### Engine: Desk & Effects (`engine/desk.scd`, `dsp/SdSpring.dsp`)
+
+8. **`sdDeskOut` saturation divides by `drive`, capping output at `−bus_drive` dBFS** (`engine/desk.scd:217`)
+   - `(sig * drive).tanh / drive` caps output at −6 dBFS with default
+     `bus_drive = 6 dB`, and makes loud parts *quieter* as drive increases
+     (see Part 1 #2).
+
+9. **HPF bypass crossfade on strips and master sweep causes sub-bass phase cancellation** (`engine/desk.scd:124-127, 214-217`)
+   - Linearly crossfading dry signal with a 4th-order Butterworth HPF
+     (`180°` phase shift at 21 Hz, ~90–140° across 30–60 Hz) during the 50 ms
+     transition around 21 Hz produces a phase-cancellation dip/thump whenever
+     a sweep or strip HPF engages/disengages.
+
+10. **Buffer memory leak and 1.5 s blackout window in `setClips`** (`engine/desk.scd:476-490`)
+    - Calling `setClips` a second time within 1.5 s sees `old = clips[which]`
+      as `[]`, so every `Buffer` allocated by the first call is permanently
+      leaked on `scsynth` when the first timer's `clipPaths[which] == paths`
+      check fails.
+    - Buffers rejected by the `numFrames > 9600 and: { numChannels == 1 }`
+      filter are dropped without calling `.free`.
+    - Setting `clips[which] = []` immediately creates a 1.5 s window where
+      `micPlay`/`newsPlay` silently drop triggers.
+    - Similarly, `tapeBufs` rejected for `numChannels != 2` (`desk.scd:268`)
+      are discarded without `.do(_.free)`.
+
+11. **Saving tuning while the conductor runs persists transient gesture values into `config/desk.yaml`** (`engine/desk.scd:439-453`)
+    - `save` writes live `values[key]` for every parameter not in `noSave`,
+      including conductor-driven sends, smeared `echo.time`, and `echo.fb`
+      (e.g. `0.94` during wash-out/airlock). Also `File(presetPath, "w")` is
+      written without checking `f.isOpen`.
+
+12. **`/sd/desk/reset` leaves conductor `overrides` and `applied` desynchronized** (`engine/desk.scd:529-540`)
+    - Resetting every dial does not clear `overrides` or `applied` in
+      `conductor.scd`. Any previously overridden control stays locked out from
+      the conductor, and resetting conductor-owned controls (`echo.fb`,
+      sends, `echo.time`) overwrites the conductor's state without `applied`
+      knowing.
+
+13. **`/sd/release` kills the conductor's active throw or runaway whenever any client disconnects or switches tabs** (`engine/desk.scd:430-436`, `panel/server.py:325`, `panel/static/index.html:552`)
+    - `release` zeroes *every* non-zero throw and `echo.runaway`, regardless of
+      whether the user or the conductor activated it. Switching tabs on the
+      phone or closing a browser tab interrupts an in-progress conductor throw
+      or wash-out runaway (causing an audible stutter until the next step
+      re-applies it).
+
+14. **`sdTape` position jumps briefly on seek** (`engine/desk.scd:547-550, 573-576`)
+    - `tapeSeek` is updated in `sclang` before `scsynth` processes `t_seek`,
+      so any in-flight `/sd/tapepos` reply computes `(newTapeSeek + oldSweep) % tapeDur`.
+
+15. **`SdSpring.dsp` high-chirp loop lacks a high-pass filter and mismatches its decay time; stale comments** (`dsp/SdSpring.dsp:6-8, 16, 25, 38-40`)
+    - `high()` feeds full-range input (no high-pass at `fc`) into 200
+      first-order allpasses (`a = -0.6`), mixing full-band downward-chirped
+      energy into the tank.
+    - `high()` uses `loopGain(td) * 0.95` calculated for loop duration `td`,
+      not its actual duration (`td / 2.3` + 800 samples of allpass DC delay),
+      so its decay does not match `decay` (and `* 0.95` caps its RT60 far
+      below 8 s).
+    - Comments invert the low-band dispersion physics (`a > 0` in `ap(K, a)`
+      delays frequencies near `fc` *more* than low frequencies, per Välimäki
+      et al., not "low frequencies more than high ones") and cite a
+      non-existent path `engine/ext/SdSpring.sc` (actual: `dsp/SdSpring.sc`).
+
+---
+
+### Engine: Band, Riddim, Sequencer, Conductor & Clock
+
+16. **`sdGrowl` hard-kills ghost tails early, causing audible clicks** (`engine/band.scd:106-109`)
+    - The ghost envelope lasts `hold + 0.05 + 2.2 = hold + 2.25 s`, while the
+      freeing `EnvGen` (`doneAction: 2`) ends at `hold + 0.3 + (ghost * 3.2) + 0.4`.
+    - Whenever `0 < ghost < 0.5` (most ghost notes, since the 5-personality
+      blend averages `ghost ≈ 0.26`), the synth is freed while `ring` is still
+      audible.
+
+17. **`sdBass` notes overlap instead of playing monophonically** (`engine/band.scd:53`)
+    - At default `deep = 0.65`, release is 171 ms, so adjacent bass notes
+      overlap at low frequencies, causing phase cancellation or +6 dB doubling
+      on transitions. Similarly, `riddim.scd:339` (`\dur` merge) does not
+      clamp merged durations, allowing notes > 16 steps to overlap the next
+      downbeat.
+
+18. **`r[\patterns][\bass]` is dead on generated riddims, corrupting marks and `/sd/dev/gen`** (`engine/riddim.scd:274, 371-397`, `engine/seq.scd:107-112, 154, 346-353`)
+    - Generated riddims create `r[\patterns][\bass]` from `rb` (`q`) but
+      exclusively play `r[\bassPhrases]` (created from `rp`).
+    - `sendRiddim` strips `plan`/`bassPhrases` and sends `r[\patterns][\bass]`
+      to the panel, so `marks/marks.jsonl` records the **wrong bass pattern**
+      (verified in the existing mark: `"name": "... slide bass"` alongside a
+      `pulse` pattern in `riddim.patterns.bass`).
+    - `/sd/dev/gen` only checks the frequency bounds of `r[\patterns][\bass]`,
+      never testing `r[\bassPhrases]`.
+
+19. **Pending conductor `SystemClock.sched` callbacks fire *after* Stop / Skip / `cond_auto = 0`** (`engine/conductor.scd:298-335`)
+    - `apply` and `\strike` schedule callbacks up to ~200 ms ahead via
+      `SystemClock.sched(when, ...)` without checking whether the band is
+      still running, `cond_auto` is still on, or the same riddim is still
+      playing.
+    - Pressing **STOP** while a step is in the 200 ms lookahead window clears
+      `room_on = 0`, mutes, throws, and `echo.runaway`, and then the pending
+      callback fires up to 200 ms later and turns **`room_on` back to `1`**
+      (flipping the UI's big button back to STOP and leaving room tone
+      playing) or leaves a mute/throw/runaway/sweep stuck on.
+
+20. **Dragging character dials synchronously regenerates 60–90 full riddims per notch, risking audio stutter or watchdog mute** (`engine/clock.scd:82-96`)
+    - `find.(now)` calls `layout.(day, tint, feel)` whenever `feel_slow`,
+      `feel_sparse`, `feel_static`, `feel_restless`, or `feel_bass` crosses a
+      0.05 step.
+    - `layout` synchronously runs the full 8-bar boredom planner (40–60
+      blocks of phrase copies, sorts, and renders) for all ~60–90 riddims in
+      the day on `sclang`'s single `SystemClock` thread, even though only
+      `bpm`/`bars` are needed for the timetable and only one riddim is
+      playing. A fast slider drag can stall `sclang` long enough to drop notes
+      or trigger the 2 s watchdog mute.
+
+21. **Stopping and later starting on a newer riddim skips `sendRiddim`, saving the wrong riddim in marks** (`engine/seq.scd:115-126, 238-252`)
+    - While stopped, `sendBand` (every 0.5 s) mutates `riddim` directly to
+      follow the broadcast without calling `sendRiddim.()`.
+    - When `start` subsequently calls `setRiddim`, `riddim[\seed] != r[\seed]`
+      is `false` because `sendBand` already updated `riddim`, so
+      `sendRiddim.()` is never called — leaving the panel's `riddim` dict
+      stuck on an earlier riddim.
+
+22. **Moving a character dial while playing double-triggers lookahead notes and clobbers manual `echo.time`** (`engine/seq.scd:123-124, 214-223`)
+    - When `feel_sparse`, `feel_static`, `feel_restless`, or `feel_bass`
+      changes, `tick` re-enters `setRiddim` and resets
+      `nextStep = ((now - riddimStart) / stepDur).ceil`, rewinding past
+      steps already scheduled within the 150 ms `lookahead` and scheduling
+      them a second time (+6 dB double hits).
+    - `setRiddim` also unconditionally calls `ctx[\deskSet].('echo.time', stepDur * 3)`
+      and `tape_bpm`, overwriting manual overrides even when `cond_auto == 0`.
+
+23. **Conductor calls `ctx[\schedule].(seq.now)` instead of using `riddimStart` from `seq.scd`** (`engine/conductor.scd:325`)
+    - Because `seq.scd` schedules 150 ms ahead of `seq.now`, looking up
+      `ctx[\schedule].(seq.now)[\start]` at a riddim boundary can pair the
+      new riddim with the old riddim's `start` (or vice versa), and repeats a
+      schedule lookup on every 16th note.
+
+24. **Manual desk edits while `cond_auto == 0` are still captured as conductor `overrides`** (`engine/conductor.scd:369-378`)
+    - `onManual` checks `owned.includes(key) and: { seq.running }` without
+      checking `isAuto.()`. Touching dials while the conductor is off locks
+      them in `overrides`, so re-enabling the conductor ignores them until
+      "Give the desk back" is pressed.
+
+25. **Conductor throws and runaway ignore simultaneous mutes / `plan[\off]`** (`engine/conductor.scd:158-186`)
+    - `\throw` can target a voice muted by a simultaneous `\mute` gesture or
+      removed by `plan[\off]` (since sends are post-mute, nothing is sent
+      while the UI claims a throw is active).
+    - `\runaway` feeds `snare.throw_echo` even during `\bassroom` (snare
+      muted), running away on room tone alone.
+    - `\sweep` jumps abruptly from 20 Hz to 60 Hz on its first step (`conductor.scd:259`).
+
+26. **`/sd/dev/goto` uses the wrong `stepDur` when `offset != 0`** (`engine/seq.scd:364-367`)
+    - Computes `pos` against the unshifted (`wallNow - offset`) riddim, then
+      multiplies `bar` by the currently loaded (shifted) riddim's `stepDur`,
+      landing on the wrong bar if tempos differ.
+
+27. **Minor engine issues**
+    - `engine/clock.scd:102`: `riddims.hand` allocates a fresh copy of the
+      entire hand-riddim Event ~40 times/sec while `band_hand == 1`.
+    - `engine/seq.scd:139-161`: `back` (chord attenuation) and `character`
+      are computed *before* `crunch`/`deep`/`organic` wander drift is added.
+    - `engine/seq.scd:101`: custom `json` serializer wraps strings with
+      `.quote` without escaping embedded `"` or `\`.
+    - `engine/riddim.scd:370`: passing-note growth (`e[3] < 0.8`) also raises
+      intentional quiet velocity accents in `pulse` style (`0.75`, `0.7`).
+    - `engine/clock.scd:42` & `engine/conductor.scd:46`: `tzOffset` is read
+      once at startup (disagreeing with `outside.py`'s DST-aware `day_number()`
+      by 1 hour across DST changes; already noted in `STATE.md`).
+
+---
+
+### Panel, Outside Inputs & Stream Relay (`panel/*.py`)
+
+28. **Cross-site WebSocket / localhost CSRF can unlock calibration and drive the subwoofer** (`panel/server.py:308-327, 569-571`)
+    - The panel binds `127.0.0.1:8460` (for `tailscale serve`) and never
+      validates the `Origin` header on `/ws`, `POST /api/calibration`,
+      `POST /api/record`, or `DELETE /api/recordings`.
+    - Because browsers do not enforce CORS on WebSocket handshakes, any
+      untrusted webpage open in Eli's desktop browser can connect to
+      `ws://127.0.0.1:8460/ws`, send `unlock: true`, `speakers: true`,
+      `volume: 0`, and fire a 20 Hz bypass calibration tone into the bridged
+      subwoofer (or wipe recordings/calibration).
+
+29. **`stream_proxy` blocks the `asyncio` event loop with a synchronous `tailscale` subprocess on every request** (`panel/server.py:467`)
+    - Calls `tailscale_ip()` (synchronous `subprocess.run`) on every
+      `/stream.mp3` connection instead of reusing `host` resolved at startup.
+      Also crashes with 500 if Tailscale briefly fails.
+
+30. **`save_mark` blocks the event loop with `git` subprocesses and collides within the same second** (`panel/server.py:173-206`)
+    - `git_commit()` runs two synchronous `subprocess.run` calls inside the
+      WebSocket handler.
+    - `mark_id` uses 1-second resolution (`%Y%m%d-%H%M%S`), so marking twice
+      in one second overwrites the same WAV while `unroll()` is processing it.
+
+31. **Timed-out child processes are never killed (orphan `ffmpeg` / 350 MB `news_tts.py` leaks)** (`panel/outside.py:234, 276, 290`, `panel/server.py:362`)
+    - `asyncio.wait_for(proc.wait(), ...)` and `asyncio.wait_for(proc.communicate(), ...)`
+      cancel the coroutine on `TimeoutError` without calling `proc.kill()` and
+      `await proc.wait()`. In `take_recording`, a partial `rec-*.wav` is also
+      left behind on timeout.
+
+32. **`news_loop` wipes all working headlines on a single transient `library_cmd` error** (`panel/outside.py:287-298`)
+    - `proc.returncode` is never checked. If `library_cmd` fails and prints
+      nothing, `titles` is empty and `news_loop` deletes all existing
+      `news-*.wav` files and leaves headlines empty for an hour.
+
+33. **Hourly `lean_loop` bugs at 4:00 AM, on failed fetches, and in `solar_ref` decay** (`panel/outside.py:135-140, 165-182`, `panel/server.py:421`)
+    - After 4:00 AM, `lean_loop` pops `warm` and `light` but leaves
+      yesterday's daily `ex`/`med`/`f` pushes in `density`/`wetness`/`tension`
+      for up to an hour, and drops the colour tint until the next hourly tick.
+    - Setting `last = time.time()` *before* fetching means a transient fetch
+      failure waits a full hour to retry.
+    - `solar_ref` is multiplied by `0.98` every hour (including overnight),
+      giving a ~34-hour half-life rather than tracking "the most seen in an
+      hour" (`spec.md` §16).
+    - When the engine restarts, `alive_ticker()` resends `/sd/desk/hello` and
+      clips, but does **not** immediately resend `lean_*` (up to 30 s gap).
+
+34. **Concurrent recording uploads collide on 1-second timestamp filenames** (`panel/outside.py:225-236`)
+    - Two `/api/record` requests in the same second share `.in-<stamp>` and
+      `rec-<stamp>.wav`; the first `finally` block deletes `.in-<stamp>` while
+      the second `ffmpeg` is reading it.
+
+35. **`on_spec` broadcasts ~7 full snapshots on connect/restart, and `on_strips` is vulnerable to UDP reordering** (`panel/server.py:122-136`)
+    - `desk.scd` sends `/sd/spec` in ~7 chunks of 30 parameters; `on_spec`
+      broadcasts a full `snapshot()` per chunk, triggering ~7 full DOM
+      rebuilds in `index.html`.
+    - If `/sd/strips` arrives after `/sd/spec` on a strip-layout change,
+      `on_strips` wipes `spec` and the panel silently drops all `/sd/p`
+      commands (`if k in spec`).
+
+36. **`watcher()` `sink_id` and `wpctl` parsing fragility** (`panel/server.py:351-356, 398-405`)
+    - `sink_id` does not filter `obj.get("type") == "PipeWire:Interface:Node"`.
+    - If `wpctl get-volume` prints non-numeric output, `float(parts[1])`
+      raises `ValueError` and skips the `/sd/yielding` refresh for that cycle.
+
+37. **`stream_relay.py` misses `BrokenPipeError` and has no write timeout on stalled mobile sockets** (`panel/stream_relay.py:60-72`)
+    - `except (ConnectionResetError, asyncio.CancelledError)` does not catch
+      `BrokenPipeError`/`OSError`, logging unhandled tracebacks on abrupt
+      disconnects.
+    - `await resp.write(chunk)` has no timeout, so a half-open mobile TCP
+      socket stalls its handler until OS TCP timeout. New listeners also join
+      at arbitrary 2048-byte boundaries (mid-MP3 frame).
+
+38. **Stale header written on every calibration save** (`panel/server.py:37-38`, `config/calibration.yaml:4-5`)
+    - `CAL_HEADER` writes `# Nothing reads lowest_usable_hz or port_tuning_hz automatically yet.`,
+      even though `engine/main.scd:268` reads `lowest_usable_hz`.
+
+---
+
+### Frontend (`panel/static/index.html`)
+
+39. **Stop button text contradicts actual behavior** (`panel/static/index.html:758`)
+    - Displays *"Stop takes down the band, the tape and the room tone, and
+      puts the speaker volume back to its quiet start"*, even though Stop
+      leaves speaker volume unchanged (commit `1a89157`).
+
+40. **Hold buttons flap on iOS Chrome and break on multi-touch; `unlock` leaks timers** (`panel/static/index.html:587-596, 845-856`)
+    - `hold()` does not track `pointerId` (a second touch re-fires `down()`
+      and either release ends the hold) and lacks a non-passive `touchstart`
+      `preventDefault()`, which on iOS WebKit allows gesture recognition to
+      fire `pointercancel` ~50 ms after press — matching the ~50 ms hold
+      flapping noted in `STATE.md`.
+    - `unlock`'s `pointerdown` starts a new `setInterval` without clearing an
+      existing `holdT`, leaking an interval on double/multi-touch.
+
+41. **`MediaRecorder` errors leave the microphone active and the Record button permanently stuck** (`panel/static/index.html:775-791`)
+    - No `try/catch` around `new MediaRecorder(...)` / `rec.start()` and no
+      `rec.onerror` handler. If either fails, `stream` tracks are never
+      stopped and `recState` remains stuck in `'asking'` or `'on'`.
+
+42. **Audio reconnect timers stack when toggling stream rapidly** (`panel/static/index.html:538-539`)
+    - `error` and `ended` schedule `setTimeout(() => wantAudio && audioOn(true), 2000)`
+      without storing/clearing the timer handle, so toggling stream off and
+      back on within 2 s causes duplicate reconnects.
+
+43. **Dead `reg('band_hand', ...)` wiped by `build()`** (`panel/static/index.html:617, 797`)
+    - `reg('band_hand', () => renderTape())` runs once at load, then `build()`
+      deletes every key in `ctls` on the first `state` message. (Currently
+      masked because `renderDesk` always calls `renderTape()`.)
+
+44. **Minor UI issues** (`panel/static/index.html`)
+    - `dragging[id]` / `drag` flags stay `true` forever if `input` fires
+      without a matching `change` (e.g. tab switch mid-drag).
+    - `chamber.time` uses unit `'x'` instead of `'s'` (line 701).
+    - Volume displays `'off'` at `<= -60 dB`, while the engine only mutes at
+      `<= -80 dB` (lines 468, 472, 477, 482 vs `main.scd:117`).
+    - `castTxt` rounds small skip offsets to `"0 minutes from the broadcast"`
+      (line 728), and `silentTxt` still points users to the Dub tab for the
+      band (line 510).
+
+---
+
+### Scripts (`scripts/*`)
+
+45. **`check-safety.py` misses 4 strips, misses Bug 2, and leaks temp dirs** (`scripts/check-safety.py:77, 196-197, 245-248, 318-320`)
+    - `STRIPS` omits `growl`, `mid`, `mic`, and `news`, so those strips are
+      never stress-tested or reset.
+    - `sysvol_20` is only tested with `vol == CEIL` (`0 dB`), missing the
+      broken upward compensation when `vol < CEIL` (Bug 2).
+    - `tempfile.mkdtemp()` directory is never removed; `i_sync = next(...)`
+      raises `StopIteration` if no sync tone is captured.
+
+46. **`render.py` doesn't normalize engine mode or clean up on error** (`scripts/render.py:45-60`)
+    - Starts `/sd/band play` without ensuring `cond_auto = 1`,
+      `band_hand = 0`, and `unhold`, and lacks `try/finally` to stop the band
+      and reset `/sd/dev/clock` if capture fails.
+    - Uses a fixed `atrim=start=1.5` rather than syncing to onset, producing
+      a file ~`seconds + 1` long instead of `seconds`.
