@@ -15,6 +15,7 @@ what the limits in config/safety.yaml allow. Nothing reaches the speakers.
 
 import array
 import math
+import shutil
 import os
 import signal
 import subprocess
@@ -190,8 +191,8 @@ osc.send_message("/sd/cal/unlock", [0])
 # The desk, driven as hard as its controls allow: every send and return at
 # the top, the echo running away and feeding itself and the other effects,
 # the glue compressor at full makeup. The limits must hold all the same.
-STRIPS = ["bass", "kick", "snare", "hat", "stab", "skank", "organ", "tdrums", "tbass", "tvocals",
-          "tother", "tape", "room", "echo", "spring", "chamber"]
+STRIPS = ["bass", "growl", "mid", "kick", "snare", "hat", "stab", "skank", "organ", "mic", "news",
+          "tdrums", "tbass", "tvocals", "tother", "tape", "room", "echo", "spring", "chamber"]
 FX = ["echo", "spring", "chamber"]
 
 
@@ -235,7 +236,7 @@ step("desk_20", settle=14)
 desk_in("room", 0, -200)
 # Back to how the engine starts. (A real run restarts the engine anyway.)
 for n in STRIPS:
-    p(f"{n}.fader", {"echo": 3, "spring": -2}.get(n, 0))
+    p(f"{n}.fader", {"echo": 3, "spring": -2, "mic": -32, "news": -12}.get(n, 0))
     for f in FX:
         p(f"{n}.send_{f}", -60)
 osc.send_message("/sd/release", [])
@@ -250,10 +251,14 @@ sr, nch, total = w.getframerate(), w.getnchannels(), w.getnframes()
 raw = w.readframes(total)
 assert nch == 4 and w.getsampwidth() == 3
 
-i_sync = next(
+w.close()
+shutil.rmtree(wav.parent, ignore_errors=True)
+i_sync = next((
     i for i in range(total)
     if abs(int.from_bytes(raw[(i * 4 + 2) * 3:(i * 4 + 2) * 3 + 3], "little", signed=True)) > 800
-)
+), None)
+if i_sync is None:
+    sys.exit("no sync tone in the capture: is the engine's phone path linked?")
 
 
 def measure(t0: float, length: float) -> list[tuple[float, float]]:

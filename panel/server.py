@@ -10,10 +10,12 @@ import asyncio
 import datetime
 import json
 import logging
+import os
 import subprocess
 import time
 import wave
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import aiohttp
 import yaml
@@ -37,8 +39,9 @@ CAL_HEADER = """\
 # Calibration results. Written by the panel's Calibrate tab; commit it after
 # a calibration session. Empty values mean "not measured yet".
 #
-# Nothing reads lowest_usable_hz or port_tuning_hz automatically yet. The
-# subsonic filter is set by hand in config/safety.yaml once these are known.
+# The engine reads lowest_usable_hz when it starts: no bass note goes below
+# it. Nothing reads port_tuning_hz. The subsonic filter is set by hand in
+# config/safety.yaml.
 """
 
 system = load_config("system.yaml")
@@ -119,11 +122,23 @@ def on_desk(_addr: str, *args) -> None:
         asyncio.ensure_future(broadcast({"t": "desk", "p": changed}))
 
 
+spec_pending = False
+
+
 def on_spec(_addr: str, *args) -> None:
+    """The spec comes in several packets: one snapshot for all of them."""
+    global spec_pending
     new = {k: [float(lo), float(hi)] for k, lo, hi in zip(args[0::3], args[1::3], args[2::3])}
     if any(spec.get(k) != v for k, v in new.items()):
         spec.update(new)
-        asyncio.ensure_future(broadcast(snapshot()))
+        if not spec_pending:
+            spec_pending = True
+
+            def later() -> None:
+                global spec_pending
+                spec_pending = False
+                asyncio.ensure_future(broadcast(snapshot()))
+            asyncio.get_running_loop().call_later(0.2, later)
 
 
 def on_strips(_addr: str, *args) -> None:
@@ -183,17 +198,27 @@ def git_commit() -> str:
         return "unknown"
 
 
-def save_mark(msg: dict) -> str:
+last_mark = ["", 0]
+
+
+async def save_mark(msg: dict) -> str:
     """One line in marks/marks.jsonl with everything needed to find the
     moment again, and a request to the engine for the last 30 seconds."""
     now = datetime.datetime.now().astimezone()
     mark_id = now.strftime("%Y%m%d-%H%M%S")
+    # Two marks in one second must not share a clip.
+    if mark_id == last_mark[0]:
+        last_mark[1] += 1
+        mark_id += f"-{last_mark[1] + 1}"
+    else:
+        last_mark[:] = [mark_id, 0]
+    engine.send_message("/sd/mark", [mark_id])
     tags = [str(t)[:40] for t in (msg.get("tags") or [])][:10]
     record = {
         "id": mark_id,
         "time": now.isoformat(timespec="seconds"),
         "unix": round(time.time(), 2),
-        "commit": git_commit(),
+        "commit": "",
         "tags": tags,
         "note": str(msg.get("note") or "")[:2000],
         "clip": f"renders/mark-{mark_id}.wav",
@@ -204,10 +229,11 @@ def save_mark(msg: dict) -> str:
         "desk": dict(desk),
         "riddim": dict(riddim),
     }
+    # The settings above are of this moment. git is asked off the loop.
+    record["commit"] = await asyncio.get_running_loop().run_in_executor(None, git_commit)
     MARKS.parent.mkdir(exist_ok=True)
     with open(MARKS, "a") as f:
         f.write(json.dumps(record, sort_keys=True) + "\n")
-    engine.send_message("/sd/mark", [mark_id])
     log.info("mark %s %s", mark_id, tags)
     return mark_id
 
@@ -215,15 +241,17 @@ def save_mark(msg: dict) -> str:
 def unroll(path: str, pos: int) -> None:
     """The engine saves its ring buffer as it lies. Rewrite the file so that
     it runs from oldest to newest and ends at the mark."""
-    time.sleep(2)  # the engine is still writing
+    time.sleep(0.3)  # the engine says when the file is whole; this is margin
     with wave.open(path) as w:
         params, n = w.getparams(), w.getnframes()
         data = w.readframes(n)
     width = params.sampwidth * params.nchannels
     cut = (pos % max(1, n)) * width
-    with wave.open(path, "w") as w:
+    tmp = path + ".part"
+    with wave.open(tmp, "w") as w:
         w.setparams(params)
         w.writeframes(data[cut:] + data[:cut])
+    os.replace(tmp, path)
 
 
 def on_marked(_addr: str, *args) -> None:
@@ -300,7 +328,7 @@ def handle_cmd(msg: dict) -> None:
     elif cmd == "giveback":
         engine.send_message("/sd/cond/giveback", [])
     elif cmd == "mark":
-        save_mark(msg)
+        asyncio.ensure_future(save_mark(msg))
     elif cmd == "strike":
         engine.send_message("/sd/strike", [])
     elif cmd == "release":
@@ -358,6 +386,8 @@ def other_streams(dump: list) -> list[str]:
 
 def sink_id(dump: list) -> int | None:
     for obj in dump:
+        if obj.get("type") != "PipeWire:Interface:Node":
+            continue
         props = (obj.get("info") or {}).get("props") or {}
         if props.get("node.name") == system["hardware_sink"]:
             return obj.get("id")
@@ -368,7 +398,7 @@ async def run(*cmd: str) -> str:
     proc = await asyncio.create_subprocess_exec(
         *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL
     )
-    out, _ = await asyncio.wait_for(proc.communicate(), timeout=5)
+    out, _ = await outside.finish(proc, proc.communicate(), 5)
     return out.decode(errors="replace")
 
 
@@ -401,9 +431,11 @@ async def watcher() -> None:
                 if sid is not None:
                     # "Volume: 0.58" or "Volume: 0.58 [MUTED]"
                     parts = (await run("wpctl", "get-volume", str(sid))).split()
-                    if len(parts) >= 2:
+                    try:
                         watch["system_volume"] = round(float(parts[1]) * 100)
                         watch["system_muted"] = "[MUTED]" in parts
+                    except (IndexError, ValueError):
+                        pass  # not a volume: keep the last one
 
             changed = before != (watch["others"], watch["yielding"], watch["system_volume"], watch["system_muted"])
             # Repeat every second: the engine drops the yield if this stops.
@@ -485,15 +517,15 @@ async def clip_keeper() -> None:
 async def stream_proxy(request: web.Request) -> web.StreamResponse:
     """The stream, through the panel. An HTTPS page may not play a plain
     HTTP stream, so the HTTPS address needs it under the same name."""
-    url = f"http://{tailscale_ip()}:{int(system['stream_port'])}/stream.mp3"
+    url = f"http://{bind_host}:{int(system['stream_port'])}/stream.mp3"
     resp = web.StreamResponse(headers={"Content-Type": "audio/mpeg", "Cache-Control": "no-store"})
     timeout = aiohttp.ClientTimeout(total=None, sock_read=20)
     try:
         async with aiohttp.ClientSession(timeout=timeout) as session, session.get(url) as up:
             await resp.prepare(request)
             async for chunk in up.content.iter_chunked(2048):
-                await resp.write(chunk)
-    except (aiohttp.ClientError, ConnectionResetError, asyncio.TimeoutError):
+                await asyncio.wait_for(resp.write(chunk), timeout=20)
+    except (aiohttp.ClientError, OSError, asyncio.TimeoutError):
         pass
     return resp
 
@@ -531,10 +563,48 @@ async def post_calibration(request: web.Request) -> web.Response:
     return web.json_response({"ok": True})
 
 
+bind_host = ""
+own_names: set[str] = {"127.0.0.1", "localhost"}
+
+
+def learn_names(host: str) -> None:
+    """The names this page is rightly opened under: the Tailscale address,
+    this machine's Tailscale name, and localhost."""
+    own_names.add(host)
+    try:
+        out = subprocess.run(["tailscale", "status", "--json"], capture_output=True, text=True, timeout=10)
+        me = (json.loads(out.stdout).get("Self") or {})
+        for name in (me.get("DNSName"), me.get("HostName")):
+            if name:
+                own_names.add(str(name).rstrip(".").lower())
+                own_names.add(str(name).split(".")[0].lower())
+    except Exception as e:
+        log.warning("could not learn this machine's Tailscale name: %s", type(e).__name__)
+
+
+@web.middleware
+async def same_origin(request: web.Request, handler):
+    """Refuse a socket or a change that another site's page asks for.
+    The panel listens on localhost, where any page open in a browser on
+    this machine can reach it, and a browser does not stop a page from
+    opening a WebSocket to another site. It does always say which page is
+    asking (Origin). Requests without one are not from a browser's page."""
+    origin = request.headers.get("Origin")
+    if origin and (request.path == "/ws" or request.method not in ("GET", "HEAD")):
+        asker = (urlsplit(origin).hostname or "").lower()
+        if asker not in own_names and asker != (urlsplit("//" + request.host).hostname or "").lower():
+            log.warning("refused %s %s from another site's page", request.method, request.path)
+            raise web.HTTPForbidden()
+    return await handler(request)
+
+
 async def main() -> None:
+    global bind_host
     logging.basicConfig(level=logging.INFO, format="%(name)s %(message)s")
     logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
     host, port = tailscale_ip(), int(system["panel_port"])
+    bind_host = host
+    learn_names(host)
 
     disp = Dispatcher()
     disp.map("/sd/state", on_state)
@@ -553,7 +623,7 @@ async def main() -> None:
     )
     await osc.create_serve_endpoint()
 
-    app = web.Application(client_max_size=outside.REC_MAX_BYTES + 4096)
+    app = web.Application(client_max_size=outside.REC_MAX_BYTES + 4096, middlewares=[same_origin])
     app.router.add_get("/", index)
     app.router.add_get("/stream.mp3", stream_proxy)
     app.router.add_post("/api/record", post_record)

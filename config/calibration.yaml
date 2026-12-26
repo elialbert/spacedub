@@ -1,8 +1,9 @@
 # Calibration results. Written by the panel's Calibrate tab; commit it after
 # a calibration session. Empty values mean "not measured yet".
 #
-# Nothing reads lowest_usable_hz or port_tuning_hz automatically yet. The
-# subsonic filter is set by hand in config/safety.yaml once these are known.
+# The engine reads lowest_usable_hz when it starts: no bass note goes below
+# it. Nothing reads port_tuning_hz. The subsonic filter is set by hand in
+# config/safety.yaml.
 calibrated_on: '2026-12-26'
 lowest_usable_hz: 36.7
 port_tuning_hz: null

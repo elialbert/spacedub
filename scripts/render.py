@@ -45,16 +45,24 @@ else:
 
 raw = out.with_suffix(".4ch.wav")
 osc.send_message("/sd/band", ["stop"])
+# The broadcast as it is heard: the conductor on, the generated riddims,
+# nothing held. The dev engine may have been left otherwise.
+osc.send_message("/sd/band", ["unhold"])
+osc.send_message("/sd/p", ["cond_auto", 1.0])
+osc.send_message("/sd/p", ["band_hand", 0.0])
 osc.send_message("/sd/dev/clock", [offset])
 time.sleep(0.5)
-rec = subprocess.Popen(
-    [sys.executable, str(ROOT / "scripts/dev-capture.py"), str(seconds + 1), str(raw)],
-    stdout=subprocess.PIPE, text=True, env=os.environ)
-rec.stdout.readline()
-osc.send_message("/sd/band", ["play"])
-rec.wait()
-osc.send_message("/sd/band", ["stop"])
-osc.send_message("/sd/dev/clock", [0.0])
+try:
+    rec = subprocess.Popen(
+        [sys.executable, str(ROOT / "scripts/dev-capture.py"), str(seconds + 1), str(raw)],
+        stdout=subprocess.PIPE, text=True, env=os.environ)
+    rec.stdout.readline()
+    osc.send_message("/sd/band", ["play"])
+    rec.wait()
+finally:
+    # Whatever went wrong, the engine is left stopped and on its own clock.
+    osc.send_message("/sd/band", ["stop"])
+    osc.send_message("/sd/dev/clock", [0.0])
 
 ff = ["ffmpeg", "-hide_banner", "-nostdin", "-y", "-loglevel", "error"]
 # Channels 3-4 are the phone path: the mix before the main volume.

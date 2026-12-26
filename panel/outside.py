@@ -168,7 +168,11 @@ async def lean_loop(send) -> None:
     timeout = aiohttp.ClientTimeout(total=20)
     while True:
         try:
-            if time.time() - last >= 3600:
+            # Hourly, and soon after 4:00, when yesterday's daily numbers
+            # stop counting. A fetch that failed is tried again in five
+            # minutes and not in an hour.
+            stale = (st.get("daily") or {}).get("day") != day_number()
+            if time.time() - last >= (300 if (stale and data_url) else 3600):
                 last = time.time()
                 async with aiohttp.ClientSession(timeout=timeout) as session:
                     # The daily object changes late in the evening. Take it
@@ -184,6 +188,8 @@ async def lean_loop(send) -> None:
                                 **{k: series_place(series.get(k)) for k in ("ex", "med", "f")},
                             }
                     home = await fetch_json(session, home_url) if home_url else None
+                    if home_url and home is None:
+                        last = time.time() - 3300
                 new = work_out(st, home)
                 save_state(st)
                 if new != lean:
@@ -202,6 +208,18 @@ async def lean_loop(send) -> None:
         except Exception as e:
             log.warning("lean: %s", type(e).__name__)
         await asyncio.sleep(30)
+
+
+async def finish(proc, coro, timeout: float):
+    """Wait for a child process, and kill it if it runs out of time: a
+    cancelled wait leaves the child running."""
+    try:
+        return await asyncio.wait_for(coro, timeout=timeout)
+    except BaseException:
+        if proc.returncode is None:
+            proc.kill()
+            await proc.wait()
+        raise
 
 
 # ---- recordings -------------------------------------------------------------
@@ -233,7 +251,8 @@ async def take_recording(body: bytes) -> str | None:
     """Whatever the phone's recorder made, as a mono 48 kHz file at an even
     level. Returns the new file's path, or None if there was nothing in it."""
     REC_DIR.mkdir(exist_ok=True)
-    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    # Two in the same second must not share a name.
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + os.urandom(2).hex()
     raw, out = REC_DIR / f".in-{stamp}", REC_DIR / f"rec-{stamp}.wav"
     raw.write_bytes(body)
     try:
@@ -243,7 +262,10 @@ async def take_recording(body: bytes) -> str | None:
             "-af", "highpass=f=120,loudnorm=I=-18:TP=-3:LRA=11",
             "-ac", "1", "-ar", "48000", "-c:a", "pcm_s16le", str(out),
             stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
-        await asyncio.wait_for(proc.wait(), timeout=40)
+        await finish(proc, proc.wait(), 40)
+    except asyncio.TimeoutError:
+        out.unlink(missing_ok=True)
+        return None
     finally:
         raw.unlink(missing_ok=True)
     # Under about half a second is a slip of the thumb.
@@ -286,7 +308,7 @@ async def speak(lines: list[str]) -> list[str]:
         "nice", "-n", "10", sys.executable, str(Path(__file__).with_name("news_tts.py")),
         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.DEVNULL)
-    out, _ = await asyncio.wait_for(proc.communicate(json.dumps(job).encode()), timeout=300)
+    out, _ = await finish(proc, proc.communicate(json.dumps(job).encode()), 300)
     return [str(p) for p in json.loads(out or b"[]")]
 
 
@@ -301,7 +323,10 @@ async def news_loop(send_files) -> None:
             proc = await asyncio.create_subprocess_exec(
                 *[str(c) for c in cmd], stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.DEVNULL)
-            out, _ = await asyncio.wait_for(proc.communicate(), timeout=90)
+            out, _ = await finish(proc, proc.communicate(), 90)
+            if proc.returncode != 0:
+                # The tool failed: keep the lines there are, and try again.
+                raise RuntimeError("library tool failed")
             titles = headlines(out.decode(errors="replace"))
             random.shuffle(titles)
             new = await speak(titles[:NEWS_LINES]) if titles else []

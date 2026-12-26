@@ -59,6 +59,13 @@ volume now. Against Spotify at the same main volume the mix is still
 about 7 dB quieter, because it is sparse. Next if he wants it: a denser
 mix under the same peak.
 
+## Bugs (2026-12-26)
+
+Another agent wrote `BUGS.md` and `NEXT_STEPS.md`. Most of the bugs are
+fixed: the status is at the top of `BUGS.md`. Not tried on the phone: the
+hold buttons and the Record button's error handling. The panel now
+refuses sockets and changes asked for by another site's page.
+
 ## Waiting on Eli
 
 In this order. All from the Listen and Dub tabs.
@@ -170,8 +177,8 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
   it moves, sometimes into an airlock (silence for up to 30 s: Skip).
   Sparser, Less melodic and the Bass buttons rewrite the riddim in place. Hold keeps the riddim it was given: let go and hold
   again to hear a new setting.
-- **Crackle's level is a guess** (`room_crackle`, -14 dB): it could not
-  be seen in a spectrogram.
+- **The room tone's hiss is at -70 dB and its crackle is off.** Eli heard
+  both as faults. The sliders are on the Desk tab.
 - **The Character defaults made the dry band 2 dB louder**, so
   `band_trim` went from -6 to -8 dB.
 - **"Now playing" names the chapter's style**, which is wrong for a few

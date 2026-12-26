@@ -449,14 +449,24 @@ function slider(id, fn) {
     if (now - last > 40) { last = now; fn(parseFloat(el.value)); }
   });
   el.addEventListener('change', () => { fn(parseFloat(el.value)); setTimeout(() => dragging[id] = false, 400); });
+  // A drag that ends without a change (the tab switched under it) must
+  // not leave the slider deaf to the engine.
+  ['pointerup', 'pointercancel', 'blur'].forEach(ev => el.addEventListener(ev, () => setTimeout(() => dragging[id] = false, 600)));
 }
 slider('bal', v => send({ cmd: 'cal_bal', value: Math.abs(v) < 0.08 ? 0 : v }));
 document.querySelectorAll('[data-bal]').forEach(b => b.onclick = () => send({ cmd: 'cal_bal', value: parseFloat(b.dataset.bal) }));
 slider('lvl', v => { lvl = v; $('lvlTxt').textContent = v.toFixed(1) + ' dB'; send({ cmd: 'cal_set', key: 'db', value: v }); });
 
 // The stream drops if the relay restarts. Reconnect while it is wanted.
-$('audio').addEventListener('error', () => { if (wantAudio) { audioState = 'error'; render(); setTimeout(() => wantAudio && audioOn(true), 2000); } });
-$('audio').addEventListener('ended', () => { if (wantAudio) { audioState = 'error'; render(); setTimeout(() => wantAudio && audioOn(true), 2000); } });
+let audioRetry;
+const audioAgain = () => {
+  if (!wantAudio) return;
+  audioState = 'error'; render();
+  clearTimeout(audioRetry);  // one retry at a time
+  audioRetry = setTimeout(() => wantAudio && audioOn(true), 2000);
+};
+$('audio').addEventListener('error', audioAgain);
+$('audio').addEventListener('ended', audioAgain);
 ['playing', 'timeupdate'].forEach(ev => $('audio').addEventListener(ev, () => { if (wantAudio && audioState !== 'playing') { audioState = 'playing'; render(); } }));
 ['waiting', 'stalled'].forEach(ev => $('audio').addEventListener(ev, () => { if (wantAudio) { audioState = 'waiting'; render(); } }));
 setInterval(() => { if (audioState === 'playing') render(); }, 1000);
@@ -522,10 +532,18 @@ function ctl(parent, key, label, unit, log) {
 
 // A button that is on while it is held down.
 function hold(btn, down, up) {
-  let held = false;
-  const end = () => { if (held) { held = false; btn.classList.remove('held'); up(); } };
+  // One finger holds it, and only that finger lets it go: a second touch
+  // used to press it again, and either one lifting ended the hold.
+  let id = null;
+  const end = e => { if (id !== null && (!e || e.pointerId === id)) { id = null; btn.classList.remove('held'); up(); } };
+  // iOS takes a press for the start of a scroll or a long-press unless it
+  // is told not to, and then cancels the pointer some 50 ms later.
+  btn.style.touchAction = 'none';
+  btn.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   btn.addEventListener('pointerdown', e => {
-    e.preventDefault(); held = true; btn.classList.add('held');
+    e.preventDefault();
+    if (id !== null) return;
+    id = e.pointerId; btn.classList.add('held');
     try { btn.setPointerCapture(e.pointerId); } catch (err) {}
     down();
   });
@@ -656,7 +674,7 @@ function build() {
   ctl('kSpring', 'spring.lpf', 'Return low-pass', 'hz1', true);
   ctl('kSpring', 'spring.in_hpf', 'Send high-pass', 'hz1', true);
   ctl('kSpring', 'spring.strike_db', 'Strike level', 'db');
-  ctl('kChamber', 'chamber.time', 'Length', 'x', true);
+  ctl('kChamber', 'chamber.time', 'Length', 's', true);
   ctl('kChamber', 'chamber.size', 'Size', 'x');
   ctl('kChamber', 'chamber.damp', 'Damping', 'pct');
   ctl('kChamber', 'chamber.predelay', 'Pre-delay', 'ms');
@@ -773,7 +791,14 @@ $('recBtn').onclick = async () => {
   // Chrome records webm, iOS records mp4. The panel takes either.
   const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find(t => MediaRecorder.isTypeSupported(t));
   const chunks = [];
-  rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+  // If the recorder cannot be made or started, give the microphone back.
+  const failed = () => {
+    clearTimeout(recTimer);
+    stream.getTracks().forEach(t => t.stop());
+    recState = 'idle'; recNote = 'The browser could not record.'; renderOutside();
+  };
+  try { rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined); } catch (e) { return failed(); }
+  rec.onerror = () => { rec.onstop = null; failed(); };
   rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
   rec.onstop = async () => {
     stream.getTracks().forEach(t => t.stop());  // the phone's microphone light goes out
@@ -784,7 +809,7 @@ $('recBtn').onclick = async () => {
     } catch (e) { recNote = 'Could not send it.'; }
     recState = 'idle'; renderOutside();
   };
-  rec.start();
+  try { rec.start(); } catch (e) { return failed(); }
   recState = 'on'; renderOutside();
   recTimer = setTimeout(recStop, 10000);
 };
@@ -794,7 +819,6 @@ $('bHold').onclick = () => send({ cmd: 'band', op: (st.band || {}).held ? 'unhol
 $('bSkip').onclick = () => send({ cmd: 'band', op: 'skip' });
 $('bCast').onclick = () => send({ cmd: 'band', op: 'broadcast' });
 $('bHand').onclick = () => { P('band_hand', dk.band_hand ? 0 : 1); renderTape(); };
-reg('band_hand', () => renderTape());
 $('cAuto').onclick = () => { P('cond_auto', dk.cond_auto ? 0 : 1); renderTape(); };
 $('cGive').onclick = () => send({ cmd: 'giveback' });
 const tags = new Set();
@@ -843,6 +867,7 @@ const ub = $('unlock'), ufill = ub.querySelector('i');
 function holdEnd() { clearInterval(holdT); holdT = null; ufill.style.width = '0'; }
 ub.addEventListener('pointerdown', e => {
   e.preventDefault(); holdStart = Date.now();
+  clearInterval(holdT);
   holdT = setInterval(() => {
     const p = (Date.now() - holdStart) / 2000;
     ufill.style.width = Math.min(100, p * 100) + '%';

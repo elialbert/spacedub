@@ -170,7 +170,9 @@ s.waitForBoot({
 		// crossover slope.
 		subLo = LPF.ar(LPF.ar(sum, 160), 160);
 		subHi = HPF.ar(HPF.ar(sum, 160), 160);
-		rms = Lag.ar(((subLo[0] + subLo[1]) * 0.5).squared, 0.4).sqrt;
+		// The mean of the two channels' power, so that bass which is out
+		// of phase between them (possible from 100 to 160 Hz) counts too.
+		rms = Lag.ar((subLo[0].squared + subLo[1].squared) * 0.5, 0.4).sqrt;
 		rmsGain = Lag.ar((rmsCeil / rms.max(0.00001)).min(1), 0.3);
 		sum = subHi + (subLo * rmsGain);
 
@@ -448,8 +450,12 @@ s.waitForBoot({
 		var path = root +/+ "renders" +/+ "mark-" ++ id ++ ".wav";
 		File.mkdir(root +/+ "renders");
 		ringPos.get { |pos|
-			ringBuf.write(path, "wav", "int24");
-			panelAddr.sendMsg('/sd/marked', id, path, pos.asInteger);
+			// Tell the panel once the file is whole.
+			fork {
+				ringBuf.write(path, "wav", "int24");
+				s.sync;
+				panelAddr.sendMsg('/sd/marked', id, path, pos.asInteger);
+			};
 		};
 	});
 

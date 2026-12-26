@@ -114,7 +114,8 @@
 		ghostHz = (f * Rand(5, 11).round).clip(300, 1400);
 		ring = SinOsc.ar(ghostHz * [1, 1.007], Rand(0, 2pi))
 			* EnvGen.ar(Env([0, 0, 1, 0], [hold * 0.6, (hold * 0.4) + 0.05, 2.2], [0, 2, -4])) * 0.03 * ghost;
-		EnvGen.kr(Env.linen(0, hold + 0.3 + (ghost * 3.2), 0.4), doneAction: 2);
+		// The ghost's own envelope ends 2.25 s after the note, however faint it is.
+		EnvGen.kr(Env.linen(0, hold + 0.3 + ((ghost > 0) * 2.1), 0.4), doneAction: 2);
 		Out.ar(out, ((sig * 0.2).tanh + ring) * amp);
 	}).add;
 

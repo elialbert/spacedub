@@ -34,7 +34,7 @@
 	var lastPath = root +/+ "state/desk-last" ++ ({ |i| if(i.isNil or: { i.isEmpty } or: { i == "live" }) { "" } { "-" ++ i } }
 		.("SPACEDUB_INSTANCE".getenv)) ++ ".yaml";
 	var last, lastDirty = false, writeLast;
-	var tapeNames, tapePaths, tapeBufs, tapeDur = 0, tapeSeek = 0, tapePos = 0, tapeSynth;
+	var tapeNames, tapePaths, tapeBufs, tapeDur = 0, tapeSeek = 0, tapeSeekAt = 0, tapePos = 0, tapeSynth;
 	var stripNames, strips, stripGroup, fxGroup, retGroup, outGroup;
 	var inBus, sendBus, fbBus, deskBus, fx, room, deskOut;
 	var params, order, values, preset, noSave;
@@ -81,10 +81,16 @@
 	last = Dictionary.new;
 	if(File.exists(lastPath)) {
 		var y = lastPath.parseYAMLFile;
-		if(y.isKindOf(Dictionary)) { last = y };
+		// Into a dictionary of our own: the parser's would not take a new
+		// key ("Index out of range"), so a dial moved for the first time
+		// was never remembered.
+		if(y.isKindOf(Dictionary)) { y.keysValuesDo { |k, v| last[k.asString] = v } };
 	};
 	writeLast = {
-		var f = File(lastPath, "w");
+		var f;
+		// state/ is not in the repo: on a fresh checkout it is not there.
+		File.mkdir(root +/+ "state");
+		f = File(lastPath, "w");
 		if(f.isOpen) {
 			f.write("# Where the dials were last left from the panel. Written by the engine,\n");
 			f.write("# read when it starts, over config/desk.yaml. Reset in the panel empties it.\n");
@@ -290,6 +296,7 @@
 				tapeDur = tapeBufs.collect { |b| b.numFrames / b.sampleRate }.minItem;
 				if(tapeBufs.any { |b| b.numChannels != 2 }) {
 					"DESK WARNING: tape files must be stereo. Tape in is off.".postln;
+					tapeBufs.do(_.free);
 					tapeNames = []; tapeBufs = []; tapeDur = 0;
 					stripNames = bandNames ++ extraNames ++ [\room] ++ fxNames;
 				};
@@ -410,8 +417,13 @@
 			add.(\room_on, 0, 1, 0, { |v| room.set(\on, v.round) }, false);
 			add.(\room_hum, -80, -30, -48, { |v| room.set(\hum, v.dbamp) });
 			add.(\room_air, -80, -30, -40, { |v| room.set(\air, v.dbamp) });
-			add.(\room_hiss, -80, -30, -46, { |v| room.set(\hiss, v.dbamp) });
-			add.(\room_crackle, -80, 0, -14, { |v| room.set(\crackle, if(v <= -79.5) { 0 } { v.dbamp }) });
+			// -46 at first. Once the main volume became the volume it was
+			// a hiss far above any record's (a floor of -53 dBFS above
+			// 10 kHz, measured), and Eli heard it.
+			add.(\room_hiss, -80, -30, -70, { |v| room.set(\hiss, v.dbamp) });
+			// -14 at first, a guess. Eli heard it as a fault once the hiss
+			// was gone, so it is off until he asks for some.
+			add.(\room_crackle, -80, 0, -80, { |v| room.set(\crackle, if(v <= -79.5) { 0 } { v.dbamp }) });
 
 			s.sync;
 			order.do { |key| params[key][\func].(values[key]) };
@@ -441,18 +453,32 @@
 
 			release = {
 				momentary.do { |key|
-					if(values[key] != 0) { set.(key, 0) };
-					ctx[\onManual] !? { |f| f.(key, 0) };
+					// Only what a hand holds: a throw or a runaway of the
+					// conductor's own plays on when a phone goes away.
+					if(((ctx[\condHolds] !? { |f| f.(key) }) ? false).not) {
+						if(values[key] != 0) { set.(key, 0) };
+						ctx[\onManual] !? { |f| f.(key, 0) };
+					};
 				};
 				sendDesk.(momentary);
 			};
 
 			save = {
 				var out = Dictionary.new, f, keys;
+				// What the conductor is playing at this moment is a gesture
+				// and not a tuning: those keep what was saved before.
+				var held = (ctx[\condHeld] !? { |fn| fn.value }) ? [];
 				preset.keysValuesDo { |k, v| out[k.asString] = v.asFloat };
-				order.do { |key| if(noSave.includes(key).not) { out[key.asString] = values[key] } };
+				order.do { |key|
+					if(noSave.includes(key).not) {
+						if(held.includes(key)) {
+							if(out[key.asString].isNil) { out[key.asString] = params[key][\def] };
+						} { out[key.asString] = values[key] };
+					};
+				};
 				keys = out.keys.asArray.sort;
 				f = File(presetPath, "w");
+				if(f.isOpen.not) { "DESK could not write %".format(presetPath).postln; ^nil };
 				f.write("# The desk's saved tuning. Written by the engine when \"Save tuning\" is\n");
 				f.write("# pressed in the panel, read when the engine starts. Commit it when it is\n");
 				f.write("# good. Unknown names are kept; out-of-range values are clipped.\n");
@@ -496,18 +522,24 @@
 			setClips = { |which, paths|
 				paths = paths.collect(_.asString).select { |p| p.endsWith(".wav") }.keep(16);
 				if(paths != clipPaths[which]) {
-					var old = clips[which], new = paths.collect { |p| Buffer.read(s, p) };
+					var new = paths.collect { |p| Buffer.read(s, p) };
 					clipPaths[which] = paths;
-					clips[which] = [];
+					// The old ones stay in play until the new have loaded.
 					SystemClock.sched(1.5, {
 						if(clipPaths[which] == paths) {
-							clips[which] = new.select { |b|
+							var old = clips[which], good = new.select { |b|
 								b.numFrames.notNil and: { b.numFrames > 9600 } and: { b.numChannels == 1 } };
+							clips[which] = good;
+							new.reject { |b| good.includes(b) }.do(_.free);
+							// Anything still playing from the old ones has
+							// finished by then.
+							SystemClock.sched(20, { old.do(_.free); nil });
+						} {
+							// Another list came in meanwhile: these were never used.
+							new.do(_.free);
 						};
 						nil;
 					});
-					// Anything still playing from the old ones has finished by now.
-					SystemClock.sched(20, { old.do(_.free); nil });
 				};
 			};
 			ctx[\clipCount] = { |which| clips[which].size };
@@ -568,6 +600,8 @@
 				last = Dictionary.new;
 				lastDirty = false;
 				writeLast.();
+				// The conductor starts again from the reset desk.
+				ctx[\onReset] !? { |f| f.value };
 				sendDesk.();
 				"DESK reset".postln;
 			});
@@ -581,6 +615,7 @@
 						\seek, {
 							tapeSeek = (msg[2] ? 0).asFloat.clip(0, (tapeDur - 0.5).max(0));
 							tapePos = tapeSeek;
+							tapeSeekAt = Main.elapsedTime;
 							tapeSynth.set(\seekPos, tapeSeek, \t_seek, 1);
 						}
 					);
@@ -607,7 +642,10 @@
 			};
 
 			OSCFunc({ |msg|
-				if(tapeSynth.notNil and: { msg[1] == tapeSynth.nodeID } and: { tapeDur > 0 }) {
+				// A reply already on its way when a seek is asked for still
+				// counts from the old place: skip those.
+				if(tapeSynth.notNil and: { msg[1] == tapeSynth.nodeID } and: { tapeDur > 0 }
+						and: { (Main.elapsedTime - tapeSeekAt) > 0.4 }) {
 					tapePos = (tapeSeek + msg[3]) % tapeDur;
 				};
 			}, '/sd/tapepos', s.addr);

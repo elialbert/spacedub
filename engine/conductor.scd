@@ -21,7 +21,7 @@
 	var voices = ctx[\bandNames];
 	var modulus = 2147483647.0;
 	var script = [], scriptKey = nil, applied = IdentityDictionary.new, overrides = IdentitySet.new;
-	var owned = IdentitySet.new, lastVars = (d: 0.5, w: 0.5, t: 0.5, version: 0), lastActive = [];
+	var owned = IdentitySet.new, epoch = 0, lastVars = (d: 0.5, w: 0.5, t: 0.5, version: 0), lastActive = [];
 	var tzOffset, rngMake, noise, varsAt, makeScript, desired, hook, apply, sendCond, ensure;
 	var sendKeys, throwKeys, isAuto, stp, hitStep, lerp;
 	// The lean from outside, as it stood when the script was written.
@@ -323,8 +323,10 @@
 		want.keysValuesDo { |key, val|
 			owned.add(key);
 			if(overrides.includes(key).not and: { applied[key] != val }) {
+				var e = epoch;
 				applied[key] = val;
-				SystemClock.sched(when, { if(overrides.includes(key).not) { set.(key, val) }; nil });
+				// Not after Stop, or after the conductor is switched off.
+				SystemClock.sched(when, { if((e == epoch) and: { overrides.includes(key).not }) { set.(key, val) }; nil });
 			};
 		};
 	};
@@ -337,6 +339,7 @@
 				if(key.asString.endsWith(".mute") or: { key.asString.contains("throw_") }
 						or: { key == 'echo.runaway' }) { set.(key, 0) };
 			};
+			epoch = epoch + 1;
 			set.(\bus_sweep, 20);
 			set.(\room_on, 0);
 			applied = IdentityDictionary.new;
@@ -345,13 +348,13 @@
 		}
 		{ n.isNil } { applied = IdentityDictionary.new }
 		{ isAuto.() } {
-			var start = ctx[\schedule].(seq.now)[\start];
+			var start = seq.riddimStart, e = epoch;
 			ensure.(riddim, start);
 			apply.(desired.(riddim, start, n), when);
 			script.do { |g|
 				if(g[\from] == n) {
 					switch(g[\type],
-						\strike, { SystemClock.sched(when, { ctx[\strike].value; nil }) },
+						\strike, { SystemClock.sched(when, { if(e == epoch) { ctx[\strike].value }; nil }) },
 						\mic, { ctx[\micPlay].(g[\a], g[\b], when) },
 						\news, {
 							var chord = riddim[\chords][riddim[\chordBars][(n div: 16) % riddim[\chordBars].size]];
@@ -375,7 +378,7 @@
 
 		begin: {
 			var regen = { scriptKey = nil };
-			ctx[\deskAdd].(\cond_auto, 0, 1, 1, { applied = IdentityDictionary.new });
+			ctx[\deskAdd].(\cond_auto, 0, 1, 1, { applied = IdentityDictionary.new; epoch = epoch + 1 });
 			ctx[\deskAdd].(\cond_density, -0.5, 0.5, 0, regen);
 			ctx[\deskAdd].(\cond_wetness, -0.5, 0.5, 0, regen);
 			ctx[\deskAdd].(\cond_tension, -0.5, 0.5, 0, regen);
@@ -388,7 +391,9 @@
 			// A control moved from the panel is the hand's until given
 			// back. A throw or a runaway is given back when it is let go.
 			ctx[\onManual] = { |key, val|
-				if(owned.includes(key) and: { seq.running }) {
+				// Only while the conductor is playing: with it off, the desk
+				// is the hand's anyway, and nothing needs giving back.
+				if(owned.includes(key) and: { seq.running } and: { isAuto.() }) {
 					if((key.asString.contains("throw_") or: { key == 'echo.runaway' }) and: { val == 0 }) {
 						overrides.remove(key);
 						applied.removeAt(key);
@@ -396,6 +401,19 @@
 						overrides.add(key);
 					};
 				};
+			};
+			// For the desk: what the conductor is playing now (not saved as
+			// tuning), whether it holds a throw or a runaway open (not let
+			// go when a phone leaves), and a reset of every dial.
+			ctx[\condHeld] = {
+				if(seq.running and: { isAuto.() }) { owned.asArray.reject { |k| overrides.includes(k) } } { [] };
+			};
+			ctx[\condHolds] = { |key|
+				seq.running and: { isAuto.() } and: { overrides.includes(key).not } and: { applied[key] == 1 };
+			};
+			ctx[\onReset] = {
+				overrides = IdentitySet.new;
+				applied = IdentityDictionary.new;
 			};
 			ctx[\onDesk].('/sd/cond/giveback', {
 				overrides = IdentitySet.new;

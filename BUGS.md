@@ -2,6 +2,29 @@
 
 Full code audit of `spacedub` on `main` (commit `bf0d88c`, 2026-12-26).
 
+## Status (later the same day)
+
+A second agent went through Part 2, checked each item against the code and
+fixed what was a bug. The numbers are Part 2's.
+
+- **Gone with the speaker volume** (the main volume is the volume now, and
+  the engine no longer reads or cancels it): 1, 2, 5, 7, 39, and the volume
+  parts of 44 and 45.
+- **Fixed:** 3, 4, 6 (the detector now takes each channel's power; the
+  filter sections were left where they are), 10, 11, 12, 13, 14, 16, 18,
+  19, 20 (the day is dealt again only once a dial has rested a quarter of
+  a second), 21, 22, 23, 24, 28, 29, 30, 31, 32, 33 (the retry and the
+  4:00 turn; the sun's reference was left), 34, 35 (one snapshot for all
+  the packets), 36, 37 (not the mid-frame join), 38, 40, 41, 42, 43, 44
+  (the stuck slider and the chamber's unit), 45, 46 (not the trim).
+- **Also found:** a dial moved for the first time was never remembered
+  ("Index out of range" on every `/sd/p`), and the room tone's hiss and
+  crackle were far too loud once the volume changed. Both fixed.
+- **Left for Eli's ear, because they change the sound:** 8 (the desk's
+  drive), 9, 15, 17, 25. And 26 and 27, which are small.
+- **Not heard or tried on the phone:** 40 and 41 were written from the
+  description and checked only for syntax.
+
 Part 1 lists all reasons the subwoofer may not sound loud enough. Part 2 lists
 every bug found across the engine, DSP, panel, outside inputs, frontend, and
 scripts, grouped by area and ordered roughly by severity.

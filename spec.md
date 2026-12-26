@@ -376,7 +376,9 @@ As built at milestone 1 (`engine/desk.scd`, `dsp/SdSpring.dsp`):
   the engine says so and uses a crude stand-in.
 - **Chamber**: `JPverb` from sc3-plugins behind a pre-delay, low-passed.
 - **Room tone**: 50 Hz hum and harmonics, low-passed pink noise, hiss.
-  Off when the engine starts.
+  Off when the engine starts. The hiss is at -70 dB and the crackle is off:
+  at their first levels (-46 and -14) Eli heard both as faults once the
+  main volume became the volume.
 - **Desk out**: a 24 dB/oct high-pass to sweep over the whole mix, then the
   shared saturation, which never raises the level. It sits on the desk's
   output and not inside the master, so calibration tones stay clean.

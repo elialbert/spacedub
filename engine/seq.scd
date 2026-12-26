@@ -13,7 +13,7 @@
 	var wall0 = 0, logical0 = 0, lastBass = nil, offset = 0;
 	var wallNow, setRiddim, playStep, tick, start, stop, sendBand, chordHz, at;
 	var lookahead = 0.15, noteNames = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-	var hooks = List.new, json, sendRiddim, drift, blockAt, character, persons, personKeys, lastMid = nil;
+	var hooks = List.new, json, sendRiddim, sentKey = nil, drift, blockAt, character, persons, personKeys, lastMid = nil;
 
 	// Smooth noise over the bars, 0 to 1: a random value every `period`
 	// bars, eased between.
@@ -109,13 +109,26 @@
 	// and the dials (`feel`) give them back.
 	sendRiddim = {
 		if(riddim.notNil) {
-			var r = riddim.copy;
+			var r = riddim.copy, bar = ((wallNow.() - riddimStart) / (stepDur * 16)).floor.asInteger.max(0);
+			var blk = blockAt.(riddim, bar);
+			// With a plan, the bass plays the phrase of the block it is
+			// in, and not the riddim's first sketch: a mark should hold
+			// what was heard.
+			if(blk.notNil and: { riddim[\bassPhrases].notNil }) {
+				r[\patterns] = r[\patterns].copy;
+				r[\patterns][\bass] = riddim[\bassPhrases][blk[\bass]];
+				r[\block] = blk[\label].asString;
+			};
+			sentKey = [riddim[\seed], riddim[\feel], riddim[\bars], bar div: 8];
 			[\plan, \bassPhrases, \midPhrases].do { |k| r.removeAt(k) };
 			panelAddr.sendMsg('/sd/riddim', json.(r));
 		};
 	};
 
-	setRiddim = { |r, startTime|
+	setRiddim = { |r, startTime, force = false|
+		// A riddim written again under a character dial keeps its tempo:
+		// then the echo time is left alone, in case a hand has moved it.
+		var moved = force or: { riddim.isNil } or: { riddim[\seed] != r[\seed] } or: { riddim[\bpm] != r[\bpm] };
 		var changed = riddim.isNil or: { riddim[\seed] != r[\seed] } or: { riddim[\bars] != r[\bars] }
 			or: { riddim[\feel] != r[\feel] };
 		riddim = r;
@@ -124,8 +137,10 @@
 		lastBass = nil;
 		lastMid = nil;
 		// The echo is in time with the riddim: three sixteenths.
-		ctx[\deskSet].(\tape_bpm, r[\bpm]);
-		ctx[\deskSet].('echo.time', stepDur * 3);
+		if(moved) {
+			ctx[\deskSet].(\tape_bpm, r[\bpm]);
+			ctx[\deskSet].('echo.time', stepDur * 3);
+		};
 		if(changed) { sendRiddim.() };
 	};
 
@@ -225,8 +240,8 @@
 		if(running) {
 			var pick = ctx[\schedule].(now);
 			// (Or the same riddim written again, after a character dial moved.)
-			if(pick[\riddim][\seed] != riddim[\seed] or: { pick[\start] != riddimStart }
-					or: { pick[\riddim][\feel] != riddim[\feel] }) {
+			var fresh = (pick[\riddim][\seed] != riddim[\seed]) or: { pick[\start] != riddimStart };
+			if(fresh) {
 				// A new riddim, which begins in the quiet of the airlock:
 				// the moment to set this clock by the wall clock again.
 				wall0 = Date.getDate.rawSeconds;
@@ -235,6 +250,10 @@
 				pick = ctx[\schedule].(now);
 				setRiddim.(pick[\riddim], pick[\start]);
 				nextStep = ((now - riddimStart) / stepDur).ceil.asInteger.max(0);
+			} {
+				// The same riddim written again in place: the steps already
+				// sent stay sent, or they would sound twice.
+				if(pick[\riddim][\feel] != riddim[\feel]) { setRiddim.(pick[\riddim], pick[\start]) };
 			};
 			horizon = now + lookahead;
 			stepTime = riddimStart + (nextStep * stepDur);
@@ -265,6 +284,9 @@
 		r = riddim;
 		if(r.notNil) {
 			bar = ((wallNow.() - riddimStart) / (stepDur * 16)).floor.asInteger;
+			// The riddim's record follows the riddim, stopped or playing,
+			// and the plan's block.
+			if(sentKey != [r[\seed], r[\feel], r[\bars], bar.max(0) div: 8]) { sendRiddim.() };
 			panelAddr.sendMsg('/sd/band', if(running) { 1 } { 0 }, bar, r[\bars], r[\bpm].asFloat,
 				noteNames[r[\root] % 12] ++ " minor", r[\skeleton].asString,
 				r[\name].asString ++ if(r[\plan].notNil) { ", " ++ blockAt.(r, bar.max(0))[\label] } { "" },
@@ -279,7 +301,7 @@
 			wall0 = Date.getDate.rawSeconds;
 			logical0 = thisThread.seconds;
 			pick = ctx[\schedule].(wallNow.());
-			setRiddim.(pick[\riddim], pick[\start]);
+			setRiddim.(pick[\riddim], pick[\start], true);
 			nextStep = ((wallNow.() - riddimStart) / stepDur).ceil.asInteger.max(0);
 			running = true;
 			hooks.do { |h| h.(riddim, nil, 0) };
@@ -297,6 +319,8 @@
 		running: { running },
 		riddim: { riddim },
 		now: { wallNow.() },
+		// When the riddim in play began, as the sequencer has it.
+		riddimStart: { riddimStart },
 		// A hook is called for every step as hook.(riddim, n, when), with
 		// n nil when the band starts and \stop when it stops.
 		addHook: { |self, func| hooks.add(func) },
@@ -361,10 +385,11 @@
 					n.do { |i|
 						var r = ctx[\riddims][\make].(nil, ctx[\seedMix].(i, 777));
 						skel[r[\skeleton]] = (skel[r[\skeleton]] ? 0) + 1;
-						r[\patterns][\bass].do { |bar| bar.do { |e|
+						// Every phrase the plan may play, and the first sketch.
+						((r[\bassPhrases] ? []) ++ [r[\patterns][\bass]]).do { |ph| ph.do { |bar| bar.do { |e|
 							var hz = (r[\root] + e[1]).midicps;
 							lowHz = lowHz.min(hz); hiHz = hiHz.max(hz);
-						} };
+						} } };
 					};
 					"GEN % riddims, bass from % to % Hz, %".format(n, lowHz.round(0.1), hiHz.round(0.1), skel).postln;
 				});

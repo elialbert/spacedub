@@ -18,7 +18,7 @@
 { |ctx|
 	var riddims = ctx[\riddims], mix = ctx[\seedMix];
 	var tz, dayOf, layout, cache = IdentityDictionary.new, held = nil, epochHand = 1767225600;
-	var daySeed, riddimFor, find, tintNow, feelNow, cacheKey = nil;
+	var daySeed, riddimFor, find, tintNow, feelNow, cacheKey = nil, pendKey = nil, pendAt = 0;
 
 	// The lean on the day's keys, or nil. See riddim.scd.
 	tintNow = {
@@ -89,6 +89,13 @@
 	find = { |now|
 		var day = dayOf.(now), list = cache[day], tint = tintNow.(), feel = feelNow.();
 		var key = [tint, feel[\slow], feel[\sparse], feel[\static], feel[\bass], feel[\restless]];
+		// A dial being dragged crosses many steps, and dealing a day is
+		// some sixty riddims of work on the thread that plays the notes.
+		// So the old day plays on until the dial has rested a moment.
+		if(list.notNil and: { key != cacheKey }) {
+			if(key != pendKey) { pendKey = key; pendAt = Main.elapsedTime };
+			if((Main.elapsedTime - pendAt) < 0.25) { key = cacheKey };
+		};
 		if(list.isNil or: { key != cacheKey }) {
 			// Keep today and drop the rest. A new lean on the keys moves
 			// no riddim's start, so the one playing plays on as it was

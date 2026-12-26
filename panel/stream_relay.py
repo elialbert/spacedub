@@ -66,8 +66,10 @@ async def handle_stream(request: web.Request) -> web.StreamResponse:
             chunk = await q.get()
             if chunk is None:
                 break
-            await resp.write(chunk)
-    except (ConnectionResetError, asyncio.CancelledError):
+            # A phone that has gone without saying so would hold this
+            # handler until the system gave up on the socket.
+            await asyncio.wait_for(resp.write(chunk), timeout=15)
+    except (OSError, asyncio.TimeoutError, asyncio.CancelledError):
         pass
     finally:
         listeners.discard(q)
