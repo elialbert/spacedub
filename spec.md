@@ -62,8 +62,8 @@ What Eli described downstream:
 ```
 desktop analog out
   -> Fosi P4 preamp (gain switch, bass and treble knobs)
-       -> Rockville RPA9 power amp, bridged, volume dial, no crossover
-            -> big passive subwoofer, ported, make unknown
+       -> Rockville RPA9 power amp, bridged (800 W RMS @ 8 ohm), volume dial, no crossover
+            -> big passive subwoofer, ported, 15", 8 ohm, 32–130 Hz, 250 W RMS
        -> speaker amp with an adjustable low-pass / high-pass filter
             -> two medium speakers, each with a small sub
 ```
@@ -85,9 +85,9 @@ Consequences:
   the sub dial and the amp's filter. If those move, every tuning decision
   moves with them. The settings get written down in this repo, along with
   what they were before, so any change can be undone.
-- **A subsonic filter around 25 Hz and a limiter sit on the output** to
-  protect the sub and the headroom. The exact filter frequency comes out of
-  calibration.
+- **A steep subsonic filter (expected around 30–34 Hz, matching the sub's
+  32 Hz rated floor) and a limiter sit on the output** to protect the sub
+  and the headroom. The exact filter frequency comes out of calibration.
 
 ### The sub gets a full-range signal
 
@@ -110,17 +110,21 @@ sub. Decided 2026-12-26: **start with it as it is and listen.**
 
 ### Protecting the sub
 
-The sub's specs are unknown, the amp is bridged, and it has no limiter.
-Sustained low sine bass played for hours is both an **excursion** hazard and
-a **thermal** hazard (low crest factor, which a peak limiter alone does not
-bound). So:
+The driver is a **15" 8-ohm ported sub rated 32–130 Hz, 250 W RMS**, driven
+by a **bridged Rockville RPA9 (rated 800 W RMS @ 8 ohms)** with no limiter —
+more than 3× the driver's thermal rating. (Note: a single unbridged RPA9
+channel is rated 250 W RMS @ 8 ohms, an exact match if a hardware thermal
+ceiling is ever wanted.) Sustained low sine bass played for hours is both an
+**excursion** hazard and a **thermal** hazard (low crest factor, which a peak
+limiter alone does not bound). So:
 
 - **Calibration finds the limits by ear, from quiet upward.** The sweep
   starts at low level. The lowest usable frequency is where output drops
   away or the driver starts to sound strained, and the subsonic filter goes
-  just below it. Calibration sweeps (20–120 Hz) may bypass the subsonic
-  filter *only* under a hard-capped low calibration gain and behind a UI
-  safety unlock.
+  just below it (expected around 30–34 Hz given the 32 Hz spec; bass roots
+  will likely sit in the sweet spot from D1 / 36.7 Hz up to A1 / 55 Hz).
+  Calibration sweeps (20–120 Hz) may bypass the subsonic filter *only* under
+  a hard-capped low calibration gain and behind a UI safety unlock.
 - **Until calibration is done, the subsonic filter sits at a conservative
   35 Hz** and the limiter ceiling is low.
 - **The box is ported.** Below the port's tuning frequency the driver is
@@ -472,8 +476,6 @@ scripts/            render, service units, install notes
 
 ## 15. Open items
 
-- **What is the sub?** A label on the back or the driver size would still
-  help. Not blocking.
 - **Does the amp filter suit films?** Checked at milestone 0.
 - **Does the sub bleed mids badly without a low-pass?** Checked at milestone 0.
 - **Low-latency phone mode.** HTTP stream (AAC/MP3) is chosen for version one
