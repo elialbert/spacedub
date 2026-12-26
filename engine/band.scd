@@ -60,7 +60,7 @@
 	//   bloom   distortion that comes on as the note is held
 	//   tremor  two pairs of upper harmonics a little apart, beating
 	//   pluck   the note falls away and closes up after its start
-	//   ghost   a high resonance that is left ringing after the note
+	//   ghost   a faint high tone left behind as the note ends
 	// and a colour, set by the sequencer between five personalities:
 	//   shape   drive, toward a square
 	//   open, res   the low-pass, and how much it rings and moves
@@ -89,18 +89,23 @@
 		crushed = Latch.ar(sig, Impulse.ar(grit.linexp(0, 1, 16000, 1700)));
 		sig = sig + ((crushed - sig) * (grit * 2).clip(0, 1));
 		cut = 170 * (2 ** (open * 4)) * (1 + (pluck * 2 * fall)) * (1 + (res * 0.45 * SinOsc.kr(0.23, Rand(0, 2pi))));
-		sig = RLPF.ar(sig, cut.clip(120, 6000), (1 - (res * 0.82)).clip(0.12, 1));
+		// The resonance stays short of whistling.
+		sig = RLPF.ar(sig, cut.clip(120, 6000), (1 - (res * 0.65)).clip(0.3, 1));
 		sig = sig + (sine * fund);
 		// No sub: that is the body's.
 		sig = HPF.ar(HPF.ar(sig, 95 - (fund * 50)), 95 - (fund * 50));
 		sig = sig * env * (1 - swell + (swell * prog.squared)) * (1 - (pluck * 0.75 * (1 - fall)))
 			* (1 - (pulse * 0.45 * (0.5 + (SinOsc.kr(pulseHz, 1.5pi) * 0.5))));
-		// The ghost: a resonance some harmonics up, struck by the note
-		// and left to ring for two seconds after it.
+		// The ghost: a faint tone some harmonics up that comes in as the
+		// note ends and fades over two seconds. It is an oscillator of its
+		// own and not a resonator fed by the note: a resonator tuned to
+		// one of the note's own harmonics rang hundreds of times too
+		// loud, which Eli heard as feedback.
 		ghostHz = (f * Rand(5, 11).round).clip(300, 1400);
-		ring = Ringz.ar(sig, ghostHz * [1, 1.007], 2.2) * 0.012 * ghost;
+		ring = SinOsc.ar(ghostHz * [1, 1.007], Rand(0, 2pi))
+			* EnvGen.ar(Env([0, 0, 1, 0], [hold * 0.6, (hold * 0.4) + 0.05, 2.2], [0, 2, -4])) * 0.03 * ghost;
 		EnvGen.kr(Env.linen(0, hold + 0.3 + (ghost * 3.2), 0.4), doneAction: 2);
-		Out.ar(out, ((sig * 0.2) + LPF.ar(ring, 2500)).tanh * amp);
+		Out.ar(out, ((sig * 0.2).tanh + ring) * amp);
 	}).add;
 
 	// Kick: a sine that drops fast in pitch, and a short click. `deep`

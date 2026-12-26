@@ -466,8 +466,10 @@ of its own and no sub.
 
 **A note has a life.** The character can swell from nothing through the
 note, grow distortion as it is held, beat (two pairs of upper harmonics a
-little apart), fall away like a pluck, and leave a high resonance ringing
-for two seconds after it (about one note in three). Attacks are soft for
+little apart), fall away like a pluck, and leave a faint high tone that
+fades over two seconds after it (about one note in three). The ghost is
+an oscillator of its own: as a resonator fed by the note it rang far too
+loud, and Eli heard it as feedback. Attacks are soft for
 some notes and immediate for others. Glides vary in speed.
 
 **Five personalities**, each a setting of the character synth: abyssal
