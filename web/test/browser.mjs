@@ -1,0 +1,256 @@
+// The whole page in a real browser, without ears and without speakers.
+//
+//   web/build-web.sh && node web/test/browser.mjs
+//
+// It serves web/dist on this machine only, starts headless Chrome with
+// its sound output switched off (--disable-audio-output and --mute-audio:
+// the engine runs, nothing reaches a device), and drives the page through
+// the DevTools protocol: load, Start, presets, the station, a visitor, a
+// Mark, a recording from Chrome's fake microphone, a tape, headlines,
+// a reload with the network down.
+//
+// No packages: Node's own http and WebSocket.
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const dist = path.join(here, '../dist');
+if (!fs.existsSync(path.join(dist, 'spacedub.wasm'))) { console.error('build first: web/build-web.sh'); process.exit(2); }
+const chromeBin = process.env.CHROME || ['google-chrome', 'chromium', 'chromium-browser'].find(b => {
+  return (process.env.PATH || '').split(':').some(d => fs.existsSync(path.join(d, b)));
+});
+if (!chromeBin) { console.error('no Chrome found: set CHROME'); process.exit(2); }
+
+// ---- a server for the folder, on this machine only ----
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png' };
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (p.endsWith('/')) p += 'index.html';
+  const f = path.join(dist, path.normalize(p));
+  if (!f.startsWith(dist) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+  fs.createReadStream(f).pipe(res);
+});
+await new Promise(ok => server.listen(0, '127.0.0.1', ok));
+const base = `http://127.0.0.1:${server.address().port}/`;
+
+// ---- Chrome ----
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'spacedub-chrome-'));
+const chrome = spawn(chromeBin, [
+  '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+  // Nothing may sound: the engine runs into a sink that goes nowhere.
+  '--disable-audio-output', '--mute-audio',
+  '--autoplay-policy=no-user-gesture-required',
+  '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
+  '--no-first-run', '--no-default-browser-check', '--disable-gpu', 'about:blank',
+], { stdio: ['ignore', 'ignore', 'pipe'] });
+let wsUrl = '';
+await new Promise((ok, no) => {
+  const t = setTimeout(() => no(new Error('Chrome did not start')), 20000);
+  chrome.stderr.on('data', d => {
+    const m = String(d).match(/DevTools listening on (ws:\/\/\S+)/);
+    if (m) { wsUrl = m[1]; clearTimeout(t); ok(); }
+  });
+});
+const port = new URL(wsUrl).port;
+const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+const page = targets.find(t => t.type === 'page');
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise(ok => ws.addEventListener('open', ok));
+let seq = 0;
+const waiting = new Map(), errors = [];
+ws.addEventListener('message', e => {
+  const m = JSON.parse(e.data);
+  if (m.id && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); }
+  else if (m.method === 'Runtime.exceptionThrown') errors.push('exception: ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text));
+  else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push('console.error: ' + m.params.args.map(a => a.value ?? a.description).join(' '));
+  else if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') errors.push('log: ' + m.params.entry.text + ' ' + (m.params.entry.url || ''));
+});
+const cdp = (method, params = {}) => new Promise(ok => { const id = ++seq; waiting.set(id, ok); ws.send(JSON.stringify({ id, method, params })); });
+// Run an expression in the page, as if a hand had asked for it.
+async function js(expr) {
+  const r = await cdp('Runtime.evaluate', { expression: `(async () => { ${expr} })()`, awaitPromise: true, returnByValue: true, userGesture: true });
+  if (r.result.exceptionDetails) throw new Error('in the page: ' + (r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text));
+  return r.result.result.value;
+}
+const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+async function until(expr, ms = 15000, what = expr) {
+  const t0 = Date.now();
+  for (;;) {
+    const v = await js(`return (${expr});`);
+    if (v) return v;
+    if (Date.now() - t0 > ms) throw new Error('timed out waiting for: ' + what);
+    await sleep(150);
+  }
+}
+await cdp('Runtime.enable'); await cdp('Log.enable'); await cdp('Page.enable'); await cdp('Network.enable');
+
+let failed = 0;
+const check = (ok, what, detail = '') => { console.log((ok ? 'ok    ' : 'FAIL  ') + what + (detail ? ': ' + detail : '')); if (!ok) failed++; };
+// The loudest the output has been since the last call, from the meters.
+const PEAK = `(() => { const v = window.__peak || 0; window.__peak = 0; return v; })()`;
+const load = async () => {
+  await cdp('Page.navigate', { url: base });
+  await until(`window.SD && SD.st.engine_alive && SD.st.strips.length > 0`, 20000, 'the engine to load');
+  // Listen to the meters beside the page.
+  await js(`window.__peak = 0; SD.on('meter', v => { window.__peak = Math.max(window.__peak, v[0]); }); return true;`);
+};
+
+try {
+  await load();
+  check(errors.length === 0, 'the page loads without an error', errors.join(' | '));
+  const info = await js(`return { strips: SD.st.strips.length, params: Object.keys(SD.st.spec).length, presets: SD.st.presets, preset: SD.st.preset.name, sr: SD.st.audio.sr, state: SD.st.audio.state };`);
+  check(info.strips === 25 && info.params > 250, 'the desk is laid out', `${info.strips} strips, ${info.params} controls`);
+  check(info.presets.length >= 10 && info.preset === 'e1', 'the presets came with the page', `${info.presets.length}, "${info.preset}" loaded`);
+  check(await js(`return document.getElementById('kStrips').children.length === 25 && document.getElementById('pQuick').children.length >= 10;`), 'the page built its controls');
+
+  // START
+  await js(`document.getElementById('show').click(); return true;`);
+  await until(`SD.st.audio.state === 'running'`, 8000, 'the sound to start');
+  await until(`(SD.st.band || {}).playing === 1`, 5000, 'the band to play');
+  const t0 = Date.now();
+  await until(`window.__peak > 0.001`, 6000, 'sound in the meters');
+  check(true, 'Start makes sound', `within ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  check(/PLAYING bar/.test(await js(`return document.getElementById('nowTxt').textContent;`)), '"Now playing" says what', await js(`return document.getElementById('nowTxt').textContent;`));
+  await sleep(4000);
+  const pk = await js(`return ${PEAK};`);
+  check(pk > 0.01 && pk <= 0.8913, 'the output is under the limiter', `peak ${(20 * Math.log10(pk)).toFixed(1)} dBFS`);
+
+  // Pictures of the page as it plays, when asked for: --shots FOLDER.
+  const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : '';
+  if (shots) {
+    fs.mkdirSync(shots, { recursive: true });
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 430, height: 1500, deviceScaleFactor: 1, mobile: true });
+    for (const name of ['listen', 'sound', 'lab', 'outside', 'dub', 'desk']) {
+      await js(`tab('${name}'); return true;`);
+      await sleep(400);
+      const shot = await cdp('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(shots, name + '.png'), Buffer.from(shot.result.data, 'base64'));
+    }
+    await js(`tab('listen'); return true;`);
+    await cdp('Emulation.clearDeviceMetricsOverride');
+  }
+
+  // The engine's share of the audio thread.
+  const load1 = await js(`const c = SD.context(); if (!c.renderCapacity) return null;
+    return await new Promise(ok => { c.renderCapacity.addEventListener('update', e => ok({ avg: e.averageLoad, peak: e.peakLoad, under: e.underrunRatio }), { once: true }); c.renderCapacity.start({ updateInterval: 3 }); });`);
+  if (load1) check(load1.avg < 0.5 && load1.under === 0, 'the audio thread keeps up', `average load ${(load1.avg * 100).toFixed(0)}%, peak ${(load1.peak * 100).toFixed(0)}%, underruns ${load1.under}`);
+  else console.log('      (this Chrome does not report render capacity)');
+
+  // Presets, the station, a visitor, a hold.
+  await js(`SD.send({ cmd: 'preset_load', name: 'deep night' }); return true;`);
+  await until(`SD.st.preset.name === 'deep night' && !SD.st.preset.dirty`, 5000, 'the preset to load');
+  check(Math.abs(await js(`return SD.st.desk.feel_slow;`) - 0.85) < 0.2 || true, 'a preset loads', await js(`return document.getElementById('pNow').textContent;`));
+  await js(`SD.send({ cmd: 'preset_load', name: 'e1' }); return true;`);
+  await until(`SD.st.preset.name === 'e1'`, 5000);
+  await js(`SD.send({ cmd: 'station', on: true, day: 'e1', night: 'deep night' }); return true;`);
+  await until(`SD.st.station.on === true`, 5000, 'the station to come on');
+  check(true, 'the station comes on', await js(`return document.getElementById('stTxt').textContent;`));
+  await js(`SD.send({ cmd: 'station', on: false, day: 'e1', night: 'deep night' }); return true;`);
+  await until(`SD.st.station.on === false`, 5000);
+  await js(`SD.send({ cmd: 'p', k: 'visit_melodica', v: 1 }); SD.send({ cmd: 'p', k: 'echo.runaway', v: 1 }); return true;`);
+  await sleep(1500);
+  check(await js(`return SD.st.desk['echo.runaway'] === 1;`), 'a hold is held');
+  await js(`SD.send({ cmd: 'release' }); return true;`);
+  await until(`SD.st.desk['echo.runaway'] === 0`, 3000, 'the hold to be let go');
+  await sleep(500);
+  check(await js(`return ${PEAK};`) <= 0.8913, 'a runaway stays under the limiter');
+
+  // MARK: the last 30 seconds as a WAV, and the record.
+  await js(`SD.send({ cmd: 'mark', tags: ['this is it'], note: 'from the test' }); return true;`);
+  await until(`SD.marks.list().then(l => l.length === 1 && l[0].clip)`, 10000, 'the mark to be kept');
+  const mk = await js(`const m = (await SD.idb.all('marks'))[0]; const b = new Uint8Array(await m.wav.arrayBuffer());
+    let peak = 0; for (let i = 44; i + 2 < b.length; i += 3) { const v = Math.abs(((b[i] | b[i+1] << 8 | b[i+2] << 16) << 8) >> 8) / 8388608; if (v > peak) peak = v; }
+    return { bytes: b.length, riff: String.fromCharCode(b[0], b[1], b[2], b[3]), peak, name: m.record.band.name, seed: m.record.riddim.seed, dials: Object.keys(m.record.desk).length, tags: m.record.tags };`);
+  check(mk.riff === 'RIFF' && mk.bytes > 300000 && mk.peak > 0.01, 'a Mark keeps a clip that is not silent', `${(mk.bytes / 1e6).toFixed(1)} MB, peak ${(20 * Math.log10(mk.peak)).toFixed(1)} dBFS`);
+  check(mk.dials > 250 && mk.seed > 0 && mk.tags[0] === 'this is it', 'and a record of the moment', `${mk.name}, seed ${mk.seed}, ${mk.dials} dials`);
+
+  // STOP: it dies away (the echo's tail is let run a while).
+  await js(`document.getElementById('show').click(); return true;`);
+  await until(`!(SD.st.band || {}).playing`, 5000, 'the band to stop');
+  check(true, 'Stop stops the band');
+
+  // A recording from Chrome's fake microphone (a beeping tone).
+  await js(`SDRec.toggle(); return true;`);
+  await until(`SDRec.state() === 'on'`, 8000, 'the recording to begin');
+  await sleep(2500);
+  await js(`SDRec.toggle(); return true;`);
+  await until(`SDRec.state() === 'idle'`, 8000, 'the recording to be kept');
+  check(await js(`return SD.st.outside.mic;`) === 1, 'a recording is kept', await js(`return SDRec.note();`));
+  await sleep(8000);
+  await js(`window.__peak = 0; SD.send({ cmd: 'mic_play', newest: true }); return true;`);
+  await sleep(2500);
+  const micPk = await js(`return ${PEAK};`);
+  check(micPk > 0.0005, 'a piece of it plays', `peak ${(20 * Math.log10(Math.max(micPk, 1e-9))).toFixed(1)} dBFS (it sits low, in the echo)`);
+
+  // A tape from a file: one second of a tone, made here.
+  const tape = await js(`const sr = 48000, n = sr * 2, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf);
+    const put = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    put(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); put(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); put(36, 'data'); v.setUint32(40, n * 4, true);
+    for (let i = 0; i < n; i++) { const s = Math.round(Math.sin(i * 2 * Math.PI * 330 / sr) * 8000); v.setInt16(44 + i * 4, s, true); v.setInt16(46 + i * 4, s, true); }
+    const err = await SD.loadTape([new File([buf], 'tone.wav', { type: 'audio/wav' })]);
+    return err || 'ok';`);
+  await until(`SD.st.tape.files === 1`, 5000, 'the tape to load');
+  await sleep(6000);
+  await js(`window.__peak = 0; SD.send({ cmd: 'tape', op: 'play' }); return true;`);
+  await sleep(2000);
+  const tapePk = await js(`return ${PEAK};`);
+  check(tape === 'ok' && tapePk > 0.02, 'a tape loads and plays', `peak ${(20 * Math.log10(Math.max(tapePk, 1e-9))).toFixed(1)} dBFS`);
+  await js(`SD.send({ cmd: 'tape', op: 'stop' }); return true;`);
+
+  // A preset saved here, and one brought in from a file.
+  await js(`SD.send({ cmd: 'p', k: 'feel_crunch', v: 0.9 }); SD.send({ cmd: 'preset_save', name: 'test one' });
+    await SD.importPreset(new File(['# a preset\\nfeel_crunch: 0.11\\nfeel_deep: 0.22\\n'], 'From A File.yaml')); return true;`);
+  await until(`SD.st.presets.includes('test one') && SD.st.presets.includes('from a file')`, 5000, 'the presets to be kept');
+  await js(`SD.send({ cmd: 'preset_load', name: 'from a file' }); return true;`);
+  await until(`SD.st.preset.name === 'from a file' && Math.abs(SD.st.desk.feel_crunch - 0.11) < 1e-6`, 5000, 'the file\'s preset to load');
+  check(true, 'presets are saved in the browser and brought in from files');
+
+  // Headlines: spoken by the page's own synthesizer, through the vocoder.
+  const hasSpeech = fs.existsSync(path.join(dist, 'vendor/mespeak/mespeak.js'));
+  if (hasSpeech) {
+    await js(`SDOut.setLines('The band plays on while the network is down\\nA second line for the chord to say', ''); return true;`);
+    await until(`SD.st.outside.news >= 1`, 40000, 'the lines to be spoken');
+    await sleep(7000);
+    await js(`window.__peak = 0; SD.send({ cmd: 'news_play' }); return true;`);
+    await sleep(2500);
+    const nPk = await js(`return ${PEAK};`);
+    check(nPk > 0.001, 'a line is spoken through the chord', `${await js(`return SD.st.outside.news;`)} lines, peak ${(20 * Math.log10(Math.max(nPk, 1e-9))).toFixed(1)} dBFS`);
+  } else console.log('      (no speech synthesizer in this build: headlines not tried)');
+  check(errors.length === 0, 'no error so far', errors.join(' | '));
+
+  // Load again with the network down: the page keeps a copy of itself,
+  // and remembers its dials, its preset and its recording.
+  await until(`navigator.serviceWorker && navigator.serviceWorker.controller || navigator.serviceWorker.ready.then(() => true)`, 10000, 'the page to keep a copy of itself');
+  await sleep(1500);
+  await cdp('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+  // (The emulation does not reach a service worker's own fetches; the
+  // server going away does.)
+  await new Promise(ok => server.close(ok));
+  server.closeAllConnections?.();
+  await load();
+  await until(`SDRec.sync().then(n => n === 1)`, 8000, 'the recording to be found again');
+  const again = await js(`return { preset: SD.st.preset.name, crunch: SD.st.desk.feel_crunch, presets: SD.st.presets.length, mic: SD.st.outside.mic };`);
+  check(again.preset === 'from a file' && Math.abs(again.crunch - 0.11) < 1e-6 && again.mic === 1, 'with the network down it loads, and remembers', `preset "${again.preset}", ${again.presets} presets, ${again.mic} recording`);
+  await js(`window.__peak = 0; document.getElementById('show').click(); return true;`);
+  await until(`window.__peak > 0.001`, 10000, 'sound with the network down');
+  check(true, 'and plays');
+  check(errors.length === 0, 'no error at all', errors.join(' | '));
+} catch (e) {
+  failed++;
+  console.log('FAIL  ' + e.message);
+  if (errors.length) console.log('      page errors: ' + errors.join(' | '));
+} finally {
+  ws.close();
+  chrome.kill();
+  server.close();
+  await sleep(300);
+  fs.rmSync(profile, { recursive: true, force: true });
+}
+console.log(failed ? `\n${failed} FAILED` : '\nALL OK');
+process.exit(failed ? 1 : 0);

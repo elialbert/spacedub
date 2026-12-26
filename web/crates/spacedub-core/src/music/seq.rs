@@ -195,7 +195,7 @@ impl Controller {
     pub fn seq_now(&self) -> f64 {
         self.seq.wall0 + (self.logical() - self.seq.logical0) + self.seq.offset
     }
-    fn seq_sync(&mut self) {
+    pub(crate) fn seq_sync(&mut self) {
         self.seq.wall0 = self.wall;
         self.seq.logical0 = self.logical();
     }

@@ -154,7 +154,7 @@ impl Engine {
                 if let Some(c) = self.news_clips.get(clip as usize) {
                     self.born += 1;
                     let i = self.news.iter().position(|m| !m.on).unwrap_or((self.born % 2) as usize);
-                    self.news[i].start(clip as usize, c, dur, freqs, pulse, pulse_hz, wait, self.sr, &mut self.rng);
+                    self.news[i].start(clip as usize, c, dur, freqs, pulse, pulse_hz, wait, self.sr);
                 }
             }
             Event::TapeSeek { pos, .. } => self.tape.seek(pos),

@@ -893,7 +893,7 @@ impl News {
         }
     }
     #[allow(clippy::too_many_arguments)]
-    pub fn start(&mut self, clip: usize, c: &Clip, dur: f32, freqs: [f32; 4], pulse: f32, pulse_hz: f32, wait: usize, sr: f32, rng: &mut Xo) {
+    pub fn start(&mut self, clip: usize, c: &Clip, dur: f32, freqs: [f32; 4], pulse: f32, pulse_hz: f32, wait: usize, sr: f32) {
         *self = News::new();
         self.on = true;
         self.wait = wait;
@@ -902,9 +902,6 @@ impl News {
         self.env = Env::linen(0.02, (dur - 0.1).max(0.05), 0.08, 1.0, Curve::Lin);
         self.mod_hp = Biquad::new(hpf(90.0, sr));
         self.freqs = freqs;
-        for s in self.saws.iter_mut().flatten() {
-            s.phase = rng.f() as f64;
-        }
         let ratio = (7200.0f32 / 170.0).powf(1.0 / 17.0);
         let mut f = 170.0f32;
         for b in 0..BANDS {

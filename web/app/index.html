@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1210">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="spacedub">
+<title>spacedub</title>
+<style>
+  :root {
+    --bg: #0d1210; --panel: #161d1a; --line: #26302b; --text: #dfe8e2;
+    --dim: #8a9a91; --go: #46c08a; --warn: #e0a640; --stop: #e0564a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 system-ui, sans-serif;
+    padding: env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 24px);
+    max-width: 560px; margin-inline: auto;
+  }
+  header { display: flex; align-items: center; gap: 10px; padding: 12px 0 8px; }
+  h1 { font-size: 18px; margin: 0; letter-spacing: 0.08em; flex: 1; }
+  .pill { font-size: 12px; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--dim); }
+  .pill.ok { color: var(--go); border-color: var(--go); }
+  .pill.bad { color: var(--stop); border-color: var(--stop); }
+  .pill.warn { color: var(--warn); border-color: var(--warn); }
+  nav { display: flex; gap: 6px; margin-bottom: 10px; }
+  nav button { flex: 1; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--dim); margin: 0 0 10px; font-weight: 600; }
+  button {
+    font: inherit; color: var(--text); background: #1f2925; border: 1px solid var(--line);
+    border-radius: 10px; padding: 13px 10px; min-height: 48px; touch-action: manipulation;
+  }
+  button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  button:active { filter: brightness(1.6); transform: scale(0.97); }
+  button.on { background: var(--go); color: #06120c; border-color: var(--go); font-weight: 600; }
+  button.warn.on { background: var(--warn); border-color: var(--warn); }
+  button.stop { background: var(--stop); border-color: var(--stop); color: #fff; font-weight: 700; font-size: 20px; width: 100%; min-height: 64px; }
+  button:disabled { opacity: 0.4; }
+  select { font: inherit; color: var(--text); background: #1f2925; border: 1px solid var(--line); border-radius: 10px; padding: 11px 8px; min-height: 48px; width: 100%; margin-top: 4px; }
+  .row { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .row > button { flex: 1; }
+  .kv { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 0; }
+  .kv b { font-variant-numeric: tabular-nums; }
+  .dim { color: var(--dim); font-size: 13px; }
+  .big { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; margin: 4px 0; }
+  input[type=range] { width: 100%; height: 44px; accent-color: var(--go); margin: 0; }
+  .meter { margin: 7px 0; }
+  .meter .lbl { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); }
+  .bar { height: 10px; background: #0a0e0c; border-radius: 5px; overflow: hidden; border: 1px solid var(--line); }
+  .bar i { display: block; height: 100%; width: 0; background: var(--go); }
+  .bar i.gr { background: var(--warn); }
+  .hidden { display: none !important; }
+  .warnbox { border: 1px solid var(--warn); color: var(--warn); border-radius: 10px; padding: 10px; font-size: 13px; margin-bottom: 10px; }
+  #unlock { width: 100%; position: relative; overflow: hidden; touch-action: none; }
+  .status { font-size: 15px; padding: 10px; border-radius: 10px; background: #0a0e0c; border: 1px solid var(--line); margin-bottom: 8px; }
+  .status.live { border-color: var(--go); color: var(--go); }
+  .status.bad { border-color: var(--stop); color: var(--stop); }
+  #unlock i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--warn); opacity: 0.35; }
+  label.f { display: block; font-size: 12px; color: var(--dim); margin: 8px 0 3px; }
+  input[type=text], input[type=number], textarea {
+    width: 100%; font: inherit; color: var(--text); background: #0a0e0c;
+    border: 1px solid var(--line); border-radius: 8px; padding: 10px;
+  }
+  textarea { min-height: 64px; }
+  /* Seven tabs across a phone: the type gives way before a word is cut. */
+  nav button { padding: 13px 0; font-size: clamp(10.5px, 3.1vw, 13px); min-width: 0; white-space: nowrap; overflow: hidden; }
+  nav { gap: 3px; }
+  .pads { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; margin-bottom: 8px; }
+  .pads button { min-height: 64px; padding: 8px 4px; touch-action: none; }
+  .pads button.held { background: var(--warn); border-color: var(--warn); color: #06120c; font-weight: 600; }
+  .pads.tall button { min-height: 76px; font-size: 18px; }
+  .ctl { margin: 10px 0 2px; }
+  .ctl .kv { margin: 0; }
+  .ctl .kv span:first-child { font-size: 14px; }
+  .ctl .kv b { white-space: nowrap; margin-left: 8px; }
+  details { border-top: 1px solid var(--line); padding: 4px 0; }
+  details:first-of-type { border-top: 0; }
+  summary { padding: 12px 0; font-weight: 600; cursor: pointer; }
+  summary small { color: var(--dim); font-weight: 400; margin-left: 8px; }
+  button.show { width: 100%; min-height: 84px; font-size: 22px; font-weight: 700; letter-spacing: 0.06em; }
+  button.show.on { background: var(--stop); border-color: var(--stop); color: #fff; }
+  button.rec.on { background: var(--stop); border-color: var(--stop); color: #fff; }
+  button { position: relative; }
+  .mark { display: flex; gap: 6px; align-items: center; margin: 6px 0; }
+  .mark span { flex: 1; font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mark button { min-height: 40px; padding: 8px 10px; font-size: 13px; }
+  h3 { font-size: 12px; color: var(--dim); margin: 12px 0 6px; font-weight: 600; letter-spacing: 0.06em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SPACEDUB</h1>
+  <span id="pEngine" class="pill bad">loading</span>
+</header>
+<nav>
+  <button id="tabListen" class="on">Listen</button>
+  <button id="tabSound">Sound</button>
+  <button id="tabLab">Lab</button>
+  <button id="tabOutside">Outside</button>
+  <button id="tabDub">Dub</button>
+  <button id="tabDesk">Desk</button>
+  <button id="tabCal">Cal</button>
+</nav>
+
+<div id="listen">
+  <div id="bootErr" class="warnbox hidden"></div>
+  <section>
+    <button id="show" class="show">START</button>
+    <div class="dim" id="showTxt" style="margin-top:8px"></div>
+  </section>
+  <section>
+    <h2>Now playing</h2>
+    <div class="status" id="nowTxt">The band is stopped</div>
+    <div class="row"><button id="bHold">Hold this riddim</button><button id="bSkip">Skip to the next</button></div>
+    <h3>PRESET</h3>
+    <div class="status" id="pNow">–</div>
+    <div class="pads" id="pQuick"></div>
+    <div class="dim">Tap one to load it: every dial moves. Save and delete are on the Sound tab.</div>
+  </section>
+  <section>
+    <h2>Sound</h2>
+    <div class="status" id="audioTxt">Loading the engine…</div>
+    <div class="ctl"><div class="kv"><span>Volume of this page</span><b id="volTxt">100%</b></div><input id="vol" type="range" min="0" max="100" step="1" value="100"></div>
+    <div class="dim">This page makes the sound itself, on this device, and plays through whatever the device plays through. Full is the limiter's ceiling and never more: the device's own volume does the rest. Every open page is an engine of its own, and two on the same dials play the same broadcast.</div>
+    <details><summary>More</summary>
+    <div class="row"><button id="keepBtn" class="nowait">Keep playing with the screen locked: off</button></div>
+    <div class="dim">An experiment for phones: the sound goes out through the phone's media player. Untried on a real one.</div>
+    <label class="f" for="latSel">How far ahead the browser plays</label>
+    <select id="latSel"><option value="interactive">Short: the pads answer at once</option><option value="balanced">Middle</option><option value="playback">Long: steadier on a slow phone</option></select>
+    <div class="dim" id="latTxt">Takes effect when the page is loaded again.</div>
+    </details>
+  </section>
+  <section>
+    <h2>Mark this moment</h2>
+    <div class="pads" id="mTags"></div>
+    <input id="mNote" type="text" placeholder="Note (optional)">
+    <div class="row" style="margin-top:8px"><button id="mMark" style="min-height:72px;font-size:20px;font-weight:700">MARK</button></div>
+    <div class="dim" id="mTxt">Keeps the last 30 seconds and every setting in this browser, so an agent can find out what you heard.</div>
+    <div id="mList"></div>
+    <div class="row hidden" id="mAllRow"><button id="mAll" class="nowait">Save every record as a file (marks.jsonl)</button></div>
+  </section>
+  <section>
+    <details><summary>Levels</summary>
+    <div class="meter"><div class="lbl"><span>Output (peak)</span><span id="mSpkT"></span></div><div class="bar"><i id="mSpk"></i></div></div>
+    <div class="meter"><div class="lbl"><span>Out of the limiter (peak)</span><span id="mPhT"></span></div><div class="bar"><i id="mPh"></i></div></div>
+    <div class="meter"><div class="lbl"><span>Sub band, below 160 Hz (RMS)</span><span id="mSubT"></span></div><div class="bar"><i id="mSub"></i></div></div>
+    <div class="meter"><div class="lbl"><span>Sub ceiling gain reduction</span><span id="mGrT"></span></div><div class="bar"><i id="mGr" class="gr"></i></div></div>
+    <div class="kv dim"><span>Watchdog gate</span><b id="mGate">–</b></div>
+    </details>
+    <details><summary>More</summary>
+    <div class="row"><button id="bPlay2">Start the band</button></div>
+    <div class="row"><button id="bHand">Riddim: hand-written</button><button id="bCast">Back to the broadcast</button></div>
+    <div class="dim" id="castTxt"></div>
+    </details>
+  </section>
+</div>
+
+<div id="sound" class="hidden">
+  <section>
+    <h2>Presets</h2>
+    <div class="status" id="pNow2">–</div>
+    <div class="dim">A preset is every dial on every tab: Character, Lab, the pushes on the conductor and the Desk. Tap one to load it. Slower differs between them, so the music may jump to another riddim.</div>
+    <div class="pads" id="pList"></div>
+    <div class="row"><button id="pSave" class="nowait">Save over this one</button><button id="pDel" class="nowait">Delete this one</button></div>
+    <label class="f">Save what is playing as a new preset</label>
+    <div class="row"><input id="pName" type="text" maxlength="24" placeholder="name" autocapitalize="none" autocomplete="off"><button id="pSaveAs" class="nowait" style="flex:0 0 90px">Save</button></div>
+    <div class="row"><button id="pExport" class="nowait">Save this one as a file</button><button id="pImport" class="nowait">Bring in a file</button></div>
+    <input id="pFile" type="file" accept=".yaml,.yml,.txt,text/plain" class="hidden">
+    <div class="dim" id="pTxt"></div>
+    <div class="dim">Presets you save are kept in this browser. A file is how one gets into the repository (config/presets) or onto another device.</div>
+  </section>
+  <section>
+    <h2>Character</h2>
+    <div class="dim">How it sounds, whatever is playing. 0% is the first version of the band. A preset keeps them.</div>
+    <div id="cFeel"></div>
+    <div class="dim" style="margin-top:8px">These change the notes of the riddim that is playing. Slower also moves the day's timetable, so the music jumps.</div>
+    <div id="cFeel2"></div>
+    <h3>BASS</h3>
+    <div class="pads" id="cBass"></div>
+    <div class="dim" id="cBassTxt"></div>
+    <div class="row" style="margin-top:12px"><button id="cReset" class="nowait">Back to the preset as saved</button></div>
+    <div class="dim">Your settings are remembered in this browser. This puts every dial, on every tab, back to where the loaded preset has it.</div>
+  </section>
+  <section>
+    <h2>The conductor</h2>
+    <div class="dim" id="condTxt"></div>
+    <div class="meter"><div class="lbl"><span>Density</span><span id="cDT"></span></div><div class="bar"><i id="cD"></i></div></div>
+    <div class="meter"><div class="lbl"><span>Wetness</span><span id="cWT"></span></div><div class="bar"><i id="cW"></i></div></div>
+    <div class="meter"><div class="lbl"><span>Tension</span><span id="cTT"></span></div><div class="bar"><i id="cT"></i></div></div>
+    <div class="row" style="margin-top:10px"><button id="cAuto">Conductor: on</button><button id="cGive">Give the desk back</button></div>
+    <h3>PUSH THE CONDUCTOR</h3>
+    <div id="cBias"></div>
+  </section>
+</div>
+
+<div id="lab" class="hidden">
+  <section id="xBox" class="hidden">
+    <h2>Experiments</h2>
+    <div class="dim">Each of these is one idea, off or at the amount it was built with until you move it. Turn one up and listen. "Back to the preset as saved", on the Sound tab, puts them all back.</div>
+    <h3>THE BASS LINE</h3>
+    <div class="dim">These write the playing riddim again, in place. "Now playing" says when a phrase is off the one, in four bars, in threes or in five beats.</div>
+    <div id="xNotes"></div>
+    <div class="row" id="xNotesSw"></div>
+    <h3>THE SOUND OF THE VOICES</h3>
+    <div class="dim">Heard on the next note.</div>
+    <div id="xVoices"></div>
+    <h3>THE CONDUCTOR</h3>
+    <div class="dim">These write the conductor's script again: how often it does each thing. "Now playing" names what it is doing.</div>
+    <div id="xCond"></div>
+    <div class="row" id="xCondSw"></div>
+    <h3>BALANCE</h3>
+    <div class="dim">Level and weight. The low shelf and the makeup put more into the sub: the limiter and the sub ceiling still hold, but come up slowly.</div>
+    <div id="xBal"></div>
+    <div class="row" id="xBalSw"></div>
+  </section>
+  <section id="nBox" class="hidden">
+    <h2>New ideas</h2>
+    <div class="dim">The second batch, none of it heard yet. Everything here is off until you move it, and off is the music exactly as it was. A preset keeps them.</div>
+    <h3>VISITORS</h3>
+    <div class="dim">Four voices that are not in the band: a melodica with a short hook, hand drums, a wordless sigh and a siren. They sit low and mostly in the echo and the chamber. The first four faders are how often the conductor lets each one in (it has to be on); "Now playing" names one while it is there. The buttons bring one in at the next bar line, for four bars, while the band plays.</div>
+    <div class="pads" id="nVisitNow"></div>
+    <div id="nVisit"></div>
+    <details><summary>Their levels</summary><div id="nVisitLv"></div></details>
+    <h3>THE ECHO AND A PHASER</h3>
+    <div class="dim">A second head on the tape echo plays the same repeats at another time, on the right, while the first leans left: best on headphones. The phaser is a slow sweep on a whole strip, not on single notes.</div>
+    <div id="nFx"></div>
+    <h3>THE PLAYERS</h3>
+    <div class="dim">Heard on the next note. The octave drop and the tails put a little more into the sub: nothing goes below the lowest note it is allowed.</div>
+    <div id="nHands"></div>
+    <h3>THE CONDUCTOR</h3>
+    <div class="dim">These write the conductor's script again.</div>
+    <div id="nCond"></div>
+    <h3>FROM OUTSIDE</h3>
+    <div id="nOut"></div>
+    <h3>A / B</h3>
+    <div class="row"><button id="abBtn" class="nowait" disabled>Load another preset first</button></div>
+    <div class="dim">Flips between this preset and the one you had before it, as often as you like. Where their Slower differs, the music jumps to another riddim.</div>
+  </section>
+  <section id="mBox" class="hidden">
+    <h2>Newest ideas</h2>
+    <div class="dim">The third batch, none of it heard yet. Off until you move it, and off is the music exactly as it was.</div>
+    <h3>THE HORN</h3>
+    <div class="dim">A fifth visitor, and it only ever comes with the melodica: it answers the hook, an octave under it, starting as the hook lands on its last note. One to three notes that climb where the hook fell, ending on the fifth if the hook ended on the root and on the root if not. The last time round it plays one held note that falls off. The fader is how many of the melodica's visits get the answer, so the Melodica fader above has to be up too. The button brings both in at the next bar line, for four bars.</div>
+    <div class="pads" id="mHornNow"></div>
+    <div id="mHorn"></div>
+    <h3>THE PHASER</h3>
+    <div class="dim">Feedback for the strip phaser above (hat, chords, echo return: one of those has to be up). The humps between the notches become peaks that ring as they sweep. At full the peaks are 8 dB over the dry strip, against 3 with none; the overall level stays the same.</div>
+    <div id="mFx"></div>
+    <h3>THE KICK</h3>
+    <div class="dim">A riddim has three thirds. The first always has the kick as written. The fader is the odds, for each of the other two, that the kick is played another way: a soft pickup, a hit before the drop, a one-drop that gains its downbeat, a steppers that halves. At 100% every riddim changes its kick twice. Heard on the next bar, if the riddim is past its first third: the line under "Now playing" says "Version 2 of 3".</div>
+    <div id="mKick"></div>
+    <h3>THE STATION</h3>
+    <div class="dim">Two presets and the clock. Every dial sits between the day preset and the night preset: all night at three in the morning, all day at three in the afternoon, half way at nine. The dials move only when a riddim starts, so nothing changes under a note. Turning it on or off deals the day again where the two differ in Slower: the music jumps to another riddim. While it is on, Slower, Sparser, Less melodic, Restless, the Bass buttons and the Lab's note-writing faders are the station's and spring back; any other dial you move is yours until the next riddim. Off, every dial goes back to where you left it. Loading a preset turns it off.</div>
+    <div class="row"><label class="dim" style="flex:1">By day<br><select id="stDay"></select></label><label class="dim" style="flex:1">By night<br><select id="stNight"></select></label></div>
+    <div class="row"><button id="stBtn" class="nowait">Station: off</button></div>
+    <div class="status" id="stTxt"></div>
+  </section>
+  <div class="dim" id="labNone">Loading…</div>
+  <div class="dim hidden" id="labOld"></div>
+  <div class="dim hidden" id="labOld3"></div>
+</div>
+
+<div id="outside" class="hidden">
+  <section>
+    <h2>From outside</h2>
+    <h3 style="margin-top:0">YOUR VOICE</h3>
+    <div class="row"><button id="recBtn" class="rec" style="min-height:64px;font-weight:600">Record</button></div>
+    <div class="dim" id="recTxt"></div>
+    <div class="row" style="margin-top:8px"><button id="recPlay">Play a piece now</button><button id="recForget" class="nowait">Forget them all</button></div>
+    <div class="row" id="oMicSw"></div>
+    <h3>HEADLINES</h3>
+    <div class="dim" id="newsTxt"></div>
+    <div class="row" style="margin-top:8px"><button id="newsPlay">Say one now</button></div>
+    <div class="row" id="oNewsSw"></div>
+    <details><summary>The lines to speak</summary>
+    <textarea id="newsLines" placeholder="One line each: today's titles, or anything. They stay in this browser." autocapitalize="sentences"></textarea>
+    <label class="f" for="newsUrl">Or fetch them from an address (plain text, one line each)</label>
+    <input id="newsUrl" type="text" autocapitalize="none" autocomplete="off" spellcheck="false">
+    <div class="row" style="margin-top:8px"><button id="newsSave" class="nowait">Speak these</button></div>
+    <div class="dim">None of the speech itself is heard: it only opens and closes the chord.</div>
+    </details>
+    <h3>THE DAY</h3>
+    <div class="dim" id="leanTxt"></div>
+    <div class="row" id="oLeanSw" style="margin-top:8px"></div>
+    <details><summary>Where the numbers come from</summary>
+    <label class="f" for="leanData">The daily numbers (an address that answers with JSON)</label>
+    <input id="leanData" type="text" autocapitalize="none" autocomplete="off" spellcheck="false">
+    <label class="f" for="leanHome">The hourly numbers</label>
+    <input id="leanHome" type="text" autocapitalize="none" autocomplete="off" spellcheck="false">
+    <div class="row" style="margin-top:8px"><button id="leanSave" class="nowait">Use these</button></div>
+    <div class="dim">The addresses stay in this browser. Each has to allow this page to read it. With none, or with the network down, the clock alone decides.</div>
+    </details>
+  </section>
+</div>
+
+<div id="dub" class="hidden">
+  <section>
+    <h2>Band</h2>
+    <div class="status" id="bandTxt">The band is stopped</div>
+    <div class="row"><button id="bPlay">Start the band</button></div>
+    <h2 style="margin-top:14px">Tape</h2>
+    <div class="status" id="tapeTxt">No tape loaded</div>
+    <div class="row"><button id="tPlay">Play</button><button id="tRew">Back to start</button></div>
+    <input id="tSeek" type="range" min="0" max="1" step="1" value="0">
+    <div class="row"><button id="tLoad" class="nowait">Load a tape from this device</button></div>
+    <input id="tFile" type="file" accept="audio/*,.wav,.flac,.mp3,.m4a,.ogg" multiple class="hidden">
+    <div class="dim" id="tLoadTxt">One file plays as a mix. Four files with drums, bass, vocals and other in their names play as stems, in step. Nothing is sent anywhere.</div>
+    <div class="dim" id="dubOut"></div>
+  </section>
+  <section>
+    <div class="row"><button id="padBand">Pads: band</button><button id="padTape">Pads: tape</button></div>
+    <h2>Channels: tap to cut, tap to bring back</h2>
+    <div class="pads tall" id="dMutes"></div>
+    <h2>Throw to echo: hold</h2>
+    <div class="pads" id="dThrowE"></div>
+    <h2>Throw to spring: hold</h2>
+    <div class="pads" id="dThrowS"></div>
+    <h2>Throw to chamber: hold</h2>
+    <div class="pads" id="dThrowC"></div>
+    <div class="pads tall">
+      <button id="dStrike" class="nowait">Strike the spring</button>
+      <button id="dRunaway">Runaway: hold</button>
+    </div>
+  </section>
+  <section>
+    <h2>Ride</h2>
+    <div id="dRide"></div>
+    <h3>ECHO TIME FROM THE TEMPO</h3>
+    <div class="pads" id="dDiv"></div>
+    <div class="row"><button id="dTap" class="nowait">Tap tempo</button><button id="dHalf">÷2</button><button id="dDouble">×2</button></div>
+    <div class="dim" id="dBpm"></div>
+  </section>
+</div>
+
+<div id="desk" class="hidden">
+  <section><h2>Strips</h2><div id="kStrips"></div></section>
+  <section><h2>Tape echo</h2><div id="kEcho"></div></section>
+  <section><h2>Spring</h2><div id="kSpring"></div></section>
+  <section><h2>Chamber</h2><div id="kChamber"></div></section>
+  <section><h2>Bus</h2><div id="kBus"></div></section>
+  <section><h2>Room tone</h2><div class="row"><button id="kRoomOn">Room tone: off</button></div><div id="kRoom"></div></section>
+  <section>
+    <h2>Tuning</h2>
+    <div class="row"><button id="kSave">Save tuning</button><button id="kReset" class="nowait">Back to the preset as saved</button></div>
+    <div class="dim" id="kSaveTxt">Keeps every dial as the tuning this browser starts from. For everyday keeping, use a preset on the Sound tab. Mutes, throws and the sweep are not saved.</div>
+    <div class="dim" id="kResetTxt" style="margin-top:6px">The page also remembers where you last left every dial and comes back there. This button puts them all back to where the loaded preset has them.</div>
+  </section>
+</div>
+
+<div id="cal" class="hidden">
+  <section id="lockBox">
+    <h2>Locked</h2>
+    <p class="dim">Test tones can go below the subsonic filter. Start quiet. If this device plays through a subwoofer, keep a hand near its volume dial.</p>
+    <button id="unlock"><i></i><span>Hold 2 seconds to unlock</span></button>
+  </section>
+
+  <div id="calBody" class="hidden">
+    <section>
+      <div class="status" id="toneTxt">Nothing is playing</div>
+      <button id="stop" class="stop">STOP TONE</button>
+      <div class="big" id="freqBig">50.0 Hz</div>
+      <div class="kv dim"><span id="calPh"></span><span id="calSpk"></span></div>
+      <div class="dim" id="phoneHint"></div>
+    </section>
+    <section>
+      <h2>Tone level</h2>
+      <div class="kv"><span><b id="lvlTxt">-40 dB</b></span><span class="dim" id="capTxt"></span></div>
+      <input id="lvl" type="range" min="-60" max="-20" step="0.5" value="-40">
+      <h2 style="margin-top:14px">Left / right</h2>
+      <div class="kv"><span><b id="balTxt">Both channels</b></span><span class="dim">the output only</span></div>
+      <input id="bal" type="range" min="-1" max="1" step="0.05" value="0">
+      <div class="row"><button data-bal="-1">Left only</button><button data-bal="0">Both</button><button data-bal="1">Right only</button></div>
+      <div class="dim">Turns one channel down at the output, after the bass has been made mono, so both channels carry the same tone. If the sub goes quiet on one side, that channel is not reaching it. Goes back to both when Calibrate locks.</div>
+      <div class="status" id="totalTxt" style="margin-top:10px"></div>
+      <div class="dim">The output gets the tone at this level, scaled by this page's volume and the device's. Turn the device down before the first tone, and bring it up slowly. Calibration is only valid for the volume it was done at: write it down below.</div>
+    </section>
+    <section>
+      <h2>Sine</h2>
+      <div class="row">
+        <button data-step="-5">−5</button><button data-step="-1">−1</button><button data-step="-0.25">−¼</button>
+        <button data-step="0.25">+¼</button><button data-step="1">+1</button><button data-step="5">+5</button>
+      </div>
+      <div class="row" id="presets"></div>
+      <div class="row"><button id="sine">Play sine</button></div>
+      <h2 style="margin-top:14px">Mid-band bleed check</h2>
+      <div class="row"><button data-mid="200">200 Hz</button><button data-mid="400">400 Hz</button><button data-mid="800">800 Hz</button></div>
+    </section>
+    <section>
+      <h2>Slow sweep, 90 seconds</h2>
+      <div class="row"><button id="swDown">120 → 20 Hz</button><button id="swUp">20 → 120 Hz</button></div>
+      <div class="row"><button id="swPause" disabled>Pause sweep</button></div>
+      <div class="dim">Pause holds the tone at the frequency shown.</div>
+    </section>
+    <section>
+      <h2>Pink noise</h2>
+      <div class="row"><button id="pink">Play pink noise</button></div>
+    </section>
+    <section>
+      <h2>Subsonic filter</h2>
+      <div class="kv"><span id="subTxt">Filter at 35 Hz</span><button id="bypass" class="warn">Bypass: off</button></div>
+      <div class="dim">With bypass off, tones below the filter are attenuated like everything else. With bypass on, they reach the sub unfiltered, capped at the tone level limit. The port stops loading the cone below its tuning: go down slowly and quietly.</div>
+    </section>
+    <section>
+      <h2>Results</h2>
+      <div id="form"></div>
+      <div class="row" style="margin-top:12px"><button id="save">Save calibration</button></div>
+      <div class="dim" id="saveTxt">Kept in this browser. The desktop engine's calibration is config/calibration.yaml.</div>
+    </section>
+    <section><button id="relock" style="width:100%">Lock</button></section>
+  </div>
+</div>
+
+<script src="wav.js"></script>
+<script src="bridge.js"></script>
+<script src="recorder.js"></script>
+<script src="outside.js"></script>
+<script>
+// The page. It is the panel's page (panel/static/index.html) with the
+// server taken out: bridge.js answers in its place, in the same messages.
+const $ = id => document.getElementById(id);
+let st = {}, eng = {}, dk = {}, dragging = {}, freq = 50, lvl = -40, bypass = false;
+
+function send(o) { SD.send(o); }
+
+function connect() {
+  SD.onmessage(m => {
+    if (m.t === 'state') { st = m; eng = m.engine || {}; dk = m.desk || {}; build(); render(); renderDesk(); renderPresets(); renderStation(); }
+    else if (m.t === 'desk') { Object.assign(dk, m.p); renderDesk(Object.keys(m.p)); }
+    else if (m.t === 'tape') { st.tape = m.tape; renderTape(); }
+    else if (m.t === 'band') { st.band = m.band; renderTape(); }
+    else if (m.t === 'cond') { st.cond = m.cond; renderTape(); }
+    else if (m.t === 'marked') $('mTxt').textContent = 'Marked ' + m.id + '. It is kept in this browser: save the clip and the records below, and tell the agent.';
+    else if (m.t === 'saved') $('kSaveTxt').textContent = 'Kept at ' + new Date().toLocaleTimeString() + ': this browser starts from here, and Reset comes back here.';
+    else if (m.t === 'preset') { st.preset = m.preset; st.presets = m.presets; st.custom = m.custom; renderPresets(); renderStation(); }
+    else if (m.t === 'station') { st.station = m.station; renderStation(); }
+    else if (m.t === 'meter') meters(m.v);
+  });
+}
+
+const db = x => x > 1e-6 ? 20 * Math.log10(x) : -120;
+const pct = (d, lo = -72) => Math.max(0, Math.min(100, (d - lo) / -lo * 100)) + '%';
+const fmt = d => d <= -100 ? '−∞' : d.toFixed(1) + ' dB';
+
+function meters(v) {
+  const [spk, ph, sub, gain, gate, tf] = v;
+  $('mSpk').style.width = pct(db(spk)); $('mSpkT').textContent = fmt(db(spk));
+  $('mPh').style.width = pct(db(ph)); $('mPhT').textContent = fmt(db(ph));
+  $('mSub').style.width = pct(db(sub)); $('mSubT').textContent = fmt(db(sub));
+  const gr = -db(gain);
+  $('mGr').style.width = Math.min(100, gr / 12 * 100) + '%'; $('mGrT').textContent = gr.toFixed(1) + ' dB';
+  $('mGate').textContent = gate > 0.99 ? 'open' : gate < 0.01 ? 'CLOSED' : 'moving';
+  $('calSpk').textContent = 'output ' + fmt(db(spk));
+  $('calPh').textContent = 'limiter ' + fmt(db(ph));
+  if (eng.tone && eng.tone.startsWith('sweep')) $('freqBig').textContent = tf.toFixed(1) + ' Hz';
+}
+
+function render() {
+  const alive = !!st.engine_alive, au = st.audio || {}, running = au.state === 'running';
+  $('pEngine').textContent = au.error ? 'error' : !alive ? 'loading' : running ? 'sound on' : 'sound off';
+  $('pEngine').className = 'pill ' + (au.error ? 'bad' : running ? 'ok' : alive ? 'warn' : 'bad');
+  $('bootErr').classList.toggle('hidden', !au.error);
+  $('bootErr').textContent = au.error || '';
+  $('audioTxt').textContent = au.error ? 'Not running.' : !alive ? 'Loading the engine…'
+    : running ? 'Playing on this device, at ' + (au.sr / 1000).toFixed(1) + ' kHz' + (au.latency ? ' and ' + Math.round(au.latency * 1000) + ' ms ahead.' : '.')
+    : 'Silent until you press Start: a browser plays nothing before it is touched.';
+  $('audioTxt').className = 'status' + (running ? ' live' : au.error ? ' bad' : '');
+
+  if (eng.cal_cap_db !== undefined) {
+    const tl = (eng.tone && eng.tone !== 'off') ? eng.tone_db : lvl;
+    $('totalTxt').textContent = 'At the output: ' + tl.toFixed(1) + ' dB, before this page\'s volume and the device\'s';
+    const cap = bypass ? eng.cal_bypass_cap_db : eng.cal_cap_db;
+    $('lvl').max = cap;
+    if (lvl > cap) { lvl = cap; $('lvl').value = cap; }
+    $('capTxt').textContent = 'limit ' + cap + ' dB' + (bypass ? ' with bypass' : '');
+    $('subTxt').textContent = 'Filter at ' + eng.subsonic_hz + ' Hz';
+  }
+  const bal = eng.bal || 0;
+  if (!dragging.bal) $('bal').value = bal;
+  $('balTxt').textContent = bal <= -0.99 ? 'Left only' : bal >= 0.99 ? 'Right only' : Math.abs(bal) < 0.01 ? 'Both channels'
+    : bal < 0 ? 'Right turned down ' + (20 * Math.log10(1 + bal)).toFixed(0) + ' dB' : 'Left turned down ' + (20 * Math.log10(1 - bal)).toFixed(0) + ' dB';
+  document.querySelectorAll('[data-bal]').forEach(b => b.classList.toggle('on', Math.abs(parseFloat(b.dataset.bal) - bal) < 0.01));
+  const unlocked = eng.unlocked === 1;
+  $('lockBox').classList.toggle('hidden', unlocked);
+  $('calBody').classList.toggle('hidden', !unlocked);
+  const tone = eng.tone || 'off';
+  if (tone !== 'off') {
+    if (!dragging.lvl) { lvl = eng.tone_db; $('lvl').value = lvl; }
+    bypass = eng.bypass === 1;
+    if (tone === 'sine') freq = eng.tone_freq;
+  }
+  $('lvlTxt').textContent = lvl.toFixed(1) + ' dB';
+  if (!tone.startsWith('sweep')) $('freqBig').textContent = freq.toFixed(freq % 1 ? 2 : 1) + ' Hz';
+  $('toneTxt').textContent = tone === 'off' ? 'Nothing is playing' : 'PLAYING: ' +
+    ({ sine: 'sine ' + eng.tone_freq + ' Hz', sweep_down: 'sweep down', sweep_up: 'sweep up', pink: 'pink noise' }[tone] || tone) +
+    ' at ' + eng.tone_db.toFixed(1) + ' dB' + (eng.bypass ? ', filter bypassed' : '');
+  $('toneTxt').classList.toggle('live', tone !== 'off');
+  $('stop').disabled = tone === 'off';
+  $('phoneHint').textContent = 'A phone or a laptop cannot play bass. To check that a tone is playing at all, use 400 Hz.';
+  $('dubOut').textContent = !alive ? 'The engine is loading.' : running ? '' : 'The sound is off until something is started.';
+  $('sine').classList.toggle('on', tone === 'sine');
+  $('sine').textContent = tone === 'sine' ? 'Sine playing' : 'Play sine';
+  $('pink').classList.toggle('on', tone === 'pink');
+  $('swDown').classList.toggle('on', tone === 'sweep_down');
+  $('swUp').classList.toggle('on', tone === 'sweep_up');
+  $('swPause').disabled = !tone.startsWith('sweep');
+  $('swPause').textContent = eng.sweep_run === 0 && tone.startsWith('sweep') ? 'Resume sweep' : 'Pause sweep';
+  $('bypass').textContent = 'Bypass: ' + (bypass ? 'ON' : 'off');
+  $('bypass').classList.toggle('on', bypass);
+}
+
+// ---- Listen ----
+$('vol').value = Math.round(SD.volume() * 100);
+$('volTxt').textContent = $('vol').value + '%';
+$('vol').addEventListener('input', () => { SD.setVolume($('vol').value / 100); $('volTxt').textContent = $('vol').value + '%'; });
+function renderKeep() {
+  $('keepBtn').textContent = 'Keep playing with the screen locked: ' + (SD.keepAliveOn() ? 'on' : 'off');
+  $('keepBtn').classList.toggle('on', SD.keepAliveOn());
+}
+$('keepBtn').onclick = () => { SD.keepAlive(!SD.keepAliveOn()); SD.resume(); renderKeep(); };
+$('latSel').value = SD.latency();
+$('latSel').onchange = () => { SD.setLatency($('latSel').value); $('latTxt').textContent = 'Load the page again for this to take effect.'; };
+
+function slider(id, fn) {
+  const el = $(id);
+  let last = 0;
+  el.addEventListener('input', () => {
+    dragging[id] = true;
+    const now = Date.now();
+    if (now - last > 40) { last = now; fn(parseFloat(el.value)); }
+  });
+  el.addEventListener('change', () => { fn(parseFloat(el.value)); setTimeout(() => dragging[id] = false, 400); });
+  // A drag that ends without a change (the tab switched under it) must
+  // not leave the slider deaf to the engine.
+  ['pointerup', 'pointercancel', 'blur'].forEach(ev => el.addEventListener(ev, () => setTimeout(() => dragging[id] = false, 600)));
+}
+slider('bal', v => send({ cmd: 'cal_bal', value: Math.abs(v) < 0.08 ? 0 : v }));
+document.querySelectorAll('[data-bal]').forEach(b => b.onclick = () => send({ cmd: 'cal_bal', value: parseFloat(b.dataset.bal) }));
+slider('lvl', v => { lvl = v; $('lvlTxt').textContent = v.toFixed(1) + ' dB'; send({ cmd: 'cal_set', key: 'db', value: v }); });
+
+// iOS only shows the :active press style when a touch listener exists.
+document.addEventListener('touchstart', () => {}, { passive: true });
+
+// ---- tabs ----
+const TABS = { listen: 'tabListen', sound: 'tabSound', lab: 'tabLab', outside: 'tabOutside', dub: 'tabDub', desk: 'tabDesk', cal: 'tabCal' };
+function tab(name) {
+  for (const [id, btn] of Object.entries(TABS)) {
+    $(id).classList.toggle('hidden', id !== name);
+    $(btn).classList.toggle('on', id === name);
+  }
+  // A reload comes back to the same tab.
+  try { history.replaceState(null, '', '#' + name); } catch (e) {}
+  window.scrollTo(0, 0);
+  send({ cmd: 'release' });
+}
+for (const [id, btn] of Object.entries(TABS)) $(btn).onclick = () => tab(id);
+
+// ---- Dub and Desk ----
+// Every control is one engine parameter. The engine sends each one's range
+// (st.spec) and value (dk); the page lays them out.
+const ctls = {};      // parameter name -> functions that redraw its controls
+const reg = (k, f) => (ctls[k] = ctls[k] || []).push(f);
+const draw = k => (ctls[k] || []).forEach(f => f());
+let builtFor = '';
+const P = (k, v) => { dk[k] = v; send({ cmd: 'p', k, v }); };
+const UNIT = {
+  db: v => v <= -59.9 ? 'off' : (v > 0 ? '+' : '') + v.toFixed(1) + ' dB',
+  hz: v => v <= 20.5 ? 'off' : v < 1000 ? v.toFixed(0) + ' Hz' : (v / 1000).toFixed(2) + ' kHz',
+  hz1: v => v < 1000 ? v.toFixed(0) + ' Hz' : (v / 1000).toFixed(2) + ' kHz',
+  ms: v => (v * 1000).toFixed(0) + ' ms',
+  s: v => v.toFixed(2) + ' s',
+  x: v => v.toFixed(2),
+  rate: v => v < 1 ? 'once in ' + (1 / v).toFixed(1) + ' s' : v.toFixed(1) + ' a second',
+  bias: v => Math.abs(v) < 0.005 ? 'as written' : (v > 0 ? '+' : '') + Math.round(v * 100),
+  pct: v => Math.round(v * 100) + '%',
+};
+
+// A labelled slider for one parameter. Frequencies and times are on a log scale.
+function ctl(parent, key, label, unit, log) {
+  const sp = (st.spec || {})[key];
+  if (!sp) return;
+  const [lo, hi] = sp;
+  const box = document.createElement('div'); box.className = 'ctl';
+  box.innerHTML = '<div class="kv"><span></span><b></b></div><input type="range" min="0" max="1000" step="1">';
+  box.querySelector('span').textContent = label;
+  const txt = box.querySelector('b'), el = box.querySelector('input');
+  const toV = x => log ? lo * Math.pow(hi / lo, x / 1000) : lo + (hi - lo) * x / 1000;
+  const toX = v => 1000 * (log ? Math.log(v / lo) / Math.log(hi / lo) : (v - lo) / (hi - lo));
+  let drag = false, last = 0;
+  el.addEventListener('input', () => {
+    drag = true;
+    const v = toV(parseFloat(el.value));
+    txt.textContent = UNIT[unit](v);
+    if (Date.now() - last > 40) { last = Date.now(); P(key, v); }
+  });
+  el.addEventListener('change', () => { P(key, toV(parseFloat(el.value))); setTimeout(() => drag = false, 400); });
+  // A drag that ends without a change (the tab switched under it) must
+  // not leave the slider deaf to the engine and to a preset.
+  ['pointerup', 'pointercancel', 'blur'].forEach(ev => el.addEventListener(ev, () => setTimeout(() => drag = false, 600)));
+  reg(key, () => {
+    const v = dk[key];
+    if (v === undefined) return;
+    if (!drag) { el.value = toX(Math.max(lo, Math.min(hi, v))); txt.textContent = UNIT[unit](v); }
+  });
+  $(parent).appendChild(box);
+}
+
+// A button that is on while it is held down.
+function hold(btn, down, up) {
+  // One finger holds it, and only that finger lets it go: a second touch
+  // used to press it again, and either one lifting ended the hold.
+  let id = null;
+  const end = e => { if (id !== null && (!e || e.pointerId === id)) { id = null; btn.classList.remove('held'); up(); } };
+  // iOS takes a press for the start of a scroll or a long-press unless it
+  // is told not to, and then cancels the pointer some 50 ms later.
+  btn.style.touchAction = 'none';
+  btn.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  btn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (id !== null) return;
+    id = e.pointerId; btn.classList.add('held');
+    try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+    down();
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => btn.addEventListener(ev, end));
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+function toggle(parent, key, label, onTxt, offTxt, lit) {
+  const b = document.createElement('button');
+  b.onclick = () => { P(key, dk[key] ? 0 : 1); draw(key); };
+  reg(key, () => {
+    const on = !!dk[key];
+    b.textContent = label + (on ? onTxt : offTxt);
+    b.classList.toggle('on', lit ? on : !on);
+  });
+  $(parent).appendChild(b);
+  return b;
+}
+
+const FX = ['echo', 'spring', 'chamber'];
+const TAPE = ['tape', 'tdrums', 'tbass', 'tvocals', 'tother'];
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const OUTSIDE = { mic: 'Your voice', news: 'Headlines' };
+const padName = n => OUTSIDE[n] ? OUTSIDE[n] : n === 'tape' ? 'Tape' : TAPE.includes(n) ? cap(n.slice(1)) : cap(n);
+const stripName = n => OUTSIDE[n] ? OUTSIDE[n] : FX.includes(n) ? cap(n) + ' return' : n === 'room' ? 'Room tone' : n === 'tape' ? 'Tape' : TAPE.includes(n) ? 'Tape ' + n.slice(1) : cap(n);
+let padsTape = false;
+
+function build() {
+  const strips = st.strips || [];
+  const hasBand = strips.some(n => !FX.includes(n) && n !== 'room' && !TAPE.includes(n));
+  const hasTape = strips.some(n => TAPE.includes(n));
+  const showTape = hasTape && (padsTape || !hasBand);
+  $('padBand').classList.toggle('on', !showTape); $('padTape').classList.toggle('on', showTape);
+  $('padBand').disabled = !hasBand; $('padTape').disabled = !hasTape;
+  const sig = strips.join(',') + '|' + Object.keys(st.spec || {}).length + '|' + showTape;
+  if (sig === builtFor) return;
+  builtFor = sig;
+  for (const k of Object.keys(ctls)) delete ctls[k];
+  ['dMutes', 'dThrowE', 'dThrowS', 'dThrowC', 'dRide', 'dDiv', 'kStrips', 'kEcho', 'kSpring', 'kChamber', 'kBus', 'kRoom',
+    'oMicSw', 'oNewsSw', 'oLeanSw', 'cFeel', 'cFeel2', 'cBass',
+    'xNotes', 'xNotesSw', 'xVoices', 'xCond', 'xCondSw', 'xBal', 'xBalSw',
+    'nVisit', 'nVisitNow', 'nVisitLv', 'nFx', 'nHands', 'nCond', 'nOut', 'mHornNow', 'mHorn', 'mFx', 'mKick']
+    .forEach(id => $(id).textContent = '');
+  $('cBias').textContent = '';
+  if (!strips.length) return;
+  ctl('cBias', 'cond_density', 'Density: less of the band, or more', 'bias');
+  ctl('cBias', 'cond_wetness', 'Wetness: drier, or more into the effects', 'bias');
+  ctl('cBias', 'cond_tension', 'Tension: calmer, or more big gestures', 'bias');
+  ctl('cFeel', 'feel_crunch', 'Crunchier', 'pct');
+  ctl('cFeel', 'feel_deep', 'Deeper', 'pct');
+  ctl('cFeel', 'feel_organic', 'Less synth', 'pct');
+  ctl('cFeel', 'bass_presence', 'Bass presence: from a bare sub tone to a bass you can hear', 'pct');
+  ctl('cFeel', 'feel_wander', 'Wander: how far the bass roams between its characters', 'pct');
+  ctl('cFeel2', 'feel_slow', 'Slower', 'pct');
+  ctl('cFeel2', 'feel_sparse', 'Sparser', 'pct');
+  ctl('cFeel2', 'feel_static', 'Less melodic', 'pct');
+  ctl('cFeel2', 'feel_restless', 'Restless: how often something changes', 'pct');
+  // Experiments: see "Experiments" in spec.md.
+  $('xBox').classList.toggle('hidden', !(st.spec || {}).x_offbeat);
+  $('labNone').classList.toggle('hidden', !!(st.spec || {}).x_offbeat);
+  if ((st.spec || {}).x_offbeat) {
+  ctl('xNotes', 'x_offbeat', 'Off the one: how many bass phrases start late, on the "and" or on beat two', 'pct');
+  ctl('xNotes', 'x_phrase4', 'Four-bar phrases: how many leave their fourth bar empty', 'pct');
+  ctl('xNotes', 'x_poly', 'Odd cycles: how many phrases go round in three bars or five beats', 'pct');
+  ctl('xNotes', 'x_phrygian', 'Phrygian: how many minor riddims take the flat second (was 20%)', 'pct');
+  toggle('xNotesSw', 'x_mono_bass', 'One bass note at a time: ', 'on', 'off', true);
+  ctl('xVoices', 'x_persona', 'Bass personalities: from a blend of all five to one at a time (was 67%)', 'pct');
+  ctl('xVoices', 'x_drift', 'Drift: the stab\'s filter, the hat\'s length and the snare\'s tone wander (was 70%)', 'pct');
+  ctl('xVoices', 'x_phaser', 'Phaser on the hat', 'pct');
+  ctl('xVoices', 'x_varispeed', 'Your voice at tape speed: how many slices play slow (was 45%)', 'pct');
+  ctl('xCond', 'x_fx_colour', 'Effects change colour: darker at night, brighter with tension', 'pct');
+  ctl('xCond', 'x_strip_sweep', 'One voice\'s high-pass sweeps up by itself', 'pct');
+  ctl('xCond', 'x_recede', 'Voices recede: the dry sound drops and the echoes stay', 'pct');
+  ctl('xCond', 'x_bass_throw', 'Throws of the bass\'s character (was 14%)', 'pct');
+  ctl('xCond', 'x_kick_throw', 'Throws of a thinned kick, and of the second bass', 'pct');
+  toggle('xCondSw', 'x_causal', 'Gestures cause each other: ', 'on', 'off', true);
+  toggle('xCondSw', 'x_news_drops', 'Headlines wait for a drop: ', 'on', 'off', true);
+  ctl('xBal', 'duck_db', 'The kick ducks the bass', 'db');
+  ctl('xBal', 'bass_shelf_db', 'Low shelf on the bass, 80 Hz and under (more into the sub)', 'db');
+  ctl('xBal', 'bus_makeup', 'Makeup after the bus drive (the whole mix louder)', 'db');
+  toggle('xBalSw', 'glue_sc_hpf', 'The glue compressor ignores the bass: ', 'on', 'off', true);
+  }
+  // The second batch ("New ideas"): see "Experiments" in spec.md.
+  const hasNew = !!(st.spec || {}).x_melodica;
+  $('nBox').classList.toggle('hidden', !hasNew);
+  $('labOld').classList.toggle('hidden', hasNew || !(st.spec || {}).x_offbeat);
+  if (hasNew) {
+    [['melodica', 'Melodica'], ['perc', 'Hand drums'], ['sigh', 'Sigh'], ['siren', 'Siren']].forEach(([v, name]) => {
+      const b = document.createElement('button'); b.textContent = name + ' now';
+      b.onclick = () => send({ cmd: 'p', k: 'visit_' + v, v: 1 });
+      $('nVisitNow').appendChild(b);
+      ctl('nVisitLv', v + '.fader', name, 'db');
+    });
+    ctl('nVisit', 'x_melodica', 'Melodica: a reed hook of three to five notes, for four or eight bars', 'pct');
+    ctl('nVisit', 'x_perc', 'Hand drums: a heartbeat and a talking drum, in the bass rooms and for eight bars elsewhere', 'pct');
+    ctl('nVisit', 'x_sigh', 'Sigh: a voice without words, "ah" to "oo", on the chord', 'pct');
+    ctl('nVisit', 'x_siren', 'Siren: through the last bar before the band comes back', 'pct');
+    ctl('nFx', 'echo.head2', 'Second echo head: how loud', 'pct');
+    ctl('nFx', 'echo.head2_ratio', 'Second head: its time, as a multiple of the first (1.33 is a quarter note)', 'x');
+    ctl('nFx', 'x_phase_hat', 'Phaser on the hat', 'pct');
+    ctl('nFx', 'x_phase_chords', 'Phaser on the stab, the skank and the organ', 'pct');
+    ctl('nFx', 'x_phase_echo', 'Phaser on the echo\'s return', 'pct');
+    ctl('nFx', 'x_phase_rate', 'Phaser speed', 'rate', true);
+    ctl('nHands', 'x_voicing', 'Chord voicings: how many four-bar stretches spread the chord another way', 'pct');
+    ctl('nHands', 'x_ghosts', 'The drummer\'s hands: ghost notes on the rim, uneven hits, a late kick', 'pct');
+    ctl('nHands', 'x_octave', 'Octave drops: how many phrases take their downbeat an octave down, where the key has room', 'pct');
+    ctl('nHands', 'x_tail', 'Tails: long bass notes sink at the end, up to a semitone', 'pct');
+    ctl('nCond', 'x_versions', 'Versions: how different the riddim\'s three thirds are (tight, dubby, deep)', 'pct');
+    ctl('nCond', 'x_brake', 'Tape brake: the echo sinks in pitch into the band\'s return', 'pct');
+    ctl('nOut', 'x_reverse', 'Your voice backwards: how many slices', 'pct');
+    ctl('nOut', 'x_news_pulse', 'Headlines pulse in time with the riddim', 'pct');
+  }
+  // The third batch ("Newest ideas").
+  const hasThird = !!(st.spec || {}).x_horn;
+  $('mBox').classList.toggle('hidden', !hasThird);
+  $('labOld3').classList.toggle('hidden', hasThird || !hasNew);
+  if (hasThird) {
+    const b = document.createElement('button'); b.textContent = 'Hook and answer now';
+    b.onclick = () => send({ cmd: 'p', k: 'visit_horn', v: 1 });
+    $('mHornNow').appendChild(b);
+    ctl('mHorn', 'x_horn', 'Horn: how many of the melodica\'s hooks it answers', 'pct');
+    ctl('mHorn', 'horn.fader', 'Horn: its level', 'db');
+    ctl('mFx', 'x_phase_fb', 'Phaser feedback', 'pct');
+    ctl('mKick', 'x_kick_ver', 'The kick changes in the second and last thirds', 'pct');
+  }
+  const BASS = [['Changing', 'A new style every few minutes; in between, the phrase changes a note at a time. Now playing says where it is.'],
+    ['Drone', 'One long root a bar.'], ['Answer', 'A long root, then a short figure back in the next bar.'],
+    ['Pulse', 'Short hits on the root: a rhythm more than a line.'], ['Slide', 'Long notes that glide into each other.'],
+    ['Walk', 'Four or five notes a bar, as in roots reggae.']];
+  if ((st.spec || {}).feel_bass) BASS.forEach(([name], i) => {
+    const b = document.createElement('button'); b.textContent = name;
+    b.onclick = () => { P('feel_bass', i); draw('feel_bass'); };
+    reg('feel_bass', () => {
+      const on = Math.round(dk.feel_bass || 0) === i;
+      b.classList.toggle('on', on);
+      if (on) $('cBassTxt').textContent = BASS[i][1] + ' Less melodic sets how far it strays from the root.';
+    });
+    $('cBass').appendChild(b);
+  });
+  reg('cond_auto', renderTape);
+  toggle('oMicSw', 'mic_on', 'The conductor plays them: ', 'yes', 'no', true);
+  toggle('oNewsSw', 'news_on', 'The conductor says them: ', 'yes', 'no', true);
+  toggle('oLeanSw', 'lean_on', 'Lean on the day: ', 'on', 'off', true);
+  reg('room_on', renderOutside);
+  const sources = strips.filter(n => !FX.includes(n) && n !== 'room' && TAPE.includes(n) === showTape);
+
+  // Dub
+  sources.forEach(n => {
+    const b = toggle('dMutes', n + '.mute', padName(n), '', '', false);
+    b.dataset.mute = n;
+    [['E', 'echo'], ['S', 'spring'], ['C', 'chamber']].forEach(([id, f]) => {
+      const t = document.createElement('button'); t.textContent = padName(n);
+      hold(t, () => P(n + '.throw_' + f, 1), () => P(n + '.throw_' + f, 0));
+      $('dThrow' + id).appendChild(t);
+    });
+  });
+  ctl('dRide', 'bus_sweep', 'Sweep: high-pass on the whole mix', 'hz', true);
+  ctl('dRide', 'echo.fb', 'Echo feedback (1.00 holds forever)', 'x');
+  ctl('dRide', 'echo.time', 'Echo time', 'ms', true);
+  ctl('dRide', 'echo.fader', 'Echo return', 'db');
+  ctl('dRide', 'spring.fader', 'Spring return', 'db');
+  ctl('dRide', 'chamber.fader', 'Chamber return', 'db');
+  [['1/4', 1], ['1/8 dot', 0.75], ['1/4 trip', 2 / 3], ['1/8', 0.5], ['1/8 trip', 1 / 3], ['1/16', 0.25]].forEach(([name, beats]) => {
+    const b = document.createElement('button'); b.textContent = name;
+    b.onclick = () => { P('echo.time', 60 / (dk.tape_bpm || 120) * beats); renderDesk(['echo.time']); };
+    $('dDiv').appendChild(b);
+  });
+  reg('tape_bpm', () => $('dBpm').textContent = 'Tempo ' + (dk.tape_bpm || 0).toFixed(1) + ' BPM. Tap four or more beats to set it.');
+
+  // Desk
+  strips.forEach(n => {
+    const d = document.createElement('details'); d.id = 'ks_' + n;
+    d.innerHTML = '<summary>' + stripName(n) + '<small></small></summary><div class="row"></div><div class="body"></div>';
+    d.querySelector('.row').id = 'ksr_' + n; d.querySelector('.body').id = 'ksb_' + n;
+    $('kStrips').appendChild(d);
+    toggle('ksr_' + n, n + '.mute', '', 'Cut', 'Sounding', false);
+    toggle('ksr_' + n, n + '.pre', 'Sends ', 'before the fader', 'after the fader', true);
+    ctl('ksb_' + n, n + '.fader', 'Fader', 'db');
+    ctl('ksb_' + n, n + '.hpf', 'High-pass', 'hz', true);
+    FX.forEach(f => ctl('ksb_' + n, n + '.send_' + f, 'Send to ' + f, 'db'));
+    const sum = d.querySelector('small');
+    reg(n + '.fader', () => sum.textContent = UNIT.db(dk[n + '.fader'] ?? 0));
+  });
+  ctl('kEcho', 'echo.time', 'Time', 'ms', true);
+  ctl('kEcho', 'echo.smear', 'How slowly the time moves (pitch bend)', 's', true);
+  ctl('kEcho', 'echo.fb', 'Feedback', 'x');
+  ctl('kEcho', 'echo.run_fb', 'Feedback while Runaway is held', 'x');
+  ctl('kEcho', 'echo.drive', 'Tape drive (more is dirtier and holds a runaway lower)', 'db');
+  ctl('kEcho', 'echo.lo', 'Loop high-pass (each repeat thinner)', 'hz1', true);
+  ctl('kEcho', 'echo.hi', 'Loop low-pass (each repeat darker)', 'hz1', true);
+  ctl('kEcho', 'echo.width', 'Width: the repeats spread left and right', 'pct');
+  ctl('kEcho', 'echo.head2', 'Second head: how loud', 'pct');
+  ctl('kEcho', 'echo.head2_ratio', 'Second head: its time, times the first', 'x');
+  ctl('kEcho', 'echo.wow', 'Wow', 'pct');
+  ctl('kEcho', 'echo.flutter', 'Flutter', 'pct');
+  ctl('kEcho', 'echo.in_hpf', 'Send high-pass', 'hz1', true);
+  ctl('kSpring', 'spring.decay', 'Decay', 's', true);
+  ctl('kSpring', 'spring.drive', 'Drive into the tank', 'db');
+  ctl('kSpring', 'spring.bright', 'High chirps', 'pct');
+  ctl('kSpring', 'spring.wobble', 'Wobble', 'pct');
+  ctl('kSpring', 'spring.lpf', 'Return low-pass', 'hz1', true);
+  ctl('kSpring', 'spring.in_hpf', 'Send high-pass', 'hz1', true);
+  ctl('kSpring', 'spring.strike_db', 'Strike level', 'db');
+  ctl('kChamber', 'chamber.time', 'Length', 's', true);
+  ctl('kChamber', 'chamber.size', 'Size', 'x');
+  ctl('kChamber', 'chamber.damp', 'Damping', 'pct');
+  ctl('kChamber', 'chamber.predelay', 'Pre-delay', 'ms');
+  ctl('kChamber', 'chamber.lpf', 'Return low-pass', 'hz1', true);
+  ctl('kChamber', 'chamber.in_hpf', 'Send high-pass', 'hz1', true);
+  ctl('kBus', 'tape_trim', 'Tape level', 'db');
+  ctl('kBus', 'dub_throw_db', 'Throw level', 'db');
+  ctl('kBus', 'bus_drive', 'Bus drive (saturation on the whole mix)', 'db');
+  ctl('kBus', 'bus_makeup', 'Makeup after the bus drive', 'db');
+  ctl('kBus', 'duck_db', 'The kick ducks the bass', 'db');
+  ctl('kBus', 'bass_shelf_db', 'Low shelf on the bass, 80 Hz and under', 'db');
+  ctl('kBus', 'glue_thresh', 'Glue compressor threshold', 'db');
+  ctl('kBus', 'glue_ratio', 'Glue ratio', 'x');
+  ctl('kBus', 'glue_makeup', 'Glue makeup', 'db');
+  const g = toggle('kBus', 'glue_on', 'Glue compressor: ', 'on', 'off', true); g.style.width = '100%'; g.style.marginTop = '10px';
+  if ((st.spec || {}).glue_sc_hpf) { const g2 = toggle('kBus', 'glue_sc_hpf', 'The glue ignores the bass: ', 'on', 'off', true); g2.style.width = '100%'; g2.style.marginTop = '6px'; }
+  ctl('kRoom', 'room_hum', 'Hum', 'db');
+  ctl('kRoom', 'room_air', 'Air', 'db');
+  ctl('kRoom', 'room_hiss', 'Hiss', 'db');
+  ctl('kRoom', 'room_crackle', 'Crackle', 'db');
+  reg('room_on', () => { $('kRoomOn').textContent = 'Room tone: ' + (dk.room_on ? 'on' : 'off'); $('kRoomOn').classList.toggle('on', !!dk.room_on); });
+  reg('echo.runaway', () => $('dRunaway').classList.toggle('held', !!dk['echo.runaway']));
+}
+
+function renderDesk(keys) {
+  (keys || Object.keys(ctls)).forEach(draw);
+  renderTape();
+}
+
+const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+function renderTape() {
+  const t = st.tape || {}, b = st.band || {};
+  $('bandTxt').textContent = b.name === undefined ? 'No band' : (b.playing ? 'PLAYING bar ' + (b.bar + 1) + ' of ' + b.bars : 'The band is stopped')
+    + ' · ' + b.name + ' · ' + Math.round(b.bpm) + ' BPM' + (b.seed && b.seed !== '0' ? ' · seed ' + b.seed : '');
+  const hand = !!dk.band_hand, off = Math.abs(b.offset || 0) > 1;
+  $('bHold').textContent = b.held ? 'Holding: let it go' : 'Hold this riddim'; $('bHold').classList.toggle('on', !!b.held);
+  $('bHand').textContent = hand ? 'Playing the hand-written riddim' : 'Playing the broadcast'; $('bHand').classList.toggle('on', hand);
+  $('bHold').disabled = $('bSkip').disabled = hand;
+  $('bCast').disabled = !off && !b.held;
+  $('castTxt').textContent = hand ? 'The hand-written riddim of milestone 2, on a loop. Tap to hear the generated broadcast.'
+    : off ? 'You have skipped ahead: this is ' + Math.round(b.offset / 60) + ' minutes from the broadcast.'
+    : b.held ? 'Held on a loop. The broadcast has moved on.' : 'This is the broadcast: what the clock says should be playing now.';
+  $('bandTxt').classList.toggle('live', !!b.playing);
+  $('bPlay').textContent = b.playing ? 'Stop the band' : 'Start the band';
+  $('bPlay').classList.toggle('on', !!b.playing);
+  $('bPlay').disabled = b.name === undefined;
+  const c = st.cond || {}, auto = !!dk.cond_auto;
+  $('nowTxt').textContent = $('bandTxt').textContent;
+  $('nowTxt').classList.toggle('live', !!b.playing);
+  $('bPlay2').textContent = $('bPlay').textContent; $('bPlay2').classList.toggle('on', !!b.playing);
+  $('condTxt').textContent = !b.playing ? '' : !auto ? 'The conductor is off: the desk is yours.'
+    : 'Version ' + ((c.version || 0) + 1) + ' of 3' + (c.gestures ? ' · now: ' + c.gestures : '');
+  [['cD', 'density'], ['cW', 'wetness'], ['cT', 'tension']].forEach(([id, k]) => {
+    $(id).style.width = Math.round((c[k] || 0) * 100) + '%'; $(id + 'T').textContent = Math.round((c[k] || 0) * 100) + '%';
+  });
+  $('cAuto').textContent = 'Conductor: ' + (auto ? 'on' : 'off'); $('cAuto').classList.toggle('on', auto);
+  $('cGive').textContent = c.overrides ? 'Give back ' + c.overrides + ' control' + (c.overrides > 1 ? 's' : '') : 'Nothing held by hand';
+  $('cGive').disabled = !c.overrides;
+  renderOutside();
+  const has = t.files > 0;
+  $('tapeTxt').textContent = !has ? 'No tape loaded.'
+    : (t.playing ? 'PLAYING ' : 'Stopped at ') + clock(t.pos) + ' / ' + clock(t.dur) + (t.files > 1 ? ', ' + t.files + ' stems' : ', stereo mix');
+  $('tapeTxt').classList.toggle('live', !!t.playing);
+  $('tPlay').textContent = t.playing ? 'Stop' : 'Play';
+  $('tPlay').classList.toggle('on', !!t.playing);
+  $('tPlay').disabled = $('tRew').disabled = $('tSeek').disabled = !has;
+  $('tSeek').max = Math.max(1, Math.floor(t.dur || 1));
+  if (!dragging.tSeek) $('tSeek').value = t.pos || 0;
+}
+// ---- the whole show, and what comes from outside ----
+const showOn = () => !!((st.band || {}).playing || (st.tape || {}).playing || dk.room_on);
+function renderOutside() {
+  const on = showOn(), o = st.outside || {}, L = o.lean || {};
+  $('show').textContent = on ? 'STOP' : 'START';
+  $('show').classList.toggle('on', on);
+  $('show').disabled = !st.engine_alive;
+  $('showTxt').textContent = on
+    ? 'Stop takes down the band, the tape and the room tone.'
+    : 'Start plays the band with the conductor on, at this device\'s volume.';
+  const canRec = SDRec.can(), rs = SDRec.state();
+  $('recBtn').textContent = { idle: 'Record', asking: 'Asking for the microphone…', on: 'Recording: tap to stop', saving: 'Keeping it…' }[rs];
+  $('recBtn').classList.toggle('on', rs === 'on');
+  $('recBtn').disabled = !canRec || rs === 'asking' || rs === 'saving';
+  $('recTxt').textContent = !canRec
+    ? 'The microphone needs a secure address: https, or this machine itself.'
+    : (SDRec.note() ? SDRec.note() + ' ' : '') + (o.mic ? o.mic + ' recording' + (o.mic > 1 ? 's' : '') + ' held in this browser, for ' + SDRec.hours + ' hours each. '
+      : 'Nothing recorded. ') + 'Up to ten seconds. Pieces of it turn up in the echo, quietly, now and then. Nothing leaves this device.';
+  $('recPlay').disabled = $('recForget').disabled = !o.mic;
+  $('newsTxt').textContent = SDOut.newsNote() || (o.news ? o.news + ' line' + (o.news > 1 ? 's are' : ' is') + ' ready, spoken through the chord.'
+    : 'No lines to speak. Put some in below.');
+  $('newsPlay').disabled = !o.news;
+  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round((v || 0) * 100));
+  const parts = [];
+  if (L.sun !== undefined) parts.push('sun ' + Math.round(L.sun * 100) + '%');
+  if (L.density !== undefined) parts.push('density ' + sg(L.density), 'wetness ' + sg(L.wetness), 'tension ' + sg(L.tension));
+  if (L.warm !== undefined) parts.push('keys ' + (L.warm >= 0.5 ? 'warm' : 'cool') + ' and ' + (L.light >= 0.5 ? 'high' : 'low'));
+  $('leanTxt').textContent = (parts.length ? 'From the numbers: ' + parts.join(' · ') + '. Small pushes; each riddim takes them as it starts.'
+    : 'No reading from outside: the clock alone decides.') + (SDOut.leanNote() ? ' ' + SDOut.leanNote() : '');
+}
+$('show').onclick = () => send({ cmd: 'show', op: showOn() ? 'stop' : 'start' });
+
+// ---- presets ----
+const cleanName = n => (n || '').toLowerCase().replace(/[^a-z0-9 _-]/g, '').slice(0, 24).trim();
+// The preset before this one, for the A/B button. Kept on this phone.
+let abPrev = '', abNow = '', presetSig = '', presetWait = { name: '', until: 0 };
+try { abPrev = localStorage.getItem('sd_ab') || ''; } catch (e) {}
+function loadPreset(name) {
+  const pr = st.preset || {};
+  if (name === pr.name && !pr.dirty) return;
+  if (pr.dirty && !confirm('Load "' + name + '"? The changes since "' + pr.name + '" are not saved.')) return;
+  send({ cmd: 'preset_load', name });
+}
+function renderPresets() {
+  const pr = st.preset || {}, list = st.presets || [];
+  const gone = pr.name && list.length && !list.includes(pr.name);
+  const txt = !pr.name ? 'Loading…'
+    : 'Preset: ' + pr.name + (gone ? ' (deleted: the dials are as it left them)' : pr.dirty ? ', with changes since' : '');
+  const stn = st.station || {};
+  const shown = stn.on ? 'Station: "' + stn.day + '" by day, "' + stn.night + '" by night (' + Math.round((stn.mix || 0) * 100) + '% night)' : txt;
+  $('pNow').textContent = shown; $('pNow2').textContent = shown;
+  if (pr.name && pr.name !== abNow) {
+    if (abNow) { abPrev = abNow; try { localStorage.setItem('sd_ab', abPrev); } catch (e) {} }
+    abNow = pr.name;
+  }
+  const ab = abPrev && abPrev !== pr.name && list.includes(abPrev) ? abPrev : '';
+  $('abBtn').disabled = !ab;
+  $('abBtn').textContent = ab ? 'Flip to "' + ab + '"' : 'Load another preset first';
+  $('abBtn').onclick = () => ab && loadPreset(ab);
+  // Only when something has changed: a rebuild under a finger loses the tap.
+  const sig = JSON.stringify([pr.name, pr.dirty, list, presetWait.name, Date.now() < presetWait.until]);
+  if (sig !== presetSig) {
+    presetSig = sig;
+    ['pQuick', 'pList'].forEach(id => {
+      const box = $(id); box.textContent = '';
+      list.forEach(name => {
+        const b = document.createElement('button');
+        b.className = 'nowait';
+        b.textContent = name + (name === pr.name && pr.dirty ? ' *' : '');
+        b.classList.toggle('on', name === pr.name);
+        b.classList.toggle('wait', name === presetWait.name && Date.now() < presetWait.until);
+        b.onclick = () => loadPreset(name);
+        box.appendChild(b);
+      });
+    });
+  }
+  $('pSave').disabled = !pr.name; $('pDel').disabled = !pr.name || list.length < 2;
+  $('pSave').textContent = pr.name ? 'Save over "' + pr.name + '"' : 'Save over this one';
+  $('pDel').textContent = pr.name ? 'Delete "' + pr.name + '"' : 'Delete this one';
+  $('pExport').disabled = !pr.name || !list.includes(pr.name);
+  $('pExport').textContent = pr.name ? 'Save "' + pr.name + '" as a file' : 'Save this one as a file';
+}
+$('pExport').onclick = () => {
+  const pr = st.preset || {};
+  if (pr.dirty) $('pTxt').textContent = 'The file is "' + pr.name + '" as it was saved: save over it first to keep the changes since.';
+  SD.exportPreset(pr.name);
+};
+$('pImport').onclick = () => $('pFile').click();
+$('pFile').onchange = async () => {
+  for (const f of $('pFile').files) $('pTxt').textContent = await SD.importPreset(f);
+  $('pFile').value = '';
+};
+// ---- the station: two presets mixed by the clock ----
+let stSig = '';
+function renderStation() {
+  const s = st.station || {}, list = st.presets || [];
+  const sig = JSON.stringify([list, s.day, s.night]);
+  // Only when the lists change: a rebuild closes an open picker.
+  if (sig !== stSig) {
+    stSig = sig;
+    [['stDay', s.day || 'e1'], ['stNight', s.night || 'deep night']].forEach(([id, want]) => {
+      const sel = $(id); sel.textContent = '';
+      list.forEach(name => { const o = document.createElement('option'); o.value = o.textContent = name; sel.appendChild(o); });
+      if (list.includes(want)) sel.value = want;
+    });
+  }
+  $('stBtn').textContent = 'Station: ' + (s.on ? 'on' : 'off');
+  $('stBtn').classList.toggle('on', !!s.on);
+  const night = Math.round((s.mix || 0) * 100);
+  $('stTxt').textContent = s.on
+    ? 'This riddim is ' + (100 - night) + '% "' + s.day + '" and ' + night + '% "' + s.night + '". The next one moves on.'
+    : 'Off. If it were on now: ' + (100 - night) + '% day, ' + night + '% night.';
+  // On the first tab too, so a moving dial is no surprise.
+  renderPresets();
+}
+const stSend = on => send({ cmd: 'station', on, day: $('stDay').value, night: $('stNight').value });
+$('stBtn').onclick = () => {
+  const on = !(st.station || {}).on;
+  if (on && $('stDay').value === $('stNight').value) { $('stTxt').textContent = 'Pick two different presets.'; return; }
+  const pr = st.preset || {};
+  if (on && pr.dirty && !confirm('Turn the station on? The dials move to the mix of the two presets. They come back to where you left them when it goes off.')) return;
+  stSend(on);
+};
+['stDay', 'stNight'].forEach(id => $(id).onchange = () => { if ((st.station || {}).on) stSend(true); });
+$('pSave').onclick = () => {
+  const pr = st.preset || {};
+  if (pr.name && confirm('Save the dials as they are over "' + pr.name + '"?')) { send({ cmd: 'preset_save', name: pr.name }); $('pTxt').textContent = 'Saved "' + pr.name + '".'; }
+};
+$('pSaveAs').onclick = () => {
+  const name = cleanName($('pName').value);
+  if (!name) { $('pTxt').textContent = 'Give it a name: letters, digits, spaces, - and _.'; return; }
+  if ((st.presets || []).includes(name) && !confirm('"' + name + '" exists. Save over it?')) return;
+  send({ cmd: 'preset_save', name }); $('pName').value = ''; $('pTxt').textContent = 'Saved "' + name + '" in this browser. Save it as a file to keep it anywhere else.';
+};
+$('pDel').onclick = () => {
+  const pr = st.preset || {};
+  if (pr.name && confirm('Delete the preset "' + pr.name + '"? The dials stay where they are.')) send({ cmd: 'preset_delete', name: pr.name });
+};
+$('recPlay').onclick = () => send({ cmd: 'mic_play' });
+$('newsPlay').onclick = () => send({ cmd: 'news_play' });
+$('recForget').onclick = async () => {
+  if (!confirm('Delete every recording?')) return;
+  await SDRec.forget();
+  SDRec.setNote('Forgotten.'); renderOutside();
+};
+$('recBtn').onclick = () => SDRec.toggle();
+SDRec.onchange(renderOutside);
+SDOut.onchange(renderOutside);
+$('newsSave').onclick = () => { SDOut.setLines($('newsLines').value, $('newsUrl').value); $('newsTxt').textContent = 'Speaking…'; };
+$('leanSave').onclick = () => SDOut.setUrls($('leanData').value, $('leanHome').value);
+
+// ---- marks kept in this browser ----
+async function renderMarks() {
+  const list = await SD.marks.list().catch(() => []);
+  const box = $('mList'); box.textContent = '';
+  $('mAllRow').classList.toggle('hidden', !list.length);
+  list.slice(0, 12).forEach(m => {
+    const row = document.createElement('div'); row.className = 'mark';
+    const txt = document.createElement('span'); txt.textContent = m.id + (m.tags.length ? ' · ' + m.tags.join(', ') : '') + (m.note ? ' · ' + m.note : '');
+    row.appendChild(txt);
+    if (m.clip) { const b = document.createElement('button'); b.className = 'nowait'; b.textContent = 'Clip'; b.onclick = () => SD.marks.clip(m.id); row.appendChild(b); }
+    const f = document.createElement('button'); f.className = 'nowait'; f.textContent = 'Forget';
+    f.onclick = () => { if (confirm('Forget the mark ' + m.id + '?')) SD.marks.forget(m.id); };
+    row.appendChild(f);
+    box.appendChild(row);
+  });
+}
+SD.on('marks', renderMarks);
+$('mAll').onclick = () => SD.marks.records();
+
+// ---- a tape from this device ----
+$('tLoad').onclick = () => $('tFile').click();
+$('tFile').onchange = async () => {
+  $('tLoadTxt').textContent = 'Reading…';
+  const err = await SD.loadTape($('tFile').files);
+  $('tLoadTxt').textContent = err || 'Loaded. The tape\'s strips are on the Desk tab, and its pads under "Pads: tape".';
+  $('tFile').value = '';
+};
+
+$('bPlay').onclick = $('bPlay2').onclick = () => send({ cmd: 'band', op: (st.band || {}).playing ? 'stop' : 'play' });
+$('bHold').onclick = () => send({ cmd: 'band', op: (st.band || {}).held ? 'unhold' : 'hold' });
+$('bSkip').onclick = () => send({ cmd: 'band', op: 'skip' });
+$('bCast').onclick = () => send({ cmd: 'band', op: 'broadcast' });
+$('bHand').onclick = () => { P('band_hand', dk.band_hand ? 0 : 1); renderTape(); };
+$('cAuto').onclick = () => { P('cond_auto', dk.cond_auto ? 0 : 1); renderTape(); };
+$('cGive').onclick = () => send({ cmd: 'giveback' });
+const tags = new Set();
+['this is it', 'boomy', 'muddy', 'thin', 'repetitive', 'harsh', 'too busy', 'too empty'].forEach(name => {
+  const b = document.createElement('button'); b.textContent = name;
+  b.onclick = () => { tags.has(name) ? tags.delete(name) : tags.add(name); b.classList.toggle('on', tags.has(name)); };
+  $('mTags').appendChild(b);
+});
+$('mMark').onclick = () => {
+  send({ cmd: 'mark', tags: [...tags], note: $('mNote').value });
+  $('mTxt').textContent = 'Marking…';
+  tags.clear(); $('mNote').value = '';
+  document.querySelectorAll('#mTags button').forEach(b => b.classList.remove('on'));
+};
+$('padBand').onclick = () => { padsTape = false; send({ cmd: 'release' }); build(); renderDesk(); };
+$('padTape').onclick = () => { padsTape = true; send({ cmd: 'release' }); build(); renderDesk(); };
+$('tPlay').onclick = () => send({ cmd: 'tape', op: (st.tape || {}).playing ? 'stop' : 'play' });
+$('tRew').onclick = () => send({ cmd: 'tape', op: 'seek', pos: 0 });
+$('tSeek').addEventListener('input', () => dragging.tSeek = true);
+$('tSeek').addEventListener('change', () => { send({ cmd: 'tape', op: 'seek', pos: parseFloat($('tSeek').value) }); setTimeout(() => dragging.tSeek = false, 800); });
+$('dStrike').addEventListener('pointerdown', e => { e.preventDefault(); send({ cmd: 'strike' }); });
+hold($('dRunaway'), () => P('echo.runaway', 1), () => P('echo.runaway', 0));
+$('kRoomOn').onclick = () => { P('room_on', dk.room_on ? 0 : 1); draw('room_on'); };
+['kReset', 'cReset'].forEach(id => $(id).onclick = () => {
+  if (confirm('Put every dial back to where the loaded preset has it?')) send({ cmd: 'desk_reset' });
+});
+$('kSave').onclick = () => { $('kSaveTxt').textContent = 'Saving…'; send({ cmd: 'desk_save' }); };
+let taps = [];
+$('dTap').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  const now = performance.now();
+  if (taps.length && now - taps[taps.length - 1] > 2500) taps = [];
+  taps.push(now);
+  if (taps.length >= 4) {
+    const bpm = 60000 * (taps.length - 1) / (now - taps[0]);
+    if (bpm >= 50 && bpm <= 200) { P('tape_bpm', bpm); draw('tape_bpm'); }
+  }
+  if (taps.length > 12) taps.shift();
+});
+$('dHalf').onclick = () => { if (dk.tape_bpm / 2 >= 50) { P('tape_bpm', dk.tape_bpm / 2); draw('tape_bpm'); } };
+$('dDouble').onclick = () => { if (dk.tape_bpm * 2 <= 200) { P('tape_bpm', dk.tape_bpm * 2); draw('tape_bpm'); } };
+
+// ---- Calibrate ----
+let holdT, holdStart;
+const ub = $('unlock'), ufill = ub.querySelector('i');
+function holdEnd() { clearInterval(holdT); holdT = null; ufill.style.width = '0'; }
+ub.addEventListener('pointerdown', e => {
+  e.preventDefault(); holdStart = Date.now();
+  clearInterval(holdT);
+  holdT = setInterval(() => {
+    const p = (Date.now() - holdStart) / 2000;
+    ufill.style.width = Math.min(100, p * 100) + '%';
+    if (p >= 1) { holdEnd(); send({ cmd: 'unlock', on: true }); }
+  }, 50);
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => ub.addEventListener(ev, holdEnd));
+ub.addEventListener('contextmenu', e => e.preventDefault());
+$('relock').onclick = () => send({ cmd: 'unlock', on: false });
+$('stop').onclick = () => send({ cmd: 'cal_stop' });
+
+function play(type) { send({ cmd: 'tone', type, freq, db: lvl, bypass, dur: 90 }); }
+function setFreq(f) {
+  freq = Math.max(15, Math.min(2000, Math.round(f * 100) / 100));
+  if (eng.tone === 'sine') send({ cmd: 'cal_set', key: 'freq', value: freq });
+  render();
+}
+document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => setFreq(freq + parseFloat(b.dataset.step)));
+[20, 25, 30, 35, 40, 50, 60, 80, 100, 120].forEach(f => {
+  const b = document.createElement('button'); b.textContent = f; b.onclick = () => setFreq(f);
+  $('presets').appendChild(b);
+});
+document.querySelectorAll('[data-mid]').forEach(b => b.onclick = () => { freq = parseFloat(b.dataset.mid); play('sine'); });
+$('sine').onclick = () => eng.tone === 'sine' ? send({ cmd: 'cal_stop' }) : play('sine');
+$('pink').onclick = () => eng.tone === 'pink' ? send({ cmd: 'cal_stop' }) : play('pink');
+$('swDown').onclick = () => play('sweep_down');
+$('swUp').onclick = () => play('sweep_up');
+$('swPause').onclick = () => send({ cmd: 'cal_set', key: 'run', value: eng.sweep_run === 0 ? 1 : 0 });
+$('bypass').onclick = () => {
+  bypass = !bypass;
+  // A playing sine restarts through the other path, at the same frequency.
+  // Anything else stops, so a sweep never jumps back to its start unasked.
+  if (eng.tone === 'sine') play('sine');
+  else if (eng.tone && eng.tone !== 'off') send({ cmd: 'cal_stop' });
+  render();
+};
+
+const FIELDS = [
+  ['calibrated_on', 'Date', 'text'],
+  ['lowest_usable_hz', 'Lowest usable frequency (Hz)', 'number'],
+  ['port_tuning_hz', 'Port tuning (Hz): strongest air at the port', 'number'],
+  ['subsonic_hz_chosen', 'Subsonic filter to use (Hz)', 'number'],
+  ['problem_hz', 'Room boom / problem frequencies', 'text'],
+  ['mid_bleed', 'Mid-band bleed from the sub at 200 / 400 / 800 Hz', 'area'],
+  ['system_volume_pct', 'System volume during calibration (%)', 'number'],
+  ['preamp_gain', 'Preamp gain switch', 'text'],
+  ['preamp_bass', 'Preamp bass knob', 'text'],
+  ['preamp_treble', 'Preamp treble knob', 'text'],
+  ['sub_dial', 'Sub amp volume dial', 'text'],
+  ['amp_filter', 'Speaker amp filter setting', 'text'],
+  ['baseline', 'Positions before calibration (to undo)', 'area'],
+  ['film_check', 'Film check', 'area'],
+  ['notes', 'Notes', 'area'],
+];
+FIELDS.forEach(([k, label, kind]) => {
+  const l = document.createElement('label'); l.className = 'f'; l.textContent = label; l.htmlFor = 'f_' + k;
+  const i = document.createElement(kind === 'area' ? 'textarea' : 'input');
+  if (kind !== 'area') { i.type = kind; if (kind === 'number') i.step = 'any'; }
+  i.id = 'f_' + k;
+  $('form').append(l, i);
+});
+{
+  let d = {};
+  try { d = JSON.parse(localStorage.getItem('sd_calibration')) || {}; } catch (e) {}
+  FIELDS.forEach(([k]) => { if (d[k] != null) $('f_' + k).value = d[k]; });
+}
+$('save').onclick = () => {
+  const out = {};
+  FIELDS.forEach(([k, , kind]) => {
+    const v = $('f_' + k).value;
+    out[k] = kind === 'number' ? (v === '' ? null : parseFloat(v)) : v;
+  });
+  try { localStorage.setItem('sd_calibration', JSON.stringify(out)); $('saveTxt').textContent = 'Kept in this browser at ' + new Date().toLocaleTimeString(); }
+  catch (e) { $('saveTxt').textContent = 'Could not keep it'; }
+};
+
+connect();
+render();
+renderOutside();
+renderKeep();
+renderMarks();
+// Once the engine is up: the recordings this browser holds, and whatever
+// comes from outside.
+SD.on('ready', () => {
+  SDRec.sync().then(renderOutside);
+  $('newsLines').value = SDOut.lines(); $('newsUrl').value = SDOut.feed();
+  const u = SDOut.urls(); $('leanData').value = u.data || ''; $('leanHome').value = u.home || '';
+  SDOut.start();
+});
+// A held throw or runaway must not stay open when the page goes away.
+window.addEventListener('pagehide', () => send({ cmd: 'release' }));
+if (TABS[location.hash.slice(1)]) tab(location.hash.slice(1));  // e.g. #dub
+// Offline, and on the home screen: the page keeps a copy of itself.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

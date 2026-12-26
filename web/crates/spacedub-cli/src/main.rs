@@ -199,18 +199,50 @@ fn bands(args: &Args) {
     }
 }
 
+/// What the day's scripts lose to the SuperCollider conductor's bug (see
+/// `make_script`): for every riddim of the day at the given dials, the
+/// script with the bug and without it.
+fn lost(args: &Args) {
+    use spacedub_core::music::conductor::GType;
+    let mut c = controller(args, 48000.0);
+    let unix = args.num("unix", 0.0);
+    c.begin(0.0, unix, 0.0);
+    let list = c.day_list(unix);
+    let (mut hit, mut gestures, mut reveals, mut washes, mut all_reveals) = (0, 0, 0, 0, 0);
+    for e in &list {
+        c.cond.sc_array_quirk = true;
+        let with = c.make_script(&e.riddim, e.start);
+        c.cond.sc_array_quirk = false;
+        let without = c.make_script(&e.riddim, e.start);
+        let count = |s: &[spacedub_core::music::conductor::Gesture], t: GType| s.iter().filter(|g| g.typ == t).count();
+        all_reveals += count(&without, GType::Reveal);
+        if with.len() < without.len() {
+            hit += 1;
+            gestures += without.len() - with.len();
+            reveals += count(&without, GType::Reveal) - count(&with, GType::Reveal);
+            if count(&with, GType::Airlock) == 0 {
+                washes += 1;
+            }
+        }
+    }
+    println!("{} riddims in the day; {} lose gestures ({} gestures in all).", list.len(), hit, gestures);
+    println!("{} of the day's {} reveals are lost; {} riddims lose their wash-out or their airlock.", reveals, all_reveals, washes);
+}
+
 fn main() {
     let args = parse_args();
     match args.cmd.as_str() {
         "dump" => dump(&args),
         "render" => render(&args),
         "bands" => bands(&args),
+        "lost" => lost(&args),
         _ => {
             eprintln!("usage:");
             eprintln!("  spacedub-cli dump --unix T --tz OFFSET [--preset NAME] [--set key=value]... [--station day,night] [--day]");
             eprintln!("  spacedub-cli render --out OUT.wav --seconds N --unix T --tz OFFSET [--preset NAME] [--set key=value]...");
             eprintln!("                      [--bar B] [--visit melodica|perc|sigh|siren|horn]... [--no-conductor] [--sr RATE]");
             eprintln!("  spacedub-cli bands FILE.wav... [--skip SECONDS]");
+            eprintln!("  spacedub-cli lost --unix T --tz OFFSET [--preset NAME] [--set key=value]...");
             std::process::exit(2);
         }
     }

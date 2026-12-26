@@ -131,8 +131,10 @@ fn poly_blep(t: f64, dt: f64) -> f64 {
     }
 }
 
-/// Band-limited sawtooth. SuperCollider's `Saw` peaks at about a half, and
-/// so does this.
+/// Band-limited sawtooth. Like SuperCollider's `Saw` it peaks at about a
+/// half, starts at the top and falls: its fundamental is a sine, not an
+/// inverted one. That matters wherever a saw is mixed with another wave
+/// at the same pitch (the stab's piano, the siren's square).
 #[derive(Clone, Copy, Default)]
 pub struct Saw {
     pub phase: f64,
@@ -142,7 +144,7 @@ impl Saw {
     pub fn next(&mut self, freq: f32, isr: f32) -> f32 {
         let dt = ((freq * isr) as f64).clamp(1e-6, 0.49);
         let t = self.phase;
-        let y = (2.0 * t - 1.0) - poly_blep(t, dt);
+        let y = (1.0 - 2.0 * t) + poly_blep(t, dt);
         self.phase += dt;
         if self.phase >= 1.0 {
             self.phase -= 1.0;

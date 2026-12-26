@@ -108,6 +108,8 @@ pub struct CondState {
     pub restoring: BTreeMap<usize, f64>,
     /// The lean from outside, as it stood when the script was written.
     pub lean_snap: (f64, f64, f64),
+    /// Lose the gestures the SuperCollider conductor loses (`make_script`).
+    pub sc_array_quirk: bool,
 }
 impl Default for CondState {
     fn default() -> Self {
@@ -123,6 +125,7 @@ impl Default for CondState {
             base: BTreeMap::new(),
             restoring: BTreeMap::new(),
             lean_snap: (0.0, 0.0, 0.0),
+            sc_array_quirk: SC_ARRAY_QUIRK,
         }
     }
 }
@@ -620,7 +623,7 @@ impl Controller {
             // (BUGS.md), and it is repeated here so that the two engines
             // play the same script. Set SC_ARRAY_QUIRK to false to have
             // every gesture.
-            if SC_ARRAY_QUIRK {
+            if self.cond.sc_array_quirk {
                 cap = out.len().max(1).next_power_of_two();
             }
             // A voice that a drop has out is not thrown: nothing would be

@@ -310,6 +310,16 @@ impl Controller {
         }
     }
 
+    /// The audio stopped for a while and has started again (a suspended
+    /// page, a phone call): the sequencer's clock is set by the wall
+    /// clock, and the band picks up where the broadcast now is.
+    pub fn resync(&mut self, frame: f64, wall: f64, mono: f64) {
+        self.frame = frame;
+        self.wall = wall;
+        self.mono = mono;
+        self.seq_sync();
+    }
+
     pub fn logical(&self) -> f64 {
         self.frame / self.sr
     }

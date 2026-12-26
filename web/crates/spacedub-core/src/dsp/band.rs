@@ -631,6 +631,8 @@ impl Hat {
 }
 
 // ---- chord stab ---------------------------------------------------------
+// (Every oscillator starts at the top of its wave, as SuperCollider's do:
+// the detuned saws of a stab begin together, and that is its attack.)
 
 #[derive(Clone, Default)]
 pub struct Stab {
@@ -670,9 +672,9 @@ impl Stab {
         let def = [220.0, 261.6, 329.6, 392.0];
         for j in 0..4 {
             self.freqs[j] = arg(p[np::F0 + j], def[j]);
-            self.saw_l[j] = Saw { phase: cx.rng.f() as f64 };
-            self.saw_r[j] = Saw { phase: cx.rng.f() as f64 };
-            self.saw_c[j] = Saw { phase: cx.rng.f() as f64 };
+            self.saw_l[j] = Saw::default();
+            self.saw_r[j] = Saw::default();
+            self.saw_c[j] = Saw::default();
             self.car[j] = Sine::new(0.0);
             self.modu[j] = Sine::new(0.0);
             self.body[j] = Sine::new(0.0);
@@ -800,7 +802,7 @@ impl Skank {
         let def = [220.0, 261.6, 329.6, 392.0];
         for j in 0..4 {
             self.freqs[j] = arg(p[np::F0 + j], def[j]);
-            self.pul[j] = Pulse { phase: cx.rng.f() as f64 };
+            self.pul[j] = Pulse::default();
             self.tri[j] = Lfo::default();
             self.pluck[j].trigger(1.0 / self.freqs[j].max(21.0), 0.35, 0.45, cx.sr);
             // Strummed a few milliseconds apart.
@@ -1091,7 +1093,7 @@ impl Sigh {
         self.m = Line::lin(0.0, 1.0, hold, kr);
         self.freqs = [arg(p[np::F0], 196.0), arg(p[np::F0 + 1], 293.7)];
         for j in 0..2 {
-            self.saws[j] = [Saw { phase: cx.rng.f() as f64 }, Saw { phase: cx.rng.f() as f64 }];
+            self.saws[j] = [Saw::default(), Saw::default()];
             self.vib[j] = Sine::new(cx.rng.range(0.0, std::f32::consts::TAU));
             self.f1[j] = Biquad::default();
             self.f2[j] = Biquad::default();
@@ -1245,7 +1247,7 @@ impl Horn {
         self.up = Env::new(&[1.0, 0.0], &[0.06], &[Curve::Num(-3.0)]);
         self.blow = Env::new(&[0.2, 1.0, 0.5], &[0.07, hold], &[Curve::Num(2.0), Curve::Num(-2.0)]);
         self.s1 = Saw::default();
-        self.s2 = Saw { phase: cx.rng.f() as f64 };
+        self.s2 = Saw::default();
         self.freq = arg(p[np::FREQ], 220.0);
         self.rlpf = Biquad::default();
         self.nbp = Biquad::new(bpf(clipf(self.freq * 4.0, 500.0, 6000.0), 0.8, cx.sr));
