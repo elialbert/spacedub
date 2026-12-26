@@ -35,7 +35,8 @@
 		var get = ctx[\deskGet], def = ctx[\feelDefault];
 		(slow: (get.(\feel_slow) ? def[\slow]).round(0.05),
 			sparse: (get.(\feel_sparse) ? def[\sparse]).round(0.05),
-			static: (get.(\feel_static) ? def[\static]).round(0.05));
+			static: (get.(\feel_static) ? def[\static]).round(0.05),
+			bass: (get.(\feel_bass) ? 0).round);
 	};
 
 	tz = {
@@ -86,7 +87,7 @@
 
 	find = { |now|
 		var day = dayOf.(now), list = cache[day], tint = tintNow.(), feel = feelNow.();
-		var key = [tint, feel[\slow], feel[\sparse], feel[\static]];
+		var key = [tint, feel[\slow], feel[\sparse], feel[\static], feel[\bass]];
 		if(list.isNil or: { key != cacheKey }) {
 			// Keep today and drop the rest. A new lean on the keys moves
 			// no riddim's start, so the one playing plays on as it was
@@ -124,6 +125,7 @@
 			ctx[\deskAdd].(\feel_slow, 0, 1, ctx[\feelDefault][\slow], { });
 			ctx[\deskAdd].(\feel_sparse, 0, 1, ctx[\feelDefault][\sparse], { });
 			ctx[\deskAdd].(\feel_static, 0, 1, ctx[\feelDefault][\static], { });
+			ctx[\deskAdd].(\feel_bass, 0, 5, 0, { });
 			ctx[\deskAdd].(\feel_deep, 0, 1, 0.65, { });
 			ctx[\deskAdd].(\feel_crunch, 0, 1, 0.5, { });
 			ctx[\deskAdd].(\feel_organic, 0, 1, 0.7, { });

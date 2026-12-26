@@ -445,9 +445,18 @@ guess at his sound.
 | Sparser | `feel_sparse` | 0.65 | Fewer kicks, hats, chops, bubbles, fills and bass notes, and the conductor keeps more of the band out. |
 | Less melodic | `feel_static` | 0.7 | More one-chord riddims; the bass stays on the root and fifth, in its bottom octave, and stops varying its odd bars. |
 
-The first three are read at every note. The last three are inputs to the
-generator, like the lean, so moving one deals the day's riddims again and
-the music jumps to wherever the new timetable has got to. Each dial has
+**Bass** (`feel_bass`) is a row of buttons beside them. The bass has five
+ways of being written: **drone** (one long root a bar), **answer** (a long
+root, then a short figure back in the next bar), **pulse** (short hits on
+the root), **slide** (long notes that glide into each other) and **walk**
+(the first generator's four or five notes). On "Seed's choice" each riddim
+picks one, and its name says which. Where a style leaves the root, Less
+melodic decides how far.
+
+The first three dials are read at every note. The last three and the bass
+style are inputs to the generator, like the lean: the riddim playing is
+written again and heard at once. Only Slower moves the timetable, so only
+it makes the music jump to another place. Each dial has
 random numbers of its own, so it changes what it names and leaves the rest
 of a riddim alone.
 

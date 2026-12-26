@@ -22,8 +22,12 @@ measurements, with no ears.
 the broadcast he asked for "crunchier, sparser, a lot slower, deeper, less
 synth, less melodic". Each word is now a dial under "Character" on the
 Listen tab (`spec.md` section 6), with defaults that are a first guess in
-his direction. None of it has been heard. Next: he listens, moves the
-dials, and says more. Read the dials back from a mark or from
+his direction. He heard them: "sounded really cool", but the bass was
+only ever one sustained note and Less melodic did little. Two causes,
+both fixed: the sparse rhythms left the dial nothing to change, and a
+dial that did not change the tempo was not heard until the next riddim.
+The bass now has five styles with buttons to pick one (unheard). Next:
+he says which bass styles work. Read the dials back from a mark or from
 `config/desk.yaml` if he saves, and make what he settles on the defaults.
 
 Recuts, versions and the time-of-day lean (milestone 5 in the spec) are
@@ -140,9 +144,9 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
 
 ## Known gotchas
 
-- **The Slower, Sparser and Less melodic dials re-deal the day.** The
-  music jumps when one moves, sometimes into an airlock (silence for up
-  to 30 s: Skip). Hold keeps the riddim it was given: let go and hold
+- **The Slower dial re-deals the day's timetable.** The music jumps when
+  it moves, sometimes into an airlock (silence for up to 30 s: Skip).
+  Sparser, Less melodic and the Bass buttons rewrite the riddim in place. Hold keeps the riddim it was given: let go and hold
   again to hear a new setting.
 - **Crackle's level is a guess** (`room_crackle`, -14 dB): it could not
   be seen in a spectrogram.

@@ -14,6 +14,8 @@
 //   chordBars  which chord each bar of the cycle uses
 //   patterns   voice -> list of bars -> list of events. A bar is 16 steps.
 //       bass:   [step, semitones above root, length in steps, level, slide]
+//               slide 0 is none; otherwise the glide from the note before,
+//               in steps (times 0.45)
 //       kick:   [step, level]
 //       snare:  [step, level, tone]      tone 0 rim .. 1 snare
 //       hat:    [step, level, decay]
@@ -29,7 +31,7 @@
 	var modulus = 2147483647.0;
 	var lowest = ctx[\lowestHz] ? 36.7;
 	var names = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-	var rngMake, bassRhythms, sparseRhythms, generate;
+	var rngMake, bassRhythms, generate;
 
 	// The generator's own random numbers (Park-Miller, exact in floats).
 	// Never the language's global generator: that would not repeat.
@@ -61,24 +63,13 @@
 		[[0, 7], [8, 2], [11, 1], [12, 3]]
 	];
 
-	// Sparse bass rhythms, for the Sparser dial: one to three notes a bar.
-	sparseRhythms = [
-		[[0, 6]],
-		[[0, 4], [10, 3]],
-		[[0, 3], [6, 2.5]],
-		[[0, 9]],
-		[[0, 5], [12, 3]],
-		[[0, 2], [3, 5]],
-		[[0, 3], [8, 2], [11, 3]],
-		[[0, 2.5], [14, 1.5]]
-	];
-
 	// The character dials that shape the notes, each 0 to 1. At 0 the
 	// generator writes what it wrote before the dials existed.
 	//   slow    the tempo, down to 55% of the old range
 	//   sparse  fewer hats, chops, bubbles and bass notes
 	//   static  less melody: one chord, a bass that stays on the root
-	ctx[\feelDefault] = (slow: 0.65, sparse: 0.65, static: 0.7);
+	//   bass    how the bass is written: 0 the seed's choice, 1 to 5 a style
+	ctx[\feelDefault] = (slow: 0.65, sparse: 0.65, static: 0.7, bass: 0);
 
 	// `tint` is nil, or [warm, light], each 0 to 1: a lean on the key from
 	// outside (see "Outside inputs" in spec.md). Warm days lean dorian,
@@ -93,7 +84,9 @@
 		var lowMidi = lowest.cpsmidi.ceil.asInteger, roots, scale, degree2, chordOn;
 		var cycle, barDur, minutes, lifeBars, rhythm, contour, bassBar, tones;
 		var stabSteps, hatBar, kickBar, snareBars, organBar, skankBar, low;
-		var u, bars2, vary, restOdd, top, fill;
+		var u, bars2, vary, restOdd, top, fill, style, fit, ix, altOf, a1, a2;
+		// The bass style's own random numbers.
+		var rb = rngMake.(ctx[\seedMix].(seed, 7270)), q = 8.collect { rb.value };
 
 		feel = feel ? ctx[\feelDefault];
 		slow = feel[\slow].clip(0, 1); sparse = feel[\sparse].clip(0, 1); still = feel[\static].clip(0, 1);
@@ -155,10 +148,9 @@
 			if((i > 0) and: { a < still }) { c = if(b < 0.75) { 0 } { 2 } };
 			c;
 		};
-		u = rf.value;
-		if(rf.value < sparse) {
-			rhythm = sparseRhythms[(u * sparseRhythms.size).floor.asInteger.min(sparseRhythms.size - 1)];
-		};
+		// (Two numbers that once chose a sparse rhythm: still drawn, so
+		// the rest of the riddim stays where it was.)
+		rf.value; rf.value;
 		vary = rf.value >= still;
 		// Sparser: in some riddims every other bar is the downbeat alone.
 		restOdd = rf.value < (sparse * 0.4);
@@ -171,21 +163,71 @@
 			while { (base - 12) >= low } { base = base - 12 };
 			chord.collect { |c| base + (c - chord[0]) } ++ [base + 12];
 		};
+		// Too high: the same note an octave down.
+		fit = { |semi| while { semi > top } { semi = semi - 12 }; semi.max(low) };
+
+		// The bass has five ways of being written. The Bass buttons pick
+		// one; left on "seed's choice", the seed does, and Sparser makes
+		// the walking line rarer.
+		//   1 drone   one long root a bar
+		//   2 answer  a long root, and in the next bar a short figure back
+		//   3 pulse   short hits on the root, a rhythm more than a line
+		//   4 slide   long notes that glide into each other
+		//   5 walk    the first generator's line of four or five notes
+		// Where a style leaves the root, Less melodic decides how far:
+		// high, the fifth or the octave; low, thirds and sevenths.
+		style = (feel[\bass] ? 0).round.asInteger.clip(0, 5);
+		if(style == 0) {
+			var w = [1, 1.2, 1, 0.8, 1.5 * (1 - sparse)], x = q[0] * w.sum, i = 0;
+			while { (i < 4) and: { x >= w[i] } } { x = x - w[i]; i = i + 1 };
+			style = i + 1;
+		};
+		ix = { |v, n| (v * n).floor.asInteger.min(n - 1) };
+		altOf = { |v, w| if(v < still) { [2, 4][ix.(w, 2)] } { [1, 3, 1, 3, 2][ix.(w, 5)] } };
+		a1 = altOf.(q[1], q[2]);
+		a2 = altOf.(q[3], q[4]);
 		bassBar = { |bar|
-			var tn = tones.(r[\chords][r[\chordBars][bar % cycle]]);
-			var evs = rhythm.collect { |ev, i|
-				var idx = contour[i], semi;
-				// Odd bars: the last note or two go somewhere else.
-				if(vary and: { bar.odd } and: { i > 0 } and: { i >= (rhythm.size - 2) }) {
-					idx = (idx + 1 + (bar % 3)) % 5;
-				};
-				// Too high: the same note an octave down.
-				semi = tn[idx];
-				while { semi > top } { semi = semi - 12 };
-				[ev[0], semi.max(low), ev[1], if(i == 0) { 1 } { 0.8 + ((i % 3) * 0.06) },
-					if((i > 0) and: { (i + bar) % 4 == 3 }) { 1 } { 0 }];
-			};
-			if(restOdd and: { bar.odd }) { evs.keep(1) } { evs };
+			var tn = tones.(r[\chords][r[\chordBars][bar % cycle]]), odd = bar.odd;
+			var evs = switch(style,
+				1, { [[0, tn[0], [6, 9, 12, 4][ix.(q[5], 4)], 1, 0]] },
+				2, {
+					if(odd.not) { [[0, tn[0], 5 + ix.(q[5], 4), 1, 0]] } {
+						var fig = [[[8, 2], [11, 2], [14, 2]], [[10, 2], [12, 3]], [[6, 2], [9, 2], [12, 3]],
+							[[11, 1.5], [14, 2]]][ix.(q[6], 4)];
+						[[0, tn[0], 3, 1, 0]] ++ fig.collect { |f, i|
+							var last = i == (fig.size - 1);
+							var idx = if(last) { if(q[7] < 0.5) { 0 } { a2 } } { if(i == 0) { a1 } { a2 } };
+							[f[0], tn[idx], f[1], 0.85, if(last) { 1 } { 0 }];
+						};
+					};
+				},
+				3, {
+					var steps = [[0, 3, 6], [0, 6, 8], [0, 3, 8, 11], [0, 2, 8], [0, 10, 12]][ix.(q[5], 5)];
+					steps.collect { |st, i|
+						var away = odd and: { i == (steps.size - 1) } and: { q[6] >= still };
+						[st, tn[if(away) { a1 } { 0 }], 1.3, [1, 0.75, 0.88, 0.7][i], 0];
+					};
+				},
+				4, {
+					// The fifth field is the glide's length, in steps.
+					if(odd.not) { [[0, tn[0], 7, 1, 0], [8, tn[a1], 6, 0.9, 5]] } {
+						[[0, tn[0], 5, 1, 0], [6, tn[a2], 4, 0.85, 3], [11, tn[0], 4, 0.9, 5]];
+					};
+				},
+				5, {
+					rhythm.collect { |ev, i|
+						var idx = contour[i];
+						// Odd bars: the last note or two go somewhere else.
+						if(vary and: { odd } and: { i > 0 } and: { i >= (rhythm.size - 2) }) {
+							idx = (idx + 1 + (bar % 3)) % 5;
+						};
+						[ev[0], tn[idx], ev[1], if(i == 0) { 1 } { 0.8 + ((i % 3) * 0.06) },
+							if((i > 0) and: { (i + bar) % 4 == 3 }) { 1 } { 0 }];
+					};
+				}
+			);
+			evs = evs.collect { |e| [e[0], fit.(e[1]), e[2], e[3], e[4]] };
+			if(restOdd and: { odd } and: { [1, 3, 5].includes(style) }) { evs.keep(1) } { evs };
 		};
 
 		// Drums, by skeleton.
@@ -253,7 +295,12 @@
 		r[\bars] = lifeBars + r[\airlock];
 		r[\name] = "% in % %".format(
 			(onedrop: "one-drop", rockers: "rockers", steppers: "steppers")[r[\skeleton]],
-			names[r[\root] % 12], if(r[\mode] == \dorian) { "minor (dorian)" } { "minor" });
+			names[r[\root] % 12], if(r[\mode] == \dorian) { "minor (dorian)" } { "minor" })
+			++ ", " ++ ["drone", "answer", "pulse", "slide", "walk"][style - 1] ++ " bass";
+		r[\bassStyle] = style;
+		// What the dials were, so the sequencer can tell a riddim that
+		// has been written again from the one it is playing.
+		r[\feel] = [slow, sparse, still, style, feel[\bass] ? 0];
 		r;
 	};
 

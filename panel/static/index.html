@@ -138,8 +138,11 @@
     <h2>Character</h2>
     <div class="dim">How it sounds, whatever is playing. 0% is the first version of the band. Save tuning on the Desk tab keeps them.</div>
     <div id="cFeel"></div>
-    <div class="dim" style="margin-top:8px">These three change the notes, so the day's riddims are dealt again and the music jumps when one moves.</div>
+    <div class="dim" style="margin-top:8px">These change the notes of the riddim that is playing. Slower also moves the day's timetable, so the music jumps.</div>
     <div id="cFeel2"></div>
+    <h3>BASS</h3>
+    <div class="pads" id="cBass"></div>
+    <div class="dim" id="cBassTxt"></div>
   </section>
   <section>
     <h2>From outside</h2>
@@ -583,7 +586,7 @@ function build() {
   builtFor = sig;
   for (const k of Object.keys(ctls)) delete ctls[k];
   ['dMutes', 'dThrowE', 'dThrowS', 'dThrowC', 'dRide', 'dDiv', 'kStrips', 'kEcho', 'kSpring', 'kChamber', 'kBus', 'kRoom',
-    'oMicSw', 'oNewsSw', 'oLeanSw', 'cFeel', 'cFeel2']
+    'oMicSw', 'oNewsSw', 'oLeanSw', 'cFeel', 'cFeel2', 'cBass']
     .forEach(id => $(id).textContent = '');
   $('cBias').textContent = '';
   if (!strips.length) return;
@@ -596,6 +599,20 @@ function build() {
   ctl('cFeel2', 'feel_slow', 'Slower', 'pct');
   ctl('cFeel2', 'feel_sparse', 'Sparser', 'pct');
   ctl('cFeel2', 'feel_static', 'Less melodic', 'pct');
+  const BASS = [['Seed\'s choice', 'Each riddim picks one of the five. Its name says which.'],
+    ['Drone', 'One long root a bar.'], ['Answer', 'A long root, then a short figure back in the next bar.'],
+    ['Pulse', 'Short hits on the root: a rhythm more than a line.'], ['Slide', 'Long notes that glide into each other.'],
+    ['Walk', 'Four or five notes a bar, as in roots reggae.']];
+  if ((st.spec || {}).feel_bass) BASS.forEach(([name], i) => {
+    const b = document.createElement('button'); b.textContent = name;
+    b.onclick = () => { P('feel_bass', i); draw('feel_bass'); };
+    reg('feel_bass', () => {
+      const on = Math.round(dk.feel_bass || 0) === i;
+      b.classList.toggle('on', on);
+      if (on) $('cBassTxt').textContent = BASS[i][1] + ' Less melodic sets how far it strays from the root.';
+    });
+    $('cBass').appendChild(b);
+  });
   reg('cond_auto', renderTape);
   toggle('oMicSw', 'mic_on', 'The conductor plays them: ', 'yes', 'no', true);
   toggle('oNewsSw', 'news_on', 'The conductor says them: ', 'yes', 'no', true);

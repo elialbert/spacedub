@@ -57,7 +57,8 @@
 	sendRiddim = { if(riddim.notNil) { panelAddr.sendMsg('/sd/riddim', json.(riddim)) } };
 
 	setRiddim = { |r, startTime|
-		var changed = riddim.isNil or: { riddim[\seed] != r[\seed] } or: { riddim[\bars] != r[\bars] };
+		var changed = riddim.isNil or: { riddim[\seed] != r[\seed] } or: { riddim[\bars] != r[\bars] }
+			or: { riddim[\feel] != r[\feel] };
 		riddim = r;
 		riddimStart = startTime;
 		stepDur = 60 / r[\bpm] / 4;
@@ -93,7 +94,7 @@
 			if(e[0] == step) {
 				var hz = band.safeHz((riddim[\root] + e[1]).midicps);
 				band.note(\bass, t, [\freq, hz, \from, if((e[4] > 0) and: { lastBass.notNil }) { lastBass } { hz },
-					\slide, 0.07, \dur, e[2] * stepDur, \amp, e[3] * trim] ++ tone);
+					\slide, (e[4] * stepDur * 0.45).max(0.03), \dur, e[2] * stepDur, \amp, e[3] * trim] ++ tone);
 				lastBass = hz;
 			};
 		};
@@ -119,7 +120,9 @@
 		var now = wallNow.(), horizon, stepTime;
 		if(running) {
 			var pick = ctx[\schedule].(now);
-			if(pick[\riddim][\seed] != riddim[\seed] or: { pick[\start] != riddimStart }) {
+			// (Or the same riddim written again, after a character dial moved.)
+			if(pick[\riddim][\seed] != riddim[\seed] or: { pick[\start] != riddimStart }
+					or: { pick[\riddim][\feel] != riddim[\feel] }) {
 				// A new riddim, which begins in the quiet of the airlock:
 				// the moment to set this clock by the wall clock again.
 				wall0 = Date.getDate.rawSeconds;

@@ -279,7 +279,7 @@
 
 	ensure = { |riddim, start|
 		var key = [riddim[\seed], riddim[\scriptSeed], riddim[\bars], start, get.(\cond_density), get.(\cond_wetness), get.(\cond_tension), get.(\lean_on),
-			(get.(\feel_sparse) ? 0).round(0.05)];
+			(get.(\feel_sparse) ? 0).round(0.05), riddim[\feel]];
 		if(key != scriptKey) {
 			// The lean is read here and held for the life of the script:
 			// it changes by the hour, and a script should not be rewritten
