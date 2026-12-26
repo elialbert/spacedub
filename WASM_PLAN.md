@@ -1,7 +1,6 @@
 # Spacedub Browser / WASM Port Plan & Technical Specification
 
-> **Status:** Draft plan (unstaged). Target implementation lives in `web/` alongside the existing SuperCollider/Python system (`engine/`, `panel/`, `scripts/`) so both can coexist for side-by-side verification and A/B listening. If the browser version wins, the legacy stack can be deleted cleanly in one commit without losing git history, docs, Faust DSP, or presets.
-
+> **Status:** Built on 2026-12-26, milestones 0 to 5 and what of 6 can be done without a phone. What was built, and where it departs from this plan, is in `spec.md` section 17, `web/README.md` and `STATE.md`. This file is kept as the plan it was. Departures worth knowing: no wasm-bindgen (a plain C interface); the spring tank is written by hand from the Faust source rather than generated (five times faster); headlines are spoken by meSpeak, not a WASM build of espeak-ng; the desk always has 25 strips; sclang's `round` is floor(x/q + 0.5), not half away from zero.
 ---
 
 ## 1. Executive Summary & Architectural Decision

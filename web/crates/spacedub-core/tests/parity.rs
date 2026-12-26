@@ -1,7 +1,8 @@
 //! The composition, held to the SuperCollider engine line for line.
 //!
 //! `fixtures/sc_dump_N.txt` are what the SuperCollider engine posted for
-//! `/sd/dev/day` and `/sd/dev/dump` on 2026-12-26 (commit 6df32cf), at
+//! `/sd/dev/day` and `/sd/dev/dump` on 2026-12-26 (with conductor.scd's lost
+//! gestures fixed), at
 //! eleven moments and settings: every riddim of the day, and for the one
 //! playing its record, every block of its plan with the bass phrases in
 //! full, and every gesture of the conductor's script. This engine must

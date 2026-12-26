@@ -137,9 +137,15 @@ pub enum Hook {
     Step(i64),
 }
 
-/// Whether to lose the gestures the SuperCollider conductor loses (see
-/// `make_script`, "Gestures that cause each other").
-pub const SC_ARRAY_QUIRK: bool = true;
+/// conductor.scd once lost gestures: in sclang, `reject` on a List answers
+/// an Array with room for as many items as the List had, rounded up to a
+/// power of two, and adding to a full Array without keeping the answer
+/// adds nothing. With "Gestures cause each other" on, whatever a long
+/// script added after that point was dropped: ghosts, sweeps, visitors,
+/// and now and then the wash and the airlock. Fixed there on 2026-12-26.
+/// `true` here writes scripts as that engine wrote them before the fix,
+/// for comparing with an old dump or an old mark (`spacedub-cli lost`).
+pub const SC_ARRAY_QUIRK: bool = false;
 
 // key, dry, wet (dB), by wetness
 const SEND_KEYS: [(&str, f64, f64); 10] = [
@@ -614,15 +620,7 @@ impl Controller {
             let mut more: Vec<Gesture> = Vec::new();
             let last = stp(wash_start, 0);
             let cut_at = |voice: &str, n: i64| drops.iter().any(|d| d.voices.iter().any(|x| *x == voice) && n >= d.from && n < d.to);
-            // In sclang, `reject` on a List answers an Array with room for
-            // as many items as the List had, rounded up to a power of two,
-            // and adding to a full Array without keeping the answer adds
-            // nothing. So conductor.scd silently loses whatever it adds
-            // past that: ghosts, sweeps, visitors, and now and then the
-            // wash and the airlock themselves. That is a bug there
-            // (BUGS.md), and it is repeated here so that the two engines
-            // play the same script. Set SC_ARRAY_QUIRK to false to have
-            // every gesture.
+            // As the SuperCollider engine once did (see SC_ARRAY_QUIRK).
             if self.cond.sc_array_quirk {
                 cap = out.len().max(1).next_power_of_two();
             }

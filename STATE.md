@@ -5,7 +5,48 @@ short. History is in `git log`.
 
 ## Now
 
-**A third batch is built and running** (2026-12-26, late afternoon): the
+**There is a browser version, and nobody has heard it** (2026-12-26,
+evening). `web/` is the whole machine as a web page: the same clock, the
+same riddims, the same conductor, the same desk and safety bus, compiled
+to WebAssembly. It needs no server and plays on the device it is opened
+on, with no delay. The SuperCollider engine and the panel are as they
+were. What it is and how it differs: `spec.md` section 17. How to build,
+serve and test it: `web/README.md`. The plan it came from: `WASM_PLAN.md`.
+
+To hear it on this computer: `web/build-web.sh --serve`, then
+`http://127.0.0.1:8480/` (**it plays through the speakers: that is Eli's
+to open, never an agent's**). For the phone: `web/serve-https.sh`, which
+puts `web/dist` on the Tailscale name at port 8449. Neither has been run
+for him.
+
+What was measured, since it could not be heard:
+
+- **The notes are the same.** Eleven dumps of the SuperCollider engine
+  (every riddim of a day, every plan block and bass phrase, every
+  gesture: about 4,800 lines) match the port's line for line.
+  `cd web && cargo test --release`.
+- **The levels are the same.** Against captures of the private
+  SuperCollider engine: each voice alone within 1 dB at clean settings;
+  the band within 0.8 dB in each of five bands; the conducted mix within
+  1.5 dB; the visitors with their effects within 0.1 dB.
+- **The limits hold.** `check-safety.py`'s cases, offline, at 44.1, 48
+  and 96 kHz: 14 tests. The limiter there lets no peak through at all
+  (it holds the signal 10 ms, not 5).
+- **The page works in Chrome** (`node web/test/browser.mjs`, sound
+  switched off): Start, presets, the station, a hold, a Mark with its
+  clip, a recording, a tape, a spoken line, and a reload with the network
+  down. The engine takes 8% of the audio thread on this desktop.
+
+**A bug in the conductor is fixed, on both engines** (BUGS 47; Eli asked,
+2026-12-26). With "Gestures cause each other" on, as `e1` has it, long
+scripts lost whatever was added last: at his settings 7 of the day's 91
+riddims had no wash-out or no airlock, and with the visitors at 50% a
+fifth of their reveals never happened. **So anything he concluded about
+how often the visitors come in was on a broken count.** The live engine
+was restarted on the fix at about 17:00 (the show was stopped; it came
+back silent).
+
+**The third batch, from the late afternoon** (2026-12-26, late afternoon): the
 four things the second batch left. Each is behind a control in a new
 section at the bottom of the Lab tab, **Newest ideas**, all off, and off
 is the music as it was (four riddims dumped before and after, matched
@@ -148,6 +189,14 @@ the kick's is timed around the hit), and the spring's chirp path
 
 ## Waiting on Eli
 
+0. **The browser version, by ear, against the speakers**: the bass's
+   weight, the spring's drip, an echo runaway, the visitors, the hold
+   pads. Then on the phone: does it start, does it glitch, do holds work,
+   **does it keep playing with the screen locked** (try the switch under
+   Listen, Sound, More), and does the sound come back after a recording.
+   If the phone cannot keep playing when locked, the MP3 stream stays.
+   Whether to put it on GitHub Pages (public, like the repo) is his to
+   say: nothing has been published.
 1. What each new idea sounds like. Start with the visitors (press "now"
    with the band playing, and "Hook and answer now" for the horn), the
    second echo head on headphones, and Versions. The visitors' levels
@@ -252,6 +301,19 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
 
 ## Known gotchas
 
+- **There are two engines now, kept the same by hand.** A change to
+  `engine/*.scd` that should reach the browser is made again in
+  `web/crates/spacedub-core/src/` (same file names), and a new control
+  goes in `params.rs` in the order SuperCollider adds it. The parity test
+  fails when the notes part ways: post new dumps with the dev engine if
+  that was the point.
+- **The browser version's speech is eSpeak, fetched by the build** into
+  `web/app/vendor/` (ignored). Its dials, presets, marks and recordings
+  live in the browser, not in the repo.
+- **sclang's `List.reject` answers an Array**, and `add` on a full Array
+  without keeping the answer adds nothing. That was BUGS 47.
+- **A SuperCollider `Saw` falls and peaks at a half; oscillators start in
+  phase.** Both matter where waves at one pitch are mixed.
 - **The desk has 24 strips** since the visitors: `melodica`, `perc`,
   `sigh`, `siren`, `horn` after `organ`. They are in the conductor's `voices`, so
   a wash and the airlock cut them with the band.

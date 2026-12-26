@@ -995,6 +995,10 @@ renders/            offline renders and mark audio clips (gitignored)
 scripts/            launchers, link.sh, serve-https.sh, check-safety.py,
                     render.py, dev-capture.py, prepare-tape.sh, build-dsp.sh,
                     systemd units
+web/                the browser version: a Rust workspace (the engine again,
+                    portable), the page, and their tests. See section 17
+                    and web/README.md
+WASM_PLAN.md        the plan the browser version was built from
 ```
 
 ## 15. Open items
@@ -1103,3 +1107,77 @@ switched off, or unreadable, it still is. With it on, the day's keys and
 the conductor's three variables also depend on that day's readings; and
 which recording or headline plays depends on what the engine holds at
 that moment. The riddims' seeds, starts and lengths do not change.
+
+## 17. The browser version
+
+`web/` is the same machine as a web page. Nothing in sections 1 to 16 is
+changed by it: the SuperCollider engine, the panel and the stream run as
+they did. The two share `config/presets/`, `config/desk.yaml`,
+`config/safety.yaml` and `dsp/SdSpring.dsp`, and neither knows about the
+other. How to build, serve and test it is in `web/README.md`.
+
+**What it is.** One Rust library, `spacedub-core`, holds everything: the
+riddim generator, the clock, the sequencer and the conductor (each a port
+of the `.scd` file of the same name), the desk's parameters, presets and
+station, the fourteen voices, the strips, the echo, the spring, the
+chamber, the room tone, the vocoder, tape in, and the master safety bus.
+It is compiled to WebAssembly for the page and natively for a command-line
+tool. The page is the panel's page with the server taken out.
+
+**It is the same music.** The clock is a function of the time, so a
+browser plays the riddim the desktop engine is on, bar for bar, when the
+dials agree. The composition is held to the SuperCollider engine by test:
+eleven dumps (`/sd/dev/day` and `/sd/dev/dump`, about 4,800 lines: every
+riddim of a day, every block of a plan with its bass phrases, every gesture
+of a script) must match line for line. The sound is not the same to the
+sample (the noise differs, and the limiter below) but was measured against
+captures of the SuperCollider engine on 2026-12-26: every voice alone
+within 1 dB at clean settings, the band within 0.8 dB in each of five
+bands (35-70 Hz, 70-160, 160-1k, 1-8k, 8-20k), the conducted mix within
+1.5 dB, and the visitors with their effects within 0.1 dB overall.
+**Nobody has listened to it yet.**
+
+**Two threads.** The sound engine runs in the browser's audio thread (an
+AudioWorklet) in blocks of 64 samples, as scsynth does. The controller
+(clock, sequencer, conductor, dials) runs in a worker, about 150 ms ahead,
+and sends the engine events stamped with the audio frame they are for:
+SuperCollider's timestamped bundles. Notes land on their sample whatever
+the page is doing. The engine reports its frame fifty times a second and
+each report is the controller's tick.
+
+**Protecting whatever it plays through.** The safety bus is the same
+chain with the same numbers (section 5), which are constants in
+`web/crates/spacedub-core/src/safety.rs` and are checked against
+`config/safety.yaml` by a test: change the YAML and the test fails until
+the constant is changed too. `tests/safety.rs` is `check-safety.py` run
+offline at 44.1, 48 and 96 kHz. One difference, on the safe side: the
+limiter holds the signal two 5 ms windows instead of one, so its gain has
+arrived before a sudden peak does, and nothing passes -1 dBFS. (The
+SuperCollider limiter lets a little of a sudden peak through.) The
+watchdog is kept: if the controller stops, the output closes in two
+seconds. The page's volume slider goes down from the ceiling and never up.
+
+**What differs from the desktop.**
+
+| | Desktop | Browser |
+| --- | --- | --- |
+| Where the sound is made | The computer, for the speakers and the phone stream | The device the page is open on |
+| Phone | An MP3 stream, 3 to 12 s behind | Made on the phone: no delay, but see the lock screen below |
+| Speakers / Phone only, Yield, main volume | Yes | None: one output, and a volume for the page |
+| Dials, presets, station | Files in `config/` and `state/` | This browser (`localStorage`); presets go to and from files |
+| Marks | `marks/marks.jsonl` and `renders/` | This browser; the clip and the records are saved as files from the Listen tab |
+| Tape in | `reference/tape/` | A file picker: one file, or four stems |
+| Your voice | Sent to the computer | Stays on the device (twelve, a day each) |
+| The lean | The panel fetches two addresses | The page fetches them: each must allow it (CORS) |
+| Headlines | The library tool and Kokoro | Lines typed in or fetched, spoken by eSpeak in the page |
+| Strips | 24, or 21 with one tape file | Always 25: `tape` and the four stems |
+| Rendering | Real time | `spacedub-cli render`: 13 times real time |
+
+The headlines' voice is rougher than Kokoro's. Only its loudness in
+eighteen bands is ever heard.
+
+**Not known yet.** Whether a phone's browser keeps playing with the screen
+locked (iOS suspends a page's sound; the Listen tab has an untried
+switch that routes it through the media player), and what the engine
+costs on a phone. On this desktop it takes 8% of the audio thread.
+

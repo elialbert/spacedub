@@ -497,3 +497,29 @@ the same desktop and hardware knobs:
       and reset `/sd/dev/clock` if capture fails.
     - Uses a fixed `atrim=start=1.5` rather than syncing to onset, producing
       a file ~`seconds + 1` long instead of `seconds`.
+
+---
+
+### Found by the browser port (2026-12-26)
+
+47. **FIXED. The conductor lost gestures, the wash and the airlock among them** (`engine/conductor.scd`, "Gestures that cause each other")
+    - `out = out.reject { ... }` turned the script from a List into an
+      Array: in sclang `List.reject` answers an Array, with room for as
+      many items as the List had, rounded up to a power of two. Everything
+      after it (`out.addAll(more)`, `out.addAll(vis)`, the wash, the
+      airlock) adds in place while there is room and then adds nothing,
+      because `Array.add` on a full array answers a new one and nobody
+      kept it.
+    - Only with `x_causal` on, which Eli's `e1` has. Whatever was added
+      last went first: the airlock, the wash, the visitors' reveals, the
+      ghosts.
+    - Measured on 2026-12-26's day with `spacedub-cli lost`: at `e1` as
+      saved, 7 of 91 riddims had no wash-out or no airlock gesture. With
+      the visitors at 50%, 27 riddims lost gestures and 661 of 3,373
+      reveals never happened; the riddim that was playing when this was
+      found had lost every one of its reveals.
+    - Found because one of eleven dumps had exactly 256 gestures.
+    - Fix: `.asList` after the `reject`. The Rust port has the same
+      scripts either way: `SC_ARRAY_QUIRK` in
+      `web/crates/spacedub-core/src/music/conductor.rs` writes them the
+      old way, for reading an old mark.

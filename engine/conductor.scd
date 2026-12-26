@@ -409,9 +409,14 @@
 			// A voice that a drop has out is not thrown: nothing would be
 			// sent, and the panel would name a throw nobody heard.
 			// (And a kick that is not thrown is not thinned either.)
+			// (`reject` on a List answers an Array with no room to grow, and
+			// adding to a full Array without keeping the answer adds nothing:
+			// everything added below this line was once lost wherever the
+			// script was long, the wash and the airlock among it. So: a List
+			// again.)
 			out = out.reject { |g|
 				((g[\type] == \throw) and: { g[\name] != \feed } and: { cutAt.(g[\voice], g[\from] + 1).notNil })
-				or: { (g[\name] == 'kick thinned') and: { cutAt.(\kick, g[\from] + 1).notNil } } };
+				or: { (g[\name] == 'kick thinned') and: { cutAt.(\kick, g[\from] + 1).notNil } } }.asList;
 			// A sweep or a runaway that ends within eight bars of the end
 			// of a drop moves to end on it: the band comes back as the
 			// sweep lets go, or out of the runaway.

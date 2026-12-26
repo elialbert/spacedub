@@ -24,6 +24,12 @@ decides, and turns the physical knobs.
 
 Keep `spec.md` current in the same commit as any change that contradicts it.
 
+There are two engines: SuperCollider (`engine/`, `panel/`) and the browser
+version (`web/`, see [`web/README.md`](web/README.md)). They play the same
+music and are kept the same by hand. A change to one that should reach the
+other is made in both, and `cd web && cargo test --release` says whether
+the notes still agree.
+
 ## Things that are easy to get wrong
 
 - **You cannot hear the output.** Eli's ears are the only judge of the sound.
@@ -38,6 +44,10 @@ Keep `spec.md` current in the same commit as any change that contradicts it.
   speakers yourself. See `spec.md`, "Protecting the sub".
 - **Babies sleep in this house.** Don't play anything through the speakers
   unless Eli has asked for it in the current session.
+- **A browser is a speaker.** The browser version (`web/`) plays through
+  the machine's default output. Never open it in a browser from an agent
+  without `--disable-audio-output --mute-audio` (as `web/test/browser.mjs`
+  does). `spacedub-cli render` needs no audio device at all: prefer it.
 - **Reference recordings stay out of the repo.** They are copyrighted. The
   output of the machine is synthesized.
 - **The panel and stream bind to the Tailscale address only**, and the
