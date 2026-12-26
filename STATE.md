@@ -13,6 +13,11 @@ line for line). None of it has been heard. What each is and what was
 measured is in `spec.md`: section 6, "Newest ideas: the third batch", and
 section 9, "The station".
 
+**The live engine and panel run it** since 15:20 (Eli: "you restart it
+whenever"; nobody had touched the panel since 14:26). The engine came
+back silent, as it always does. Idle, `scsynth` takes about 30% of a core
+where it took 25: the phaser's loop filter is on every strip.
+
 - **The horn** (`x_horn`, voice 12): answers the melodica's hook an
   octave under it. It needs the Melodica fader up. "Hook and answer now"
   plays both for four bars.
