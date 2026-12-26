@@ -7,7 +7,8 @@ stopped (it does not need it):
     cd panel && uv run python ../scripts/check-safety.py
 
 It refuses to run if the engine's outputs are linked to the hardware sink.
-It records all four engine outputs through a JACK capture client, steps the
+It restarts nothing but it does move the desk's controls, so restart the
+engine afterwards. It records all four engine outputs through a JACK capture client, steps the
 engine through a list of cases over OSC, and compares measured levels with
 what the limits in config/safety.yaml allow. Nothing reaches the speakers.
 """
@@ -185,6 +186,59 @@ osc.send_message("/sd/dev/sine", [20.0, 0.0])
 step("dev20_0db", settle=3)
 osc.send_message("/sd/cal/stop", [])
 osc.send_message("/sd/cal/unlock", [0])
+
+# The desk, driven as hard as its controls allow: every send and return at
+# the top, the echo running away and feeding itself and the other effects,
+# the glue compressor at full makeup. The limits must hold all the same.
+STRIPS = ["drums", "bass", "vocals", "other", "tape", "room", "echo", "spring", "chamber"]
+FX = ["echo", "spring", "chamber"]
+
+
+def p(key: str, value: float) -> None:
+    osc.send_message("/sd/p", [key, float(value)])
+
+
+def desk_in(strip: str, freq: float, level: float) -> None:
+    osc.send_message("/sd/dev/in", [strip, float(freq), float(level)])
+
+
+for n in STRIPS:
+    p(f"{n}.fader", 6)
+    for f in FX:
+        p(f"{n}.send_{f}", 6)
+p("echo.fb", 1.25)
+p("echo.runaway", 1)
+p("echo.drive", 0)
+p("glue_on", 1)
+p("glue_makeup", 9)
+p("glue_thresh", -30)
+p("room_on", 1)
+desk_in("room", 400, 12)
+step("desk_400_hard", settle=6)
+desk_in("room", 60, 12)
+step("desk_60_hard", settle=6)
+# 20 Hz through a strip alone: effects and room tone off, and quiet enough
+# that the bus drive adds no harmonics, so only the tone is measured.
+p("room_on", 0)
+desk_in("room", 20, -20)
+for n in STRIPS:
+    for f in FX:
+        p(f"{n}.send_{f}", -60)
+for f in FX:
+    p(f"{f}.fader", -60)
+p("room.fader", 0)
+p("echo.fb", 0)
+p("echo.runaway", 0)
+p("glue_on", 0)
+step("desk_20", settle=14)
+desk_in("room", 0, -200)
+# Back to how the engine starts. (A real run restarts the engine anyway.)
+for n in STRIPS:
+    p(f"{n}.fader", {"echo": -6, "spring": -9, "chamber": -9}.get(n, 0))
+    for f in FX:
+        p(f"{n}.send_{f}", -60)
+osc.send_message("/sd/release", [])
+time.sleep(3)
 osc.send_message("/sd/volume", [float(safety["speaker_start_db"])])
 step("end_idle")
 
@@ -293,6 +347,16 @@ check("speaker peak under ceiling at +12 dB in", spk("dev1k_plus12") <= CEIL,
       f"spk peak {spk('dev1k_plus12'):.1f}, ceiling {CEIL:.1f}")
 check("20 Hz at 0 dB in is filtered", phone("dev20_0db") < hp_db(20) + 1.5,
       f"phone {phone('dev20_0db'):.1f}, expect about {hp_db(20):.1f}")
+check("desk driven hard, 400 Hz: limiter holds", phone("desk_400_hard") <= -0.5,
+      f"phone peak {phone('desk_400_hard'):.1f}, limit -1.0")
+check("desk driven hard, 400 Hz: speaker peak under ceiling", spk("desk_400_hard") <= CEIL,
+      f"spk peak {spk('desk_400_hard'):.1f}, ceiling {CEIL:.1f}")
+rmsd = max(m["desk_60_hard"][2][1], m["desk_60_hard"][3][1])
+check("desk driven hard, 60 Hz: limiter and sub RMS ceiling hold",
+      phone("desk_60_hard") <= -0.5 and rmsd <= RMSCEIL + 1.0,
+      f"phone peak {phone('desk_60_hard'):.1f}, rms {rmsd:.1f}, ceiling {RMSCEIL:.1f}")
+check("20 Hz through the desk is filtered", phone("desk_20") < hp_db(20) - 20 + 1.5,
+      f"phone {phone('desk_20'):.1f}, expect about {hp_db(20) - 20:.1f} or less")
 check("ends silent", spk("end_idle") < SILENT and phone("end_idle") < SILENT,
       f"spk {spk('end_idle'):.1f}")
 

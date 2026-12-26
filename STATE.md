@@ -5,62 +5,70 @@ short. History is in `git log`.
 
 ## Now
 
-**Milestone 0 is done** (2026-12-26). Eli confirmed the phone stream, tones
-on the sub, the volume-key compensation, D1 on the sub, and Yield with
-Spotify playing.
-
-**Next: milestone 1, desk and effects** (`spec.md` sections 5 and 13). Done
+**Milestone 1 is built and has not been heard** (2026-12-26). It is done
 when dubbing a record by hand from the phone, on the speakers, sounds like
-dub to Eli.
+dub to Eli. Everything below "Waiting on Eli" is the next step.
+
+Built: tape in (the reference track, as four demucs stems), strips, tape
+echo, Faust spring, chamber, room tone, bus drive, glue compression, and
+the Dub and Desk tabs. What each one is: `spec.md` section 5, "As built at
+milestone 1". Every default is a first guess made without ears.
+
+## Waiting on Eli
+
+1. Open the panel, Dub tab. Press Play, raise the speaker volume.
+2. Dub it: cut channels, hold the throws, strike the spring, hold Runaway,
+   ride the sweep and the feedback.
+3. Say what is wrong in plain words ("echo too bright", "spring sounds like
+   a tin can", "throws too quiet"). Tune on the Desk tab, press Save
+   tuning, and tell the agent to commit `config/desk.yaml`.
+4. Yes or no on milestone 1.
+
+Nice to have: the hardware knob positions in the Results form on Calibrate.
 
 ## What is running
 
 Three systemd user services: `spacedub-engine`, `spacedub-stream`,
-`spacedub-panel`. The speakers are linked. The engine is silent until a
-tone is started from the Calibrate tab and starts at -40 dB.
+`spacedub-panel`. The speakers are linked. The engine starts silent: tape
+stopped, room tone off, speaker volume -40 dB.
 
-- Panel: `http://<tailscale address>:8460/` (`tailscale ip -4`)
+- Panel: `http://<tailscale address>:8460/` (`tailscale ip -4`), tabs at
+  `/#dub`, `/#desk`
 - Stream: `http://<tailscale address>:8461/stream.mp3`
 - Logs: `journalctl --user -u spacedub-engine -f`. The panel logs every
-  command the phone sends.
+  button the phone presses, not slider moves.
 
-Restarting the engine service is safe at any time: it comes back silent.
+Restarting the engine service is safe at any time, but **check the panel
+log first**: Eli may be in the middle of using it, and a restart drops his
+speaker volume and his unsaved desk settings.
+
+## Likely next work, after Eli's verdict
+
+- Whatever he says about the sound. Expect the spring and the echo's tone
+  to need the most work. The spring is a textbook model that nobody has
+  listened to.
+- Not built from `spec.md` section 5: phaser, kick-to-bass ducking,
+  low-pass on the sends. From section 10: band meters, Mark.
+- The tape's tempo is a parameter (`tape_bpm`, 145, measured). The echo
+  time buttons use it.
 
 ## Settled at milestone 0
 
 - Subsonic filter: 6th-order Butterworth at 35 Hz. Port tuning unknown, so
   never lower it. **Lowest bass root: D1 (36.7 Hz).**
-- Speaker ceiling -6 dB, referenced to system volume 76%. Eli found that
-  level "good, not too loud". Raising it is his call.
+- Speaker ceiling -6 dB, referenced to system volume 76%. Raising it is
+  Eli's call.
 - The engine cancels out the system volume keys.
 - The sub audibly plays mids. A crossover is wanted eventually
-  (`spec.md` section 15). Until then keep desk returns and mids clean.
+  (`spec.md` section 15).
 - Everything else: `config/calibration.yaml`.
-
-## Milestone 1, suggested order
-
-1. **Tape in.** Play a file into the desk. The reference track is at
-   `reference/01 - 192000 (Jungle Fresh).flac` (Spacemonkeyz vs. Gorillaz,
-   5:28, 44.1 kHz, gitignored). It needs resampling to 48 kHz. Start with
-   the stereo file; `demucs` is not installed (`uv tool install demucs`, a
-   few GB) and the 4-stem split can follow once the desk works.
-2. **Strips.** Fader, mute, sweepable high-pass, three sends, writing to the
-   mix bus the master already reads (`mixBus` in `engine/main.scd`).
-3. **Tape echo** in SuperCollider, then **chamber**, then the **Faust
-   spring**. Returns come back as strips. High-pass the sends and returns.
-4. **Master additions**: shared saturation in front, glue compression
-   before the RMS ceiling. Do not reorder or stack the protective stages.
-5. **Room tone** voice.
-6. **Dub and Desk tabs** in the panel, with OSC for every control.
-7. Eli dubs the record by hand on the speakers and says yes or no.
-
-`engine/main.scd` is one file and will need splitting as this grows.
 
 ## How to test without ears, and without the speakers
 
 `scripts/check-safety.py` measures the safety bus from the engine's output
-ports (26 checks). It refuses to run while the speakers are linked. To run
-it, or to try any engine change:
+ports (30 checks, the last four with the desk driven as hard as it goes).
+It refuses to run while the speakers are linked. To run it, or to try any
+engine change:
 
 ```
 systemctl --user stop spacedub-engine spacedub-panel
@@ -70,36 +78,41 @@ SPACEDUB_SPEAKERS=0 scripts/run-engine.sh &      # nothing reaches the speakers
 systemctl --user start spacedub-engine spacedub-panel
 ```
 
-Run it after any change to the master bus. For anything else, capture
-outputs 3-4 the same way the script does and look at levels and spectra.
-With the engine service running, any sound an agent starts goes to the
-speakers: use the unlinked engine for experiments.
-
-## Waiting on Eli
-
-Nothing. Nice to have: the hardware knob positions typed into the Results
-form on the Calibrate tab.
+Run it after any change to the master bus or the desk's signal path. To
+look at a sound: drive the unlinked engine over OSC (`/sd/p name value`,
+`/sd/tape play`, `/sd/dev/in strip freq db`) and record with
+`scripts/dev-capture.py`. The panel runs fine against an unlinked engine,
+and headless Chrome can screenshot it.
 
 ## Known gotchas
 
 - **The subsonic filter is one 6th-order Butterworth split over three
-  sections** (Qs 0.518, 1.932, 0.707). Don't add or stack sections: three
-  identical ones cost 8 dB at D1.
+  sections** (Qs 0.518, 1.932, 0.707). Don't add or stack sections.
 - **`LeakDC` defaults to a corner near 38 Hz at 48 kHz.** Always pass a
   coefficient (0.9995 is about 4 Hz).
 - **sclang has no operator precedence.** `a + b * c` is `(a + b) * c`.
-- **Yield counts any running playback stream**, silent or not, other than
-  this project, Easy Effects, the bass boost and event sounds. Confirmed
-  with Spotify. Untested with a paused browser tab.
+- **Sends are after the fader.** A strip with its fader down sends nothing
+  unless its "sends before the fader" switch is on.
+- **Saturation makes harmonics.** A loud 20 Hz tone through the bus drive
+  comes out with 60 and 100 Hz in it, which the subsonic filter rightly
+  passes. Measure filters with quiet tones.
+- **A runaway from near silence is slow**: it grows a few dB per repeat.
+- **`faust2supercollider` writes an empty class file** (it wants Ruby).
+  `dsp/SdSpring.sc` is written by hand and must match the control order in
+  the `.dsp`.
+- **Captures start about 1.5 s before the links are made.** Line up
+  measurements on a sync burst, not on wall-clock time.
+- **Yield counts any running playback stream** other than this project,
+  Easy Effects, the bass boost and event sounds. Untested with a paused
+  browser tab.
 - **`sclang` listens for UDP on all interfaces.** Handlers drop anything
-  not from 127.0.0.1. Register new handlers through the `on` helper.
-- **The phone is iOS Chrome.** The page was only otherwise tested in desktop
-  headless Chrome. Controls sit where they are used: Eli missed a slider
-  that was on the other tab.
+  not from 127.0.0.1. Use the `on` helper (`onDesk` in `desk.scd`).
+- **The phone is iOS Chrome.** The Dub and Desk tabs have only been seen in
+  desktop headless Chrome. The hold buttons use pointer capture and are
+  the part most likely to misbehave on the phone.
 - **Scripts run from `panel/` write files there.** Keep scratch output out
   of the repo.
 - **Deterministic randomness in `sclang`:** write a small self-contained
-  generator. `sclang` integers are 32-bit, so keep the arithmetic inside
-  that.
+  generator, inside 32-bit integers.
 - **PortedPlugins is not packaged.** Build from source if its tape model is
   wanted.

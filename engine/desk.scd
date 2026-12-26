@@ -1,0 +1,457 @@
+// spacedub desk, milestone 1: tape in, channel strips, tape echo, spring,
+// chamber, room tone, and the desk output (sweep filter and bus drive).
+//
+// Loaded by main.scd, which calls the function below with a context and
+// gets back an Event of functions. Nothing here is a safety limit: every
+// signal leaves through the master bus in main.scd.
+//
+// Signal flow, in node order:
+//
+//   sources (tape player, room tone)        -> one stereo bus per strip
+//   source strips: HPF, fader, mute, sends  -> desk bus, send buses
+//   effects: echo, spring, chamber          -> one return bus each
+//   return strips: the same strip, so a return can be sent to any effect,
+//       itself included                     -> desk bus, feedback send buses
+//   desk out: sweep HPF, bus drive          -> the master's mix bus
+//
+// A return strip is later in the node order than the effects, so its sends
+// go to separate "feedback" buses that the effects read one block late.
+//
+// Every control is a parameter with a name like \echo.time or \drums.fader,
+// a range and a default. /sd/p sets one. config/desk.yaml holds the saved
+// tuning and is read at start.
+{ |ctx|
+	var s = ctx[\server], root = ctx[\root], panelAddr = ctx[\panelAddr];
+	var srcGroup, master, mixBus, tapeRun = 0;
+	var local = ctx[\local], enginePort = ctx[\enginePort];
+	var fxNames = [\echo, \spring, \chamber];
+	var tapeDir = root +/+ "reference/tape";
+	var stemNames = [\drums, \bass, \vocals, \other];
+	var presetPath = root +/+ "config/desk.yaml";
+	var tapeNames, tapePaths, tapeBufs, tapeDur = 0, tapeSeek = 0, tapePos = 0, tapeSynth;
+	var stripNames, strips, stripGroup, fxGroup, retGroup, outGroup;
+	var inBus, sendBus, fbBus, deskBus, fx, room, deskOut;
+	var params, order, values, preset, noSave;
+	var add, addStrip, set, sendDesk, sendSpec, sendTape, save, release, hasSpring;
+	var dbAmp, onDesk, momentary, glueFor;
+
+	// Below -60 dB a level is off.
+	dbAmp = { |db| if(db <= -59.9) { 0 } { db.dbamp } };
+
+	params = IdentityDictionary.new;
+	order = List.new;
+	values = IdentityDictionary.new;
+	noSave = IdentitySet.new;
+	momentary = List.new;
+	hasSpring = \SdSpring.asClass.notNil;
+	if(hasSpring.not) {
+		"DESK WARNING: SdSpring is not installed (scripts/build-dsp.sh). Using the stand-in spring.".postln;
+	};
+
+	// ---- tape files ----------------------------------------------------
+	if(stemNames.every { |n| File.exists(tapeDir +/+ n ++ ".wav") }) {
+		tapeNames = stemNames;
+	} {
+		tapeNames = if(File.exists(tapeDir +/+ "mix.wav")) { [\tape] } { [] };
+	};
+	tapePaths = tapeNames.collect { |n|
+		tapeDir +/+ (if(n == \tape) { "mix" } { n.asString }) ++ ".wav"
+	};
+	stripNames = tapeNames ++ [\room] ++ fxNames;
+
+	// ---- saved tuning --------------------------------------------------
+	preset = Dictionary.new;
+	if(File.exists(presetPath)) {
+		var y = presetPath.parseYAMLFile;
+		if(y.isKindOf(Dictionary)) { preset = y };
+	};
+
+	// ---- parameters ----------------------------------------------------
+	// add.(key, lo, hi, default, func, save): func gets the clipped value.
+	add = { |key, lo, hi, def, func, keep = true|
+		var v = def, saved = preset[key.asString];
+		if(keep and: { saved.notNil }) { v = saved.asFloat };
+		v = v.clip(lo, hi);
+		params[key] = (lo: lo, hi: hi, def: def, func: func);
+		order.add(key);
+		values[key] = v;
+		if(keep.not) { noSave.add(key) };
+	};
+
+	set = { |key, v|
+		var p = params[key];
+		if(p.notNil and: { v.isNumber } and: { v.isNaN.not }) {
+			v = v.clip(p[\lo], p[\hi]);
+			values[key] = v;
+			p[\func].(v);
+		};
+	};
+
+	// ---- SynthDefs -----------------------------------------------------
+	SynthDef(\sdStrip, { |in = 0, out = 0, busE = 0, busS = 0, busC = 0,
+			fader = 1, mute = 0, hpf = 20, pre = 0, throwLvl = 1,
+			sendE = 0, sendS = 0, sendC = 0, throwE = 0, throwS = 0, throwC = 0|
+		var sig, filt, post, src, useHpf, preL;
+		sig = In.ar(in, 2);
+		// Sweepable high-pass, 24 dB/oct. At the bottom of its range it
+		// is switched out, so a bass strip keeps its lowest notes.
+		hpf = Lag.kr(hpf.clip(20, 8000), 0.08);
+		filt = BHiPass.ar(BHiPass.ar(sig, hpf, 1 / 0.541), hpf, 1 / 1.307);
+		useHpf = Lag.kr(hpf > 21, 0.05);
+		sig = (filt * useHpf) + (sig * (1 - useHpf));
+		post = sig * Lag.kr(fader.clip(0, 2) * (1 - mute.clip(0, 1)), 0.03);
+		// Sends follow the fader and the mute, unless the strip is "pre".
+		preL = Lag.kr(pre.clip(0, 1), 0.03);
+		src = (sig * preL) + (post * (1 - preL));
+		Out.ar(out, post);
+		Out.ar(busE, src * Lag.kr((sendE + (throwE.clip(0, 1) * throwLvl)).clip(0, 2), 0.02));
+		Out.ar(busS, src * Lag.kr((sendS + (throwS.clip(0, 1) * throwLvl)).clip(0, 2), 0.02));
+		Out.ar(busC, src * Lag.kr((sendC + (throwC.clip(0, 1) * throwLvl)).clip(0, 2), 0.02));
+	}).add;
+
+	// Tape echo. One head, mono. In the loop: the delay, a high-pass and a
+	// low-pass so each repeat gets thinner and darker, a DC blocker, and
+	// saturation. Small signals go round at exactly `fb`, so above 1 the
+	// loop grows until the saturation holds it: the level it settles at
+	// is set by the drive. Moving the time bends the pitch of what is in
+	// the loop, as moving a tape head does.
+	SynthDef(\sdEcho, { |inBus = 0, fbBus = 0, out = 0, time = 0.31, fb = 0.55,
+			runaway = 0, runFb = 1.5, loHz = 220, hiHz = 2800, drive = 2,
+			wow = 0.3, flutter = 0.3, inHpf = 180, smear = 0.4|
+		var in, loop, g, t, mod, d;
+		in = In.ar(inBus, 2) + InFeedback.ar(fbBus, 2);
+		in = HPF.ar((in[0] + in[1]) * 0.5, inHpf.clip(20, 2000)).tanh;
+		loop = LocalIn.ar(1);
+		g = Lag.kr(fb.clip(0, 1.3).max(runaway.clip(0, 1) * runFb.clip(0, 2)), 0.08);
+		t = Lag2.kr(time.clip(0.03, 2), smear.clip(0.01, 3));
+		mod = 1 + (LFNoise2.kr(0.6) * 0.004 * wow) + (SinOsc.kr(0.9) * 0.0015 * wow)
+			+ (LFNoise2.kr(11) * 0.0008 * flutter);
+		// LocalIn is one control block late: take that off the delay.
+		d = DelayC.ar(in + (loop * g), 2.6, ((t * mod) - ControlDur.ir).clip(0.005, 2.5));
+		d = LPF.ar(HPF.ar(d, loHz.clip(20, 2000)), hiHz.clip(300, 12000));
+		d = LeakDC.ar(d, 0.999);
+		drive = drive.clip(1, 16);
+		d = (d * drive).tanh / drive;
+		LocalOut.ar(d);
+		Out.ar(out, Sanitize.ar(d) ! 2);
+	}).add;
+
+	// Spring. The tank is Faust (dsp/SdSpring.dsp). Here: the send
+	// high-pass, the drive into the tank, the strike, and the return tone.
+	// A strike is what kicking the tank does: a thump and a rattle straight
+	// into the springs, past the send filter.
+	SynthDef(\sdSpring, { |inBus = 0, fbBus = 0, out = 0, decay = 2.5, bright = 0.3,
+			wobble = 0.5, inHpf = 200, drive = 1.4, lpf = 5000, t_strike = 0, strikeLvl = 0.3|
+		var in, strike, env, x, sig;
+		in = In.ar(inBus, 2) + InFeedback.ar(fbBus, 2);
+		in = HPF.ar((in[0] + in[1]) * 0.5, inHpf.clip(20, 2000));
+		env = EnvGen.ar(Env.perc(0.0005, 0.045, 1, -6), t_strike);
+		strike = env * (LPF.ar(WhiteNoise.ar, TRand.kr(900, 2200, t_strike))
+			+ SinOsc.ar(TRand.kr(70, 110, t_strike), 0, 0.7)) * strikeLvl * 3;
+		drive = drive.clip(1, 16);
+		x = ((in * drive) + strike).tanh;
+		sig = if(hasSpring) {
+			\SdSpring.asClass.ar(x, decay.clip(0.3, 8), bright.clip(0, 1), wobble.clip(0, 1));
+		} {
+			// Stand-in: a few allpass chains in a damped comb.
+			var fbk = LocalIn.ar(2), y;
+			y = x + (fbk * (0.001 ** (0.05 / decay.clip(0.3, 8))).neg);
+			8.do { |i| y = AllpassN.ar(y, 0.01, [0.0021, 0.0023] * (1 + (i * 0.13)), 0.02) };
+			y = LPF.ar(DelayN.ar(y, 0.1, [0.041, 0.056] - ControlDur.ir), 4500);
+			LocalOut.ar(y);
+			y;
+		};
+		sig = LPF.ar(sig, lpf.clip(500, 12000));
+		Out.ar(out, Sanitize.ar(sig));
+	}).add;
+
+	// Chamber: long and dark, for the far distance.
+	SynthDef(\sdChamber, { |inBus = 0, fbBus = 0, out = 0, time = 3, damp = 0.7,
+			size = 3, predelay = 0.04, inHpf = 250, lpf = 2500|
+		var in, sig;
+		in = In.ar(inBus, 2) + InFeedback.ar(fbBus, 2);
+		in = HPF.ar(in, inHpf.clip(20, 2000)).tanh;
+		in = DelayN.ar(in, 0.25, predelay.clip(0, 0.25));
+		sig = JPverb.ar(in, time.clip(0.3, 30), damp.clip(0, 1), size.clip(0.5, 5),
+			0.707, 0.12, 0.7, 1, 0.9, 0.5, 400, 2500);
+		sig = LPF.ar(sig, lpf.clip(300, 12000));
+		Out.ar(out, Sanitize.ar(sig));
+	}).add;
+
+	// Room tone: mains hum (50 Hz, as in Kingston), air and hiss. Quiet.
+	// It is there to give the echo something to chew on when the band is
+	// muted. Off when the engine starts.
+	SynthDef(\sdRoom, { |out = 0, on = 0, hum = 0.004, air = 0.01, hiss = 0.003|
+		var h, a, n, env = Lag.kr(on.clip(0, 1), 1.5);
+		h = (SinOsc.ar(50) + (SinOsc.ar(100, 0.7) * 0.5) + (SinOsc.ar(150, 1.9) * 0.35)
+			+ (SinOsc.ar(250, 0.3) * 0.12)) * Lag.kr(hum, 0.2);
+		a = LPF.ar(HPF.ar(PinkNoise.ar(1 ! 2), 60), 500) * (1 + LFNoise2.kr(0.2 ! 2, 0.3))
+			* Lag.kr(air, 0.2);
+		n = HPF.ar(WhiteNoise.ar(1 ! 2), 2500) * Lag.kr(hiss, 0.2);
+		Out.ar(out, (h + a + n) * env);
+	}).add;
+
+	// Desk out: a high-pass to sweep over the whole mix, then the shared
+	// saturation. The saturation never raises the level: quiet signals pass
+	// at unity and loud ones are squashed.
+	SynthDef(\sdDeskOut, { |in = 0, out = 0, sweep = 20, drive = 1.4|
+		var sig, filt, f, use;
+		sig = In.ar(in, 2);
+		f = Lag.kr(sweep.clip(20, 8000), 0.08);
+		filt = BHiPass.ar(BHiPass.ar(sig, f, 1 / 0.541), f, 1 / 1.307);
+		use = Lag.kr(f > 21, 0.05);
+		sig = (filt * use) + (sig * (1 - use));
+		drive = Lag.kr(drive.clip(1, 16), 0.1);
+		sig = (sig * drive).tanh / drive;
+		Out.ar(out, Sanitize.ar(sig));
+	}).add;
+
+	// Development only, speakers unlinked: a sine straight into a strip's
+	// input, so scripts/check-safety.py can drive the desk hard.
+	if(ctx[\speakersLinked].not) {
+		SynthDef(\sdDevIn, { |out = 0, freq = 400, level = 0, gate = 1|
+			var env = EnvGen.kr(Env.asr(0.05, 1, 0.05), gate, doneAction: 2);
+			Out.ar(out, (SinOsc.ar(freq) * level * env) ! 2);
+		}).add;
+	};
+
+	(
+		// Runs inside the boot routine, after the master exists.
+		start: {
+			srcGroup = ctx[\srcGroup];
+			master = ctx[\master];
+			mixBus = ctx[\mixBus];
+
+			tapeBufs = tapePaths.collect { |p| Buffer.read(s, p) };
+			s.sync;
+			if(tapeBufs.size > 0) {
+				tapeDur = tapeBufs.collect { |b| b.numFrames / b.sampleRate }.minItem;
+				if(tapeBufs.any { |b| b.numChannels != 2 }) {
+					"DESK WARNING: tape files must be stereo. Tape in is off.".postln;
+					tapeNames = []; tapeBufs = []; tapeDur = 0;
+					stripNames = [\room] ++ fxNames;
+				};
+			};
+
+			stripGroup = Group.after(srcGroup);
+			fxGroup = Group.after(stripGroup);
+			retGroup = Group.after(fxGroup);
+			outGroup = Group.after(retGroup);
+
+			deskBus = Bus.audio(s, 2);
+			inBus = IdentityDictionary.new;
+			stripNames.do { |n| inBus[n] = Bus.audio(s, 2) };
+			sendBus = fxNames.collect { Bus.audio(s, 2) };
+			fbBus = fxNames.collect { Bus.audio(s, 2) };
+
+			// One synth plays every tape file from one trigger, so stems
+			// stay in step. Stopping and starting ramps the speed, as a
+			// tape machine does.
+			if(tapeBufs.size > 0) {
+				SynthDef(\sdTape, { |run = 0, t_seek = 0, seekPos = 0, trim = 0.5|
+					var rate = Lag.kr(run.clip(0, 1), 0.2);
+					tapeBufs.do { |b, i|
+						var sig = PlayBuf.ar(2, b.bufnum, BufRateScale.kr(b.bufnum) * rate,
+							t_seek, seekPos * BufSampleRate.kr(b.bufnum), 1);
+						Out.ar(inBus[tapeNames[i]].index, sig * rate * Lag.kr(trim.clip(0, 1), 0.1));
+					};
+					SendReply.kr(Impulse.kr(4), '/sd/tapepos', [Sweep.kr(t_seek, rate)]);
+				}).add;
+				s.sync;
+				tapeSynth = Synth(\sdTape, [\run, 0], srcGroup);
+			};
+			room = Synth(\sdRoom, [\out, inBus[\room], \on, 0], srcGroup);
+
+			strips = IdentityDictionary.new;
+			stripNames.do { |n|
+				var isRet = fxNames.includes(n);
+				var buses = if(isRet) { fbBus } { sendBus };
+				strips[n] = Synth(\sdStrip, [
+					\in, inBus[n], \out, deskBus,
+					\busE, buses[0], \busS, buses[1], \busC, buses[2]
+				], if(isRet) { retGroup } { stripGroup });
+			};
+			fx = IdentityDictionary.new;
+			fxNames.do { |n, i|
+				fx[n] = Synth((echo: \sdEcho, spring: \sdSpring, chamber: \sdChamber)[n], [
+					\inBus, sendBus[i], \fbBus, fbBus[i], \out, inBus[n]
+				], fxGroup);
+			};
+			deskOut = Synth(\sdDeskOut, [\in, deskBus, \out, mixBus], outGroup);
+
+			// ---- the parameter table -------------------------------------
+			stripNames.do { |n|
+				var st = strips[n], isRet = fxNames.includes(n);
+				var k = { |name| (n.asString ++ "." ++ name).asSymbol };
+				var fad = (echo: -6, spring: -9, chamber: -9)[n] ? 0;
+				add.(k.("fader"), -60, 6, fad, { |v| st.set(\fader, dbAmp.(v)) });
+				add.(k.("mute"), 0, 1, 0, { |v| st.set(\mute, v.round) }, false);
+				add.(k.("hpf"), 20, 4000, if(isRet) { 150 } { 20 }, { |v| st.set(\hpf, v) });
+				add.(k.("pre"), 0, 1, 0, { |v| st.set(\pre, v.round) });
+				[[\echo, \sendE, \throwE], [\spring, \sendS, \throwS], [\chamber, \sendC, \throwC]].do { |f|
+					add.(k.("send_" ++ f[0]), -60, 6, -60, { |v| st.set(f[1], dbAmp.(v)) });
+					add.(k.("throw_" ++ f[0]), 0, 1, 0, { |v| st.set(f[2], v.round) }, false);
+					momentary.add(k.("throw_" ++ f[0]));
+				};
+			};
+			add.(\dub_throw_db, -18, 6, 0, { |v| strips.do { |st| st.set(\throwLvl, v.dbamp) } });
+
+			add.(\tape_trim, -24, 0, -6, { |v| if(tapeSynth.notNil) { tapeSynth.set(\trim, v.dbamp) } });
+			add.(\tape_bpm, 50, 200, 145, { });
+
+			add.('echo.time', 0.03, 1.5, 0.31, { |v| fx[\echo].set(\time, v) });
+			add.('echo.fb', 0, 1.25, 0.55, { |v| fx[\echo].set(\fb, v) });
+			add.('echo.runaway', 0, 1, 0, { |v| fx[\echo].set(\runaway, v.round) }, false);
+			momentary.add('echo.runaway');
+			add.('echo.run_fb', 1, 2, 1.5, { |v| fx[\echo].set(\runFb, v) });
+			add.('echo.lo', 40, 1000, 220, { |v| fx[\echo].set(\loHz, v) });
+			add.('echo.hi', 500, 8000, 2800, { |v| fx[\echo].set(\hiHz, v) });
+			add.('echo.drive', 0, 18, 6, { |v| fx[\echo].set(\drive, v.dbamp) });
+			add.('echo.wow', 0, 1, 0.3, { |v| fx[\echo].set(\wow, v) });
+			add.('echo.flutter', 0, 1, 0.3, { |v| fx[\echo].set(\flutter, v) });
+			add.('echo.smear', 0.02, 2, 0.4, { |v| fx[\echo].set(\smear, v) });
+			add.('echo.in_hpf', 20, 1000, 180, { |v| fx[\echo].set(\inHpf, v) });
+
+			add.('spring.decay', 0.3, 8, 2.5, { |v| fx[\spring].set(\decay, v) });
+			add.('spring.bright', 0, 1, 0.3, { |v| fx[\spring].set(\bright, v) });
+			add.('spring.wobble', 0, 1, 0.5, { |v| fx[\spring].set(\wobble, v) });
+			add.('spring.drive', 0, 18, 3, { |v| fx[\spring].set(\drive, v.dbamp) });
+			add.('spring.in_hpf', 20, 1000, 200, { |v| fx[\spring].set(\inHpf, v) });
+			add.('spring.lpf', 1000, 10000, 5000, { |v| fx[\spring].set(\lpf, v) });
+			add.('spring.strike_db', -30, 0, -6, { |v| fx[\spring].set(\strikeLvl, v.dbamp) });
+
+			add.('chamber.time', 0.5, 20, 3, { |v| fx[\chamber].set(\time, v) });
+			add.('chamber.damp', 0, 1, 0.7, { |v| fx[\chamber].set(\damp, v) });
+			add.('chamber.size', 0.5, 5, 3, { |v| fx[\chamber].set(\size, v) });
+			add.('chamber.predelay', 0, 0.2, 0.04, { |v| fx[\chamber].set(\predelay, v) });
+			add.('chamber.in_hpf', 20, 1000, 250, { |v| fx[\chamber].set(\inHpf, v) });
+			add.('chamber.lpf', 500, 10000, 2500, { |v| fx[\chamber].set(\lpf, v) });
+
+			add.(\bus_sweep, 20, 4000, 20, { |v| deskOut.set(\sweep, v) }, false);
+			add.(\bus_drive, 0, 18, 3, { |v| deskOut.set(\drive, v.dbamp) });
+
+			add.(\glue_on, 0, 1, 1, { |v| ctx[\setGlue].(v.round) });
+			add.(\glue_thresh, -30, 0, -12, { |v| master.set(\glueThresh, v.dbamp) });
+			add.(\glue_ratio, 1, 6, 2, { |v| master.set(\glueSlope, 1 / v) });
+			add.(\glue_makeup, 0, 9, 2, { |v| master.set(\glueMakeup, v.dbamp) });
+
+			add.(\room_on, 0, 1, 0, { |v| room.set(\on, v.round) }, false);
+			add.(\room_hum, -80, -30, -48, { |v| room.set(\hum, v.dbamp) });
+			add.(\room_air, -80, -30, -40, { |v| room.set(\air, v.dbamp) });
+			add.(\room_hiss, -80, -30, -50, { |v| room.set(\hiss, v.dbamp) });
+
+			s.sync;
+			order.do { |key| params[key][\func].(values[key]) };
+			s.sync;
+
+			// ---- out to the panel ------------------------------------------
+			// In chunks: one OSC packet with everything would be large.
+			sendDesk = { |keys|
+				(keys ? order).asArray.clump(40).do { |chunk|
+					panelAddr.sendMsg('/sd/desk',
+						*chunk.collect { |key| [key.asString, values[key].asFloat] }.flatten);
+				};
+			};
+			sendSpec = {
+				panelAddr.sendMsg('/sd/strips', *stripNames.collect(_.asString));
+				order.asArray.clump(30).do { |chunk|
+					panelAddr.sendMsg('/sd/spec', *chunk.collect { |key|
+						[key.asString, params[key][\lo].asFloat, params[key][\hi].asFloat]
+					}.flatten);
+				};
+			};
+			sendTape = {
+				panelAddr.sendMsg('/sd/tape', tapeNames.size,
+					if(tapeSynth.notNil and: { tapeRun == 1 }) { 1 } { 0 },
+					tapePos.asFloat, tapeDur.asFloat);
+			};
+
+			release = {
+				momentary.do { |key| if(values[key] != 0) { set.(key, 0) } };
+				sendDesk.(momentary);
+			};
+
+			save = {
+				var out = Dictionary.new, f, keys;
+				preset.keysValuesDo { |k, v| out[k.asString] = v.asFloat };
+				order.do { |key| if(noSave.includes(key).not) { out[key.asString] = values[key] } };
+				keys = out.keys.asArray.sort;
+				f = File(presetPath, "w");
+				f.write("# The desk's saved tuning. Written by the engine when \"Save tuning\" is\n");
+				f.write("# pressed in the panel, read when the engine starts. Commit it when it is\n");
+				f.write("# good. Unknown names are kept; out-of-range values are clipped.\n");
+				keys.do { |k| f.write("%: %\n".format(k, out[k].round(0.0001))) };
+				f.close;
+				preset = out;
+				("DESK saved " ++ presetPath).postln;
+				panelAddr.sendMsg('/sd/saved', 1);
+			};
+
+			// ---- OSC in ----------------------------------------------------
+			onDesk = { |path, func|
+				OSCFunc({ |msg, time, addr|
+					if(local.(addr)) {
+						try { func.(msg) } { |err|
+							("OSC handler error on " ++ path ++ ": " ++ err.errorString).postln;
+						};
+					};
+				}, path, recvPort: enginePort);
+			};
+
+			// /sd/p key value
+			onDesk.('/sd/p', { |msg|
+				var key = msg[1].asSymbol;
+				if(params[key].notNil) {
+					set.(key, msg[2].asFloat);
+					sendDesk.([key]);
+				};
+			});
+
+			// /sd/tape op [seconds]
+			onDesk.('/sd/tape', { |msg|
+				if(tapeSynth.notNil) {
+					switch(msg[1].asSymbol,
+						\play, { tapeRun = 1; tapeSynth.set(\run, 1) },
+						\stop, { tapeRun = 0; tapeSynth.set(\run, 0) },
+						\seek, {
+							tapeSeek = (msg[2] ? 0).asFloat.clip(0, (tapeDur - 0.5).max(0));
+							tapePos = tapeSeek;
+							tapeSynth.set(\seekPos, tapeSeek, \t_seek, 1);
+						}
+					);
+					sendTape.();
+				};
+			});
+
+			onDesk.('/sd/strike', { fx[\spring].set(\t_strike, 1) });
+			onDesk.('/sd/release', { release.() });
+			onDesk.('/sd/desk/save', { save.() });
+			onDesk.('/sd/desk/hello', { sendSpec.(); sendDesk.(); sendTape.() });
+
+			if(ctx[\speakersLinked].not) {
+				var dev;
+				// /sd/dev/in strip freq db. db below -100 stops it.
+				onDesk.('/sd/dev/in', { |msg|
+					var n = msg[1].asSymbol;
+					if(dev.notNil) { dev.set(\gate, 0); dev = nil };
+					if((msg[3].asFloat > -100) and: { inBus[n].notNil }) {
+						dev = Synth(\sdDevIn, [\out, inBus[n], \freq, msg[2].asFloat,
+							\level, msg[3].asFloat.dbamp], srcGroup);
+					};
+				});
+			};
+
+			OSCFunc({ |msg|
+				if(tapeSynth.notNil and: { msg[1] == tapeSynth.nodeID } and: { tapeDur > 0 }) {
+					tapePos = (tapeSeek + msg[3]) % tapeDur;
+				};
+			}, '/sd/tapepos', s.addr);
+
+			SystemClock.sched(0, { sendTape.(); 0.5 });
+			SystemClock.sched(0, { sendDesk.(); 2 });
+			sendSpec.();
+
+			"DESK READY strips=% spring=%".format(stripNames, if(hasSpring) { "faust" } { "stand-in" }).postln;
+		}
+	);
+}

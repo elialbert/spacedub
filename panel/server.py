@@ -39,6 +39,10 @@ engine = SimpleUDPClient("127.0.0.1", int(system["engine_osc_port"]))
 sockets: set[web.WebSocketResponse] = set()
 
 engine_state: dict = {}
+desk: dict = {}    # parameter name -> value
+spec: dict = {}    # parameter name -> [lo, hi]
+strips: list = []  # strip names, in desk order
+tape = {"files": 0, "playing": 0, "pos": 0.0, "dur": 0.0}
 engine_seen = 0.0
 watch = {"others": [], "yielding": False, "system_volume": None, "system_muted": None}
 
@@ -55,6 +59,10 @@ def snapshot() -> dict:
         "system_volume": watch["system_volume"],
         "system_muted": watch["system_muted"],
         "stream_port": int(system["stream_port"]),
+        "desk": desk,
+        "spec": spec,
+        "strips": strips,
+        "tape": tape,
     }
 
 
@@ -83,6 +91,47 @@ def on_meter(_addr: str, *args) -> None:
         asyncio.ensure_future(broadcast({"t": "meter", "v": [round(float(a), 5) for a in args]}))
 
 
+def on_desk(_addr: str, *args) -> None:
+    """Parameter values. Only what changed goes on to the page."""
+    changed = {}
+    for k, v in zip(args[0::2], args[1::2]):
+        v = round(float(v), 4)
+        if desk.get(k) != v:
+            desk[k] = changed[k] = v
+    if changed and sockets:
+        asyncio.ensure_future(broadcast({"t": "desk", "p": changed}))
+
+
+def on_spec(_addr: str, *args) -> None:
+    new = {k: [float(lo), float(hi)] for k, lo, hi in zip(args[0::3], args[1::3], args[2::3])}
+    if any(spec.get(k) != v for k, v in new.items()):
+        spec.update(new)
+        asyncio.ensure_future(broadcast(snapshot()))
+
+
+def on_strips(_addr: str, *args) -> None:
+    if list(args) != strips:
+        strips[:] = [str(a) for a in args]
+        # A different set of strips means a different set of parameters.
+        desk.clear()
+        spec.clear()
+        asyncio.ensure_future(broadcast(snapshot()))
+
+
+def on_tape(_addr: str, *args) -> None:
+    new = {"files": int(args[0]), "playing": int(args[1]),
+           "pos": round(float(args[2]), 1), "dur": round(float(args[3]), 1)}
+    if new != tape:
+        tape.update(new)
+        if sockets:
+            asyncio.ensure_future(broadcast({"t": "tape", "tape": tape}))
+
+
+def on_saved(_addr: str, *_args) -> None:
+    log.info("desk tuning saved to config/desk.yaml")
+    asyncio.ensure_future(broadcast({"t": "saved"}))
+
+
 # ---- page -> engine --------------------------------------------------------
 
 def num(msg: dict, key: str, default: float = 0.0) -> float:
@@ -92,9 +141,16 @@ def num(msg: dict, key: str, default: float = 0.0) -> float:
         return default
 
 
+MOMENTS = (".mute", ".pre", "runaway", "_on") + tuple(
+    f".throw_{f}" for f in ("echo", "spring", "chamber"))
+
+
 def handle_cmd(msg: dict) -> None:
     cmd = msg.get("cmd")
-    if cmd not in ("volume", "cal_set", "hello"):  # sliders would flood the log
+    # Sliders would flood the log. Buttons on the desk are logged.
+    quiet = cmd in ("volume", "cal_set", "hello") or (
+        cmd == "p" and not str(msg.get("k", "")).endswith(MOMENTS))
+    if not quiet:
         log.info("command %s", json.dumps(msg))
     if cmd == "volume":
         engine.send_message("/sd/volume", [num(msg, "db", -90)])
@@ -118,6 +174,18 @@ def handle_cmd(msg: dict) -> None:
         engine.send_message("/sd/cal/stop", [])
     elif cmd == "hello":
         engine.send_message("/sd/hello", [])
+    elif cmd == "p":
+        if str(msg.get("k")) in spec:
+            engine.send_message("/sd/p", [str(msg["k"]), num(msg, "v")])
+    elif cmd == "tape":
+        if msg.get("op") in ("play", "stop", "seek"):
+            engine.send_message("/sd/tape", [msg["op"], num(msg, "pos")])
+    elif cmd == "strike":
+        engine.send_message("/sd/strike", [])
+    elif cmd == "release":
+        engine.send_message("/sd/release", [])
+    elif cmd == "desk_save":
+        engine.send_message("/sd/desk/save", [])
 
 
 async def ws_handler(request: web.Request) -> web.WebSocketResponse:
@@ -134,6 +202,8 @@ async def ws_handler(request: web.Request) -> web.WebSocketResponse:
                     log.warning("bad message: %s", e)
     finally:
         sockets.discard(ws)
+        # A held throw or runaway must not stay open when the phone goes.
+        engine.send_message("/sd/release", [])
     return ws
 
 
@@ -231,6 +301,8 @@ async def alive_ticker() -> None:
         alive = time.monotonic() - engine_seen < 3
         if alive != was:
             was = alive
+            if alive:  # the engine (re)started: ask for the desk's layout
+                engine.send_message("/sd/desk/hello", [])
             await broadcast(snapshot())
         await asyncio.sleep(1)
 
@@ -271,6 +343,11 @@ async def main() -> None:
     disp = Dispatcher()
     disp.map("/sd/state", on_state)
     disp.map("/sd/meter", on_meter)
+    disp.map("/sd/desk", on_desk)
+    disp.map("/sd/spec", on_spec)
+    disp.map("/sd/strips", on_strips)
+    disp.map("/sd/tape", on_tape)
+    disp.map("/sd/saved", on_saved)
     osc = AsyncIOOSCUDPServer(
         ("127.0.0.1", int(system["panel_osc_port"])), disp, asyncio.get_running_loop()
     )
@@ -287,6 +364,7 @@ async def main() -> None:
     log.info("serving http://%s:%d/", host, port)
 
     engine.send_message("/sd/hello", [])
+    engine.send_message("/sd/desk/hello", [])
     await asyncio.gather(watcher(), alive_ticker())
 
 

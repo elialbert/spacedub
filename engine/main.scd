@@ -1,4 +1,5 @@
-// spacedub engine, milestone 0: plumbing.
+// spacedub engine: plumbing and the master safety bus. The desk (tape in,
+// strips, effects) is in desk.scd.
 //
 // Run with scripts/run-engine.sh, which sets the environment this needs
 // (pw-jack, headless Qt, no JACK auto-connect, SPACEDUB_ROOT).
@@ -20,6 +21,7 @@ var enginePort, panelAddr, speakersLinked, linkCmd;
 var state, master, srcGroup, mixBus, calBus, tone;
 var lastYieldMsg = 0, lastCalCmd = 0, unlockedAt = 0;
 var sendState, applyYield, stopTone, startTone, local, on, dbToAmp, fail;
+var ctx, desk, deskGlue = 0, applyGlue;
 
 fail = { |why|
 	("ENGINE FATAL: " ++ why).postln;
@@ -129,12 +131,15 @@ s.waitForBoot({
 	if(s.sampleRate != 48000) { fail.("sample rate is not 48000") };
 
 	// ---- master safety bus -------------------------------------------
-	// In milestone 0 this is the protective part of the chain in spec.md
-	// section 5: mono below 100 Hz, subsonic filter, sub-band RMS ceiling,
-	// final safety filter, limiter, watchdog gate. Saturation and glue
-	// compression arrive with the desk in milestone 1.
-	SynthDef(\sdMaster, { |inBus = 0, calBus = 0, vol = 0, spkOn = 1, yield = 0, comp = 0, t_beat = 0|
-		var sig, low, high, mono, subLo, subHi, rms, rmsGain, sum, safe, cal, lim;
+	// The chain in spec.md section 5: mono below 100 Hz, subsonic filter,
+	// glue compression, sub-band RMS ceiling, final safety filter, limiter,
+	// watchdog gate. The shared saturation is in front of this, on the
+	// desk's output (desk.scd), so calibration tones stay clean. The glue
+	// compressor is the only stage here that is not protective and the
+	// only one with controls.
+	SynthDef(\sdMaster, { |inBus = 0, calBus = 0, vol = 0, spkOn = 1, yield = 0, comp = 0, t_beat = 0,
+			glueOn = 0, glueThresh = 0.25, glueSlope = 0.5, glueMakeup = 1|
+		var sig, low, high, mono, subLo, subHi, rms, rmsGain, sum, safe, cal, lim, glued, glueMix;
 		var age, alive, gate, volAmp, compAmp, spk, spkPeak, phonePeak;
 
 		sig = Sanitize.ar(In.ar(inBus, 2));
@@ -154,6 +159,14 @@ s.waitForBoot({
 		high = BHiPass.ar(BHiPass.ar(high, subsonic, 1 / 0.5176), subsonic, 1 / 1.9319);
 
 		sum = high + mono;
+
+		// Glue compression, both channels moved together. Switched out
+		// while a calibration tone plays. Makeup is at most 9 dB, and the
+		// RMS ceiling and the limiter come after it.
+		glued = Compander.ar(sum, max(sum[0].abs, sum[1].abs), glueThresh.clip(0.03, 1),
+			1, glueSlope.clip(0.16, 1), 0.03, 0.25) * Lag.kr(glueMakeup.clip(1, 2.82), 0.1);
+		glueMix = Lag.kr(glueOn.clip(0, 1), 0.1);
+		sum = (glued * glueMix) + (sum * (1 - glueMix));
 
 		// Sub-band RMS ceiling: slow gain reduction on the band below
 		// 160 Hz only. It has its own split, higher than the mono split,
@@ -235,6 +248,16 @@ s.waitForBoot({
 		}).add;
 	};
 
+	ctx = (
+		server: s, root: root, panelAddr: panelAddr, enginePort: enginePort,
+		speakersLinked: speakersLinked,
+		local: { |addr| addr.ip == "127.0.0.1" },
+		setGlue: { |v| deskGlue = v; applyGlue.() }
+	);
+	desk = (root +/+ "engine/desk.scd").load;
+	if(desk.isNil) { fail.("engine/desk.scd did not load") };
+	desk = desk.(ctx);
+
 	s.sync;
 
 	mixBus = Bus.audio(s, 2);
@@ -277,9 +300,15 @@ s.waitForBoot({
 		master.set(\yield, state[\yield_enabled] * state[\yielding]);
 	};
 
+	// The glue compressor would change the level of a calibration tone.
+	applyGlue = {
+		master.set(\glueOn, if((deskGlue == 1) and: { state[\tone] == \off }) { 1 } { 0 });
+	};
+
 	stopTone = {
 		if(tone.notNil) { tone.set(\gate, 0); tone = nil };
 		state[\tone] = \off;
+		applyGlue.();
 	};
 
 	startTone = { |type, freq, db, bypass, dur|
@@ -310,6 +339,7 @@ s.waitForBoot({
 			state[\sweep_dur] = dur;
 			lastCalCmd = Main.elapsedTime;
 		};
+		applyGlue.();
 	};
 
 	// ---- OSC in, localhost only --------------------------------------
@@ -398,6 +428,7 @@ s.waitForBoot({
 			tone = Synth(\sdDevSine, [\out, mixBus, \freq, msg[1].asFloat,
 				\level, msg[2].asFloat.dbamp], srcGroup);
 			state[\tone] = \dev;
+			applyGlue.();
 			lastCalCmd = Main.elapsedTime;
 		});
 	};
@@ -472,6 +503,12 @@ s.waitForBoot({
 			master.set(\comp, compDb.dbamp);
 		});
 	};
+
+	// ---- the desk ---------------------------------------------------------
+	ctx[\srcGroup] = srcGroup;
+	ctx[\master] = master;
+	ctx[\mixBus] = mixBus;
+	desk[\start].value;
 
 	// ---- links, made by name and re-made if anything restarts ---------
 	SystemClock.sched(0, { linkCmd.unixCmd(postOutput: false); 3 });

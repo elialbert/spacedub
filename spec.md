@@ -1,7 +1,7 @@
 # spacedub — spec
 
-Written 2026-12-26. Status: milestone 0 is done. Milestone 1 is next (see
-[`STATE.md`](STATE.md)). The reasoning
+Written 2026-12-26. Status: milestone 0 is done. Milestone 1 is built and
+waiting for Eli's ears (see [`STATE.md`](STATE.md)). The reasoning
 behind these choices is in [`brief.md`](brief.md). This file says what gets
 built.
 
@@ -268,9 +268,16 @@ sudo apt install --no-install-recommends \
   plugin not packaged (PortedPlugins) into SuperCollider. Needed at
   milestone 1.
 
-No sudo needed, installed when their milestone arrives: the panel's Python
-dependencies (a `uv` project in `panel/`), and `demucs` for stem separation
-at milestone 1 (`uv tool install demucs`, a download of a few GB).
+No sudo needed: the panel's Python dependencies (a `uv` project in
+`panel/`), the Faust spring (`scripts/build-dsp.sh`, which installs into
+`~/.local/share/SuperCollider/Extensions/spacedub/`), and `demucs` for stem
+separation. Plain `uv tool install demucs` does not work: it leaves out
+numpy, and current torchaudio cannot save files. Installed 2026-12-26 with:
+
+```
+uv tool install --python 3.12 demucs --with 'torch<2.9' \
+  --with 'torchaudio<2.9' --with 'numpy<2.3' --with soundfile
+```
 
 ## 5. The desk
 
@@ -323,6 +330,46 @@ Every limit is in `config/safety.yaml`, is compiled into the SynthDefs when
 the engine starts, and cannot be changed over OSC. The engine refuses to
 start if a value is outside hard-coded bounds. `scripts/check-safety.py`
 measures all of this from the engine's output ports.
+
+As built at milestone 1 (`engine/desk.scd`, `dsp/SdSpring.dsp`):
+
+- **Strips**: one per tape file, then room tone, then the three returns.
+  Each has a fader, a mute, a 24 dB/oct high-pass that switches out at the
+  bottom of its range, three sends, and a switch that takes the sends from
+  before the fader and mute. A **throw** is a second, momentary send level.
+- **Returns are strips**, so any return can be sent to any effect, itself
+  included. Those sends arrive one block (1.3 ms) late. Every effect
+  soft-clips its input, so no loop between effects can grow without bound.
+- **Tape echo**: one head, mono. The loop holds the delay, a high-pass and
+  a low-pass, a DC blocker and `tanh` saturation. Feedback goes to 1.25 on
+  the dial and to `echo.run_fb` (up to 2) while Runaway is held. A runaway
+  settles at a level set by the drive: about -10 dBFS at the default 6 dB.
+  Time changes are slewed, which bends the pitch of what is in the loop.
+- **Spring**: Faust, after Välimäki, Parker and Abel (2010). Three springs,
+  each a feedback delay loop holding 100 stretched allpass filters (the
+  low chirps) beside a quieter loop of 200 plain ones (the high chirps).
+  The loop gain is below 1 at every setting. The strike is a short thump
+  and rattle put straight into the tank. If the plugin is not installed
+  the engine says so and uses a crude stand-in.
+- **Chamber**: `JPverb` from sc3-plugins behind a pre-delay, low-passed.
+- **Room tone**: 50 Hz hum and harmonics, low-passed pink noise, hiss.
+  Off when the engine starts.
+- **Desk out**: a 24 dB/oct high-pass to sweep over the whole mix, then the
+  shared saturation, which never raises the level. It sits on the desk's
+  output and not inside the master, so calibration tones stay clean.
+- **Glue compression** is in the master where the order above puts it. It
+  is switched out while a calibration tone plays.
+- **Not built yet**: the phaser, kick-to-bass ducking, and low-pass shaping
+  on the sends (the returns have it).
+- **Every control is a named parameter** with a range, set by `/sd/p name
+  value`. "Save tuning" on the Desk tab writes them to `config/desk.yaml`,
+  which the engine reads at start. Mutes, throws, the sweep and the room
+  tone switch are not saved: the engine always starts unmuted and silent.
+
+**Tape in** as built: `scripts/prepare-tape.sh FILE [--stems]` writes 48 kHz
+files to `reference/tape/` (gitignored). With four stems there the engine
+plays them on four strips from one synth, so they stay in step; otherwise
+it plays `mix.wav` on one. The tape starts stopped and loops.
 
 **Tape in** accepts external audio on up to four temporary development strips
 (either a stereo track or 4 locally stem-separated channels — drums, bass,
@@ -437,7 +484,11 @@ What this gives and what it does not:
 ## 10. The panel and phone listening
 
 One static web page, reachable only over Tailscale, built for a phone and
-organized into four tabs:
+organized into four tabs. Listen, Dub, Desk and Calibrate exist. Still to
+come: the band meters, riddim info, biases and Mark on Listen, group mutes
+for the band, and the auto / manual switch, which wait for the conductor.
+`/#dub` and `/#desk` open a tab directly. A held throw or runaway is let go
+when the phone disconnects or changes tab.
 
 1. **Listen** (default): output switch, Yield toggle, speaker volume, stream
    player + band meters, current riddim info + Hold/Skip, density/wetness/tension
@@ -551,10 +602,11 @@ not hold up for half an hour, nothing after it will fix that.
 brief.md            original exchange and critique
 spec.md             this file
 engine/             SuperCollider: synthdefs, desk, conductor, clock
-dsp/                Faust sources (spring reverb, custom oversampled DSP)
+dsp/                Faust sources and their SuperCollider class files
 panel/              Python: panel server, stream relay, the web page
 config/             safety.yaml (limits), system.yaml (names, ports),
-                    calibration.yaml (results), presets
+                    calibration.yaml (results), desk.yaml (saved tuning)
+reference/          records for tape in (gitignored)
 marks/              feedback log
 renders/            offline renders and mark audio clips (gitignored)
 scripts/            launchers, link.sh, check-safety.py, systemd units
