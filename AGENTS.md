@@ -33,8 +33,9 @@ Keep `spec.md` current in the same commit as any change that contradicts it.
   bass boost filter.
 - **The subwoofer can be damaged.** It is ported, driven by a bridged amp with
   no limiter. Never lower or remove the subsonic filter or raise the limiter
-  ceiling without Eli asking. Never start audio on the speakers at more than
-  a low level. See `spec.md`, "Protecting the sub".
+  ceiling without Eli asking. The engine has no volume of its own: the
+  computer's main volume is its volume, so never start audio on the
+  speakers yourself. See `spec.md`, "Protecting the sub".
 - **Babies sleep in this house.** Don't play anything through the speakers
   unless Eli has asked for it in the current session.
 - **Reference recordings stay out of the repo.** They are copyrighted. The

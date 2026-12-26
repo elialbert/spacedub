@@ -169,10 +169,9 @@
     <div class="dim" id="mTxt">Saves the last 30 seconds and every setting, so an agent can find out what you heard.</div>
   </section>
   <section>
-    <h2>Speaker volume</h2>
-    <div class="kv"><span id="volTxt"><b>–</b></span><span class="dim" id="ceilTxt"></span></div>
-    <input id="vol" type="range" min="-60" max="-12" step="0.5" value="-60">
-    <div class="dim" id="sysVol"></div>
+    <h2>Volume</h2>
+    <div class="status" id="sysVol"></div>
+    <div class="dim">The speakers follow the computer's main volume, like any other app. There is no volume here.</div>
   </section>
   <section>
     <h2>Levels</h2>
@@ -194,8 +193,6 @@
     <div class="status" id="tapeTxt">No tape loaded</div>
     <div class="row"><button id="tPlay">Play</button><button id="tRew">Back to start</button></div>
     <input id="tSeek" type="range" min="0" max="1" step="1" value="0">
-    <div class="kv" style="margin-top:10px"><span>Speaker volume <b id="vol3Txt">–</b></span><span class="dim" id="ceil3Txt"></span></div>
-    <input id="vol3" type="range" min="-60" max="-12" step="0.5" value="-60">
     <div class="dim" id="dubOut"></div>
   </section>
   <section>
@@ -234,7 +231,7 @@
     <h2>Tuning</h2>
     <div class="row"><button id="kSave">Save tuning</button><button id="kReset">Reset every dial</button></div>
     <div class="dim" id="kSaveTxt">Saves every dial on this tab, and the Character dials, to config/desk.yaml, which the engine reads when it starts. Mutes, throws and the sweep are not saved.</div>
-    <div class="dim" id="kResetTxt" style="margin-top:6px">The engine also remembers where you last left every dial and comes back there after a restart. Reset puts them all back to the saved tuning, or to the built-in settings if nothing is saved. Speaker volume is remembered too, and Reset leaves it alone.</div>
+    <div class="dim" id="kResetTxt" style="margin-top:6px">The engine also remembers where you last left every dial and comes back there after a restart. Reset puts them all back to the saved tuning, or to the built-in settings if nothing is saved.</div>
   </section>
 </div>
 
@@ -257,16 +254,13 @@
       <h2>Tone level</h2>
       <div class="kv"><span><b id="lvlTxt">-40 dB</b></span><span class="dim" id="capTxt"></span></div>
       <input id="lvl" type="range" min="-60" max="-20" step="0.5" value="-40">
-      <h2 style="margin-top:14px">Speaker volume</h2>
-      <div class="kv"><span><b id="vol2Txt">–</b></span><span class="dim" id="ceil2Txt"></span></div>
-      <input id="vol2" type="range" min="-60" max="-12" step="0.5" value="-60">
       <h2 style="margin-top:14px">Left / right</h2>
       <div class="kv"><span><b id="balTxt">Both channels</b></span><span class="dim">speakers only</span></div>
       <input id="bal" type="range" min="-1" max="1" step="0.05" value="0">
       <div class="row"><button data-bal="-1">Left only</button><button data-bal="0">Both</button><button data-bal="1">Right only</button></div>
       <div class="dim">Turns one channel down at the speaker output, after the bass has been made mono, so both channels carry the same tone. If the sub goes quiet on one side, that channel is not reaching it. Goes back to both when Calibrate locks.</div>
       <div class="status" id="totalTxt" style="margin-top:10px"></div>
-      <div class="dim">The speakers get the tone level plus the speaker volume. At the start that is −80 dB, which is silent: raise the speaker volume slowly until you hear the tone. The phone stream ignores the speaker volume.</div>
+      <div class="dim">The speakers get the tone at this level, scaled by the computer's main volume. Turn the main volume down before the first tone, and bring it up slowly. Calibration is only valid for the main volume it was done at: write it down below.</div>
     </section>
     <section>
       <h2>Sine</h2>
@@ -379,33 +373,18 @@ function render() {
   $('others').textContent = (st.others || []).length
     ? 'Playing now: ' + st.others.join(', ') : 'No other app is playing.';
 
-  if (eng.ceil_db !== undefined) {
-    $('vol').max = eng.ceil_db;
-    $('ceilTxt').textContent = 'ceiling ' + eng.ceil_db + ' dB';
-    if (!dragging.vol) $('vol').value = Math.max(-60, eng.vol_db);
-    $('vol2').max = eng.ceil_db;
-    $('ceil2Txt').textContent = 'ceiling ' + eng.ceil_db + ' dB';
-    if (!dragging.vol2) $('vol2').value = Math.max(-60, eng.vol_db);
-    $('vol2Txt').textContent = eng.vol_db <= -60 ? 'off' : eng.vol_db.toFixed(1) + ' dB';
-    $('vol3').max = eng.ceil_db;
-    $('ceil3Txt').textContent = 'ceiling ' + eng.ceil_db + ' dB';
-    if (!dragging.vol3) $('vol3').value = Math.max(-60, eng.vol_db);
-    $('vol3Txt').textContent = eng.vol_db <= -60 ? 'off' : eng.vol_db.toFixed(1) + ' dB';
+  if (eng.cal_cap_db !== undefined) {
     const tl = (eng.tone && eng.tone !== 'off') ? eng.tone_db : lvl;
     $('totalTxt').textContent = eng.speakers !== 1 ? 'Speakers are switched off on the Listen tab'
-      : eng.vol_db <= -60 ? 'At the speakers: off'
-      : 'At the speakers: ' + (tl + eng.vol_db).toFixed(1) + ' dB' + (tl + eng.vol_db < -60 ? ' (too quiet to hear)' : '');
-    $('volTxt').innerHTML = '<b>' + (eng.vol_db <= -60 ? 'off' : eng.vol_db.toFixed(1) + ' dB') + '</b>';
+      : 'At the speakers: ' + tl.toFixed(1) + ' dB, before the main volume';
     const cap = bypass ? eng.cal_bypass_cap_db : eng.cal_cap_db;
     $('lvl').max = cap;
     if (lvl > cap) { lvl = cap; $('lvl').value = cap; }
     $('capTxt').textContent = 'limit ' + cap + ' dB' + (bypass ? ' with bypass' : '');
     $('subTxt').textContent = 'Filter at ' + eng.subsonic_hz + ' Hz';
   }
-  $('sysVol').textContent = eng.sys_vol_pct === undefined ? '' :
-    (eng.sys_vol_pct < 0 ? 'System volume unreadable: assuming 100%' : 'System volume ' + eng.sys_vol_pct + '%') +
-    (st.system_muted ? ' (muted)' : '') + '. The engine compensates ' +
-    (eng.comp_db > 0 ? '+' : '') + eng.comp_db + ' dB to stay where it was at ' + eng.sys_ref_pct + '%.';
+  $('sysVol').textContent = st.system_volume == null ? 'Main volume: not read yet'
+    : 'Main volume ' + st.system_volume + '%' + (st.system_muted ? ' (muted)' : '');
 
   const bal = eng.bal || 0;
   if (!dragging.bal) $('bal').value = bal;
@@ -471,11 +450,8 @@ function slider(id, fn) {
   });
   el.addEventListener('change', () => { fn(parseFloat(el.value)); setTimeout(() => dragging[id] = false, 400); });
 }
-slider('vol', v => send({ cmd: 'volume', db: v <= -60 ? -90 : v }));
-slider('vol2', v => send({ cmd: 'volume', db: v <= -60 ? -90 : v }));
 slider('bal', v => send({ cmd: 'cal_bal', value: Math.abs(v) < 0.08 ? 0 : v }));
 document.querySelectorAll('[data-bal]').forEach(b => b.onclick = () => send({ cmd: 'cal_bal', value: parseFloat(b.dataset.bal) }));
-slider('vol3', v => send({ cmd: 'volume', db: v <= -60 ? -90 : v }));
 slider('lvl', v => { lvl = v; $('lvlTxt').textContent = v.toFixed(1) + ' dB'; send({ cmd: 'cal_set', key: 'db', value: v }); });
 
 // The stream drops if the relay restarts. Reconnect while it is wanted.
@@ -755,8 +731,8 @@ function renderOutside() {
   $('show').classList.toggle('on', on);
   $('show').disabled = !st.engine_alive;
   $('showTxt').textContent = on
-    ? 'Stop takes down the band, the tape and the room tone, and puts the speaker volume back to its quiet start.'
-    : 'Start plays the band with the conductor on, at the speaker volume you last left.';
+    ? 'Stop takes down the band, the tape and the room tone.'
+    : 'Start plays the band with the conductor on, at the computer\'s main volume.';
   const canRec = !!(navigator.mediaDevices && window.MediaRecorder);
   $('recBtn').textContent = { idle: 'Record', asking: 'Asking for the microphone…', on: 'Recording: tap to stop', sending: 'Sending…' }[recState];
   $('recBtn').classList.toggle('on', recState === 'on');

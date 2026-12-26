@@ -330,7 +330,7 @@
 			});
 			// /sd/show start | stop: the whole machine from one button. Start
 			// is the band with the conductor on. Stop is everything that
-			// makes sound. The speaker volume stays where it was left.
+			// makes sound.
 			ctx[\onDesk].('/sd/show', { |msg|
 				switch(msg[1].asSymbol,
 					\start, { ctx[\deskSet].(\cond_auto, 1); start.() },

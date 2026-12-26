@@ -1,42 +1,25 @@
 # Safety limits. Read once when the engine starts. Nothing in the panel or
 # over OSC can change these: edit this file and restart the engine.
 #
-# Do not lower subsonic_hz or raise speaker_ceiling_db or cal_cap_db unless
-# Eli asks. See spec.md, "Protecting the sub".
+# Do not lower subsonic_hz or raise sub_rms_ceiling_db or the calibration
+# caps unless Eli asks. See spec.md, "Protecting the sub".
+#
+# The engine has no speaker volume and no ceiling of its own (Eli's word,
+# 2026-12-26). Its output goes to the hardware sink peaking at the limiter,
+# -1 dBFS, and the computer's main volume sets the level at the amp, as for
+# any other app. Every level here is dBFS before the main volume.
 
 # Subsonic high-pass: 6th-order Butterworth, 36 dB/oct, -3 dB at this
 # frequency. About -2 dB at D1 (36.7 Hz), -9 dB at 30 Hz, -29 dB at 20 Hz.
 # The port tuning is unknown, so do not lower this.
 subsonic_hz: 35
 
-# Highest peak level (dBFS) that can reach the hardware sink when the system
-# volume is at system_volume_ref_pct. The speaker volume slider tops out here
-# and the output is hard-clipped here.
-# Raised from -12 to -6 on 2026-12-26 at Eli's word: tones were too quiet to
-# judge. Raised to 0 the same day, at his word: at -6 the engine was 13 dB
-# quieter than a record and the preamp gain that made up for it hissed. At
-# 0 its peaks are as high as any record's at the same system volume. Below
-# the reference system volume the engine cannot make up the difference.
-speaker_ceiling_db: 0
-
-# The desktop's volume keys move the hardware sink and so scale the engine.
-# The engine reads the system volume twice a second and cancels the change,
-# so the ceiling above always means the same loudness at the amp as it did
-# at this system volume (percent, as the desktop shows it). Above the
-# reference the engine turns itself down by the same amount. Below it, the
-# engine turns itself up, but never past digital full scale.
-# Calibration is only valid for this reference and the hardware knobs.
-system_volume_ref_pct: 76
-
-# Speaker volume at engine start (dB). Always low.
-speaker_start_db: -40
-
 # Ceiling on the RMS level of the band below 160 Hz (dBFS, before the
-# speaker volume). Bounds heating from sustained bass.
+# main volume). Bounds heating from sustained bass.
 sub_rms_ceiling_db: -9
 
 # Hard cap on calibration tones that go through the subsonic filter (dBFS
-# peak, before the speaker volume).
+# peak, before the main volume).
 # Raised from -20 on 2026-12-26 at Eli's word.
 cal_cap_db: -10
 

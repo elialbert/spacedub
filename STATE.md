@@ -53,8 +53,11 @@ sits near -21 LUFS, so at -20 it reached the DAC about 28 dB under a
 commercial record. The bass was a bare sine at 37 to 70 Hz. Built, not
 heard: the Bass presence dial (`spec.md` section 6). Advice given: run
 the speaker volume near its top and turn the preamp gain down to
-suit. With the hiss gone -6 was too quiet, so he had the ceiling raised
-to 0. Next if still quiet: a denser mix under the same peak.
+suit. With the hiss gone that was too quiet, so he had the speaker volume
+and the cancelling of the volume keys taken out: the main volume is the
+volume now. Against Spotify at the same main volume the mix is still
+about 7 dB quieter, because it is sparse. Next if he wants it: a denser
+mix under the same peak.
 
 ## Waiting on Eli
 
@@ -93,7 +96,7 @@ Choices made for him that he may want otherwise:
 
 Three systemd user services: `spacedub-engine`, `spacedub-stream`,
 `spacedub-panel`. The speakers are linked. The engine starts silent: band
-stopped, tape stopped, room tone off, speaker volume where Eli left it.
+stopped, tape stopped, room tone off.
 
 - Panel: `https://<machine name>:8448/` (`tailscale serve`, set up once
   with `scripts/serve-https.sh`, survives reboots) and
@@ -109,7 +112,7 @@ stopped, tape stopped, room tone off, speaker volume where Eli left it.
   button the phone presses, not slider moves.
 
 **Before restarting the engine, read the panel log.** Eli may be using it,
-and a restart stops the music. His speaker volume and dials
+and a restart stops the music. His dials
 survive (`state/desk-last.yaml`); read that file to see where he left
 them. An agent once stopped his calibration tone this way.
 
@@ -121,7 +124,7 @@ under its own names and ports, and has no route to the speakers:
 ```
 SPACEDUB_INSTANCE=dev scripts/run-engine.sh &
 cd panel
-SPACEDUB_INSTANCE=dev uv run python ../scripts/check-safety.py   # 32 checks
+SPACEDUB_INSTANCE=dev uv run python ../scripts/check-safety.py   # 28 checks
 SPACEDUB_INSTANCE=dev uv run python ../scripts/render.py OUT.wav 60 +3600
 SPACEDUB_INSTANCE=dev uv run python ../scripts/dev-capture.py 20 OUT.wav
 SPACEDUB_INSTANCE=dev uv run --frozen python server.py           # panel on :8470
@@ -155,11 +158,9 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
 - Subsonic filter: 6th-order Butterworth at 35 Hz. Port tuning unknown, so
   never lower it. **Lowest bass note: D1 (36.7 Hz)**, read from
   `config/calibration.yaml` by the band and the generator.
-- Speaker ceiling 0 dB, referenced to system volume 76%. Eli's call (was -6: too quiet against the preamp's hiss). Below 76% the top of the slider is lower.
-- The engine cancels out the system volume keys.
-- **Speaker volume is remembered** across restarts and Stop, at Eli's
-  word (`state/volume.txt`). So Start can be loud: still never press it
-  for him.
+- **The engine has no volume.** The computer's main volume sets its level,
+  as for any app (Eli's word, 2026-12-26). So Start is as loud as the
+  main volume says: still never press it for him.
 - The engine never starts making sound by itself. Keep it that way until
   Eli asks for a machine that plays on boot.
 

@@ -57,7 +57,7 @@ osc.send_message("/sd/band", ["stop"])
 osc.send_message("/sd/dev/clock", [0.0])
 
 ff = ["ffmpeg", "-hide_banner", "-nostdin", "-y", "-loglevel", "error"]
-# Channels 3-4 are the phone path: the mix before the speaker volume.
+# Channels 3-4 are the phone path: the mix before the main volume.
 subprocess.run(ff + ["-i", str(raw), "-af", "pan=stereo|c0=c2|c1=c3,atrim=start=1.5",
                      "-c:a", "pcm_s24le", str(out)], check=True)
 raw.unlink()

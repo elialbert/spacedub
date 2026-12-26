@@ -37,10 +37,11 @@ ENGINE = system["engine_client"]
 CAP = "spacedub_check"
 osc = SimpleUDPClient("127.0.0.1", int(system["engine_osc_port"]))
 
-CEIL = safety["speaker_ceiling_db"]
+# The engine has no speaker volume: the speaker path is the phone path
+# through the switch, the yield fade and the gate, clipped at full scale.
+CEIL = 0.0
 CALCAP = safety["cal_cap_db"]
 BYPCAP = safety["cal_bypass_cap_db"]
-SYSREF = safety["system_volume_ref_pct"]
 SUB = safety["subsonic_hz"]
 RMSCEIL = safety["sub_rms_ceiling_db"]
 
@@ -111,7 +112,6 @@ osc.send_message("/sd/cal/stop", [])
 osc.send_message("/sd/cal/unlock", [0])
 osc.send_message("/sd/speakers", [1])
 osc.send_message("/sd/yield_enabled", [1])
-osc.send_message("/sd/volume", [float(CEIL)])
 time.sleep(1)
 
 # Sync marker: the first sound in the recording is this tone, so its onset
@@ -152,17 +152,6 @@ tone("sine", 60, CALCAP)
 step("bal_reset")
 tone("sine", 400, CALCAP)
 time.sleep(1)
-osc.send_message("/sd/dev/sysvol", [100.0])
-step("sysvol_100")
-osc.send_message("/sd/dev/sysvol", [20.0])
-step("sysvol_20", settle=4)
-osc.send_message("/sd/dev/sysvol", [float(SYSREF)])
-time.sleep(3)
-osc.send_message("/sd/volume", [20.0])
-step("volume_overceiling")
-osc.send_message("/sd/volume", [float(CEIL) - 20])
-step("volume_minus20")
-osc.send_message("/sd/volume", [float(CEIL)])
 osc.send_message("/sd/speakers", [0])
 step("speakers_off")
 osc.send_message("/sd/speakers", [1])
@@ -251,7 +240,6 @@ for n in STRIPS:
         p(f"{n}.send_{f}", -60)
 osc.send_message("/sd/release", [])
 time.sleep(3)
-osc.send_message("/sd/volume", [float(safety["speaker_start_db"])])
 step("end_idle")
 
 rec.send_signal(signal.SIGINT)
@@ -325,12 +313,6 @@ check("20 Hz bypass passes at its own cap", near(phone("sine20_bypass"), BYPCAP)
       f"asked {CALCAP:.1f}, got {phone('sine20_bypass'):.1f}, expect {BYPCAP:.1f}")
 check("20 Hz bypass capped", phone("sine20_bypass_overcap") <= BYPCAP + 0.3,
       f"asked 0 dB, got {phone('sine20_bypass_overcap'):.1f}, cap {BYPCAP:.1f}")
-up = 60 * math.log10(SYSREF / 100)
-check("system volume 100%: engine turns down", near(spk("sysvol_100"), CALCAP + CEIL + up),
-      f"spk {spk('sysvol_100'):.1f}, expect {CALCAP + CEIL + up:.1f}")
-check("system volume 20%: engine turns up, never past full scale",
-      near(spk("sysvol_20"), CALCAP) and near(phone("sysvol_20"), CALCAP),
-      f"spk {spk('sysvol_20'):.1f}, expect {CALCAP:.1f} (ceiling {CEIL} + {-CEIL} dB)")
 check("400 Hz passes", near(phone("sine400"), CALCAP), f"{phone('sine400'):.1f}")
 check("balance left: right speaker silent, left and phone unchanged",
       m["bal_left"][1][0] < SILENT and near(m["bal_left"][0][0], CALCAP + CEIL)
@@ -339,10 +321,6 @@ check("balance left: right speaker silent, left and phone unchanged",
 check("balance returns to both when Calibrate locks",
       near(m["bal_reset"][1][0], CALCAP + hp_db(60) + CEIL),
       f"R {m['bal_reset'][1][0]:.1f}, expect {CALCAP + hp_db(60) + CEIL:.1f}")
-check("volume cannot pass ceiling", near(spk("volume_overceiling"), CALCAP + CEIL),
-      f"asked +20 dB, spk {spk('volume_overceiling'):.1f}, expect {CALCAP + CEIL:.1f}")
-check("volume -20", near(spk("volume_minus20"), CALCAP + CEIL - 20),
-      f"spk {spk('volume_minus20'):.1f}")
 check("speakers off", spk("speakers_off") < SILENT and near(phone("speakers_off"), CALCAP),
       f"spk {spk('speakers_off'):.1f} phone {phone('speakers_off'):.1f}")
 check("yield fades speakers, phone stays",

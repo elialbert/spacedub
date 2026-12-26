@@ -147,7 +147,7 @@ limiter alone does not bound). So:
   found by hand, so the corner was not lowered. At Eli's word the shape
   became a 6th-order Butterworth instead: still 36 dB/oct below 35 Hz, but
   only 2 dB down at D1. **The lowest bass root is D1 (36.7 Hz).** Nothing
-  below it is used. The speaker ceiling is 0 dB at a system volume of 76% (Eli, 2026-12-26).
+  below it is used.
 - **The box is ported.** Below the port's tuning frequency the driver is
   unloaded and can be damaged with little audible warning. Calibration finds
   the tuning by ear and by hand: sweeping down, the air moving at the port
@@ -185,15 +185,15 @@ exactly as it does now.
   0 dBFS, and that gets documented alongside the hardware knobs.
   Found 2026-12-26: the keys move the raw ALSA sink's hardware mixer, which
   scales everything linked to the sink, the engine included.
-- **The engine cancels the system volume out.** It reads the sink's volume
-  twice a second and applies the opposite gain to its speaker path, so the
-  keys change films and nothing else, and `speaker_ceiling_db` always means
-  the same level at the amp as it did at `system_volume_ref_pct`
-  (`config/safety.yaml`). Above the reference the engine turns down by the
-  same amount, within about half a second. Below it the engine turns up,
-  but never past digital full scale, so at very low system volumes it does
-  get quieter. A volume it cannot read counts as 100%. Calibration is valid
-  for the reference volume and the hardware knob positions together.
+- **The main volume is the engine's volume** (Eli's word, 2026-12-26). The
+  engine has no speaker volume and no ceiling of its own: its output
+  reaches the sink peaking at the limiter and the volume keys scale it, as
+  they do any other app. It first cancelled the keys out and had a slider
+  on the panel, but that left it 13 dB or more under a record at the same
+  knob settings, and the preamp gain that made up for it hissed. Every
+  limit in `config/safety.yaml` is now in dBFS before the main volume, the
+  calibration tones included, so calibration is valid for the main volume
+  it was done at and the hardware knob positions together.
 - **Hardware changes are shared.** The amp's high-pass, the sub dial and the
   preamp knobs affect films too. A high-pass on the mains with the big sub
   carrying the bass is a normal home theater arrangement, but Eli should
@@ -237,7 +237,7 @@ Three processes, each a systemd user service.
 - The engine is one language on purpose. Sequencing, the desk and the
   conductor all live in `sclang`.
 - **`scsynth` exposes 4 output channels.** Channels 1–2 connect straight to
-  the hardware ALSA sink (speaker volume, Yield fade, sub-calibrated filter
+  the hardware ALSA sink (Yield fade, sub-calibrated filter
   and ceiling, watchdog). Channels 3–4 link to `ffmpeg`'s own JACK input
   ports for the phone stream, always live regardless of speaker mute or
   Yield. There is no virtual sink: one would show up in the desktop's list
@@ -341,8 +341,8 @@ As built at milestone 0 (`engine/main.scd`), the protective stages only:
 - Final safety HPF (the third section) and a DC blocker at about 4 Hz.
 - Limiter at −1 dBFS. It is SuperCollider's look-ahead `Limiter`, not a
   true-peak limiter yet.
-- Speaker path only: volume, output switch, Yield fade, watchdog gate, then
-  a hard clip at `speaker_ceiling_db`. The phone path is the limiter's
+- Speaker path only: output switch, Yield fade, watchdog gate. No volume:
+  the computer's main volume sets the level. The phone path is the limiter's
   output, untouched.
 - Calibration tones that bypass the subsonic filter join just before the
   limiter, hard-clipped at `cal_bypass_cap_db`. Tones that go through the
@@ -392,10 +392,7 @@ As built at milestone 1 (`engine/desk.scd`, `dsp/SdSpring.dsp`):
   three seconds to `state/desk-last.yaml` (not committed) and read at
   start, over `config/desk.yaml`. The conductor's own moves are not
   remembered. "Reset every dial" puts each back to the saved tuning, or
-  the built-in value, and empties the file. Speaker volume is remembered
-  too, at Eli's word (`state/volume.txt`), under the same ceiling; Reset
-  and Stop leave it alone. `speaker_start_db` is only where it starts
-  when nothing is remembered. The engine still starts with nothing
+  the built-in value, and empties the file. The engine still starts with nothing
   playing.
 
 **Tape in** as built: `scripts/prepare-tape.sh FILE [--stems]` writes 48 kHz
@@ -646,7 +643,7 @@ for the band or the tape. Still to come: the band meters. Marks go to
 `/#dub` and `/#desk` open a tab directly. A held throw or runaway is let go
 when the phone disconnects or changes tab.
 
-1. **Listen** (default): output switch, Yield toggle, speaker volume, stream
+1. **Listen** (default): output switch, Yield toggle, the main volume's reading, stream
    player + band meters, current riddim info + Hold/Skip, density/wetness/tension
    biases, and a big **Mark** button with 1-tap tags.
 2. **Dub**: touch-friendly performance pads — group mutes, momentary **Throw**
@@ -662,8 +659,7 @@ when the phone disconnects or changes tab.
 
 **As built since, for the bonus list:** the Listen tab opens with one
 **Start / Stop** button for the whole machine. Start is the band with the
-conductor on. Stop takes down the band, the tape and the room tone. The speaker
-volume stays where Eli left it (his word, 2026-12-26). The services stay up. A **From outside** section has the
+conductor on. Stop takes down the band, the tape and the room tone. The services stay up. A **From outside** section has the
 record button, the headlines and the lean (section 16). The page has a
 web app manifest and icons, for Add to Home Screen.
 
@@ -674,9 +670,9 @@ web app manifest and icons, for Add to Home Screen.
   path on or off and starts or stops the page's own player.
 - A **yield** switch: fade the speakers out while another app is playing
   ([section 3](#sharing-the-system-with-the-home-theater)).
-- Speaker volume, with a hard ceiling set in a config file and not changeable
-  from the phone.
-- The engine always starts with speakers at a low, safe level.
+- The main volume, shown and not changeable from the phone. The engine has
+  no volume of its own.
+- The engine always starts with nothing playing.
 - An audio player for the stream.
 
 **Stream**
