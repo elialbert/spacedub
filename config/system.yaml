@@ -1,0 +1,35 @@
+# Names and ports. Not safety limits.
+
+# The raw ALSA sink. Engine outputs 1-2 link straight to its playback ports,
+# bypassing Easy Effects and the bass boost.
+hardware_sink: alsa_output.pci-0000_09_00.4.analog-stereo
+
+# Whether the engine links outputs 1-2 to the hardware sink at all. While
+# this is false nothing the engine does can reach the speakers; the phone
+# stream still works. Eli decides when this becomes true. Restart the engine
+# after changing it.
+link_speakers: false
+
+# JACK client names.
+engine_client: spacedub
+stream_client: spacedub_stream
+
+# OSC on localhost.
+engine_osc_port: 57141
+panel_osc_port: 57142
+
+# HTTP on the Tailscale address only.
+panel_port: 8460
+stream_port: 8461
+stream_bitrate: 192k
+
+# Yield: seconds of other audio before fading out, and of quiet before
+# fading back in.
+yield_attack_s: 1.5
+yield_release_s: 7
+# Streams that never trigger Yield (matched against node and app names).
+yield_ignore:
+  - spacedub
+  - bassboost
+  - easyeffects
+  - ee_

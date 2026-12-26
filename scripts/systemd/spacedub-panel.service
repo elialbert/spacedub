@@ -1,0 +1,15 @@
+[Unit]
+Description=spacedub panel (web page, OSC bridge, Yield watcher)
+After=pipewire.service wireplumber.service
+Wants=pipewire.service
+
+[Service]
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/Projects/spacedub/scripts/run-panel.sh
+Restart=always
+RestartSec=3
+# Stopping the unit stops every child (scsynth, ffmpeg) with it.
+KillMode=control-group
+
+[Install]
+WantedBy=default.target

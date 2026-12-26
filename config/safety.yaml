@@ -1,0 +1,36 @@
+# Safety limits. Read once when the engine starts. Nothing in the panel or
+# over OSC can change these: edit this file and restart the engine.
+#
+# Do not lower subsonic_hz or raise speaker_ceiling_db or cal_cap_db unless
+# Eli asks. See spec.md, "Protecting the sub".
+
+# Subsonic high-pass, 24 dB/oct, plus a 12 dB/oct safety stage at the same
+# frequency. Conservative until calibration finds the port tuning.
+subsonic_hz: 35
+
+# Highest digital peak level (dBFS) that can reach the hardware sink. The
+# speaker volume slider tops out here and the output is hard-clipped here.
+speaker_ceiling_db: -12
+
+# Speaker volume at engine start (dB). Always low.
+speaker_start_db: -40
+
+# Ceiling on the RMS level of the band below 160 Hz (dBFS, before the
+# speaker volume). Bounds heating from sustained bass.
+sub_rms_ceiling_db: -9
+
+# Hard cap on calibration tones (dBFS peak, before the speaker volume). This
+# is the only gain allowed to bypass the subsonic filter.
+cal_cap_db: -20
+
+# Calibration tone level when a tone is first started (dB).
+cal_start_db: -40
+
+# A calibration tone stops by itself after this many seconds.
+cal_timeout_s: 180
+
+# The Calibrate tab locks itself again after this many seconds.
+cal_unlock_s: 900
+
+# Seconds without a heartbeat from sclang before scsynth mutes the speakers.
+watchdog_s: 2

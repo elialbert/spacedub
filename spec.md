@@ -1,6 +1,7 @@
 # spacedub — spec
 
-Written 2026-12-26. Status: agreed direction, nothing built yet. The reasoning
+Written 2026-12-26. Status: milestone 0 is built except for the steps that
+need Eli in the room (see [`STATE.md`](STATE.md)). The reasoning
 behind these choices is in [`brief.md`](brief.md). This file says what gets
 built.
 
@@ -162,6 +163,10 @@ exactly as it does now.
   control Easy Effects or the raw ALSA hardware sink — if they move the raw
   sink, the engine's software ceiling is only fixed relative to digital
   0 dBFS, and that gets documented alongside the hardware knobs.
+  Found 2026-12-26: the default sink is the raw ALSA sink (at 58%), so the
+  keys are expected to scale the engine too. The panel shows the system
+  volume and the calibration file records it. To be confirmed by ear with a
+  tone playing.
 - **Hardware changes are shared.** The amp's high-pass, the sub dial and the
   preamp knobs affect films too. A high-pass on the mains with the big sub
   carrying the bass is a normal home theater arrangement, but Eli should
@@ -197,22 +202,34 @@ Three processes, each a systemd user service.
 | --- | --- | --- |
 | **Engine** | All sound and all musical decisions | SuperCollider (`scsynth` + `sclang`), headless |
 | **Panel** | Web page with dials, OSC bridge, PipeWire Yield watcher | Python, one static HTML page, WebSocket to OSC |
-| **Stream** | Encodes the engine's phone bus over HTTP | ffmpeg reading a dedicated PipeWire virtual sink |
+| **Stream** | Encodes the engine's phone bus over HTTP | ffmpeg as a JACK client under `pw-jack`, with a small Python relay |
 
 - The engine is one language on purpose. Sequencing, the desk and the
   conductor all live in `sclang`.
 - **`scsynth` exposes 4 output channels.** Channels 1–2 connect straight to
   the hardware ALSA sink (speaker volume, Yield fade, sub-calibrated filter
-  and ceiling, watchdog). Channels 3–4 feed a dedicated PipeWire virtual sink
-  tapped by `ffmpeg` for the phone stream, always live regardless of speaker
-  mute or Yield.
+  and ceiling, watchdog). Channels 3–4 link to `ffmpeg`'s own JACK input
+  ports for the phone stream, always live regardless of speaker mute or
+  Yield. There is no virtual sink: one would show up in the desktop's list
+  of output devices, and this way nothing new does.
+- **Links are made by name.** `scsynth` connects itself to nothing. The
+  engine runs `scripts/link.sh` every 3 seconds, so links return after any
+  process restarts. `link_speakers` in `config/system.yaml` decides whether
+  outputs 1–2 are linked to the hardware at all.
+- **The stream is MP3**, 192 kb/s. `ffmpeg` serves one HTTP client at a
+  time, so `panel/stream_relay.py` reads its output and relays it to any
+  number of listeners.
 - The panel talks to the engine over OSC on localhost and monitors PipeWire
   for other active audio streams to drive Yield. The engine works with the
   panel stopped, with one cost: Yield lives in the panel, so with the panel
   down the engine plays over films. The panel service restarts itself
   automatically for that reason.
 - The panel and stream bind to the Tailscale address only. Nothing listens on
-  the LAN or the internet.
+  the LAN or the internet, with one exception that cannot be configured
+  away: `sclang` opens its UDP ports (57120 and 57141) on every interface.
+  The engine's OSC handlers ignore anything not sent from 127.0.0.1.
+- Ports: panel 8460, stream 8461, engine OSC 57141, panel OSC 57142
+  (`config/system.yaml`).
 
 ### To install (Eli runs this, it needs sudo)
 
@@ -268,6 +285,30 @@ The master bus, in strict order: shared saturation → mono below ~100 Hz →
 steep subsonic HPF (24 dB/oct) + DC blocker → glue compression → gentle
 sub-band RMS ceiling → final safety HPF + DC blocker + brickwall true-peak
 limiter → watchdog gate.
+
+As built at milestone 0 (`engine/main.scd`), the protective stages only:
+
+- Mono below 100 Hz, 24 dB/oct split.
+- Subsonic HPF, 24 dB/oct at `subsonic_hz`.
+- Sub-band RMS ceiling on the band below 160 Hz. It has its own split,
+  higher than the mono split, so sustained bass cannot leak around it.
+- Final safety HPF, 12 dB/oct at `subsonic_hz`, and a DC blocker at about
+  4 Hz. Together with the subsonic HPF that is 36 dB/oct. **With the filter
+  at 35 Hz this costs about 8 dB at D1 (36.7 Hz) and 1.4 dB at 60 Hz.** The
+  low roots only get their level back when calibration moves the filter
+  down.
+- Limiter at −1 dBFS. It is SuperCollider's look-ahead `Limiter`, not a
+  true-peak limiter yet.
+- Speaker path only: volume, output switch, Yield fade, watchdog gate, then
+  a hard clip at `speaker_ceiling_db`. The phone path is the limiter's
+  output, untouched.
+- Calibration tones that bypass the subsonic filter join just before the
+  limiter, hard-clipped at `cal_cap_db`.
+
+Every limit is in `config/safety.yaml`, is compiled into the SynthDefs when
+the engine starts, and cannot be changed over OSC. The engine refuses to
+start if a value is outside hard-coded bounds. `scripts/check-safety.py`
+measures all of this from the engine's output ports.
 
 **Tape in** accepts external audio on up to four temporary development strips
 (either a stereo track or 4 locally stem-separated channels — drums, bass,
@@ -400,7 +441,9 @@ organized into four tabs:
 
 **Output**
 
-- Three-way switch: **speakers**, **phone only**, **both**.
+- Three-way switch: **speakers**, **phone only**, **both**, plus silence.
+  The stream itself is always live. The switch turns the engine's speaker
+  path on or off and starts or stops the page's own player.
 - A **yield** switch: fade the speakers out while another app is playing
   ([section 3](#sharing-the-system-with-the-home-theater)).
 - Speaker volume, with a hard ceiling set in a config file and not changeable
@@ -495,11 +538,12 @@ brief.md            original exchange and critique
 spec.md             this file
 engine/             SuperCollider: synthdefs, desk, conductor, clock
 dsp/                Faust sources (spring reverb, custom oversampled DSP)
-panel/              Python bridge and the web page
-config/             calibration, presets, volume ceiling
+panel/              Python: panel server, stream relay, the web page
+config/             safety.yaml (limits), system.yaml (names, ports),
+                    calibration.yaml (results), presets
 marks/              feedback log
 renders/            offline renders and mark audio clips (gitignored)
-scripts/            render, service units, install notes
+scripts/            launchers, link.sh, check-safety.py, systemd units
 ```
 
 ## 15. Open items

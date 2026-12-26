@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1210">
+<title>spacedub</title>
+<style>
+  :root {
+    --bg: #0d1210; --panel: #161d1a; --line: #26302b; --text: #dfe8e2;
+    --dim: #8a9a91; --go: #46c08a; --warn: #e0a640; --stop: #e0564a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 system-ui, sans-serif;
+    padding: env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 24px);
+    max-width: 560px; margin-inline: auto;
+  }
+  header { display: flex; align-items: center; gap: 10px; padding: 12px 0 8px; }
+  h1 { font-size: 18px; margin: 0; letter-spacing: 0.08em; flex: 1; }
+  .pill { font-size: 12px; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--dim); }
+  .pill.ok { color: var(--go); border-color: var(--go); }
+  .pill.bad { color: var(--stop); border-color: var(--stop); }
+  .pill.warn { color: var(--warn); border-color: var(--warn); }
+  nav { display: flex; gap: 6px; margin-bottom: 10px; }
+  nav button { flex: 1; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--dim); margin: 0 0 10px; font-weight: 600; }
+  button {
+    font: inherit; color: var(--text); background: #1f2925; border: 1px solid var(--line);
+    border-radius: 10px; padding: 13px 10px; min-height: 48px; touch-action: manipulation;
+  }
+  button.on { background: var(--go); color: #06120c; border-color: var(--go); font-weight: 600; }
+  button.warn.on { background: var(--warn); border-color: var(--warn); }
+  button.stop { background: var(--stop); border-color: var(--stop); color: #fff; font-weight: 700; font-size: 20px; width: 100%; min-height: 64px; }
+  button:disabled { opacity: 0.4; }
+  .row { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .row > button { flex: 1; }
+  .kv { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 0; }
+  .kv b { font-variant-numeric: tabular-nums; }
+  .dim { color: var(--dim); font-size: 13px; }
+  .big { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; margin: 4px 0; }
+  input[type=range] { width: 100%; height: 44px; accent-color: var(--go); margin: 0; }
+  .meter { margin: 7px 0; }
+  .meter .lbl { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); }
+  .bar { height: 10px; background: #0a0e0c; border-radius: 5px; overflow: hidden; border: 1px solid var(--line); }
+  .bar i { display: block; height: 100%; width: 0; background: var(--go); }
+  .bar i.gr { background: var(--warn); }
+  .hidden { display: none !important; }
+  .warnbox { border: 1px solid var(--warn); color: var(--warn); border-radius: 10px; padding: 10px; font-size: 13px; margin-bottom: 10px; }
+  #unlock { width: 100%; position: relative; overflow: hidden; }
+  #unlock i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--warn); opacity: 0.35; }
+  label.f { display: block; font-size: 12px; color: var(--dim); margin: 8px 0 3px; }
+  input[type=text], input[type=number], textarea {
+    width: 100%; font: inherit; color: var(--text); background: #0a0e0c;
+    border: 1px solid var(--line); border-radius: 8px; padding: 10px;
+  }
+  textarea { min-height: 64px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SPACEDUB</h1>
+  <span id="pYield" class="pill hidden">yielding</span>
+  <span id="pEngine" class="pill bad">engine</span>
+</header>
+<nav>
+  <button id="tabListen" class="on">Listen</button>
+  <button id="tabCal">Calibrate</button>
+</nav>
+
+<div id="listen">
+  <div id="noSpeakers" class="warnbox hidden">Development mode: the engine's speaker outputs are not linked to the hardware. Only the stream is live.</div>
+  <section>
+    <h2>Output</h2>
+    <div class="row">
+      <button id="oSpeakers">Speakers</button>
+      <button id="oPhone">Phone only</button>
+      <button id="oBoth">Both</button>
+    </div>
+    <div class="row"><button id="oOff">Silence both</button></div>
+    <div class="kv"><span>Yield to other apps</span><button id="yield">on</button></div>
+    <div class="dim" id="others"></div>
+  </section>
+  <section>
+    <h2>Speaker volume</h2>
+    <div class="kv"><span id="volTxt"><b>–</b></span><span class="dim" id="ceilTxt"></span></div>
+    <input id="vol" type="range" min="-60" max="-12" step="0.5" value="-60">
+    <div class="dim" id="sysVol"></div>
+  </section>
+  <section>
+    <h2>Levels</h2>
+    <div class="meter"><div class="lbl"><span>Speakers out (peak)</span><span id="mSpkT"></span></div><div class="bar"><i id="mSpk"></i></div></div>
+    <div class="meter"><div class="lbl"><span>Phone stream (peak)</span><span id="mPhT"></span></div><div class="bar"><i id="mPh"></i></div></div>
+    <div class="meter"><div class="lbl"><span>Sub band, below 160 Hz (RMS)</span><span id="mSubT"></span></div><div class="bar"><i id="mSub"></i></div></div>
+    <div class="meter"><div class="lbl"><span>Sub ceiling gain reduction</span><span id="mGrT"></span></div><div class="bar"><i id="mGr" class="gr"></i></div></div>
+    <div class="kv dim"><span>Watchdog gate</span><b id="mGate">–</b></div>
+  </section>
+  <audio id="audio" preload="none"></audio>
+</div>
+
+<div id="cal" class="hidden">
+  <section id="lockBox">
+    <h2>Locked</h2>
+    <p class="dim">Test tones can go below the subsonic filter. Start quiet. Keep a hand near the sub's volume dial.</p>
+    <button id="unlock"><i></i><span>Hold 2 seconds to unlock</span></button>
+  </section>
+
+  <div id="calBody" class="hidden">
+    <section>
+      <button id="stop" class="stop">STOP TONE</button>
+      <div class="big" id="freqBig">50.0 Hz</div>
+      <div class="kv dim"><span id="toneTxt">no tone</span><span id="calSpk"></span></div>
+    </section>
+    <section>
+      <h2>Tone level</h2>
+      <div class="kv"><span><b id="lvlTxt">-40 dB</b></span><span class="dim" id="capTxt"></span></div>
+      <input id="lvl" type="range" min="-60" max="-20" step="0.5" value="-40">
+      <div class="dim">What reaches the speakers is this plus the speaker volume on the Listen tab.</div>
+    </section>
+    <section>
+      <h2>Sine</h2>
+      <div class="row">
+        <button data-step="-5">−5</button><button data-step="-1">−1</button><button data-step="-0.25">−¼</button>
+        <button data-step="0.25">+¼</button><button data-step="1">+1</button><button data-step="5">+5</button>
+      </div>
+      <div class="row" id="presets"></div>
+      <div class="row"><button id="sine">Play sine</button></div>
+      <h2 style="margin-top:14px">Mid-band bleed check</h2>
+      <div class="row"><button data-mid="200">200 Hz</button><button data-mid="400">400 Hz</button><button data-mid="800">800 Hz</button></div>
+    </section>
+    <section>
+      <h2>Slow sweep, 90 seconds</h2>
+      <div class="row"><button id="swDown">120 → 20 Hz</button><button id="swUp">20 → 120 Hz</button></div>
+      <div class="row"><button id="swPause" disabled>Pause sweep</button></div>
+      <div class="dim">Pause holds the tone at the frequency shown.</div>
+    </section>
+    <section>
+      <h2>Pink noise</h2>
+      <div class="row"><button id="pink">Play pink noise</button></div>
+    </section>
+    <section>
+      <h2>Subsonic filter</h2>
+      <div class="kv"><span id="subTxt">Filter at 35 Hz</span><button id="bypass" class="warn">Bypass: off</button></div>
+      <div class="dim">With bypass off, tones below the filter are attenuated like everything else. With bypass on, they reach the sub unfiltered, capped at the tone level limit. The port stops loading the cone below its tuning: go down slowly and quietly.</div>
+    </section>
+    <section>
+      <h2>Results</h2>
+      <div id="form"></div>
+      <div class="row" style="margin-top:12px"><button id="save">Save calibration</button></div>
+      <div class="dim" id="saveTxt"></div>
+    </section>
+    <section><button id="relock" style="width:100%">Lock</button></section>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let ws, st = {}, eng = {}, dragging = {}, freq = 50, lvl = -40, bypass = false;
+let wantAudio = false;
+
+function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+
+function connect() {
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.t === 'state') { st = m; eng = m.engine || {}; render(); }
+    else if (m.t === 'meter') meters(m.v);
+  };
+  ws.onclose = () => { st = {}; eng = {}; render(); setTimeout(connect, 1500); };
+}
+
+const db = x => x > 1e-6 ? 20 * Math.log10(x) : -120;
+const pct = (d, lo = -72) => Math.max(0, Math.min(100, (d - lo) / -lo * 100)) + '%';
+const fmt = d => d <= -100 ? '−∞' : d.toFixed(1) + ' dB';
+
+function meters(v) {
+  const [spk, ph, sub, gain, gate, tf] = v;
+  $('mSpk').style.width = pct(db(spk)); $('mSpkT').textContent = fmt(db(spk));
+  $('mPh').style.width = pct(db(ph)); $('mPhT').textContent = fmt(db(ph));
+  $('mSub').style.width = pct(db(sub)); $('mSubT').textContent = fmt(db(sub));
+  const gr = -db(gain);
+  $('mGr').style.width = Math.min(100, gr / 12 * 100) + '%'; $('mGrT').textContent = gr.toFixed(1) + ' dB';
+  $('mGate').textContent = gate > 0.99 ? 'open' : gate < 0.01 ? 'CLOSED' : 'moving';
+  $('calSpk').textContent = 'speakers ' + fmt(db(spk));
+  if (eng.tone && eng.tone.startsWith('sweep')) $('freqBig').textContent = tf.toFixed(1) + ' Hz';
+}
+
+function audioOn(on) {
+  const a = $('audio');
+  wantAudio = on;
+  if (on) {
+    a.src = `http://${location.hostname}:${st.stream_port}/stream.mp3?t=${Date.now()}`;
+    a.play().catch(() => { wantAudio = false; render(); });
+  } else {
+    a.pause(); a.removeAttribute('src'); a.load();
+  }
+}
+
+function render() {
+  const alive = !!st.engine_alive;
+  $('pEngine').textContent = !ws || ws.readyState !== 1 ? 'panel offline' : alive ? 'engine' : 'engine down';
+  $('pEngine').className = 'pill ' + (alive ? 'ok' : 'bad');
+  const yielding = alive && eng.yield_enabled && eng.yielding;
+  $('pYield').classList.toggle('hidden', !yielding);
+  $('pYield').classList.add('warn');
+  $('noSpeakers').classList.toggle('hidden', !alive || eng.speakers_linked !== 0);
+
+  const spk = eng.speakers === 1;
+  $('oSpeakers').classList.toggle('on', alive && spk && !wantAudio);
+  $('oPhone').classList.toggle('on', alive && !spk && wantAudio);
+  $('oBoth').classList.toggle('on', alive && spk && wantAudio);
+  $('oOff').classList.toggle('on', alive && !spk && !wantAudio);
+  $('yield').textContent = eng.yield_enabled ? 'on' : 'off';
+  $('yield').classList.toggle('on', !!eng.yield_enabled);
+  $('others').textContent = (st.others || []).length
+    ? 'Playing now: ' + st.others.join(', ') : 'No other app is playing.';
+
+  if (eng.ceil_db !== undefined) {
+    $('vol').max = eng.ceil_db;
+    $('ceilTxt').textContent = 'ceiling ' + eng.ceil_db + ' dB';
+    if (!dragging.vol) $('vol').value = Math.max(-60, eng.vol_db);
+    $('volTxt').innerHTML = '<b>' + (eng.vol_db <= -60 ? 'off' : eng.vol_db.toFixed(1) + ' dB') + '</b>';
+    $('lvl').max = eng.cal_cap_db;
+    $('capTxt').textContent = 'limit ' + eng.cal_cap_db + ' dB';
+    $('subTxt').textContent = 'Filter at ' + eng.subsonic_hz + ' Hz';
+  }
+  $('sysVol').textContent = st.system_volume == null ? '' :
+    'System volume ' + st.system_volume + '%' + (st.system_muted ? ' (muted)' : '') +
+    '. It scales the engine too.';
+
+  const unlocked = eng.unlocked === 1;
+  $('lockBox').classList.toggle('hidden', unlocked);
+  $('calBody').classList.toggle('hidden', !unlocked);
+  const tone = eng.tone || 'off';
+  if (tone !== 'off') {
+    if (!dragging.lvl) { lvl = eng.tone_db; $('lvl').value = lvl; }
+    bypass = eng.bypass === 1;
+    if (tone === 'sine') freq = eng.tone_freq;
+  }
+  $('lvlTxt').textContent = lvl.toFixed(1) + ' dB';
+  if (!tone.startsWith('sweep')) $('freqBig').textContent = freq.toFixed(freq % 1 ? 2 : 1) + ' Hz';
+  $('toneTxt').textContent = tone === 'off' ? 'no tone' :
+    ({ sine: 'sine', sweep_down: 'sweep down', sweep_up: 'sweep up', pink: 'pink noise' }[tone] || tone) +
+    (eng.bypass ? ', filter bypassed' : '');
+  $('sine').classList.toggle('on', tone === 'sine');
+  $('sine').textContent = tone === 'sine' ? 'Sine playing' : 'Play sine';
+  $('pink').classList.toggle('on', tone === 'pink');
+  $('swDown').classList.toggle('on', tone === 'sweep_down');
+  $('swUp').classList.toggle('on', tone === 'sweep_up');
+  $('swPause').disabled = !tone.startsWith('sweep');
+  $('swPause').textContent = eng.sweep_run === 0 && tone.startsWith('sweep') ? 'Resume sweep' : 'Pause sweep';
+  $('bypass').textContent = 'Bypass: ' + (bypass ? 'ON' : 'off');
+  $('bypass').classList.toggle('on', bypass);
+}
+
+// ---- Listen ----
+$('oSpeakers').onclick = () => { audioOn(false); send({ cmd: 'speakers', on: true }); render(); };
+$('oPhone').onclick = () => { send({ cmd: 'speakers', on: false }); audioOn(true); render(); };
+$('oBoth').onclick = () => { send({ cmd: 'speakers', on: true }); audioOn(true); render(); };
+$('oOff').onclick = () => { send({ cmd: 'speakers', on: false }); audioOn(false); render(); };
+$('yield').onclick = () => send({ cmd: 'yield_enabled', on: !eng.yield_enabled });
+
+function slider(id, fn) {
+  const el = $(id);
+  let last = 0;
+  el.addEventListener('input', () => {
+    dragging[id] = true;
+    const now = Date.now();
+    if (now - last > 40) { last = now; fn(parseFloat(el.value)); }
+  });
+  el.addEventListener('change', () => { fn(parseFloat(el.value)); setTimeout(() => dragging[id] = false, 400); });
+}
+slider('vol', v => send({ cmd: 'volume', db: v <= -60 ? -90 : v }));
+slider('lvl', v => { lvl = v; $('lvlTxt').textContent = v.toFixed(1) + ' dB'; send({ cmd: 'cal_set', key: 'db', value: v }); });
+
+// The stream drops if the relay restarts. Reconnect while it is wanted.
+$('audio').addEventListener('error', () => { if (wantAudio) setTimeout(() => wantAudio && audioOn(true), 2000); });
+$('audio').addEventListener('ended', () => { if (wantAudio) setTimeout(() => wantAudio && audioOn(true), 2000); });
+
+// ---- tabs ----
+function tab(cal) {
+  $('listen').classList.toggle('hidden', cal); $('cal').classList.toggle('hidden', !cal);
+  $('tabListen').classList.toggle('on', !cal); $('tabCal').classList.toggle('on', cal);
+}
+$('tabListen').onclick = () => tab(false);
+$('tabCal').onclick = () => tab(true);
+
+// ---- Calibrate ----
+let holdT, holdStart;
+const ub = $('unlock'), ufill = ub.querySelector('i');
+function holdEnd() { clearInterval(holdT); holdT = null; ufill.style.width = '0'; }
+ub.addEventListener('pointerdown', e => {
+  e.preventDefault(); holdStart = Date.now();
+  holdT = setInterval(() => {
+    const p = (Date.now() - holdStart) / 2000;
+    ufill.style.width = Math.min(100, p * 100) + '%';
+    if (p >= 1) { holdEnd(); send({ cmd: 'unlock', on: true }); }
+  }, 50);
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => ub.addEventListener(ev, holdEnd));
+ub.addEventListener('contextmenu', e => e.preventDefault());
+$('relock').onclick = () => send({ cmd: 'unlock', on: false });
+$('stop').onclick = () => send({ cmd: 'cal_stop' });
+
+function play(type) { send({ cmd: 'tone', type, freq, db: lvl, bypass, dur: 90 }); }
+function setFreq(f) {
+  freq = Math.max(15, Math.min(2000, Math.round(f * 100) / 100));
+  if (eng.tone === 'sine') send({ cmd: 'cal_set', key: 'freq', value: freq });
+  render();
+}
+document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => setFreq(freq + parseFloat(b.dataset.step)));
+[20, 25, 30, 35, 40, 50, 60, 80, 100, 120].forEach(f => {
+  const b = document.createElement('button'); b.textContent = f; b.onclick = () => setFreq(f);
+  $('presets').appendChild(b);
+});
+document.querySelectorAll('[data-mid]').forEach(b => b.onclick = () => { freq = parseFloat(b.dataset.mid); play('sine'); });
+$('sine').onclick = () => eng.tone === 'sine' ? send({ cmd: 'cal_stop' }) : play('sine');
+$('pink').onclick = () => eng.tone === 'pink' ? send({ cmd: 'cal_stop' }) : play('pink');
+$('swDown').onclick = () => play('sweep_down');
+$('swUp').onclick = () => play('sweep_up');
+$('swPause').onclick = () => send({ cmd: 'cal_set', key: 'run', value: eng.sweep_run === 0 ? 1 : 0 });
+$('bypass').onclick = () => {
+  bypass = !bypass;
+  // A playing sine restarts through the other path, at the same frequency.
+  // Anything else stops, so a sweep never jumps back to its start unasked.
+  if (eng.tone === 'sine') play('sine');
+  else if (eng.tone && eng.tone !== 'off') send({ cmd: 'cal_stop' });
+  render();
+};
+
+const FIELDS = [
+  ['calibrated_on', 'Date', 'text'],
+  ['lowest_usable_hz', 'Lowest usable frequency (Hz)', 'number'],
+  ['port_tuning_hz', 'Port tuning (Hz): strongest air at the port', 'number'],
+  ['subsonic_hz_chosen', 'Subsonic filter to use (Hz)', 'number'],
+  ['problem_hz', 'Room boom / problem frequencies', 'text'],
+  ['mid_bleed', 'Mid-band bleed from the sub at 200 / 400 / 800 Hz', 'area'],
+  ['system_volume_pct', 'System volume during calibration (%)', 'number'],
+  ['preamp_gain', 'Preamp gain switch', 'text'],
+  ['preamp_bass', 'Preamp bass knob', 'text'],
+  ['preamp_treble', 'Preamp treble knob', 'text'],
+  ['sub_dial', 'Sub amp volume dial', 'text'],
+  ['amp_filter', 'Speaker amp filter setting', 'text'],
+  ['baseline', 'Positions before calibration (to undo)', 'area'],
+  ['film_check', 'Film check', 'area'],
+  ['notes', 'Notes', 'area'],
+];
+FIELDS.forEach(([k, label, kind]) => {
+  const l = document.createElement('label'); l.className = 'f'; l.textContent = label; l.htmlFor = 'f_' + k;
+  const i = document.createElement(kind === 'area' ? 'textarea' : 'input');
+  if (kind !== 'area') { i.type = kind; if (kind === 'number') i.step = 'any'; }
+  i.id = 'f_' + k;
+  $('form').append(l, i);
+});
+fetch('/api/calibration').then(r => r.json()).then(d => {
+  FIELDS.forEach(([k]) => { if (d[k] != null) $('f_' + k).value = d[k]; });
+});
+$('save').onclick = async () => {
+  const out = {};
+  FIELDS.forEach(([k, , kind]) => {
+    const v = $('f_' + k).value;
+    out[k] = kind === 'number' ? (v === '' ? null : parseFloat(v)) : v;
+  });
+  try {
+    const r = await fetch('/api/calibration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(out) });
+    $('saveTxt').textContent = r.ok ? 'Saved to config/calibration.yaml at ' + new Date().toLocaleTimeString() : 'Save failed';
+  } catch (e) { $('saveTxt').textContent = 'Save failed'; }
+};
+
+connect();
+render();
+</script>
+</body>
+</html>

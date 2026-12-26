@@ -1,0 +1,20 @@
+# Calibration results. Written by the panel's Calibrate tab; commit it after
+# a calibration session. Empty values mean "not measured yet".
+#
+# Nothing reads lowest_usable_hz or port_tuning_hz automatically yet. The
+# subsonic filter is set by hand in config/safety.yaml once these are known.
+calibrated_on: null
+lowest_usable_hz: null
+port_tuning_hz: null
+subsonic_hz_chosen: null
+problem_hz: null
+mid_bleed: null
+system_volume_pct: null
+preamp_gain: null
+preamp_bass: null
+preamp_treble: null
+sub_dial: null
+amp_filter: null
+baseline: null
+film_check: null
+notes: null
