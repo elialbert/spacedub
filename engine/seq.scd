@@ -330,8 +330,7 @@
 			});
 			// /sd/show start | stop: the whole machine from one button. Start
 			// is the band with the conductor on. Stop is everything that
-			// makes sound, and the speaker volume back where the engine
-			// starts it, so the next Start is never loud.
+			// makes sound. The speaker volume stays where it was left.
 			ctx[\onDesk].('/sd/show', { |msg|
 				switch(msg[1].asSymbol,
 					\start, { ctx[\deskSet].(\cond_auto, 1); start.() },
@@ -339,7 +338,6 @@
 						stop.();
 						ctx[\tapeStop].value;
 						ctx[\deskSet].(\room_on, 0);
-						ctx[\volReset].value;
 					}
 				);
 				sendBand.();

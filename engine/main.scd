@@ -22,6 +22,7 @@ var state, master, srcGroup, mixBus, calBus, tone;
 var lastYieldMsg = 0, lastCalCmd = 0, unlockedAt = 0;
 var sendState, applyYield, stopTone, startTone, local, on, dbToAmp, fail;
 var ctx, desk, deskGlue = 0, applyGlue, setBal;
+var volPath, volSaved, volDirty = false;
 var instance, portShift = 0, clientName, streamName, band, seq, cal, ringBuf, ringPos;
 
 fail = { |why|
@@ -116,8 +117,18 @@ linkCmd = "% % % % %".format(
 // Below -80 dB the volume is off.
 dbToAmp = { |db| if(db <= -80) { 0 } { db.dbamp } };
 
+// The speaker volume is remembered across restarts and across Stop, at
+// Eli's word (2026-12-26). The ceiling still holds, and the engine still
+// starts with nothing playing. A private instance always starts low.
+volPath = root +/+ "state/volume.txt";
+volSaved = startDb;
+if(instance.isNil and: { File.exists(volPath) }) {
+	var v = File.readAllString(volPath).asFloat;
+	if(v.isNaN.not and: { v < 0 }) { volSaved = v.clip(-90, ceilDb) };
+};
+
 state = (
-	vol_db: startDb,
+	vol_db: volSaved,
 	speakers: 1,
 	yield_enabled: 1,
 	yielding: 0,
@@ -409,6 +420,15 @@ s.waitForBoot({
 	on.('/sd/volume', { |msg|
 		state[\vol_db] = msg[1].asFloat.clip(-90, ceilDb);
 		master.set(\vol, dbToAmp.(state[\vol_db]));
+		volDirty = true;
+	});
+	SystemClock.sched(3, {
+		if(volDirty and: { instance.isNil }) {
+			var f = File(volPath, "w");
+			volDirty = false;
+			if(f.isOpen) { f.write(state[\vol_db].round(0.1).asString); f.close };
+		};
+		3;
 	});
 
 	ctx[\volReset] = {

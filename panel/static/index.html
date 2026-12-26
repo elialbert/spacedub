@@ -234,7 +234,7 @@
     <h2>Tuning</h2>
     <div class="row"><button id="kSave">Save tuning</button><button id="kReset">Reset every dial</button></div>
     <div class="dim" id="kSaveTxt">Saves every dial on this tab, and the Character dials, to config/desk.yaml, which the engine reads when it starts. Mutes, throws and the sweep are not saved.</div>
-    <div class="dim" id="kResetTxt" style="margin-top:6px">The engine also remembers where you last left every dial and comes back there after a restart. Reset puts them all back to the saved tuning, or to the built-in settings if nothing is saved. Speaker volume always starts low.</div>
+    <div class="dim" id="kResetTxt" style="margin-top:6px">The engine also remembers where you last left every dial and comes back there after a restart. Reset puts them all back to the saved tuning, or to the built-in settings if nothing is saved. Speaker volume is remembered too, and Reset leaves it alone.</div>
   </section>
 </div>
 
@@ -755,7 +755,7 @@ function renderOutside() {
   $('show').disabled = !st.engine_alive;
   $('showTxt').textContent = on
     ? 'Stop takes down the band, the tape and the room tone, and puts the speaker volume back to its quiet start.'
-    : 'Start plays the band with the conductor on. The speaker volume starts low: raise it below.';
+    : 'Start plays the band with the conductor on, at the speaker volume you last left.';
   const canRec = !!(navigator.mediaDevices && window.MediaRecorder);
   $('recBtn').textContent = { idle: 'Record', asking: 'Asking for the microphone…', on: 'Recording: tap to stop', sending: 'Sending…' }[recState];
   $('recBtn').classList.toggle('on', recState === 'on');

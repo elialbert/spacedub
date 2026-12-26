@@ -71,8 +71,6 @@ In this order. All from the Listen and Dub tabs.
 
 Choices made for him that he may want otherwise:
 
-- **Stop puts the speaker volume back to -40 dB.** Safe, but it means
-  raising it again after every Start.
 - **Recordings last 24 hours**, twelve at most.
 - **Headlines are titles of today's articles and podcast episodes**, in a
   British male Kokoro voice (`news_voice` in `config/local.yaml`).
@@ -84,7 +82,7 @@ Choices made for him that he may want otherwise:
 
 Three systemd user services: `spacedub-engine`, `spacedub-stream`,
 `spacedub-panel`. The speakers are linked. The engine starts silent: band
-stopped, tape stopped, room tone off, speaker volume -40 dB.
+stopped, tape stopped, room tone off, speaker volume where Eli left it.
 
 - Panel: `https://<machine name>:8448/` (`tailscale serve`, set up once
   with `scripts/serve-https.sh`, survives reboots) and
@@ -100,7 +98,7 @@ stopped, tape stopped, room tone off, speaker volume -40 dB.
   button the phone presses, not slider moves.
 
 **Before restarting the engine, read the panel log.** Eli may be using it,
-and a restart stops the music and drops his speaker volume. His dials
+and a restart stops the music. His speaker volume and dials
 survive (`state/desk-last.yaml`); read that file to see where he left
 them. An agent once stopped his calibration tone this way.
 
@@ -148,6 +146,9 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
   `config/calibration.yaml` by the band and the generator.
 - Speaker ceiling -6 dB, referenced to system volume 76%. Eli's call.
 - The engine cancels out the system volume keys.
+- **Speaker volume is remembered** across restarts and Stop, at Eli's
+  word (`state/volume.txt`). So Start can be loud: still never press it
+  for him.
 - The engine never starts making sound by itself. Keep it that way until
   Eli asks for a machine that plays on boot.
 

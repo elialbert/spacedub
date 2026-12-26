@@ -392,8 +392,11 @@ As built at milestone 1 (`engine/desk.scd`, `dsp/SdSpring.dsp`):
   three seconds to `state/desk-last.yaml` (not committed) and read at
   start, over `config/desk.yaml`. The conductor's own moves are not
   remembered. "Reset every dial" puts each back to the saved tuning, or
-  the built-in value, and empties the file. Speaker volume is not a dial:
-  it always starts at `speaker_start_db`.
+  the built-in value, and empties the file. Speaker volume is remembered
+  too, at Eli's word (`state/volume.txt`), under the same ceiling; Reset
+  and Stop leave it alone. `speaker_start_db` is only where it starts
+  when nothing is remembered. The engine still starts with nothing
+  playing.
 
 **Tape in** as built: `scripts/prepare-tape.sh FILE [--stems]` writes 48 kHz
 files to `reference/tape/` (gitignored). With four stems there the engine
@@ -654,9 +657,8 @@ when the phone disconnects or changes tab.
 
 **As built since, for the bonus list:** the Listen tab opens with one
 **Start / Stop** button for the whole machine. Start is the band with the
-conductor on. Stop takes down the band, the tape and the room tone and
-puts the speaker volume back to `speaker_start_db`, so the next Start is
-never loud. The services stay up. A **From outside** section has the
+conductor on. Stop takes down the band, the tape and the room tone. The speaker
+volume stays where Eli left it (his word, 2026-12-26). The services stay up. A **From outside** section has the
 record button, the headlines and the lean (section 16). The page has a
 web app manifest and icons, for Add to Home Screen.
 
