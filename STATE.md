@@ -100,8 +100,9 @@ stopped, tape stopped, room tone off, speaker volume -40 dB.
   button the phone presses, not slider moves.
 
 **Before restarting the engine, read the panel log.** Eli may be using it,
-and a restart stops the music and drops his speaker volume and unsaved desk
-settings. An agent once stopped his calibration tone this way.
+and a restart stops the music and drops his speaker volume. His dials
+survive (`state/desk-last.yaml`); read that file to see where he left
+them. An agent once stopped his calibration tone this way.
 
 ## How to work without ears, and without the speakers
 

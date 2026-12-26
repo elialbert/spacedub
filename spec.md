@@ -388,6 +388,12 @@ As built at milestone 1 (`engine/desk.scd`, `dsp/SdSpring.dsp`):
   value`. "Save tuning" on the Desk tab writes them to `config/desk.yaml`,
   which the engine reads at start. Mutes, throws, the sweep and the room
   tone switch are not saved: the engine always starts unmuted and silent.
+- **The dials are remembered.** Whatever the panel sets is written within
+  three seconds to `state/desk-last.yaml` (not committed) and read at
+  start, over `config/desk.yaml`. The conductor's own moves are not
+  remembered. "Reset every dial" puts each back to the saved tuning, or
+  the built-in value, and empties the file. Speaker volume is not a dial:
+  it always starts at `speaker_start_db`.
 
 **Tape in** as built: `scripts/prepare-tape.sh FILE [--stems]` writes 48 kHz
 files to `reference/tape/` (gitignored). With four stems there the engine

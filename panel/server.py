@@ -309,6 +309,8 @@ def handle_cmd(msg: dict) -> None:
         engine.send_message("/sd/release", [])
     elif cmd == "desk_save":
         engine.send_message("/sd/desk/save", [])
+    elif cmd == "desk_reset":
+        engine.send_message("/sd/desk/reset", [])
 
 
 async def ws_handler(request: web.Request) -> web.WebSocketResponse:

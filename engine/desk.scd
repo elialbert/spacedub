@@ -29,6 +29,11 @@
 	var stemNames = [\drums, \bass, \vocals, \other];
 	var bandNames = ctx[\bandNames] ? [];
 	var presetPath = root +/+ "config/desk.yaml";
+	// Where the dials were last left by hand: kept across restarts, not
+	// committed. A private instance has a file of its own.
+	var lastPath = root +/+ "state/desk-last" ++ ({ |i| if(i.isNil or: { i.isEmpty } or: { i == "live" }) { "" } { "-" ++ i } }
+		.("SPACEDUB_INSTANCE".getenv)) ++ ".yaml";
+	var last, lastDirty = false, writeLast;
 	var tapeNames, tapePaths, tapeBufs, tapeDur = 0, tapeSeek = 0, tapePos = 0, tapeSynth;
 	var stripNames, strips, stripGroup, fxGroup, retGroup, outGroup;
 	var inBus, sendBus, fbBus, deskBus, fx, room, deskOut;
@@ -73,11 +78,28 @@
 		if(y.isKindOf(Dictionary)) { preset = y };
 	};
 
+	last = Dictionary.new;
+	if(File.exists(lastPath)) {
+		var y = lastPath.parseYAMLFile;
+		if(y.isKindOf(Dictionary)) { last = y };
+	};
+	writeLast = {
+		var f = File(lastPath, "w");
+		if(f.isOpen) {
+			f.write("# Where the dials were last left from the panel. Written by the engine,\n");
+			f.write("# read when it starts, over config/desk.yaml. Reset in the panel empties it.\n");
+			last.keys.asArray.sort.do { |k| f.write("%: %\n".format(k, last[k].asFloat.round(0.0001))) };
+			f.close;
+		};
+	};
+
 	// ---- parameters ----------------------------------------------------
 	// add.(key, lo, hi, default, func, save): func gets the clipped value.
 	add = { |key, lo, hi, def, func, keep = true|
 		var v = def, saved = preset[key.asString];
 		if(keep and: { saved.notNil }) { v = saved.asFloat };
+		// What the hand last left wins over the saved tuning.
+		if(keep and: { last[key.asString].notNil }) { v = last[key.asString].asFloat };
 		v = v.clip(lo, hi);
 		params[key] = (lo: lo, hi: hi, def: def, func: func);
 		order.add(key);
@@ -526,7 +548,28 @@
 					set.(key, msg[2].asFloat);
 					sendDesk.([key]);
 					ctx[\onManual] !? { |f| f.(key, values[key]) };
+					// Remember it for the next start. Only what the panel
+					// set: the conductor's own moves are not settings.
+					if(noSave.includes(key).not) { last[key.asString] = values[key]; lastDirty = true };
 				};
+			});
+			SystemClock.sched(3, { if(lastDirty) { lastDirty = false; writeLast.() }; 3 });
+
+			// /sd/desk/reset: every dial back to the saved tuning, or to
+			// the built-in value where nothing is saved, and forget what
+			// was remembered.
+			onDesk.('/sd/desk/reset', {
+				order.do { |key|
+					if(noSave.includes(key).not) {
+						var v = preset[key.asString];
+						set.(key, if(v.notNil) { v.asFloat } { params[key][\def] });
+					};
+				};
+				last = Dictionary.new;
+				lastDirty = false;
+				writeLast.();
+				sendDesk.();
+				"DESK reset".postln;
 			});
 
 			// /sd/tape op [seconds]

@@ -143,6 +143,8 @@
     <h3>BASS</h3>
     <div class="pads" id="cBass"></div>
     <div class="dim" id="cBassTxt"></div>
+    <div class="row" style="margin-top:12px"><button id="cReset">Reset every dial</button></div>
+    <div class="dim">Your settings are remembered across restarts. Reset puts every dial here and on the Desk tab back to its starting value.</div>
   </section>
   <section>
     <h2>From outside</h2>
@@ -230,8 +232,9 @@
   <section><h2>Room tone</h2><div class="row"><button id="kRoomOn">Room tone: off</button></div><div id="kRoom"></div></section>
   <section>
     <h2>Tuning</h2>
-    <div class="row"><button id="kSave">Save tuning</button></div>
+    <div class="row"><button id="kSave">Save tuning</button><button id="kReset">Reset every dial</button></div>
     <div class="dim" id="kSaveTxt">Saves every dial on this tab, and the Character dials, to config/desk.yaml, which the engine reads when it starts. Mutes, throws and the sweep are not saved.</div>
+    <div class="dim" id="kResetTxt" style="margin-top:6px">The engine also remembers where you last left every dial and comes back there after a restart. Reset puts them all back to the saved tuning, or to the built-in settings if nothing is saved. Speaker volume always starts low.</div>
   </section>
 </div>
 
@@ -838,6 +841,9 @@ $('tSeek').addEventListener('change', () => { send({ cmd: 'tape', op: 'seek', po
 $('dStrike').addEventListener('pointerdown', e => { e.preventDefault(); send({ cmd: 'strike' }); });
 hold($('dRunaway'), () => P('echo.runaway', 1), () => P('echo.runaway', 0));
 $('kRoomOn').onclick = () => { P('room_on', dk.room_on ? 0 : 1); draw('room_on'); };
+['kReset', 'cReset'].forEach(id => $(id).onclick = () => {
+  if (confirm('Put every dial back to its starting value?')) send({ cmd: 'desk_reset' });
+});
 $('kSave').onclick = () => { $('kSaveTxt').textContent = 'Saving…'; send({ cmd: 'desk_save' }); };
 let taps = [];
 $('dTap').addEventListener('pointerdown', e => {
