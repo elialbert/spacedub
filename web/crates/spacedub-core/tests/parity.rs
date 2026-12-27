@@ -100,11 +100,12 @@ fn no_bass_note_below_the_lowest() {
     let mut low = f64::MAX;
     let feels = [
         Feel::default(),
-        Feel { slow: 0.38, sparse: 0.32, static_: 0.29, restless: 0.89, phrygian: 0.33, offbeat: 0.5, phrase4: 0.5, poly: 0.5, bass: 0.0, four_floor: 0.0 },
-        Feel { slow: 0.0, sparse: 0.0, static_: 0.88, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 6.0, four_floor: 1.0 },
+        Feel { slow: 0.38, sparse: 0.32, static_: 0.29, restless: 0.89, phrygian: 0.33, offbeat: 0.5, phrase4: 0.5, poly: 0.5, bass: 0.0, four_floor: 0.0, fast: 0.0 },
+        Feel { slow: 0.0, sparse: 0.0, static_: 0.88, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 6.0, four_floor: 1.0, fast: 0.0 },
+        Feel { slow: 0.0, sparse: 0.0, static_: 0.85, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 7.0, four_floor: 1.0, fast: 0.72 },
     ];
     for i in 0..500 {
-        let r = generate(seed_mix(i as f64, 777.0), None, &feels[i % 3], 36.7);
+        let r = generate(seed_mix(i as f64, 777.0), None, &feels[i % 4], 36.7);
         for ph in r.bass_phrases.iter().chain(std::iter::once(&r.bass)) {
             for bar in ph {
                 for e in bar {
@@ -133,7 +134,7 @@ fn the_generator_repeats() {
 fn four_on_the_floor_and_on_the_beat_bass() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::seed_mix;
-    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.88, bass: 6.0, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0 };
+    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.88, bass: 6.0, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.0 };
     for i in 0..20 {
         let r = generate(seed_mix(i as f64, 999.0), None, &feel, 36.7);
         assert_eq!(r.skeleton, Skeleton::Steppers);
@@ -147,6 +148,26 @@ fn four_on_the_floor_and_on_the_beat_bass() {
             for bar in ph {
                 let steps: Vec<f64> = bar.iter().map(|e| e[0]).collect();
                 assert_eq!(steps, vec![0.0, 4.0, 8.0, 12.0], "riddim {} drifted off the beat", i);
+            }
+        }
+    }
+}
+
+#[test]
+fn rolling_16ths_and_tempo_boost() {
+    use spacedub_core::music::riddim::{generate, Feel, Skeleton};
+    use spacedub_core::prng::seed_mix;
+    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 7.0, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.72 };
+    let want = vec![1.0, 2.0, 3.0, 5.0, 6.0, 7.0, 9.0, 10.0, 11.0, 13.0, 14.0, 15.0];
+    for i in 0..20 {
+        let r = generate(seed_mix(i as f64, 1001.0), None, &feel, 36.7);
+        assert_eq!(r.skeleton, Skeleton::Steppers);
+        assert!(r.bpm >= 136.0 && r.bpm <= 171.0, "bpm {} out of darkpsy range", r.bpm);
+        for ph in &r.bass_phrases {
+            for bar in ph {
+                let steps: Vec<f64> = bar.iter().map(|e| e[0]).collect();
+                assert_eq!(steps, want, "riddim {} drifted off K-B-B-B rolling 16ths", i);
+                assert!(bar.iter().all(|e| e[2] < 1.0), "rolling 16ths note length should stay < 1 step");
             }
         }
     }

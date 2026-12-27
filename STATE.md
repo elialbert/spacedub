@@ -5,6 +5,11 @@ short. History is in `git log`.
 
 ## Now
 
+**Added `darkpsy` preset + rolling 16ths (`feel_bass: 7`) and tempo boost (`x_fast`) in both engines (25 presets, `e1` untouched)** (2026-12-27; Eli asked).
+- **`feel_bass: 7` ("Rolling 16ths")** on the Sound tab (both SuperCollider and Rust/WASM): psytrance K-B-B-B rolling sixteenth-note bass (`1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15`) with snappy 4 ms attacks and locked 16th grid (`Changing` still cycles styles 1–5 only).
+- **`x_fast` ("Faster")** fader in Lab → Contemporary dub → Micro-rhythm & Form (both engines, off at 0): boosts tempo up to +25% (145–180 BPM at Slower 0; `0.72` gives ~137–170 BPM for darkpsy/forest).
+- **`config/presets/darkpsy.yaml`**: fast 4/4 darkpsy (`x_fast: 0.72`, `x_four_floor: 1.0`, `feel_bass: 7.0`, `feel_deep: 0.22` for a tight laser-click kick, `bass_presence: 0.58`, `x_phrygian: 1.0`, `x_b2_bass: 0.85`, `x_fold: 0.82`, `x_chord_fm: 0.95`, `x_micro: 0.92`, `echo.shift_hz: -16.0`, high metallic alien tunnel `x_tunnel: 0.68`/`0.85`, crystalline cloud + freezes, fast high-feedback phasers, laser sirens, horror drones, 32nd-note buildup rolls, aux catch, reggae organ muted). No sub-driving dial raised above `e1`.
+
 **Added four-on-the-floor (`x_four_floor`) and on-the-beat bass (`feel_bass: 6`) in both engines, tuned `dub tech` (24 presets, `e1` untouched)** (2026-12-27; Eli asked for actual dark four-on-the-floor driving techno with the bass on the beat).
 - **`feel_bass: 6` ("On the beat")** on the Sound tab (both SuperCollider and Rust/WASM): straight 4/4 driving bass on beats `0, 4, 8, 12` every bar; the planner never moves, merges, drops, or duets beats away from 1–4, evolving note length (`2.0–3.6` steps), timbre (`lean`), dynamics, and upper layers instead. `Changing` (`feel_bass: 0`) still cycles styles 1–5 only.
 - **`x_four_floor`** switch in Lab → Contemporary dub → Micro-rhythm & Form (both engines, off by default): forces every riddim to `steppers` four-on-the-floor kick (`0, 4, 8, 12`), snare/clap on beats 2 & 4 (`4, 12`), and zero swing/lag.

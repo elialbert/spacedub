@@ -42,7 +42,8 @@
 			offbeat: (get.(\x_offbeat) ? 0).round(0.05),
 			phrase4: (get.(\x_phrase4) ? 0).round(0.05),
 			poly: (get.(\x_poly) ? 0).round(0.05),
-			fourFloor: if((get.(\x_four_floor) ? 0) > 0.5) { 1 } { 0 });
+			fourFloor: if((get.(\x_four_floor) ? 0) > 0.5) { 1 } { 0 },
+			fast: (get.(\x_fast) ? 0).round(0.05));
 	};
 
 	tz = {
@@ -101,7 +102,7 @@
 		// (The station moves the dials at every riddim. The day it deals
 		// does not depend on where they stand, and is not dealt again.)
 		var key = if(stKey.notNil) { [tint, stKey] } { [tint, feel[\slow], feel[\sparse], feel[\static], feel[\bass], feel[\restless],
-			feel[\phrygian], feel[\offbeat], feel[\phrase4], feel[\poly], feel[\fourFloor]] };
+			feel[\phrygian], feel[\offbeat], feel[\phrase4], feel[\poly], feel[\fourFloor], feel[\fast]] };
 		// A dial being dragged crosses many steps, and dealing a day is
 		// some sixty riddims of work on the thread that plays the notes.
 		// So the old day plays on until the dial has rested a moment.
@@ -146,7 +147,7 @@
 			ctx[\deskAdd].(\feel_slow, 0, 1, ctx[\feelDefault][\slow], { });
 			ctx[\deskAdd].(\feel_sparse, 0, 1, ctx[\feelDefault][\sparse], { });
 			ctx[\deskAdd].(\feel_static, 0, 1, ctx[\feelDefault][\static], { });
-			ctx[\deskAdd].(\feel_bass, 0, 6, 0, { });
+			ctx[\deskAdd].(\feel_bass, 0, 7, 0, { });
 			ctx[\deskAdd].(\feel_restless, 0, 1, ctx[\feelDefault][\restless], { });
 			ctx[\deskAdd].(\feel_wander, 0, 1, 0.7, { });
 			// How much of each bass note is harmonics the ear can find.
@@ -166,6 +167,7 @@
 			ctx[\deskAdd].(\x_phaser, 0, 1, 0, { });
 			ctx[\deskAdd].(\x_mono_bass, 0, 1, 0, { });
 			ctx[\deskAdd].(\x_four_floor, 0, 1, 0, { });
+			ctx[\deskAdd].(\x_fast, 0, 1, 0, { });
 			// Outside inputs: the switch, and the lean on the keys (-1 is none).
 			ctx[\deskAdd].(\lean_on, 0, 1, 1, { });
 			ctx[\deskAdd].(\lean_warm, -1, 1, -1, { }, false);

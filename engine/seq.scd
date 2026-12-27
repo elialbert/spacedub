@@ -456,6 +456,8 @@
 				var from = if(((e[4] > 0) or: { slideNext }) and: { lastBass.notNil }) { lastBass } { hz };
 				var slide = (e[4] * stepDur * 0.45 * (0.4 + (ch[\glide] * 2.2))).max(if(slideNext) { stepDur * 0.8 } { 0.03 });
 				var dur = e[2] * stepDur, bodyDur = dur, rel = -1;
+				// Sub-step rolling bass notes (style 7) keep a snappy attack.
+				if(e[2] < 1) { attack = 0.004 };
 				// One bass note at a time (`x_mono_bass`): a note that would
 				// still be sounding when the next begins, its release
 				// included, is cut to end there instead.

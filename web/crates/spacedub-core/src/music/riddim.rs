@@ -52,7 +52,7 @@ impl Skeleton {
     }
 }
 
-/// The character dials that shape the notes, each 0 to 1 (`bass` 0 to 6).
+/// The character dials that shape the notes, each 0 to 1 (`bass` 0 to 7).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Feel {
     pub slow: f64,
@@ -65,15 +65,16 @@ pub struct Feel {
     pub phrase4: f64,
     pub poly: f64,
     pub four_floor: f64,
+    pub fast: f64,
 }
 impl Default for Feel {
     fn default() -> Feel {
-        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0 }
+        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0 }
     }
 }
 impl Feel {
-    pub fn key(&self) -> [f64; 10] {
-        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor]
+    pub fn key(&self) -> [f64; 11] {
+        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast]
     }
 }
 
@@ -116,7 +117,7 @@ pub struct Riddim {
     pub mid_phrases: Vec<Option<Pattern>>,
     /// What the dials were, so the sequencer can tell a riddim that has
     /// been written again from the one it is playing. None for the hand's.
-    pub feel: Option<[f64; 10]>,
+    pub feel: Option<[f64; 11]>,
     pub hand: bool,
 }
 
@@ -260,6 +261,17 @@ impl Gen {
                             .map(|(i, &st)| {
                                 let away = odd && i == 3 && q[6] >= self.still;
                                 ev(st, if away { a1 } else { 0.0 }, len, [1.0, 0.9, 0.96, 0.9][i], 0.0)
+                            })
+                            .collect()
+                    }
+                    7 => {
+                        let len = [0.7, 0.8, 0.85, 0.65][ix(q[5], 4)];
+                        [1.0, 2.0, 3.0, 5.0, 6.0, 7.0, 9.0, 10.0, 11.0, 13.0, 14.0, 15.0]
+                            .iter()
+                            .enumerate()
+                            .map(|(i, &st)| {
+                                let away = odd && i == 11 && q[6] >= self.still;
+                                ev(st, if away { a1 } else { 0.0 }, len, [0.82, 0.96, 0.88][i % 3], 0.0)
                             })
                             .collect()
                     }
@@ -433,7 +445,8 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         Mode::Phrygian => [0, 1, 3, 5, 7, 8, 10],
         _ => [0, 2, 3, 5, 7, 8, 10],
     };
-    let bpm = round1((116.0 + (rnd.next() * 29.0).floor()) * (1.0 - (0.45 * slow)));
+    let x_fast = clip(feel.fast, 0.0, 1.0);
+    let bpm = round1((116.0 + (rnd.next() * 29.0).floor()) * (1.0 - (0.45 * slow)) * if x_fast > 0.0 { 1.0 + (0.25 * x_fast) } else { 1.0 });
     let mut skeleton = [Skeleton::Onedrop, Skeleton::Onedrop, Skeleton::Rockers, Skeleton::Steppers][ix(rnd.next(), 4)];
     // Sparser: four kicks a bar become two, and two become one.
     let u = rf.next();
@@ -499,7 +512,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
 
     let g = Gen { still, tune, rest_odd, vary, rhythm, contour, low, top, chords: chords.clone(), chord_bars: chord_bars.clone() };
 
-    let asked = (round1(feel.bass) as i32).clamp(0, 6);
+    let asked = (round1(feel.bass) as i32).clamp(0, 7);
     let choose = |v: f64| -> i32 {
         let w = [1.0, 1.2, 1.0, 0.8, 1.5 * (1.0 - sparse)];
         let mut x = v * w.iter().sum::<f64>();
@@ -737,22 +750,23 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                             ph[bi].push(ev(st, g.alt_of(v, w), 1.5, 0.4, 0.0));
                         }
                     };
-                    if style == 6 {
-                        // On-the-beat techno bass: never move, merge, drop or duet
-                        // away from beats 1-4; evolve length, dynamics, timbre and
+                    if style == 6 || style == 7 {
+                        // Locked techno / psytrance bass: never move, merge, drop or duet
+                        // away from the grid; evolve length, dynamics, timbre and
                         // upper-layer density instead.
                         match dim {
                             0 => {
-                                if rp.next() >= still && ph[1].len() >= 4 {
+                                let last_idx = if style == 7 { 11 } else { 3 };
+                                if rp.next() >= still && ph[1].len() > last_idx {
                                     let v = rp.next();
                                     let w = rp.next();
                                     let to = g.alt_of(v, w);
-                                    ph[1][3][1] = if ph[1][3][1] == 0.0 { to } else { 0.0 };
+                                    ph[1][last_idx][1] = if ph[1][last_idx][1] == 0.0 { to } else { 0.0 };
                                 }
                             }
                             1 => {}
                             2 => {
-                                let len = [2.0, 2.6, 3.2, 3.6][ix(rp.next(), 4)];
+                                let len = if style == 7 { [0.65, 0.75, 0.85, 0.92][ix(rp.next(), 4)] } else { [2.0, 2.6, 3.2, 3.6][ix(rp.next(), 4)] };
                                 for bar in ph.iter_mut() {
                                     for x in bar.iter_mut() {
                                         x[2] = len;
@@ -902,7 +916,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         }
         let has_mid = mid_ph.is_some();
         mids.push(mid_ph);
-        let mut text = format!("{} bass", ["drone", "answer", "pulse", "slide", "walk", "on the beat"][(style - 1) as usize]);
+        let mut text = format!("{} bass", ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths"][(style - 1) as usize]);
         if has_mid {
             text.push_str(", two basses");
         }
@@ -941,7 +955,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         plan,
         bass_phrases: phrases,
         mid_phrases: mids,
-        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }]),
+        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast]),
         hand: false,
     }
 }

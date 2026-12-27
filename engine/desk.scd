@@ -875,7 +875,7 @@
 				\mic_on, \news_on, \feel_bass, \x_four_floor];
 			stFeel = (slow: \feel_slow, sparse: \feel_sparse, static: \feel_static, bass: \feel_bass,
 				restless: \feel_restless, phrygian: \x_phrygian, offbeat: \x_offbeat, phrase4: \x_phrase4, poly: \x_poly,
-				fourFloor: \x_four_floor);
+				fourFloor: \x_four_floor, fast: \x_fast);
 			stRead = { |name|
 				var path = presetDir +/+ name ++ ".yaml", y, out;
 				if(name.notEmpty and: { File.exists(path) }) { y = path.parseYAMLFile };

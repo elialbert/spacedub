@@ -46,7 +46,7 @@ pub struct SeqState {
     /// Shifts the clock, to visit another moment.
     pub offset: f64,
     manual: Vec<Visit>,
-    sent_key: Option<(f64, Option<[f64; 10]>, i64, i64)>,
+    sent_key: Option<(f64, Option<[f64; 11]>, i64, i64)>,
 }
 
 //          level shape open  res   grit  pulse pluck string inharm tremor swell bloom ghost attack glide
@@ -710,7 +710,11 @@ impl Controller {
             let tail = if e[2] >= 4.0 { x_tail } else { 0.0 };
             let mut rn = Rng::new((seed * 3.0) + (n as f64 * 7919.0) + 17.0);
             let soft = rn.next() < ch.attack;
-            let attack = if soft { 0.03 + (rn.next() * 0.09) } else { 0.004 };
+            let mut attack = if soft { 0.03 + (rn.next() * 0.09) } else { 0.004 };
+            // Sub-step rolling bass notes (style 7) keep a snappy attack.
+            if e[2] < 1.0 {
+                attack = 0.004;
+            }
             // (The note after a flat second slides down from it.)
             let slide_next = self.seq.slide_next;
             let from = match self.seq.last_bass {

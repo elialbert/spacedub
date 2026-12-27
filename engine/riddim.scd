@@ -83,8 +83,9 @@
 	//   phrase4   bass phrases of four bars, the fourth empty
 	//   poly      bass figures of three bars, or of five beats
 	//   fourFloor four-on-the-floor kick, 2 & 4 snare, zero swing/lag
+	//   fast      tempo boost up to +25% (up to 145-180 BPM at Slower 0)
 	ctx[\feelDefault] = (slow: 0.65, sparse: 0.65, static: 0.7, bass: 0, restless: 0.5,
-		phrygian: 0.2, offbeat: 0, phrase4: 0, poly: 0, fourFloor: 0);
+		phrygian: 0.2, offbeat: 0, phrase4: 0, poly: 0, fourFloor: 0, fast: 0);
 
 	// `tint` is nil, or [warm, light], each 0 to 1: a lean on the key from
 	// outside (see "Outside inputs" in spec.md). Warm days lean dorian,
@@ -100,7 +101,7 @@
 		var cycle, barDur, minutes, lifeBars, rhythm, contour, bassBar, tones;
 		var stabSteps, hatBar, kickBar, snareBars, organBar, skankBar, low;
 		var u, bars2, vary, restOdd, top, fill, asked, choose, fit, ix, altOf, basePhrase, render;
-		var xPhryg, xOff, xFour, xPoly, xFourFloor, offbeat;
+		var xPhryg, xOff, xFour, xPoly, xFourFloor, xFast, offbeat;
 		// The bass style's own random numbers.
 		var rb = rngMake.(ctx[\seedMix].(seed, 7270)), q = 8.collect { rb.value };
 
@@ -111,6 +112,7 @@
 		xPhryg = (feel[\phrygian] ? 0.2).clip(0, 1); xOff = (feel[\offbeat] ? 0).clip(0, 1);
 		xFour = (feel[\phrase4] ? 0).clip(0, 1); xPoly = (feel[\poly] ? 0).clip(0, 1);
 		xFourFloor = (feel[\fourFloor] ? 0) > 0.5;
+		xFast = (feel[\fast] ? 0).clip(0, 1);
 		pick = { |list| list[(rnd.value * list.size).floor.asInteger.min(list.size - 1)] };
 		chance = { |p| rnd.value < p };
 
@@ -140,7 +142,7 @@
 			\dorian, { [0, 2, 3, 5, 7, 9, 10] },
 			\phrygian, { [0, 1, 3, 5, 7, 8, 10] },
 			{ [0, 2, 3, 5, 7, 8, 10] });
-		r[\bpm] = ((116 + (rnd.value * 29).floor) * (1 - (0.45 * slow))).round;
+		r[\bpm] = ((116 + (rnd.value * 29).floor) * (1 - (0.45 * slow)) * if(xFast > 0) { 1 + (0.25 * xFast) } { 1 }).round;
 		r[\skeleton] = pick.([\onedrop, \onedrop, \rockers, \steppers]);
 		// Sparser: four kicks a bar become two, and two become one.
 		u = rf.value;
@@ -208,13 +210,14 @@
 		//   3 pulse   short hits on the root, a rhythm more than a line
 		//   4 slide   long notes that glide into each other
 		//   5 walk    the first generator's line of four or five notes
-		//   6 on the beat  four-on-the-floor driving techno bass (beats 1-4)
+		//   6 on the beat     four-on-the-floor driving techno bass (beats 1-4)
+		//   7 rolling 16ths   psytrance K-B-B-B rolling 16th-note bass
 		// Where a style leaves the root, Less melodic decides how far:
 		// high, the fifth or the octave; low, thirds and sevenths.
 		// A style gives a phrase of two bars, and the planner below then
 		// changes that phrase a little at a time. The Bass buttons hold
 		// one style; otherwise the style changes every few minutes.
-		asked = (feel[\bass] ? 0).round.asInteger.clip(0, 6);
+		asked = (feel[\bass] ? 0).round.asInteger.clip(0, 7);
 		choose = { |v|
 			var w = [1, 1.2, 1, 0.8, 1.5 * (1 - sparse)], x = v * w.sum, i = 0;
 			while { (i < 4) and: { x >= w[i] } } { x = x - w[i]; i = i + 1 };
@@ -268,6 +271,13 @@
 						[0, 4, 8, 12].collect { |st, i|
 							var away = odd and: { i == 3 } and: { q[6] >= still };
 							[st, if(away) { a1 } { 0 }, len, [1, 0.9, 0.96, 0.9][i], 0];
+						};
+					},
+					7, {
+						var len = [0.7, 0.8, 0.85, 0.65][ix.(q[5], 4)];
+						[1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15].collect { |st, i|
+							var away = odd and: { i == 11 } and: { q[6] >= still };
+							[st, if(away) { a1 } { 0 }, len, [0.82, 0.96, 0.88][i % 3], 0];
 						};
 					}
 				);
@@ -463,20 +473,21 @@
 			var mutate = { |dim|
 				var ph = copy.(phrase), at = anyNote.(ph), e;
 				if(at.notNil) { e = ph[at[0]][at[1]] };
-				if(style == 6) {
-					// On-the-beat techno bass: never move, merge, drop or duet
-					// away from beats 1-4; evolve length, dynamics, timbre and
+				if((style == 6) or: { style == 7 }) {
+					// Locked techno / psytrance bass: never move, merge, drop or duet
+					// away from the grid; evolve length, dynamics, timbre and
 					// upper-layer density instead.
 					switch(dim,
 						\pitch, {
-							if((u.() >= still) and: { ph[1].size >= 4 }) {
+							var lastIdx = if(style == 7) { 11 } { 3 };
+							if((u.() >= still) and: { ph[1].size > lastIdx }) {
 								var to = altOf.(u.(), u.());
-								ph[1][3][1] = if(ph[1][3][1] == 0) { to } { 0 };
+								ph[1][lastIdx][1] = if(ph[1][lastIdx][1] == 0) { to } { 0 };
 							};
 						},
 						\place, { },
 						\dur, {
-							var len = [2.0, 2.6, 3.2, 3.6][ix.(u.(), 4)];
+							var len = if(style == 7) { [0.65, 0.75, 0.85, 0.92][ix.(u.(), 4)] } { [2.0, 2.6, 3.2, 3.6][ix.(u.(), 4)] };
 							ph = ph.collect { |bar| bar.collect { |x| [x[0], x[1], len, x[3], x[4]] } };
 						},
 						\density, {
@@ -613,7 +624,7 @@
 				};
 				mids.add(midPh);
 				(bass: k, mid: if(midPh.notNil) { 1 } { 0 }, off: off, lean: lean, dyn: dyn, style: style,
-					label: ["drone", "answer", "pulse", "slide", "walk", "on the beat"][style - 1] ++ " bass"
+					label: ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths"][style - 1] ++ " bass"
 						++ if(midPh.notNil) { ", two basses" } { "" } ++ if(label.notNil) { ", " ++ label } { "" }
 						++ ["", "", "", ", in threes", ", four bars", ", in five beats"][form]
 						++ if(offOne) { ", off the one" } { "" });
@@ -623,7 +634,7 @@
 		}.value;
 		// What the dials were, so the sequencer can tell a riddim that
 		// has been written again from the one it is playing.
-		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }];
+		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast];
 		r;
 	};
 

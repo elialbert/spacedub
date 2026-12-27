@@ -803,13 +803,15 @@ function build() {
     ctl('qForm', 'x_ext9', 'Ninths and elevenths: how many four-bar stretches suspend the chord', 'pct');
     ctl('qForm', 'x_b2_bass', 'Flat second in the bass, on Phrygian riddims', 'pct');
     ctl('qForm', 'x_aux_catch', 'Catch and hold: echo and spring fed into each other before a return', 'pct');
+    ctl('qForm', 'x_fast', 'Faster: tempo boost up to +25% (145–180 BPM at Slower 0)', 'pct');
     toggle('qFormSw', 'x_four_floor', 'Four on the floor: ', 'on', 'off', true);
   }
   const BASS = [['Changing', 'A new style every few minutes; in between, the phrase changes a note at a time. Now playing says where it is.'],
     ['Drone', 'One long root a bar.'], ['Answer', 'A long root, then a short figure back in the next bar.'],
     ['Pulse', 'Short hits on the root: a rhythm more than a line.'], ['Slide', 'Long notes that glide into each other.'],
     ['Walk', 'Four or five notes a bar, as in roots reggae.'],
-    ['On the beat', 'Every beat of the bar: straight four-on-the-floor driving techno bass.']];
+    ['On the beat', 'Every beat of the bar: straight four-on-the-floor driving techno bass.'],
+    ['Rolling 16ths', 'Psytrance K-B-B-B rolling sixteenth-note bass between the four-on-the-floor kicks.']];
   if ((st.spec || {}).feel_bass) BASS.forEach(([name], i) => {
     const b = document.createElement('button'); b.textContent = name;
     b.onclick = () => { P('feel_bass', i); draw('feel_bass'); };

@@ -219,7 +219,7 @@ impl Desk {
         d.add("feel_slow", 0.0, 1.0, fd.slow, Func::None, true);
         d.add("feel_sparse", 0.0, 1.0, fd.sparse, Func::None, true);
         d.add("feel_static", 0.0, 1.0, fd.static_, Func::None, true);
-        d.add("feel_bass", 0.0, 6.0, 0.0, Func::None, true);
+        d.add("feel_bass", 0.0, 7.0, 0.0, Func::None, true);
         d.add("feel_restless", 0.0, 1.0, fd.restless, Func::None, true);
         d.add("feel_wander", 0.0, 1.0, 0.7, Func::None, true);
         d.add("bass_presence", 0.0, 1.0, 0.7, Func::None, true);
@@ -235,6 +235,7 @@ impl Desk {
         d.add("x_phaser", 0.0, 1.0, 0.0, Func::None, true);
         d.add("x_mono_bass", 0.0, 1.0, 0.0, Func::None, true);
         d.add("x_four_floor", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("x_fast", 0.0, 1.0, 0.0, Func::None, true);
         d.add("lean_on", 0.0, 1.0, 1.0, Func::None, true);
         d.add("lean_warm", -1.0, 1.0, -1.0, Func::None, false);
         d.add("lean_light", -1.0, 1.0, -1.0, Func::None, false);
