@@ -246,6 +246,7 @@ try {
     await js(`window.__peak = 0; SD.send({ cmd: 'news_play' }); return true;`);
     await sleep(2500);
     const nPk = await js(`return ${PEAK};`);
+    check(await js(`return SDOut.ready().length === SD.st.outside.news && document.querySelectorAll('#newsGot div').length === SD.st.outside.news;`), 'the lines it holds are shown');
     check(nPk > 0.001, 'a line is spoken through the chord', `${await js(`return SD.st.outside.news;`)} lines, peak ${(20 * Math.log10(Math.max(nPk, 1e-9))).toFixed(1)} dBFS`);
   } else console.log('      (no speech synthesizer in this build: headlines not tried)');
   check(errors.length === 0, 'no error so far', errors.join(' | '));

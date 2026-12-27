@@ -304,6 +304,8 @@
     <div class="row" id="oNewsSw"></div>
     <div id="oNewsCtl"></div>
     <details><summary>The lines to speak</summary>
+    <div class="dim" id="newsGotTxt"></div>
+    <div id="newsGot"></div>
     <textarea id="newsLines" placeholder="One line each: today's titles, or anything. They stay in this browser." autocapitalize="sentences"></textarea>
     <label class="f" for="newsUrl">And fetch more from an address: plain text, a feed, any JSON with sentences in it, or @name for someone's Bluesky posts. Empty is none.</label>
     <input id="newsUrl" type="text" autocapitalize="none" autocomplete="off" spellcheck="false">
@@ -999,6 +1001,14 @@ function renderOutside() {
   $('newsTxt').textContent = SDOut.newsNote() || (o.news ? o.news + ' line' + (o.news > 1 ? 's are' : ' is') + ' ready, spoken through the chord.'
     : 'No lines to speak. Put some in below.');
   $('newsPlay').disabled = !o.news;
+  // The lines the vocoder holds, as they were fetched or typed.
+  const got = SDOut.ready(), all = SDOut.found();
+  $('newsGotTxt').textContent = got.length ? 'Ready now' + (all > got.length ? ' (' + got.length + ' of the ' + all + ' found: another handful each time they are fetched)' : '') + ':' : '';
+  if ($('newsGot').dataset.sig !== got.join('\n')) {
+    $('newsGot').dataset.sig = got.join('\n');
+    $('newsGot').textContent = '';
+    for (const line of got) { const d = document.createElement('div'); d.className = 'dim'; d.style.margin = '4px 0 4px 10px'; d.textContent = line; $('newsGot').appendChild(d); }
+  }
   const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round((v || 0) * 100));
   const parts = [];
   if (L.sun !== undefined) parts.push('sun ' + Math.round(L.sun * 100) + '%');

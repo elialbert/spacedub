@@ -162,6 +162,9 @@ window.SDOut = (() => {
   // eighteen bands is ever heard: the chord does the talking.
   const LINES = 8;
   let speech = null, newsNote = '', speaking = false;
+  // The lines the vocoder holds now, and how many were found in all: for
+  // the page to show, and nothing else.
+  let ready = [], found = 0;
   function loadSpeech() {
     if (speech) return speech;
     speech = new Promise(ok => {
@@ -244,20 +247,22 @@ window.SDOut = (() => {
         try { const r = await fetch(sourceUrl(feed), { cache: 'no-store' }); if (r.ok) raw = raw.concat(linesFrom(await r.text())); } catch (e) {}
       }
       let lines = [...new Set(raw.map(tidyLine).filter(t => t.length >= 8))];
-      if (!lines.length) { SD.setClips('news', []); newsNote = ''; return; }
+      found = lines.length;
+      if (!lines.length) { ready = []; SD.setClips('news', []); newsNote = ''; return; }
       if (!(await loadSpeech())) { newsNote = 'This build has no speech synthesizer (web/build-web.sh fetches one when it can).'; return; }
       // A different handful each time.
       for (let i = lines.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [lines[i], lines[j]] = [lines[j], lines[i]]; }
-      const ctx = SD.context(), clips = [];
+      const ctx = SD.context(), clips = [], said = [];
       for (const line of lines.slice(0, LINES)) {
         try {
           // A WAV file as a list of bytes.
           const wav = meSpeak.speak(line, { rawdata: 'array', speed: 150, pitch: 40, wordgap: 1 });
           const buf = await ctx.decodeAudioData(new Uint8Array(wav).buffer);
-          if (buf.duration > 0.3) clips.push({ data: buf.getChannelData(0).slice(), sr: buf.sampleRate });
+          if (buf.duration > 0.3) { clips.push({ data: buf.getChannelData(0).slice(), sr: buf.sampleRate }); said.push(line); }
         } catch (e) {}
       }
       SD.setClips('news', clips);
+      ready = said;
       newsNote = '';
     } finally { speaking = false; onchange(); }
   }
@@ -278,6 +283,7 @@ window.SDOut = (() => {
     start, setUrls, urls, setLines, speak,
     leanNote: () => leanNote, newsNote: () => newsNote,
     lines: () => SD.LS.get('sd_headlines'), feed: feedUrl,
+    ready: () => ready.slice(), found: () => found,
     onchange(f) { onchange = f; },
     // For the tests.
     _: { colourLean, seriesPlace, workOut, dayNumber, tidyLine, phrases, linesFrom, sourceUrl },
