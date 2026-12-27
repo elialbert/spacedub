@@ -62,6 +62,8 @@
 	// tunnel (a pair of damped combs) across the echo's and the chamber's
 	// returns. See "Contemporary dub" in spec.md.
 	var cloud, cloudBuf, cloudAwake = false, tunnels, freezeSet, rumble;
+	// The strips the kick pumps (`x_pump`).
+	var pumped = [\stab, \skank, \organ, \melodica, \sigh, \horn, \drone];
 
 	// Below -60 dB a level is off.
 	dbAmp = { |db| if(db <= -59.9) { 0 } { db.dbamp } };
@@ -671,8 +673,15 @@
 			add.(\x_space_duck, 0, 9, 0, { |v|
 				[\echo, \spring, \chamber, \room].do { |n| strips[n].set(\duckAmt, 1 - v.neg.dbamp) };
 			});
+			// And the chords (`x_pump`): the stab, the skank, the organ and
+			// the visitors that hold notes dip the same way, by up to 9 dB,
+			// the pump of a house record's sidechain.
+			add.(\x_pump, 0, 9, 0, { |v|
+				pumped.do { |n| if(strips[n].notNil) { strips[n].set(\duckAmt, 1 - v.neg.dbamp) } };
+			});
 			ctx[\duck] = { |when|
-				([\bass, \growl] ++ if(values[\x_space_duck] > 0) { [\echo, \spring, \chamber, \room] } { [] }).do { |n|
+				([\bass, \growl] ++ if(values[\x_space_duck] > 0) { [\echo, \spring, \chamber, \room] } { [] }
+						++ if((values[\x_pump] ? 0) > 0) { pumped } { [] }).do { |n|
 					if(strips[n].notNil) { s.sendBundle(when.max(0.01), strips[n].setMsg(\t_duck, 1)) };
 				};
 				if((values[\x_rumble] ? 0) > 0) { s.sendBundle(when.max(0.01), rumble.setMsg(\t_duck, 1)) };
@@ -929,10 +938,11 @@
 			// turns the station off.
 			stSkip = IdentitySet[\band_hand, \cond_auto, \tape_bpm, 'echo.time'];
 			stSnap = IdentitySet[\glue_on, \glue_sc_hpf, \x_causal, \x_news_drops, \x_mono_bass, \lean_on,
-				\mic_on, \news_on, \feel_bass, \x_four_floor, \x_dancehall];
+				\mic_on, \news_on, \feel_bass, \x_four_floor, \x_dancehall, \x_house_bpm];
 			stFeel = (slow: \feel_slow, sparse: \feel_sparse, static: \feel_static, bass: \feel_bass,
 				restless: \feel_restless, phrygian: \x_phrygian, offbeat: \x_offbeat, phrase4: \x_phrase4, poly: \x_poly,
-				fourFloor: \x_four_floor, fast: \x_fast, dancehall: \x_dancehall, short: \feel_short, subject: \x_subject);
+				fourFloor: \x_four_floor, fast: \x_fast, dancehall: \x_dancehall, short: \feel_short, subject: \x_subject,
+				houseBpm: \x_house_bpm);
 			stRead = { |name|
 				var path = presetDir +/+ name ++ ".yaml", y, out;
 				if(name.notEmpty and: { File.exists(path) }) { y = path.parseYAMLFile };
@@ -1012,7 +1022,7 @@
 					var x = stNightAt.(t), out = ();
 					stFeel.keysValuesDo { |name, key|
 						out[name] = if(params[key].isNil) { ctx[\feelDefault][name] } {
-							stMix.(key, x).round(if([\bass, \fourFloor, \dancehall].includes(name)) { 1 } { 0.05 }) };
+							stMix.(key, x).round(if([\bass, \fourFloor, \dancehall, \houseBpm].includes(name)) { 1 } { 0.05 }) };
 					};
 					out;
 				} { nil };

@@ -71,15 +71,17 @@ pub struct Feel {
     pub short: f64,
     /// The bass's subject: how long a phrase's landmarks are kept.
     pub subject: f64,
+    /// House tempo: the tempo is drawn from 120 to 128.
+    pub house_bpm: f64,
 }
 impl Default for Feel {
     fn default() -> Feel {
-        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0 }
+        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0 }
     }
 }
 impl Feel {
-    pub fn key(&self) -> [f64; 14] {
-        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast, self.dancehall, self.short, self.subject]
+    pub fn key(&self) -> [f64; 15] {
+        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast, self.dancehall, self.short, self.subject, self.house_bpm]
     }
 }
 
@@ -122,7 +124,7 @@ pub struct Riddim {
     pub mid_phrases: Vec<Option<Pattern>>,
     /// What the dials were, so the sequencer can tell a riddim that has
     /// been written again from the one it is playing. None for the hand's.
-    pub feel: Option<[f64; 14]>,
+    pub feel: Option<[f64; 15]>,
     pub hand: bool,
 }
 
@@ -317,6 +319,39 @@ impl Gen {
                             })
                             .collect()
                     }
+                    // The house styles: (step, length, chord tone). The last
+                    // note of the second bar may go somewhere else, as in
+                    // the other locked styles.
+                    11..=13 => {
+                        let pats: [&[(f64, f64, f64)]; 4] = match style {
+                            11 => [
+                                &[(2.0, 0.9, 0.0), (3.0, 0.9, 0.0), (6.0, 1.2, 0.0), (10.0, 0.9, 0.0), (11.0, 0.9, 4.0), (14.0, 1.4, 0.0)],
+                                &[(3.0, 1.0, 0.0), (6.0, 1.0, 0.0), (7.0, 0.9, 4.0), (10.0, 1.2, 0.0), (14.0, 1.0, 0.0), (15.0, 0.8, 0.0)],
+                                &[(2.0, 1.2, 0.0), (5.0, 0.9, 0.0), (7.0, 0.9, 0.0), (10.0, 1.2, 4.0), (13.0, 0.9, 0.0), (15.0, 0.8, 0.0)],
+                                &[(1.0, 0.8, 0.0), (3.0, 1.0, 0.0), (6.0, 1.4, 0.0), (9.0, 0.8, 0.0), (11.0, 1.0, 4.0), (14.0, 1.4, 0.0)],
+                            ],
+                            12 => [
+                                &[(0.0, 2.4, 0.0), (3.0, 2.4, 0.0), (6.0, 2.5, 4.0), (10.0, 2.4, 0.0), (13.0, 2.2, 2.0)],
+                                &[(0.0, 2.4, 0.0), (3.0, 2.6, 4.0), (7.0, 2.4, 0.0), (10.0, 2.6, 2.0), (14.0, 1.8, 0.0)],
+                                &[(0.0, 1.6, 0.0), (2.0, 1.6, 0.0), (6.0, 1.6, 4.0), (8.0, 1.8, 0.0), (11.0, 1.8, 0.0), (14.0, 1.6, 3.0)],
+                                &[(0.0, 2.4, 0.0), (3.0, 1.6, 0.0), (6.0, 1.8, 3.0), (8.0, 2.4, 4.0), (11.0, 2.4, 0.0), (14.0, 1.6, 2.0)],
+                            ],
+                            _ => [
+                                &[(0.0, 3.0, 0.0), (7.0, 2.0, 0.0), (10.0, 3.5, 0.0)],
+                                &[(0.0, 5.0, 0.0), (11.0, 2.0, 0.0), (14.0, 1.8, 4.0)],
+                                &[(3.0, 3.0, 0.0), (8.0, 2.5, 0.0), (11.0, 3.0, 0.0)],
+                                &[(0.0, 2.0, 0.0), (3.0, 4.0, 0.0), (10.0, 2.0, 0.0), (13.0, 2.5, 0.0)],
+                            ],
+                        };
+                        let pat = pats[ix(q[5], 4)];
+                        pat.iter()
+                            .enumerate()
+                            .map(|(i, &(st, len, tone))| {
+                                let away = odd && (i + 1 == pat.len()) && q[6] >= self.still;
+                                ev(st, if away { a1 } else { tone }, len, [1.0, 0.88, 0.95, 0.9, 0.96, 0.88][i % 6], 0.0)
+                            })
+                            .collect()
+                    }
                     _ => self
                         .rhythm
                         .iter()
@@ -488,7 +523,10 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         _ => [0, 2, 3, 5, 7, 8, 10],
     };
     let x_fast = clip(feel.fast, 0.0, 1.0);
-    let bpm = round1((116.0 + (rnd.next() * 29.0).floor()) * (1.0 - (0.45 * slow)) * if x_fast > 0.0 { 1.0 + (0.25 * x_fast) } else { 1.0 });
+    // (House tempo, `x_house_bpm`: the same draw gives 120 to 128.)
+    let x_house_bpm = feel.house_bpm > 0.5;
+    let tempo = rnd.next();
+    let bpm = round1((if x_house_bpm { 120.0 + (tempo * 9.0).floor() } else { 116.0 + (tempo * 29.0).floor() }) * (1.0 - (0.45 * slow)) * if x_fast > 0.0 { 1.0 + (0.25 * x_fast) } else { 1.0 });
     let mut skeleton = [Skeleton::Onedrop, Skeleton::Onedrop, Skeleton::Rockers, Skeleton::Steppers][ix(rnd.next(), 4)];
     // Sparser: four kicks a bar become two, and two become one.
     let u = rf.next();
@@ -555,7 +593,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
 
     let g = Gen { still, tune, rest_odd, vary, rhythm, contour, low, top, chords: chords.clone(), chord_bars: chord_bars.clone() };
 
-    let asked = (round1(feel.bass) as i32).clamp(0, 10);
+    let asked = (round1(feel.bass) as i32).clamp(0, 13);
     let choose = |v: f64| -> i32 {
         let w = [1.0, 1.2, 1.0, 0.8, 1.5 * (1.0 - sparse)];
         let mut x = v * w.iter().sum::<f64>();
@@ -870,7 +908,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                                 let last_idx = match style {
                                     7 => 11,
                                     9 => 7,
-                                    10 => ph[1].len().saturating_sub(1),
+                                    10..=13 => ph[1].len().saturating_sub(1),
                                     _ => 3,
                                 };
                                 if rp.next() >= still && ph[1].len() > last_idx {
@@ -882,11 +920,11 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                             }
                             1 => {}
                             2 => {
-                                if style == 10 {
+                                if style >= 10 {
                                     let mul = [0.78, 0.92, 1.0, 1.15][ix(rp.next(), 4)];
                                     for bar in ph.iter_mut() {
                                         for x in bar.iter_mut() {
-                                            x[2] = round_to(clip(x[2] * mul, 0.8, 3.4), 0.1);
+                                            x[2] = round_to(clip(x[2] * mul, if style == 11 { 0.6 } else { 0.8 }, if style == 13 { 5.5 } else { 3.4 }), 0.1);
                                         }
                                     }
                                 } else {
@@ -1047,7 +1085,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         }
         let has_mid = mid_ph.is_some();
         mids.push(mid_ph);
-        let mut text = format!("{} bass", ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths", "offbeat pump", "dark gallop", "dancehall"][(style - 1) as usize]);
+        let mut text = format!("{} bass", ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths", "offbeat pump", "dark gallop", "dancehall", "house roll", "organ house", "deep sub"][(style - 1) as usize]);
         if has_mid {
             text.push_str(", two basses");
         }
@@ -1086,7 +1124,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         plan,
         bass_phrases: phrases,
         mid_phrases: mids,
-        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }, x_short, x_subj]),
+        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }, x_short, x_subj, if x_house_bpm { 1.0 } else { 0.0 }]),
         hand: false,
     }
 }

@@ -166,6 +166,13 @@ pub mod voice {
     /// Acid / darkpsy squelch voice routed onto the stab or perc strip.
     pub const ACID_STAB: u8 = 15;
     pub const ACID_PERC: u8 = 16;
+    /// The house voices, each on another voice's strip: the snare's, the
+    /// second bass's, the stab's, the melodica's and the sigh's.
+    pub const CLAP: u8 = 17;
+    pub const HOUSE_BASS: u8 = 18;
+    pub const PIANO: u8 = 19;
+    pub const VOX: u8 = 20;
+    pub const SWEEP: u8 = 21;
     pub fn of(name: &str) -> Option<u8> {
         super::BAND.iter().position(|n| *n == name).map(|i| i as u8)
     }
@@ -234,6 +241,14 @@ pub mod np {
     pub const ACID_FM_RATIO: usize = 10;
     pub const ACID_CHIRP_HZ: usize = 12;
     pub const ACID_VOWEL: usize = 13;
+    // house: the kick's punch, the bass layer's kind, the piano's
+    // brightness, the vocal chop's vowel and scoop (the sweep uses DUR,
+    // FALL, LO and HI)
+    pub const PUNCH: usize = 7;
+    pub const KIND: usize = 7;
+    pub const BRIGHT: usize = 13;
+    pub const VOWEL: usize = 7;
+    pub const SCOOP: usize = 8;
 }
 
 pub type NoteArgs = [f32; np::N];

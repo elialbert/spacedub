@@ -818,6 +818,109 @@ does repeat every three hits, as the review found (two hashes with seeds
 a fixed step apart move together); it is part of `e1` as he approved it
 and is left until he says the pocket should replace it.
 
+### House: the sixth batch
+
+Built 2026-12-27 (Eli: "go to town on house music"). The machine has no
+samples, so each sound house takes from a drum machine, a workstation
+keyboard or a record is synthesized here. Fourteen controls in a new
+section of the Lab, **House**, three more Bass buttons, and three
+presets. Every control is off at 0, where every note is as it was (all
+thirteen dumps and ten played passages of `tests/parity.rs` are
+unchanged). None of it has been heard.
+
+Five new voices (`engine/band.scd`, `dsp/band.rs`), none with a strip of
+its own: each plays on the strip of the voice it stands beside, so that
+strip's fader, sends, cuts and throws are its.
+
+| Voice | Strip | What it is |
+| --- | --- | --- |
+| Clap | snare | Three bursts of band-passed noise 11 and 10 ms apart and a fourth that dies away over about 150 ms. Nothing under 400 Hz. |
+| House bass | mid | A keyboard over the bass's body, an octave up where the note is under 72 Hz, high-passed twice at 85 Hz. Organ: drawbars at the note, the octave, the twelfth and the fifteenth, with a key click. Pluck: a saw and a pulse through a resonant low-pass that closes. Reese: three saws a little apart under a low filter. |
+| Piano | stab | Four notes, each a sine bent by another at the same pitch, hard at the hammer and hardly a moment later, an octave string over it, and the hammer's knock. Nothing under 180 Hz. |
+| Vocal chop | melodica | A saw and a narrow pulse with a little air through three fixed formants ("ah", "eh" or "oh"), with a scoop up into the note. Nothing under 250 Hz. |
+| Sweep | sigh | Noise through a band-pass that climbs as it gets louder, or, falling, starts loud and bright and sinks. Nothing under 250 Hz. |
+
+| Control | Parameter | What it does |
+| --- | --- | --- |
+| House tempo | `x_house_bpm` | Switch. The riddim's tempo is drawn from 120 to 128 BPM and not 116 to 144 (the same random draw, so nothing else about the riddim moves). Slower and Faster still scale it. An input to the generator: the day is dealt again. |
+| Shuffle | `x_shuffle` | 0 to 1. Every odd sixteenth is later by up to a fifth of a step, for every voice, on top of the riddim's own swing (which Four on the floor sets to none). At 100% and 128 BPM that is 23 ms. |
+| Kick punch | `x_kick_punch` | 0 to 1. The kick's pitch starts up to 90% higher and comes down a third sooner, the drum is up to 30% shorter, the click up to 3.5 times louder, and a knock (a tone falling from 330 to 150 Hz in 30 ms) is added. The note it settles on does not change. |
+| Clap | `x_clap` | 0 to 1. The written snare hits at 0.75 or louder (the backbeat, not the fills, ghosts or rolls) go over to the clap by this much; at 100% the drum under it is left at 15%. |
+| Shaker | `x_shaker` | 0 to 1. A shaker on every sixteenth, loudest on the offbeat eighths, on the hat's strip (it is the hat's voice as plain noise). Out when the plan has the hat out, in triplet bars and in the airlock. |
+| Congas | `x_congas` | 0 to 1. A two-bar loop on the hand drums' strip, one of four, another every sixteen bars: a low conga on the root two octaves up, a high one a fifth over it, a slap, and a tom. Below 50% only the hits at 0.7 or louder play; the dial is also the level. |
+| House chords | `x_house_chords` | 0 to 1. The stab plays a two-bar riff in place of its one or two written hits, the same riff for the whole riddim. Each hit has a weight and plays when the weight is at least 1 less the dial. Some hits are the whole chord moved to another degree (down a tone, up a minor third, a fourth or a fifth, down a fourth): which two moves the riff has is new every sixteen bars. Voicings, ninths, Less synth and Metal chords act on it as on the stab. When the plan has the stab sitting out, the riff sits out. |
+| Which riff | `x_riff_busy` | 0 to 1. Six riffs from bare to busy: a single stab, long chords, three-three-two, offbeat stabs, dotted, piano riff. The dial picks a neighbouring pair and the riddim's seed one of the two. "Now playing" names it. |
+| Piano | `x_piano` | 0 to 1. How much of the riff the piano plays in place of the stab. |
+| Bass layer | `x_bass_layer` | 0 to 1. Every bass note also plays on the house bass, at this level against the body. Not in triplet bars. The body and the character under it are untouched (the growl has its own fader). |
+| Bass layer is | `x_bass_kind` | Organ under 25%, pluck to 75%, reese above. |
+| Pump | `x_pump` | 0 to 9 dB. The kick ducks the stab, skank, organ, melodica, sigh, horn and drone strips, with the same shape as it ducks the bass. |
+| Riser | `x_riser` | 0 to 1. On the sigh's strip: a sweep that climbs for four bars into every sixteenth bar; with the dial's odds one of two bars into the eighth; and on the first beat after a sixteenth bar a falling sweep of one bar. The dial is also the level (40% of full at its least). |
+| Vocal chops | `x_vox` | 0 to 1. On the melodica's strip: a two-bar figure of four or five chops, one of four, another every sixteen bars with its notes (the riddim's pentatonic, three octaves over the root) and vowels moved round. It plays in 25% to 85% of four-bar stretches by the dial, which is also the level. |
+
+Three Bass buttons (`feel_bass` 11 to 13), locked like styles 6 to 10:
+the planner never moves an onset, and changes length, the last note of
+the second bar, timbre, dynamics and the upper layers.
+
+| Style | What it plays |
+| --- | --- |
+| 11 House roll | Tech house. One of four figures of six notes under a step and a half long, all between the kicks (none on a beat), one of them an octave up. |
+| 12 Organ house | One of four figures of five or six notes, two to two and a half steps long, from the downbeat, with the octave, the fifth or the seventh in it. |
+| 13 Deep sub | Deep house. One of four figures of three or four notes two to five steps long. |
+
+Three presets, each `club 128` with the House section over it, Four on
+the floor, crisp returns, the skank down and House tempo on. None raises
+`bass_shelf_db`, `bus_makeup`, `bass.fader`, `glue_makeup` or `band_trim`
+above `e1`.
+
+- **`deep house`**: 117 to 125 BPM. Deep sub bass under a reese at 40%,
+  the long-chords or three-three-two riff on the electric piano (Less
+  synth 85%) with ninths, shuffle 45%, a soft clap, shaker, open hats on
+  the offbeats, a few congas, a 2.6 s room, the chords pumped 5 dB.
+- **`tech house`**: 122 to 130 BPM. House roll bass with the pluck at
+  75%, kick punch 80%, shuffle 60%, the full conga loop, shaker, vocal
+  chops at 75% into the echo, risers at 80%, rolls at 80%, a single
+  metal stab for chords, a little of the hypnotic sequence, a 1.4 s room.
+- **`piano house`**: 120 to 128 BPM. Organ house bass with the organ
+  layer at 85%, the dotted or piano riff with the piano at 90%, the
+  organ bubble kept at -7 dB, clap, open hats, Crunchier at 30%.
+
+What was measured (`tests/house.rs`, and the private SuperCollider engine
+against the browser engine):
+
+- **The two engines play the same notes**: sixteen bars of each preset,
+  about 3,900 notes with every new voice in them, at the same times with
+  the same arguments (`sc_perf_10` to `12`), and each preset's whole day
+  and plan dumped from both, line for line.
+- **And at the same levels**: each strip alone over the same twelve bars.
+  The punched kick, the clap, the three bass layers, the piano riff and
+  the hats with the shaker within 0.6 dB in every band; the riser the
+  same to a tenth; the vocal chops within 2.5 dB (their formants are
+  narrow).
+- **Kick punch** at 100%: 35 to 70 Hz down 1.5 dB, 70 to 160 Hz down
+  2.7, 160 Hz to 1 kHz up 2.4, 1 to 8 kHz up 3.5; the peak 0.6 dB higher.
+- **Clap** at 100%: the snare strip peaks at -10.7 dB against the
+  snare's -7.6, at about the same RMS level.
+- **Bass layer** at 100%, the strip alone: organ -26.8 dB RMS, pluck
+  -28.4, reese -28.5 (the growl alone on that passage: -41.9), each with
+  38 dB less under 60 Hz than in all.
+- **House chords** on the busiest riff: the stab strip 12 dB up on the
+  stab as written (-28.7 against -40.5); on the piano -26.0. **Pump** at
+  9 dB takes 2.3 dB off that strip.
+- **Shuffle** at 100%: 119 of 696 notes in sixteen bars of `club 128`
+  are later, by 22.9 ms, and no note is added or lost.
+- **Shaker** at 100%: the hat strip 8 dB up. **Congas**: -33.4 dB RMS on
+  their strip. **Riser**: peaks at -12.6 dB on its strip. **Vocal
+  chops**: peak -17.0.
+- **The limits hold** with every House dial at its most, the low shelf
+  and the makeup at 6 dB and five faders up 6 dB, on all three presets
+  (`tests/safety.rs`): the peak at -1.00 dBFS, under 160 Hz at -12.4 dB
+  or less (the ceiling is -9), and under 25 Hz at -47.9 dB or less.
+
+Found on the way: the pluck's filter at first opened in a jump a
+millisecond into the note, which rang (the strip peaked 15 dB over the
+other two layers in the browser engine). Its envelope now starts at the
+top, in both engines.
+
 ### The bass is the protagonist
 
 Built on 2026-12-26 from a note Eli passed on: "hypnotic without being

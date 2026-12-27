@@ -21,7 +21,11 @@
 	var defs = (bass: \sdBass, growl: \sdGrowl, mid: \sdGrowl, kick: \sdKick, snare: \sdSnare, hat: \sdHat,
 		stab: \sdStab, skank: \sdSkank, organ: \sdOrgan,
 		melodica: \sdMelodica, perc: \sdPerc, sigh: \sdSigh, siren: \sdSiren, horn: \sdHorn, drone: \sdDrone,
-		acidStab: \sdAcid, acidPerc: \sdAcid);
+		acidStab: \sdAcid, acidPerc: \sdAcid,
+		clap: \sdClap, houseBass: \sdHouseBass, piano: \sdPiano, vox: \sdVox, sweep: \sdSweep);
+	// Voices that have no strip of their own, and whose they play on.
+	var stripOf = (acidStab: \stab, acidPerc: \perc, clap: \snare, houseBass: \mid, piano: \stab, vox: \melodica,
+		sweep: \sigh);
 	// The lowest note the sub is allowed: nothing is played below it.
 	var lowest = ctx[\lowestHz] ? 36.7;
 	var crunchFn;
@@ -145,14 +149,22 @@
 	// Kick: a sine that drops fast in pitch, and a short click. `deep`
 	// tunes it down toward the lowest note the sub is allowed, makes it
 	// longer and takes the click off. `crunch` overdrives it.
+	// `punch` (`x_kick_punch`) is the house kick: the pitch starts higher
+	// and gets down sooner, the drum is up to 30% shorter, the click is
+	// louder, and a knock (a tone that falls from 330 to 150 Hz in 30 ms)
+	// is added under the click. The note it settles on is the same, so
+	// there is no more in the sub, and less of it for less long. At 0 the
+	// kick is as it was.
 	SynthDef(\sdKick, { |out = 0, amp = 1, freq = 56, sweep = 3.5, decay = 0.26, click = 0.4,
-			crunch = 0, deep = 0|
+			crunch = 0, deep = 0, punch = 0|
+		var pn = punch.clip(0, 1);
 		var f = (freq * (1 - (deep * 0.24))).max(lowest * 1.08);
-		var fenv = EnvGen.ar(Env([f * sweep, f * 1.4, f], [0.016, 0.07], \exp));
-		var env = EnvGen.ar(Env.perc(0.001, decay * (1 + (deep * 1.1)), 1, -5), doneAction: 2);
+		var fenv = EnvGen.ar(Env([f * sweep * (1 + (pn * 0.9)), f * 1.4, f], [0.016 * (1 - (pn * 0.35)), 0.07 * (1 - (pn * 0.3))], \exp));
+		var env = EnvGen.ar(Env.perc(0.001, decay * (1 + (deep * 1.1)) * (1 - (pn * 0.3)), 1, -5), doneAction: 2);
 		var sig = SinOsc.ar(fenv, 0.5pi) * env;
 		sig = sig + (HPF.ar(WhiteNoise.ar, 1800) * EnvGen.ar(Env.perc(0.0005, 0.007)) * click * 0.4
-			* (1 - (deep * 0.6)));
+			* (1 - (deep * 0.6)) * (1 + (pn * 2.5)));
+		sig = sig + (SinOsc.ar(XLine.ar(330, 150, 0.03)) * EnvGen.ar(Env.perc(0.0005, 0.035)) * 0.5 * pn);
 		sig = (sig * (1.4 + (crunch * 5))).tanh * 0.5;
 		sig = crunchFn.(sig, crunch * 0.6, 5000);
 		Out.ar(out, (sig * amp) ! 2);
@@ -435,6 +447,109 @@
 		Out.ar(out, Pan2.ar(sig, pan));
 	}).add;
 
+	// ---- house ----------------------------------------------------------
+	// Five voices for house music, none with a strip of its own (see
+	// `stripOf`). There are no samples in this machine, so each is the
+	// synthesized stand-in for a sound house takes from a drum machine, a
+	// workstation keyboard or a record. Each is asked for by a dial of the
+	// Lab's House section and is silent with that dial at 0.
+
+	// Clap (`x_clap`), on the snare's strip: hands, not a drum. Three
+	// short bursts of band-passed noise 11 and 10 ms apart, as several
+	// pairs of hands not quite together, and then the room: a fourth
+	// burst that dies away over `decay`. Nothing under 400 Hz.
+	SynthDef(\sdClap, { |out = 0, amp = 1, decay = 0.15, pan = 0, crunch = 0, deep = 0|
+		var dark = 1 - (deep * 0.3), d = decay.max(0.03);
+		var noise = WhiteNoise.ar;
+		var bursts = EnvGen.ar(Env.perc(0.0005, 0.009))
+			+ EnvGen.ar(Env([0, 0, 1, 0], [0.011, 0.0005, 0.009], [0, 0, -4]))
+			+ EnvGen.ar(Env([0, 0, 1, 0], [0.021, 0.0005, 0.009], [0, 0, -4]));
+		var tail = EnvGen.ar(Env([0, 0, 1, 0], [0.031, 0.0005, d], [0, 0, -5]));
+		var sig = (BPF.ar(noise, 1250 * dark, 0.55) * (bursts + tail) * 1.6) + (BPF.ar(noise, 2600 * dark, 0.9) * tail * 0.35);
+		sig = HPF.ar(sig, 400);
+		EnvGen.kr(Env.linen(0, 0.04 + d, 0.01), doneAction: 2);
+		sig = crunchFn.((sig * amp * 0.9).tanh, crunch, 4200);
+		Out.ar(out, Pan2.ar(sig, pan));
+	}).add;
+
+	// House bass (`x_bass_layer`), on the second bass's strip: a layer
+	// over the bass's body, an octave up where the note is low, so that
+	// the line is heard on small speakers and has the sound of a keyboard.
+	// The body under it is untouched. `kind` (`x_bass_kind`):
+	//   0  organ: drawbars at the note, its octave, the twelfth and the
+	//      fifteenth, with a key click, a little louder at its start
+	//   1  pluck: a saw and a pulse through a resonant low-pass that
+	//      snaps shut, the rubbery short bass of tech house
+	//   2  reese: three saws a little apart under a low filter, slowly
+	//      beating
+	// High-passed twice at 85 Hz: the sub is the body's.
+	SynthDef(\sdHouseBass, { |out = 0, freq = 98, amp = 1, dur = 0.2, kind = 0, attack = 0.004, deep = 0, crunch = 0|
+		var hold = dur.max(0.04), f = freq.max(lowest * 2), dark = 1 - (deep * 0.4);
+		var env = EnvGen.ar(Env.linen(attack.clip(0.002, 0.05), hold, 0.05, 1, \sine), doneAction: 2);
+		// (It starts at its top: a filter that is opened in a jump rings.)
+		var fall = EnvGen.ar(Env([1, 0], [(hold * 0.9).max(0.06)], -4));
+		var organ = (((SinOsc.ar(f) * 0.8) + (SinOsc.ar(f * 2, 0.5) * 0.55) + (SinOsc.ar(f * 3, 1.1) * 0.3) + (SinOsc.ar(f * 4) * 0.12))
+			* (0.6 + (0.4 * fall))) + (BPF.ar(WhiteNoise.ar, 1800, 0.8) * EnvGen.ar(Env.perc(0.0005, 0.008)) * 0.5);
+		var pluck = RLPF.ar((Saw.ar(f) * 0.7) + (Pulse.ar(f, 0.45) * 0.4), (f * (1.5 + (9 * fall)) * dark).clip(120, 5000), 0.4)
+			* (0.35 + (0.65 * fall));
+		var reese = RLPF.ar(Mix(Saw.ar(f * [0.994, 1, 1.006])) * 0.4, (f * 4.5 * dark).clip(180, 1600), 0.6);
+		var sig = Select.ar(kind.round.clip(0, 2), [organ * 0.5, pluck * 0.9, reese * 0.8]);
+		sig = HPF.ar(HPF.ar(sig, 85), 85);
+		sig = crunchFn.((sig * env * amp * 0.5).tanh, crunch * 0.5, 4000);
+		Out.ar(out, sig ! 2);
+	}).add;
+
+	// Piano (`x_piano`), on the stab's strip: the bright, thin, hard piano
+	// of a 1990 house record. For each note a sine bent by another at the
+	// same pitch, hard at the hammer and hardly at all a moment later (so
+	// it starts as bright as a saw and ends a plain tone), an octave string
+	// over it a little sharp, and the knock of the hammer. Four notes,
+	// spread over the two sides. Nothing under 180 Hz.
+	SynthDef(\sdPiano, { |out = 0, amp = 1, decay = 0.4, bright = 0.5, crunch = 0, deep = 0|
+		var freqs = \freqs.ir([220, 261.6, 329.6, 392]);
+		var dark = 1 - (deep * 0.45), d = decay.max(0.08);
+		var env = EnvGen.ar(Env.perc(0.002, d, 1, -4), doneAction: 2);
+		var idx = EnvGen.ar(Env.perc(0.001, (d * 0.6).max(0.05), 1, -5)) * (1.6 + (2.2 * bright.clip(0, 1))) * dark;
+		var sig = Mix(freqs.collect { |f, i|
+			Pan2.ar(SinOsc.ar(f, SinOsc.ar(f) * idx) + (SinOsc.ar(f * 2.003, SinOsc.ar(f * 2) * idx * 0.5) * 0.35), (i - 1.5) * 0.28);
+		}) * 0.16;
+		sig = sig + (BPF.ar(WhiteNoise.ar, 2400, 0.7) * EnvGen.ar(Env.perc(0.0005, 0.012)) * 0.25);
+		sig = LPF.ar(HPF.ar(sig, 180), (9000 * dark).clip(1500, 12000));
+		sig = crunchFn.(sig * env * amp, crunch, 3600);
+		Out.ar(out, sig);
+	}).add;
+
+	// Vocal chop (`x_vox`), on the melodica's strip: a syllable cut from
+	// a singer who was never there. A saw and a narrow pulse with a little
+	// air, through three formants that stay where they are for the whole
+	// chop (`vowel`: 0 "ah", 1 "eh", 2 "oh"), with a scoop up into the
+	// note. Nothing under 250 Hz.
+	SynthDef(\sdVox, { |out = 0, freq = 330, amp = 1, dur = 0.15, pan = 0, vowel = 0, scoop = 0.3, deep = 0, crunch = 0|
+		var hold = dur.max(0.04), v = vowel.round.clip(0, 2);
+		var env = EnvGen.ar(Env([0, 1, 0.85, 0], [0.006, hold, 0.05], [2, 0, -3]), doneAction: 2);
+		var f = freq * (1 - (scoop * 0.12 * EnvGen.kr(Env([1, 0], [0.05], -3))));
+		var src = (Saw.ar(f) * 0.6) + (Pulse.ar(f * 1.005, 0.3) * 0.4) + (WhiteNoise.ar * 0.05);
+		var sig = BPF.ar(src, Select.kr(v, [800, 400, 450]), 0.1) + (BPF.ar(src, Select.kr(v, [1150, 1900, 800]), 0.09) * 0.6)
+			+ (BPF.ar(src, Select.kr(v, [2900, 2600, 2830]), 0.08) * 0.25);
+		sig = LPF.ar(HPF.ar(sig, 250), 5000 * (1 - (deep * 0.4)));
+		sig = crunchFn.((sig * env * amp * 1.5).tanh * 0.6, crunch * 0.5, 4500);
+		Out.ar(out, Pan2.ar(sig, pan));
+	}).add;
+
+	// Sweep (`x_riser`), on the sigh's strip: noise through a band-pass
+	// that climbs from `lo` to `hi` over `dur` while it gets louder, the
+	// riser that leads into a new phrase; or with `fall` the other way
+	// round, loud and bright at once and then sinking, the crash on the
+	// one. The two sides have noise of their own. Nothing under 250 Hz.
+	SynthDef(\sdSweep, { |out = 0, amp = 1, dur = 4, fall = 0, lo = 500, hi = 9000|
+		var hold = dur.max(0.2), prog = Line.kr(0, 1, hold), down = fall > 0.5;
+		var cut = Select.kr(down, [prog.linexp(0, 1, lo, hi), prog.linexp(0, 1, hi, lo)]).clip(200, 12000);
+		var lvl = Select.kr(down, [prog.squared, (1 - prog).squared]);
+		var env = EnvGen.ar(Env.linen(0.005, hold, 0.03), doneAction: 2);
+		var sig = HPF.ar(BPF.ar(WhiteNoise.ar(1 ! 2), cut, 0.6), 250);
+		Out.ar(out, sig * lvl * env * amp * 0.5);
+	}).add;
+
 	(
 		names: names,
 		lowest: lowest,
@@ -449,7 +564,7 @@
 		// `when` is seconds from now; the server starts the note on time
 		// whatever the language's own timing is doing.
 		note: { |self, voice, when, args|
-			var strip = (acidStab: \stab, acidPerc: \perc)[voice] ? voice;
+			var strip = stripOf[voice] ? voice;
 			var bus = ctx[\inBus][strip];
 			if(bus.notNil) {
 				s.sendBundle(when.max(0.01), Synth.basicNew(defs[voice], s)

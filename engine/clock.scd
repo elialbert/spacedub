@@ -46,7 +46,8 @@
 			fast: (get.(\x_fast) ? 0).round(0.05),
 			dancehall: if((get.(\x_dancehall) ? 0) > 0.5) { 1 } { 0 },
 			short: (get.(\feel_short) ? 0).round(0.05),
-			subject: (get.(\x_subject) ? 0).round(0.05));
+			subject: (get.(\x_subject) ? 0).round(0.05),
+			houseBpm: if((get.(\x_house_bpm) ? 0) > 0.5) { 1 } { 0 });
 	};
 
 	tz = {
@@ -150,7 +151,7 @@
 			ctx[\deskAdd].(\feel_slow, 0, 1, ctx[\feelDefault][\slow], { });
 			ctx[\deskAdd].(\feel_sparse, 0, 1, ctx[\feelDefault][\sparse], { });
 			ctx[\deskAdd].(\feel_static, 0, 1, ctx[\feelDefault][\static], { });
-			ctx[\deskAdd].(\feel_bass, 0, 10, 0, { });
+			ctx[\deskAdd].(\feel_bass, 0, 13, 0, { });
 			ctx[\deskAdd].(\feel_restless, 0, 1, ctx[\feelDefault][\restless], { });
 			ctx[\deskAdd].(\feel_wander, 0, 1, 0.7, { });
 			// How much of each bass note is harmonics the ear can find.
@@ -177,6 +178,8 @@
 			ctx[\deskAdd].(\feel_short, 0, 1, 1, { });
 			// The bass's subject (riddim.scd): off at 0.
 			ctx[\deskAdd].(\x_subject, 0, 1, 0, { });
+			// House tempo (riddim.scd): off at 0.
+			ctx[\deskAdd].(\x_house_bpm, 0, 1, 0, { });
 			// Outside inputs: the switch, and the lean on the keys (-1 is none).
 			ctx[\deskAdd].(\lean_on, 0, 1, 1, { });
 			ctx[\deskAdd].(\lean_warm, -1, 1, -1, { }, false);

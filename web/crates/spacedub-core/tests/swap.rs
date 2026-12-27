@@ -72,7 +72,11 @@ fn a_swap_leaves_the_desk_where_the_new_preset_has_it() {
             s.run(10.0);
             let mut d = Sim::new(b, at);
             d.cmd("show\tstart");
-            d.run(pre + 10.0);
+            // (In the same two runs as the other: one run of the sum can
+            // round to a tick more or less, and a dial in the middle of a
+            // sweep is then caught 21 ms apart.)
+            d.run(pre);
+            d.run(10.0);
             for (k, p) in s.c.desk.params.iter().enumerate() {
                 let (x, y) = (s.c.desk.values[k], d.c.desk.values[k]);
                 if (x - y).abs() > 1e-6 {

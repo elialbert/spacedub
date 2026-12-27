@@ -158,6 +158,12 @@ impl Engine {
                         self.strips[i].duck();
                     }
                 }
+                // And the chords, where `x_pump` has.
+                for i in crate::controller::PUMPED {
+                    if self.ctl[ctl::strip(i, ctl::S_DUCK_AMT)] > 0.0 {
+                        self.strips[i].duck();
+                    }
+                }
                 if self.ctl[ctl::RM_MIX] > 0.0 {
                     self.rumble.duck();
                 }

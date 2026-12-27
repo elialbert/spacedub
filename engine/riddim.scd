@@ -85,8 +85,9 @@
 	//   fourFloor four-on-the-floor kick, 2 & 4 snare, zero swing/lag
 	//   fast      tempo boost up to +25% (up to 145-180 BPM at Slower 0)
 	//   dancehall dembow 3-3-2 snare (3, 6, 11, 14), 4/4 kick, tight bounce
+	//   houseBpm  the tempo is drawn from 120 to 128 and not 116 to 144
 	ctx[\feelDefault] = (slow: 0.65, sparse: 0.65, static: 0.7, bass: 0, restless: 0.5,
-		phrygian: 0.2, offbeat: 0, phrase4: 0, poly: 0, fourFloor: 0, fast: 0, dancehall: 0);
+		phrygian: 0.2, offbeat: 0, phrase4: 0, poly: 0, fourFloor: 0, fast: 0, dancehall: 0, houseBpm: 0);
 
 	// `tint` is nil, or [warm, light], each 0 to 1: a lean on the key from
 	// outside (see "Outside inputs" in spec.md). Warm days lean dorian,
@@ -102,7 +103,7 @@
 		var cycle, barDur, minutes, lifeBars, rhythm, contour, bassBar, tones;
 		var stabSteps, hatBar, kickBar, snareBars, organBar, skankBar, low;
 		var u, bars2, vary, restOdd, top, fill, asked, choose, fit, ix, altOf, basePhrase, render;
-		var xPhryg, xOff, xFour, xPoly, xFourFloor, xFast, xDancehall, xShort, xSubj, offbeat;
+		var xPhryg, xOff, xFour, xPoly, xFourFloor, xFast, xDancehall, xShort, xSubj, xHouseBpm, offbeat;
 		// The bass style's own random numbers.
 		var rb = rngMake.(ctx[\seedMix].(seed, 7270)), q = 8.collect { rb.value };
 
@@ -117,6 +118,7 @@
 		xShort = (feel[\short] ? 0).clip(0, 1);
 		xSubj = (feel[\subject] ? 0).clip(0, 1);
 		xDancehall = (feel[\dancehall] ? 0) > 0.5;
+		xHouseBpm = (feel[\houseBpm] ? 0) > 0.5;
 		pick = { |list| list[(rnd.value * list.size).floor.asInteger.min(list.size - 1)] };
 		chance = { |p| rnd.value < p };
 
@@ -146,7 +148,9 @@
 			\dorian, { [0, 2, 3, 5, 7, 9, 10] },
 			\phrygian, { [0, 1, 3, 5, 7, 8, 10] },
 			{ [0, 2, 3, 5, 7, 8, 10] });
-		r[\bpm] = ((116 + (rnd.value * 29).floor) * (1 - (0.45 * slow)) * if(xFast > 0) { 1 + (0.25 * xFast) } { 1 }).round;
+		// (House tempo, `x_house_bpm`: the same draw gives 120 to 128.)
+		r[\bpm] = (if(xHouseBpm) { 120 + (rnd.value * 9).floor } { 116 + (rnd.value * 29).floor } * (1 - (0.45 * slow))
+			* if(xFast > 0) { 1 + (0.25 * xFast) } { 1 }).round;
 		r[\skeleton] = pick.([\onedrop, \onedrop, \rockers, \steppers]);
 		// Sparser: four kicks a bar become two, and two become one.
 		u = rf.value;
@@ -220,12 +224,17 @@
 		//   8 offbeat pump    driving K-B-K-B techno offbeat bass (steps 2, 6, 10, 14)
 		//   9 dark gallop     forest psy / industrial K-.-B-B double-16th gallop
 		//   10 dancehall      dembow 3-3-2 syncopated bass bounce
+		//   11 house roll     tech house: short notes between the kicks, one
+		//                     of them an octave up
+		//   12 organ house    a tune of five or six notes round the kick,
+		//                     with the octave, the fifth and the seventh
+		//   13 deep sub       deep house: three or four long round notes
 		// Where a style leaves the root, Less melodic decides how far:
 		// high, the fifth or the octave; low, thirds and sevenths.
 		// A style gives a phrase of two bars, and the planner below then
 		// changes that phrase a little at a time. The Bass buttons hold
 		// one style; otherwise the style changes every few minutes.
-		asked = (feel[\bass] ? 0).round.asInteger.clip(0, 10);
+		asked = (feel[\bass] ? 0).round.asInteger.clip(0, 13);
 		choose = { |v|
 			var w = [1, 1.2, 1, 0.8, 1.5 * (1 - sparse)], x = v * w.sum, i = 0;
 			while { (i < 4) and: { x >= w[i] } } { x = x - w[i]; i = i + 1 };
@@ -312,6 +321,36 @@
 							var last = i == (pat.size - 1);
 							var away = odd and: { last } and: { q[6] >= still };
 							[ev[0], if(away) { a1 } { 0 }, ev[1], [1, 0.86, 0.95, 0.96, 0.86, 0.95][i % 6], 0];
+						};
+					},
+					// The house styles: [step, length, chord tone]. The last
+					// note of the second bar may go somewhere else, as in
+					// the other locked styles.
+					{
+						var pat = switch(style,
+							11, { [
+								[[2, 0.9, 0], [3, 0.9, 0], [6, 1.2, 0], [10, 0.9, 0], [11, 0.9, 4], [14, 1.4, 0]],
+								[[3, 1.0, 0], [6, 1.0, 0], [7, 0.9, 4], [10, 1.2, 0], [14, 1.0, 0], [15, 0.8, 0]],
+								[[2, 1.2, 0], [5, 0.9, 0], [7, 0.9, 0], [10, 1.2, 4], [13, 0.9, 0], [15, 0.8, 0]],
+								[[1, 0.8, 0], [3, 1.0, 0], [6, 1.4, 0], [9, 0.8, 0], [11, 1.0, 4], [14, 1.4, 0]]
+							][ix.(q[5], 4)] },
+							12, { [
+								[[0, 2.4, 0], [3, 2.4, 0], [6, 2.5, 4], [10, 2.4, 0], [13, 2.2, 2]],
+								[[0, 2.4, 0], [3, 2.6, 4], [7, 2.4, 0], [10, 2.6, 2], [14, 1.8, 0]],
+								[[0, 1.6, 0], [2, 1.6, 0], [6, 1.6, 4], [8, 1.8, 0], [11, 1.8, 0], [14, 1.6, 3]],
+								[[0, 2.4, 0], [3, 1.6, 0], [6, 1.8, 3], [8, 2.4, 4], [11, 2.4, 0], [14, 1.6, 2]]
+							][ix.(q[5], 4)] },
+							{ [
+								[[0, 3.0, 0], [7, 2.0, 0], [10, 3.5, 0]],
+								[[0, 5.0, 0], [11, 2.0, 0], [14, 1.8, 4]],
+								[[3, 3.0, 0], [8, 2.5, 0], [11, 3.0, 0]],
+								[[0, 2.0, 0], [3, 4.0, 0], [10, 2.0, 0], [13, 2.5, 0]]
+							][ix.(q[5], 4)] }
+						);
+						pat.collect { |ev, i|
+							var last = i == (pat.size - 1);
+							var away = odd and: { last } and: { q[6] >= still };
+							[ev[0], if(away) { a1 } { ev[2] }, ev[1], [1, 0.88, 0.95, 0.9, 0.96, 0.88][i % 6], 0];
 						};
 					}
 				);
@@ -532,7 +571,7 @@
 					// upper-layer density instead.
 					switch(dim,
 						\pitch, {
-							var lastIdx = switch(style, 7, { 11 }, 9, { 7 }, 10, { ph[1].size - 1 }, { 3 });
+							var lastIdx = if(style >= 10) { ph[1].size - 1 } { switch(style, 7, { 11 }, 9, { 7 }, { 3 }) };
 							if((u.() >= still) and: { lastIdx >= 0 } and: { ph[1].size > lastIdx }) {
 								var to = altOf.(u.(), u.());
 								ph[1][lastIdx][1] = if(ph[1][lastIdx][1] == 0) { to } { 0 };
@@ -540,9 +579,9 @@
 						},
 						\place, { },
 						\dur, {
-							if(style == 10) {
+							if(style >= 10) {
 								var mul = [0.78, 0.92, 1.0, 1.15][ix.(u.(), 4)];
-								ph = ph.collect { |bar| bar.collect { |x| [x[0], x[1], (x[2] * mul).clip(0.8, 3.4).round(0.1), x[3], x[4]] } };
+								ph = ph.collect { |bar| bar.collect { |x| [x[0], x[1], (x[2] * mul).clip(if(style == 11) { 0.6 } { 0.8 }, if(style == 13) { 5.5 } { 3.4 }).round(0.1), x[3], x[4]] } };
 							} {
 								var len = switch(style,
 									6, { [2.0, 2.6, 3.2, 3.6][ix.(u.(), 4)] },
@@ -715,7 +754,7 @@
 				};
 				mids.add(midPh);
 				(bass: k, mid: if(midPh.notNil) { 1 } { 0 }, off: off, lean: lean, dyn: dyn, style: style,
-					label: ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths", "offbeat pump", "dark gallop", "dancehall"][style - 1] ++ " bass"
+					label: ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths", "offbeat pump", "dark gallop", "dancehall", "house roll", "organ house", "deep sub"][style - 1] ++ " bass"
 						++ if(midPh.notNil) { ", two basses" } { "" } ++ if(label.notNil) { ", " ++ label } { "" }
 						++ ["", "", "", ", in threes", ", four bars", ", in five beats"][form]
 						++ if(offOne) { ", off the one" } { "" });
@@ -725,7 +764,7 @@
 		}.value;
 		// What the dials were, so the sequencer can tell a riddim that
 		// has been written again from the one it is playing.
-		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast, if(xDancehall) { 1 } { 0 }, xShort, xSubj];
+		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast, if(xDancehall) { 1 } { 0 }, xShort, xSubj, if(xHouseBpm) { 1 } { 0 }];
 		r;
 	};
 

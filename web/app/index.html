@@ -284,6 +284,23 @@
       <div class="row" id="qFormSw"></div>
     </details>
   </section>
+  <section id="hBox" class="hidden">
+    <h2>House</h2>
+    <div class="dim">House music without a sample in it: every sound here is synthesized. None of it heard yet. Everything is off until you move it, and off is the music exactly as it was. Three presets are built on it: deep house, tech house, piano house. All of them want Four on the floor (above, under Micro-rhythm &amp; Form), and the three house bass styles are with the Bass buttons on the Sound tab.</div>
+    <details><summary>Drums &amp; Groove</summary>
+      <div class="dim">House tempo deals the day again with every riddim between 120 and 128 BPM (Slower and Faster still move it from there). The shuffle makes every second sixteenth late, by up to a fifth of a step: at 50% that is about 12 ms, the swing of a drum machine at 55%. The punch makes the kick shorter and harder, with a knock on the front and no more sub than before. The clap takes the snare's place on two and four. The shaker plays every sixteenth on the hat's strip and goes when the hats go. The congas are a two-bar loop of congas and toms on the hand drums' strip, another every sixteen bars; below half only its main hits play.</div>
+      <div id="hDrums"></div>
+      <div class="row" id="hSw"></div>
+    </details>
+    <details><summary>Chords &amp; Bass</summary>
+      <div class="dim">House chords make the stab play a two-bar riff in place of its one or two hits: the same riff for the whole riddim, with some chords moved whole to another degree, as a sampled chord is when it is played up and down a keyboard. Which riff goes from a single stab, through long chords, three-three-two, offbeat stabs and dotted, to a busy piano riff. The piano is a bright hard 1990 house piano, and its dial is how much of the riff it takes from the stab. Less synth still turns the stab into an electric piano, and Metal chords into glass. The bass layer puts a keyboard over the bass, an octave up where the note is low, with no sub of its own: an organ, a pluck or a reese. The pump makes the kick duck the chords, by up to 9 dB.</div>
+      <div id="hChords"></div>
+    </details>
+    <details><summary>Risers &amp; Voices</summary>
+      <div class="dim">The riser is noise that climbs for four bars into every sixteenth bar, and for two into some eighth bars, then a crash that sinks for a bar: it is on the Sigh's strip, so the Sigh's fader is its level. Vocal chops are short syllables ("ah", "eh", "oh") in a two-bar figure, another every sixteen bars, on the Melodica's strip.</div>
+      <div id="hForm"></div>
+    </details>
+  </section>
   <div class="dim" id="labNone">Loading…</div>
   <div class="dim hidden" id="labOld"></div>
   <div class="dim hidden" id="labOld3"></div>
@@ -700,7 +717,7 @@ function build() {
     'oMicSw', 'oNewsSw', 'oLeanSw', 'cFeel', 'cFeel2', 'cBass',
     'xNotes', 'xNotesSw', 'xVoices', 'xCond', 'xCondSw', 'xBal', 'xBalSw',
     'nVisit', 'nVisitNow', 'nVisitLv', 'nFx', 'nHands', 'nCond', 'nOut', 'mHornNow', 'mHorn', 'mFx', 'mKick',
-    'qSpace', 'qSpaceSw', 'qGrit', 'qGritNow', 'qForm']
+    'qSpace', 'qSpaceSw', 'qGrit', 'qGritNow', 'qForm', 'qFormSw', 'hDrums', 'hSw', 'hChords', 'hForm']
     .forEach(id => $(id).textContent = '');
   $('cBias').textContent = '';
   if (!strips.length) return;
@@ -827,6 +844,26 @@ function build() {
     toggle('qFormSw', 'x_dancehall', 'Dancehall dembow: ', 'on', 'off', true);
     toggle('qFormSw', 'x_tight_drops', 'Crisp bass returns: ', 'on', 'off', true);
   }
+  // House: see "House" in spec.md.
+  $('hBox').classList.toggle('hidden', !(st.spec || {}).x_house_chords);
+  if ((st.spec || {}).x_house_chords) {
+    toggle('hSw', 'x_house_bpm', 'House tempo, 120 to 128: ', 'on', 'off', true);
+    ctl('hDrums', 'x_shuffle', 'Shuffle: every second sixteenth late, by up to a fifth of a step', 'pct');
+    ctl('hDrums', 'x_kick_punch', 'Kick punch: shorter and harder, with a knock on the front', 'pct');
+    ctl('hDrums', 'x_clap', 'Clap: in place of the snare on two and four', 'pct');
+    ctl('hDrums', 'x_shaker', 'Shaker: every sixteenth, on the hat\'s strip', 'pct');
+    ctl('hDrums', 'x_congas', 'Congas: a two-bar loop of congas and toms', 'pct');
+    ctl('hChords', 'x_house_chords', 'House chords: the stab plays a two-bar riff, some chords moved whole', 'pct');
+    ctl('hChords', 'x_riff_busy', 'Which riff: from a single stab to a busy piano riff', 'pct');
+    ctl('hChords', 'x_piano', 'Piano: how much of the riff the house piano plays', 'pct');
+    ctl('hChords', 'x_pump', 'Pump: the kick ducks the chords', 'db');
+    ctl('hChords', 'x_bass_layer', 'Bass layer: a keyboard over the bass, with no sub of its own', 'pct');
+    ctl('hChords', 'x_bass_kind', 'Bass layer is: organ, pluck (from 25%), reese (from 75%)', 'pct');
+    ctl('hForm', 'x_riser', 'Riser: noise that climbs into every sixteenth bar, and a crash', 'pct');
+    ctl('hForm', 'sigh.fader', 'Riser (and Sigh): its level', 'db');
+    ctl('hForm', 'x_vox', 'Vocal chops: a two-bar figure of short syllables', 'pct');
+    ctl('hForm', 'melodica.fader', 'Vocal chops (and Melodica): their level', 'db');
+  }
   const BASS = [['Changing', 'A new style every few minutes; in between, the phrase changes a note at a time. Now playing says where it is.'],
     ['Drone', 'One long root a bar.'], ['Answer', 'A long root, then a short figure back in the next bar.'],
     ['Pulse', 'Short hits on the root: a rhythm more than a line.'], ['Slide', 'Long notes that glide into each other.'],
@@ -835,7 +872,10 @@ function build() {
     ['Rolling 16ths', 'Psytrance K-B-B-B rolling sixteenth-note bass between the four-on-the-floor kicks.'],
     ['Offbeat pump', 'Driving K-B-K-B offbeat techno bass locking in the pocket between kicks.'],
     ['Dark gallop', 'Forest psy / industrial K-.-B-B syncopated double-16th gallop.'],
-    ['Dancehall', 'Dembow 3-3-2 syncopated sub-bass bounce locked to the dancehall snare.']];
+    ['Dancehall', 'Dembow 3-3-2 syncopated sub-bass bounce locked to the dancehall snare.'],
+    ['House roll', 'Tech house: short notes between the kicks, one of them an octave up.'],
+    ['Organ house', 'A tune of five or six notes round the kick, with the octave, the fifth and the seventh.'],
+    ['Deep sub', 'Deep house: three or four long round notes a bar.']];
   if ((st.spec || {}).feel_bass) BASS.forEach(([name], i) => {
     const b = document.createElement('button'); b.textContent = name;
     b.onclick = () => { P('feel_bass', i); draw('feel_bass'); };
@@ -1144,7 +1184,7 @@ $('pFile').onchange = async () => {
 let chgTimer = 0;
 function askChanges() { if ($('pChg').open) send({ cmd: 'preset_changes' }); }
 function changesSoon() { if ($('pChg').open) { clearTimeout(chgTimer); chgTimer = setTimeout(askChanges, 400); } }
-const BASS_NAMES = ['Changing', 'Drone', 'Answer', 'Pulse', 'Slide', 'Walk', 'On the beat', 'Rolling 16ths', 'Offbeat pump', 'Dark gallop', 'Dancehall'];
+const BASS_NAMES = ['Changing', 'Drone', 'Answer', 'Pulse', 'Slide', 'Walk', 'On the beat', 'Rolling 16ths', 'Offbeat pump', 'Dark gallop', 'Dancehall', 'House roll', 'Organ house', 'Deep sub'];
 function dialName(k) {
   const n = NAMES[k], i = k.indexOf('.');
   const base = k === 'feel_bass' ? 'Bass' : n ? n.label.split(':')[0].trim() : (i > 0 ? k.slice(i + 1) : k).replace(/_/g, ' ');

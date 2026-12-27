@@ -340,7 +340,7 @@ fn desk_driven_hard_44k() {
 fn the_band_stays_inside_the_limits() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     // (And the five presets of the contemporary batch.)
-    for preset in ["e1", "pressure", "berlin chord", "tunnel dread", "broken pole", "biokinetics", "on-u live", "club 128", "acid warehouse", "ukg bounce", "dub tech", "darkpsy", "mc session", "dark rumble", "forest psy", "dark dancehall"] {
+    for preset in ["e1", "pressure", "berlin chord", "tunnel dread", "broken pole", "biokinetics", "on-u live", "club 128", "acid warehouse", "ukg bounce", "dub tech", "darkpsy", "mc session", "dark rumble", "forest psy", "dark dancehall", "deep house", "tech house", "piano house"] {
         let mut cfg = Config::from_repo(&root, 48000.0, -21600.0);
         cfg.preset_name = Some(preset.into());
         let mut m = Machine::new(cfg, 1798315200.0);
@@ -373,6 +373,50 @@ const CONTEMPORARY_BAND: &[(&str, f64)] = &[
     ("x_stutter", 1.0), ("x_ext9", 1.0), ("x_b2_bass", 1.0), ("x_aux_catch", 1.0),
     ("x_rumble", 1.0), ("x_drive_hat", 1.0), ("x_seq", 1.0), ("x_squelch", 1.0), ("x_triplets", 1.0), ("x_tight_drops", 1.0),
 ];
+
+/// Every dial of the House section at its most, over each house preset
+/// and with the low shelf and the makeup up, for each kind of bass layer:
+/// the limits hold, nothing is under the filter, and Stop ends it.
+const HOUSE_BAND: &[(&str, f64)] = &[
+    ("x_shuffle", 1.0), ("x_kick_punch", 1.0), ("x_clap", 1.0), ("x_shaker", 1.0), ("x_congas", 1.0), ("x_house_chords", 1.0),
+    ("x_riff_busy", 1.0), ("x_bass_layer", 1.0), ("x_riser", 1.0), ("x_vox", 1.0), ("x_pump", 9.0), ("x_house_bpm", 1.0),
+];
+
+#[test]
+fn the_house_dials_at_their_most_stay_inside_the_limits() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    for (preset, kind, piano) in [("deep house", 1.0, 0.0), ("tech house", 0.5, 0.5), ("piano house", 0.0, 1.0)] {
+        let mut cfg = Config::from_repo(&root, 48000.0, -21600.0);
+        cfg.preset_name = Some(preset.into());
+        let mut m = Machine::new(cfg, 1798315200.0);
+        m.p("bass_shelf_db", 6.0);
+        m.p("bus_makeup", 6.0);
+        for (k, v) in HOUSE_BAND {
+            m.p(k, *v);
+        }
+        m.p("x_bass_kind", kind);
+        m.p("x_piano", piano);
+        for f in ["mid.fader", "sigh.fader", "melodica.fader", "perc.fader", "stab.fader"] {
+            m.p(f, 6.0);
+        }
+        // From the twelfth bar: a riser, and the crash after it.
+        m.c.goto_bar(12.0);
+        m.cmd("show\tstart");
+        let (l, r) = m.capture(45.0);
+        assert!(l.iter().chain(r.iter()).all(|x| x.is_finite()));
+        let pk = db(peak(&l).max(peak(&r)));
+        assert!(pk <= LIM_DB + 0.01, "{}: the band peaks at {:.2}", preset, pk);
+        let mono: Vec<f32> = l.iter().zip(r.iter()).map(|(a, b)| (a + b) * 0.5).collect();
+        let b = band_rms(&mono, 48000.0, &[(0.0, 160.0), (5.0, 25.0), (35.0, 160.0)]);
+        println!("{} with the house dials at their most: peak {:.2}, under 160 Hz {:.1}, 5 to 25 Hz {:.1}", preset, pk, db(b[0]), db(b[1]));
+        assert!(db(b[0]) <= SUB_RMS_CEILING_DB + 1.0, "{}: under 160 Hz at {:.1} dB", preset, db(b[0]));
+        assert!(db(b[1]) < db(b[2]) - 30.0, "{}: {:.1} dB below 25 Hz against {:.1} in the bass", preset, db(b[1]), db(b[2]));
+        m.cmd("show\tstop");
+        m.skip(45.0);
+        let (l, _) = m.capture(1.0);
+        assert!(db(peak(&l)) < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, db(peak(&l)));
+    }
+}
 
 #[test]
 fn the_contemporary_dials_at_their_most_stay_inside_the_limits() {

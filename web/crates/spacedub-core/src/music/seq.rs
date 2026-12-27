@@ -23,6 +23,35 @@ const LATE: f64 = LATENCY - 0.01;
 /// The clicks' and taps' levels: set by measurement so that each peaks 12
 /// to 16 dB under the snare.
 const MICRO_PING: f64 = 0.48;
+
+// House (the Lab's House section; see `play_step`). Each table is of
+// figures two bars long, the step counted 0 to 31.
+/// [step, drum, level]: 0 the low conga, 1 the high one, 2 a slap, 3 a tom.
+const CONGA_PATS: [&[[f64; 3]]; 4] = [
+    &[[3.0, 1.0, 0.8], [6.0, 0.0, 0.7], [10.0, 1.0, 0.9], [11.0, 1.0, 0.5], [14.0, 0.0, 0.8], [19.0, 1.0, 0.8], [22.0, 0.0, 0.7], [25.0, 2.0, 0.6], [27.0, 1.0, 0.9], [30.0, 0.0, 0.8]],
+    &[[2.0, 0.0, 0.7], [5.0, 1.0, 0.8], [7.0, 1.0, 0.5], [10.0, 0.0, 0.8], [13.0, 1.0, 0.9], [15.0, 2.0, 0.5], [18.0, 0.0, 0.7], [21.0, 1.0, 0.8], [26.0, 0.0, 0.8], [29.0, 1.0, 0.9], [31.0, 1.0, 0.5]],
+    &[[6.0, 1.0, 0.9], [7.0, 1.0, 0.5], [11.0, 0.0, 0.8], [14.0, 1.0, 0.7], [22.0, 1.0, 0.9], [23.0, 1.0, 0.5], [26.0, 3.0, 0.9], [29.0, 3.0, 0.7], [30.0, 0.0, 0.8]],
+    &[[1.0, 2.0, 0.5], [3.0, 1.0, 0.9], [6.0, 0.0, 0.8], [9.0, 1.0, 0.6], [11.0, 1.0, 0.9], [14.0, 0.0, 0.7], [17.0, 2.0, 0.5], [19.0, 1.0, 0.9], [22.0, 0.0, 0.8], [27.0, 3.0, 0.8], [30.0, 3.0, 0.9]],
+];
+/// [step, length in steps, weight, which shift]: the chord riffs, from the
+/// barest to the busiest. A hit plays when its weight is at least 1 less
+/// the dial.
+const HOUSE_RIFFS: [&[[f64; 4]]; 6] = [
+    &[[6.0, 2.0, 1.0, 0.0], [22.0, 2.0, 1.0, 0.0], [30.0, 1.5, 0.5, 1.0]],
+    &[[3.0, 5.0, 1.0, 0.0], [11.0, 4.0, 0.8, 1.0], [19.0, 5.0, 1.0, 0.0], [27.0, 3.0, 0.7, 2.0]],
+    &[[0.0, 2.5, 1.0, 0.0], [3.0, 2.5, 1.0, 0.0], [6.0, 2.0, 0.8, 0.0], [16.0, 2.5, 1.0, 1.0], [19.0, 2.5, 1.0, 1.0], [22.0, 2.0, 0.8, 2.0], [27.0, 1.5, 0.5, 0.0]],
+    &[[2.0, 1.5, 1.0, 0.0], [6.0, 1.5, 0.7, 0.0], [10.0, 1.5, 1.0, 0.0], [14.0, 1.5, 0.6, 1.0], [18.0, 1.5, 1.0, 0.0], [22.0, 1.5, 0.7, 0.0], [26.0, 1.5, 1.0, 2.0], [30.0, 1.5, 0.5, 1.0]],
+    &[[0.0, 2.0, 1.0, 0.0], [3.0, 2.0, 0.8, 0.0], [6.0, 2.0, 1.0, 0.0], [9.0, 2.0, 0.6, 0.0], [12.0, 2.0, 0.9, 1.0], [16.0, 2.0, 1.0, 0.0], [19.0, 2.0, 0.8, 0.0], [22.0, 2.0, 1.0, 2.0], [25.0, 2.0, 0.6, 2.0], [28.0, 2.0, 0.9, 1.0]],
+    &[[0.0, 2.0, 1.0, 0.0], [2.0, 1.5, 0.7, 0.0], [5.0, 2.0, 1.0, 0.0], [7.0, 2.0, 0.8, 0.0], [10.0, 2.0, 1.0, 1.0], [12.0, 3.0, 0.9, 1.0], [16.0, 2.0, 1.0, 0.0], [18.0, 1.5, 0.7, 0.0], [21.0, 2.0, 1.0, 0.0], [23.0, 2.0, 0.8, 2.0], [26.0, 2.0, 1.0, 2.0], [28.0, 3.0, 0.9, 1.0]],
+];
+const RIFF_NAMES: [&str; 6] = ["a single stab", "long chords", "three-three-two", "offbeat stabs", "dotted", "piano riff"];
+/// [step, length, note of the pentatonic, vowel].
+const VOX_PATS: [&[[f64; 4]]; 4] = [
+    &[[3.0, 1.5, 0.0, 0.0], [6.0, 1.0, 0.0, 0.0], [19.0, 1.5, 0.0, 0.0], [22.0, 2.0, 2.0, 1.0]],
+    &[[10.0, 1.0, 0.0, 0.0], [11.0, 1.0, 0.0, 2.0], [14.0, 2.0, 1.0, 0.0], [30.0, 1.5, 0.0, 1.0]],
+    &[[2.0, 1.0, 2.0, 0.0], [5.0, 1.0, 0.0, 0.0], [8.0, 2.0, 0.0, 1.0], [26.0, 1.0, 0.0, 0.0], [27.0, 1.0, 0.0, 2.0]],
+    &[[7.0, 1.0, 0.0, 0.0], [15.0, 1.0, 0.0, 0.0], [23.0, 1.0, 0.0, 0.0], [30.0, 1.0, 2.0, 1.0], [31.0, 1.0, 0.0, 0.0]],
+];
 const MICRO_TAP: f64 = 0.48;
 
 /// A reveal asked for by hand: a visitor, and how long it stays.
@@ -57,7 +86,7 @@ pub struct SeqState {
     /// For tests and for comparing the engines: notes are kept here, with
     /// their time in seconds, and not sent (see `perf`).
     pub trace: Option<Vec<(u8, f64, NoteArgs)>>,
-    sent_key: Option<(f64, Option<[f64; 14]>, i64, i64)>,
+    sent_key: Option<(f64, Option<[f64; 15]>, i64, i64)>,
 }
 
 //          level shape open  res   grit  pulse pluck string inharm tremor swell bloom ghost attack glide
@@ -581,7 +610,9 @@ impl Controller {
         let bar = n.div_euclid(16);
         let step = n.rem_euclid(16);
         let chord = r.chord_at(bar).clone();
-        let swing = if step % 2 == 1 { r.swing * step_dur } else { 0.0 };
+        // (`x_shuffle`: the odd sixteenths later still, by up to a fifth of
+        // one, whatever the riddim's own swing.)
+        let swing = if step % 2 == 1 { (r.swing + (self.get("x_shuffle") * 0.2)) * step_dur } else { 0.0 };
         let trim = dbamp(self.get("band_trim"));
         let t = when + swing;
         let td = t + r.lag;
@@ -635,6 +666,21 @@ impl Controller {
         // sixteen bars: the hats take a breath from beat four, the rim
         // adds a soft pickup, or one hit is missed. At 0 nothing changes.
         let x_subj = self.get("x_subject");
+        // House (the Lab's House section): what each does is said in
+        // `engine/seq.scd`. Each at 0 leaves every note as it was.
+        let x_punch = self.get("x_kick_punch");
+        let x_clap = self.get("x_clap");
+        let x_shaker = self.get("x_shaker");
+        let x_congas = self.get("x_congas");
+        let x_hc = self.get("x_house_chords");
+        let x_busy = self.get("x_riff_busy");
+        let x_piano = self.get("x_piano");
+        let x_layer = self.get("x_bass_layer");
+        let x_kind = (self.get("x_bass_kind") * 2.0).round();
+        let x_riser = self.get("x_riser");
+        let x_vox = self.get("x_vox");
+        let riff_ix = (((x_busy * 4.0) + (hash(r.seed, 0.0, 257.0) * 2.0)).floor() as i64).clamp(0, 5) as usize;
+        let life_end = r.bars - r.airlock;
         let x_pocket = self.get("x_pocket");
         let club = r.swing == 0.0 && r.lag == 0.0;
         let pk = x_pocket * 0.001;
@@ -780,6 +826,16 @@ impl Controller {
                 }
                 if ret_bar {
                     doing.push("the bass returns".into());
+                }
+                if x_hc > 0.0 && !off.iter().any(|o| *o == "stab") {
+                    doing.push(format!("chords: {}", RIFF_NAMES[riff_ix]));
+                }
+                if x_vox > 0.0 && hash(seed, bar.div_euclid(4) as f64, 271.0) < (0.25 + (0.6 * x_vox)) {
+                    doing.push("vocal chops".into());
+                }
+                let b16 = bar.rem_euclid(16);
+                if x_riser > 0.0 && (b16 >= 12 || ((6..=7).contains(&b16) && hash(seed, bar.div_euclid(16) as f64, 263.0) < x_riser)) {
+                    doing.push("riser".into());
                 }
             }
             self.push_now(doing.join(", "));
@@ -952,6 +1008,18 @@ impl Controller {
                 p[np::FOLD] = x_fold as f32;
             }
             self.note(voice::GROWL, t, p);
+            // The keyboard over it (`x_bass_layer`), an octave up where the
+            // note is low.
+            if x_layer > 0.0 {
+                let mut p = note_args();
+                p[np::FREQ] = (if hz < 72.0 { hz * 2.0 } else { hz }) as f32;
+                p[np::DUR] = body_dur as f32;
+                p[np::AMP] = (eff_lv * trim * eff_dyn * x_layer) as f32;
+                p[np::KIND] = x_kind as f32;
+                p[np::ATTACK] = attack.min(0.02) as f32;
+                tone(&mut p, false);
+                self.note(voice::HOUSE_BASS, t, p);
+            }
             self.seq.last_bass = Some(hz);
             self.seq.slide_next = b2;
         }
@@ -991,11 +1059,15 @@ impl Controller {
             let mut p = note_args();
             p[np::AMP] = (e[1] * trim * hand(1.0).0) as f32;
             tone(&mut p, false);
+            if x_punch > 0.0 {
+                p[np::PUNCH] = x_punch as f32;
+            }
             self.note(voice::KICK, td, p);
-            // The kick ducks the bass, the space and the kick rumble, unless
+            // The kick ducks the bass, the space, the chords (`x_pump`) and
+            // the kick rumble, unless
             // it is cut where this hit lands. (Not the soft hits a version
             // adds: every written hit is louder.)
-            if (self.get("duck_db") > 0.0 || self.get("x_space_duck") > 0.0 || self.get("x_rumble") > 0.0) && !self.muted_at("kick", n) && e[1] >= 0.75 {
+            if (self.get("duck_db") > 0.0 || self.get("x_space_duck") > 0.0 || self.get("x_rumble") > 0.0 || self.get("x_pump") > 0.0) && !self.muted_at("kick", n) && e[1] >= 0.75 {
                 let frame = self.frame_in(td.max(0.01));
                 if self.seq.trace.is_none() {
                     self.events.push(Event::Duck { frame });
@@ -1007,12 +1079,23 @@ impl Controller {
             if e[0] != step as f64 {
                 continue;
             }
+            // (The clap, `x_clap`: the written hits of the backbeat, not
+            // the fills, go over to a clap by as much as the dial says.)
             let h = hand(2.0);
+            let clapped = x_clap > 0.0 && e[1] >= 0.75;
+            let lv = e[1] * trim * h.0 * if pk_turns && step >= 12 { 1.0 + (0.12 * x_pocket) } else { 1.0 };
             let mut p = note_args();
-            p[np::AMP] = (e[1] * trim * h.0 * if pk_turns && step >= 12 { 1.0 + (0.12 * x_pocket) } else { 1.0 }) as f32;
+            p[np::AMP] = (lv * if clapped { 1.0 - (0.85 * x_clap) } else { 1.0 }) as f32;
             p[np::TONE] = clip(e[2] + dr2(13.0, 29.0, 0.3), 0.0, 1.0) as f32;
             tone(&mut p, false);
             self.note(voice::SNARE, td + h.1 + pk_snare, p);
+            if clapped {
+                let mut p = note_args();
+                p[np::AMP] = (lv * x_clap) as f32;
+                p[np::DECAY] = (0.15 * (1.0 + dr2(14.0, 27.0, 0.3))) as f32;
+                tone(&mut p, false);
+                self.note(voice::CLAP, td + h.1 + pk_snare, p);
+            }
         }
         // Ghost notes: quiet rim taps on the sixteenths between, a pattern
         // of four bars that changes every sixteen, and from the riddim's
@@ -1038,6 +1121,9 @@ impl Controller {
                 let mut p = note_args();
                 p[np::AMP] = (0.45 * trim) as f32;
                 tone(&mut p, false);
+                if x_punch > 0.0 {
+                    p[np::PUNCH] = x_punch as f32;
+                }
                 self.note(voice::KICK, td, p);
             }
         }
@@ -1147,6 +1233,80 @@ impl Controller {
                 p[np::F0 + i] = *x as f32;
             }
         };
+        // The shaker (`x_shaker`): every sixteenth, on the hat's strip and
+        // out when the hat is. It is the hat's voice as plain noise.
+        if x_shaker > 0.0 && !in_lock && !in_triplet && hat_pat.is_some() {
+            let h = hand(5.0);
+            let mut p = note_args();
+            p[np::AMP] = ([0.34, 0.2, 0.42, 0.24][(step % 4) as usize] * x_shaker * trim * h.0) as f32;
+            p[np::DECAY] = if step % 4 == 2 { 0.05 } else { 0.03 };
+            p[np::PAN] = -0.38;
+            tone(&mut p, false);
+            p[np::ORGANIC] = 1.0;
+            self.note(voice::HAT, td + h.1, p);
+        }
+        // Congas (`x_congas`): a loop of two bars on the hand drums' strip,
+        // one of four, another every sixteen bars. Below half the dial only
+        // the main hits play.
+        if x_congas > 0.0 && !in_lock {
+            let pat_c = CONGA_PATS[((hash(seed, bar.div_euclid(16) as f64, 241.0) * 4.0).floor() as usize).min(3)];
+            let rel = (bar.rem_euclid(2) * 16 + step) as f64;
+            for e in pat_c {
+                if e[0] != rel || !(e[2] >= 0.7 || x_congas > 0.5) {
+                    continue;
+                }
+                let k = e[1] as usize;
+                let h = hand(6.0);
+                let mut p = note_args();
+                p[np::FREQ] = midicps(r.root as f64 + [24.0, 31.0, 31.0, 19.0][k]) as f32;
+                p[np::AMP] = (e[2] * (0.3 + (0.35 * x_congas)) * trim * h.0) as f32;
+                p[np::DECAY] = [0.2, 0.14, 0.06, 0.3][k];
+                p[np::SLAP] = [0.08, 0.15, 0.7, 0.03][k];
+                p[np::PAN] = [-0.3, 0.3, 0.45, 0.0][k];
+                tone(&mut p, false);
+                self.note(voice::PERC, t + h.1, p);
+            }
+        }
+        if x_hc > 0.0 {
+            // The house chords (`x_house_chords`): the stab plays a riff of
+            // two bars, the same one for the whole riddim. Some of its
+            // chords are the whole chord moved to another degree; which two
+            // moves it has is new every sixteen bars. The piano (`x_piano`)
+            // takes as much of it as its dial says. When the plan has the
+            // stab sitting out, the riff sits out.
+            if pat("stab").is_some() {
+                let hs = hash(seed, bar.div_euclid(16) as f64, 259.0);
+                let rel = (bar.rem_euclid(2) * 16 + step) as f64;
+                let sh: [f64; 2] = [[-2.0, 3.0], [5.0, 3.0], [-2.0, -5.0], [3.0, 5.0], [7.0, 5.0]][((hs * 5.0).floor() as usize).min(4)];
+                for e in HOUSE_RIFFS[riff_ix] {
+                    if e[0] != rel || e[2] < (1.0 - x_hc) {
+                        continue;
+                    }
+                    let ratio = 2f64.powf([0.0, sh[0], sh[1]][e[3] as usize] / 12.0);
+                    let fr: Vec<f64> = voiced(self.chord_hz(&r, &ext(&chord), 55, 4)).iter().map(|f| f * ratio).collect();
+                    let lv = (0.7 + (0.3 * e[2])) * back;
+                    if x_piano < 1.0 {
+                        let mut p = note_args();
+                        p[np::AMP] = (lv * (1.0 - x_piano)) as f32;
+                        p[np::DECAY] = (e[1] * step_dur * 1.2) as f32;
+                        freqs(&mut p, &fr);
+                        p[np::CUTOFF] = (1300.0 * 2f64.powf(dr2(11.0, 32.0, 1.1))) as f32;
+                        tone(&mut p, true);
+                        metal(&mut p);
+                        self.note(voice::STAB, t, p);
+                    }
+                    if x_piano > 0.0 {
+                        let mut p = note_args();
+                        p[np::AMP] = (lv * x_piano) as f32;
+                        p[np::DECAY] = ((e[1] * step_dur * 1.6) + 0.12) as f32;
+                        freqs(&mut p, &fr);
+                        p[np::BRIGHT] = clip(0.5 + dr2(15.0, 26.0, 0.4), 0.0, 1.0) as f32;
+                        tone(&mut p, false);
+                        self.note(voice::PIANO, t, p);
+                    }
+                }
+            }
+        } else {
         for e in at(pat("stab"), bar) {
             if e[0] != step as f64 {
                 continue;
@@ -1160,6 +1320,7 @@ impl Controller {
             tone(&mut p, true);
             metal(&mut p);
             self.note(voice::STAB, t, p);
+        }
         }
         for e in at(pat("skank"), bar) {
             // (The dub pocket's missed hit: the skank's last chop.)
@@ -1304,6 +1465,55 @@ impl Controller {
                     tone(&mut p, false);
                     self.note(voice::ACID_PERC, t, p);
                 }
+            }
+        }
+        // The riser (`x_riser`), on the sigh's strip: noise that climbs for
+        // four bars into every sixteenth bar and, as often as the dial says,
+        // for two into the eighth; and on the first beat after a sixteenth
+        // bar a crash that sinks for a bar.
+        if x_riser > 0.0 && step == 0 && !in_lock {
+            let lv_r = (0.4 + (0.6 * x_riser)) * trim;
+            let b16 = bar.rem_euclid(16);
+            let sweep = |me: &mut Self, steps: f64, amp: f64, fall: f32, lo: f32, hi: f32| {
+                let mut p = note_args();
+                p[np::DUR] = (steps * step_dur) as f32;
+                p[np::AMP] = amp as f32;
+                p[np::FALL] = fall;
+                p[np::LO] = lo;
+                p[np::HI] = hi;
+                me.note(voice::SWEEP, t, p);
+            };
+            if b16 == 12 && (bar + 4) <= life_end {
+                sweep(self, 64.0, lv_r, 0.0, 500.0, 9000.0);
+            }
+            if b16 == 6 && hash(seed, bar.div_euclid(16) as f64, 263.0) < x_riser {
+                sweep(self, 32.0, lv_r * 0.7, 0.0, 700.0, 7000.0);
+            }
+            if b16 == 0 && bar > 0 {
+                sweep(self, 16.0, lv_r * 0.8, 1.0, 600.0, 10000.0);
+            }
+        }
+        // Vocal chops (`x_vox`), on the melodica's strip: a figure of two
+        // bars, one of four, another every sixteen bars with its notes and
+        // vowels moved round, in as many four-bar stretches as the dial says.
+        if x_vox > 0.0 && !in_lock && hash(seed, bar.div_euclid(4) as f64, 271.0) < (0.25 + (0.6 * x_vox)) {
+            let hv = hash(seed, bar.div_euclid(16) as f64, 269.0);
+            let rel = (bar.rem_euclid(2) * 16 + step) as f64;
+            let penta: [f64; 5] = if r.mode == Mode::Phrygian { [0.0, 1.0, 5.0, 7.0, 10.0] } else { [0.0, 3.0, 5.0, 7.0, 10.0] };
+            let h2 = (hv * 61.7) % 1.0;
+            for (i, e) in VOX_PATS[((hv * 4.0).floor() as usize).min(3)].iter().enumerate() {
+                if e[0] != rel {
+                    continue;
+                }
+                let mut p = note_args();
+                p[np::FREQ] = midicps(r.root as f64 + 36.0 + penta[(e[2] as usize + (h2 * 5.0).floor() as usize) % 5]) as f32;
+                p[np::DUR] = (e[1] * step_dur) as f32;
+                p[np::AMP] = ((0.5 + (0.5 * x_vox)) * trim) as f32;
+                p[np::VOWEL] = ((e[3] as usize + (h2 * 3.0).floor() as usize) % 3) as f32;
+                p[np::PAN] = if i % 2 == 1 { 0.3 } else { -0.3 };
+                p[np::SCOOP] = (0.2 + (((hv * 31.3) % 1.0) * 0.6)) as f32;
+                tone(&mut p, false);
+                self.note(voice::VOX, t, p);
             }
         }
         // The visitors: whoever the conductor's script has let in at this

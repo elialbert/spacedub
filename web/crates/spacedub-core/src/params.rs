@@ -38,6 +38,8 @@ pub enum Func {
     Duck,
     /// The same on the effects' returns and the room tone.
     SpaceDuck,
+    /// The same on the chord strips (`x_pump`).
+    Pump,
     /// The cloud is frozen while the conductor or a hand says so.
     Freeze,
     /// The glue compressor's switch (off while a calibration tone plays).
@@ -135,6 +137,8 @@ impl Desk {
         d.add("duck_db", 0.0, 6.0, 0.0, Func::Duck, true);
         // And the kick ducks the space: the returns and the room tone.
         d.add("x_space_duck", 0.0, 9.0, 0.0, Func::SpaceDuck, true);
+        // And the chords: the pump of a house record's sidechain.
+        d.add("x_pump", 0.0, 9.0, 0.0, Func::Pump, true);
         d.add("bass_shelf_db", 0.0, 6.0, 0.0, Func::Ctl(ctl::strip(0, ctl::S_SHELF), Conv::Lin), true);
         d.add("dub_throw_db", -18.0, 6.0, 6.0, Func::AllStrips(ctl::S_THROW_LVL, Conv::Db), true);
         d.add("tape_trim", -24.0, 0.0, -6.0, Func::Ctl(ctl::T_TRIM, Conv::Db), true);
@@ -222,7 +226,7 @@ impl Desk {
         d.add("feel_slow", 0.0, 1.0, fd.slow, Func::None, true);
         d.add("feel_sparse", 0.0, 1.0, fd.sparse, Func::None, true);
         d.add("feel_static", 0.0, 1.0, fd.static_, Func::None, true);
-        d.add("feel_bass", 0.0, 10.0, 0.0, Func::None, true);
+        d.add("feel_bass", 0.0, 13.0, 0.0, Func::None, true);
         d.add("feel_restless", 0.0, 1.0, fd.restless, Func::None, true);
         d.add("feel_wander", 0.0, 1.0, 0.7, Func::None, true);
         d.add("bass_presence", 0.0, 1.0, 0.7, Func::None, true);
@@ -242,6 +246,7 @@ impl Desk {
         d.add("x_dancehall", 0.0, 1.0, 0.0, Func::None, true);
         d.add("feel_short", 0.0, 1.0, 1.0, Func::None, true);
         d.add("x_subject", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("x_house_bpm", 0.0, 1.0, 0.0, Func::None, true);
         d.add("lean_on", 0.0, 1.0, 1.0, Func::None, true);
         d.add("lean_warm", -1.0, 1.0, -1.0, Func::None, false);
         d.add("lean_light", -1.0, 1.0, -1.0, Func::None, false);
@@ -254,6 +259,10 @@ impl Desk {
         d.add("x_kick_ver", 0.0, 1.0, 0.0, Func::None, true);
         // The contemporary batch's: see `play_step`.
         for k in ["x_chord_fm", "x_micro", "x_fold", "x_stutter", "x_ext9", "x_b2_bass", "x_drive_hat", "x_seq", "x_squelch", "x_triplets", "x_pocket"] {
+            d.add(k, 0.0, 1.0, 0.0, Func::None, true);
+        }
+        // House: see `play_step`.
+        for k in ["x_shuffle", "x_kick_punch", "x_clap", "x_shaker", "x_congas", "x_house_chords", "x_riff_busy", "x_piano", "x_bass_layer", "x_bass_kind", "x_riser", "x_vox"] {
             d.add(k, 0.0, 1.0, 0.0, Func::None, true);
         }
         d.add("visit_horn", 0.0, 1.0, 0.0, Func::VisitHorn, false);

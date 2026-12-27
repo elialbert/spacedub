@@ -27,6 +27,35 @@
 	// The visitors (see band.scd): reveals asked for by hand, and what
 	// each plays while it is let in.
 	var manual = List.new, visit, motifOf, hash, answerOf, kickVar, kickFor;
+	// House (the Lab's House section; see playStep). Each table is of
+	// figures two bars long, the step counted 0 to 31.
+	//   congaPats   [step, drum, level]: 0 the low conga, 1 the high one,
+	//               2 a slap, 3 a tom
+	//   houseRiffs  [step, length in steps, weight, which shift]: the chord
+	//               riffs, from the barest to the busiest; a hit plays when
+	//               its weight is at least 1 less the dial
+	//   voxPats     [step, length, note of the pentatonic, vowel]
+	var congaPats = [
+		[[3, 1, 0.8], [6, 0, 0.7], [10, 1, 0.9], [11, 1, 0.5], [14, 0, 0.8], [19, 1, 0.8], [22, 0, 0.7], [25, 2, 0.6], [27, 1, 0.9], [30, 0, 0.8]],
+		[[2, 0, 0.7], [5, 1, 0.8], [7, 1, 0.5], [10, 0, 0.8], [13, 1, 0.9], [15, 2, 0.5], [18, 0, 0.7], [21, 1, 0.8], [26, 0, 0.8], [29, 1, 0.9], [31, 1, 0.5]],
+		[[6, 1, 0.9], [7, 1, 0.5], [11, 0, 0.8], [14, 1, 0.7], [22, 1, 0.9], [23, 1, 0.5], [26, 3, 0.9], [29, 3, 0.7], [30, 0, 0.8]],
+		[[1, 2, 0.5], [3, 1, 0.9], [6, 0, 0.8], [9, 1, 0.6], [11, 1, 0.9], [14, 0, 0.7], [17, 2, 0.5], [19, 1, 0.9], [22, 0, 0.8], [27, 3, 0.8], [30, 3, 0.9]]
+	];
+	var houseRiffs = [
+		[[6, 2, 1, 0], [22, 2, 1, 0], [30, 1.5, 0.5, 1]],
+		[[3, 5, 1, 0], [11, 4, 0.8, 1], [19, 5, 1, 0], [27, 3, 0.7, 2]],
+		[[0, 2.5, 1, 0], [3, 2.5, 1, 0], [6, 2, 0.8, 0], [16, 2.5, 1, 1], [19, 2.5, 1, 1], [22, 2, 0.8, 2], [27, 1.5, 0.5, 0]],
+		[[2, 1.5, 1, 0], [6, 1.5, 0.7, 0], [10, 1.5, 1, 0], [14, 1.5, 0.6, 1], [18, 1.5, 1, 0], [22, 1.5, 0.7, 0], [26, 1.5, 1, 2], [30, 1.5, 0.5, 1]],
+		[[0, 2, 1, 0], [3, 2, 0.8, 0], [6, 2, 1, 0], [9, 2, 0.6, 0], [12, 2, 0.9, 1], [16, 2, 1, 0], [19, 2, 0.8, 0], [22, 2, 1, 2], [25, 2, 0.6, 2], [28, 2, 0.9, 1]],
+		[[0, 2, 1, 0], [2, 1.5, 0.7, 0], [5, 2, 1, 0], [7, 2, 0.8, 0], [10, 2, 1, 1], [12, 3, 0.9, 1], [16, 2, 1, 0], [18, 1.5, 0.7, 0], [21, 2, 1, 0], [23, 2, 0.8, 2], [26, 2, 1, 2], [28, 3, 0.9, 1]]
+	];
+	var riffNames = ["a single stab", "long chords", "three-three-two", "offbeat stabs", "dotted", "piano riff"];
+	var voxPats = [
+		[[3, 1.5, 0, 0], [6, 1, 0, 0], [19, 1.5, 0, 0], [22, 2, 2, 1]],
+		[[10, 1, 0, 0], [11, 1, 0, 2], [14, 2, 1, 0], [30, 1.5, 0, 1]],
+		[[2, 1, 2, 0], [5, 1, 0, 0], [8, 2, 0, 1], [26, 1, 0, 0], [27, 1, 0, 2]],
+		[[7, 1, 0, 0], [15, 1, 0, 0], [23, 1, 0, 0], [30, 1, 2, 1], [31, 1, 0, 0]]
+	];
 
 	// Smooth noise over the bars, 0 to 1: a random value every `period`
 	// bars, eased between.
@@ -354,7 +383,10 @@
 	playStep = { |n, when|
 		var bar = n div: 16, step = n % 16, p = riddim[\patterns];
 		var chord = riddim[\chords][riddim[\chordBars][bar % riddim[\chordBars].size]];
-		var swing = if(step.odd) { riddim[\swing] * stepDur } { 0 };
+		// (`x_shuffle`: the odd sixteenths later still, by up to a fifth of
+		// one, whatever the riddim's own swing: with four on the floor that
+		// is none.)
+		var swing = if(step.odd) { (riddim[\swing] + ((ctx[\deskGet].(\x_shuffle) ? 0) * 0.2)) * stepDur } { 0 };
 		var trim = ctx[\deskGet].(\band_trim).dbamp;
 		var t = when + swing, td = t + riddim[\lag];
 		// The character dials for the sound, read at every step so that
@@ -409,6 +441,29 @@
 		// sixteen bars: the hats take a breath from beat four, the rim
 		// adds a soft pickup, or one hit is missed. At 0 nothing changes.
 		var xSubj = get.(\x_subject) ? 0;
+		// House (the Lab's House section). Each at 0 leaves every note as it
+		// was.
+		//   x_kick_punch   the kick shorter and harder (band.scd)
+		//   x_clap         the backbeat's snare gives way to a clap
+		//   x_shaker       a shaker on every sixteenth, on the hat's strip
+		//   x_congas       a two-bar loop of congas and toms on the hand
+		//                  drums' strip
+		//   x_house_chords the riddim's stab plays a chord riff of two bars
+		//                  in place of its one or two hits, some of its
+		//                  chords moved whole to another degree
+		//   x_riff_busy    which riff, from a single stab to a piano riff
+		//   x_piano        how much of that riff the piano plays
+		//   x_bass_layer   a keyboard over the bass's body (`x_bass_kind`:
+		//                  organ, pluck or reese)
+		//   x_riser        noise that climbs into every sixteenth bar and
+		//                  some eighth bars, and a crash on the one
+		//   x_vox          vocal chops, a figure of two bars
+		var xPunch = get.(\x_kick_punch) ? 0, xClap = get.(\x_clap) ? 0, xShaker = get.(\x_shaker) ? 0, xCongas = get.(\x_congas) ? 0;
+		var xHC = get.(\x_house_chords) ? 0, xBusy = get.(\x_riff_busy) ? 0, xPiano = get.(\x_piano) ? 0;
+		var xLayer = get.(\x_bass_layer) ? 0, xKind = ((get.(\x_bass_kind) ? 0) * 2).round, xRiser = get.(\x_riser) ? 0, xVox = get.(\x_vox) ? 0;
+		var punch = if(xPunch > 0) { [\punch, xPunch] } { [] };
+		var riffIx = ((xBusy * 4) + (hash.(riddim[\seed] ? 0, 0, 257) * 2)).floor.asInteger.clip(0, 5);
+		var lifeEnd = riddim[\bars] - (riddim[\airlock] ? 0);
 		var xPocket = get.(\x_pocket) ? 0, club = (riddim[\swing] == 0) and: { riddim[\lag] == 0 };
 		var pk = xPocket * 0.001;
 		var pkSnare = if(club) { 2 * pk } { 5 * pk };
@@ -503,6 +558,10 @@
 				};
 				if((xSquelch > 0) and: { hash.(seed, bar div: 2, 197) < (0.25 + (0.65 * xSquelch)) }) { doing.add("squelch burst") };
 				if(retBar) { doing.add("the bass returns") };
+				if((xHC > 0) and: { off.includes(\stab).not }) { doing.add("chords: " ++ riffNames[riffIx]) };
+				if((xVox > 0) and: { hash.(seed, bar div: 4, 271) < (0.25 + (0.6 * xVox)) }) { doing.add("vocal chops") };
+				if((xRiser > 0) and: { ((bar % 16) >= 12) or: { ((bar % 16).inclusivelyBetween(6, 7)) and: { hash.(seed, bar div: 16, 263) < xRiser } } }) {
+					doing.add("riser") };
 			};
 			doing = doing.asArray.join(", ");
 			if(doing != sentNow) { sentNow = doing; panelAddr.sendMsg('/sd/now', doing) };
@@ -595,6 +654,12 @@
 					// A ghost is left behind by about one note in three.
 					\ghost, if(rn.value < 0.35) { ch[\ghost] } { 0 }] ++ ch[\args]
 					++ if(bassRet) { [\swell, 0] } { [] } ++ if(xFold > 0) { [\fold, xFold] } { [] });
+				// The keyboard over it (`x_bass_layer`), an octave up where
+				// the note is low.
+				if(xLayer > 0) {
+					band.note(\houseBass, t, [\freq, if(hz < 72) { hz * 2 } { hz }, \dur, bodyDur, \amp, effLv * trim * effDyn * xLayer,
+						\kind, xKind, \attack, attack.min(0.02)] ++ tone);
+				};
 				lastBass = hz;
 				slideNext = b2;
 			};
@@ -618,19 +683,27 @@
 		if(kickPat.notNil) { kickFor.(riddim, bar) !? { |kv| kickPat = kv } };
 		at.(kickPat, bar).do { |e|
 			if(e[0] == step) {
-				band.note(\kick, td, [\amp, e[1] * trim * hand.(1)[0]] ++ tone);
+				band.note(\kick, td, [\amp, e[1] * trim * hand.(1)[0]] ++ tone ++ punch);
 				// The kick ducks the bass (`duck_db`), the space
-				// (`x_space_duck`) and the kick rumble (`x_rumble`), unless it
+				// (`x_space_duck`), the chords (`x_pump`) and the kick rumble
+				// (`x_rumble`), unless it
 				// is cut where this hit lands. (Not the soft hits a version
 				// adds: every written hit is louder.)
-				if((((get.(\duck_db) ? 0) > 0) or: { (get.(\x_space_duck) ? 0) > 0 } or: { (get.(\x_rumble) ? 0) > 0 }) and: { ctx[\mutedAt].(\kick, n).not }
+				if((((get.(\duck_db) ? 0) > 0) or: { (get.(\x_space_duck) ? 0) > 0 } or: { (get.(\x_rumble) ? 0) > 0 } or: { (get.(\x_pump) ? 0) > 0 }) and: { ctx[\mutedAt].(\kick, n).not }
 						and: { e[1] >= 0.75 } and: { tracing.not }) { ctx[\duck].(td) };
 			};
 		};
+		// (The clap, `x_clap`: the written hits of the backbeat, not the
+		// fills, go over to a clap by as much as the dial says, and the
+		// drum under it is left at 15% when it is full.)
 		at.(p[\snare], bar).do { |e| if(e[0] == step) {
-			var h = hand.(2);
-			band.note(\snare, td + h[1] + pkSnare, [\amp, e[1] * trim * h[0] * if(pkTurns and: { step >= 12 }) { 1 + (0.12 * xPocket) } { 1 },
-				\tone, (e[2] + dr2.(13, 29, 0.3)).clip(0, 1)] ++ tone) } };
+			var h = hand.(2), clapped = (xClap > 0) and: { e[1] >= 0.75 };
+			var lv = e[1] * trim * h[0] * if(pkTurns and: { step >= 12 }) { 1 + (0.12 * xPocket) } { 1 };
+			band.note(\snare, td + h[1] + pkSnare, [\amp, lv * if(clapped) { 1 - (0.85 * xClap) } { 1 },
+				\tone, (e[2] + dr2.(13, 29, 0.3)).clip(0, 1)] ++ tone);
+			if(clapped) {
+				band.note(\clap, td + h[1] + pkSnare, [\amp, lv * xClap, \decay, 0.15 * (1 + dr2.(14, 27, 0.3))] ++ tone);
+			} } };
 		// Ghost notes (`x_ghosts`): quiet rim taps on the sixteenths between,
 		// a pattern of four bars that changes every sixteen, and from the
 		// riddim's second third a soft kick on the "and" of four going
@@ -645,7 +718,7 @@
 					and: { hash.(seed, bar div: 16, 77) < (xGhost * 0.7) }
 					// (Not on top of a hit this version's kick has there.)
 					and: { at.(kickPat, bar).every { |e| e[0] != 14 } }) {
-				band.note(\kick, td, [\amp, 0.45 * trim] ++ tone);
+				band.note(\kick, td, [\amp, 0.45 * trim] ++ tone ++ punch);
 			};
 		};
 		// The pocket's soft pickup: one rim tap on the last sixteenth.
@@ -719,12 +792,62 @@
 			};
 		};
 		};
+		// The shaker (`x_shaker`): every sixteenth, on the hat's strip and
+		// out when the hat is, loudest on the offbeat and softest after it.
+		// It is the hat's voice as plain noise.
+		if((xShaker > 0) and: { inLock.not } and: { inTriplet.not } and: { p[\hat].notNil }) {
+			var h = hand.(5);
+			band.note(\hat, td + h[1], [\amp, [0.34, 0.2, 0.42, 0.24][step % 4] * xShaker * trim * h[0],
+				\decay, if((step % 4) == 2) { 0.05 } { 0.03 }, \pan, -0.38] ++ tone ++ [\organic, 1]);
+		};
+		// Congas (`x_congas`): a loop of two bars on the hand drums' strip,
+		// one of four, another every sixteen bars. Below half the dial only
+		// the main hits play.
+		if((xCongas > 0) and: { inLock.not }) {
+			var pat = congaPats[(hash.(seed, bar div: 16, 241) * 4).floor.asInteger.min(3)], rel = ((bar % 2) * 16) + step;
+			pat.do { |e|
+				if((e[0] == rel) and: { (e[2] >= 0.7) or: { xCongas > 0.5 } }) {
+					var k = e[1], h = hand.(6);
+					band.note(\perc, t + h[1], [\freq, (riddim[\root] + [24, 31, 31, 19][k]).midicps,
+						\amp, e[2] * (0.3 + (0.35 * xCongas)) * trim * h[0], \decay, [0.2, 0.14, 0.06, 0.3][k],
+						\slap, [0.08, 0.15, 0.7, 0.03][k], \pan, [-0.3, 0.3, 0.45, 0][k]] ++ tone);
+				};
+			};
+		};
+		if(xHC > 0) {
+			// The house chords (`x_house_chords`): the stab plays a riff of
+			// two bars, the same one for the whole riddim. Some of its
+			// chords are the whole chord moved to another degree, as a
+			// sampled chord is when it is played up and down a keyboard;
+			// which two moves it has is new every sixteen bars. The piano
+			// (`x_piano`) takes as much of it as its dial says. When the
+			// plan has the stab sitting out, the riff sits out.
+			if(p[\stab].notNil) {
+				var hs = hash.(seed, bar div: 16, 259), rel = ((bar % 2) * 16) + step;
+				var sh = [[-2, 3], [5, 3], [-2, -5], [3, 5], [7, 5]][(hs * 5).floor.asInteger.min(4)];
+				houseRiffs[riffIx].do { |e|
+					if((e[0] == rel) and: { e[2] >= (1 - xHC) }) {
+						var fr = voiced.(chordHz.(ext.(chord), 55, 4)) * (2 ** ([0, sh[0], sh[1]][e[3]] / 12));
+						var lv = (0.7 + (0.3 * e[2])) * back;
+						if(xPiano < 1) {
+							band.note(\stab, t, [\amp, lv * (1 - xPiano), \decay, e[1] * stepDur * 1.2, \freqs, fr,
+								\cutoff, 1300 * (2 ** dr2.(11, 32, 1.1))] ++ chordTone ++ fmArgs);
+						};
+						if(xPiano > 0) {
+							band.note(\piano, t, [\amp, lv * xPiano, \decay, (e[1] * stepDur * 1.6) + 0.12, \freqs, fr,
+								\bright, (0.5 + dr2.(15, 26, 0.4)).clip(0, 1)] ++ tone);
+						};
+					};
+				};
+			};
+		} {
 		at.(p[\stab], bar).do { |e|
 			if(e[0] == step) {
 				// The stab's filter opens and closes over some thirty bars.
 				band.note(\stab, t, [\amp, e[1] * back, \decay, e[2] * stepDur * 1.2, \freqs, voiced.(chordHz.(ext.(chord), 55, 4)),
 					\cutoff, 1300 * (2 ** dr2.(11, 32, 1.1))] ++ chordTone ++ fmArgs);
 			};
+		};
 		};
 		at.(p[\skank], bar).do { |e|
 			// (The dub pocket's missed hit: the skank's last chop.)
@@ -819,6 +942,37 @@
 						\squelch, 0.65 + (0.35 * xSquelch), \fmRatio, fmR,
 						\chirpHz, 20 + (((hs * 67.1) % 1) * 42), \vowel, (hs * 83.7) % 1
 					] ++ tone);
+				};
+			};
+		};
+		// The riser (`x_riser`), on the sigh's strip: noise that climbs for
+		// four bars into every sixteenth bar and, as often as the dial says,
+		// for two into the eighth; and on the first beat after a sixteenth
+		// bar a crash that sinks for a bar.
+		if((xRiser > 0) and: { step == 0 } and: { inLock.not }) {
+			var lvR = (0.4 + (0.6 * xRiser)) * trim, b16 = bar % 16;
+			if((b16 == 12) and: { (bar + 4) <= lifeEnd }) {
+				band.note(\sweep, t, [\dur, 64 * stepDur, \amp, lvR, \fall, 0, \lo, 500, \hi, 9000]);
+			};
+			if((b16 == 6) and: { hash.(seed, bar div: 16, 263) < xRiser }) {
+				band.note(\sweep, t, [\dur, 32 * stepDur, \amp, lvR * 0.7, \fall, 0, \lo, 700, \hi, 7000]);
+			};
+			if((b16 == 0) and: { bar > 0 }) {
+				band.note(\sweep, t, [\dur, 16 * stepDur, \amp, lvR * 0.8, \fall, 1, \lo, 600, \hi, 10000]);
+			};
+		};
+		// Vocal chops (`x_vox`), on the melodica's strip: a figure of two
+		// bars, one of four, another every sixteen bars with its notes and
+		// vowels moved round, in as many four-bar stretches as the dial says.
+		if((xVox > 0) and: { inLock.not } and: { hash.(seed, bar div: 4, 271) < (0.25 + (0.6 * xVox)) }) {
+			var hv = hash.(seed, bar div: 16, 269), rel = ((bar % 2) * 16) + step;
+			var penta = if(riddim[\mode] == \phrygian) { [0, 1, 5, 7, 10] } { [0, 3, 5, 7, 10] };
+			voxPats[(hv * 4).floor.asInteger.min(3)].do { |e, i|
+				if(e[0] == rel) {
+					var h2 = (hv * 61.7) % 1;
+					band.note(\vox, t, [\freq, (riddim[\root] + 36 + penta[(e[2] + (h2 * 5).floor.asInteger) % 5]).midicps,
+						\dur, e[1] * stepDur, \amp, (0.5 + (0.5 * xVox)) * trim, \vowel, (e[3] + (h2 * 3).floor.asInteger) % 3,
+						\pan, if(i.odd) { 0.3 } { -0.3 }, \scoop, 0.2 + (((hv * 31.3) % 1) * 0.6)] ++ tone);
 				};
 			};
 		};
@@ -962,6 +1116,9 @@
 			ctx[\deskAdd].(\x_kick_ver, 0, 1, 0, { });
 			// The contemporary batch's: see playStep.
 			[\x_chord_fm, \x_micro, \x_fold, \x_stutter, \x_ext9, \x_b2_bass, \x_drive_hat, \x_seq, \x_squelch, \x_triplets, \x_pocket].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
+			// House: see playStep.
+			[\x_shuffle, \x_kick_punch, \x_clap, \x_shaker, \x_congas, \x_house_chords, \x_riff_busy, \x_piano, \x_bass_layer,
+				\x_bass_kind, \x_riser, \x_vox].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			// "Hook and answer now": the melodica and the horn together, the
 			// horn answering the hook the melodica plays. Not saved.
 			ctx[\deskAdd].(\visit_horn, 0, 1, 0, { |x|

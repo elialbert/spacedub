@@ -155,9 +155,12 @@ pub struct Controller {
 }
 
 pub const ST_SKIP: [&str; 4] = ["band_hand", "cond_auto", "tape_bpm", "echo.time"];
-pub const ST_SNAP: [&str; 11] = ["glue_on", "glue_sc_hpf", "x_causal", "x_news_drops", "x_mono_bass", "lean_on", "mic_on", "news_on", "feel_bass", "x_four_floor", "x_dancehall"];
+pub const ST_SNAP: [&str; 12] = ["glue_on", "glue_sc_hpf", "x_causal", "x_news_drops", "x_mono_bass", "lean_on", "mic_on", "news_on", "feel_bass", "x_four_floor", "x_dancehall", "x_house_bpm"];
+/// The strips the kick pumps (`x_pump`): the stab, the skank, the organ,
+/// the melodica, the sigh, the horn and the drone.
+pub const PUMPED: [usize; 7] = [6, 7, 8, 9, 11, 13, 14];
 /// The dials that write the notes: (the generator's name, the desk's).
-pub const ST_FEEL: [(&str, &str); 14] = [
+pub const ST_FEEL: [(&str, &str); 15] = [
     ("slow", "feel_slow"),
     ("sparse", "feel_sparse"),
     ("static", "feel_static"),
@@ -172,6 +175,7 @@ pub const ST_FEEL: [(&str, &str); 14] = [
     ("dancehall", "x_dancehall"),
     ("short", "feel_short"),
     ("subject", "x_subject"),
+    ("house_bpm", "x_house_bpm"),
 ];
 
 pub fn jstr(s: &str) -> String {
@@ -404,6 +408,11 @@ impl Controller {
             }
             Func::SpaceDuck => {
                 for i in [S_ECHO, S_SPRING, S_CHAMBER, S_ROOM] {
+                    self.ctl(ctl::strip(i, ctl::S_DUCK_AMT), 1.0 - dbamp(-v));
+                }
+            }
+            Func::Pump => {
+                for i in PUMPED {
                     self.ctl(ctl::strip(i, ctl::S_DUCK_AMT), 1.0 - dbamp(-v));
                 }
             }
@@ -741,12 +750,12 @@ impl Controller {
             return None;
         }
         let x = self.night_at(t);
-        let mut v = [0.0; 14];
+        let mut v = [0.0; 15];
         for (i, (name, key)) in ST_FEEL.iter().enumerate() {
             let id = self.desk.id(key);
-            v[i] = round_to(self.station_mix(id, x), if *name == "bass" || *name == "four_floor" || *name == "dancehall" { 1.0 } else { 0.05 });
+            v[i] = round_to(self.station_mix(id, x), if *name == "bass" || *name == "four_floor" || *name == "dancehall" || *name == "house_bpm" { 1.0 } else { 0.05 });
         }
-        Some(crate::music::riddim::Feel { slow: v[0], sparse: v[1], static_: v[2], bass: v[3], restless: v[4], phrygian: v[5], offbeat: v[6], phrase4: v[7], poly: v[8], four_floor: v[9], fast: v[10], dancehall: v[11], short: v[12], subject: v[13] })
+        Some(crate::music::riddim::Feel { slow: v[0], sparse: v[1], static_: v[2], bass: v[3], restless: v[4], phrygian: v[5], offbeat: v[6], phrase4: v[7], poly: v[8], four_floor: v[9], fast: v[10], dancehall: v[11], short: v[12], subject: v[13], house_bpm: v[14] })
     }
 
     // ---- outside sound ---------------------------------------------------
