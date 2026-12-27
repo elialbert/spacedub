@@ -22,12 +22,16 @@ use crate::safety;
 
 const RING_SECONDS: usize = 30;
 
+/// A band note more than this late is not played.
+const LATE_NOTE_S: f32 = 0.06;
 pub struct Engine {
     pub sr: f32,
     pub ctl: Vec<f32>,
     pub frame: u64,
     queue: Vec<Event>,
     next_due: u64,
+    /// Notes left out because they came too late (see `block`).
+    pub dropped: u64,
     rng: Xo,
     band: Band,
     strips: Vec<Strip>,
@@ -76,6 +80,7 @@ impl Engine {
             frame: 0,
             queue: Vec::with_capacity(8192),
             next_due: u64::MAX,
+            dropped: 0,
             band,
             strips: (0..NSTRIP).map(|_| Strip::new(sr)).collect(),
             echo,
@@ -234,6 +239,15 @@ impl Engine {
                 if f < end {
                     let ev = self.queue.remove(i);
                     let wait = f.saturating_sub(self.frame) as usize;
+                    // A note that comes long after its moment is left out
+                    // (the controller was held up, or its messages were):
+                    // a run of them would all sound at once. Controls are
+                    // always set, late or not.
+                    let stale = (f + (self.sr * LATE_NOTE_S) as u64) < self.frame && matches!(ev, Event::Note { .. } | Event::Duck { .. });
+                    if stale {
+                        self.dropped += 1;
+                        continue;
+                    }
                     self.apply(ev, wait.min(SUB - 1));
                 } else {
                     if f < next {

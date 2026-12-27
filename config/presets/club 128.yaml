@@ -1,5 +1,5 @@
 # A spacedub preset: every dial.
-# Deep House / Detroit Dub-Techno club mode: full 116-144 BPM drive, 4-on-the-floor kick versions, max sidechain pump on bass and space, gleaming FM m9 house stabs, crisp hats, tight club room and DJ filter sweeps.
+# Deep House / Detroit Dub-Techno club mode: full 116-144 BPM drive, locked four-on-the-floor kick with the clap on 2 and 4 (x_four_floor), offbeat pump bass between the kicks (feel_bass 8), max sidechain pump on bass and space, gleaming FM m9 house stabs, crisp hats, tight club room and DJ filter sweeps.
 # Tuned to showcase the Lab and Desk controls. Not heard.
 band_hand: 0.0
 band_trim: -8.0
@@ -57,7 +57,7 @@ echo.smear: 0.15
 echo.time: 0.31
 echo.width: 0.85
 echo.wow: 0.08
-feel_bass: 3.0
+feel_bass: 8.0
 feel_crunch: 0.15
 feel_deep: 0.22
 feel_organic: 0.05
@@ -226,6 +226,7 @@ x_drift: 0.75
 x_drone: 0.0
 x_ext9: 0.9
 x_fold: 0.0
+x_four_floor: 1.0
 x_freeze: 0.0
 x_fx_colour: 0.5
 x_ghosts: 0.5

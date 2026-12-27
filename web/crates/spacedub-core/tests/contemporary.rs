@@ -13,14 +13,23 @@ use spacedub_core::prng::Xo;
 
 const SR: f64 = 48000.0;
 
+/// These were measured on the long riddims of before "Shorter songs":
+/// the dial is put back to 0 so that the passages are the ones measured.
+fn long(mut cfg: Config) -> Config {
+    cfg.desk_yaml.insert("feel_short".into(), 0.0);
+    for t in cfg.presets.values_mut() {
+        t.insert("feel_short".into(), 0.0);
+    }
+    cfg
+}
 fn machine() -> Machine {
-    Machine::new(Config::new(SR, 0.0), 1798315200.0)
+    Machine::new(long(Config::new(SR, 0.0)), 1798315200.0)
 }
 fn repo(preset: &str) -> Machine {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     let mut cfg = Config::from_repo(&root, SR, -21600.0);
     cfg.preset_name = Some(preset.into());
-    Machine::new(cfg, 1798315200.0)
+    Machine::new(long(cfg), 1798315200.0)
 }
 
 // ---- A1: the frequency shifter in the echo's loop ------------------------
@@ -493,7 +502,7 @@ fn notes(sets: &[(&str, f64)], bar: f64, seconds: f64) -> Vec<(u8, f64, NoteArgs
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     let mut cfg = Config::from_repo(&root, SR, -21600.0);
     cfg.preset_name = Some("e1".into());
-    let mut c = Controller::new(cfg);
+    let mut c = Controller::new(long(cfg));
     c.p("cond_auto", 0.0);
     for (k, v) in sets {
         c.p(k, *v);
@@ -656,7 +665,7 @@ fn the_flat_second_is_a_late_note_of_a_phrygian_bass() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
         let mut cfg = Config::from_repo(&root, SR, -21600.0);
         cfg.preset_name = Some("e1".into());
-        let mut c = Controller::new(cfg);
+        let mut c = Controller::new(long(cfg));
         c.p("cond_auto", 0.0);
         c.p("band_hand", 1.0);
         c.p("x_b2_bass", x);

@@ -100,9 +100,9 @@ fn no_bass_note_below_the_lowest() {
     let mut low = f64::MAX;
     let feels = [
         Feel::default(),
-        Feel { slow: 0.38, sparse: 0.32, static_: 0.29, restless: 0.89, phrygian: 0.33, offbeat: 0.5, phrase4: 0.5, poly: 0.5, bass: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0 },
-        Feel { slow: 0.0, sparse: 0.0, static_: 0.88, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 6.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0 },
-        Feel { slow: 0.0, sparse: 0.0, static_: 0.85, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 7.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0 },
+        Feel { slow: 0.38, sparse: 0.32, static_: 0.29, restless: 0.89, phrygian: 0.33, offbeat: 0.5, phrase4: 0.5, poly: 0.5, bass: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0 },
+        Feel { slow: 0.0, sparse: 0.0, static_: 0.88, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 6.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0, short: 0.0 },
+        Feel { slow: 0.0, sparse: 0.0, static_: 0.85, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 7.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0, short: 0.0 },
     ];
     for i in 0..500 {
         let r = generate(seed_mix(i as f64, 777.0), None, &feels[i % 4], 36.7);
@@ -134,7 +134,7 @@ fn the_generator_repeats() {
 fn four_on_the_floor_and_on_the_beat_bass() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::seed_mix;
-    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.88, bass: 6.0, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0 };
+    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.88, bass: 6.0, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0, short: 0.0 };
     for i in 0..20 {
         let r = generate(seed_mix(i as f64, 999.0), None, &feel, 36.7);
         assert_eq!(r.skeleton, Skeleton::Steppers);
@@ -157,7 +157,7 @@ fn four_on_the_floor_and_on_the_beat_bass() {
 fn rolling_16ths_and_tempo_boost() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::seed_mix;
-    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 7.0, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0 };
+    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 7.0, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0, short: 0.0 };
     let want = vec![1.0, 2.0, 3.0, 5.0, 6.0, 7.0, 9.0, 10.0, 11.0, 13.0, 14.0, 15.0];
     for i in 0..20 {
         let r = generate(seed_mix(i as f64, 1001.0), None, &feel, 36.7);
@@ -177,8 +177,8 @@ fn rolling_16ths_and_tempo_boost() {
 fn offbeat_pump_and_dark_gallop_bass() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::{midicps, seed_mix};
-    let f_off = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 8.0, restless: 0.4, phrygian: 0.78, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.12, dancehall: 0.0 };
-    let f_gal = Feel { slow: 0.0, sparse: 0.0, static_: 0.86, bass: 9.0, restless: 0.52, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.62, dancehall: 0.0 };
+    let f_off = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 8.0, restless: 0.4, phrygian: 0.78, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.12, dancehall: 0.0, short: 0.0 };
+    let f_gal = Feel { slow: 0.0, sparse: 0.0, static_: 0.86, bass: 9.0, restless: 0.52, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.62, dancehall: 0.0, short: 0.0 };
     let want_off = vec![2.0, 6.0, 10.0, 14.0];
     let want_gal = vec![2.0, 3.0, 6.0, 7.0, 10.0, 11.0, 14.0, 15.0];
     for i in 0..20 {
@@ -208,7 +208,7 @@ fn offbeat_pump_and_dark_gallop_bass() {
 fn dancehall_dembow_and_tight_bass_returns() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::{midicps, seed_mix};
-    let f_dh = Feel { slow: 0.42, sparse: 0.0, static_: 0.8, bass: 10.0, restless: 0.5, phrygian: 0.72, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 1.0 };
+    let f_dh = Feel { slow: 0.42, sparse: 0.0, static_: 0.8, bass: 10.0, restless: 0.5, phrygian: 0.72, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 1.0, short: 0.0 };
     for i in 0..20 {
         let r = generate(seed_mix(i as f64, 1004.0), None, &f_dh, 36.7);
         assert_eq!(r.skeleton, Skeleton::Steppers);
@@ -239,4 +239,139 @@ fn dancehall_dembow_and_tight_bass_returns() {
         assert_eq!(a % 64, 0, "subout start not on 4-bar boundary: {}", l);
         assert_eq!(b % 64, 0, "subout return not on 4-bar boundary: {}", l);
     }
+}
+
+// ---- the notes as played ------------------------------------------------
+//
+// The dumps above hold what is decided ahead. `fixtures/sc_perf_N.txt` hold
+// what the SuperCollider sequencer then plays: every note of a passage with
+// its time (swing, lag, the drummer's hands, triplets) and its arguments,
+// as `/sd/dev/perf` posted them on 2026-12-27. Each passage has a bass
+// return in it. This engine must play the same notes at the same moments.
+
+struct Passage {
+    n: usize,
+    preset: &'static str,
+    unix: f64,
+    bar: i64,
+    bars: i64,
+}
+
+const PASSAGES: &[Passage] = &[
+    Passage { n: 0, preset: "dub tech", unix: 1798315200.0, bar: 38, bars: 8 },
+    Passage { n: 1, preset: "forest psy", unix: 1798315200.0, bar: 38, bars: 8 },
+    Passage { n: 2, preset: "dark dancehall", unix: 1798315200.0, bar: 38, bars: 8 },
+    Passage { n: 3, preset: "e1", unix: 1798318800.0, bar: 46, bars: 8 },
+    Passage { n: 4, preset: "e1", unix: 1798315200.0, bar: 0, bars: 4 },
+    Passage { n: 5, preset: "acid warehouse", unix: 1798322400.0, bar: 46, bars: 8 },
+];
+
+/// Where SuperCollider's argument `name` is in this engine's note, for a voice.
+fn slot(voice: &str, name: &str) -> usize {
+    use spacedub_core::events::np;
+    let acid = voice.starts_with("acid");
+    match name {
+        "amp" => np::AMP,
+        "freq" => np::FREQ,
+        "dur" => np::DUR,
+        "crunch" => np::CRUNCH,
+        "deep" => np::DEEP,
+        "organic" => np::ORGANIC,
+        "pan" => np::PAN,
+        "from" => np::FROM,
+        "slide" => np::SLIDE,
+        "tone" => np::TONE,
+        "shape" => np::SHAPE,
+        "attack" => np::ATTACK,
+        "pres" => np::PRES,
+        "rel" => np::REL,
+        "tail" => np::TAIL,
+        "open" => np::OPEN,
+        "res" => if acid { np::ACID_RES } else { np::RES },
+        "grit" => np::GRIT,
+        "pulse" => np::PULSE,
+        "pulseHz" => np::PULSE_HZ,
+        "pluck" => np::PLUCK,
+        "string" => np::STRING,
+        "inharm" => np::INHARM,
+        "tremor" => np::TREMOR,
+        "swell" => np::SWELL,
+        "bloom" => np::BLOOM,
+        "ghost" => np::GHOST,
+        "fund" => np::FUND,
+        "fold" => np::FOLD,
+        "freqs" => np::F0,
+        "cutoff" => np::CUTOFF,
+        "decay" => np::DECAY,
+        "fm" => np::FM,
+        "fmRatio" => if acid { np::ACID_FM_RATIO } else { np::FM_RATIO },
+        "phaser" => np::PHASER,
+        "phHz" => np::PH_HZ,
+        "slap" => np::SLAP,
+        "shake" => np::SHAKE,
+        "mode" => np::MODE,
+        "lo" => np::LO,
+        "hi" => np::HI,
+        "rate" => np::RATE,
+        "fall" => np::FALL,
+        "accent" => np::ACID_ACCENT,
+        "squelch" => np::ACID_SQUELCH,
+        "chirpHz" => np::ACID_CHIRP_HZ,
+        "vowel" => np::ACID_VOWEL,
+        _ => panic!("an argument this test does not know: {} {}", voice, name),
+    }
+}
+
+fn voice_name(v: u8) -> &'static str {
+    match v {
+        15 => "acidStab",
+        16 => "acidPerc",
+        _ => spacedub_core::events::BAND[v as usize],
+    }
+}
+
+#[test]
+fn played_notes_match_supercollider() {
+    for ps in PASSAGES {
+        let want = std::fs::read_to_string(root().join(format!("web/crates/spacedub-core/tests/fixtures/sc_perf_{}.txt", ps.n))).unwrap();
+        let want: Vec<&str> = want.lines().filter(|l| l.starts_with("PERF ") && !l.starts_with("PERF riddim")).collect();
+        let mut cfg = Config::from_repo(&root(), 48000.0, TZ);
+        cfg.preset_name = Some(ps.preset.to_string());
+        let mut c = Controller::new(cfg);
+        c.begin(0.0, ps.unix, 0.0);
+        c.send_band();
+        c.mono = 5.0;
+        let got = c.perf(ps.bar, ps.bars);
+        assert!(want.len() > 40, "passage {}: only {} notes in the fixture", ps.n, want.len());
+        for (i, (w, g)) in want.iter().zip(got.iter()).enumerate() {
+            let f: Vec<&str> = w.split_whitespace().collect();
+            let at = format!("passage {} ({}), note {}: {}", ps.n, ps.preset, i + 1, w);
+            let when: f64 = f[1].parse().unwrap();
+            assert_eq!(f[2], voice_name(g.0), "{}", at);
+            assert!((when - g.1).abs() < 0.00006, "{}: at {} here", at, g.1);
+            for kv in f[3..].chunks(2) {
+                let s = slot(f[2], kv[0]);
+                for (j, x) in kv[1].split('/').enumerate() {
+                    let x: f64 = x.parse().unwrap();
+                    let y = g.2[s + j] as f64;
+                    // (An argument given twice: the last one counts, and
+                    // that is the one this engine holds.)
+                    let twice = f[3..].chunks(2).filter(|o| o[0] == kv[0]).count() > 1;
+                    assert!(twice || (x - y).abs() <= 0.00002 + (x.abs() * 0.0001), "{}: {} is {} here", at, kv[0], y);
+                }
+            }
+        }
+        assert_eq!(want.len(), got.len(), "passage {}: a different number of notes", ps.n);
+    }
+}
+
+/// The lowest note the bass may play is written down twice: SuperCollider
+/// reads it from the calibration file, this engine has a constant. They
+/// must be the same number, or the two engines fold octaves differently.
+#[test]
+fn the_lowest_note_is_the_calibration_files() {
+    let text = std::fs::read_to_string(root().join("config/calibration.yaml")).unwrap();
+    let line = text.lines().find(|l| l.starts_with("lowest_usable_hz:")).expect("lowest_usable_hz in config/calibration.yaml");
+    let hz: f64 = line.split(':').nth(1).unwrap().trim().parse().unwrap();
+    assert_eq!(hz, spacedub_core::safety::LOWEST_HZ);
 }

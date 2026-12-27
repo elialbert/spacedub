@@ -16,6 +16,10 @@ use crate::prng::{self, clip, dbamp, midicps, round_to, seed_mix, Rng};
 use std::rc::Rc;
 
 const LOOKAHEAD: f64 = 0.15;
+/// Every note is sent this far ahead of its step.
+const LATENCY: f64 = 0.05;
+/// A step this far past can still sound on time (a note needs 10 ms).
+const LATE: f64 = LATENCY - 0.01;
 /// The clicks' and taps' levels: set by measurement so that each peaks 12
 /// to 16 dB under the snare.
 const MICRO_PING: f64 = 0.48;
@@ -46,7 +50,14 @@ pub struct SeqState {
     /// Shifts the clock, to visit another moment.
     pub offset: f64,
     manual: Vec<Visit>,
-    sent_key: Option<(f64, Option<[f64; 12]>, i64, i64)>,
+    /// How many steps in a row the bass has been out (cut, in the airlock,
+    /// or with an empty bar), and whether its next note is a return.
+    bass_quiet: i64,
+    bass_armed: bool,
+    /// For tests and for comparing the engines: notes are kept here, with
+    /// their time in seconds, and not sent (see `perf`).
+    pub trace: Option<Vec<(u8, f64, NoteArgs)>>,
+    sent_key: Option<(f64, Option<[f64; 13]>, i64, i64)>,
 }
 
 //          level shape open  res   grit  pulse pluck string inharm tremor swell bloom ghost attack glide
@@ -275,7 +286,12 @@ impl Controller {
         let x = self.get("x_kick_ver");
         let total = (r.bars - r.airlock).max(1);
         let ver = ((bar * 3).div_euclid(total)).clamp(0, 2);
-        let list = kick_var(r.skeleton);
+        let mut list = kick_var(r.skeleton);
+        // Four on the floor and dancehall keep their four kicks: the
+        // version that halves the steppers is not theirs.
+        if r.feel.map(|f| f[9] > 0.5 || f[11] > 0.5).unwrap_or(false) {
+            list.remove(0);
+        }
         let seed = r.seed;
         if x <= 0.0 || ver == 0 || hash(seed, ver as f64, 91.0) >= x {
             return None;
@@ -321,6 +337,10 @@ impl Controller {
     }
 
     fn note(&mut self, v: u8, when: f64, p: NoteArgs) {
+        if let Some(t) = self.seq.trace.as_mut() {
+            t.push((v, when, p));
+            return;
+        }
         let frame = self.frame_in(when.max(0.01));
         self.events.push(Event::Note { frame, voice: v, p });
     }
@@ -530,6 +550,11 @@ impl Controller {
         self.seq.last_bass = None;
         self.seq.last_mid = None;
         self.seq.slide_next = false;
+        if moved {
+            // The first bass note of a riddim is a return.
+            self.seq.bass_quiet = 0;
+            self.seq.bass_armed = true;
+        }
         if changed {
             self.seq.manual.clear();
         }
@@ -683,8 +708,26 @@ impl Controller {
             }
         };
 
-        self.cond_hook(&r, Hook::Step(n), when);
-        let bass_ret = self.is_bass_return(n);
+        if self.seq.trace.is_some() {
+            self.cond_ensure(&r);
+        } else {
+            self.cond_hook(&r, Hook::Step(n), when);
+        }
+        // A return is the first bass note that sounds after the bass has
+        // been out for half a bar or more: cut by the conductor or by a
+        // hand, in the airlock, or through a bar its phrase leaves empty.
+        // That note, wherever in the bar it falls, is the one played crisp
+        // and at full weight.
+        let bass_out = in_lock || self.muted_at("bass", n) || (!in_triplet && at(bass_pat, bar).is_empty());
+        if bass_out {
+            self.seq.bass_quiet += 1;
+            if self.seq.bass_quiet >= 8 {
+                self.seq.bass_armed = true;
+            }
+        } else {
+            self.seq.bass_quiet = 0;
+        }
+        let ret_bar = self.is_bass_return(n);
 
         // What this bar is doing, for the page's "Now playing".
         if step == 0 {
@@ -711,7 +754,7 @@ impl Controller {
                 if x_squelch > 0.0 && hash(seed, bar.div_euclid(2) as f64, 197.0) < (0.25 + (0.65 * x_squelch)) {
                     doing.push("squelch burst".into());
                 }
-                if bass_ret {
+                if ret_bar {
                     doing.push("the bass returns".into());
                 }
             }
@@ -745,6 +788,8 @@ impl Controller {
                     root_semi -= 12;
                 }
                 for ti in [1i64, 2] {
+                    let bass_ret = !bass_out && self.seq.bass_armed;
+                    self.seq.bass_armed = self.seq.bass_armed && bass_out;
                     let b2 = x_b2 > 0.0 && r.mode == Mode::Phrygian && bar.rem_euclid(2) == 1 && step == 12 && ti == 2 && hash(seed, bar.div_euclid(2) as f64, 179.0) < (x_b2 * 0.5);
                     let semi = if b2 { (root_semi - root_semi.rem_euclid(12)) + 1 } else { root_semi };
                     let hz = self.safe_hz(midicps(r.root as f64 + semi as f64));
@@ -756,7 +801,7 @@ impl Controller {
                     let slide = if slide_next { step_dur * 0.6 } else { 0.02 };
                     let tt = t + (step_dur * 4.0 * ti as f64 / 3.0);
                     let dur_t = step_dur * 1.15;
-                    let lv = (if ti == 2 { 0.98 } else { 0.9 }) * trim * if bass_ret { dyn_.max(1.0) } else { dyn_ };
+                    let lv = (if ti == 2 { 0.98 } else if bass_ret { 1.0 } else { 0.9 }) * trim * if bass_ret { dyn_.max(1.0) } else { dyn_ };
                     let mut p = note_args();
                     p[np::FREQ] = hz as f32;
                     p[np::FROM] = from as f32;
@@ -782,6 +827,9 @@ impl Controller {
                     p[np::PULSE_HZ] = (1.0 / step_dur) as f32;
                     p[np::GHOST] = 0.0;
                     growl_args(&mut p, &ch);
+                    if bass_ret {
+                        p[np::SWELL] = 0.0;
+                    }
                     if x_fold > 0.0 {
                         p[np::FOLD] = x_fold as f32;
                     }
@@ -795,6 +843,8 @@ impl Controller {
             if e[0] != step as f64 {
                 continue;
             }
+            let bass_ret = !bass_out && self.seq.bass_armed;
+            self.seq.bass_armed = self.seq.bass_armed && bass_out;
             // The flat second (`x_b2_bass`): the last note of a bar, where
             // it is late in the bar, in the octave it was in.
             let b2 = x_b2 > 0.0 && r.mode == Mode::Phrygian && e[0] >= 10.0 && at(bass_pat, bar).iter().all(|x| x[0] <= e[0]) && hash(seed, bar.div_euclid(2) as f64, 179.0) < (x_b2 * 0.5);
@@ -914,11 +964,13 @@ impl Controller {
             tone(&mut p, false);
             self.note(voice::KICK, td, p);
             // The kick ducks the bass, the space and the kick rumble, unless
-            // it is cut. (Not the soft hits a version adds: every written hit
-            // is louder.)
-            if (self.get("duck_db") > 0.0 || self.get("x_space_duck") > 0.0 || self.get("x_rumble") > 0.0) && self.get("kick.mute") < 0.5 && e[1] >= 0.75 {
+            // it is cut where this hit lands. (Not the soft hits a version
+            // adds: every written hit is louder.)
+            if (self.get("duck_db") > 0.0 || self.get("x_space_duck") > 0.0 || self.get("x_rumble") > 0.0) && !self.muted_at("kick", n) && e[1] >= 0.75 {
                 let frame = self.frame_in(td.max(0.01));
-                self.events.push(Event::Duck { frame });
+                if self.seq.trace.is_none() {
+                    self.events.push(Event::Duck { frame });
+                }
             }
         }
         let snare_pat = pat("snare");
@@ -1260,15 +1312,24 @@ impl Controller {
         }
         let horizon = now + LOOKAHEAD;
         let mut step_time = self.seq.riddim_start + (self.seq.next_step as f64 * self.seq.step_dur);
-        // The clock has jumped ahead (a moved clock, or the machine was
-        // asleep): start again from now.
-        if step_time < (now - 1.0) {
+        // This tick is late (the machine was busy, or asleep, or the clock
+        // was moved on): steps whose moment has passed are left out, and
+        // the band comes in on the next sixteenth that can still sound on
+        // time. Sent late they would all sound at once. The conductor sets
+        // the desk for the step it lands on.
+        if step_time < (now - LATE) {
+            self.seq.next_step = (((now - LATE - self.seq.riddim_start) / self.seq.step_dur).ceil() as i64).max(0);
+            step_time = self.seq.riddim_start + (self.seq.next_step as f64 * self.seq.step_dur);
+        } else if step_time > (horizon + (self.seq.step_dur * 2.0)) {
+            // The clock has gone back within the riddim: play from there,
+            // and the conductor's moves already on their way are dropped.
+            self.cond_jump();
             self.seq.next_step = (((now - self.seq.riddim_start) / self.seq.step_dur).ceil() as i64).max(0);
             step_time = self.seq.riddim_start + (self.seq.next_step as f64 * self.seq.step_dur);
         }
         while step_time < horizon {
             let n = self.seq.next_step;
-            self.play_step(n, step_time - now + 0.05);
+            self.play_step(n, step_time - now + LATENCY);
             self.seq.next_step += 1;
             step_time = self.seq.riddim_start + (self.seq.next_step as f64 * self.seq.step_dur);
         }
@@ -1401,6 +1462,28 @@ impl Controller {
                 self.seq.manual.push(Visit { voice: v, from, to: from + 64, a });
             }
         }
+    }
+
+    /// Every note the band would play over `bars` bars from `bar` of the
+    /// riddim at the clock's moment, as played (swing, lag, hands,
+    /// returns), with its time in seconds from the first of those bars.
+    /// Nothing is sent. `/sd/dev/perf` posts the same from SuperCollider.
+    pub fn perf(&mut self, bar: i64, bars: i64) -> Vec<(u8, f64, NoteArgs)> {
+        let pick = self.schedule(self.seq_now());
+        self.seq.step_dur = 60.0 / pick.riddim.bpm / 4.0;
+        self.seq.riddim_start = pick.start;
+        self.seq.riddim = Some(pick.riddim);
+        self.seq.last_bass = None;
+        self.seq.last_mid = None;
+        self.seq.slide_next = false;
+        self.seq.bass_quiet = 0;
+        self.seq.bass_armed = true;
+        self.seq.trace = Some(Vec::new());
+        let step_dur = self.seq.step_dur;
+        for n in (bar * 16)..((bar + bars) * 16) {
+            self.play_step(n, (n - (bar * 16)) as f64 * step_dur);
+        }
+        self.seq.trace.take().unwrap_or_default()
     }
 
     /// The clock moved to a bar of the riddim (for renders and tests).

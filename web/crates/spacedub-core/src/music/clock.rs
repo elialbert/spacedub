@@ -113,6 +113,7 @@ impl Controller {
             four_floor: if self.get("x_four_floor") > 0.5 { 1.0 } else { 0.0 },
             fast: round_to(self.get("x_fast"), 0.05),
             dancehall: if self.get("x_dancehall") > 0.5 { 1.0 } else { 0.0 },
+            short: round_to(self.get("feel_short"), 0.05),
         }
     }
 

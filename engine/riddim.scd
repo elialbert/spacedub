@@ -102,7 +102,7 @@
 		var cycle, barDur, minutes, lifeBars, rhythm, contour, bassBar, tones;
 		var stabSteps, hatBar, kickBar, snareBars, organBar, skankBar, low;
 		var u, bars2, vary, restOdd, top, fill, asked, choose, fit, ix, altOf, basePhrase, render;
-		var xPhryg, xOff, xFour, xPoly, xFourFloor, xFast, xDancehall, offbeat;
+		var xPhryg, xOff, xFour, xPoly, xFourFloor, xFast, xDancehall, xShort, offbeat;
 		// The bass style's own random numbers.
 		var rb = rngMake.(ctx[\seedMix].(seed, 7270)), q = 8.collect { rb.value };
 
@@ -114,6 +114,7 @@
 		xFour = (feel[\phrase4] ? 0).clip(0, 1); xPoly = (feel[\poly] ? 0).clip(0, 1);
 		xFourFloor = (feel[\fourFloor] ? 0) > 0.5;
 		xFast = (feel[\fast] ? 0).clip(0, 1);
+		xShort = (feel[\short] ? 0).clip(0, 1);
 		xDancehall = (feel[\dancehall] ? 0) > 0.5;
 		pick = { |list| list[(rnd.value * list.size).floor.asInteger.min(list.size - 1)] };
 		chance = { |p| rnd.value < p };
@@ -456,7 +457,8 @@
 		// few bars with the band out and the echo still turning, never
 		// silence.
 		barDur = 240 / r[\bpm];
-		minutes = 10 + (rnd.value * 10);
+		// Shorter songs (`feel_short`) brings that down, to 3 to 6 at 1.
+		minutes = (10 - (7 * xShort)) * (1 + rnd.value);
 		r[\airlock] = ((5 + (rnd.value * 4)) / barDur).ceil.asInteger;
 		lifeBars = ((minutes * 60 / barDur) / 16).round.asInteger * 16;
 		r[\bars] = lifeBars + r[\airlock];
@@ -627,6 +629,15 @@
 						var z = 5.collect { rx.value };
 						form = if(z[0] < xPoly) { if(z[1] < 0.5) { 3 } { 5 } } { if(z[2] < xFour) { 4 } { 0 } };
 						offOne = z[3] < xOff;
+						// The locked styles keep every onset: a four-bar form
+						// would empty their fourth bar, five beats would walk
+						// the figure round the meter, and off the one would
+						// move the downbeat. ("In threes" only reorders whole
+						// bars, so it stays.)
+						if(style >= 6) {
+							if((form == 4) or: { form == 5 }) { form = 0 };
+							offOne = false;
+						};
 						if(offOne) { phrase = offbeat.(phrase, z[4], (z[4] * 7.3) % 1) };
 					}.value;
 					[\pitch, \place, \dur].do { |d| stale[d] = 0 };
@@ -683,7 +694,7 @@
 		}.value;
 		// What the dials were, so the sequencer can tell a riddim that
 		// has been written again from the one it is playing.
-		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast, if(xDancehall) { 1 } { 0 }];
+		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast, if(xDancehall) { 1 } { 0 }, xShort];
 		r;
 	};
 

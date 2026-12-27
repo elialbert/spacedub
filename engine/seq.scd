@@ -15,6 +15,14 @@
 	var lookahead = 0.15, noteNames = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 	var hooks = List.new, json, sendRiddim, sentKey = nil, drift, blockAt, character, persons, personKeys, lastMid = nil;
 	var sentNow = nil;
+	// How many steps in a row the bass has been out (cut, in the airlock,
+	// or with an empty bar), and whether its next note is a return.
+	var bassQuiet = 0, bassArmed = true;
+	// Every note is sent `latency` ahead of its step; a step up to `late`
+	// past can still sound on time (a note is given 20 ms to get there).
+	var latency = 0.05, late = 0.03;
+	// /sd/dev/perf: the steps are played into the log and not the server.
+	var tracing = false;
 	var personWeights;
 	// The visitors (see band.scd): reveals asked for by hand, and what
 	// each plays while it is let in.
@@ -169,6 +177,9 @@
 	kickFor = { |r, bar|
 		var x = ctx[\deskGet].(\x_kick_ver) ? 0, total = (r[\bars] - (r[\airlock] ? 0)).max(1);
 		var ver = ((bar * 3) div: total).clip(0, 2), list = kickVar[r[\skeleton]], seed = r[\seed] ? 0;
+		// Four on the floor and dancehall keep their four kicks: the
+		// version that halves the steppers is not theirs.
+		if(list.notNil and: { r[\feel].notNil } and: { (r[\feel][9] > 0.5) or: { r[\feel][11] > 0.5 } }) { list = list.drop(1) };
 		if((x <= 0) or: { ver == 0 } or: { list.isNil } or: { hash.(seed, ver, 91) >= x }) { nil } {
 			var i = (hash.(seed, 1, 92) * list.size).floor.asInteger.min(list.size - 1);
 			// The last third never has the middle third's.
@@ -254,6 +265,9 @@
 	// A clock that follows the language's logical time exactly, set from
 	// the wall clock when the band starts, so notes keep sample-exact
 	// spacing. `offset` shifts it, for rendering another moment.
+	// (It is set against the real clock, `Main.elapsedTime`, and not the
+	// logical one: when the language has been held up, logical time is
+	// behind, and a clock set by it would send its first notes late.)
 	wallNow = { wall0 + (thisThread.seconds - logical0) + offset };
 
 	chordHz = { |chord, lowMidi, count|
@@ -322,6 +336,8 @@
 		lastBass = nil;
 		lastMid = nil;
 		slideNext = false;
+		// The first bass note of a riddim is a return.
+		if(moved) { bassQuiet = 0; bassArmed = true };
 		if(changed) { manual = List.new };
 		// The tunnel is tuned to the riddim's key.
 		ctx[\tunnelRoot] !? { |f| f.(r[\root].midicps) };
@@ -418,7 +434,7 @@
 			[1 + ((hash.(seed, n, salt) - 0.5) * 0.36 * xGhost), (hash.(seed, n, salt + 0.5) - 0.3) * 0.014 * xGhost] } };
 		var inLock = bar >= (riddim[\bars] - (riddim[\airlock] ? 0));
 		var inTriplet = (xTrip > 0) and: { inLock.not } and: { (xTrip >= 0.99) or: { hash.(seed, bar div: 4, 211) < (xTrip * 0.85) } };
-		var bassRet = false;
+		var bassRet = false, bassOut = false, retBar = false;
 		var blk = blockAt.(riddim, bar), off = [], bassPat = p[\bass], midPat = nil, dyn = 1;
 		var ch = character.(riddim, pos, if(blk.notNil) { blk[\lean] } { -1 }, wander, crunch, deep);
 		if(blk.notNil) {
@@ -435,8 +451,15 @@
 		tone = [\crunch, crunch, \deep, deep];
 		chordTone = tone ++ [\organic, organic];
 
-		hooks.do { |h| h.(riddim, n, when) };
-		bassRet = (ctx[\isBassReturn] !? { |f| f.(n) }) ? false;
+		if(tracing) { ctx[\condEnsure].(riddim, riddimStart) } { hooks.do { |h| h.(riddim, n, when) } };
+		// A return is the first bass note that sounds after the bass has
+		// been out for half a bar or more: cut by the conductor or by a
+		// hand, in the airlock, or through a bar its phrase leaves empty.
+		// That note, wherever in the bar it falls, is the one played crisp
+		// and at full weight.
+		bassOut = inLock or: { ctx[\mutedAt].(\bass, n) } or: { inTriplet.not and: { at.(bassPat, bar).isEmpty } };
+		if(bassOut) { bassQuiet = bassQuiet + 1; if(bassQuiet >= 8) { bassArmed = true } } { bassQuiet = 0 };
+		retBar = (ctx[\isBassReturn] !? { |f| f.(n) }) ? false;
 
 		// What this bar is doing, for the panel's "Now playing".
 		if(step == 0) {
@@ -454,7 +477,7 @@
 					doing.add("acid sequence in " ++ [7, 9, 11, 13][(hash.(seed, bar div: 16, 191) * 4).floor.asInteger.min(3)]);
 				};
 				if((xSquelch > 0) and: { hash.(seed, bar div: 2, 197) < (0.25 + (0.65 * xSquelch)) }) { doing.add("squelch burst") };
-				if(bassRet) { doing.add("the bass returns") };
+				if(retBar) { doing.add("the bass returns") };
 			};
 			doing = doing.asArray.join(", ");
 			if(doing != sentNow) { sentNow = doing; panelAddr.sendMsg('/sd/now', doing) };
@@ -474,19 +497,21 @@
 				var rootSemi = chord[0] % 12, lowS = band[\lowest].cpsmidi.ceil.asInteger - riddim[\root];
 				while { (rootSemi - 12) >= lowS } { rootSemi = rootSemi - 12 };
 				[1, 2].do { |ti|
+					var ret = bassOut.not and: { bassArmed };
 					var b2 = (xB2 > 0) and: { riddim[\mode] == \phrygian } and: { bar.odd } and: { step == 12 } and: { ti == 2 }
 						and: { hash.(seed, bar div: 2, 179) < (xB2 * 0.5) };
 					var hz = band.safeHz((riddim[\root] + if(b2) { (rootSemi - (rootSemi % 12)) + 1 } { rootSemi }).midicps);
 					var from = if(slideNext and: { lastBass.notNil }) { lastBass } { hz };
 					var slide = if(slideNext) { stepDur * 0.6 } { 0.02 };
 					var tt = t + (stepDur * 4 * ti / 3), durT = stepDur * 1.15;
-					var lv = if(ti == 2) { 0.98 } { 0.9 } * trim * if(bassRet) { dyn.max(1) } { dyn };
+					var lv = if(ti == 2) { 0.98 } { if(ret) { 1 } { 0.9 } } * trim * if(ret) { dyn.max(1) } { dyn };
+					bassArmed = bassArmed and: { bassOut };
 					band.note(\bass, tt, [\freq, hz, \from, from, \slide, slide, \dur, durT, \amp, lv,
 						\deep, deep, \attack, 0.004, \pres, get.(\bass_presence) ? 0,
 						\tone, 0.2 + (ch[\shape] * 0.5), \shape, ch[\shape] * 0.5, \rel, 0.03, \tail, 0]);
 					band.note(\growl, tt, [\freq, hz, \from, from, \slide, slide, \dur, durT, \tail, 0,
 						\amp, lv * ch[\level], \attack, 0.004, \pulseHz, 1 / stepDur, \ghost, 0]
-						++ ch[\args] ++ if(xFold > 0) { [\fold, xFold] } { [] });
+						++ ch[\args] ++ if(ret) { [\swell, 0] } { [] } ++ if(xFold > 0) { [\fold, xFold] } { [] });
 					lastBass = hz;
 					slideNext = b2;
 				};
@@ -510,8 +535,11 @@
 				var from = if(((e[4] > 0) or: { slideNext }) and: { lastBass.notNil }) { lastBass } { hz };
 				var slide = (e[4] * stepDur * 0.45 * (0.4 + (ch[\glide] * 2.2))).max(if(slideNext) { stepDur * 0.8 } { 0.03 });
 				var dur = e[2] * stepDur, bodyDur = dur, rel = -1;
-				var effDyn = if(bassRet) { dyn.max(1) } { dyn };
-				var effLv = if(bassRet) { e[3].max(1) } { e[3] };
+				var effDyn, effLv;
+				bassRet = bassOut.not and: { bassArmed };
+				bassArmed = bassArmed and: { bassOut };
+				effDyn = if(bassRet) { dyn.max(1) } { dyn };
+				effLv = if(bassRet) { e[3].max(1) } { e[3] };
 				// Sub-step rolling/gallop bass notes and drop returns keep a crisp 4 ms attack.
 				if((e[2] < 1) or: { bassRet }) { attack = 0.004 };
 				// One bass note at a time (`x_mono_bass`): a note that would
@@ -563,10 +591,10 @@
 				band.note(\kick, td, [\amp, e[1] * trim * hand.(1)[0]] ++ tone);
 				// The kick ducks the bass (`duck_db`), the space
 				// (`x_space_duck`) and the kick rumble (`x_rumble`), unless it
-				// is cut. (Not the soft hits a version adds: every written hit
-				// is louder.)
-				if((((get.(\duck_db) ? 0) > 0) or: { (get.(\x_space_duck) ? 0) > 0 } or: { (get.(\x_rumble) ? 0) > 0 }) and: { (get.('kick.mute') ? 0) < 0.5 }
-						and: { e[1] >= 0.75 }) { ctx[\duck].(td) };
+				// is cut where this hit lands. (Not the soft hits a version
+				// adds: every written hit is louder.)
+				if((((get.(\duck_db) ? 0) > 0) or: { (get.(\x_space_duck) ? 0) > 0 } or: { (get.(\x_rumble) ? 0) > 0 }) and: { ctx[\mutedAt].(\kick, n).not }
+						and: { e[1] >= 0.75 } and: { tracing.not }) { ctx[\duck].(td) };
 			};
 		};
 		at.(p[\snare], bar).do { |e| if(e[0] == step) {
@@ -764,7 +792,7 @@
 	};
 
 	tick = {
-		var now = wallNow.(), horizon, stepTime;
+		var now = wallNow.(), horizon, stepTime, behind = 0;
 		if(running) {
 			var pick = ctx[\schedule].(now);
 			// (Or the same riddim written again, after a character dial moved.)
@@ -773,7 +801,7 @@
 				// A new riddim, which begins in the quiet of the airlock:
 				// the moment to set this clock by the wall clock again.
 				wall0 = Date.getDate.rawSeconds;
-				logical0 = thisThread.seconds;
+				logical0 = Main.elapsedTime;
 				now = wallNow.();
 				pick = ctx[\schedule].(now);
 				// Steps of the riddim that is going are already on their way,
@@ -791,15 +819,34 @@
 			};
 			horizon = now + lookahead;
 			stepTime = riddimStart + (nextStep * stepDur);
-			// The clock has jumped ahead (a moved clock, or the machine
-			// was asleep): start again from now. Playing every step in
-			// between at once would flood the server.
-			if(stepTime < (now - 1)) {
-				nextStep = ((now - riddimStart) / stepDur).ceil.asInteger.max(0);
+			// This tick is late (the language was busy, the machine asleep,
+			// or the clock was moved on): steps whose moment has passed are
+			// left out, and the band comes in on the next sixteenth that
+			// can still sound on time. Sent late they would all sound at
+			// once. The conductor sets the desk for the step it lands on.
+			// (How late is measured against the real clock: a tick that
+			// had to deal a day has itself held everything up, and the
+			// ticks queued behind it run with their own clock still in
+			// the past.)
+			behind = (Main.elapsedTime - thisThread.seconds).max(0);
+			if(stepTime < (now + behind - late)) {
+				nextStep = ((now + behind - late - riddimStart) / stepDur).ceil.asInteger.max(0);
 				stepTime = riddimStart + (nextStep * stepDur);
+			} {
+				// The clock has gone back within the riddim: play from
+				// there, and the conductor's moves already on their way are
+				// dropped.
+				// (Not the steps just skipped over: those put the next
+				// one further ahead than the lookahead, by as much as
+				// the language is behind.)
+				if(stepTime > (horizon + behind + (stepDur * 2))) {
+					hooks.do { |h| h.(riddim, \jump, 0) };
+					nextStep = ((now - riddimStart) / stepDur).ceil.asInteger.max(0);
+					stepTime = riddimStart + (nextStep * stepDur);
+				};
 			};
 			while { stepTime < horizon } {
-				playStep.(nextStep, stepTime - now + 0.05);
+				playStep.(nextStep, stepTime - now + latency);
 				nextStep = nextStep + 1;
 				stepTime = riddimStart + (nextStep * stepDur);
 			};
@@ -833,7 +880,7 @@
 		var pick;
 		if(running.not) {
 			wall0 = Date.getDate.rawSeconds;
-			logical0 = thisThread.seconds;
+			logical0 = Main.elapsedTime;
 			pick = ctx[\schedule].(wallNow.());
 			ctx[\stationApply] !? { |f| f.(pick[\start]) };
 			setRiddim.(pick[\riddim], pick[\start], true);
@@ -865,7 +912,7 @@
 		begin: {
 			var pick;
 			wall0 = Date.getDate.rawSeconds;
-			logical0 = thisThread.seconds;
+			logical0 = Main.elapsedTime;
 			// Headroom for the whole band, so the limiter is not always working.
 			ctx[\deskAdd].(\band_trim, -24, 0, -8, { });
 			// The second batch of experiments: see playStep.
@@ -980,6 +1027,36 @@
 					"PERSONA x_persona % leader's share: mean % least % most %, above 0.8 for % of the riddim".format(
 						ctx[\deskGet].(\x_persona).round(0.01), tops.mean.round(0.01), tops.minItem.round(0.01),
 						tops.maxItem.round(0.01), (tops.count { |x| x > 0.8 } / n).round(0.01)).postln;
+				});
+				// /sd/dev/perf bar bars: post every note the band would play
+				// over those bars of the riddim at the clock's moment, as
+				// played (swing, lag, hands, returns), and send none of it:
+				// "PERF time voice name value ...", the time in seconds from
+				// the first of those bars. The band must be stopped. Two
+				// engines that post the same lines play the same notes.
+				ctx[\onDesk].('/sd/dev/perf', { |msg|
+					if(running.not) {
+						var pick = ctx[\schedule].(wallNow.()), from = msg[1].asInteger * 16, to = from + (msg[2].asInteger * 16);
+						var keep = band[\note], lines = List.new;
+						riddim = pick[\riddim];
+						riddimStart = pick[\start];
+						stepDur = 60 / riddim[\bpm] / 4;
+						lastBass = nil; lastMid = nil; slideNext = false; bassQuiet = 0; bassArmed = true;
+						band[\note] = { |self, voice, when, args|
+							var a = args.clump(2).collect { |kv| kv[0].asString ++ " " ++ kv[1].asArray.collect { |x| x.asFloat.round(0.00001) }.join("/") };
+							lines.add("PERF % % %".format(when.round(0.00001), voice, a.join(" ")));
+						};
+						tracing = true;
+						protect {
+							(from..(to - 1)).do { |n| playStep.(n, (n - from) * stepDur) };
+						} {
+							tracing = false;
+							band[\note] = keep;
+						};
+						"PERF riddim seed % bars %-%".format(riddim[\seed].asInteger, msg[1].asInteger, msg[1].asInteger + msg[2].asInteger).postln;
+						lines.do(_.postln);
+						"PERF end".postln;
+					};
 				});
 				// /sd/dev/goto bar: shift the clock so that the riddim is at this bar.
 				ctx[\onDesk].('/sd/dev/goto', { |msg|

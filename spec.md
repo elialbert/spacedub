@@ -465,11 +465,12 @@ guess at his sound.
 | Slower | `feel_slow` | 0.65 | Tempo, down to 55% of the first range. The default gives a grid of 82 to 102 BPM, felt at 41 to 51. |
 | Sparser | `feel_sparse` | 0.65 | Fewer kicks, hats, chops, bubbles, fills and bass notes, and the conductor keeps more of the band out. |
 | Less melodic | `feel_static` | 0.7 | More one-chord riddims; the bass stays on the root and fifth, in its bottom octave, and stops varying its odd bars. |
+| Shorter songs | `feel_short` | 1 | How long a riddim lives: 10 to 20 minutes at 0, as first built, and 3 to 6 at 1, where it rests (Eli, 2026-12-27: "why are these songs so long? ... 3-6 minutes all"). A preset that does not name it gets 1. |
 
 Crunchier, Deeper, Less synth and Bass presence are read at every note. The last three, and Bass
 and Restless below, are inputs to the generator, like the lean: the riddim
-playing is written again and heard at once. Only Slower moves the
-timetable, so only it makes the music jump to another place.
+playing is written again and heard at once. Slower and Shorter songs move the
+timetable, so they make the music jump to another place.
 
 ### Experiments
 
@@ -711,7 +712,7 @@ way):
 | Catch and hold | `x_aux_catch` | A gesture of the script (`auxcatch`): for the last two or four bars of a drop of four bars or more, or for two bars in the riddim's middle third where the tension is up, the spring's send to the echo rises to -10 dB, the echo's to the spring to -14, the echo's feedback to 0.88, and where the shifter is off it is given 6 Hz. All along the square of the way, so it builds late. On the downbeat a second gesture (`catchcut`) holds the feedback at 0.1 for three steps: the wash is cut. Never within 32 bars of another, never over a runaway or a tape brake. |
 | Four on the floor | `x_four_floor` | Switch, off at 0. When on, every riddim uses the `steppers` four-on-the-floor kick (`0, 4, 8, 12`), snare/clap on beats two and four (`4, 12`), and zero swing and lag. Off leaves every riddim unchanged. |
 | Faster | `x_fast` | 0 to 1, off at 0. Boosts tempo up to +25% (145–180 BPM at Slower 0; 0.72 gives 137–170 BPM, ~153 average for darkpsy/forest). Off leaves every tempo unchanged. |
-| On the beat (Bass style 6) | `feel_bass` = 6 | Sixth Bass button on the Sound tab (Changing still cycles styles 1 to 5 only). Plays driving quarter-note bass on every beat (`0, 4, 8, 12`) and keeps the planner from moving, merging, dropping, or duetting away from beats 1–4, evolving note length (2.0–3.6 steps), timbre, dynamics, and upper layers instead. |
+| On the beat (Bass style 6) | `feel_bass` = 6 | Sixth Bass button on the Sound tab (Changing still cycles styles 1 to 5 only). Plays driving quarter-note bass on every beat (`0, 4, 8, 12`) and keeps the planner from moving, merging, dropping, or duetting away from beats 1–4, evolving note length (2.0–3.6 steps), timbre, dynamics, and upper layers instead. Styles 6 to 10 keep every onset whatever the form dials say: Four-bar phrases, the five-beat half of Odd cycles and Off the one are not applied to them (they once were: the fourth bar went empty, the figure walked round the bar, the downbeat moved), and "in threes" still is, since it only reorders whole bars. Psytrance triplets does replace their bass in its bars: that dial is asked for by name. With Four on the floor or Dancehall, the kick's versions (`x_kick_ver`) leave out the one that halves the kick. |
 | Rolling 16ths (Bass style 7) | `feel_bass` = 7 | Seventh Bass button on the Sound tab (Changing still cycles styles 1 to 5 only). Plays psytrance K-B-B-B rolling sixteenth-note bass (`1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15`) with snappy 4 ms attacks and locked rolling grid (planner evolves note length 0.65–0.92 steps, bar-2 turnaround accent, timbre, dynamics, and upper layers). |
 | Offbeat pump (Bass style 8) | `feel_bass` = 8 | Eighth Bass button on the Sound tab (Changing still cycles styles 1 to 5 only). Plays driving K-B-K-B offbeat techno bass (`2, 6, 10, 14`) locking in the pocket between 4/4 kicks, with locked grid and evolving note length (1.2–2.0 steps). |
 | Dark gallop (Bass style 9) | `feel_bass` = 9 | Ninth Bass button on the Sound tab (Changing still cycles styles 1 to 5 only). Plays forest psy / industrial K-.-B-B double-16th gallop (`2, 3, 6, 7, 10, 11, 14, 15`) with snappy 4 ms attacks and locked gallop grid. |
@@ -720,7 +721,7 @@ way):
 | Hypnotic seq | `x_seq` | 0 to 1, off at 0. Polymetric 7-, 9-, 11-, or 13-step dark resonant acid/modular synth sequence cycling against 4/4 on the `stab` strip, with unsynced 23- and 13-bar filter drift and steep `190 Hz` HPF. It is a part of its own: it plays through the blocks of the plan that rest the chord stab (it used to stop with it), and stops for the airlock and when the conductor cuts the stab strip. |
 | Psytrance triplets | `x_triplets` | 0 to 1, off at 0. Switches 4-bar phrases into K-T-T 8th-note psytrance triplets (`1/3` and `2/3` of each beat inside 4/4) with matched triplet hi-hats and snappy 4 ms attacks (full-time triplets at 1.0). |
 | Dancehall dembow | `x_dancehall` | Switch, off at 0. Locks 4/4 kick, classic 3-3-2 dembow snare (`3, 6, 11, 14`), tight pocket, crisp bass returns, and rapid-fire dancehall MC toasting cadence (`1.32×–1.72×`, tighter MC bar gaps). |
-| Crisp bass returns | `x_tight_drops` | Switch, off at 0 (auto-engaged with `x_four_floor` and `x_dancehall`). Quantizes `subout` drops cleanly to 4- or 8-bar phrase boundaries and skips the 2-bar `clearsub` growl mute so bass always slams back on the beat at full body+growl punch. All styles also use crisp `8 ms` strip unmute lag and force `4 ms` attack / full velocity on the returning bass hit after any bass drop. |
+| Crisp bass returns | `x_tight_drops` | Switch, off at 0 (auto-engaged with `x_four_floor` and `x_dancehall`). Quantizes `subout` drops cleanly to 4- or 8-bar phrase boundaries and skips the 2-bar `clearsub` growl mute so bass always slams back on the beat at full body+growl punch. All styles also use crisp `8 ms` strip unmute lag and force `4 ms` attack / full velocity on the returning bass hit after any bass drop. **The returning hit** is the first bass note that sounds after the bass has been out for half a bar or more, wherever in the bar it falls: cut by the conductor or by a hand, out for the airlock (so a riddim's first note is one), or through a bar its phrase leaves empty. Only that note is marked (the whole first beat once was, which hardened three notes of a rolling bass and missed a note that came in late), and in a triplet bar it is the first of the two. The cut on the bass, its character, the second bass and the kick opens 20 ms before the step, so the note's front is not under the cut's fade. |
 
 - **Clicks and taps** at 70%, a minute from bar 40: 319 more notes and
   every other note as it was (151 at 20%, 363 at 100%). Alone on their
@@ -866,7 +867,8 @@ and is fully described by a small data record:
 - one or two chords
 - a pattern for each voice, one to four bars long
 - a hook for the lead and an answer for the counter-line
-- length in bars, giving a life of 10 to 20 minutes
+- length in bars, giving a life of 10 to 20 minutes, or of 3 to 6 with
+  the Shorter songs dial where it rests (section 6, "Character")
 
 The same seed always produces the same riddim.
 
@@ -921,6 +923,18 @@ having been there earlier. Wetness also sets quiet standing sends. A
 control moved from the panel stays with the hand until "Give the desk
 back". Moving a bias dial rewrites the rest of the script.
 
+A throw is aimed at a note that sounds (2026-12-27). The script once read
+the riddim's first sketch: it threw voices the plan had sitting the block
+out (435 of 7,605 throws in a day of `e1`), and threw the bass's character
+"from the downbeat" under a bass that does not play there. Now a voice
+sitting out gives its throw to the next of snare, stab, skank and hat that
+is playing; the character is thrown on the bass's first note of that bar
+in the block's own phrase; in a triplet bar the bass and the hat are
+thrown on the first of their triplets; and a runaway moved onto a drop is
+fed by a voice with a hit in the feed's eleven steps. The kick's ducking
+goes by whether the kick is cut where the hit lands, not where the desk
+stands a lookahead earlier.
+
 ## 9. The clock
 
 The whole composition layer is a pure function of the time.
@@ -943,11 +957,25 @@ The whole composition layer is a pure function of the time.
   earlier day, played with a new script.
 - Local time drives the time-of-day baseline.
 
-As built (`engine/clock.scd`, `engine/seq.scd`): as above, with about 90
-riddims a day and one in seven a recut. The sequencer's clock is set from
+As built (`engine/clock.scd`, `engine/seq.scd`): as above, with about 300
+riddims a day (about 90 with Shorter songs at 0) and one in seven a recut. The sequencer's clock is set from
 the wall clock when the band starts and at every change of riddim. Skip
 moves this engine's clock forward; "Back to the broadcast" undoes it. The
-time zone is read once when the engine starts.
+time zone is read once when the engine starts, so across a clock change a
+running engine's day turns over an hour from 4:00 until it is restarted,
+and one started after the change deals its day from the new 4:00: the 23-
+and 25-hour days above are not built.
+
+A tick that comes late (the language was dealing a day, a phone held the
+page up, the clock was moved on) leaves out the steps whose moment has
+passed and comes in on the next sixteenth that can still sound on time;
+the conductor sets the desk for the step it lands on, and a strike or a
+recording whose step was left out is not played. Before 2026-12-27 every
+missed step was sent at once, up to a second of them (52 notes over two
+preset changes in one log). A clock put back within a riddim plays on
+from there (it was silent until the old place came round). The browser
+engine also leaves out a band note that reaches it more than 60 ms after
+its moment; controls are always set.
 
 ### The station
 

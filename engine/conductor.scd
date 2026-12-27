@@ -161,6 +161,29 @@
 		// phrase downbeat, with body + growl together (no 2-bar clearsub).
 		var xTight = ((get.(\x_tight_drops) ? 0) > 0.5) or: { (get.(\x_four_floor) ? 0) > 0.5 } or: { (get.(\x_dancehall) ? 0) > 0.5 };
 		var xDh = (get.(\x_dancehall) ? 0) > 0.5;
+		// What is really played in a bar, as the sequencer will have it: a
+		// throw is aimed at a note that sounds. The plan has voices
+		// sitting blocks out, the bass plays its block's phrase and not
+		// always the downbeat, and in triplet bars the bass and the hat
+		// play a third and two thirds of the way through each beat.
+		var xTrip = get.(\x_triplets) ? 0, nSeed0 = riddim[\seed] ? 0;
+		var inTrip = { |bar| (xTrip > 0) and: { (xTrip >= 0.99)
+			or: { rngMake.((nSeed0 * 3.0) + ((bar div: 4) * 7919.0) + (211 * 104729.0) + 31).value < (xTrip * 0.85) } } };
+		var blockOf = { |bar| if(riddim[\plan].isNil) { nil } { riddim[\plan][(bar div: 8).clip(0, riddim[\plan].size - 1)] } };
+		var sitting = { |voice, bar| var b = blockOf.(bar); b.notNil and: { b[\off].includes(voice) } };
+		var bassHit = { |bar|
+			if(inTrip.(bar)) { 1 } {
+				var b = blockOf.(bar);
+				var pat = if(b.notNil and: { riddim[\bassPhrases].notNil }) { riddim[\bassPhrases][b[\bass]] } { riddim[\patterns][\bass] };
+				var evs = if(pat.isNil or: { pat.isEmpty }) { [] } { pat[bar % pat.size] };
+				if(evs.isEmpty) { nil } { evs[0][0].asInteger };
+			};
+		};
+		var realHit = { |voice, bar|
+			if(sitting.(voice, bar)) { nil } {
+				if((voice == \hat) and: { inTrip.(bar) } and: { (riddim[\patterns][\hat] ? []).notEmpty }) { 1 } { hitStep.(riddim, voice, bar) };
+			};
+		};
 
 		pick = { |list| list[(rnd.value * list.size).floor.asInteger.min(list.size - 1)] };
 
@@ -225,14 +248,21 @@
 					// Now and then it is the bass's character that is
 					// thrown: one note of it, from the downbeat.
 					if(toBass) { voice = \growl };
-					hit = if(toBass) { 0 } { hitStep.(riddim, voice, bar) };
+					// (A voice the plan has sitting the block out gives its
+					// throw to the next of the four that is playing.)
+					if(toBass.not and: { sitting.(voice, bar) } and: { hitStep.(riddim, voice, bar).notNil }) {
+						var order = [\snare, \stab, \skank, \hat], i0 = order.indexOf(voice) ? 0;
+						var v = (1..3).collect { |k| order[(i0 + k) % 4] }.detect { |x| realHit.(x, bar).notNil };
+						if(v.notNil) { voice = v };
+					};
+					hit = if(toBass) { bassHit.(bar) } { realHit.(voice, bar) };
 					// Or, by its own dial, the second bass where there is
 					// one, or one hit of the kick with its bottom taken off
 					// for that moment.
 					if(k1 < xKick) {
 						var m = midHit.(riddim, bar);
 						if((k2 < 0.4) and: { m.notNil }) { voice = \mid; hit = m } {
-							voice = \kick; hit = hitStep.(riddim, \kick, bar);
+							voice = \kick; hit = realHit.(\kick, bar);
 						};
 					};
 					if(hit.notNil and: { bar < washStart }) {
@@ -476,8 +506,12 @@
 							// has not sitting the block out.
 							var fb = (feed[\from] + shift) div: 16;
 							var sitting = if(riddim[\plan].notNil) { riddim[\plan][(fb div: 8).clip(0, riddim[\plan].size - 1)][\off] } { [] };
+							// (And the hit falls while the feed is open: its
+							// first eleven steps.)
+							var early = { |vc| var p = riddim[\patterns][vc];
+								p.notNil and: { p.notEmpty } and: { p[fb % p.size].any { |e| e[0] < 11 } } };
 							var ok = [\snare, \stab, \skank, \hat].detect { |vc| d[\voices].includes(vc).not
-								and: { sitting.includes(vc).not } and: { hitStep.(riddim, vc, fb).notNil } };
+								and: { sitting.includes(vc).not } and: { early.(vc) } };
 							feed[\from] = feed[\from] + shift; feed[\to] = feed[\to] + shift;
 							if(ok.notNil) { feed[\key] = (ok ++ ".throw_echo").asSymbol };
 						};
@@ -754,7 +788,7 @@
 		var key = [riddim[\seed], riddim[\scriptSeed], riddim[\bars], start, get.(\cond_density), get.(\cond_wetness), get.(\cond_tension), get.(\lean_on),
 			(get.(\feel_sparse) ? 0).round(0.05), riddim[\feel]]
 			++ [\x_bass_throw, \x_kick_throw, \x_strip_sweep, \x_recede, \x_causal, \x_news_drops,
-				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch, \x_mc, \x_mic_more, \x_tight_drops].collect { |k| (get.(k) ? 0).round(0.02) };
+				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch, \x_mc, \x_mic_more, \x_tight_drops, \x_triplets].collect { |k| (get.(k) ? 0).round(0.02) };
 		if(key != scriptKey) {
 			// The lean is read here and held for the life of the script:
 			// it changes by the hour, and a script should not be rewritten
@@ -815,9 +849,13 @@
 			owned.add(key);
 			if(overrides.includes(key).not and: { applied[key] != val }) {
 				var e = epoch;
+				// The low voices are let back in a moment before their
+				// step: a cut that opens with the note takes the front off
+				// it (and here the note is stamped and the cut is not).
+				var early = (val == 0) and: { applied[key] == 1 } and: { ['bass.mute', 'growl.mute', 'mid.mute', 'kick.mute'].includes(key) };
 				applied[key] = val;
 				// Not after Stop, or after the conductor is switched off.
-				SystemClock.sched(when, { if((e == epoch) and: { overrides.includes(key).not }) { set.(key, val) }; nil });
+				SystemClock.sched(if(early) { (when - 0.02).max(0) } { when }, { if((e == epoch) and: { overrides.includes(key).not }) { set.(key, val) }; nil });
 			};
 		};
 	};
@@ -833,6 +871,10 @@
 			epoch = epoch + 1;
 			set.(\bus_sweep, 20);
 			set.(\room_on, 0);
+			// Stopped in a wash, an airlock or an arrival, the echo is fed
+			// back at 0.92 and over and would turn for minutes: down to
+			// the most it has in the body of a riddim.
+			if((get.('echo.fb') ? 0) > 0.72) { set.('echo.fb', 0.72) };
 			voices.do { |vc| set.((vc ++ ".ride").asSymbol, 0) };
 			// What was on its way back goes back now: the epoch above has
 			// cancelled its callback.
@@ -906,8 +948,29 @@
 			ctx[\revealsAt] = { |n|
 				if(isAuto.()) { script.select { |g| (g[\type] == \reveal) and: { n >= g[\from] } and: { n < g[\to] } } } { [] };
 			};
-			// True on the downbeat (first 3 steps) right after any bass drop ends,
-			// so the returning bass note hits crisply at full punch.
+			// Whether a strip is cut at step n: by the script where the
+			// conductor has the mute, by the desk where a hand has it or the
+			// conductor is off. (The desk itself is a lookahead behind:
+			// asked for a step being scheduled, it would answer for the bar
+			// before.)
+			ctx[\mutedAt] = { |voice, n|
+				var key = (voice ++ ".mute").asSymbol;
+				if(isAuto.().not or: { overrides.includes(key) }) { (get.(key) ? 0) > 0.5 } {
+					script.any { |g|
+						(n >= g[\from]) and: { n < g[\to] } and: {
+							var x = (n - g[\from]) / (g[\to] - g[\from]).max(1);
+							switch(g[\type],
+								\mute, { g[\voices].includes(voice) },
+								\wash, { (x >= 0.75) or: { (x >= 0.5) and: { [\bass, \growl, \mid, \kick].includes(voice) } } },
+								\airlock, { true },
+								{ false });
+						};
+					};
+				};
+			};
+			// The script for the riddim in play, without playing the desk.
+			ctx[\condEnsure] = { |riddim, start| if(isAuto.()) { ensure.(riddim, start) } };
+			// True in the first beat after a bass drop ends, for "Now playing".
 			ctx[\isBassReturn] = { |n|
 				isAuto.() and: { script.any { |g| (g[\type] == \mute) and: { g[\name] != \clearsub }
 					and: { g[\voices].includes(\bass) } and: { n >= g[\to] } and: { n < (g[\to] + 4) } } };

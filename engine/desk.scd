@@ -358,9 +358,13 @@
 	// never over 0.77, so it rings and cannot take off. The loop is one
 	// control block late, which is taken off the delay, with the low-pass's
 	// own delay; a comb too short for that plays an octave down. At 0 the
-	// synth pauses itself and the bus is not touched.
+	// synth pauses itself and the bus is not touched. It pauses a second
+	// and a half after its input is closed, as the rumble does, so that the
+	// combs are empty by then: paused full, they played what they held, in
+	// the old key, when the dial next came up.
 	SynthDef(\sdTunnel, { |bus = 0, mix = 0, tune = 0.35, rootHz = 49|
 		var in = In.ar(bus, 2), m = Lag.kr(mix.clip(0, 1), 0.1), t = tune.clip(0, 1);
+		var off = (m <= 0.0001) * (mix <= 0.0001);
 		var x = HPF.ar(HPF.ar(in, 160), 160), fb = (0.35 + (0.42 * m)).min(0.77), lpHz = 1800 + (1700 * t);
 		var fixed = 0.042 * ((14 / 42) ** (t * 2).min(1));
 		var hz = rootHz.clip(30, 80) * Select.kr(t > 0.75, [4, 8]);
@@ -372,12 +376,12 @@
 		times = Select.kr(t >= 0.5, [[fixed, fixed / 1.11], hzs.reciprocal]);
 		times = Lag.kr(times, 0.2);
 		loop = LocalIn.ar(2);
-		y = x + (loop * fb);
+		y = (x * Lag.kr(mix > 0.0001, 0.02)) + (loop * fb);
 		d = DelayC.ar(y, 0.06, (times - (1 / (2pi * lpHz)) - ControlDur.ir).clip(SampleDur.ir * 2, 0.05));
 		d = OnePole.ar(d, exp(-2pi * lpHz * SampleDur.ir));
 		d = LeakDC.ar(d, 0.999).tanh;
 		LocalOut.ar(d);
-		PauseSelf.kr((m <= 0.0001) * (mix <= 0.0001));
+		PauseSelf.kr(off * (Sweep.kr(off) > 1.5));
 		ReplaceOut.ar(bus, in + ((split - in) * (m * 20).min(1)) + (Sanitize.ar(loop * fb) * m * 0.6));
 	}).add;
 
@@ -928,7 +932,7 @@
 				\mic_on, \news_on, \feel_bass, \x_four_floor, \x_dancehall];
 			stFeel = (slow: \feel_slow, sparse: \feel_sparse, static: \feel_static, bass: \feel_bass,
 				restless: \feel_restless, phrygian: \x_phrygian, offbeat: \x_offbeat, phrase4: \x_phrase4, poly: \x_poly,
-				fourFloor: \x_four_floor, fast: \x_fast, dancehall: \x_dancehall);
+				fourFloor: \x_four_floor, fast: \x_fast, dancehall: \x_dancehall, short: \feel_short);
 			stRead = { |name|
 				var path = presetDir +/+ name ++ ".yaml", y, out;
 				if(name.notEmpty and: { File.exists(path) }) { y = path.parseYAMLFile };
@@ -1008,7 +1012,7 @@
 					var x = stNightAt.(t), out = ();
 					stFeel.keysValuesDo { |name, key|
 						out[name] = if(params[key].isNil) { ctx[\feelDefault][name] } {
-							stMix.(key, x).round(if((name == \bass) or: { name == \fourFloor }) { 1 } { 0.05 }) };
+							stMix.(key, x).round(if([\bass, \fourFloor, \dancehall].includes(name)) { 1 } { 0.05 }) };
 					};
 					out;
 				} { nil };
@@ -1126,15 +1130,18 @@
 					} {
 						(1.5 + (b * 2.5)).min(len / rate);
 					};
-					start = ((b * 7.13) % 1) * (len - (dur * rate)).max(0);
-					// Backwards (`x_reverse`): the same slice from its end.
-					if(((b * 29.77) % 1) < (values[\x_reverse] ? 0)) { start = start + (dur * rate); rate = rate.neg };
 					// Rhythmic stutter repeats on short chops when variety is up.
 					if((mv > 0.001) and: { h2 < (mv * 0.35) }) {
 						reps = 2 + ((h2 * 27.3).floor.asInteger % 3);
 						gap = stepDur * if(((h2 * 43.1) % 1) < 0.5) { 2 } { 3 };
-						dur = dur.min(gap * 0.95).max(0.18);
+						// (Never longer than the recording: the place and the
+						// backwards slice below are worked out from the length
+						// that is played.)
+						dur = dur.min(gap * 0.95).max(0.18).min(len / rate);
 					};
+					start = ((b * 7.13) % 1) * (len - (dur * rate)).max(0);
+					// Backwards (`x_reverse`): the same slice from its end.
+					if(((b * 29.77) % 1) < (values[\x_reverse] ? 0)) { start = start + (dur * rate); rate = rate.neg };
 					reps.do { |k|
 						var p = if(reps > 1) { (pan + ((k - ((reps - 1) * 0.5)) * 0.25)).clip(-0.8, 0.8) } { pan };
 						var amp = 0.82 ** k;

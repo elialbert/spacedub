@@ -166,6 +166,9 @@ const SEND_KEYS: [(&str, f64, f64); 10] = [
     ("growl.send_chamber", -40.0, -22.0),
     ("mid.send_echo", -32.0, -16.0),
 ];
+/// How far ahead of its step a cut on the bass, its character, the second
+/// bass or the kick is opened.
+const UNMUTE_EARLY: f64 = 0.02;
 const THROW_VOICES: [&str; 7] = ["snare", "stab", "skank", "hat", "growl", "kick", "mid"];
 const CHORDS: [&str; 3] = ["stab", "skank", "organ"];
 const DRUMS: [&str; 3] = ["kick", "snare", "hat"];
@@ -308,6 +311,36 @@ impl Controller {
         fn pick<T: Copy>(rnd: &mut Rng, list: &[T]) -> T {
             list[ix(rnd.next(), list.len())]
         }
+        // What is really played in a bar, as the sequencer will have it:
+        // a throw is aimed at a note that sounds. The plan has voices
+        // sitting blocks out, the bass plays its block's phrase and not
+        // always the downbeat, and in triplet bars the bass and the hat
+        // play a third and two thirds of the way through each beat.
+        let x_trip = self.get("x_triplets");
+        let in_trip = |bar: i64| x_trip > 0.0 && (x_trip >= 0.99 || crate::music::seq::hash(r.seed, bar.div_euclid(4) as f64, 211.0) < (x_trip * 0.85));
+        let sitting = |voice: &str, bar: i64| r.block_at(bar).map(|b| b.off.iter().any(|o| *o == voice)).unwrap_or(false);
+        let bass_hit = |bar: i64| -> Option<i64> {
+            if in_trip(bar) {
+                return Some(1);
+            }
+            let pat = match r.block_at(bar) {
+                Some(b) if !r.bass_phrases.is_empty() => r.bass_phrases.get(b.bass),
+                _ => Some(&r.bass),
+            }?;
+            if pat.is_empty() {
+                return None;
+            }
+            pat[bar.rem_euclid(pat.len() as i64) as usize].first().map(|e| e[0] as i64)
+        };
+        let real_hit = |voice: &str, bar: i64| -> Option<i64> {
+            if sitting(voice, bar) {
+                None
+            } else if voice == "hat" && in_trip(bar) && r.pattern("hat").map(|p| !p.is_empty()).unwrap_or(false) {
+                Some(1)
+            } else {
+                hit_step(r, voice, bar)
+            }
+        };
 
         // Arrive: the echo of the riddim before is still turning.
         out.push(gesture(GType::Arrive, "arrive", 0, stp(4.min(wash_start), 0)));
@@ -386,7 +419,16 @@ impl Controller {
                     if to_bass {
                         voice = "growl";
                     }
-                    let mut hit = if to_bass { Some(0) } else { hit_step(r, voice, bar) };
+                    // (A voice the plan has sitting the block out gives its
+                    // throw to the next of the four that is playing.)
+                    if !to_bass && sitting(voice, bar) && hit_step(r, voice, bar).is_some() {
+                        let order = ["snare", "stab", "skank", "hat"];
+                        let i0 = order.iter().position(|o| *o == voice).unwrap_or(0);
+                        if let Some(v) = (1..4).map(|k| order[(i0 + k) % 4]).find(|v| real_hit(v, bar).is_some()) {
+                            voice = v;
+                        }
+                    }
+                    let mut hit = if to_bass { bass_hit(bar) } else { real_hit(voice, bar) };
                     // Or, by its own dial, the second bass where there is
                     // one, or one hit of the kick with its bottom taken off.
                     if k1 < x_kick {
@@ -396,7 +438,7 @@ impl Controller {
                             hit = m;
                         } else {
                             voice = "kick";
-                            hit = hit_step(r, "kick", bar);
+                            hit = real_hit("kick", bar);
                         }
                     }
                     if let Some(h) = hit {
@@ -710,7 +752,10 @@ impl Controller {
                         // and that the plan has not sitting the block out.
                         let fb = (out[i - 1].from + shift).div_euclid(16);
                         let sitting: Vec<&'static str> = r.block_at(fb).map(|b| b.off.clone()).unwrap_or_default();
-                        let ok = ["snare", "stab", "skank", "hat"].iter().find(|vc| !d.voices.contains(vc) && !sitting.contains(vc) && hit_step(r, vc, fb).is_some());
+                        // (And the hit falls while the feed is open: its
+                        // first eleven steps.)
+                        let early = |vc: &str| r.pattern(vc).map(|p| !p.is_empty() && p[fb.rem_euclid(p.len() as i64) as usize].iter().any(|e| e[0] < 11.0)).unwrap_or(false);
+                        let ok = ["snare", "stab", "skank", "hat"].iter().find(|vc| !d.voices.contains(vc) && !sitting.contains(vc) && early(vc));
                         out[i - 1].from += shift;
                         out[i - 1].to += shift;
                         if let Some(ok) = ok {
@@ -1131,8 +1176,8 @@ impl Controller {
             self.get("lean_on"),
             round_to(self.get("feel_sparse"), 0.05),
         ];
-        key.extend(r.feel.unwrap_or([-1.0; 12]));
-        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops"] {
+        key.extend(r.feel.unwrap_or([-1.0; 13]));
+        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets"] {
             key.push(round_to(self.get(k), 0.02));
         }
         if Some(&key) != self.cond.script_key.as_ref() {
@@ -1192,6 +1237,12 @@ impl Controller {
                 self.cond.epoch += 1;
                 self.set_key("bus_sweep", 20.0);
                 self.set_key("room_on", 0.0);
+                // Stopped in a wash, an airlock or an arrival, the echo is
+                // fed back at 0.92 and over and would turn for minutes:
+                // down to the most it has in the body of a riddim.
+                if self.get("echo.fb") > 0.72 {
+                    self.set_key("echo.fb", 0.72);
+                }
                 self.rides_home();
                 // What was on its way back goes back now.
                 let rest: Vec<(usize, f64)> = self.cond.restoring.iter().map(|(k, v)| (*k, *v)).collect();
@@ -1215,8 +1266,12 @@ impl Controller {
                     for (key, val) in want.iter() {
                         self.cond.owned.insert(*key);
                         if !self.cond.overrides.contains(key) && self.cond.applied.get(key) != Some(val) {
+                            // The low voices are let back in a moment
+                            // before their step: a cut that opens with the
+                            // note takes the front off it.
+                            let early = *val == 0.0 && self.cond.applied.get(key) == Some(&1.0) && ["bass.mute", "growl.mute", "mid.mute", "kick.mute"].contains(&self.desk.params[*key].key.as_str());
                             self.cond.applied.insert(*key, *val);
-                            self.sched(when, Action::CondSet { id: *key, val: *val, epoch });
+                            self.sched(if early { (when - UNMUTE_EARLY).max(0.0) } else { when }, Action::CondSet { id: *key, val: *val, epoch });
                         }
                     }
                     if !self.cond.base.is_empty() {
@@ -1249,8 +1304,38 @@ impl Controller {
         }
     }
 
-    /// True on the downbeat (first 4 steps) right after any bass drop ends,
-    /// so the returning bass note hits crisply at full punch.
+    /// Whether a strip is cut at step n: by the script where the conductor
+    /// has the mute, by the desk where a hand has it or the conductor is
+    /// off. (The desk itself is a lookahead behind: asked for a step being
+    /// scheduled, it would answer for the bar before.)
+    pub fn muted_at(&self, voice: &str, n: i64) -> bool {
+        let id = self.desk.id(&format!("{}.mute", voice));
+        if !self.auto() || self.cond.overrides.contains(&id) {
+            return self.desk.values[id] > 0.5;
+        }
+        self.cond.script.iter().any(|g| {
+            if !(n >= g.from && n < g.to) {
+                return false;
+            }
+            let x = (n - g.from) as f64 / ((g.to - g.from).max(1)) as f64;
+            match g.typ {
+                GType::Mute => g.voices.iter().any(|v| *v == voice),
+                GType::Wash => x >= 0.75 || (x >= 0.5 && ["bass", "growl", "mid", "kick"].contains(&voice)),
+                GType::Airlock => true,
+                _ => false,
+            }
+        })
+    }
+
+    /// The script for the riddim in play, without playing the desk.
+    pub fn cond_ensure(&mut self, r: &Rc<Riddim>) {
+        if self.auto() {
+            let start = self.seq.riddim_start;
+            self.ensure(r, start);
+        }
+    }
+
+    /// True in the first beat after a bass drop ends, for "Now playing".
     pub fn is_bass_return(&self, n: i64) -> bool {
         self.auto() && self.cond.script.iter().any(|g| g.typ == GType::Mute && g.name != "clearsub" && g.voices.contains(&"bass") && n >= g.to && n < g.to + 4)
     }

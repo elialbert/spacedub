@@ -157,7 +157,7 @@ pub struct Controller {
 pub const ST_SKIP: [&str; 4] = ["band_hand", "cond_auto", "tape_bpm", "echo.time"];
 pub const ST_SNAP: [&str; 11] = ["glue_on", "glue_sc_hpf", "x_causal", "x_news_drops", "x_mono_bass", "lean_on", "mic_on", "news_on", "feel_bass", "x_four_floor", "x_dancehall"];
 /// The dials that write the notes: (the generator's name, the desk's).
-pub const ST_FEEL: [(&str, &str); 12] = [
+pub const ST_FEEL: [(&str, &str); 13] = [
     ("slow", "feel_slow"),
     ("sparse", "feel_sparse"),
     ("static", "feel_static"),
@@ -170,6 +170,7 @@ pub const ST_FEEL: [(&str, &str); 12] = [
     ("four_floor", "x_four_floor"),
     ("fast", "x_fast"),
     ("dancehall", "x_dancehall"),
+    ("short", "feel_short"),
 ];
 
 pub fn jstr(s: &str) -> String {
@@ -739,12 +740,12 @@ impl Controller {
             return None;
         }
         let x = self.night_at(t);
-        let mut v = [0.0; 12];
+        let mut v = [0.0; 13];
         for (i, (name, key)) in ST_FEEL.iter().enumerate() {
             let id = self.desk.id(key);
             v[i] = round_to(self.station_mix(id, x), if *name == "bass" || *name == "four_floor" || *name == "dancehall" { 1.0 } else { 0.05 });
         }
-        Some(crate::music::riddim::Feel { slow: v[0], sparse: v[1], static_: v[2], bass: v[3], restless: v[4], phrygian: v[5], offbeat: v[6], phrase4: v[7], poly: v[8], four_floor: v[9], fast: v[10], dancehall: v[11] })
+        Some(crate::music::riddim::Feel { slow: v[0], sparse: v[1], static_: v[2], bass: v[3], restless: v[4], phrygian: v[5], offbeat: v[6], phrase4: v[7], poly: v[8], four_floor: v[9], fast: v[10], dancehall: v[11], short: v[12] })
     }
 
     // ---- outside sound ---------------------------------------------------
@@ -801,17 +802,19 @@ impl Controller {
         } else {
             (1.5 + (b * 2.5)).min(len / rate)
         };
-        let mut start = ((b * 7.13) % 1.0) * (len - (dur * rate)).max(0.0);
-        if ((b * 29.77) % 1.0) < self.get("x_reverse") {
-            start += dur * rate;
-            rate = -rate;
-        }
         let mut reps = 1usize;
         let mut gap = 0.25;
         if mv > 0.001 && h2 < (mv * 0.35) {
             reps = 2 + (((h2 * 27.3).floor() as usize) % 3);
             gap = step_dur * if ((h2 * 43.1) % 1.0) < 0.5 { 2.0 } else { 3.0 };
-            dur = dur.min(gap * 0.95).max(0.18);
+            // (Never longer than the recording: the place and the backwards
+            // slice below are worked out from the length that is played.)
+            dur = dur.min(gap * 0.95).max(0.18).min(len / rate);
+        }
+        let mut start = ((b * 7.13) % 1.0) * (len - (dur * rate)).max(0.0);
+        if ((b * 29.77) % 1.0) < self.get("x_reverse") {
+            start += dur * rate;
+            rate = -rate;
         }
         for k in 0..reps {
             let p = if reps > 1 { clip(pan + ((k as f64 - ((reps - 1) as f64 * 0.5)) * 0.25), -0.8, 0.8) } else { pan };

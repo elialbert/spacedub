@@ -240,6 +240,7 @@ impl Desk {
         d.add("x_four_floor", 0.0, 1.0, 0.0, Func::None, true);
         d.add("x_fast", 0.0, 1.0, 0.0, Func::None, true);
         d.add("x_dancehall", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("feel_short", 0.0, 1.0, 1.0, Func::None, true);
         d.add("lean_on", 0.0, 1.0, 1.0, Func::None, true);
         d.add("lean_warm", -1.0, 1.0, -1.0, Func::None, false);
         d.add("lean_light", -1.0, 1.0, -1.0, Func::None, false);

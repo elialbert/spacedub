@@ -67,15 +67,17 @@ pub struct Feel {
     pub four_floor: f64,
     pub fast: f64,
     pub dancehall: f64,
+    /// Shorter songs: 0 is a life of 10 to 20 minutes, 1 of 3 to 6.
+    pub short: f64,
 }
 impl Default for Feel {
     fn default() -> Feel {
-        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0 }
+        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0 }
     }
 }
 impl Feel {
-    pub fn key(&self) -> [f64; 12] {
-        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast, self.dancehall]
+    pub fn key(&self) -> [f64; 13] {
+        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast, self.dancehall, self.short]
     }
 }
 
@@ -118,7 +120,7 @@ pub struct Riddim {
     pub mid_phrases: Vec<Option<Pattern>>,
     /// What the dials were, so the sequencer can tell a riddim that has
     /// been written again from the one it is playing. None for the hand's.
-    pub feel: Option<[f64; 12]>,
+    pub feel: Option<[f64; 13]>,
     pub hand: bool,
 }
 
@@ -655,8 +657,10 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         .collect();
 
     // Life: 10 to 20 minutes, in whole phrases, and then the airlock.
+    // Shorter songs (`feel_short`) brings that down, to 3 to 6 at 1.
+    let x_short = clip(feel.short, 0.0, 1.0);
     let bar_dur = 240.0 / bpm;
-    let minutes = 10.0 + (rnd.next() * 10.0);
+    let minutes = (10.0 - (7.0 * x_short)) * (1.0 + rnd.next());
     let airlock = ((5.0 + (rnd.next() * 4.0)) / bar_dur).ceil() as i64;
     let life_bars = round1((minutes * 60.0 / bar_dur) / 16.0) as i64 * 16;
     let bars = life_bars + airlock;
@@ -740,6 +744,16 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                 0
             };
             off_one = z[3] < x_off;
+            // The locked styles keep every onset: a four-bar form would
+            // empty their fourth bar, five beats would walk the figure
+            // round the meter, and off the one would move the downbeat.
+            // ("In threes" only reorders whole bars, so it stays.)
+            if style >= 6 {
+                if form == 4 || form == 5 {
+                    form = 0;
+                }
+                off_one = false;
+            }
             if off_one {
                 phrase = g.offbeat(&phrase, z[4], (z[4] * 7.3) % 1.0);
             }
@@ -1023,7 +1037,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         plan,
         bass_phrases: phrases,
         mid_phrases: mids,
-        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }]),
+        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }, x_short]),
         hand: false,
     }
 }
