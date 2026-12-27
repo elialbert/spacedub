@@ -116,6 +116,7 @@ window.SD = (() => {
         case 'desk': Object.assign(st.desk, m.p); emit(m); break;
         case 'band': st.band = m.band; emit(m); mediaSession(); break;
         case 'cond': st.cond = m.cond; emit(m); break;
+        case 'now': st.now = m.now; emit(m); break;
         case 'tape': st.tape = m.tape; emit(m); break;
         case 'station': st.station = m.station; emit(m); break;
         case 'preset': st.preset = m.preset; st.presets = m.presets; st.custom = m.custom; emit(m); break;

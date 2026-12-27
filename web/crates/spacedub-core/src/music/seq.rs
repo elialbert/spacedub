@@ -686,6 +686,38 @@ impl Controller {
         self.cond_hook(&r, Hook::Step(n), when);
         let bass_ret = self.is_bass_return(n);
 
+        // What this bar is doing, for the page's "Now playing".
+        if step == 0 {
+            let mut doing: Vec<String> = Vec::new();
+            if in_lock {
+                doing.push("airlock: the band is out and the echo carries it".into());
+            } else {
+                if !off.is_empty() {
+                    doing.push(format!("{} sitting out", off.join(" and ")));
+                }
+                if in_triplet {
+                    doing.push("triplet bars".into());
+                }
+                if x_ext > 0.0 {
+                    let he = hash(seed, bar.div_euclid(4) as f64, 173.0);
+                    if he < x_ext {
+                        doing.push(if ((he * 53.9) % 1.0) < 0.6 { "a ninth in the chord".into() } else { "an eleventh in the chord".into() });
+                    }
+                }
+                if x_seq > 0.0 {
+                    let len = [7, 9, 11, 13][((hash(seed, bar.div_euclid(16) as f64, 191.0) * 4.0).floor() as usize).min(3)];
+                    doing.push(format!("acid sequence in {}", len));
+                }
+                if x_squelch > 0.0 && hash(seed, bar.div_euclid(2) as f64, 197.0) < (0.25 + (0.65 * x_squelch)) {
+                    doing.push("squelch burst".into());
+                }
+                if bass_ret {
+                    doing.push("the bass returns".into());
+                }
+            }
+            self.push_now(doing.join(", "));
+        }
+
         // The last bars of a riddim are the airlock: the band is silent.
         // Instruments the plan has sitting this block out are silent too.
         let pat = |name: &str| -> Option<&Pattern> {
@@ -1103,7 +1135,11 @@ impl Controller {
         // or 13 step) modular/acid cells cycling against the 4/4 bar on the
         // stab strip, with unsynced 23- and 13-bar filter drift. When
         // `x_squelch` is up, the sequence morphs toward FM/formant squelch.
-        if x_seq > 0.0 && !in_lock && pat("stab").is_some() {
+        // (It is a part of its own: a block of the plan that has the chord
+        // stab sitting out does not take it away. It used to, and under
+        // the locked bass styles, which vary the upper layers, it was gone
+        // for eight bars at a time.)
+        if x_seq > 0.0 && !in_lock {
             let sec = bar.div_euclid(16);
             let k = n - (sec * 256);
             let len: i64 = [7, 9, 11, 13][((hash(seed, sec as f64, 191.0) * 4.0).floor() as usize).min(3)];

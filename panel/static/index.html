@@ -128,6 +128,7 @@
   <section>
     <h2>Now playing</h2>
     <div class="status" id="nowTxt">The band is stopped</div>
+    <div class="dim" id="nowMore" style="white-space:pre-line;margin:-2px 2px 8px"></div>
     <div class="row"><button id="bHold">Hold this riddim</button><button id="bSkip">Skip to the next</button></div>
     <h3>PRESET</h3>
     <div class="status" id="pNow">–</div>
@@ -447,6 +448,7 @@ function connect() {
     else if (m.t === 'tape') { st.tape = m.tape; renderTape(); }
     else if (m.t === 'band') { st.band = m.band; renderTape(); }
     else if (m.t === 'cond') { st.cond = m.cond; renderTape(); }
+    else if (m.t === 'now') { st.now = m.now; renderNow(); }
     else if (m.t === 'marked') $('mTxt').textContent = 'Marked ' + m.id + '. Tell the agent to look at the marks.';
     else if (m.t === 'saved') $('kSaveTxt').textContent = 'Saved to config/desk.yaml at ' + new Date().toLocaleTimeString() + '. Tell the agent to commit it.';
     else if (m.t === 'preset') { st.preset = m.preset; st.presets = m.presets; renderPresets(); }
@@ -1042,6 +1044,35 @@ function renderDesk(keys) {
 }
 
 const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+// ---- more of what is going on, under "Now playing" ----
+// From what the page is already told (the band, the conductor, the desk)
+// and one line in the engine's own words about the bar in play.
+function renderNow() {
+  const b = st.band || {}, c = st.cond || {}, lines = [];
+  if (b.playing && b.bpm) {
+    const bar = 240 / b.bpm, left = Math.max(0, (b.bars - b.bar)) * bar;
+    lines.push(clock(Math.max(0, b.bar) * bar) + ' in, ' + clock(left) + ' to go · bar ' + ((((b.bar % 8) + 8) % 8) + 1) + ' of this eight · ' + b.skeleton + ' in ' + b.key
+      + (b.held ? ' · held on a loop' : ''));
+    if (st.now) lines.push('This bar: ' + st.now);
+    if (dk.cond_auto) {
+      lines.push('Conductor: version ' + ((c.version || 0) + 1) + ' of 3 · band ' + Math.round((c.density || 0) * 100) + '%, wet ' + Math.round((c.wetness || 0) * 100) + '%, tension ' + Math.round((c.tension || 0) * 100) + '%'
+        + (c.overrides ? ' · ' + c.overrides + ' control' + (c.overrides > 1 ? 's' : '') + ' in your hands' : ''));
+      lines.push('Doing now: ' + (c.gestures || 'nothing but the riddim'));
+    } else lines.push('The conductor is off: the desk is yours.');
+    const cut = (st.strips || []).filter(n => dk[n + '.mute'] > 0.5).map(stripName);
+    if (cut.length) lines.push('Cut: ' + cut.join(', '));
+    const thrown = [];
+    for (const k in dk) { const m = k.match(/^(.+)\.throw_(echo|spring|chamber)$/); if (m && dk[k] > 0.5) thrown.push(stripName(m[1]) + ' into the ' + m[2]); }
+    if (thrown.length) lines.push('Thrown: ' + thrown.join(', '));
+    const fx = [];
+    if (dk['echo.time'] !== undefined) fx.push('echo every ' + Math.round(dk['echo.time'] * 1000) + ' ms, ' + Math.round((dk['echo.fb'] || 0) * 100) + '% fed back' + (dk['echo.runaway'] > 0.5 ? ', running away' : ''));
+    if (dk.bus_sweep > 21) fx.push('everything swept above ' + Math.round(dk.bus_sweep) + ' Hz');
+    if (dk['cloud.freeze'] > 0.5 || dk.cloud_freeze_now > 0.5) fx.push('the cloud is frozen');
+    if (fx.length) lines.push('Space: ' + fx.join(' · '));
+  }
+  $('nowMore').textContent = lines.join('\n');
+}
 function renderTape() {
   const t = st.tape || {}, b = st.band || {};
   $('bandTxt').textContent = b.name === undefined ? 'No band' : (b.playing ? 'PLAYING bar ' + (b.bar + 1) + ' of ' + b.bars : 'The band is stopped')
@@ -1061,6 +1092,7 @@ function renderTape() {
   const c = st.cond || {}, auto = !!dk.cond_auto;
   $('nowTxt').textContent = $('bandTxt').textContent;
   $('nowTxt').classList.toggle('live', !!b.playing);
+  renderNow();
   $('bPlay2').textContent = $('bPlay').textContent; $('bPlay2').classList.toggle('on', !!b.playing);
   $('condTxt').textContent = !b.playing ? '' : !auto ? 'The conductor is off: the desk is yours.'
     : 'Version ' + ((c.version || 0) + 1) + ' of 3' + (c.gestures ? ' · now: ' + c.gestures : '');

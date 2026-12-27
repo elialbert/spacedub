@@ -122,6 +122,8 @@ try {
   const t0 = Date.now();
   await until(`window.__peak > 0.001`, 6000, 'sound in the meters');
   check(true, 'Start makes sound', `within ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  await until(`/ to go /.test(document.getElementById('nowMore').textContent) && typeof SD.st.now === 'string'`, 8000, 'the fuller readout');
+  check(true, 'and more of what is going on', (await js(`return document.getElementById('nowMore').textContent;`)).split('\n').join(' | '));
   check(/PLAYING bar/.test(await js(`return document.getElementById('nowTxt').textContent;`)), '"Now playing" says what', await js(`return document.getElementById('nowTxt').textContent;`));
   await sleep(4000);
   const pk = await js(`return ${PEAK};`);

@@ -14,6 +14,7 @@
 	var wallNow, setRiddim, playStep, tick, start, stop, sendBand, chordHz, at;
 	var lookahead = 0.15, noteNames = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 	var hooks = List.new, json, sendRiddim, sentKey = nil, drift, blockAt, character, persons, personKeys, lastMid = nil;
+	var sentNow = nil;
 	var personWeights;
 	// The visitors (see band.scd): reveals asked for by hand, and what
 	// each plays while it is let in.
@@ -437,6 +438,28 @@
 		hooks.do { |h| h.(riddim, n, when) };
 		bassRet = (ctx[\isBassReturn] !? { |f| f.(n) }) ? false;
 
+		// What this bar is doing, for the panel's "Now playing".
+		if(step == 0) {
+			var doing = List.new;
+			if(inLock) {
+				doing.add("airlock: the band is out and the echo carries it");
+			} {
+				if(off.notEmpty) { doing.add(off.collect(_.asString).join(" and ") ++ " sitting out") };
+				if(inTriplet) { doing.add("triplet bars") };
+				if(xExt > 0) {
+					var he = hash.(seed, bar div: 4, 173);
+					if(he < xExt) { doing.add(if(((he * 53.9) % 1) < 0.6) { "a ninth in the chord" } { "an eleventh in the chord" }) };
+				};
+				if(xSeq > 0) {
+					doing.add("acid sequence in " ++ [7, 9, 11, 13][(hash.(seed, bar div: 16, 191) * 4).floor.asInteger.min(3)]);
+				};
+				if((xSquelch > 0) and: { hash.(seed, bar div: 2, 197) < (0.25 + (0.65 * xSquelch)) }) { doing.add("squelch burst") };
+				if(bassRet) { doing.add("the bass returns") };
+			};
+			doing = doing.asArray.join(", ");
+			if(doing != sentNow) { sentNow = doing; panelAddr.sendMsg('/sd/now', doing) };
+		};
+
 		// The last bars of a riddim are the airlock: the band is silent.
 		if(bar >= (riddim[\bars] - (riddim[\airlock] ? 0))) { p = (); bassPat = nil; midPat = nil };
 
@@ -677,7 +700,11 @@
 		// or 13 step) modular/acid cells cycling against the 4/4 bar on the
 		// stab strip, with unsynced 23- and 13-bar filter drift. When
 		// `x_squelch` is up, the sequence morphs toward FM/formant squelch.
-		if((xSeq > 0) and: { inLock.not } and: { p[\stab].notNil }) {
+		// (It is a part of its own: a block of the plan that has the chord
+		// stab sitting out does not take it away. It used to, and under
+		// the locked bass styles, which vary the upper layers, it was gone
+		// for eight bars at a time.)
+		if((xSeq > 0) and: { inLock.not }) {
 			var sec = bar div: 16, k = n - (sec * 256);
 			var len = [7, 9, 11, 13][(hash.(seed, sec, 191) * 4).floor.asInteger.min(3)];
 			var posC = k % len, h = hash.(seed, (sec * 16) + posC, 193);

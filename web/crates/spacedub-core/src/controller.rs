@@ -149,6 +149,7 @@ pub struct Controller {
     sent_station: String,
     sent_band: String,
     sent_cond: String,
+    sent_now: Option<String>,
     sent_engine: String,
     sent_tape: String,
 }
@@ -247,6 +248,7 @@ impl Controller {
             sent_station: String::new(),
             sent_band: String::new(),
             sent_cond: String::new(),
+            sent_now: None,
             sent_engine: String::new(),
             sent_tape: String::new(),
         };
@@ -1189,6 +1191,7 @@ impl Controller {
         self.sent_station.clear();
         self.sent_band.clear();
         self.sent_cond.clear();
+        self.sent_now = None;
         self.sent_engine.clear();
         self.sent_tape.clear();
         self.send_preset();
@@ -1268,6 +1271,13 @@ impl Controller {
         if m != self.sent_band {
             self.sent_band = m.clone();
             self.msgs.push(m);
+        }
+    }
+    /// What the bar in play is doing, in words: only when it changes.
+    pub(crate) fn push_now(&mut self, text: String) {
+        if self.sent_now.as_deref() != Some(text.as_str()) {
+            self.msgs.push(format!("{{\"t\":\"now\",\"now\":{}}}", jstr(&text)));
+            self.sent_now = Some(text);
         }
     }
     pub(crate) fn push_cond(&mut self, m: String) {

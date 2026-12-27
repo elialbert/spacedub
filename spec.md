@@ -717,7 +717,7 @@ way):
 | Dark gallop (Bass style 9) | `feel_bass` = 9 | Ninth Bass button on the Sound tab (Changing still cycles styles 1 to 5 only). Plays forest psy / industrial K-.-B-B double-16th gallop (`2, 3, 6, 7, 10, 11, 14, 15`) with snappy 4 ms attacks and locked gallop grid. |
 | Dancehall (Bass style 10) | `feel_bass` = 10 | Tenth Bass button on the Sound tab (Changing still cycles styles 1 to 5 only). Plays dembow 3-3-2 syncopated dancehall sub-bass bounce locked to the dancehall snare. |
 | Driving hats | `x_drive_hat` | 0 to 1, off at 0. Turns offbeats (`2, 6, 10, 14`) into a driving metallic open hi-hat and fades in a rolling 16th-note closed-hat top-loop on the odd sixteenths above 25%. |
-| Hypnotic seq | `x_seq` | 0 to 1, off at 0. Polymetric 7-, 9-, 11-, or 13-step dark resonant acid/modular synth sequence cycling against 4/4 on the `stab` strip, with unsynced 23- and 13-bar filter drift and steep `190 Hz` HPF. |
+| Hypnotic seq | `x_seq` | 0 to 1, off at 0. Polymetric 7-, 9-, 11-, or 13-step dark resonant acid/modular synth sequence cycling against 4/4 on the `stab` strip, with unsynced 23- and 13-bar filter drift and steep `190 Hz` HPF. It is a part of its own: it plays through the blocks of the plan that rest the chord stab (it used to stop with it), and stops for the airlock and when the conductor cuts the stab strip. |
 | Psytrance triplets | `x_triplets` | 0 to 1, off at 0. Switches 4-bar phrases into K-T-T 8th-note psytrance triplets (`1/3` and `2/3` of each beat inside 4/4) with matched triplet hi-hats and snappy 4 ms attacks (full-time triplets at 1.0). |
 | Dancehall dembow | `x_dancehall` | Switch, off at 0. Locks 4/4 kick, classic 3-3-2 dembow snare (`3, 6, 11, 14`), tight pocket, crisp bass returns, and rapid-fire dancehall MC toasting cadence (`1.32×–1.72×`, tighter MC bar gaps). |
 | Crisp bass returns | `x_tight_drops` | Switch, off at 0 (auto-engaged with `x_four_floor` and `x_dancehall`). Quantizes `subout` drops cleanly to 4- or 8-bar phrase boundaries and skips the 2-bar `clearsub` growl mute so bass always slams back on the beat at full body+growl punch. All styles also use crisp `8 ms` strip unmute lag and force `4 ms` attack / full velocity on the returning bass hit after any bass drop. |
@@ -1048,6 +1048,14 @@ when the phone disconnects or changes tab.
   riddim's, are left out. While the band plays, loading a preset leaves
   the tempo dial on the riddim's tempo and not on the one the preset was
   saved under: the spoken lines' pulse and a recording's stutter go by it.
+- **Now playing** says the bar, the riddim, the tempo and the seed, and
+  under that, while the band plays: how far in and how long to go, the
+  bar of the eight, what the conductor is doing and its three variables,
+  which strips are cut or thrown, the echo's time and feedback, the
+  sweep and a frozen cloud. One line is the engine's own, sent at each
+  bar that differs (`/sd/now`): who is sitting out, triplet bars, a ninth
+  or an eleventh in the chord, the length of the acid sequence, a squelch
+  burst, the bass returning, the airlock.
 - **A riddim that takes over in the middle of things** (a preset was
   loaded, a dial re-dealt the day, the clock was moved) cancels the
   conductor's moves that were already on their way for the old one, and

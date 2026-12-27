@@ -56,6 +56,7 @@ strips: list = []  # strip names, in desk order
 tape = {"files": 0, "playing": 0, "pos": 0.0, "dur": 0.0}
 band: dict = {}    # what the band is playing: see on_band
 cond: dict = {}    # what the conductor is doing: see on_cond
+now_doing: dict = {}    # what the bar in play is doing, in the engine's words: see on_now
 riddim: dict = {}  # the full record of the riddim in play
 MARKS = ROOT / "marks" / "marks.jsonl"
 engine_seen = 0.0
@@ -213,6 +214,7 @@ def snapshot() -> dict:
         "strips": strips,
         "tape": tape,
         "band": band,
+        "now": now_doing.get("now", ""),
         "cond": cond,
         "outside": {
             "mic": len(mic_files), "mic_hours": outside.REC_HOURS,
@@ -304,6 +306,15 @@ def on_band(_addr: str, *args) -> None:
         band.update(new)
         if sockets:
             asyncio.ensure_future(broadcast({"t": "band", "band": band}))
+
+
+def on_now(_addr: str, *args) -> None:
+    """What the bar in play is doing, in the engine's words."""
+    text = str(args[0]) if args else ""
+    if text != now_doing.get("now"):
+        now_doing["now"] = text
+        if sockets:
+            asyncio.ensure_future(broadcast({"t": "now", "now": text}))
 
 
 def on_cond(_addr: str, *args) -> None:
@@ -777,6 +788,7 @@ async def main() -> None:
     disp.map("/sd/tape", on_tape)
     disp.map("/sd/band", on_band)
     disp.map("/sd/cond", on_cond)
+    disp.map("/sd/now", on_now)
     disp.map("/sd/riddim", on_riddim)
     disp.map("/sd/marked", on_marked)
     disp.map("/sd/saved", on_saved)
