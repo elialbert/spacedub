@@ -1165,7 +1165,7 @@ impl Controller {
             ));
         }
         let mut sorted: Vec<&Gesture> = sc.iter().collect();
-        sorted.sort_by(|a, b| a.from.cmp(&b.from).then_with(|| a.name.cmp(&b.name)));
+        sorted.sort_by(|a, b| a.from.cmp(&b.from).then_with(|| a.name.cmp(&b.name)).then_with(|| a.to.cmp(&b.to)));
         for g in sorted {
             let voices = if g.typ == GType::Mute || g.typ == GType::Recede { list(&g.voices.iter().map(|s| s.to_string()).collect::<Vec<_>>()) } else { String::new() };
             let num = g.factor.or(g.top).or(g.bend).map(sc_float).unwrap_or_default();

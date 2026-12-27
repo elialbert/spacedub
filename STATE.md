@@ -5,6 +5,27 @@ short. History is in `git log`.
 
 ## Now
 
+**The presets now showcase all Lab and Desk dials (15 total, `e1` untouched)** (2026-12-27,
+morning; Eli asked). Both SuperCollider and the browser version share
+`config/presets/`. Previously all nine non-`e1` presets only varied the
+first batch of dials and copied `e1`'s small values for the second and
+third batches and identical FX. Now `e1` is untouched; the nine other
+presets (`bare`, `call and answer`, `deep night`, `ghost room`, `melodic`,
+`odd time`, `phrygian`, `plain`, `pressure`) are tuned to make full use of
+the visitors, two-head echo, resonant strip phasers, voicings, ghost
+notes, octave drops, pitch tails, versions, kick-by-version, tape brake,
+reversed slices, pulsing headlines, and desk FX (`plain` is back to a
+clean baseline for A/B); and five new presets are added: `black ark`,
+`dub plate`, `nyabinghi`, `space echo`, and `zion orbit`. None raises
+`bass_shelf_db`, `bus_makeup`, `bass.fader`, `glue_makeup`, or `band_trim`
+above `e1`. All 15 were rendered (45 s each via `spacedub-cli`) and
+checked for loudness, stereo spread, peak <= -1 dBFS, and clean <25 Hz
+floor. Parity fixtures were regenerated from the private SuperCollider
+dev engine (plus a deterministic `to` tie-breaker in `dump` on both
+engines for coincident gestures): all 11 parity dumps, all 5 new presets,
+all 14 safety tests, `smoke.mjs`, and `browser.mjs` (15 presets bundled)
+pass. None has been heard yet.
+
 **There is a browser version, and nobody has heard it** (2026-12-26,
 evening). `web/` is the whole machine as a web page: the same clock, the
 same riddims, the same conductor, the same desk and safety bus, compiled

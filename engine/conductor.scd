@@ -835,7 +835,11 @@
 						"DUMP plan % % dyn % lean % off % | % | mid %".format(k, b[\label], b[\dyn], b[\lean], b[\off],
 							fmt.(r[\bassPhrases][b[\bass]]), fmt.(r[\midPhrases][b[\bass]])).postln;
 					};
-					sc.copy.sort { |a, b| if(a[\from] == b[\from]) { a[\name].asString < b[\name].asString } { a[\from] < b[\from] } }.do { |g|
+					sc.copy.sort { |a, b|
+						if(a[\from] != b[\from]) { a[\from] < b[\from] } {
+							if(a[\name].asString != b[\name].asString) { a[\name].asString < b[\name].asString } { a[\to] < b[\to] }
+						}
+					}.do { |g|
 						"DUMP gesture % % % %-% %".format(g[\type], g[\name], g[\key] ? "", g[\from], g[\to],
 							(g[\voices] ? "").asString ++ " " ++ (((g[\factor] ? g[\top]) ? g[\bend]) ? "").asString
 							++ " " ++ (g[\a] ? "").asString ++ " " ++ (g[\b] ? "").asString).postln;
