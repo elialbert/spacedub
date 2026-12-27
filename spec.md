@@ -418,8 +418,9 @@ also where recorded material would enter if that is ever allowed.
 
 ## 6. The band
 
-Thirteen voices, all synthesized. The first eight are needed for the first
-riddim. The rest follow.
+Thirteen voices, all synthesized, and since the contemporary batch a
+fourteenth (the drone: see "Contemporary dub" below). The first eight are
+needed for the first riddim. The rest follow.
 
 | # | Voice | Role | Approach |
 | --- | --- | --- | --- |
@@ -663,8 +664,109 @@ way):
   6 dB -47. `e1` sends little to the chamber, so the cloud is faint there
   until the chamber is sent more: the new presets do that.
 - **Load**: the browser engine takes 8.7 to 9.2% of the audio thread on
-  this desktop with these at rest (as before), 10.5% with all of this
-  group up.
+  this desktop with every control of this batch at rest (as before they
+  were built), and 11.0% with all of them up. `scsynth` idles at about a
+  quarter of a core, as before: the tunnel and the cloud pause themselves
+  at 0.
+
+**Timbre and grit.**
+
+| Control | Name | What it does |
+| --- | --- | --- |
+| Metal chords | `x_chord_fm` | Crossfades the stab, up to 85% of the way, to a struck metal chord: for each note a sine whose phase another sine bends, hard for the first tenth of a second and then not at all, a pair a little apart on the two sides, with a puff of band-passed noise on the front. It is over in half the time the stab was, so what is left is its echo. The bending sine's pitch against the note's is one of four for sixteen bars at a time: 2 (woody), 3 (glassy), 1.414 and 2.76 (a clang). The skank goes two fifths of the way. |
+| Fold | `x_fold` | A wavefold on the bass's character (`sdGrowl`), ahead of its filter: a sine of the signal, driven up to five and a half times. Where a soft clip flattens, a fold turns over, so the overtones are hollow and move as the note dies. All of it is above the character's 95 Hz high-pass: the body, which is the sub, never gets it, and neither does the second bass. |
+| Console | `x_console` | A preamp ahead of the bus drive, pushed: a soft clip that is not the same both ways (so it adds the second harmonic), then up to 2.5 dB more around 650 Hz and 2 dB less above 6 kHz. |
+| Drone | `x_drone` | Voice 14, a sixth visitor with a strip of its own (`drone`, at -14 dB, high-passed at 180 Hz, mostly into the chamber). Bowed glass: the riddim's root two octaves up, its fifth over that, and a ninth (the flat second where the riddim is Phrygian), each a pair of tones a third of a percent apart on the two sides, with two faint partials that are not quite harmonics, a slow unsteadiness, and a narrow band of noise at the pitch. It swells over two fifths of its length. The dial is how often: for eight bars at a phrase (seldom in a riddim's first third, most in its last, more so with Versions up, never within 32 bars of the last), and through a drop of four bars or more that leaves a space. |
+| Drone now | `visit_drone` | The drone at the next bar line, for eight bars. Not saved. |
+
+- **Metal chords** at 100%: a stab peaks within 2.5 dB of where it did,
+  whichever colour it has (the four are not equally loud), and its energy
+  is centred 25 ms in where it was 67. With the colour at 3 there is 6 dB
+  more above 1 kHz against the band below. What is under 150 Hz is 30 dB
+  or more under the rest.
+- **Fold** at 80%, one note of the character alone: 4.6 dB more from 150
+  Hz to 1.2 kHz, overtones up to 6 kHz where there were none, 18 dB less
+  under 80 Hz, the peak 2 dB lower.
+- **Console** at 100%, thirty seconds of `e1`: 35 to 160 Hz 0.2 dB down,
+  400 Hz to 1 kHz 1.8 dB up, over 8 kHz 2.1 dB down.
+- **Drone**: alone with its sends, 17.0 dB under the dry band at its
+  fullest, 58 dB less under 140 Hz than above. On the riddim at 14:00 at
+  85%, 18 visits; at 0, none.
+- **Both engines, the same sixteen seconds**: the drone's loudest two
+  seconds are -38.8 dBFS in the browser engine and -39.1 in
+  SuperCollider; the folded character -43.5 and -43.1; the stab as metal
+  -36.5 and -35.9; the skank within a dB; the console moves the same
+  bands by the same amounts within half a dB.
+
+**Micro-rhythm and form.** No new sound at all: notes and gestures.
+
+| Control | Name | What it does |
+| --- | --- | --- |
+| Clicks and taps | `x_micro` | Two small sounds on the hand drums' strip, each going round in a cycle of its own, five sixteenths and seven, against the sixteen of the bar; which has which, and which steps of each sound, is new every sixteen bars, and the dial is how many do. A ping (a tone that dies in 18 to 55 ms, on a note of the riddim's pentatonic three or four octaves up, a few milliseconds late, to the right) and a tap (two modes of a block of wood and a tick of noise, to the left). Nothing under 300 Hz. They play through the drops and stop for the wash and the airlock. Never a steady crackle: every one is on a step. |
+| Rolls | `x_stutter` | In about a third of fourth bars at 80%, a run of snare or rim hits into the turn that gets louder: four thirty-second notes from the "and" of four, or five that close up from beat four. The conductor throws about half of them into the echo (a `throw` named "roll to echo"). |
+| Ninths and elevenths | `x_ext9` | The odds, for each four bars, that the stab, the skank and the organ play the chord with one note suspended: the ninth where the root was (a semitone lower where the scale has no whole tone there) six times in ten, otherwise the eleventh where the third was. The bass still has the root. |
+| Flat second | `x_b2_bass` | On Phrygian riddims only, half the dial is the odds, for each two bars, that the bass's last note of a bar, where it is on beat three and a half or later, moves to the flat second in its own octave, and the next note slides down from it. Never the downbeat, never under D1. This makes Phrygian heard on a riddim with one chord. |
+| Catch and hold | `x_aux_catch` | A gesture of the script (`auxcatch`): for the last two or four bars of a drop of four bars or more, or for two bars in the riddim's middle third where the tension is up, the spring's send to the echo rises to -10 dB, the echo's to the spring to -14, the echo's feedback to 0.88, and where the shifter is off it is given 6 Hz. All along the square of the way, so it builds late. On the downbeat a second gesture (`catchcut`) holds the feedback at 0.1 for three steps: the wash is cut. Never within 32 bars of another, never over a runaway or a tape brake. |
+
+- **Clicks and taps** at 70%, a minute from bar 40: 319 more notes and
+  every other note as it was (151 at 20%, 363 at 100%). Alone on their
+  strip they peak 14.9 dB under the snare alone. The two engines peak
+  within 0.2 dB of each other.
+- **Rolls** at 80%: in four minutes 46 snare hits more than the 140
+  that were there, all of which still are; the added ones rise in level.
+  Over the whole riddim 24 rolls are thrown into the echo.
+- **Ninths and elevenths** at 100%: 282 of 378 chords in two minutes have
+  a note moved, by a semitone or a tone (the organ, which plays three of
+  the four notes, by a fourth). No other note moves.
+- **Flat second** at 100%, four minutes of a riddim in D Phrygian: 34 of
+  224 bass notes go to E flat, each at or over D1, each followed by a slide; on the hand-written
+  riddim, which is not Phrygian, nothing changes.
+- **Catch and hold** at 75% on that riddim: nine catches of two or four
+  bars, each with its cut, 32 bars apart or more; the rest of the script
+  is line for line what it was.
+- **Dumps**: with every scripted control of this batch up, the two
+  engines' dumps match line for line on two riddims, and for each of the
+  five presets below.
+- **The limits**: `tests/safety.rs` and `scripts/check-safety.py` drive
+  the shifter, the tunnel, the cloud (frozen), the duck and the console at
+  their most with the desk driven hard, and the band plays with every
+  control of this batch at 1 and the shifter at 40 Hz either way: peaks
+  at -1 dBFS or under, 30 dB or more less under 25 Hz than in the bass,
+  and silence after Stop.
+
+**Five presets** turn a few of these on each, over `e1` (none raises the
+low shelf, the makeup, the bass fader, the glue's makeup or the band's
+trim above `e1`'s). The fifteen older presets have every one of these
+controls at rest. Forty-five seconds of each from bar 40 and from bar 200
+of the riddim at 14:00 peak at -1.0 to -3.2 dBFS, with 49 dB or more less
+under 25 Hz than in the bass.
+
+| Preset | After | What is on |
+| --- | --- | --- |
+| `berlin chord` | Basic Channel, Rhythm & Sound, Deepchord | Metal chords, ninths, the shifter at 3 Hz, the duck, a little cloud an octave up. No visitors. |
+| `tunnel dread` | King Midas Sound, Ghost Dubs, The Bug | The tunnel tuned to the key, the fold, the console, the drone, the flat second, catch and hold. Slow and deep. |
+| `broken pole` | Pole, Vladislav Delay, Monolake | Clicks and taps, the cloud with its freeze, the shifter at -7.5 Hz, odd cycles. |
+| `biokinetics` | Porter Ricks, Biosphere, Huerco S | A large untuned tunnel, the cloud an octave down, the drone, soft metal chords, a 14 s chamber. |
+| `on-u live` | Adrian Sherwood, African Head Charge | Catch and hold, rolls, the console, clicks, the shifter at 16 Hz, hand drums, siren, brakes, voices backwards. |
+
+**Where the build left the plan**, and why:
+
+- The tunnel adds its ringing to the return and does not replace the
+  return's top with a combed one. A filter steep enough to keep the comb
+  out of the sub turns the phase so far that the two did not cancel, and
+  the comb's peaks sat a quarter-tone sharp. Untuned, the right side's
+  cavity is a ninth shorter (a hundredth was all but mono).
+- The cloud is 6 dB over the chamber at the top of its dial, not level
+  with it: `e1` and most presets send the chamber little.
+- The fold is at 0.45 of its level: folded, far more of the note is above
+  the character's high-pass, and the dial was one for loudness.
+- The pings are a cosine under an envelope, not `Ringz` fed
+  `Impulse.ar(0)`, which came out twice as loud in scsynth as the same
+  sum in the browser engine.
+- Random choices that go together (which roll, thrown or not; ninth or
+  eleventh) are one number from the generator and others made out of it:
+  two numbers from seeds a fixed step apart move together, and only 4
+  rolls in 141 turns were thrown.
 
 ### The bass is the protagonist
 

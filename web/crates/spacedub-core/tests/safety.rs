@@ -339,7 +339,8 @@ fn desk_driven_hard_44k() {
 #[test]
 fn the_band_stays_inside_the_limits() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    for preset in ["e1", "pressure"] {
+    // (And the five presets of the contemporary batch.)
+    for preset in ["e1", "pressure", "berlin chord", "tunnel dread", "broken pole", "biokinetics", "on-u live"] {
         let mut cfg = Config::from_repo(&root, 48000.0, -21600.0);
         cfg.preset_name = Some(preset.into());
         let mut m = Machine::new(cfg, 1798315200.0);

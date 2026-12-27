@@ -5,17 +5,50 @@ short. History is in `git log`.
 
 ## Now
 
-**Contemporary space dub research & builder spec written** (2026-12-27;
-Eli asked). [`CONTEMPORARY_SOUNDS.md`](CONTEMPORARY_SOUNDS.md) maps
-techniques from Basic Channel / Rhythm & Sound / Deepchord, King Midas
-Sound / Ghost Dubs / The Bug / Andy Stott, Pole / Vladislav Delay /
-Monolake, Porter Ricks / Biosphere, Shackleton / Mala, and Adrian
-Sherwood / Seekersinternational into three zero-at-default builder
-batches (Batches A–C, 11 features) plus 5 selective showcase presets
-(`berlin chord`, `tunnel dread`, `broken pole`, `biokinetics`, `on-u
-live`), with dual-engine SC + Rust/WASM DSP specs, sub-safety bounds,
-and CPU budgets. Not built yet; ready for a builder agent when Eli gives
-the go-ahead.
+**The contemporary batch is built, all of it, in both engines, and nobody
+has heard it** (2026-12-27; Eli: "implement all three batches").
+[`CONTEMPORARY_SOUNDS.md`](CONTEMPORARY_SOUNDS.md) was the plan; what was
+built, what each control was measured to do, and where the build left the
+plan is in `spec.md`, section 6, "Contemporary dub: the fourth batch".
+
+- **Sixteen new dials and two buttons**, in a new section at the bottom of
+  the Lab tab, **Contemporary dub**, in three groups that open: *Space &
+  Echo* (echo shifter, the kick ducks the space, tunnel and its size,
+  cloud and its pitch, freeze, "Freeze the cloud"), *Timbre & Grit* (metal
+  chords, fold, console, drone and its level, "Drone now"), *Micro-rhythm
+  & Form* (clicks and taps, rolls, ninths and elevenths, flat second,
+  catch and hold).
+- **All of them rest at nothing.** With every one at 0 the browser
+  engine renders the same file, bit for bit, as before any of this (five
+  renders compared), and both engines' dumps are the same lines. The
+  eleven parity fixtures were not touched.
+- **Five new presets**, each a few of these over `e1`: `berlin chord`,
+  `tunnel dread`, `broken pole`, `biokinetics`, `on-u live`. Twenty in
+  all. `e1` is untouched; the other fourteen gained the new dials at rest.
+- **A sixth visitor, the drone**, so the desk has a strip more (26 with
+  the five tape strips the browser always has; 25 on the desktop with
+  the stems).
+- **Checked without ears**: `cargo test --release` (18 measurements in
+  `tests/contemporary.rs`, 15 safety tests with every new dial at its
+  most and all five presets, the 11 parity dumps); the private
+  SuperCollider engine dumped against the browser engine with every
+  scripted dial up and for each new preset, line for line, and measured
+  on the same passages (levels within a dB or two); `check-safety.py` on
+  the private engine; `smoke.mjs` and `browser.mjs`.
+- **Eli was listening to the live engine while this was built** (he
+  switched it on at 07:38 and went through the older presets). That
+  engine was started on the first batch's code, so it has the *Space &
+  Echo* group and not the rest, nor the new presets' other dials: **it
+  needs a restart to get all of it**, and that is his to do (the Listen
+  tab's off and on).
+
+What to tell him to try first, since a dial that changes nothing audible
+is what made him doubt dials before: `e1` sends the chamber little, so on
+`e1` the cloud is faint; load `broken pole` or `biokinetics` for it. The
+drone has a "now" button. The flat second only does anything on a riddim
+"Now playing" calls phrygian. Catch and hold, the freeze and the rolls'
+throws need the conductor and show in "Now playing" as "aux catch",
+"cloud freeze" and "roll to echo".
 
 **The presets now showcase all Lab and Desk dials (15 total, `e1` untouched)** (2026-12-27,
 morning; Eli asked). Both SuperCollider and the browser version share
@@ -343,6 +376,24 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
 
 ## Known gotchas
 
+- **The tunnel and the cloud are synths that pause themselves at 0**
+  (`sdTunnel`, `sdCloud` in `desk.scd`) and are started again by their
+  dials. That is why they cost nothing at rest. If one is ever silent
+  with its dial up, look at whether it is running (`s.queryAllNodes`).
+- **`cloud.freeze` is the conductor's and `cloud_freeze_now` the hand's**;
+  the cloud is frozen while either is 1. Stop lets go of the hand's.
+- **`Ringz` fed `Impulse.ar(0)` came out twice as loud in scsynth as the
+  same sum in the browser engine** (2026-12-27; not run to ground). The
+  clicks avoid it. The snare's rim and the hand drums feed `Ringz` noise
+  and were matched by measurement.
+- **Two numbers from the sequencer's `hash` with salts a fixed step apart
+  move together** (the generator is linear). For choices that go
+  together, take one number and make the others out of it
+  (`(h * 61.7) % 1`), as the rolls do.
+- **The levels of the whole mix hardly show an effect** (the mix is nine
+  tenths bass). `spacedub-cli diff A.wav B.wav` is the render with a dial
+  up less the render without.
+
 - **There are two engines now, kept the same by hand.** A change to
   `engine/*.scd` that should reach the browser is made again in
   `web/crates/spacedub-core/src/` (same file names), and a new control
@@ -356,8 +407,8 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
   without keeping the answer adds nothing. That was BUGS 47.
 - **A SuperCollider `Saw` falls and peaks at a half; oscillators start in
   phase.** Both matter where waves at one pitch are mixed.
-- **The desk has 24 strips** since the visitors: `melodica`, `perc`,
-  `sigh`, `siren`, `horn` after `organ`. They are in the conductor's `voices`, so
+- **The desk has 25 strips** since the visitors and the drone: `melodica`,
+  `perc`, `sigh`, `siren`, `horn`, `drone` after `organ`. They are in the conductor's `voices`, so
   a wash and the airlock cut them with the band.
 - **A visitor's notes come from the sequencer, asked for by the
   conductor's script** (`ctx[\revealsAt]`): with the conductor off only

@@ -5,6 +5,12 @@ Written 2026-12-27. Research survey of contemporary experimental dub and
 for widening and deepening `spacedub` (both SuperCollider and Rust/WASM)
 without cluttering the default sound, the phone UI, or the CPU budget.
 
+**Built the same day**, all three batches and the five presets, in both
+engines. What each control does as built, what was measured, and where the
+build left this plan and why, is in [`spec.md`](spec.md), section 6,
+"Contemporary dub: the fourth batch". This file is the plan as it was
+written, unchanged below.
+
 **Core principle (Eli, 2026-12-27):** Every new capability rests at `0`
 (off, zero CPU, bit-exact identical to today's music). **Presets** are the
 selector: `e1` and the classic presets stay clean and focused, while new
