@@ -312,6 +312,8 @@
 		lastBass = nil;
 		lastMid = nil;
 		if(changed) { manual = List.new };
+		// The tunnel is tuned to the riddim's key.
+		ctx[\tunnelRoot] !? { |f| f.(r[\root].midicps) };
 		// The echo is in time with the riddim: three sixteenths.
 		if(moved) {
 			ctx[\deskSet].(\tape_bpm, r[\bpm]);
@@ -453,9 +455,11 @@
 		at.(kickPat, bar).do { |e|
 			if(e[0] == step) {
 				band.note(\kick, td, [\amp, e[1] * trim * hand.(1)[0]] ++ tone);
-				// The kick ducks the bass (`duck_db`), unless it is cut. (Not
-				// the soft hits a version adds: every written hit is louder.)
-				if(((get.(\duck_db) ? 0) > 0) and: { (get.('kick.mute') ? 0) < 0.5 } and: { e[1] >= 0.75 }) { ctx[\duck].(td) };
+				// The kick ducks the bass (`duck_db`) and the space
+				// (`x_space_duck`), unless it is cut. (Not the soft hits a
+				// version adds: every written hit is louder.)
+				if((((get.(\duck_db) ? 0) > 0) or: { (get.(\x_space_duck) ? 0) > 0 }) and: { (get.('kick.mute') ? 0) < 0.5 }
+						and: { e[1] >= 0.75 }) { ctx[\duck].(td) };
 			};
 		};
 		at.(p[\snare], bar).do { |e| if(e[0] == step) {
@@ -661,6 +665,8 @@
 						stop.();
 						ctx[\tapeStop].value;
 						ctx[\deskSet].(\room_on, 0);
+						// A cloud left frozen would never die away.
+						ctx[\deskSet].(\cloud_freeze_now, 0);
 					}
 				);
 				sendBand.();

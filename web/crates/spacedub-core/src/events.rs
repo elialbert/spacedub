@@ -99,7 +99,16 @@ pub mod ctl {
     pub const M_BAL: usize = B + 40;
     pub const T_RUN: usize = B + 41;
     pub const T_TRIM: usize = B + 42;
-    pub const N: usize = B + 43;
+    // The contemporary batch: the echo's shifter, the tunnel, the cloud.
+    pub const E_SHIFT: usize = B + 43;
+    pub const TN_MIX: usize = B + 44;
+    pub const TN_TUNE: usize = B + 45;
+    /// The riddim's root, from the sequencer: not a dial.
+    pub const TN_ROOT: usize = B + 46;
+    pub const CL_LEVEL: usize = B + 47;
+    pub const CL_PITCH: usize = B + 48;
+    pub const CL_FREEZE: usize = B + 49;
+    pub const N: usize = B + 50;
 
     /// What every control is before the desk has set it: the SynthDefs'
     /// own defaults.
@@ -126,6 +135,9 @@ pub mod ctl {
         c[M_GLUE_SLOPE] = 0.5;
         c[M_GLUE_MAKEUP] = 1.0;
         c[T_TRIM] = 0.5;
+        c[TN_TUNE] = 0.35;
+        c[TN_ROOT] = 49.0;
+        c[CL_PITCH] = 0.5;
         c
     }
 }
@@ -213,7 +225,8 @@ pub enum Event {
     /// Set one engine control.
     Ctl { frame: u64, id: u16, value: f32 },
     Note { frame: u64, voice: u8, p: NoteArgs },
-    /// The kick ducks the bass strips.
+    /// The kick ducks the bass strips, and whichever of the effects'
+    /// returns and the room have a duck depth.
     Duck { frame: u64 },
     /// Kick the spring tank.
     Strike { frame: u64 },

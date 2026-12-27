@@ -2,7 +2,7 @@
 // instance as the engine (the AudioWorklet's part), one as the controller
 // (the Worker's part), with events passed between them as numbers.
 //
-//   node web/test/smoke.mjs [seconds]
+//   node web/test/smoke.mjs [seconds] [dial=value ...]
 //
 // It starts the show, checks that sound comes out and stays under the
 // limiter, and says how long the engine took: the figure that matters for
@@ -45,6 +45,9 @@ function flush() {
 const cmd = line => { C.sd_ctl_command(c, ...put(C, line)); flush(); };
 C.sd_ctl_begin(c, 0, unix0, 0);
 cmd('hello');
+// Dials to move first: `x_cloud=1 x_tunnel=1` and so on, to time the engine
+// with the effects that rest at nothing switched on.
+for (const kv of process.argv.slice(3)) { const [k, v] = kv.split('='); cmd(`p\t${k}\t${v}`); }
 cmd('show\tstart');
 
 let peak = 0, sum = 0, n = 0, engine = 0n, ctl = 0n, worst = 0n;

@@ -30,6 +30,7 @@ pub enum GType {
     Recede,
     Ghost,
     Brake,
+    Freeze,
     Reveal,
     Mic,
     News,
@@ -51,6 +52,7 @@ impl GType {
             GType::Recede => "recede",
             GType::Ghost => "ghost",
             GType::Brake => "brake",
+            GType::Freeze => "freeze",
             GType::Reveal => "reveal",
             GType::Mic => "mic",
             GType::News => "news",
@@ -285,6 +287,10 @@ impl Controller {
         // The third batch: the horn, which answers the melodica.
         let mut r_horn = Rng::new((s_seed * 41.0) + 2713.0);
         let x_horn = self.get("x_horn");
+        // The contemporary batch. The cloud is frozen over some of the
+        // long drops: one number a drop.
+        let mut r_freeze = Rng::new((s_seed * 43.0) + 3011.0);
+        let x_freeze = self.get("x_freeze");
         let mut bar0: i64 = 0;
         let mut cap = usize::MAX;
 
@@ -514,8 +520,14 @@ impl Controller {
         for d in out.iter().filter(|g| g.typ == GType::Mute && g.name != "clearsub") {
             let z = [r_visit.next(), r_visit.next(), r_visit.next()];
             let zb = [r_brake.next(), r_brake.next()];
+            let zf = r_freeze.next();
             let long = (d.to - d.from) >= 32;
             let ret = d.to < stp(wash_start, 0);
+            // The cloud stops listening for the length of a drop of four
+            // bars or more that leaves a space.
+            if zf < (x_freeze * 0.65) && (d.to - d.from) >= 64 && ret && ["subout", "bassroom", "chordsout"].contains(&d.name.as_str()) {
+                vis.push(gesture(GType::Freeze, "cloud freeze", d.from, d.to));
+            }
             if d.name == "bassroom" && z[0] < x_perc && long {
                 let mut g = gesture(GType::Reveal, "hand drums", d.from, d.to);
                 g.voice = Some("perc");
@@ -722,6 +734,12 @@ impl Controller {
         self.cond.base[&id]
     }
 
+    /// Where a control rests, without borrowing it.
+    fn base_of(&self, key: &str) -> f64 {
+        let id = self.desk.id(key);
+        self.cond.base.get(&id).or_else(|| self.cond.restoring.get(&id)).copied().unwrap_or(self.desk.values[id])
+    }
+
     /// Every control the conductor plays, and what it should be at step n.
     fn desired(&mut self, r: &Riddim, start: f64, n: i64) -> BTreeMap<usize, f64> {
         let mut out: BTreeMap<usize, f64> = BTreeMap::new();
@@ -754,6 +772,12 @@ impl Controller {
             out.insert(id(self, "spring.decay"), x);
             let x = round_to(clip(self.lend("chamber.lpf") * 2f64.powf(colour * bright * 0.8), 500.0, 10000.0), 50.0);
             out.insert(id(self, "chamber.lpf"), x);
+            // And the echo's shifter, where a hand has it on: up to 30%
+            // either way.
+            if self.base_of("echo.shift_hz").abs() >= 0.5 {
+                let x = round_to(clip(self.lend("echo.shift_hz") * (1.0 + (colour * 0.6 * (noise(seed, 8.0, bar) - 0.5))), -40.0, 40.0), 0.1);
+                out.insert(id(self, "echo.shift_hz"), x);
+            }
         }
         // With the versions pulled apart, the last third is in a longer room.
         let xv = self.get("x_versions");
@@ -773,6 +797,8 @@ impl Controller {
         let (fb, runaway, time, sweep, room) = (id(self, "echo.fb"), id(self, "echo.runaway"), id(self, "echo.time"), id(self, "bus_sweep"), id(self, "room_on"));
         out.insert(fb, round_to(lerp(0.42, 0.72, v.w), 0.02));
         out.insert(runaway, 0.0);
+        let freeze = id(self, "cloud.freeze");
+        out.insert(freeze, 0.0);
         out.insert(time, step_dur * 3.0);
         out.insert(sweep, 20.0);
         out.insert(room, 1.0);
@@ -846,6 +872,9 @@ impl Controller {
                 GType::Sweep => {
                     out.insert(sweep, round_to(60.0 * (g.top.unwrap() / 60.0).powf(x), 1.0));
                 }
+                GType::Freeze => {
+                    out.insert(freeze, 1.0);
+                }
                 GType::Wash => {
                     for sid in &send_ids {
                         let cur = out[sid];
@@ -899,7 +928,7 @@ impl Controller {
             round_to(self.get("feel_sparse"), 0.05),
         ];
         key.extend(r.feel.unwrap_or([-1.0; 9]));
-        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn"] {
+        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze"] {
             key.push(round_to(self.get(k), 0.02));
         }
         if Some(&key) != self.cond.script_key.as_ref() {
@@ -952,7 +981,7 @@ impl Controller {
                 let keys: Vec<usize> = self.cond.applied.keys().copied().collect();
                 for key in keys {
                     let name = &self.desk.params[key].key;
-                    if name.ends_with(".mute") || name.contains("throw_") || name == "echo.runaway" {
+                    if name.ends_with(".mute") || name.contains("throw_") || name == "echo.runaway" || name == "cloud.freeze" {
                         self.set(key, 0.0);
                     }
                 }

@@ -609,6 +609,63 @@ Bugs fixed the same day that change the music:
   feeds a moved runaway comes from a voice that has one in that bar.
 - **One bass note at a time** looks into the next block for the next note.
 
+### Contemporary dub: the fourth batch
+
+From [`CONTEMPORARY_SOUNDS.md`](CONTEMPORARY_SOUNDS.md): what dub has
+learned since the seventies, from Basic Channel and Pole to King Midas
+Sound and On-U Sound, as controls. The rule is the others' (off at 0, and
+off is the music as it was), held harder: with every one of these at rest
+the browser engine's output is the same file, bit for bit, as before they
+were built, and the SuperCollider engine's dump of a riddim is the same
+lines. They are at the bottom of the Lab tab under "Contemporary dub", in
+three groups that open. None has been heard.
+
+**Space and echo.** No new voices: these change the room every riddim is in.
+
+| Control | Name | What it does |
+| --- | --- | --- |
+| Echo shifter | `echo.shift_hz` | -40 to 40 Hz. A frequency shifter in the echo's loop, after its filters: every repeat comes back that many Hertz from the one before. A few Hertz is a slow drift; fifteen is a spiral of tones that are harmonics of nothing. Single sideband: two chains of four all-passes a quarter turn apart (Olli Niemitalo's), each times one of two oscillators a quarter turn apart. What is shifted is high-passed at 140 Hz, so a shift down cannot walk the repeats into the sub. With "Effects change colour" up, the conductor moves a shift that a hand has set by up to 30% either way. |
+| The kick ducks the space | `x_space_duck` | 0 to 9 dB. The kick's duck (`duck_db`), on the echo's, the spring's and the chamber's returns and on the room tone, by its own amount: down in 5 ms, held 50, back over a fifth of a second. The tails breathe with the kick. |
+| Tunnel | `x_tunnel` | A pair of damped feedback combs, one a side, across the echo's return and the chamber's, after the effect and before the return's strip. Only what is above 160 Hz goes in (24 dB an octave) and only the ringing is added, so the return is otherwise as it was. Feedback 0.35 to 0.77 with the dial, never more; in the loop a low-pass, a DC blocker and a soft clip. |
+| Tunnel size | `x_tunnel_tune` | Up to 50%: a cavity of a fixed size, 42 ms down to 14, the right side's a ninth shorter. 50 to 75%: tuned to the riddim, two octaves over its root, the two sides a little apart. Above 75%: three octaves over, with the fifth on the right. The sequencer tells the tunnel the key when a riddim starts. |
+| Cloud | `x_cloud` | A granular delay beside the chamber. It hears what the chamber is sent and comes back on the chamber's return, so it needs no sends of its own and the chamber's fader, high-pass and duck are its too. The last two seconds are kept; four grains at a time are read from them, 80 to 240 ms each under a Hann window, from up to 1.6 s back, each somewhere across the stereo. Nothing under 180 Hz in or out, nothing over 5.5 kHz out. Half way up it is as loud as the chamber for the same send. |
+| Cloud pitch | `x_cloud_pitch` | Below 35%: more and more grains at half speed, an octave down. 35 to 65%: as it was, three grains in ten backwards. Above 65%: more and more an octave up or a fifth. |
+| Freeze | `x_freeze` | The odds (times 0.65) that the conductor freezes the cloud for the length of a drop of four bars or more that leaves a space (sub out, bass room, chords out): the cloud stops listening and goes on turning over what it last heard until the band is back. A gesture of the script (`freeze`), with a random generator of its own. Nothing is heard with the cloud at 0. |
+| Freeze the cloud | `cloud_freeze_now` | The same by hand, until it is pressed again. Not saved; Stop lets go of it. |
+
+Measured (`web/crates/spacedub-core/tests/contemporary.rs` holds each to
+its number, and the private SuperCollider engine was measured the same
+way):
+
+- **Shifter**, a 440 Hz tone into the echo at +15 Hz: the repeats at 455,
+  470 and 485 Hz, each 3.4 dB under the last, the tone itself and the
+  other sideband 45 dB or more under the first repeat (both engines; the
+  levels agree within half a dB). At 0, the tone and nothing else.
+- **The kick ducks the space**: a steady tone on the chamber's return
+  dips 5.94 dB at 6 and 8.94 dB at 9, at each kick, in both engines. At 0
+  it does not move.
+- **Tunnel** at 80%, tuned, on a riddim in G: noise through it has peaks
+  at 392, 588, 784 and 980 Hz, 5 to 7 dB over the troughs between (11 dB
+  at 100%), its level within 0.3 dB of what went in and what is under
+  130 Hz within 0.2 dB. In SuperCollider a tone on a tooth of the comb
+  comes up 8.7 dB with the tunnel at 100% and one between two teeth goes
+  down 2.6.
+- **Cloud**: its two sides differ (their difference is 8 dB under their
+  sum); under 150 Hz there is 29 dB less than above, even with the pitch
+  dial at the bottom; with the dial at 90% there is 11 dB more above
+  1 kHz, against the band below, than at 10%. Frozen, it is as loud ten
+  seconds after its input stops; let go, it is silent in two.
+- **Freeze**: on the riddim at 14:00 on 2026-12-26 at Eli's settings, no
+  `freeze` gestures at 0 and 11 at 80%, the same 11 in both engines.
+- **What they add to `e1`** (45 seconds from bar 60, the render with the
+  dial up less the render without, against a mix at -16 dBFS): the
+  tunnel at 100% -39 dBFS, the shifter at 15 Hz -40, the space duck at
+  6 dB -47. `e1` sends little to the chamber, so the cloud is faint there
+  until the chamber is sent more: the new presets do that.
+- **Load**: the browser engine takes 8.7 to 9.2% of the audio thread on
+  this desktop with these at rest (as before), 10.5% with all of this
+  group up.
+
 ### The bass is the protagonist
 
 Built on 2026-12-26 from a note Eli passed on: "hypnotic without being

@@ -73,7 +73,7 @@ web/
       tests/parity.rs     the composition, against SuperCollider's dumps
       tests/safety.rs     scripts/check-safety.py, offline
     spacedub-wasm/        the C interface the page calls
-    spacedub-cli/         dump, render, bands, lost
+    spacedub-cli/         dump, render, bands, diff, lost
   app/                    the page
     index.html            the panel's page, with the server taken out
     bridge.js             what panel/server.py was: storage, marks, tape
@@ -98,6 +98,7 @@ bundles, so notes land on their sample whatever the page is doing.
 cd web
 cargo test --release                 # parity, safety (44.1, 48, 96 kHz), the spring
 node test/smoke.mjs 30               # the module, and how long a block takes
+node test/smoke.mjs 30 x_cloud=1     # the same with a dial moved first
 node test/browser.mjs                # the page: Start, presets, Mark, mic, tape, offline
 node test/browser.mjs --shots DIR    # the same, with pictures of each tab
 ```
@@ -115,12 +116,18 @@ cargo run --release -p spacedub-cli -- render --out OUT.wav --seconds 60 \
     --unix $(date +%s) --tz -21600 --preset e1
 cargo run --release -p spacedub-cli -- dump --unix $(date +%s) --tz -21600 --preset e1
 cargo run --release -p spacedub-cli -- bands A.wav B.wav
+cargo run --release -p spacedub-cli -- diff A.wav B.wav
 cargo run --release -p spacedub-cli -- lost --unix $(date +%s) --tz -21600 --preset e1
 ```
 
 `--tz` is local time's offset from UTC in seconds (US Central is -21600,
 or -18000 in summer). `--set key=value` moves a dial; `--bar N` goes to a
 bar of the riddim; `--visit melodica` presses a "now" button.
+
+`diff` is the levels of the second file less the first, sample by sample:
+render the same moment twice with one dial moved, and it is what that dial
+added. (The levels of the whole mix hardly show an effect: the mix is nine
+tenths bass.)
 
 `dump` posts what the SuperCollider engine's `/sd/dev/dump` posts, to the
 character. To check a change against SuperCollider: set the private dev

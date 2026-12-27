@@ -198,7 +198,7 @@ impl Strip {
         for j in 0..3 {
             self.send_r[j].target(snd[j]);
         }
-        let duck_amt = clipf(c[ctl::S_DUCK_AMT], 0.0, 0.5);
+        let duck_amt = clipf(c[ctl::S_DUCK_AMT], 0.0, 0.68);
         let shelf_on = shelf > 1e-4;
         if shelf_on {
             let co = blowshelf(80.0, 1.0, shelf, sr);
@@ -361,8 +361,26 @@ pub struct Echo {
     h2_r: Ramp,
     w_r: Ramp,
     smear: f32,
+    // The frequency shifter in the loop.
+    sh_a: [Sos; 4],
+    sh_b: [Sos; 4],
+    sh_a1: f64,
+    sh_phase: f64,
+    sh_hz: Lag,
+    sh_hz_r: Ramp,
+    sh_on: Lag,
+    sh_on_r: Ramp,
+    sh_hp: Biquad,
+    sh_live: bool,
     sr: f32,
 }
+
+/// Olli Niemitalo's pair of all-pass chains: their outputs are a quarter
+/// turn apart from about a five-hundredth of the sample rate up. The first
+/// chain is read one sample late.
+const HILBERT_A: [f64; 4] = [0.6923878, 0.9360654322959, 0.9882295226860, 0.9987488452737];
+const HILBERT_B: [f64; 4] = [0.4021921162426, 0.8561710882420, 0.9722909545651, 0.9952884791278];
+
 impl Echo {
     pub fn new(sr: f32, rng: &mut Xo) -> Echo {
         let kr = krate(sr);
@@ -393,6 +411,16 @@ impl Echo {
             h2_r: Ramp::default(),
             w_r: Ramp::default(),
             smear: -1.0,
+            sh_a: [Sos::default(); 4],
+            sh_b: [Sos::default(); 4],
+            sh_a1: 0.0,
+            sh_phase: 0.0,
+            sh_hz: Lag::new(0.1, kr),
+            sh_hz_r: Ramp::default(),
+            sh_on: Lag::new(0.05, kr),
+            sh_on_r: Ramp::default(),
+            sh_hp: Biquad::default(),
+            sh_live: false,
             sr,
         }
     }
@@ -433,6 +461,31 @@ impl Echo {
         self.h2_r.target(h2);
         self.w_r.target(self.w_lag.next(clipf(c[ctl::E_WIDTH], 0.0, 1.0)));
         let drive = clipf(c[ctl::E_DRIVE], 1.0, 16.0);
+        // The frequency shifter (`echo.shift_hz`): every repeat comes back
+        // some Hertz higher or lower than the one before. Single sideband:
+        // two all-pass chains a quarter turn apart, each times one of a
+        // pair of oscillators a quarter turn apart. What is shifted is
+        // high-passed at 140 Hz, so a shift down cannot walk the repeats
+        // into the sub. At 0 none of it runs and the loop is as it was.
+        let shift = clipf(c[ctl::E_SHIFT], -40.0, 40.0);
+        let sh_hz = self.sh_hz.next(shift);
+        let sh_on = self.sh_on.next(if shift.abs() > 0.05 { 1.0 } else { 0.0 });
+        let shifting = sh_on > 0.0 || self.sh_on_r.cur > 0.0;
+        if shifting {
+            self.sh_hz_r.target(sh_hz);
+            self.sh_on_r.target(sh_on);
+            if !self.sh_live {
+                self.sh_live = true;
+                self.sh_hp = Biquad::new(hpf(140.0, sr));
+            }
+        } else if self.sh_live {
+            self.sh_live = false;
+            self.sh_a = [Sos::default(); 4];
+            self.sh_b = [Sos::default(); 4];
+            self.sh_a1 = 0.0;
+            self.sh_hz_r.snap(sh_hz);
+            self.sh_on_r.snap(0.0);
+        }
         let mut loop_now = [0.0f32; SUB];
         for i in 0..SUB {
             // 12 dB of gain into the soft clip: the sends hit the machine
@@ -443,6 +496,23 @@ impl Echo {
             let ds = self.d_r.next();
             let mut y = self.delay.tap_c(ds);
             y = self.lp.next(self.hp.next(y));
+            if shifting {
+                let (mut ya, mut yb) = (y as f64, y as f64);
+                for (s, a) in self.sh_a.iter_mut().zip(HILBERT_A) {
+                    ya = s.next(ya, a * a, 0.0, -1.0, 0.0, a * a);
+                }
+                for (s, a) in self.sh_b.iter_mut().zip(HILBERT_B) {
+                    yb = s.next(yb, a * a, 0.0, -1.0, 0.0, a * a);
+                }
+                let late = std::mem::replace(&mut self.sh_a1, ya);
+                let p = self.sh_phase;
+                self.sh_phase += (self.sh_hz_r.next() / sr) as f64;
+                self.sh_phase -= self.sh_phase.floor();
+                let q = p + 0.25;
+                let sh = (late as f32 * fast_sin(q - q.floor())) + (yb as f32 * fast_sin(p));
+                let sh = self.sh_hp.next(sh);
+                y += (sh - y) * self.sh_on_r.next();
+            }
             y = self.dc.next(y);
             y = (y * drive).tanh() / drive;
             loop_now[i] = y;
@@ -475,6 +545,264 @@ impl Echo {
             out[1][i] += r;
         }
         self.loop_prev = loop_now;
+    }
+}
+
+// ---- the tunnel ---------------------------------------------------------
+
+/// A pair of damped feedback combs across an effect's return (`x_tunnel`),
+/// one a side and a little apart: a flat wash comes back as if down a
+/// concrete pipe. See `sdTunnel` in desk.scd. Only what is above 160 Hz
+/// goes into it, and only its ringing is added to the return. The return
+/// is split in two at 160 Hz and put together again, which changes no
+/// level but turns its phase as the comb's input is turned, so that the
+/// ringing lands on its pitches. The feedback is never over 0.77. At 0 it
+/// does not run.
+pub struct Tunnel {
+    hp: [[Biquad; 2]; 2],
+    lo: [[Biquad; 2]; 2],
+    dl: [Delay; 2],
+    lp: [f64; 2],
+    dc: [LeakDc; 2],
+    mix_lag: Lag,
+    mix_r: Ramp,
+    t_lag: [Lag; 2],
+    t_r: [Ramp; 2],
+    on: bool,
+    sr: f32,
+}
+impl Tunnel {
+    pub fn new(sr: f32) -> Tunnel {
+        let kr = krate(sr);
+        Tunnel {
+            hp: [[Biquad::new(hpf(160.0, sr)); 2]; 2],
+            lo: [[Biquad::new(lpf(160.0, sr)); 2]; 2],
+            dl: [Delay::new(0.06, sr), Delay::new(0.06, sr)],
+            lp: [0.0; 2],
+            dc: [LeakDc::new(0.999, sr); 2],
+            mix_lag: Lag::new(0.1, kr),
+            mix_r: Ramp::default(),
+            t_lag: [Lag::new(0.2, kr); 2],
+            t_r: [Ramp::default(); 2],
+            on: false,
+            sr,
+        }
+    }
+    pub fn process(&mut self, io: &mut Stereo, c: &[f32]) {
+        let sr = self.sr;
+        let want = clipf(c[ctl::TN_MIX], 0.0, 1.0);
+        let m = self.mix_lag.next(want);
+        let t = clipf(c[ctl::TN_TUNE], 0.0, 1.0);
+        let lp_hz = 1800.0 + (1700.0 * t);
+        // The cavity: a fixed size, or tuned to the riddim's root.
+        let fixed = 0.042 * (14.0f32 / 42.0).powf((t * 2.0).min(1.0));
+        let hz = clipf(c[ctl::TN_ROOT], 30.0, 80.0) * if t > 0.75 { 8.0 } else { 4.0 };
+        // (Two pipes of different sizes: a ninth apart in length.)
+        let mut times = [fixed, fixed / 1.11];
+        if t >= 0.5 {
+            for (k, r) in [1.0, if t > 0.75 { 1.5 } else { 1.013 }].iter().enumerate() {
+                let f = hz * r;
+                times[k] = 1.0 / if f > 620.0 { f * 0.5 } else { f };
+            }
+        }
+        let mut d = [0.0f32; 2];
+        for k in 0..2 {
+            // The low-pass in the loop is a little delay of its own.
+            d[k] = clipf(self.t_lag[k].next(times[k]) - (1.0 / (2.0 * std::f32::consts::PI * lp_hz)), 2.0 / sr, 0.05) * sr;
+        }
+        if m <= 1e-4 && want <= 1e-4 {
+            if self.on {
+                self.on = false;
+                for k in 0..2 {
+                    self.hp[k][0].clear();
+                    self.hp[k][1].clear();
+                    self.lo[k][0].clear();
+                    self.lo[k][1].clear();
+                    self.dl[k].clear();
+                    self.lp[k] = 0.0;
+                    self.dc[k] = LeakDc::new(0.999, sr);
+                }
+            }
+            self.mix_r.snap(0.0);
+            self.t_r[0].snap(d[0]);
+            self.t_r[1].snap(d[1]);
+            return;
+        }
+        self.on = true;
+        self.mix_r.target(m);
+        self.t_r[0].target(d[0]);
+        self.t_r[1].target(d[1]);
+        let fb = (0.35 + (0.42 * m)).min(0.77);
+        let k = (-2.0 * PI * lp_hz as f64 / sr as f64).exp();
+        for i in 0..SUB {
+            let mix = self.mix_r.next();
+            for ch in 0..2 {
+                let dry = io[ch][i];
+                let x = self.hp[ch][0].next(dry);
+                let x = self.hp[ch][1].next(x);
+                let low = self.lo[ch][0].next(dry);
+                let low = self.lo[ch][1].next(low);
+                let v = self.dl[ch].tap_c(self.t_r[ch].next() - 1.0) as f64;
+                self.lp[ch] = (1.0 - k) * v + k * self.lp[ch];
+                if self.lp[ch].abs() < 1e-30 {
+                    self.lp[ch] = 0.0;
+                }
+                let f = self.dc[ch].next(self.lp[ch] as f32).tanh();
+                let y = x + f * fb;
+                self.dl[ch].write(y);
+                // The return in two halves (all of it by a twentieth of
+                // the dial), and the ringing alone, at a level that leaves
+                // the return within 2 dB of what it was.
+                io[ch][i] = dry + ((low + x) - dry) * (mix * 20.0).min(1.0) + sanitize(f * fb) * mix * 0.6;
+            }
+        }
+    }
+}
+
+// ---- the cloud ----------------------------------------------------------
+
+#[derive(Clone, Copy, Default)]
+struct Grain {
+    on: bool,
+    pos: f64,
+    rate: f64,
+    k: u32,
+    len: u32,
+    pan: (f32, f32),
+}
+
+/// All the way up the cloud is 6 dB over the chamber for the same send
+/// (1.4 would be level with it): at half way it is level.
+const CLOUD_GAIN: f32 = 2.8;
+
+/// A granular delay beside the chamber (`x_cloud`). It hears what the
+/// chamber is sent and comes back on the chamber's return. The last two
+/// seconds are kept, and four grains at a time are read from them, 80 to
+/// 240 ms each under a Hann window. See `sdCloud` in desk.scd. Frozen, it
+/// stops listening and goes on turning over what it last heard. At 0 it
+/// does not run.
+pub struct Cloud {
+    buf: Vec<f32>,
+    w: usize,
+    in_hp: Biquad,
+    out_hp: [[Biquad; 2]; 2],
+    out_lp: [Biquad; 2],
+    lv_lag: Lag,
+    lv_r: Ramp,
+    grains: [Grain; 4],
+    tick: u32,
+    period: u32,
+    /// Its own dice: the engine's are left as they were.
+    rng: Xo,
+    on: bool,
+    sr: f32,
+}
+impl Cloud {
+    pub fn new(sr: f32) -> Cloud {
+        let kr = krate(sr);
+        Cloud {
+            buf: vec![0.0; (sr * 2.0) as usize],
+            w: 0,
+            in_hp: Biquad::new(hpf(180.0, sr)),
+            out_hp: [[Biquad::new(hpf(180.0, sr)); 2]; 2],
+            out_lp: [Biquad::new(lpf(5500.0, sr)); 2],
+            lv_lag: Lag::new(0.2, kr),
+            lv_r: Ramp::default(),
+            grains: [Grain::default(); 4],
+            tick: 0,
+            period: (0.24 * sr) as u32,
+            rng: Xo::new(0xC10D),
+            on: false,
+            sr,
+        }
+    }
+    /// `input` is the chamber's send; the grains are added to `out`, the
+    /// chamber's return.
+    pub fn process(&mut self, input: &Stereo, c: &[f32], out: &mut Stereo) {
+        let sr = self.sr;
+        let want = clipf(c[ctl::CL_LEVEL], 0.0, 1.0);
+        let lv = self.lv_lag.next(want);
+        if lv <= 1e-4 && want <= 1e-4 {
+            if self.on {
+                self.on = false;
+                self.in_hp.clear();
+                for k in 0..2 {
+                    self.out_hp[k][0].clear();
+                    self.out_hp[k][1].clear();
+                    self.out_lp[k].clear();
+                }
+            }
+            self.lv_r.snap(0.0);
+            return;
+        }
+        self.on = true;
+        self.lv_r.target(lv);
+        let frozen = c[ctl::CL_FREEZE] > 0.5;
+        let p = clipf(c[ctl::CL_PITCH], 0.0, 1.0);
+        let down = clipf((0.35 - p) / 0.35, 0.0, 1.0) * 0.7;
+        let up = clipf((p - 0.65) / 0.35, 0.0, 1.0);
+        let mid = (0.35..=0.65).contains(&p);
+        let n = self.buf.len();
+        for i in 0..SUB {
+            let x = (self.in_hp.next((input[0][i] + input[1][i]) * 0.5) * 4.0).tanh();
+            if !frozen {
+                self.w += 1;
+                if self.w >= n {
+                    self.w = 0;
+                }
+                self.buf[self.w] = x;
+            }
+            let (mut l, mut r) = (0.0f32, 0.0f32);
+            for (j, g) in self.grains.iter_mut().enumerate() {
+                if (self.tick + (j as u32 * self.period / 4)) % self.period == 0 {
+                    let dur = self.rng.range(0.08, 0.24);
+                    let u = self.rng.f();
+                    let mut off = self.rng.range(0.05, 1.6);
+                    let pan = self.rng.range(-0.85, 0.85);
+                    let rate: f32 = if u < down {
+                        0.5
+                    } else if u < down + (up * 0.45) {
+                        2.0
+                    } else if u < down + (up * 0.7) {
+                        1.5
+                    } else if mid && u > 0.7 {
+                        -1.0
+                    } else {
+                        1.0
+                    };
+                    // A grain never reads across the write head: forwards
+                    // it starts far enough back, backwards not too far.
+                    off = if rate < 0.0 { off.min(1.45) } else { off.max((dur * rate) + 0.03) };
+                    let a = (pan + 1.0) * std::f32::consts::FRAC_PI_4;
+                    *g = Grain { on: true, pos: (self.w as f64 - (off * sr) as f64).rem_euclid(n as f64), rate: rate as f64, k: 0, len: ((dur * sr) as u32).max(8), pan: (a.cos(), a.sin()) };
+                }
+                if g.on {
+                    let i0 = g.pos as usize % n;
+                    let i1 = if i0 + 1 >= n { 0 } else { i0 + 1 };
+                    let f = (g.pos - g.pos.floor()) as f32;
+                    let s = self.buf[i0] + (self.buf[i1] - self.buf[i0]) * f;
+                    let q = g.k as f64 / g.len as f64 + 0.25;
+                    let win = 0.5 * (1.0 - fast_sin(q - q.floor()));
+                    l += s * win * g.pan.0;
+                    r += s * win * g.pan.1;
+                    g.pos = (g.pos + g.rate).rem_euclid(n as f64);
+                    g.k += 1;
+                    if g.k >= g.len {
+                        g.on = false;
+                    }
+                }
+            }
+            self.tick += 1;
+            if self.tick >= self.period {
+                self.tick = 0;
+            }
+            let gain = self.lv_r.next() * CLOUD_GAIN;
+            for (ch, v) in [l, r].into_iter().enumerate() {
+                let h = self.out_hp[ch][0].next(v);
+                let h = self.out_hp[ch][1].next(h);
+                out[ch][i] += sanitize(self.out_lp[ch].next(h) * gain);
+            }
+        }
     }
 }
 

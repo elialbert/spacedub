@@ -263,9 +263,28 @@
     <div class="row"><button id="stBtn" class="nowait">Station: off</button></div>
     <div class="status" id="stTxt"></div>
   </section>
+  <section id="qBox" class="hidden">
+    <h2>Contemporary dub</h2>
+    <div class="dim">The fourth batch, from CONTEMPORARY_SOUNDS.md: what dub has learned since the seventies, in Berlin, Bristol and London. None of it heard yet. Everything here is off until you move it, and off is the music exactly as it was. Five presets turn on a few of these each: berlin chord, tunnel dread, broken pole, biokinetics, on-u live.</div>
+    <details><summary>Space &amp; Echo</summary>
+      <div class="dim">The shifter is in the echo's loop: every repeat comes back that many Hertz higher or lower than the last, so 1 to 4 is a slow drift and 10 and over a spiral of tones. The kick can duck the echo, the spring, the chamber and the room tone as it ducks the bass, so the tails breathe. The tunnel rings on the echo and the chamber like a pipe: its size goes from large to small up to half way, and past that it is tuned to the riddim's key (with the fifth on the right above three quarters). The cloud is beside the chamber and hears what the chamber is sent: four grains at a time of the last two seconds, and its pitch dial goes from an octave down, through as it was with some grains backwards, to an octave up. Freezing it stops it listening, so what it last heard hangs there: the fader is how many drops of four bars or more the conductor freezes it over, and the button does it by hand until you press it again. The cloud has to be up for either to be heard.</div>
+      <div id="qSpace"></div>
+      <div class="row" id="qSpaceSw"></div>
+    </details>
+    <details id="qGritBox" class="hidden"><summary>Timbre &amp; Grit</summary>
+      <div class="dim">Metal chords turn the stab (and a little of the skank) from saws into a struck, glassy two-operator tone with a puff of noise on the front, the kind made to burst in the echo and the chamber; every sixteen bars it is woodier or more of a clang. The fold bends the bass's character back on itself, which makes hollow, nasal overtones that move as each note dies: only the character, never the sub under it. The console is the whole mix into a preamp that is being pushed: a little second harmonic, more middle, less top, at the same level. The drone is a sixth visitor, bowed glass on the root, the fifth and the ninth (the flat second where the riddim is Phrygian), which swells for eight bars in a drop or in the riddim's last third; the button brings it in at the next bar line.</div>
+      <div class="pads" id="qGritNow"></div>
+      <div id="qGrit"></div>
+    </details>
+    <details id="qFormBox" class="hidden"><summary>Micro-rhythm &amp; Form</summary>
+      <div class="dim">Clicks and taps are two small sounds on the hand drums' strip that go round in five or seven steps against the four of the bar, a new figure every sixteen bars: a ping like a filter being flicked, in the riddim's key, and a dry wooden tap. They play on through the drops. Rolls are a quick run of three to five snare or rim hits into the turn of every fourth bar, some of them thrown into the echo. Ninths and elevenths swap one note of the chord for a suspended one, four bars at a time. The flat second is for Phrygian riddims: the bass's last note before a new phrase moves up to it and slides down into the root. Catch and hold is the engineer grabbing the desk before the band comes back: the echo and the spring are fed into each other and the feedback pushed for two to four bars, then cut dead on the one.</div>
+      <div id="qForm"></div>
+    </details>
+  </section>
   <div class="dim" id="labNone">Loading…</div>
   <div class="dim hidden" id="labOld"></div>
   <div class="dim hidden" id="labOld3"></div>
+  <div class="dim hidden" id="labOld4"></div>
 </div>
 
 <div id="outside" class="hidden">
@@ -580,6 +599,7 @@ const UNIT = {
   rate: v => v < 1 ? 'once in ' + (1 / v).toFixed(1) + ' s' : v.toFixed(1) + ' a second',
   bias: v => Math.abs(v) < 0.005 ? 'as written' : (v > 0 ? '+' : '') + Math.round(v * 100),
   pct: v => Math.round(v * 100) + '%',
+  shift: v => Math.abs(v) < 0.05 ? 'off' : (v > 0 ? '+' : '') + v.toFixed(1) + ' Hz',
 };
 
 // A labelled slider for one parameter. Frequencies and times are on a log scale.
@@ -667,7 +687,8 @@ function build() {
   ['dMutes', 'dThrowE', 'dThrowS', 'dThrowC', 'dRide', 'dDiv', 'kStrips', 'kEcho', 'kSpring', 'kChamber', 'kBus', 'kRoom',
     'oMicSw', 'oNewsSw', 'oLeanSw', 'cFeel', 'cFeel2', 'cBass',
     'xNotes', 'xNotesSw', 'xVoices', 'xCond', 'xCondSw', 'xBal', 'xBalSw',
-    'nVisit', 'nVisitNow', 'nVisitLv', 'nFx', 'nHands', 'nCond', 'nOut', 'mHornNow', 'mHorn', 'mFx', 'mKick']
+    'nVisit', 'nVisitNow', 'nVisitLv', 'nFx', 'nHands', 'nCond', 'nOut', 'mHornNow', 'mHorn', 'mFx', 'mKick',
+    'qSpace', 'qSpaceSw', 'qGrit', 'qGritNow', 'qForm']
     .forEach(id => $(id).textContent = '');
   $('cBias').textContent = '';
   if (!strips.length) return;
@@ -750,6 +771,37 @@ function build() {
     ctl('mHorn', 'horn.fader', 'Horn: its level', 'db');
     ctl('mFx', 'x_phase_fb', 'Phaser feedback', 'pct');
     ctl('mKick', 'x_kick_ver', 'The kick changes in the second and last thirds', 'pct');
+  }
+  // The fourth batch ("Contemporary dub"): see CONTEMPORARY_SOUNDS.md.
+  const hasCont = !!(st.spec || {}).x_tunnel;
+  $('qBox').classList.toggle('hidden', !hasCont);
+  $('labOld4').classList.toggle('hidden', hasCont || !hasThird);
+  $('qGritBox').classList.toggle('hidden', !(st.spec || {}).x_chord_fm);
+  $('qFormBox').classList.toggle('hidden', !(st.spec || {}).x_stutter);
+  if (hasCont) {
+    ctl('qSpace', 'echo.shift_hz', 'Echo shifter: each repeat comes back this much higher or lower', 'shift');
+    ctl('qSpace', 'x_space_duck', 'The kick ducks the space: echo, spring, chamber and room', 'db');
+    ctl('qSpace', 'x_tunnel', 'Tunnel: a ringing pipe on the echo and the chamber', 'pct');
+    ctl('qSpace', 'x_tunnel_tune', 'Tunnel size: large to small, then (from 50%) tuned to the key', 'pct');
+    ctl('qSpace', 'x_cloud', 'Cloud: grains of what the chamber is sent', 'pct');
+    ctl('qSpace', 'x_cloud_pitch', 'Cloud pitch: an octave down, as it was, an octave up', 'pct');
+    ctl('qSpace', 'x_freeze', 'Freeze: how many long drops the conductor freezes the cloud over', 'pct');
+    toggle('qSpaceSw', 'cloud_freeze_now', 'Freeze the cloud: ', 'frozen', 'off', true);
+    if ((st.spec || {}).x_drone) {
+      const b = document.createElement('button'); b.textContent = 'Drone now';
+      b.onclick = () => send({ cmd: 'p', k: 'visit_drone', v: 1 });
+      $('qGritNow').appendChild(b);
+    }
+    ctl('qGrit', 'x_chord_fm', 'Metal chords: the stab struck like glass, with a puff of noise', 'pct');
+    ctl('qGrit', 'x_fold', 'Fold: the bass\'s character bent back on itself', 'pct');
+    ctl('qGrit', 'x_console', 'Console: the whole mix into a preamp pushed hard', 'pct');
+    ctl('qGrit', 'x_drone', 'Drone: how often bowed glass swells in a drop or the last third', 'pct');
+    ctl('qGrit', 'drone.fader', 'Drone: its level', 'db');
+    ctl('qForm', 'x_micro', 'Clicks and taps: a figure in five or seven against the bar', 'pct');
+    ctl('qForm', 'x_stutter', 'Rolls: a quick run of hits into every fourth bar\'s turn', 'pct');
+    ctl('qForm', 'x_ext9', 'Ninths and elevenths: how many four-bar stretches suspend the chord', 'pct');
+    ctl('qForm', 'x_b2_bass', 'Flat second in the bass, on Phrygian riddims', 'pct');
+    ctl('qForm', 'x_aux_catch', 'Catch and hold: echo and spring fed into each other before a return', 'pct');
   }
   const BASS = [['Changing', 'A new style every few minutes; in between, the phrase changes a note at a time. Now playing says where it is.'],
     ['Drone', 'One long root a bar.'], ['Answer', 'A long root, then a short figure back in the next bar.'],

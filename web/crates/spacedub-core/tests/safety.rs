@@ -247,6 +247,9 @@ fn sub_rms(x: &[f32], sr: f64) -> f64 {
     db(band_rms(x, sr, &[(0.0, 160.0)])[0])
 }
 
+/// The contemporary batch's desk effects, each as far as it goes.
+const CONTEMPORARY_HARD: &[(&str, f64)] = &[("echo.shift_hz", 15.0), ("x_tunnel", 1.0), ("x_tunnel_tune", 1.0), ("x_cloud", 1.0), ("x_cloud_pitch", 1.0), ("x_space_duck", 9.0)];
+
 fn desk_hard(sr: f64) {
     let mut m = machine(sr);
     // The desk, driven as hard as its controls allow: every send and
@@ -267,6 +270,12 @@ fn desk_hard(sr: f64) {
     ] {
         m.p(k, v);
     }
+    // And the contemporary batch's effects, each at its most: the shifter
+    // in the echo's loop, the tunnel, the cloud (frozen), the space duck.
+    for (k, v) in CONTEMPORARY_HARD {
+        m.p(k, *v);
+    }
+    m.p("cloud_freeze_now", 1.0);
     m.c.dev_in("room", 400.0, 12.0);
     m.pump();
     let v = step(&mut m, 6.0, 1.5);
@@ -299,8 +308,12 @@ fn desk_hard(sr: f64) {
     for (k, v) in [
         ("room.fader", 0.0), ("echo.fb", 0.0), ("echo.runaway", 0.0), ("glue_on", 0.0), ("glue_sc_hpf", 0.0), ("bus_makeup", 0.0),
         ("bass_shelf_db", 0.0), ("x_phase_hat", 0.0), ("x_phase_chords", 0.0), ("x_phase_echo", 0.0), ("x_phase_fb", 0.0),
+        ("cloud_freeze_now", 0.0),
     ] {
         m.p(k, v);
+    }
+    for (k, _) in CONTEMPORARY_HARD {
+        m.p(k, 0.0);
     }
     let v = step(&mut m, 14.0, 1.0);
     assert!(v.phone_pk() < hp_db(20.0) - 20.0 + 1.5, "{} Hz: 20 Hz through the desk: {:.1}, expect about {:.1}", sr, v.phone_pk(), hp_db(20.0) - 20.0);
@@ -347,5 +360,48 @@ fn the_band_stays_inside_the_limits() {
         m.skip(45.0);
         let (l, _) = m.capture(1.0);
         assert!(db(peak(&l)) < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, db(peak(&l)));
+    }
+}
+
+/// Every dial of the contemporary batch at its most, on the band with the
+/// conductor, over Eli's settings and with the low shelf and the makeup
+/// up: the limits hold, nothing is under the filter, and Stop ends it.
+const CONTEMPORARY_BAND: &[(&str, f64)] = &[
+    ("echo.shift_hz", 40.0), ("x_tunnel", 1.0), ("x_tunnel_tune", 0.2), ("x_cloud", 1.0), ("x_cloud_pitch", 0.0), ("x_freeze", 1.0),
+    ("x_space_duck", 9.0),
+];
+
+#[test]
+fn the_contemporary_dials_at_their_most_stay_inside_the_limits() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    for shift in [40.0, -40.0] {
+        let mut cfg = Config::from_repo(&root, 48000.0, -21600.0);
+        cfg.preset_name = Some("e1".into());
+        let mut m = Machine::new(cfg, 1798315200.0);
+        m.p("bass_shelf_db", 6.0);
+        m.p("bus_makeup", 6.0);
+        for (k, v) in CONTEMPORARY_BAND {
+            m.p(k, *v);
+        }
+        m.p("echo.shift_hz", shift);
+        m.cmd("show\tstart");
+        // Part of the way with the cloud held by hand.
+        let (mut l, mut r) = m.capture(20.0);
+        m.p("cloud_freeze_now", 1.0);
+        let (l2, r2) = m.capture(25.0);
+        l.extend(l2);
+        r.extend(r2);
+        assert!(l.iter().chain(r.iter()).all(|x| x.is_finite()));
+        let pk = db(peak(&l).max(peak(&r)));
+        assert!(pk <= LIM_DB + 0.01, "shift {}: the band peaks at {:.2}", shift, pk);
+        let mono: Vec<f32> = l.iter().zip(r.iter()).map(|(a, b)| (a + b) * 0.5).collect();
+        let b = band_rms(&mono, 48000.0, &[(0.0, 160.0), (5.0, 25.0), (35.0, 160.0)]);
+        assert!(db(b[0]) <= SUB_RMS_CEILING_DB + 1.0, "shift {}: under 160 Hz at {:.1} dB", shift, db(b[0]));
+        assert!(db(b[1]) < db(b[2]) - 30.0, "shift {}: {:.1} dB below 25 Hz against {:.1} in the bass", shift, db(b[1]), db(b[2]));
+        // Stop lets go of the cloud, and it all dies away.
+        m.cmd("show\tstop");
+        m.skip(45.0);
+        let (l, _) = m.capture(1.0);
+        assert!(db(peak(&l)) < -80.0, "shift {}: still sounding a long while after Stop: {:.1}", shift, db(peak(&l)));
     }
 }

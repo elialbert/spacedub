@@ -150,6 +150,8 @@ fn report(name: &str, l: &[f32], r: &[f32], sr: f64) {
     for (n, v) in names.iter().zip(b.iter()) {
         println!("  {:>10}  {:6.1} dB", n, db(*v));
     }
+    // What is under the subsonic filter: there should be next to nothing.
+    println!("  {:>10}  {:6.1} dB", "5-25 Hz", db(band_rms(&mono, sr, &[(5.0, 25.0)])[0]));
 }
 
 /// Render a stretch of the broadcast, faster than real time.
@@ -199,6 +201,29 @@ fn bands(args: &Args) {
     }
 }
 
+/// What one render has that another has not: the levels of B minus A,
+/// sample by sample. Two renders of the same moment that differ in one
+/// dial differ by what that dial added, which the levels of the whole mix
+/// (nine tenths bass) hardly show.
+fn diff(args: &Args) {
+    let read = |f: &String| {
+        let bytes = std::fs::read(f).expect("could not read the file");
+        spacedub_core::wav::decode(&bytes).expect("not a PCM WAV file")
+    };
+    if args.rest.len() < 2 {
+        eprintln!("diff needs two files");
+        std::process::exit(2);
+    }
+    let (a, sr) = read(&args.rest[0]);
+    let (b, _) = read(&args.rest[1]);
+    let n = a[0].len().min(b[0].len());
+    let sub = |x: &[f32], y: &[f32]| -> Vec<f32> { x[..n].iter().zip(y[..n].iter()).map(|(p, q)| q - p).collect() };
+    let l = sub(&a[0], &b[0]);
+    let r = sub(&a[a.len().min(2) - 1], &b[b.len().min(2) - 1]);
+    println!("the first file: rms {:.1} dBFS", spacedub_core::analysis::db(spacedub_core::analysis::rms(&a[0][..n])));
+    report("the second less the first", &l, &r, sr as f64);
+}
+
 /// What the day's scripts lose to the SuperCollider conductor's bug (see
 /// `make_script`): for every riddim of the day at the given dials, the
 /// script with the bug and without it.
@@ -235,6 +260,7 @@ fn main() {
         "dump" => dump(&args),
         "render" => render(&args),
         "bands" => bands(&args),
+        "diff" => diff(&args),
         "lost" => lost(&args),
         _ => {
             eprintln!("usage:");
@@ -242,6 +268,7 @@ fn main() {
             eprintln!("  spacedub-cli render --out OUT.wav --seconds N --unix T --tz OFFSET [--preset NAME] [--set key=value]...");
             eprintln!("                      [--bar B] [--visit melodica|perc|sigh|siren|horn]... [--no-conductor] [--sr RATE]");
             eprintln!("  spacedub-cli bands FILE.wav... [--skip SECONDS]");
+            eprintln!("  spacedub-cli diff A.wav B.wav");
             eprintln!("  spacedub-cli lost --unix T --tz OFFSET [--preset NAME] [--set key=value]...");
             std::process::exit(2);
         }

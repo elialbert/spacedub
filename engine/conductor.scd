@@ -32,6 +32,8 @@
 	// moment it is set. Borrowing it again before then takes this, and not
 	// whatever the desk still shows.
 	var restoring = IdentityDictionary.new;
+	// Where a control rests, without borrowing it.
+	var baseOf = { |key| base[key] ? (restoring[key] ? get.(key)) };
 	// The lean from outside, as it stood when the script was written.
 	var leanSnap = (d: 0, w: 0, t: 0);
 
@@ -149,6 +151,9 @@
 		// The third batch: the horn, which answers the melodica (`x_horn`
 		// is the odds that a hook gets its answer). One number a phrase.
 		var rHorn = rngMake.((sSeed * 41.0) + 2713), xHorn = get.(\x_horn) ? 0;
+		// The contemporary batch (see "Contemporary dub" in spec.md). The
+		// cloud is frozen over some of the long drops: one number a drop.
+		var rFreeze = rngMake.((sSeed * 43.0) + 3011), xFreeze = get.(\x_freeze) ? 0;
 
 		pick = { |list| list[(rnd.value * list.size).floor.asInteger.min(list.size - 1)] };
 
@@ -337,8 +342,15 @@
 		// bar, with a hit thrown in for it to sink with, and springs back
 		// on the downbeat.
 		out.select { |g| (g[\type] == \mute) and: { g[\name] != \clearsub } }.do { |d|
-			var z = 3.collect { rVisit.value }, zb = 2.collect { rBrake.value };
+			var z = 3.collect { rVisit.value }, zb = 2.collect { rBrake.value }, zf = rFreeze.value;
 			var long = (d[\to] - d[\from]) >= 32, ret = d[\to] < stp.(washStart, 0);
+			// The cloud stops listening for the length of a drop of four
+			// bars or more that leaves a space (`x_freeze`): what it last
+			// heard hangs there until the band is back.
+			if((zf < (xFreeze * 0.65)) and: { (d[\to] - d[\from]) >= 64 } and: { ret }
+					and: { [\subout, \bassroom, \chordsout].includes(d[\name]) }) {
+				vis.add((type: \freeze, name: 'cloud freeze', from: d[\from], to: d[\to]));
+			};
 			if((d[\name] == \bassroom) and: { z[0] < xPerc } and: { long }) {
 				vis.add((type: \reveal, name: 'hand drums', voice: \perc, a: z[1], from: d[\from], to: d[\to]));
 			};
@@ -507,6 +519,11 @@
 			out['spring.decay'] = (lend.('spring.decay')
 				* (2 ** (colour * (((v[\night] - 0.5) * 1.2) + (noise.(seed, 7, bar) - 0.5))))).clip(0.3, 8).round(0.1);
 			out['chamber.lpf'] = (lend.('chamber.lpf') * (2 ** (colour * bright * 0.8))).clip(500, 10000).round(50);
+			// And the echo's shifter, where a hand has it on: up to 30%
+			// either way.
+			if(baseOf.('echo.shift_hz').abs >= 0.5) {
+				out['echo.shift_hz'] = (lend.('echo.shift_hz') * (1 + (colour * 0.6 * (noise.(seed, 8, bar) - 0.5)))).clip(-40, 40).round(0.1);
+			};
 		};
 		// With the versions pulled apart, the last third is in a longer room.
 		if(((get.(\x_versions) ? 0) > 0) and: { v[\version] == 2 }) {
@@ -516,6 +533,7 @@
 		sendKeys.do { |sk| out[sk[0]] = lerp.(sk[1], sk[2], v[\w]).round(1) };
 		out['echo.fb'] = lerp.(0.42, 0.72, v[\w]).round(0.02);
 		out['echo.runaway'] = 0;
+		out['cloud.freeze'] = 0;
 		out['echo.time'] = stepDur * 3;
 		out[\bus_sweep] = 20;
 		out[\room_on] = 1;
@@ -557,6 +575,7 @@
 					// faster, and everything in the loop sinks with it.
 					\brake, { out['echo.time'] = (stepDur * 3 * (1 + (g[\bend] * x.squared))).round(0.004) },
 					\sweep, { out[\bus_sweep] = (60 * ((g[\top] / 60) ** x)).round(1) },
+					\freeze, { out['cloud.freeze'] = 1 },
 					\wash, {
 						sendKeys.do { |sk| out[sk[0]] = lerp.(out[sk[0]], -8, x * 2).round(1) };
 						out['echo.fb'] = lerp.(out['echo.fb'], 0.92, x * 2).round(0.02);
@@ -587,7 +606,7 @@
 		var key = [riddim[\seed], riddim[\scriptSeed], riddim[\bars], start, get.(\cond_density), get.(\cond_wetness), get.(\cond_tension), get.(\lean_on),
 			(get.(\feel_sparse) ? 0).round(0.05), riddim[\feel]]
 			++ [\x_bass_throw, \x_kick_throw, \x_strip_sweep, \x_recede, \x_causal, \x_news_drops,
-				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn].collect { |k| (get.(k) ? 0).round(0.02) };
+				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze].collect { |k| (get.(k) ? 0).round(0.02) };
 		if(key != scriptKey) {
 			// The lean is read here and held for the life of the script:
 			// it changes by the hour, and a script should not be rewritten
@@ -661,7 +680,7 @@
 			// Let go of everything momentary and bring the band back.
 			applied.keysValuesDo { |key, val|
 				if(key.asString.endsWith(".mute") or: { key.asString.contains("throw_") }
-						or: { key == 'echo.runaway' }) { set.(key, 0) };
+						or: { key == 'echo.runaway' } or: { key == 'cloud.freeze' }) { set.(key, 0) };
 			};
 			epoch = epoch + 1;
 			set.(\bus_sweep, 20);
@@ -717,7 +736,11 @@
 
 		begin: {
 			var regen = { scriptKey = nil };
-			ctx[\deskAdd].(\cond_auto, 0, 1, 1, { applied = IdentityDictionary.new; epoch = epoch + 1 });
+			ctx[\deskAdd].(\cond_auto, 0, 1, 1, { |v|
+				applied = IdentityDictionary.new; epoch = epoch + 1;
+				// Switched off over a frozen cloud: nothing else would let it go.
+				if(v < 0.5) { set.('cloud.freeze', 0) };
+			});
 			// The reveals in the script at step n, for the sequencer, which
 			// plays the visitors' notes. None with the conductor off.
 			ctx[\revealsAt] = { |n|
@@ -742,6 +765,8 @@
 			[\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions].do { |k| ctx[\deskAdd].(k, 0, 1, 0, regen) };
 			// The third batch: how often the horn answers the melodica.
 			ctx[\deskAdd].(\x_horn, 0, 1, 0, regen);
+			// The contemporary batch: how many long drops freeze the cloud.
+			ctx[\deskAdd].(\x_freeze, 0, 1, 0, regen);
 			// Outside inputs (the panel sends these): small pushes on the
 			// same three variables. Not saved, and zero until they arrive.
 			[\lean_density, \lean_wetness, \lean_tension].do { |k|

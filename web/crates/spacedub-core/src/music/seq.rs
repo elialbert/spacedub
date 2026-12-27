@@ -511,6 +511,8 @@ impl Controller {
             self.seq.manual.clear();
         }
         let bpm = r.bpm;
+        // The tunnel is tuned to the riddim's key.
+        self.ctl(crate::events::ctl::TN_ROOT, midicps(r.root as f64));
         self.seq.riddim = Some(r);
         // The echo is in time with the riddim: three sixteenths.
         if moved {
@@ -734,9 +736,10 @@ impl Controller {
             p[np::AMP] = (e[1] * trim * hand(1.0).0) as f32;
             tone(&mut p, false);
             self.note(voice::KICK, td, p);
-            // The kick ducks the bass, unless it is cut. (Not the soft
-            // hits a version adds: every written hit is louder.)
-            if self.get("duck_db") > 0.0 && self.get("kick.mute") < 0.5 && e[1] >= 0.75 {
+            // The kick ducks the bass and the space, unless it is cut.
+            // (Not the soft hits a version adds: every written hit is
+            // louder.)
+            if (self.get("duck_db") > 0.0 || self.get("x_space_duck") > 0.0) && self.get("kick.mute") < 0.5 && e[1] >= 0.75 {
                 let frame = self.frame_in(td.max(0.01));
                 self.events.push(Event::Duck { frame });
             }
@@ -990,6 +993,8 @@ impl Controller {
                 self.seq_stop();
                 self.tape_stop();
                 self.set_key("room_on", 0.0);
+                // A cloud left frozen would never die away.
+                self.set_key("cloud_freeze_now", 0.0);
             }
             _ => {}
         }

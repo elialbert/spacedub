@@ -224,6 +224,13 @@ p("bass_shelf_db", 6)
 # peaks are 8 dB over the dry strip.
 for k in ("x_phase_hat", "x_phase_chords", "x_phase_echo", "x_phase_fb"):
     p(k, 1)
+# The contemporary batch's effects, each at its most: the shifter in the
+# echo's loop, the tunnel, the cloud (frozen), the space duck.
+CONTEMPORARY = {"echo.shift_hz": 15, "x_tunnel": 1, "x_tunnel_tune": 1, "x_cloud": 1, "x_cloud_pitch": 1,
+                "x_space_duck": 9}
+for k, v in CONTEMPORARY.items():
+    p(k, v)
+p("cloud_freeze_now", 1)
 p("room_on", 1)
 desk_in("room", 400, 12)
 step("desk_400_hard", settle=6)
@@ -249,6 +256,9 @@ p("glue_sc_hpf", 0)
 p("bus_makeup", 0)
 p("bass_shelf_db", 0)
 for k in ("x_phase_hat", "x_phase_chords", "x_phase_echo", "x_phase_fb"):
+    p(k, 0)
+p("cloud_freeze_now", 0)
+for k in CONTEMPORARY:
     p(k, 0)
 step("desk_20", settle=14)
 desk_in("room", 0, -200)

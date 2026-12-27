@@ -13,7 +13,7 @@
 //!   master: the safety bus                   -> out
 
 use super::band::{Band, Cx};
-use super::desk::{Chamber, Clip, DeskOut, DevIn, Echo, MicPlay, News, Room, Spring, Stereo, Strip, Tape, ZERO};
+use super::desk::{Chamber, Clip, Cloud, DeskOut, DevIn, Echo, MicPlay, News, Room, Spring, Stereo, Strip, Tape, Tunnel, ZERO};
 use super::master::{Master, Meter, Tone};
 use super::ugens::SUB;
 use crate::events::{ctl, Event, NSTRIP, S_CHAMBER, S_ECHO, S_MIC, S_NEWS, S_ROOM, S_SPRING, S_TAPE};
@@ -34,6 +34,8 @@ pub struct Engine {
     echo: Echo,
     spring: Spring,
     chamber: Chamber,
+    cloud: Cloud,
+    tunnels: [Tunnel; 2],
     room: Room,
     desk_out: DeskOut,
     master: Master,
@@ -78,6 +80,8 @@ impl Engine {
             echo,
             spring: Spring::new(sr),
             chamber: Chamber::new(sr),
+            cloud: Cloud::new(sr),
+            tunnels: [Tunnel::new(sr), Tunnel::new(sr)],
             room,
             desk_out: DeskOut::new(sr),
             master: Master::new(sr),
@@ -141,6 +145,12 @@ impl Engine {
             Event::Duck { .. } => {
                 self.strips[0].duck();
                 self.strips[1].duck();
+                // And the space, where `x_space_duck` has given it a depth.
+                for i in [S_ECHO, S_SPRING, S_CHAMBER, S_ROOM] {
+                    if self.ctl[ctl::strip(i, ctl::S_DUCK_AMT)] > 0.0 {
+                        self.strips[i].duck();
+                    }
+                }
             }
             Event::Strike { .. } => self.spring.strike(&mut self.rng),
             Event::MicPlay { clip, start, dur, rate, .. } => {
@@ -290,6 +300,11 @@ impl Engine {
         self.echo.process(&fx_in[0], &self.ctl, &mut self.in_bus[S_ECHO], &mut self.rng);
         self.spring.process(&fx_in[1], fx_live[1], &self.ctl, &mut self.in_bus[S_SPRING], &mut self.rng);
         self.chamber.process(&fx_in[2], fx_live[2], &self.ctl, &mut self.in_bus[S_CHAMBER]);
+        // The cloud hears the chamber's send and comes back on its return;
+        // the tunnel is across the echo's return and the chamber's.
+        self.cloud.process(&sends[2], &self.ctl, &mut self.in_bus[S_CHAMBER]);
+        self.tunnels[0].process(&mut self.in_bus[S_ECHO], &self.ctl);
+        self.tunnels[1].process(&mut self.in_bus[S_CHAMBER], &self.ctl);
 
         // ---- return strips ----------------------------------------------
         let mut fb: [Stereo; 3] = [ZERO; 3];

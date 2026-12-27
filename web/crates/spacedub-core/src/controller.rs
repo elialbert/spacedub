@@ -7,7 +7,7 @@
 //! reached, and answers with `Event`s for the engine, each stamped with the
 //! frame it should happen at, and with JSON messages for the page.
 
-use crate::events::{ctl, strip_index, strip_names, Event, FX, NSTRIP};
+use crate::events::{ctl, strip_index, strip_names, Event, FX, NSTRIP, S_CHAMBER, S_ECHO, S_ROOM, S_SPRING};
 use crate::music::clock::ClockState;
 use crate::music::conductor::CondState;
 use crate::music::seq::SeqState;
@@ -372,7 +372,7 @@ impl Controller {
             }
         }
     }
-    fn ctl(&mut self, id: usize, value: f64) {
+    pub(crate) fn ctl(&mut self, id: usize, value: f64) {
         self.events.push(Event::Ctl { frame: self.ev_frame, id: id as u16, value: value as f32 });
     }
 
@@ -395,6 +395,15 @@ impl Controller {
                     self.ctl(ctl::strip(i, ctl::S_DUCK_AMT), 1.0 - dbamp(-v));
                 }
             }
+            Func::SpaceDuck => {
+                for i in [S_ECHO, S_SPRING, S_CHAMBER, S_ROOM] {
+                    self.ctl(ctl::strip(i, ctl::S_DUCK_AMT), 1.0 - dbamp(-v));
+                }
+            }
+            Func::Freeze => {
+                let on = self.desk.try_get("cloud.freeze").unwrap_or(0.0).max(self.desk.try_get("cloud_freeze_now").unwrap_or(0.0));
+                self.ctl(ctl::CL_FREEZE, crate::prng::round1(on));
+            }
             Func::GlueOn => {
                 self.glue = crate::prng::round1(v);
                 self.apply_glue();
@@ -403,6 +412,11 @@ impl Controller {
             Func::CondAuto => {
                 self.cond.applied.clear();
                 self.cond.epoch += 1;
+                // Switched off over a frozen cloud: nothing else would let
+                // it go.
+                if v < 0.5 && self.desk.try_get("cloud.freeze").unwrap_or(0.0) != 0.0 {
+                    self.set_key("cloud.freeze", 0.0);
+                }
             }
             Func::Visit(voice) => self.seq_visit(voice, v),
             Func::VisitHorn => self.seq_visit_horn(v),

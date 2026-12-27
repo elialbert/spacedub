@@ -36,6 +36,10 @@ pub enum Func {
     Strips(&'static [usize], usize, Conv),
     /// The duck's depth on the two bass strips.
     Duck,
+    /// The same on the effects' returns and the room tone.
+    SpaceDuck,
+    /// The cloud is frozen while the conductor or a hand says so.
+    Freeze,
     /// The glue compressor's switch (off while a calibration tone plays).
     GlueOn,
     /// The conductor writes its script again.
@@ -128,6 +132,8 @@ impl Desk {
         }
         // The kick ducks the bass by this much, for a quarter of a second.
         d.add("duck_db", 0.0, 6.0, 0.0, Func::Duck, true);
+        // And the kick ducks the space: the returns and the room tone.
+        d.add("x_space_duck", 0.0, 9.0, 0.0, Func::SpaceDuck, true);
         d.add("bass_shelf_db", 0.0, 6.0, 0.0, Func::Ctl(ctl::strip(0, ctl::S_SHELF), Conv::Lin), true);
         d.add("dub_throw_db", -18.0, 6.0, 6.0, Func::AllStrips(ctl::S_THROW_LVL, Conv::Db), true);
         d.add("tape_trim", -24.0, 0.0, -6.0, Func::Ctl(ctl::T_TRIM, Conv::Db), true);
@@ -150,6 +156,8 @@ impl Desk {
         // The second head: how loud, and where.
         d.add("echo.head2", 0.0, 1.0, 0.0, Func::Ctl(ctl::E_HEAD2, Conv::Lin), true);
         d.add("echo.head2_ratio", 0.5, 2.0, 4.0 / 3.0, Func::Ctl(ctl::E_RATIO2, Conv::Lin), true);
+        // The frequency shifter in the loop, in Hertz a repeat.
+        d.add("echo.shift_hz", -40.0, 40.0, 0.0, Func::Ctl(ctl::E_SHIFT, Conv::Lin), true);
         // The strip phaser, on three places, and its speed.
         d.add("x_phase_hat", 0.0, 1.0, 0.0, Func::Ctl(ctl::strip(5, ctl::S_PHASER), Conv::Lin), true);
         d.add("x_phase_chords", 0.0, 1.0, 0.0, Func::Strips(&[6, 7, 8], ctl::S_PHASER, Conv::Lin), true);
@@ -171,6 +179,15 @@ impl Desk {
         d.add("chamber.predelay", 0.0, 0.2, 0.04, Func::Ctl(ctl::C_PREDELAY, Conv::Lin), true);
         d.add("chamber.in_hpf", 20.0, 1000.0, 250.0, Func::Ctl(ctl::C_IN_HPF, Conv::Lin), true);
         d.add("chamber.lpf", 500.0, 10000.0, 1900.0, Func::Ctl(ctl::C_LPF, Conv::Lin), true);
+
+        // The tunnel on the echo's and the chamber's returns, and the
+        // cloud beside the chamber.
+        d.add("x_tunnel", 0.0, 1.0, 0.0, Func::Ctl(ctl::TN_MIX, Conv::Lin), true);
+        d.add("x_tunnel_tune", 0.0, 1.0, 0.35, Func::Ctl(ctl::TN_TUNE, Conv::Lin), true);
+        d.add("x_cloud", 0.0, 1.0, 0.0, Func::Ctl(ctl::CL_LEVEL, Conv::Lin), true);
+        d.add("x_cloud_pitch", 0.0, 1.0, 0.5, Func::Ctl(ctl::CL_PITCH, Conv::Lin), true);
+        d.add("cloud.freeze", 0.0, 1.0, 0.0, Func::Freeze, false);
+        d.add("cloud_freeze_now", 0.0, 1.0, 0.0, Func::Freeze, false);
 
         d.add("bus_sweep", 20.0, 4000.0, 20.0, Func::Ctl(ctl::D_SWEEP, Conv::Lin), false);
         d.add("bus_drive", 0.0, 18.0, 6.0, Func::Ctl(ctl::D_DRIVE, Conv::Db), true);
@@ -239,7 +256,7 @@ impl Desk {
             d.add(k, 0.0, 1.0, 0.0, Func::Regen, true);
         }
         d.add("x_fx_colour", 0.0, 1.0, 0.0, Func::None, true);
-        for k in ["x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn"] {
+        for k in ["x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze"] {
             d.add(k, 0.0, 1.0, 0.0, Func::Regen, true);
         }
         for k in ["lean_density", "lean_wetness", "lean_tension"] {

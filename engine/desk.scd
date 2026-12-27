@@ -58,6 +58,10 @@
 	var extraNames = [\mic, \news];
 	var clips = (mic: [], news: []), clipPaths = (mic: [], news: []), setClips, clipDur;
 	var stripDefs;
+	// The contemporary batch: a granular cloud beside the chamber, and a
+	// tunnel (a pair of damped combs) across the echo's and the chamber's
+	// returns. See "Contemporary dub" in spec.md.
+	var cloud, cloudBuf, tunnels, freezeSet;
 
 	// Below -60 dB a level is off.
 	dbAmp = { |db| if(db <= -59.9) { 0 } { db.dbamp } };
@@ -157,7 +161,8 @@
 	//   ride     a gain on the dry signal only, after the sends are taken:
 	//            the conductor's, for a voice that recedes while its
 	//            echoes stay
-	//   t_duck, duckAmt   a short dip when the kick lands (the bass strips)
+	//   t_duck, duckAmt   a short dip when the kick lands (the bass strips,
+	//            and with `x_space_duck` the effects' returns and the room)
 	//   shelf    a low shelf at 80 Hz, in dB (the bass strip)
 	SynthDef(\sdStrip, { |in = 0, out = 0, busE = 0, busS = 0, busC = 0,
 			fader = 1, mute = 0, hpf = 20, pre = 0, throwLvl = 1,
@@ -166,7 +171,7 @@
 		var sig, filt, post, src, useHpf, preL;
 		sig = In.ar(in, 2);
 		// Down in 5 ms, held for 50, back over a fifth of a second.
-		sig = sig * (1 - (EnvGen.kr(Env([0, 1, 1, 0], [0.005, 0.05, 0.2], [\lin, \lin, \sine]), t_duck) * duckAmt.clip(0, 0.5)));
+		sig = sig * (1 - (EnvGen.kr(Env([0, 1, 1, 0], [0.005, 0.05, 0.2], [\lin, \lin, \sine]), t_duck) * duckAmt.clip(0, 0.68)));
 		sig = BLowShelf.ar(sig, 80, 1, Lag.kr(shelf.clip(0, 6), 0.1));
 		// Sweepable high-pass, 24 dB/oct. At the bottom of its range it
 		// is switched out, so a bass strip keeps its lowest notes.
@@ -234,7 +239,7 @@
 	// the loop, as moving a tape head does.
 	SynthDef(\sdEcho, { |inBus = 0, fbBus = 0, out = 0, time = 0.31, fb = 0.55,
 			runaway = 0, runFb = 1.5, loHz = 220, hiHz = 2800, drive = 2,
-			wow = 0.3, flutter = 0.3, inHpf = 180, smear = 0.4, width = 0.5, head2 = 0, ratio2 = 1.3333|
+			wow = 0.3, flutter = 0.3, inHpf = 180, smear = 0.4, width = 0.5, head2 = 0, ratio2 = 1.3333, shift = 0|
 		var in, loop, g, t, mod, d, wide, d2, h2, mix;
 		in = In.ar(inBus, 2) + InFeedback.ar(fbBus, 2);
 		// 12 dB of gain into the soft clip: the sends hit the machine hard.
@@ -253,6 +258,26 @@
 		d2 = LPF.ar(HPF.ar(d2, loHz.clip(20, 2000)), hiHz.clip(300, 12000));
 		d2 = Sanitize.ar((LeakDC.ar(d2, 0.999) * drive.clip(1, 16)).tanh / drive.clip(1, 16));
 		d = LPF.ar(HPF.ar(d, loHz.clip(20, 2000)), hiHz.clip(300, 12000));
+		// A frequency shifter in the loop (`echo.shift_hz`): every repeat
+		// comes back some Hertz higher or lower than the one before, so a
+		// few Hertz is a slow barber-pole drift and twenty is a spiral of
+		// tones that are no longer harmonics of anything. Single sideband:
+		// two chains of four all-passes whose outputs are a quarter turn
+		// apart from about 100 Hz up (Olli Niemitalo's coefficients), each
+		// multiplied by one of a pair of oscillators a quarter turn apart.
+		// A shift down would walk the repeats into the sub, so what is
+		// shifted is high-passed at 140 Hz. At 0 the loop is switched past
+		// all of it and is exactly as it was.
+		{
+			var hz = Lag.kr(shift.clip(-40, 40), 0.1), on = Lag.kr(shift.abs > 0.05, 0.05);
+			var ya = d, yb = d, sh;
+			[0.6923878, 0.9360654322959, 0.9882295226860, 0.9987488452737].do { |a| ya = SOS.ar(ya, a * a, 0, -1, 0, a * a) };
+			ya = Delay1.ar(ya);
+			[0.4021921162426, 0.8561710882420, 0.9722909545651, 0.9952884791278].do { |a| yb = SOS.ar(yb, a * a, 0, -1, 0, a * a) };
+			sh = (ya * SinOsc.ar(hz, 0.5pi)) + (yb * SinOsc.ar(hz, 0));
+			sh = HPF.ar(sh, 140);
+			d = d + ((sh - d) * on);
+		}.value;
 		d = LeakDC.ar(d, 0.999);
 		drive = drive.clip(1, 16);
 		d = (d * drive).tanh / drive;
@@ -308,6 +333,88 @@
 		sig = JPverb.ar(in, time.clip(0.3, 30), damp.clip(0, 1), size.clip(0.5, 5),
 			0.707, 0.12, 0.7, 1, 0.9, 0.5, 400, 2500);
 		sig = LPF.ar(sig, lpf.clip(300, 12000));
+		Out.ar(out, Sanitize.ar(sig));
+	}).add;
+
+	// The tunnel (`x_tunnel`): a pair of damped feedback combs across an
+	// effect's return, one a side and of different lengths, so that a flat wash
+	// comes back as if down a concrete pipe. It works on the return's bus
+	// in place, after the effect and before the return's strip.
+	//   tune 0 to 0.5    a cavity of a fixed size, 42 ms down to 14
+	//   tune 0.5 to 0.75 tuned to the riddim: two octaves over its root
+	//   tune above 0.75  three octaves over, with the fifth on the right
+	// Only what is above 160 Hz goes into it, and only its ringing is added
+	// to the return: the return itself is as it was, and under 160 Hz
+	// nothing is added. (Taking the return's top out to put the combed top
+	// in its place was tried first: a filter steep enough to keep the comb
+	// out of the sub turns the phase so far that the two do not cancel, and
+	// the comb's peaks moved off their pitches.) The ringing is added at a
+	// level that leaves the return within 2 dB of what it was. The return
+	// is split in two at 160 Hz and put together again (all of it by a
+	// twentieth of the dial): that changes no level but turns its phase as
+	// the comb's input is turned, so that the ringing lands on its pitches
+	// and not a quarter-tone over them. In the loop
+	// a one-pole low-pass, a DC blocker and a soft clip, and the feedback is
+	// never over 0.77, so it rings and cannot take off. The loop is one
+	// control block late, which is taken off the delay, with the low-pass's
+	// own delay; a comb too short for that plays an octave down. At 0 the
+	// synth pauses itself and the bus is not touched.
+	SynthDef(\sdTunnel, { |bus = 0, mix = 0, tune = 0.35, rootHz = 49|
+		var in = In.ar(bus, 2), m = Lag.kr(mix.clip(0, 1), 0.1), t = tune.clip(0, 1);
+		var x = HPF.ar(HPF.ar(in, 160), 160), fb = (0.35 + (0.42 * m)).min(0.77), lpHz = 1800 + (1700 * t);
+		var fixed = 0.042 * ((14 / 42) ** (t * 2).min(1));
+		var hz = rootHz.clip(30, 80) * Select.kr(t > 0.75, [4, 8]);
+		var hzs = [hz, hz * Select.kr(t > 0.75, [1.013, 1.5])], times, loop, y, d;
+		var split = LPF.ar(LPF.ar(in, 160), 160) + x;
+		hzs = hzs * (1 - ((hzs > 620) * 0.5));
+		// (Untuned, the two pipes are a ninth apart in length; tuned, a
+		// little over a hundredth, and they beat.)
+		times = Select.kr(t >= 0.5, [[fixed, fixed / 1.11], hzs.reciprocal]);
+		times = Lag.kr(times, 0.2);
+		loop = LocalIn.ar(2);
+		y = x + (loop * fb);
+		d = DelayC.ar(y, 0.06, (times - (1 / (2pi * lpHz)) - ControlDur.ir).clip(SampleDur.ir * 2, 0.05));
+		d = OnePole.ar(d, exp(-2pi * lpHz * SampleDur.ir));
+		d = LeakDC.ar(d, 0.999).tanh;
+		LocalOut.ar(d);
+		PauseSelf.kr((m <= 0.0001) * (mix <= 0.0001));
+		ReplaceOut.ar(bus, in + ((split - in) * (m * 20).min(1)) + (Sanitize.ar(loop * fb) * m * 0.6));
+	}).add;
+
+	// The cloud (`x_cloud`): a granular delay beside the chamber. It hears
+	// what the chamber is sent and comes back on the chamber's return, so
+	// the chamber's fader, high-pass and duck are its own too. The last two
+	// seconds are kept in a buffer, and four grains at a time are read from
+	// it: 80 to 240 ms each under a Hann window, from somewhere up to 1.6 s
+	// back, each at its own place across the stereo.
+	//   pitch below 0.35   some grains at half speed, an octave down
+	//   pitch 0.35 to 0.65 as it was, three grains in ten backwards
+	//   pitch above 0.65   some an octave up, some a fifth
+	// `freeze` stops the writing, so the grains go on turning over what was
+	// last heard. Nothing under 180 Hz goes in or comes out, and nothing
+	// over 5.5 kHz comes out. Half way up it is about as loud as the chamber
+	// is for the same send, and all the way up 6 dB over it. At 0 the synth
+	// pauses itself.
+	SynthDef(\sdCloud, { |inBus = 0, out = 0, buf = 0, level = 0, pitch = 0.5, freeze = 0|
+		var lv = Lag.kr(level.clip(0, 1), 0.2), frames = BufFrames.kr(buf), secs = frames / SampleRate.ir;
+		var in = In.ar(inBus, 2), x = (HPF.ar((in[0] + in[1]) * 0.5, 180) * 4).tanh;
+		var run = 1 - freeze.clip(0, 1).round, wr = Phasor.ar(0, run, 0, frames), p = pitch.clip(0, 1);
+		var down = ((0.35 - p) / 0.35).clip(0, 1) * 0.7, up = ((p - 0.65) / 0.35).clip(0, 1);
+		var mid = (p >= 0.35) * (p <= 0.65), sig;
+		// (Frozen, the write head stands still and puts back what is there.)
+		BufWr.ar(Select.ar(K2A.ar(run), [BufRd.ar(1, buf, wr, 1, 1), x]), buf, wr);
+		sig = Mix(4.collect { |i|
+			var trig = Impulse.ar(1 / 0.24, i / 4);
+			var dur = TRand.ar(0.08, 0.24, trig), u = TRand.ar(0, 1, trig), off = TRand.ar(0.05, 1.6, trig);
+			var rate = 1 - ((u < down) * 0.5) + ((u >= down) * (u < (down + (up * 0.45))))
+				+ ((u >= (down + (up * 0.45))) * (u < (down + (up * 0.7))) * 0.5) - (mid * (u > 0.7) * 2);
+			// A grain never reads across the write head: forwards it starts
+			// far enough back, backwards not too far.
+			off = Select.ar(rate < 0, [off.max((dur * rate) + 0.03), off.min(1.45)]);
+			GrainBuf.ar(2, trig, dur, buf, rate, ((wr / frames) - (off / secs)).wrap(0, 1), 2, TRand.ar(-0.85, 0.85, trig));
+		});
+		sig = LPF.ar(HPF.ar(HPF.ar(sig, 180), 180), 5500) * lv * 2.8;
+		PauseSelf.kr((lv <= 0.0001) * (level <= 0.0001));
 		Out.ar(out, Sanitize.ar(sig));
 	}).add;
 
@@ -395,6 +502,8 @@
 			mixBus = ctx[\mixBus];
 
 			tapeBufs = tapePaths.collect { |p| Buffer.read(s, p) };
+			// Two seconds for the cloud.
+			cloudBuf = Buffer.alloc(s, (s.sampleRate * 2).asInteger, 1);
 			s.sync;
 			if(tapeBufs.size > 0) {
 				tapeDur = tapeBufs.collect { |b| b.numFrames / b.sampleRate }.minItem;
@@ -451,6 +560,10 @@
 					\inBus, sendBus[i], \fbBus, fbBus[i], \out, inBus[n]
 				], fxGroup);
 			};
+			// After the effects: the cloud first, so that the tunnel on the
+			// chamber's return has it too.
+			cloud = Synth(\sdCloud, [\inBus, sendBus[2], \out, inBus[\chamber], \buf, cloudBuf], fxGroup, \addToTail);
+			tunnels = [\echo, \chamber].collect { |n| Synth(\sdTunnel, [\bus, inBus[n]], fxGroup, \addToTail) };
 			deskOut = Synth(\sdDeskOut, [\in, deskBus, \out, mixBus], outGroup);
 
 			// ---- the parameter table -------------------------------------
@@ -490,8 +603,14 @@
 			add.(\duck_db, 0, 6, 0, { |v|
 				[\bass, \growl].do { |n| if(strips[n].notNil) { strips[n].set(\duckAmt, 1 - v.neg.dbamp) } };
 			});
+			// And the kick ducks the space (`x_space_duck`): the three
+			// effects' returns and the room tone dip the same way, by up
+			// to 9 dB, so the tails breathe with the groove.
+			add.(\x_space_duck, 0, 9, 0, { |v|
+				[\echo, \spring, \chamber, \room].do { |n| strips[n].set(\duckAmt, 1 - v.neg.dbamp) };
+			});
 			ctx[\duck] = { |when|
-				[\bass, \growl].do { |n|
+				([\bass, \growl] ++ if(values[\x_space_duck] > 0) { [\echo, \spring, \chamber, \room] } { [] }).do { |n|
 					if(strips[n].notNil) { s.sendBundle(when.max(0.01), strips[n].setMsg(\t_duck, 1)) };
 				};
 			};
@@ -520,6 +639,8 @@
 			// time: 1.33 is a quarter note against the dotted eighth).
 			add.('echo.head2', 0, 1, 0, { |v| fx[\echo].set(\head2, v) });
 			add.('echo.head2_ratio', 0.5, 2, 4 / 3, { |v| fx[\echo].set(\ratio2, v) });
+			// The frequency shifter in the loop, in Hertz a repeat.
+			add.('echo.shift_hz', -40, 40, 0, { |v| fx[\echo].set(\shift, v) });
 			// The strip phaser, on three places, and its speed.
 			add.(\x_phase_hat, 0, 1, 0, { |v| if(strips[\hat].notNil) { strips[\hat].set(\phaser, v) } });
 			add.(\x_phase_chords, 0, 1, 0, { |v|
@@ -544,6 +665,21 @@
 			add.('chamber.predelay', 0, 0.2, 0.04, { |v| fx[\chamber].set(\predelay, v) });
 			add.('chamber.in_hpf', 20, 1000, 250, { |v| fx[\chamber].set(\inHpf, v) });
 			add.('chamber.lpf', 500, 10000, 1900, { |v| fx[\chamber].set(\lpf, v) });
+
+			// The tunnel on the echo's and the chamber's returns, and the
+			// cloud beside the chamber. Each synth pauses itself at 0 and
+			// is started again here.
+			add.(\x_tunnel, 0, 1, 0, { |v| tunnels.do { |t| t.set(\mix, v); if(v > 0.0001) { t.run(true) } } });
+			add.(\x_tunnel_tune, 0, 1, 0.35, { |v| tunnels.do { |t| t.set(\tune, v) } });
+			// The sequencer says what key the riddim is in.
+			ctx[\tunnelRoot] = { |hz| tunnels.do { |t| t.set(\rootHz, hz) } };
+			add.(\x_cloud, 0, 1, 0, { |v| cloud.set(\level, v); if(v > 0.0001) { cloud.run(true) } });
+			add.(\x_cloud_pitch, 0, 1, 0.5, { |v| cloud.set(\pitch, v) });
+			// The cloud is frozen while the conductor says so (`cloud.freeze`,
+			// its own) or a hand does (`cloud_freeze_now`). Neither is saved.
+			freezeSet = { cloud.set(\freeze, (values['cloud.freeze'] ? 0).max(values[\cloud_freeze_now] ? 0).round) };
+			add.('cloud.freeze', 0, 1, 0, { freezeSet.() }, false);
+			add.(\cloud_freeze_now, 0, 1, 0, { freezeSet.() }, false);
 
 			add.(\bus_sweep, 20, 4000, 20, { |v| deskOut.set(\sweep, v) }, false);
 			add.(\bus_drive, 0, 18, 6, { |v| deskOut.set(\drive, v.dbamp) });
