@@ -40,8 +40,8 @@ pub struct Engine {
     desk_out: DeskOut,
     master: Master,
     tape: Tape,
-    mic: [MicPlay; 3],
-    news: [News; 2],
+    mic: [MicPlay; 6],
+    news: [News; 3],
     pub mic_clips: Vec<Clip>,
     pub news_clips: Vec<Clip>,
     dev_in: DevIn,
@@ -153,18 +153,18 @@ impl Engine {
                 }
             }
             Event::Strike { .. } => self.spring.strike(&mut self.rng),
-            Event::MicPlay { clip, start, dur, rate, .. } => {
+            Event::MicPlay { clip, start, dur, amp, rate, tone, pan, .. } => {
                 if let Some(c) = self.mic_clips.get(clip as usize) {
                     self.born += 1;
-                    let i = self.mic.iter().position(|m| !m.on).unwrap_or((self.born % 3) as usize);
-                    self.mic[i].start(clip as usize, c, start, dur, rate, wait, self.sr);
+                    let i = self.mic.iter().position(|m| !m.on).unwrap_or((self.born % 6) as usize);
+                    self.mic[i].start(clip as usize, c, start, dur, amp, rate, tone, pan, wait, self.sr);
                 }
             }
-            Event::NewsPlay { clip, dur, freqs, pulse, pulse_hz, .. } => {
+            Event::NewsPlay { clip, start, dur, rate, freqs, breath, pulse, pulse_hz, pan, .. } => {
                 if let Some(c) = self.news_clips.get(clip as usize) {
                     self.born += 1;
-                    let i = self.news.iter().position(|m| !m.on).unwrap_or((self.born % 2) as usize);
-                    self.news[i].start(clip as usize, c, dur, freqs, pulse, pulse_hz, wait, self.sr);
+                    let i = self.news.iter().position(|m| !m.on).unwrap_or((self.born % 3) as usize);
+                    self.news[i].start(clip as usize, c, start, dur, rate, freqs, breath, pulse, pulse_hz, pan, wait, self.sr);
                 }
             }
             Event::TapeSeek { pos, .. } => self.tape.seek(pos),

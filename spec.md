@@ -1268,6 +1268,11 @@ go to the engine. They lean the day; the clock still drives it.
   closes the bands, so what is heard is the chord talking. It plays on the
   `news` strip, with sends to the echo and the chamber.
 - **The conductor says one every two or three minutes.**
+- **MC mode & voice variety** (Outside tab, built 2026-12-27; all four off at 0 so existing scripts and playback are unchanged):
+  - `x_mc` (**MC mode**): vocoded headlines ride the riddim frequently (cooldown down to 4 bars at full), with call-and-response double chops and automatic `news.throw_echo` dub throws on the tail.
+  - `x_news_vary` (**Vocoder variety**): slices phrases from inside headlines, varies speech cadence (`0.75×` to `1.32×`, occasional reverse), shifts the carrier chord down/up an octave and varies breathiness (`0.15` to `0.85`), varies pulse subdivisions (`0.5×`, `1×`, `1.33×`, `2×`), and pans across stereo.
+  - `x_mic_more` (**More of your voice**): weaves recording slices in down to every 4 bars, with `mic.throw_echo` / `mic.throw_spring` throws.
+  - `x_mic_vary` (**Voice variety**): wide tape pitch ratios (`0.5×` to `2.0×`, including pitched-up fourths/fifths/octaves), short vocal chops (`0.35–1.2 s`), tempo-synced 2–4 hit rhythmic stutters, radio/megaphone bandpass (`1150 Hz`) or dark underwater low-pass (`850 Hz`) tone colour, and stereo panning.
 
 ### What these do to the clock
 

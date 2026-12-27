@@ -205,6 +205,8 @@ impl Desk {
         d.add("x_varispeed", 0.0, 1.0, 0.45, Func::None, true);
         d.add("x_reverse", 0.0, 1.0, 0.0, Func::None, true);
         d.add("x_news_pulse", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("x_news_vary", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("x_mic_vary", 0.0, 1.0, 0.0, Func::None, true);
         d.add("mic_on", 0.0, 1.0, 1.0, Func::None, true);
         d.add("news_on", 0.0, 1.0, 1.0, Func::None, true);
         d.add("room_on", 0.0, 1.0, 0.0, Func::Ctl(ctl::R_ON, Conv::Round), false);
@@ -265,7 +267,7 @@ impl Desk {
             d.add(k, 0.0, 1.0, 0.0, Func::Regen, true);
         }
         d.add("x_fx_colour", 0.0, 1.0, 0.0, Func::None, true);
-        for k in ["x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_aux_catch"] {
+        for k in ["x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_aux_catch", "x_mc", "x_mic_more"] {
             d.add(k, 0.0, 1.0, 0.0, Func::Regen, true);
         }
         for k in ["lean_density", "lean_wetness", "lean_tension"] {

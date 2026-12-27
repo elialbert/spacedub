@@ -726,7 +726,6 @@ impl Controller {
         }
         let i = ((a * n as f64).floor() as i64).clamp(0, n as i64 - 1) as usize;
         let len = self.mic_clips[i];
-        // Tape varispeed: some slices at half speed, some down a fifth.
         let h = (b * 13.37) % 1.0;
         let vs = self.get("x_varispeed");
         let mut rate = if h < (vs * 5.0 / 9.0) {
@@ -736,37 +735,129 @@ impl Controller {
         } else {
             1.0
         };
-        let dur = (1.5 + (b * 2.5)).min(len / rate);
+        let mv = self.get("x_mic_vary");
+        let h1 = ((b * 17.31) + (a * 3.17)) % 1.0;
+        let h2 = ((b * 23.71) + (a * 5.29)) % 1.0;
+        let h3 = ((b * 31.19) + (a * 7.43)) % 1.0;
+        let h4 = ((b * 41.03) + (a * 11.13)) % 1.0;
+        let step_dur = 60.0 / self.get("tape_bpm").max(40.0) / 4.0;
+        let mut tone = 0.0;
+        let mut pan = 0.0;
+        if mv > 0.001 {
+            if h1 < (mv * 0.65) {
+                let ratios = [0.5, 2.0 / 3.0, 0.75, 1.0, 4.0 / 3.0, 1.5, 2.0];
+                rate = ratios[((h1 * 10.76).floor() as usize).min(6)];
+            }
+            if h3 < (mv * 0.75) {
+                tone = if ((h3 * 13.7) % 1.0) < 0.6 {
+                    0.55 + (((h3 * 29.1) % 1.0) * 0.4)
+                } else {
+                    -0.45 - (((h3 * 29.1) % 1.0) * 0.4)
+                };
+            }
+            pan = ((h4 * 2.0) - 1.0) * 0.72 * mv;
+        }
+        let mut dur = if mv > 0.001 && h2 < (mv * 0.55) {
+            (0.35 + (((h2 * 19.3) % 1.0) * 0.85)).min(len / rate)
+        } else {
+            (1.5 + (b * 2.5)).min(len / rate)
+        };
         let mut start = ((b * 7.13) % 1.0) * (len - (dur * rate)).max(0.0);
-        // Backwards: the same slice from its end.
         if ((b * 29.77) % 1.0) < self.get("x_reverse") {
             start += dur * rate;
             rate = -rate;
         }
-        let frame = self.frame_in(when.max(0.01));
-        self.events.push(Event::MicPlay { frame, clip: i as u16, start: start as f32, dur: dur as f32, rate: rate as f32 });
+        let mut reps = 1usize;
+        let mut gap = 0.25;
+        if mv > 0.001 && h2 < (mv * 0.35) {
+            reps = 2 + (((h2 * 27.3).floor() as usize) % 3);
+            gap = step_dur * if ((h2 * 43.1) % 1.0) < 0.5 { 2.0 } else { 3.0 };
+            dur = dur.min(gap * 0.95).max(0.18);
+        }
+        for k in 0..reps {
+            let p = if reps > 1 { clip(pan + ((k as f64 - ((reps - 1) as f64 * 0.5)) * 0.25), -0.8, 0.8) } else { pan };
+            let amp = 0.82f64.powi(k as i32);
+            let frame = self.frame_in((when + (k as f64 * gap)).max(0.01));
+            self.events.push(Event::MicPlay {
+                frame,
+                clip: i as u16,
+                start: start as f32,
+                dur: dur as f32,
+                amp: amp as f32,
+                rate: rate as f32,
+                tone: tone as f32,
+                pan: p as f32,
+            });
+        }
     }
 
-    /// One spoken line, whole, on the chord given.
-    pub fn news_play(&mut self, a: f64, freqs: &[f64], when: f64) {
+    /// One spoken line (or chopped/varied MC phrase), on the chord given.
+    pub fn news_play(&mut self, a: f64, freqs: &[f64], when: f64, b: f64) {
         let n = self.news_clips.len();
         if n == 0 || self.get("news_on") <= 0.5 {
             return;
         }
         let i = ((a * n as f64).floor() as i64).clamp(0, n as i64 - 1) as usize;
+        let len = self.news_clips[i];
         let mut f = [110.0f32, 130.8, 164.8, 196.0];
         for (k, x) in freqs.iter().take(4).enumerate() {
             f[k] = *x as f32;
+        }
+        let mut start = 0.0;
+        let mut dur = len;
+        let mut rate = 1.0;
+        let mut breath = 0.3;
+        let mut pan = 0.0;
+        let mut p_hz = self.get("tape_bpm") / 30.0;
+        let nv = self.get("x_news_vary");
+        if nv > 0.001 {
+            let sv = if b >= 0.0 { b } else { (a * 19.73) % 1.0 };
+            let h1 = ((sv * 13.37) + (a * 5.11)) % 1.0;
+            let h2 = ((sv * 23.19) + (a * 7.73)) % 1.0;
+            let h3 = ((sv * 31.41) + (a * 11.17)) % 1.0;
+            let h4 = ((sv * 43.27) + (a * 17.31)) % 1.0;
+            if h1 < (nv * 0.75) {
+                let rates = [0.75, 0.88, 1.0, 1.15, 1.32];
+                rate = rates[((h1 * 6.67).floor() as usize).min(4)];
+            }
+            if h2 < (nv * 0.65) && len > 1.4 {
+                dur = (0.85 + (((h2 * 13.7) % 1.0) * 1.45)).min(len / rate);
+                start = ((h2 * 7.13) % 1.0) * (len - (dur * rate)).max(0.0);
+            } else {
+                dur = (len / rate).max(0.2);
+            }
+            if h1 < (nv * 0.18) {
+                start = (start + (dur * rate)).min(len);
+                rate = -rate;
+            }
+            if h3 < (nv * 0.32) {
+                for x in f.iter_mut() {
+                    *x = (*x * 0.5).max(65.0);
+                }
+            } else if h3 < (nv * 0.64) {
+                for x in f.iter_mut() {
+                    *x *= 2.0;
+                }
+            }
+            breath = clip(0.18 + (((h3 * 17.3) % 1.0) * 0.62 * nv) + (0.12 * (1.0 - nv)), 0.15, 0.85);
+            if h4 < (nv * 0.65) {
+                let divs = [0.5, 1.0, 1.3333, 2.0];
+                p_hz *= divs[((h4 * 6.15).floor() as usize).min(3)];
+            }
+            pan = ((((h4 * 29.3) % 1.0) * 2.0) - 1.0) * 0.62 * nv;
         }
         let frame = self.frame_in(when.max(0.01));
         self.events.push(Event::NewsPlay {
             frame,
             clip: i as u16,
-            dur: self.news_clips[i] as f32,
+            start: start as f32,
+            dur: dur as f32,
+            rate: rate as f32,
             freqs: f,
+            breath: breath as f32,
             pulse: self.get("x_news_pulse") as f32,
-            // Eighth notes of the grid the riddim is on.
-            pulse_hz: (self.get("tape_bpm") / 30.0) as f32,
+            pulse_hz: p_hz as f32,
+            pan: pan as f32,
         });
     }
 
@@ -777,8 +868,9 @@ impl Controller {
     }
     pub fn news_play_now(&mut self) {
         let a = self.rng.f() as f64;
+        let b = self.rng.f() as f64;
         let chord = self.chord_now(55, 4);
-        self.news_play(a, &chord, 0.05);
+        self.news_play(a, &chord, 0.05, b);
     }
 
     pub fn strike(&mut self) {

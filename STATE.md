@@ -5,6 +5,14 @@ short. History is in `git log`.
 
 ## Now
 
+**Added MC mode (`x_mc`), vocoder/recording variety (`x_news_vary`, `x_mic_vary`), more recordings (`x_mic_more`), new `mc session` preset + 18 presets updated (26 presets total, `e1` untouched)** (2026-12-27; Eli asked for an MC mode dial, more varied voices/recordings, and mixing them into more presets).
+- **Four new dials on the Outside tab** (both SuperCollider and Rust/WASM, all off at 0 so existing scripts/playback are untouched):
+  - `x_mc` (MC mode): frequent rhythmic vocoded headlines (down to every 4 bars), call-and-response doubles, and `news.throw_echo` tail throws.
+  - `x_news_vary` (Vocoder variety): phrase slicing, cadence (`0.75×–1.32×` + occasional reverse), carrier octave shifts (baritone/choir) & breathiness, pulse subdivisions, stereo pan.
+  - `x_mic_more` (More of your voice): weaves recorded voice slices down to every 4 bars with echo/spring throws.
+  - `x_mic_vary` (Voice variety): wide pitch palette (`0.5×` to `2.0×`), short chops, tempo-synced 2–4 hit rhythmic stutters, megaphone/radio or dark low-pass tone, stereo pan.
+- **New `config/presets/mc session.yaml`** (heavy MC & dubbed voices showcase) and **18 existing presets updated** with fitting MC/recording frequency, variety, and lifted `news`/`mic` faders/sends (`on-u live`, `black ark`, `ukg bounce`, `acid warehouse`, `tunnel dread`, `darkpsy`, `zion orbit`, `dub plate`, `ghost room`, `call and answer`, `space echo`, `club 128`, `dub tech`, `broken pole`; plus playback variety/levels on `pressure`, `odd time`, `deep night`, `phrygian` without altering parity-fixture scripts). `e1`, `plain`, `bare`, `berlin chord`, `biokinetics`, `nyabinghi`, `melodic` stay clean/untouched. No sub-driving dial raised above `e1`.
+
 **Added `darkpsy` preset + rolling 16ths (`feel_bass: 7`) and tempo boost (`x_fast`) in both engines (25 presets, `e1` untouched)** (2026-12-27; Eli asked).
 - **`feel_bass: 7` ("Rolling 16ths")** on the Sound tab (both SuperCollider and Rust/WASM): psytrance K-B-B-B rolling sixteenth-note bass (`1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15`) with snappy 4 ms attacks and locked 16th grid (`Changing` still cycles styles 1–5 only).
 - **`x_fast` ("Faster")** fader in Lab → Contemporary dub → Micro-rhythm & Form (both engines, off at 0): boosts tempo up to +25% (145–180 BPM at Slower 0; `0.72` gives ~137–170 BPM for darkpsy/forest).

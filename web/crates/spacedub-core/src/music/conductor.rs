@@ -804,6 +804,79 @@ impl Controller {
             }
         }
 
+        // MC mode (`x_mc`): vocoded headlines ride the riddim like a sound-system
+        // MC, with call-and-response double chops and dub echo throws on the tail.
+        {
+            let mut r_mc = Rng::new((s_seed * 59.0) + 3917.0);
+            let x_mc = self.get("x_mc");
+            let gap = (crate::prng::round1(20.0 - (16.0 * x_mc)) as i64).max(4);
+            let mut b = 0i64;
+            let mut cool_mc = 0i64;
+            while b < wash_start {
+                let zm = [r_mc.next(), r_mc.next(), r_mc.next(), r_mc.next()];
+                if x_mc > 0.0 && zm[0] < (x_mc * 0.72) && b >= cool_mc && (b + 4) <= wash_start {
+                    let b0 = b + [0i64, 0, 1, 2][ix(zm[1], 4)];
+                    let st = [0i64, 0, 4, 8][ix((zm[1] * 13.7) % 1.0, 4)];
+                    let from = stp(b0, st);
+                    let to = (from + 36).min(stp(wash_start, 0));
+                    let clash = out.iter().any(|g| g.typ == GType::News && g.from < stp(b + 4, 0) && g.to > stp(b, 0));
+                    if !clash {
+                        let mut g = gesture(GType::News, "mc", from, to);
+                        g.a = Some(zm[2]);
+                        g.b = Some(zm[3]);
+                        vis.push(g);
+                        if x_mc > 0.4 && ((zm[3] * 11.3) % 1.0) < (x_mc * 0.45) && (from + 56) <= stp(wash_start, 0) {
+                            let mut g2 = gesture(GType::News, "mc", from + 32, (from + 56).min(stp(wash_start, 0)));
+                            g2.a = Some((zm[2] + 0.37) % 1.0);
+                            g2.b = Some((zm[3] * 7.13) % 1.0);
+                            vis.push(g2);
+                        }
+                        if x_mc > 0.25 && ((zm[2] * 17.9) % 1.0) < 0.45 {
+                            let mut gt = gesture(GType::Throw, "mc to echo", (to - 10).max(from), (to + 4).min(stp(wash_start, 0)));
+                            gt.key = Some("news.throw_echo".into());
+                            gt.voice = Some("news");
+                            vis.push(gt);
+                        }
+                        cool_mc = b + gap;
+                    }
+                }
+                b += 4;
+            }
+        }
+
+        // More recordings (`x_mic_more`): weaves slices of Eli's voice into the
+        // groove much more often, with occasional echo or spring throws.
+        {
+            let mut r_mic = Rng::new((s_seed * 61.0) + 4219.0);
+            let x_mm = self.get("x_mic_more");
+            let gap = (crate::prng::round1(16.0 - (12.0 * x_mm)) as i64).max(4);
+            let mut b = 0i64;
+            let mut cool_mm = 0i64;
+            while b < wash_start {
+                let z = [r_mic.next(), r_mic.next(), r_mic.next(), r_mic.next()];
+                if x_mm > 0.0 && z[0] < (x_mm * 0.68) && b >= cool_mm && (b + 2) <= wash_start {
+                    let from = stp(b + ix(z[1], 4) as i64, [0i64, 4, 6, 8, 12][ix((z[1] * 17.3) % 1.0, 5)]);
+                    let to = (from + 24).min(stp(wash_start, 0));
+                    let clash = out.iter().any(|g| g.typ == GType::Mic && g.from < stp(b + 4, 0) && g.to > stp(b, 0));
+                    if !clash && from < stp(wash_start, 0) {
+                        let mut g = gesture(GType::Mic, "recording", from, to);
+                        g.a = Some(z[2]);
+                        g.b = Some(z[3]);
+                        vis.push(g);
+                        if z[3] < 0.4 {
+                            let fx = if ((z[2] * 13.1) % 1.0) < 0.7 { "echo" } else { "spring" };
+                            let mut gt = gesture(GType::Throw, &format!("mic to {}", fx), from, (from + 12).min(stp(wash_start, 0)));
+                            gt.key = Some(format!("mic.throw_{}", fx));
+                            gt.voice = Some("mic");
+                            vis.push(gt);
+                        }
+                        cool_mm = b + gap;
+                    }
+                }
+                b += 4;
+            }
+        }
+
         out.extend(vis);
 
         // Wash out, then the airlock: the band is gone and the echo is left
@@ -887,6 +960,9 @@ impl Controller {
             for f in ["echo", "spring", "chamber"] {
                 out.insert(id(self, &format!("{}.throw_{}", vc, f)), 0.0);
             }
+        }
+        for k in ["news.throw_echo", "mic.throw_echo", "mic.throw_spring"] {
+            out.insert(id(self, k), 0.0);
         }
         let send_ids: Vec<usize> = SEND_KEYS.iter().map(|sk| id(self, sk.0)).collect();
         for (i, sk) in SEND_KEYS.iter().enumerate() {
@@ -1048,7 +1124,7 @@ impl Controller {
             round_to(self.get("feel_sparse"), 0.05),
         ];
         key.extend(r.feel.unwrap_or([-1.0; 11]));
-        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch"] {
+        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more"] {
             key.push(round_to(self.get(k), 0.02));
         }
         if Some(&key) != self.cond.script_key.as_ref() {
@@ -1146,7 +1222,7 @@ impl Controller {
                             GType::News => {
                                 let chord = r.chord_at(n.div_euclid(16)).clone();
                                 let hz = self.chord_hz(r, &chord, 55, 4);
-                                self.news_play(g.a.unwrap_or(0.0), &hz, when);
+                                self.news_play(g.a.unwrap_or(0.0), &hz, when, g.b.unwrap_or(-1.0));
                             }
                             _ => {}
                         }

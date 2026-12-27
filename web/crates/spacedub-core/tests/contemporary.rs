@@ -711,3 +711,67 @@ fn the_desk_is_caught_and_held_before_a_return_and_let_go_on_the_one() {
     let strip = |d: &[String]| -> Vec<String> { d.iter().filter(|l| !l.contains("catch")).cloned().collect() };
     assert_eq!(strip(&none), strip(&some));
 }
+
+#[test]
+fn mc_mode_and_more_recordings_add_gestures_without_moving_the_rest() {
+    let dump = |mc: f64, mm: f64| {
+        let mut m = repo("e1");
+        m.p("x_mc", mc);
+        m.p("x_mic_more", mm);
+        let now = m.c.seq_now();
+        m.c.dump(now)
+    };
+    let base = dump(0.0, 0.0);
+    let with_mc = dump(0.92, 0.0);
+    let with_mic = dump(0.0, 0.75);
+    let mc_count = with_mc.iter().filter(|l| l.starts_with("DUMP gesture news mc")).count();
+    let mc_throws = with_mc.iter().filter(|l| l.contains("mc to echo")).count();
+    let base_mics = base.iter().filter(|l| l.starts_with("DUMP gesture mic recording")).count();
+    let more_mics = with_mic.iter().filter(|l| l.starts_with("DUMP gesture mic recording")).count();
+    let mic_throws = with_mic.iter().filter(|l| l.contains("mic to ")).count();
+    println!("MC mode (92%): {} mc lines, {} mc echo throws; recordings (75%): {} -> {}, {} throws", mc_count, mc_throws, base_mics, more_mics, mic_throws);
+    assert!(mc_count >= 25, "expected frequent MC lines, got {}", mc_count);
+    assert!(mc_throws >= 5, "expected MC echo throws, got {}", mc_throws);
+    assert!(more_mics > base_mics + 15, "expected many more recordings: {} -> {}", base_mics, more_mics);
+    assert!(mic_throws >= 5, "expected recording throws, got {}", mic_throws);
+    // Everything else in the script stays identical.
+    let strip_mc = |d: &[String]| -> Vec<String> {
+        d.iter().filter(|l| !l.starts_with("DUMP gesture news mc") && !l.contains("mc to echo")).cloned().collect()
+    };
+    assert_eq!(base, strip_mc(&with_mc));
+}
+
+#[test]
+fn voice_and_vocoder_variety_shape_clips_cleanly_inside_limits() {
+    use spacedub_core::dsp::desk::Clip;
+    let sr = 48000.0f32;
+    let n = (sr * 3.0) as usize;
+    // Synthetic speech-like modulated harmonic clips (no real audio/text).
+    let clip = Clip {
+        sr,
+        data: (0..n)
+            .map(|i| {
+                let t = i as f32 / sr;
+                let syl = (t * 4.5 * std::f32::consts::TAU).sin().max(0.0);
+                let f = 140.0 + 40.0 * (t * 2.1).sin();
+                ((t * f * std::f32::consts::TAU).sin() * 0.5 + (t * f * 3.0 * std::f32::consts::TAU).sin() * 0.3) * syl * 0.6
+            })
+            .collect(),
+    };
+    let mut m = repo("mc session");
+    m.e.mic_clips = vec![clip.clone(), clip.clone()];
+    m.e.news_clips = vec![clip.clone(), clip];
+    m.c.mic_clips = vec![3.0, 3.0];
+    m.c.news_clips = vec![3.0, 3.0];
+    // Trigger both manually and let the conducted MC session run 30 s.
+    m.cmd("show\tstart");
+    m.c.news_play_now();
+    m.c.mic_play_now(false);
+    m.pump();
+    let (l, r) = m.capture(30.0);
+    assert!(l.iter().chain(r.iter()).all(|x| x.is_finite()));
+    let pk = db(peak(&l).max(peak(&r)));
+    let side: Vec<f32> = l.iter().zip(r.iter()).map(|(a, b)| (a - b) * 0.5).collect();
+    assert!(pk <= -0.99, "mc session peak {:.2} dBFS", pk);
+    assert!(db(rms(&side)) > -55.0, "expected stereo spread with panned voices");
+}

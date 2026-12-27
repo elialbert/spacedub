@@ -468,12 +468,22 @@
 
 	// A slice of a microphone recording. It is high-passed and soft-clipped
 	// here, and the strip it plays on is mostly sends: it is meant to be
-	// heard in the echo, not as a sample.
-	SynthDef(\sdMicPlay, { |out = 0, buf = 0, start = 0, dur = 2, amp = 1, rate = 1|
-		var env = EnvGen.ar(Env.linen(0.03, (dur - 0.28).max(0.05), 0.25, 1, \sine), doneAction: 2);
+	// heard in the echo, not as a sample. `tone` shapes it (-1 dark
+	// underwater low-pass, 0 unchanged, +1 radio/megaphone bandpass);
+	// `pan` places it across the stereo without changing center level.
+	SynthDef(\sdMicPlay, { |out = 0, buf = 0, start = 0, dur = 2, amp = 1, rate = 1, tone = 0, pan = 0|
+		var att = Select.kr(dur < 0.6, [0.03, 0.015]);
+		var rel = Select.kr(dur < 0.6, [0.25, (dur * 0.35).clip(0.03, 0.25)]);
+		var env = EnvGen.ar(Env.linen(att, (dur - att - rel).max(0.03), rel, 1, \sine), doneAction: 2);
 		var sig = PlayBuf.ar(1, buf, BufRateScale.kr(buf) * rate, 1, start * BufSampleRate.kr(buf), 0);
+		var radio, dark, tPos = tone.clip(0, 1), tNeg = tone.neg.clip(0, 1);
+		var gL = (1 - pan.max(0)).clip(0, 1), gR = (1 + pan.min(0)).clip(0, 1);
 		sig = HPF.ar(HPF.ar(sig, 140), 140);
-		Out.ar(out, (sig * env * amp * 0.35).tanh ! 2);
+		radio = BPF.ar(sig, 1150, 0.55) * 2.2;
+		dark = LPF.ar(sig, 850) * 1.15;
+		sig = (sig * (1 - tPos - tNeg).max(0)) + (radio * tPos) + (dark * tNeg);
+		sig = (sig * env * amp * 0.35).tanh;
+		Out.ar(out, [sig * gL, sig * gR]);
 	}).add;
 
 	// A spoken line through a channel vocoder. The speech only opens and
@@ -482,11 +492,14 @@
 	// chord talking. None of the speech itself reaches the output.
 	// `pulse` opens and closes the carrier in time (`pulseHz`), so the
 	// line sits in the riddim's pocket. At 0 it is steady.
-	SynthDef(\sdNews, { |out = 0, buf = 0, dur = 3, amp = 1, breath = 0.3, pulse = 0, pulseHz = 4|
+	// `start`, `rate` and `pan` allow MC chops, cadence shifts and stereo
+	// placement; at 0, 1 and 0 it is identical to the original.
+	SynthDef(\sdNews, { |out = 0, buf = 0, start = 0, dur = 3, amp = 1, rate = 1, breath = 0.3, pulse = 0, pulseHz = 4, pan = 0|
 		var freqs = \freqs.ir([110, 130.8, 164.8, 196]);
 		var env = EnvGen.ar(Env.linen(0.02, (dur - 0.1).max(0.05), 0.08), doneAction: 2);
-		var mod = HPF.ar(PlayBuf.ar(1, buf, BufRateScale.kr(buf)), 90);
+		var mod = HPF.ar(PlayBuf.ar(1, buf, BufRateScale.kr(buf) * rate, 1, start * BufSampleRate.kr(buf), 0), 90);
 		var car, sig, bands = Array.geom(18, 170, (7200 / 170) ** (1 / 17));
+		var gL = (1 - pan.max(0)).clip(0, 1), gR = (1 + pan.min(0)).clip(0, 1);
 		car = Mix(freqs.collect { |f| Mix(Saw.ar(f * [0.5, 1.004, 2.003], [0.7, 1, 0.5])) }) * 0.1;
 		car = car + (WhiteNoise.ar * breath * 0.2);
 		car = car * (1 - (pulse.clip(0, 1) * 0.85 * (0.5 - (SinOsc.kr(pulseHz.clip(0.5, 20), 0.5pi) * 0.5))));
@@ -494,7 +507,8 @@
 			var a = Amplitude.ar(BPF.ar(mod, f, 0.16), 0.004, 0.03);
 			BPF.ar(car, f, 0.16) * a;
 		});
-		Out.ar(out, (sig * env * amp * 24).tanh ! 2);
+		sig = (sig * env * amp * 24).tanh;
+		Out.ar(out, [sig * gL, sig * gR]);
 	}).add;
 
 	// Development only, speakers unlinked: a sine straight into a strip's
@@ -722,6 +736,9 @@
 			// deeply the spoken lines pulse in time.
 			add.(\x_reverse, 0, 1, 0, { });
 			add.(\x_news_pulse, 0, 1, 0, { });
+			// Voice and MC variety: at 0 both sound exactly as before.
+			add.(\x_news_vary, 0, 1, 0, { });
+			add.(\x_mic_vary, 0, 1, 0, { });
 			add.(\mic_on, 0, 1, 1, { });
 			add.(\news_on, 0, 1, 1, { });
 			add.(\room_on, 0, 1, 0, { |v| room.set(\on, v.round) }, false);
@@ -1050,29 +1067,89 @@
 				var list = clips[\mic];
 				if((list.size > 0) and: { values[\mic_on] > 0.5 }) {
 					var buf = list[(a * list.size).floor.asInteger.clip(0, list.size - 1)];
-					// Tape varispeed: at the dial's default about one slice in
-					// four at half speed and one in five down a fifth, so a
-					// voice dissolves into the echo more than it speaks.
 					var h = (b * 13.37) % 1, vs = values[\x_varispeed] ? 0.45;
 					var rate = if(h < (vs * 5 / 9)) { 0.5 } { if(h < vs) { 2 / 3 } { 1 } };
-					var len = clipDur.(buf), dur = (1.5 + (b * 2.5)).min(len / rate);
-					var start = ((b * 7.13) % 1) * (len - (dur * rate)).max(0);
+					var len = clipDur.(buf), dur, start, tone = 0, pan = 0, reps = 1, gap = 0.25;
+					var mv = values[\x_mic_vary] ? 0;
+					var h1 = ((b * 17.31) + (a * 3.17)) % 1;
+					var h2 = ((b * 23.71) + (a * 5.29)) % 1;
+					var h3 = ((b * 31.19) + (a * 7.43)) % 1;
+					var h4 = ((b * 41.03) + (a * 11.13)) % 1;
+					var stepDur = 60 / (values[\tape_bpm] ? 120).max(40) / 4;
+					if(mv > 0.001) {
+						if(h1 < (mv * 0.65)) {
+							rate = [0.5, 2 / 3, 0.75, 1.0, 4 / 3, 1.5, 2.0][(h1 * 10.76).floor.asInteger.clip(0, 6)];
+						};
+						if(h3 < (mv * 0.75)) {
+							tone = if(((h3 * 13.7) % 1) < 0.6) { 0.55 + (((h3 * 29.1) % 1) * 0.4) } { -0.45 - (((h3 * 29.1) % 1) * 0.4) };
+						};
+						pan = ((h4 * 2) - 1) * 0.72 * mv;
+					};
+					dur = if((mv > 0.001) and: { h2 < (mv * 0.55) }) {
+						(0.35 + (((h2 * 19.3) % 1) * 0.85)).min(len / rate);
+					} {
+						(1.5 + (b * 2.5)).min(len / rate);
+					};
+					start = ((b * 7.13) % 1) * (len - (dur * rate)).max(0);
 					// Backwards (`x_reverse`): the same slice from its end.
 					if(((b * 29.77) % 1) < (values[\x_reverse] ? 0)) { start = start + (dur * rate); rate = rate.neg };
-					s.sendBundle(when.max(0.01), Synth.basicNew(\sdMicPlay, s).newMsg(srcGroup,
-						[\out, inBus[\mic].index, \buf, buf.bufnum, \start, start, \dur, dur, \rate, rate],
-						\addToHead));
+					// Rhythmic stutter repeats on short chops when variety is up.
+					if((mv > 0.001) and: { h2 < (mv * 0.35) }) {
+						reps = 2 + ((h2 * 27.3).floor.asInteger % 3);
+						gap = stepDur * if(((h2 * 43.1) % 1) < 0.5) { 2 } { 3 };
+						dur = dur.min(gap * 0.95).max(0.18);
+					};
+					reps.do { |k|
+						var p = if(reps > 1) { (pan + ((k - ((reps - 1) * 0.5)) * 0.25)).clip(-0.8, 0.8) } { pan };
+						var amp = 0.82 ** k;
+						s.sendBundle((when + (k * gap)).max(0.01), Synth.basicNew(\sdMicPlay, s).newMsg(srcGroup,
+							[\out, inBus[\mic].index, \buf, buf.bufnum, \start, start, \dur, dur, \amp, amp,
+								\rate, rate, \tone, tone, \pan, p],
+							\addToHead));
+					};
 				};
 			};
-			// One spoken line, whole, on the chord given.
-			ctx[\newsPlay] = { |a, freqs, when = 0.05|
+			// One spoken line (or chopped/varied MC phrase), on the chord given.
+			ctx[\newsPlay] = { |a, freqs, when = 0.05, b = -1|
 				var list = clips[\news];
 				if((list.size > 0) and: { values[\news_on] > 0.5 }) {
 					var buf = list[(a * list.size).floor.asInteger.clip(0, list.size - 1)];
+					var len = clipDur.(buf), start = 0, dur = len, rate = 1, breath = 0.3, pan = 0;
+					var fs = freqs.keep(4), pHz = (values[\tape_bpm] ? 120) / 30;
+					var nv = values[\x_news_vary] ? 0;
+					var sv = if(b >= 0) { b } { (a * 19.73) % 1 };
+					var h1 = ((sv * 13.37) + (a * 5.11)) % 1;
+					var h2 = ((sv * 23.19) + (a * 7.73)) % 1;
+					var h3 = ((sv * 31.41) + (a * 11.17)) % 1;
+					var h4 = ((sv * 43.27) + (a * 17.31)) % 1;
+					if(nv > 0.001) {
+						if(h1 < (nv * 0.75)) {
+							rate = [0.75, 0.88, 1.0, 1.15, 1.32][(h1 * 6.67).floor.asInteger.clip(0, 4)];
+						};
+						if((h2 < (nv * 0.65)) and: { len > 1.4 }) {
+							dur = (0.85 + (((h2 * 13.7) % 1) * 1.45)).min(len / rate);
+							start = ((h2 * 7.13) % 1) * (len - (dur * rate)).max(0);
+						} {
+							dur = (len / rate).max(0.2);
+						};
+						if(h1 < (nv * 0.18)) {
+							start = (start + (dur * rate)).min(len);
+							rate = rate.neg;
+						};
+						if(h3 < (nv * 0.32)) {
+							fs = fs.collect { |f| (f * 0.5).max(65) };
+						} {
+							if(h3 < (nv * 0.64)) { fs = fs.collect { |f| f * 2 } };
+						};
+						breath = (0.18 + (((h3 * 17.3) % 1) * 0.62 * nv) + (0.12 * (1 - nv))).clip(0.15, 0.85);
+						if(h4 < (nv * 0.65)) {
+							pHz = pHz * [0.5, 1.0, 1.3333, 2.0][(h4 * 6.15).floor.asInteger.clip(0, 3)];
+						};
+						pan = ((((h4 * 29.3) % 1) * 2) - 1) * 0.62 * nv;
+					};
 					s.sendBundle(when.max(0.01), Synth.basicNew(\sdNews, s).newMsg(srcGroup,
-						[\out, inBus[\news].index, \buf, buf.bufnum, \dur, clipDur.(buf), \freqs, freqs.keep(4),
-							// Eighth notes of the grid the riddim is on.
-							\pulse, values[\x_news_pulse] ? 0, \pulseHz, (values[\tape_bpm] ? 120) / 30],
+						[\out, inBus[\news].index, \buf, buf.bufnum, \start, start, \dur, dur, \rate, rate,
+							\freqs, fs, \breath, breath, \pulse, values[\x_news_pulse] ? 0, \pulseHz, pHz, \pan, pan],
 						\addToHead));
 				};
 			};
@@ -1083,7 +1160,7 @@
 			onDesk.('/sd/mic/play', { |msg|
 				ctx[\micPlay].(if((msg[1] ? 0).asFloat > 0.5) { 0 } { 1.0.rand }, 1.0.rand);
 			});
-			onDesk.('/sd/news/play', { ctx[\newsPlay].(1.0.rand, ctx[\chordNow].(55, 4)) });
+			onDesk.('/sd/news/play', { ctx[\newsPlay].(1.0.rand, ctx[\chordNow].(55, 4), 0.05, 1.0.rand) });
 
 			// /sd/p key value
 			onDesk.('/sd/p', { |msg|

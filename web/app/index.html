@@ -296,10 +296,12 @@
     <div class="dim" id="recTxt"></div>
     <div class="row" style="margin-top:8px"><button id="recPlay">Play a piece now</button><button id="recForget" class="nowait">Forget them all</button></div>
     <div class="row" id="oMicSw"></div>
+    <div id="oMicCtl"></div>
     <h3>HEADLINES</h3>
     <div class="dim" id="newsTxt"></div>
     <div class="row" style="margin-top:8px"><button id="newsPlay">Say one now</button></div>
     <div class="row" id="oNewsSw"></div>
+    <div id="oNewsCtl"></div>
     <details><summary>The lines to speak</summary>
     <textarea id="newsLines" placeholder="One line each: today's titles, or anything. They stay in this browser." autocapitalize="sentences"></textarea>
     <label class="f" for="newsUrl">Or fetch them from an address (plain text, one line each)</label>
@@ -824,7 +826,11 @@ function build() {
   });
   reg('cond_auto', renderTape);
   toggle('oMicSw', 'mic_on', 'The conductor plays them: ', 'yes', 'no', true);
+  ctl('oMicCtl', 'x_mic_more', 'More of your voice: weave slices in often, with dub throws', 'pct');
+  ctl('oMicCtl', 'x_mic_vary', 'Voice variety: wide pitches, chops, rhythmic stutters, radio/dark tone and pan', 'pct');
   toggle('oNewsSw', 'news_on', 'The conductor says them: ', 'yes', 'no', true);
+  ctl('oNewsCtl', 'x_mc', 'MC mode: ride the riddim with vocoded headlines, doubles and echo throws', 'pct');
+  ctl('oNewsCtl', 'x_news_vary', 'Vocoder variety: chops, cadence/reverse, carrier octave & breath, pulse and pan', 'pct');
   toggle('oLeanSw', 'lean_on', 'Lean on the day: ', 'on', 'off', true);
   reg('room_on', renderOutside);
   const sources = strips.filter(n => !FX.includes(n) && n !== 'room' && TAPE.includes(n) === showTape);

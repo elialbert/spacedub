@@ -1189,34 +1189,57 @@ pub struct MicPlay {
     clip: usize,
     pos: f64,
     inc: f64,
+    amp: f32,
+    t_pos: f32,
+    t_neg: f32,
+    g_l: f32,
+    g_r: f32,
     env: Env,
     hp1: Biquad,
     hp2: Biquad,
+    radio: Biquad,
+    dark: Biquad,
 }
 impl MicPlay {
-    pub fn start(&mut self, clip: usize, c: &Clip, start: f32, dur: f32, rate: f32, wait: usize, sr: f32) {
+    #[allow(clippy::too_many_arguments)]
+    pub fn start(&mut self, clip: usize, c: &Clip, start: f32, dur: f32, amp: f32, rate: f32, tone: f32, pan: f32, wait: usize, sr: f32) {
         self.on = true;
         self.wait = wait;
         self.clip = clip;
         self.pos = (start * c.sr) as f64;
         self.inc = (rate * c.sr / sr) as f64;
-        self.env = Env::linen(0.03, (dur - 0.28).max(0.05), 0.25, 1.0, Curve::Sine);
+        self.amp = amp;
+        self.t_pos = clipf(tone, 0.0, 1.0);
+        self.t_neg = clipf(-tone, 0.0, 1.0);
+        self.g_l = clipf(1.0 - pan.max(0.0), 0.0, 1.0);
+        self.g_r = clipf(1.0 + pan.min(0.0), 0.0, 1.0);
+        let att = if dur < 0.6 { 0.015 } else { 0.03 };
+        let rel = if dur < 0.6 { clipf(dur * 0.35, 0.03, 0.25) } else { 0.25 };
+        self.env = Env::linen(att, (dur - att - rel).max(0.03), rel, 1.0, Curve::Sine);
         let h = hpf(140.0, sr);
         self.hp1 = Biquad::new(h);
         self.hp2 = Biquad::new(h);
+        self.radio = Biquad::new(bpf(1150.0, 0.55, sr));
+        self.dark = Biquad::new(lpf(850.0, sr));
     }
     pub fn render(&mut self, clips: &[Clip], out: &mut Stereo, sr: f32) {
         let Some(c) = clips.get(self.clip) else {
             self.on = false;
             return;
         };
+        let dry = (1.0 - self.t_pos - self.t_neg).max(0.0);
         for i in std::mem::take(&mut self.wait)..SUB {
             let s = read_lin(&c.data, self.pos);
             self.pos += self.inc;
-            let s = self.hp2.next(self.hp1.next(s));
-            let v = (s * self.env.next(sr) * 0.35).tanh();
-            out[0][i] += v;
-            out[1][i] += v;
+            let mut s = self.hp2.next(self.hp1.next(s));
+            if self.t_pos > 0.0 || self.t_neg > 0.0 {
+                let r = self.radio.next(s) * 2.2;
+                let d = self.dark.next(s) * 1.15;
+                s = (s * dry) + (r * self.t_pos) + (d * self.t_neg);
+            }
+            let v = (s * self.env.next(sr) * self.amp * 0.35).tanh();
+            out[0][i] += v * self.g_l;
+            out[1][i] += v * self.g_r;
             if self.env.done {
                 self.on = false;
                 break;
@@ -1245,10 +1268,13 @@ pub struct News {
     ana: [Biquad; BANDS],
     syn: [Biquad; BANDS],
     amp: [Amplitude; BANDS],
+    breath: f32,
     pulse: f32,
     pulse_osc: Sine,
     pulse_hz: f32,
     pv: Ramp,
+    g_l: f32,
+    g_r: f32,
 }
 impl News {
     pub fn new() -> News {
@@ -1265,19 +1291,23 @@ impl News {
             ana: [Biquad::default(); BANDS],
             syn: [Biquad::default(); BANDS],
             amp: [Amplitude::default(); BANDS],
+            breath: 0.3,
             pulse: 0.0,
             pulse_osc: Sine::default(),
             pulse_hz: 4.0,
             pv: Ramp::default(),
+            g_l: 1.0,
+            g_r: 1.0,
         }
     }
     #[allow(clippy::too_many_arguments)]
-    pub fn start(&mut self, clip: usize, c: &Clip, dur: f32, freqs: [f32; 4], pulse: f32, pulse_hz: f32, wait: usize, sr: f32) {
+    pub fn start(&mut self, clip: usize, c: &Clip, start: f32, dur: f32, rate: f32, freqs: [f32; 4], breath: f32, pulse: f32, pulse_hz: f32, pan: f32, wait: usize, sr: f32) {
         *self = News::new();
         self.on = true;
         self.wait = wait;
         self.clip = clip;
-        self.inc = (c.sr / sr) as f64;
+        self.pos = (start * c.sr) as f64;
+        self.inc = (rate * c.sr / sr) as f64;
         self.env = Env::linen(0.02, (dur - 0.1).max(0.05), 0.08, 1.0, Curve::Lin);
         self.mod_hp = Biquad::new(hpf(90.0, sr));
         self.freqs = freqs;
@@ -1290,9 +1320,12 @@ impl News {
             self.amp[b] = Amplitude::new(0.004, 0.03, sr);
             f *= ratio;
         }
+        self.breath = clipf(breath, 0.0, 1.0);
         self.pulse = clipf(pulse, 0.0, 1.0);
         self.pulse_hz = clipf(pulse_hz, 0.5, 20.0);
         self.pulse_osc = Sine::new(0.5 * std::f32::consts::PI);
+        self.g_l = clipf(1.0 - pan.max(0.0), 0.0, 1.0);
+        self.g_r = clipf(1.0 + pan.min(0.0), 0.0, 1.0);
     }
     pub fn render(&mut self, clips: &[Clip], out: &mut Stereo, sr: f32, rng: &mut Xo) {
         let Some(c) = clips.get(self.clip) else {
@@ -1314,15 +1347,15 @@ impl News {
                     car += self.saws[j][k].next(f * m[k], isr) * a[k];
                 }
             }
-            car = (car * 0.1 + rng.bi() * 0.3 * 0.2) * self.pv.next();
+            car = (car * 0.1 + rng.bi() * self.breath * 0.2) * self.pv.next();
             let mut sig = 0.0;
             for b in 0..BANDS {
                 let e = self.amp[b].next(self.ana[b].next(speech));
                 sig += self.syn[b].next(car) * e;
             }
             let v = (sig * self.env.next(sr) * 24.0).tanh();
-            out[0][i] += v;
-            out[1][i] += v;
+            out[0][i] += v * self.g_l;
+            out[1][i] += v * self.g_r;
             if self.env.done {
                 self.on = false;
                 break;

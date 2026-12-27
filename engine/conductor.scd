@@ -552,6 +552,60 @@
 			};
 		}.value;
 
+		// MC mode (`x_mc`): vocoded headlines ride the riddim like a sound-system
+		// MC, with call-and-response double chops and dub echo throws on the tail.
+		// Uses its own generator so at 0 nothing moves.
+		{
+			var rMc = rngMake.((sSeed * 59.0) + 3917), xMc = get.(\x_mc) ? 0, b = 0, coolMc = 0;
+			var gap = (20 - (16 * xMc)).round.asInteger.max(4);
+			while { b < washStart } {
+				var zm = 4.collect { rMc.value };
+				if((xMc > 0) and: { zm[0] < (xMc * 0.72) } and: { b >= coolMc } and: { (b + 4) <= washStart }) {
+					var b0 = b + [0, 0, 1, 2][ix.(zm[1], 4)], st = [0, 0, 4, 8][ix.((zm[1] * 13.7) % 1, 4)];
+					var from = stp.(b0, st), to = (from + 36).min(stp.(washStart, 0));
+					var clash = out.any { |g| (g[\type] == \news) and: { g[\from] < stp.(b + 4, 0) } and: { g[\to] > stp.(b, 0) } };
+					if(clash.not) {
+						vis.add((type: \news, name: \mc, from: from, to: to, a: zm[2], b: zm[3]));
+						if((xMc > 0.4) and: { ((zm[3] * 11.3) % 1) < (xMc * 0.45) } and: { (from + 56) <= stp.(washStart, 0) }) {
+							vis.add((type: \news, name: \mc, from: from + 32, to: (from + 56).min(stp.(washStart, 0)),
+								a: (zm[2] + 0.37) % 1, b: (zm[3] * 7.13) % 1));
+						};
+						if((xMc > 0.25) and: { ((zm[2] * 17.9) % 1) < 0.45 }) {
+							vis.add((type: \throw, name: 'mc to echo', key: 'news.throw_echo', voice: \news,
+								from: (to - 10).max(from), to: (to + 4).min(stp.(washStart, 0))));
+						};
+						coolMc = b + gap;
+					};
+				};
+				b = b + 4;
+			};
+		}.value;
+
+		// More recordings (`x_mic_more`): weaves slices of Eli's voice into the
+		// groove much more often, with occasional echo or spring throws.
+		{
+			var rMic = rngMake.((sSeed * 61.0) + 4219), xMm = get.(\x_mic_more) ? 0, b = 0, coolMm = 0;
+			var gap = (16 - (12 * xMm)).round.asInteger.max(4);
+			while { b < washStart } {
+				var z = 4.collect { rMic.value };
+				if((xMm > 0) and: { z[0] < (xMm * 0.68) } and: { b >= coolMm } and: { (b + 2) <= washStart }) {
+					var from = stp.(b + ix.(z[1], 4), [0, 4, 6, 8, 12][ix.((z[1] * 17.3) % 1, 5)]);
+					var to = (from + 24).min(stp.(washStart, 0));
+					var clash = out.any { |g| (g[\type] == \mic) and: { g[\from] < stp.(b + 4, 0) } and: { g[\to] > stp.(b, 0) } };
+					if(clash.not and: { from < stp.(washStart, 0) }) {
+						vis.add((type: \mic, name: \recording, from: from, to: to, a: z[2], b: z[3]));
+						if(z[3] < 0.4) {
+							var fx = if(((z[2] * 13.1) % 1) < 0.7) { \echo } { \spring };
+							vis.add((type: \throw, name: ("mic to " ++ fx).asSymbol, key: ("mic.throw_" ++ fx).asSymbol, voice: \mic,
+								from: from, to: (from + 12).min(stp.(washStart, 0))));
+						};
+						coolMm = b + gap;
+					};
+				};
+				b = b + 4;
+			};
+		}.value;
+
 		out.addAll(vis);
 
 		// Wash out, then the airlock: the band is gone and the echo is left
@@ -568,9 +622,9 @@
 		['echo.send_spring', -46, -24], ['echo.send_chamber', -40, -20],
 		['growl.send_chamber', -40, -22], ['mid.send_echo', -32, -16]
 	];
-	throwKeys = [\snare, \stab, \skank, \hat, \growl, \kick, \mid].collect { |v|
+	throwKeys = ([\snare, \stab, \skank, \hat, \growl, \kick, \mid].collect { |v|
 		[\echo, \spring, \chamber].collect { |f| (v ++ ".throw_" ++ f).asSymbol }
-	}.flatten;
+	}.flatten) ++ ['news.throw_echo', 'mic.throw_echo', 'mic.throw_spring'];
 
 	// Every control the conductor plays, and what it should be at step n.
 	desired = { |riddim, start, n|
@@ -692,7 +746,7 @@
 		var key = [riddim[\seed], riddim[\scriptSeed], riddim[\bars], start, get.(\cond_density), get.(\cond_wetness), get.(\cond_tension), get.(\lean_on),
 			(get.(\feel_sparse) ? 0).round(0.05), riddim[\feel]]
 			++ [\x_bass_throw, \x_kick_throw, \x_strip_sweep, \x_recede, \x_causal, \x_news_drops,
-				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch].collect { |k| (get.(k) ? 0).round(0.02) };
+				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch, \x_mc, \x_mic_more].collect { |k| (get.(k) ? 0).round(0.02) };
 		if(key != scriptKey) {
 			// The lean is read here and held for the life of the script:
 			// it changes by the hour, and a script should not be rewritten
@@ -795,7 +849,7 @@
 						\mic, { ctx[\micPlay].(g[\a], g[\b], when) },
 						\news, {
 							var chord = riddim[\chords][riddim[\chordBars][(n div: 16) % riddim[\chordBars].size]];
-							ctx[\newsPlay].(g[\a], ctx[\chordHz].(chord, 55, 4), when);
+							ctx[\newsPlay].(g[\a], ctx[\chordHz].(chord, 55, 4), when, g[\b] ? -1);
 						}
 					);
 				};
@@ -857,6 +911,9 @@
 			ctx[\deskAdd].(\x_drone, 0, 1, 0, regen);
 			// And how often the desk is caught and held before a return.
 			ctx[\deskAdd].(\x_aux_catch, 0, 1, 0, regen);
+			// MC mode and more recordings: how often headlines and recordings ride the riddim.
+			ctx[\deskAdd].(\x_mc, 0, 1, 0, regen);
+			ctx[\deskAdd].(\x_mic_more, 0, 1, 0, regen);
 			// Outside inputs (the panel sends these): small pushes on the
 			// same three variables. Not saved, and zero until they arrive.
 			[\lean_density, \lean_wetness, \lean_tension].do { |k|

@@ -239,8 +239,8 @@ pub enum Event {
     Duck { frame: u64 },
     /// Kick the spring tank.
     Strike { frame: u64 },
-    MicPlay { frame: u64, clip: u16, start: f32, dur: f32, rate: f32 },
-    NewsPlay { frame: u64, clip: u16, dur: f32, freqs: [f32; 4], pulse: f32, pulse_hz: f32 },
+    MicPlay { frame: u64, clip: u16, start: f32, dur: f32, amp: f32, rate: f32, tone: f32, pan: f32 },
+    NewsPlay { frame: u64, clip: u16, start: f32, dur: f32, rate: f32, freqs: [f32; 4], breath: f32, pulse: f32, pulse_hz: f32, pan: f32 },
     TapeSeek { frame: u64, pos: f32 },
     /// A calibration tone: kind 0 sine, 1 sweep, 2 pink, 3 development
     /// sine (uncapped, tests only). `a` is the frequency (the sweep's
@@ -291,11 +291,17 @@ impl Event {
             }
             Event::Duck { frame } => put(2.0, *frame, &[]),
             Event::Strike { frame } => put(3.0, *frame, &[]),
-            Event::MicPlay { frame, clip, start, dur, rate } => put(4.0, *frame, &[*clip as f64, *start as f64, *dur as f64, *rate as f64]),
-            Event::NewsPlay { frame, clip, dur, freqs, pulse, pulse_hz } => put(
+            Event::MicPlay { frame, clip, start, dur, amp, rate, tone, pan } => {
+                put(4.0, *frame, &[*clip as f64, *start as f64, *dur as f64, *amp as f64, *rate as f64, *tone as f64, *pan as f64])
+            }
+            Event::NewsPlay { frame, clip, start, dur, rate, freqs, breath, pulse, pulse_hz, pan } => put(
                 5.0,
                 *frame,
-                &[*clip as f64, *dur as f64, freqs[0] as f64, freqs[1] as f64, freqs[2] as f64, freqs[3] as f64, *pulse as f64, *pulse_hz as f64],
+                &[
+                    *clip as f64, *start as f64, *dur as f64, *rate as f64,
+                    freqs[0] as f64, freqs[1] as f64, freqs[2] as f64, freqs[3] as f64,
+                    *breath as f64, *pulse as f64, *pulse_hz as f64, *pan as f64,
+                ],
             ),
             Event::TapeSeek { frame, pos } => put(6.0, *frame, &[*pos as f64]),
             Event::Tone { kind, a, b, level, bypass, dur } => {
@@ -334,8 +340,19 @@ impl Event {
             }
             2 => Event::Duck { frame },
             3 => Event::Strike { frame },
-            4 => Event::MicPlay { frame, clip: g(0) as u16, start: g(1), dur: g(2), rate: g(3) },
-            5 => Event::NewsPlay { frame, clip: g(0) as u16, dur: g(1), freqs: [g(2), g(3), g(4), g(5)], pulse: g(6), pulse_hz: g(7) },
+            4 => Event::MicPlay { frame, clip: g(0) as u16, start: g(1), dur: g(2), amp: g(3), rate: g(4), tone: g(5), pan: g(6) },
+            5 => Event::NewsPlay {
+                frame,
+                clip: g(0) as u16,
+                start: g(1),
+                dur: g(2),
+                rate: g(3),
+                freqs: [g(4), g(5), g(6), g(7)],
+                breath: g(8),
+                pulse: g(9),
+                pulse_hz: g(10),
+                pan: g(11),
+            },
             6 => Event::TapeSeek { frame, pos: g(0) },
             7 => Event::Tone { kind: g(0) as u8, a: g(1), b: g(2), level: g(3), bypass: g(4) > 0.5, dur: g(5) },
             8 => Event::ToneSet { key: g(0) as u8, value: g(1) },

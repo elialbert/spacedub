@@ -115,7 +115,7 @@ mid.pre: 0.0
 mid.send_chamber: -60.0
 mid.send_echo: -60.0
 mid.send_spring: -60.0
-news.fader: -12.0
+news.fader: -10.0
 news.hpf: 180.0
 news.pre: 0.0
 news.send_chamber: -14.0
@@ -232,11 +232,15 @@ x_ghosts: 0.35
 x_horn: 0.75
 x_kick_throw: 0.321
 x_kick_ver: 0.45
+x_mc: 0.0
 x_melodica: 0.82
+x_mic_more: 0.0
+x_mic_vary: 0.5
 x_micro: 0.0
 x_mono_bass: 1.0
 x_news_drops: 1.0
 x_news_pulse: 0.35
+x_news_vary: 0.5
 x_octave: 0.45
 x_offbeat: 0.2
 x_perc: 0.55
