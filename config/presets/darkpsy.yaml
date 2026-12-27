@@ -52,7 +52,7 @@ echo.run_fb: 1.75
 echo.send_chamber: -60.0
 echo.send_echo: -60.0
 echo.send_spring: -60.0
-echo.shift_hz: -16.0
+echo.shift_hz: -12.1
 echo.smear: 0.25
 echo.time: 0.31
 echo.width: 1.0
@@ -213,7 +213,7 @@ tvocals.pre: 0.0
 tvocals.send_chamber: -60.0
 tvocals.send_echo: -60.0
 tvocals.send_spring: -60.0
-x_aux_catch: 0.68
+x_aux_catch: 0.63
 x_b2_bass: 0.85
 x_bass_throw: 0.35
 x_brake: 0.6
@@ -224,13 +224,13 @@ x_cloud_pitch: 0.88
 x_console: 0.45
 x_drift: 1.0
 x_drone: 0.72
-x_ext9: 0.35
+x_ext9: 0.47
 x_fast: 0.72
 x_fold: 0.82
 x_four_floor: 1.0
 x_freeze: 0.8
 x_fx_colour: 0.95
-x_ghosts: 0.25
+x_ghosts: 0.16
 x_horn: 0.0
 x_kick_throw: 0.08
 x_kick_ver: 0.0
@@ -238,7 +238,7 @@ x_mc: 0.52
 x_melodica: 0.0
 x_mic_more: 0.55
 x_mic_vary: 0.92
-x_micro: 0.92
+x_micro: 0.44
 x_mono_bass: 1.0
 x_news_drops: 1.0
 x_news_pulse: 1.0
@@ -249,7 +249,7 @@ x_perc: 0.2
 x_persona: 0.9
 x_phase_chords: 0.82
 x_phase_echo: 0.72
-x_phase_fb: 0.85
+x_phase_fb: 0.74
 x_phase_hat: 0.75
 x_phase_rate: 0.95
 x_phaser: 0.65
@@ -261,9 +261,10 @@ x_reverse: 0.85
 x_sigh: 0.45
 x_siren: 0.75
 x_space_duck: 8.5
+x_squelch: 0.46
 x_strip_sweep: 0.85
-x_stutter: 0.85
-x_tail: 0.0
+x_stutter: 0.79
+x_tail: 0.24
 x_tight_drops: 1.0
 x_triplets: 0.38
 x_tunnel: 0.68

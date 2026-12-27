@@ -218,6 +218,20 @@ try {
   await until(`SD.st.preset.name === 'from a file' && Math.abs(SD.st.desk.feel_crunch - 0.11) < 1e-6`, 5000, 'the file\'s preset to load');
   check(true, 'presets are saved in the browser and brought in from files');
 
+  // A preset tapped with changes unsaved: the page asks in the page, and
+  // never with the browser's own box, which stops the page (and on a
+  // phone, the sound).
+  await js(`window.confirm = () => { window.__boxed = true; return true; }; SD.send({ cmd: 'p', k: 'feel_deep', v: 0.7 }); return true;`);
+  await until(`SD.st.preset.dirty === true && [...document.querySelectorAll('#pList button')].some(b => b.textContent === 'e1')`, 5000, 'the preset to show its changes');
+  await js(`[...document.querySelectorAll('#pList button')].find(b => b.textContent === 'e1').click(); return true;`);
+  await until(`document.querySelector('#askBox button.on')`, 3000, 'the page to ask');
+  const stayed = await js(`return SD.st.preset.name;`);
+  await js(`document.querySelector('#askBox button.on').click(); return true;`);
+  await until(`SD.st.preset.name === 'e1'`, 5000, 'the preset to load once agreed');
+  check(stayed === 'from a file' && !(await js(`return window.__boxed === true || !!document.getElementById('askBox');`)), 'a question is asked in the page, and nothing loads until it is answered');
+  await js(`SD.send({ cmd: 'preset_load', name: 'from a file' }); return true;`);
+  await until(`SD.st.preset.name === 'from a file' && SD.st.preset.dirty === false`, 5000, 'the file\'s preset again');
+
   // The list of what has changed since the preset was saved.
   const chg = await js(`return await new Promise(ok => { SD.on('changes', m => ok(m)); SD.send({ cmd: 'p', k: 'feel_deep', v: 0.5 }); SD.send({ cmd: 'preset_changes' }); setTimeout(() => ok(null), 3000); });`);
   check(chg && chg.preset === 'from a file' && chg.total === 1 && chg.changes[0][0] === 'feel_deep' && Math.abs(chg.changes[0][1] - 0.5) < 1e-6 && Math.abs(chg.changes[0][2] - 0.22) < 1e-6,

@@ -1024,10 +1024,31 @@ const cleanName = n => (n || '').toLowerCase().replace(/[^a-z0-9 _-]/g, '').slic
 // The preset before this one, for the A/B button. Kept on this phone.
 let abPrev = '', abNow = '', presetSig = '', presetWait = { name: '', until: 0 };
 try { abPrev = localStorage.getItem('sd_ab') || ''; } catch (e) {}
-function loadPreset(name) {
+// A question asked in the page itself. The browser's own confirm() box
+// stops the page while it is up, and this page is the band: on a phone the
+// sound stalled under the box and came back as one moment repeating, until
+// the page was loaded again (Eli's iPhone, 2026-12-27).
+function ask(text, yes = 'Yes') {
+  return new Promise(done => {
+    const old = $('askBox'); if (old) old.remove();
+    const box = document.createElement('div'); box.id = 'askBox';
+    box.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;padding:20px';
+    const card = document.createElement('div');
+    card.style.cssText = 'background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;max-width:420px;width:100%';
+    const p = document.createElement('div'); p.textContent = text; p.style.marginBottom = '14px';
+    const row = document.createElement('div'); row.className = 'row';
+    const end = v => { box.remove(); done(v); };
+    const no = document.createElement('button'); no.className = 'nowait'; no.textContent = 'Cancel'; no.onclick = () => end(false);
+    const ok = document.createElement('button'); ok.className = 'nowait on'; ok.textContent = yes; ok.onclick = () => end(true);
+    box.onclick = e => { if (e.target === box) end(false); };
+    row.appendChild(no); row.appendChild(ok); card.appendChild(p); card.appendChild(row); box.appendChild(card);
+    document.body.appendChild(box);
+  });
+}
+async function loadPreset(name) {
   const pr = st.preset || {};
   if (name === pr.name && !pr.dirty) return;
-  if (pr.dirty && !confirm('Load "' + name + '"? The changes since "' + pr.name + '" are not saved.')) return;
+  if (pr.dirty && !(await ask('Load "' + name + '"? The changes since "' + pr.name + '" are not saved.', 'Load'))) return;
   send({ cmd: 'preset_load', name });
 }
 function renderPresets() {
@@ -1149,32 +1170,32 @@ function renderStation() {
   renderPresets();
 }
 const stSend = on => send({ cmd: 'station', on, day: $('stDay').value, night: $('stNight').value });
-$('stBtn').onclick = () => {
+$('stBtn').onclick = async () => {
   const on = !(st.station || {}).on;
   if (on && $('stDay').value === $('stNight').value) { $('stTxt').textContent = 'Pick two different presets.'; return; }
   const pr = st.preset || {};
-  if (on && pr.dirty && !confirm('Turn the station on? The dials move to the mix of the two presets. They come back to where you left them when it goes off.')) return;
+  if (on && pr.dirty && !(await ask('Turn the station on? The dials move to the mix of the two presets. They come back to where you left them when it goes off.', 'Turn it on'))) return;
   stSend(on);
 };
 ['stDay', 'stNight'].forEach(id => $(id).onchange = () => { if ((st.station || {}).on) stSend(true); });
-$('pSave').onclick = () => {
+$('pSave').onclick = async () => {
   const pr = st.preset || {};
-  if (pr.name && confirm('Save the dials as they are over "' + pr.name + '"?')) { send({ cmd: 'preset_save', name: pr.name }); $('pTxt').textContent = 'Saved "' + pr.name + '".'; }
+  if (pr.name && await ask('Save the dials as they are over "' + pr.name + '"?', 'Save')) { send({ cmd: 'preset_save', name: pr.name }); $('pTxt').textContent = 'Saved "' + pr.name + '".'; }
 };
-$('pSaveAs').onclick = () => {
+$('pSaveAs').onclick = async () => {
   const name = cleanName($('pName').value);
   if (!name) { $('pTxt').textContent = 'Give it a name: letters, digits, spaces, - and _.'; return; }
-  if ((st.presets || []).includes(name) && !confirm('"' + name + '" exists. Save over it?')) return;
+  if ((st.presets || []).includes(name) && !(await ask('"' + name + '" exists. Save over it?', 'Save over it'))) return;
   send({ cmd: 'preset_save', name }); $('pName').value = ''; $('pTxt').textContent = 'Saved "' + name + '" in this browser. Save it as a file to keep it anywhere else.';
 };
-$('pDel').onclick = () => {
+$('pDel').onclick = async () => {
   const pr = st.preset || {};
-  if (pr.name && confirm('Delete the preset "' + pr.name + '"? The dials stay where they are.')) send({ cmd: 'preset_delete', name: pr.name });
+  if (pr.name && await ask('Delete the preset "' + pr.name + '"? The dials stay where they are.', 'Delete')) send({ cmd: 'preset_delete', name: pr.name });
 };
 $('recPlay').onclick = () => send({ cmd: 'mic_play' });
 $('newsPlay').onclick = () => send({ cmd: 'news_play' });
 $('recForget').onclick = async () => {
-  if (!confirm('Delete every recording?')) return;
+  if (!(await ask('Delete every recording?', 'Delete'))) return;
   await SDRec.forget();
   SDRec.setNote('Forgotten.'); renderOutside();
 };
@@ -1195,7 +1216,7 @@ async function renderMarks() {
     row.appendChild(txt);
     if (m.clip) { const b = document.createElement('button'); b.className = 'nowait'; b.textContent = 'Clip'; b.onclick = () => SD.marks.clip(m.id); row.appendChild(b); }
     const f = document.createElement('button'); f.className = 'nowait'; f.textContent = 'Forget';
-    f.onclick = () => { if (confirm('Forget the mark ' + m.id + '?')) SD.marks.forget(m.id); };
+    f.onclick = async () => { if (await ask('Forget the mark ' + m.id + '?', 'Forget')) SD.marks.forget(m.id); };
     row.appendChild(f);
     box.appendChild(row);
   });
@@ -1240,8 +1261,8 @@ $('tSeek').addEventListener('change', () => { send({ cmd: 'tape', op: 'seek', po
 $('dStrike').addEventListener('pointerdown', e => { e.preventDefault(); send({ cmd: 'strike' }); });
 hold($('dRunaway'), () => P('echo.runaway', 1), () => P('echo.runaway', 0));
 $('kRoomOn').onclick = () => { P('room_on', dk.room_on ? 0 : 1); draw('room_on'); };
-['kReset', 'cReset'].forEach(id => $(id).onclick = () => {
-  if (confirm('Put every dial back to where the loaded preset has it?')) send({ cmd: 'desk_reset' });
+['kReset', 'cReset'].forEach(id => $(id).onclick = async () => {
+  if (await ask('Put every dial back to where the loaded preset has it?', 'Put them back')) send({ cmd: 'desk_reset' });
 });
 $('kSave').onclick = () => { $('kSaveTxt').textContent = 'Saving…'; send({ cmd: 'desk_save' }); };
 let taps = [];

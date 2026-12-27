@@ -181,7 +181,9 @@ window.SD = (() => {
     if (!ctx || !gain) return;
     try { gain.disconnect(); } catch (e) {}
     if (on && ctx.createMediaStreamDestination) {
-      keepDest = keepDest || ctx.createMediaStreamDestination();
+      // A new one each time: switching this off and on again is then a
+      // fresh way out for the sound, without loading the page again.
+      keepDest = ctx.createMediaStreamDestination();
       gain.connect(keepDest);
       if (!keepEl) { keepEl = new Audio(); keepEl.setAttribute('playsinline', ''); }
       keepEl.srcObject = keepDest.stream;
