@@ -157,7 +157,7 @@ pub struct Controller {
 pub const ST_SKIP: [&str; 4] = ["band_hand", "cond_auto", "tape_bpm", "echo.time"];
 pub const ST_SNAP: [&str; 11] = ["glue_on", "glue_sc_hpf", "x_causal", "x_news_drops", "x_mono_bass", "lean_on", "mic_on", "news_on", "feel_bass", "x_four_floor", "x_dancehall"];
 /// The dials that write the notes: (the generator's name, the desk's).
-pub const ST_FEEL: [(&str, &str); 13] = [
+pub const ST_FEEL: [(&str, &str); 14] = [
     ("slow", "feel_slow"),
     ("sparse", "feel_sparse"),
     ("static", "feel_static"),
@@ -171,6 +171,7 @@ pub const ST_FEEL: [(&str, &str); 13] = [
     ("fast", "x_fast"),
     ("dancehall", "x_dancehall"),
     ("short", "feel_short"),
+    ("subject", "x_subject"),
 ];
 
 pub fn jstr(s: &str) -> String {
@@ -740,12 +741,12 @@ impl Controller {
             return None;
         }
         let x = self.night_at(t);
-        let mut v = [0.0; 13];
+        let mut v = [0.0; 14];
         for (i, (name, key)) in ST_FEEL.iter().enumerate() {
             let id = self.desk.id(key);
             v[i] = round_to(self.station_mix(id, x), if *name == "bass" || *name == "four_floor" || *name == "dancehall" { 1.0 } else { 0.05 });
         }
-        Some(crate::music::riddim::Feel { slow: v[0], sparse: v[1], static_: v[2], bass: v[3], restless: v[4], phrygian: v[5], offbeat: v[6], phrase4: v[7], poly: v[8], four_floor: v[9], fast: v[10], dancehall: v[11], short: v[12] })
+        Some(crate::music::riddim::Feel { slow: v[0], sparse: v[1], static_: v[2], bass: v[3], restless: v[4], phrygian: v[5], offbeat: v[6], phrase4: v[7], poly: v[8], four_floor: v[9], fast: v[10], dancehall: v[11], short: v[12], subject: v[13] })
     }
 
     // ---- outside sound ---------------------------------------------------

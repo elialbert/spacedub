@@ -1176,7 +1176,7 @@ impl Controller {
             self.get("lean_on"),
             round_to(self.get("feel_sparse"), 0.05),
         ];
-        key.extend(r.feel.unwrap_or([-1.0; 13]));
+        key.extend(r.feel.unwrap_or([-1.0; 14]));
         for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets"] {
             key.push(round_to(self.get(k), 0.02));
         }

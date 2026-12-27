@@ -69,15 +69,17 @@ pub struct Feel {
     pub dancehall: f64,
     /// Shorter songs: 0 is a life of 10 to 20 minutes, 1 of 3 to 6.
     pub short: f64,
+    /// The bass's subject: how long a phrase's landmarks are kept.
+    pub subject: f64,
 }
 impl Default for Feel {
     fn default() -> Feel {
-        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0 }
+        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0 }
     }
 }
 impl Feel {
-    pub fn key(&self) -> [f64; 13] {
-        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast, self.dancehall, self.short]
+    pub fn key(&self) -> [f64; 14] {
+        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast, self.dancehall, self.short, self.subject]
     }
 }
 
@@ -120,7 +122,7 @@ pub struct Riddim {
     pub mid_phrases: Vec<Option<Pattern>>,
     /// What the dials were, so the sequencer can tell a riddim that has
     /// been written again from the one it is playing. None for the hand's.
-    pub feel: Option<[f64; 13]>,
+    pub feel: Option<[f64; 14]>,
     pub hand: bool,
 }
 
@@ -703,6 +705,16 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     let mut rx = Rng::new(seed_mix(seed, 9490.0));
     let mut form = 0i32;
     let mut off_one = false;
+    // The bass's subject (`x_subject`). A phrase has two or three
+    // landmarks: its first note, its last (the late answer), and its
+    // longest. For the first blocks of a chapter (two at the least, six
+    // with the dial full) they are left alone, no old phrase is brought
+    // back over them, and the notes around them change one at a time, so
+    // that there is something to know the phrase by while it develops. At
+    // 0 the plan is as it was.
+    let x_subj = clip(feel.subject, 0.0, 1.0);
+    let mut marks: Vec<(usize, f64)> = Vec::new();
+    let mut age = 0i64;
     let layers = ["hat", "skank", "organ", "stab"];
     let mut plan: Vec<Block> = Vec::with_capacity(n_blocks);
 
@@ -760,7 +772,33 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
             stale[0] = 0.0;
             stale[1] = 0.0;
             stale[2] = 0.0;
+            marks.clear();
+            age = 0;
+            if x_subj > 0.0 && style < 6 {
+                if let Some(e) = phrase[0].first() {
+                    marks.push((0, e[0]));
+                }
+                if let Some(e) = phrase[1].last() {
+                    marks.push((1, e[0]));
+                }
+                let mut long: Option<(usize, f64, f64)> = None;
+                for (bi, bar) in phrase.iter().enumerate() {
+                    for e in bar {
+                        if long.map(|l| e[2] > l.2).unwrap_or(true) {
+                            long = Some((bi, e[0], e[2]));
+                        }
+                    }
+                }
+                if let Some(l) = long {
+                    if !marks.contains(&(l.0, l.1)) {
+                        marks.push((l.0, l.1));
+                    }
+                }
+            }
         } else {
+            age += 1;
+            let kept = x_subj > 0.0 && style < 6 && age <= crate::prng::round1(2.0 + (4.0 * x_subj)) as i64;
+            let mut moves = 0;
             budget = (budget + 0.25 + (restless * 1.1) + (rp.next() * 0.3)).min(2.0);
             for s in stale.iter_mut() {
                 *s += 1.0;
@@ -773,7 +811,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                     }
                 }
             }
-            if budget >= 1.0 && history.len() >= 10 && rp.next() < 0.14 {
+            if !kept && budget >= 1.0 && history.len() >= 10 && rp.next() < 0.14 {
                 // Memory: a phrase from at least eight blocks ago.
                 phrase = history[ix(rp.next(), history.len() - 8)].clone();
                 budget -= 1.0;
@@ -788,13 +826,22 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                 while budget >= 1.0 && n < 2 && ranked[n].1 > 1.6 {
                     // ---- mutate one dimension -----------------------
                     let dim = ranked[n].0;
+                    // (The subject: one change to the notes at a time.)
+                    if x_subj > 0.0 && style < 6 && dim <= 2 {
+                        if moves >= 1 {
+                            n += 1;
+                            continue;
+                        }
+                        moves += 1;
+                    }
+                    let is_mark = |bi: usize, st: f64| kept && marks.contains(&(bi, st));
                     let mut ph = phrase.clone();
                     // Any note but a downbeat: (bar, index), or None.
                     let at: Option<(usize, usize)> = {
                         let mut c = Vec::new();
                         for (bi, bar) in ph.iter().enumerate() {
                             for (i, e) in bar.iter().enumerate() {
-                                if e[0] > 0.0 {
+                                if e[0] > 0.0 && !is_mark(bi, e[0]) {
                                     c.push((bi, i));
                                 }
                             }
@@ -908,7 +955,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                                 // dur
                                 let bi = ix(rp.next(), 2);
                                 let v = rp.next();
-                                let long = ph[bi].iter().position(|x| x[2] >= 4.0);
+                                let long = ph[bi].iter().position(|x| x[2] >= 4.0 && !is_mark(bi, x[0]));
                                 if v < 0.35 && long.is_some() && ph[bi].len() < 5 {
                                     // Split a long note in two.
                                     let li = long.unwrap();
@@ -923,8 +970,10 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                                     // Merge a note with the one after it.
                                     let i = ix(rp.next(), ph[bi].len() - 1);
                                     let nx = ph[bi][i + 1];
-                                    ph[bi][i][2] = (nx[0] - ph[bi][i][0]) + nx[2];
-                                    ph[bi].remove(i + 1);
+                                    if !is_mark(bi, ph[bi][i][0]) && !is_mark(bi, nx[0]) {
+                                        ph[bi][i][2] = (nx[0] - ph[bi][i][0]) + nx[2];
+                                        ph[bi].remove(i + 1);
+                                    }
                                 } else if let Some((b, i)) = at {
                                     let f = if rp.next() < 0.5 { 1.6 } else { 0.6 };
                                     ph[b][i][2] = round_to(clip(ph[b][i][2] * f, 1.0, 12.0), 0.5);
@@ -1037,7 +1086,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         plan,
         bass_phrases: phrases,
         mid_phrases: mids,
-        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }, x_short]),
+        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }, x_short, x_subj]),
         hand: false,
     }
 }

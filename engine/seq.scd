@@ -394,6 +394,31 @@
 		var xStut = get.(\x_stutter) ? 0, xExt = get.(\x_ext9) ? 0, xB2 = get.(\x_b2_bass) ? 0;
 		var xDriveHat = get.(\x_drive_hat) ? 0, xSeq = get.(\x_seq) ? 0, xSquelch = get.(\x_squelch) ? 0;
 		var xTrip = get.(\x_triplets) ? 0;
+		// The shared pocket (`x_pocket`): the upper parts keep a few fixed
+		// relationships in time, length and weight, the same in every bar,
+		// so that they are heard as players who play together; the kick
+		// and the bass are left on the grid. A riddim with swing or lag
+		// gets the dub pocket: the rim sits behind, the skank a little
+		// ahead, the offbeat hat just behind, and the organ lets go early
+		// to leave room for the next hit. A straight one (four on the
+		// floor, dancehall) gets the club pocket: the closed hats lead the
+		// open ones, the clap sits back, and in every second bar the clap
+		// on four is heavier and the hat after it shorter, to show where
+		// the bar turns. At full the offsets are 2 to 5 ms. And the eighth
+		// bar of some blocks has one small departure, the same kind for
+		// sixteen bars: the hats take a breath from beat four, the rim
+		// adds a soft pickup, or one hit is missed. At 0 nothing changes.
+		var xSubj = get.(\x_subject) ? 0;
+		var xPocket = get.(\x_pocket) ? 0, club = (riddim[\swing] == 0) and: { riddim[\lag] == 0 };
+		var pk = xPocket * 0.001;
+		var pkSnare = if(club) { 2 * pk } { 5 * pk };
+		var pkSkank = if(club) { -2 * pk } { if(step < 8) { -4 * pk } { -3 * pk } };
+		var pkHat = if((step % 4) == 2) { if(club) { 3 * pk } { 2 * pk } } { if(club) { -3 * pk } { 0 } };
+		var pkTurns = club and: { bar.odd };
+		// (One number for the block, and the kind made out of one for the
+		// sixteen bars.)
+		var turn = if((xPocket > 0) and: { (bar % 8) == 7 } and: { hash.(seed, bar div: 8, 227) < xPocket }) {
+			(hash.(seed, bar div: 16, 229) * 3).floor.asInteger.min(2) } { -1 };
 		// The chord with one note suspended, for four bars at a time: the
 		// ninth where the root was (a semitone lower where the scale has
 		// no whole tone there), or the eleventh where the third was. The
@@ -557,9 +582,14 @@
 						bodyDur = (gap - attack - rel).max(0.02);
 					};
 				};
-				band.note(\bass, t, [\freq, hz, \from, from, \slide, slide, \dur, bodyDur, \amp, effLv * trim * effDyn,
-					\deep, deep, \attack, attack, \pres, get.(\bass_presence) ? 0, \tone, 0.2 + (ch[\shape] * 0.5), \shape, ch[\shape] * 0.5,
-					\rel, rel, \tail, tail]);
+				// (The subject: a passing note is first heard in the bass's
+				// character alone, and gets its body the block after, when
+				// it has grown.)
+				if(((xSubj > 0) and: { e[3] < 0.5 }).not) {
+					band.note(\bass, t, [\freq, hz, \from, from, \slide, slide, \dur, bodyDur, \amp, effLv * trim * effDyn,
+						\deep, deep, \attack, attack, \pres, get.(\bass_presence) ? 0, \tone, 0.2 + (ch[\shape] * 0.5), \shape, ch[\shape] * 0.5,
+						\rel, rel, \tail, tail]);
+				};
 				band.note(\growl, t, [\freq, hz, \from, from, \slide, slide, \dur, dur, \tail, tail,
 					\amp, effLv * trim * effDyn * ch[\level], \attack, attack, \pulseHz, 1 / stepDur,
 					// A ghost is left behind by about one note in three.
@@ -599,7 +629,8 @@
 		};
 		at.(p[\snare], bar).do { |e| if(e[0] == step) {
 			var h = hand.(2);
-			band.note(\snare, td + h[1], [\amp, e[1] * trim * h[0], \tone, (e[2] + dr2.(13, 29, 0.3)).clip(0, 1)] ++ tone) } };
+			band.note(\snare, td + h[1] + pkSnare, [\amp, e[1] * trim * h[0] * if(pkTurns and: { step >= 12 }) { 1 + (0.12 * xPocket) } { 1 },
+				\tone, (e[2] + dr2.(13, 29, 0.3)).clip(0, 1)] ++ tone) } };
 		// Ghost notes (`x_ghosts`): quiet rim taps on the sixteenths between,
 		// a pattern of four bars that changes every sixteen, and from the
 		// riddim's second third a soft kick on the "and" of four going
@@ -608,7 +639,7 @@
 			var g = hash.(seed, ((bar div: 16) * 37) + (bar % 4), step + 40);
 			if([3, 6, 7, 10, 11, 13, 15].includes(step) and: { p[\snare].notNil } and: { g < (xGhost * 0.3) }
 					and: { at.(p[\snare], bar).every { |e| e[0] != step } }) {
-				band.note(\snare, td + hand.(3)[1], [\amp, (0.1 + (g * 0.5)) * trim, \tone, 0.15] ++ tone);
+				band.note(\snare, td + hand.(3)[1] + pkSnare, [\amp, (0.1 + (g * 0.5)) * trim, \tone, 0.15] ++ tone);
 			};
 			if((step == 14) and: { (bar % 4) == 3 } and: { p[\kick].notNil } and: { (bar * 3) >= riddim[\bars] }
 					and: { hash.(seed, bar div: 16, 77) < (xGhost * 0.7) }
@@ -616,6 +647,10 @@
 					and: { at.(kickPat, bar).every { |e| e[0] != 14 } }) {
 				band.note(\kick, td, [\amp, 0.45 * trim] ++ tone);
 			};
+		};
+		// The pocket's soft pickup: one rim tap on the last sixteenth.
+		if((turn == 1) and: { step == 15 } and: { p[\snare].notNil } and: { at.(p[\snare], bar).every { |e| e[0] != 15 } }) {
+			band.note(\snare, td + pkSnare, [\amp, 0.22 * trim, \tone, 0.15] ++ tone);
 		};
 		// Rolls (`x_stutter`): into the turn of some fourth bars, a run of
 		// snare or rim hits that gets louder: four thirty-second notes from
@@ -653,26 +688,29 @@
 			};
 		} {
 		at.(p[\hat], bar).do { |e|
-			if((e[0] == step) and: { (xDriveHat <= 0) or: { [2, 6, 10, 14].includes(step).not } }) {
+			if((e[0] == step) and: { (xDriveHat <= 0) or: { [2, 6, 10, 14].includes(step).not } }
+					// (The pocket's breath, or in the club pocket its missed hit.)
+					and: { ((turn == 0) and: { step >= 12 }).not } and: { ((turn == 2) and: { club } and: { step == 14 }).not }) {
 				var h = hand.(4);
-				band.note(\hat, td + h[1], [\amp, e[1] * trim * h[0], \decay, e[2] * (1 + dr2.(12, 23, 0.5)),
+				band.note(\hat, td + h[1] + pkHat, [\amp, e[1] * trim * h[0],
+					\decay, e[2] * (1 + dr2.(12, 23, 0.5)) * if(pkTurns and: { step == 14 }) { 1 - (0.4 * xPocket) } { 1 },
 					\phaser, phaser, \phHz, 2200 * (2 ** (1.1 + (1.1 * (pos * 2pi / 6).sin)))] ++ chordTone);
 			};
 		};
-		if((xDriveHat > 0) and: { inLock.not } and: { p[\hat].notNil }) {
+		if((xDriveHat > 0) and: { inLock.not } and: { p[\hat].notNil } and: { ((turn == 0) and: { step >= 12 }).not }) {
 			var phHz = 2200 * (2 ** (1.1 + (1.1 * (pos * 2pi / 6).sin)));
 			if([2, 6, 10, 14].includes(step)) {
 				var h = hand.(4);
-				band.note(\hat, td + h[1], [
+				if(((turn == 2) and: { club } and: { step == 14 }).not) { band.note(\hat, td + h[1] + pkHat, [
 					\amp, (0.78 + (0.34 * xDriveHat)) * trim * h[0],
-					\decay, (0.10 + (0.09 * xDriveHat)) * (1 + dr2.(12, 23, 0.35)),
+					\decay, (0.10 + (0.09 * xDriveHat)) * (1 + dr2.(12, 23, 0.35)) * if(pkTurns and: { step == 14 }) { 1 - (0.4 * xPocket) } { 1 },
 					\pan, [-0.18, 0.22, -0.14, 0.26][(step - 2) div: 4],
 					\phaser, phaser, \phHz, phHz
-				] ++ chordTone);
+				] ++ chordTone) };
 			};
 			if(step.odd and: { xDriveHat > 0.25 } and: { at.(p[\hat], bar).every { |e| e[0] != step } }) {
 				var h = hand.(4), lv16 = ((xDriveHat - 0.25) / 0.75).clip(0, 1);
-				band.note(\hat, td + h[1], [
+				band.note(\hat, td + h[1] + pkHat, [
 					\amp, [0.28, 0.46, 0.32, 0.52][(step div: 2) % 4] * lv16 * trim * h[0],
 					\decay, 0.018 + if((step % 4) == 3) { 0.01 } { 0.0 },
 					\pan, if((step div: 2).odd) { -0.32 } { 0.32 },
@@ -689,11 +727,14 @@
 			};
 		};
 		at.(p[\skank], bar).do { |e|
-			if(e[0] == step) { band.note(\skank, t, [\amp, e[1] * back, \freqs, voiced.(chordHz.(ext.(chord), 60, 4))] ++ chordTone ++ fmArgs) };
+			// (The dub pocket's missed hit: the skank's last chop.)
+			if((e[0] == step) and: { ((turn == 2) and: { club.not } and: { step >= 12 }).not }) {
+				band.note(\skank, t + pkSkank, [\amp, e[1] * back, \freqs, voiced.(chordHz.(ext.(chord), 60, 4))] ++ chordTone ++ fmArgs) };
 		};
 		at.(p[\organ], bar).do { |e|
 			if(e[0] == step) {
-				band.note(\organ, t, [\amp, e[1] * back, \dur, e[2] * stepDur * 0.6, \freqs, voiced.(chordHz.(ext.(chord), 53, 3))] ++ chordTone);
+				band.note(\organ, t, [\amp, e[1] * back * if(club.not and: { step.odd }) { 1 - (0.12 * xPocket) } { 1 },
+					\dur, e[2] * stepDur * 0.6 * if(club) { 1 } { 1 - (0.25 * xPocket) }, \freqs, voiced.(chordHz.(ext.(chord), 53, 3))] ++ chordTone);
 			};
 		};
 		// Clicks and taps (`x_micro`): two small sounds on the hand drums'
@@ -920,7 +961,7 @@
 			// The third batch: the kick by version (see kickFor).
 			ctx[\deskAdd].(\x_kick_ver, 0, 1, 0, { });
 			// The contemporary batch's: see playStep.
-			[\x_chord_fm, \x_micro, \x_fold, \x_stutter, \x_ext9, \x_b2_bass, \x_drive_hat, \x_seq, \x_squelch, \x_triplets].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
+			[\x_chord_fm, \x_micro, \x_fold, \x_stutter, \x_ext9, \x_b2_bass, \x_drive_hat, \x_seq, \x_squelch, \x_triplets, \x_pocket].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			// "Hook and answer now": the melodica and the horn together, the
 			// horn answering the hook the melodica plays. Not saved.
 			ctx[\deskAdd].(\visit_horn, 0, 1, 0, { |x|

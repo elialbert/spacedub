@@ -102,7 +102,7 @@
 		var cycle, barDur, minutes, lifeBars, rhythm, contour, bassBar, tones;
 		var stabSteps, hatBar, kickBar, snareBars, organBar, skankBar, low;
 		var u, bars2, vary, restOdd, top, fill, asked, choose, fit, ix, altOf, basePhrase, render;
-		var xPhryg, xOff, xFour, xPoly, xFourFloor, xFast, xDancehall, xShort, offbeat;
+		var xPhryg, xOff, xFour, xPoly, xFourFloor, xFast, xDancehall, xShort, xSubj, offbeat;
 		// The bass style's own random numbers.
 		var rb = rngMake.(ctx[\seedMix].(seed, 7270)), q = 8.collect { rb.value };
 
@@ -115,6 +115,7 @@
 		xFourFloor = (feel[\fourFloor] ? 0) > 0.5;
 		xFast = (feel[\fast] ? 0).clip(0, 1);
 		xShort = (feel[\short] ? 0).clip(0, 1);
+		xSubj = (feel[\subject] ? 0).clip(0, 1);
 		xDancehall = (feel[\dancehall] ? 0) > 0.5;
 		pick = { |list| list[(rnd.value * list.size).floor.asInteger.min(list.size - 1)] };
 		chance = { |p| rnd.value < p };
@@ -496,6 +497,16 @@
 			// one dial leaves what the others chose alone.
 			var rx = rngMake.(ctx[\seedMix].(seed, 9490)), form = 0, offOne = false;
 			var layers = [\hat, \skank, \organ, \stab];
+			// The bass's subject (`x_subject`). A phrase has two or three
+			// landmarks: its first note, its last (the late answer), and
+			// its longest. For the first blocks of a chapter (two at the
+			// least, six with the dial full) they are left alone, no old
+			// phrase is brought back over them, and the notes around them
+			// change one at a time, so that there is something to know the
+			// phrase by while it develops. At 0 the plan is as it was.
+			// `marks` holds [bar, step] pairs.
+			var marks = [], age = 0, kept = false, moves = 0;
+			var isMark = { |bi, st| kept and: { marks.any { |m| (m[0] == bi) and: { m[1] == st } } } };
 			var copy = { |ph| ph.collect { |bar| bar.collect { |e| e.copy } } };
 			var count = { |ph| ph[0].size + ph[1].size };
 			var free = { |bar, st| bar.every { |e| (e[0] - st).abs >= 1 } };
@@ -503,7 +514,7 @@
 			// Any note but a downbeat: [bar, index], or nil.
 			var anyNote = { |ph|
 				var c = List.new;
-				ph.do { |bar, bi| bar.do { |e, i| if(e[0] > 0) { c.add([bi, i]) } } };
+				ph.do { |bar, bi| bar.do { |e, i| if((e[0] > 0) and: { isMark.(bi, e[0]).not }) { c.add([bi, i]) } } };
 				if(c.isEmpty) { nil } { c[ix.(u.(), c.size)] };
 			};
 			var passing = { |ph|
@@ -570,7 +581,7 @@
 							};
 						},
 						\dur, {
-							var bi = ix.(u.(), 2), bar = ph[bi], v = u.(), long = bar.detect { |x| x[2] >= 4 };
+							var bi = ix.(u.(), 2), bar = ph[bi], v = u.(), long = bar.detect { |x| (x[2] >= 4) and: { isMark.(bi, x[0]).not } };
 							case
 							{ (v < 0.35) and: { long.notNil } and: { bar.size < 5 } } {
 								// Split a long note in two.
@@ -583,8 +594,10 @@
 							{ (v < 0.65) and: { bar.size >= 2 } } {
 								// Merge a note with the one after it.
 								var i = ix.(u.(), bar.size - 1);
-								bar[i][2] = (bar[i + 1][0] - bar[i][0]) + bar[i + 1][2];
-								bar.removeAt(i + 1);
+								if(isMark.(bi, bar[i][0]).not and: { isMark.(bi, bar[i + 1][0]).not }) {
+									bar[i][2] = (bar[i + 1][0] - bar[i][0]) + bar[i + 1][2];
+									bar.removeAt(i + 1);
+								};
 							}
 							{ if(e.notNil) { e[2] = (e[2] * if(u.() < 0.5) { 1.6 } { 0.6 }).clip(1, 12).round(0.5) } };
 						},
@@ -641,13 +654,26 @@
 						if(offOne) { phrase = offbeat.(phrase, z[4], (z[4] * 7.3) % 1) };
 					}.value;
 					[\pitch, \place, \dur].do { |d| stale[d] = 0 };
+					marks = []; age = 0; kept = false;
+					if((xSubj > 0) and: { style < 6 }) {
+						var long = nil;
+						if(phrase[0].notEmpty) { marks = marks.add([0, phrase[0].first[0]]) };
+						if(phrase[1].notEmpty) { marks = marks.add([1, phrase[1].last[0]]) };
+						phrase.do { |bar, bi| bar.do { |e| if(long.isNil or: { e[2] > long[2] }) { long = [bi, e[0], e[2]] } } };
+						if(long.notNil and: { marks.any { |m| (m[0] == long[0]) and: { m[1] == long[1] } }.not }) {
+							marks = marks.add([long[0], long[1]]);
+						};
+					};
 				} {
+					age = age + 1;
+					kept = (xSubj > 0) and: { style < 6 } and: { age <= (2 + (4 * xSubj)).round.asInteger };
+					moves = 0;
 					budget = (budget + 0.25 + (restless * 1.1) + (u.() * 0.3)).min(2);
 					dims.do { |d| stale[d] = stale[d] + 1 };
 					// A passing note that has stayed grows into the phrase.
 					phrase = phrase.collect { |bar| bar.collect { |e|
 						if(e[3] < 0.8) { [e[0], e[1], e[2], e[3] + 0.15, e[4]] } { e } } };
-					if((budget >= 1) and: { history.size >= 10 } and: { u.() < 0.14 }) {
+					if(kept.not and: { budget >= 1 } and: { history.size >= 10 } and: { u.() < 0.14 }) {
 						// Memory: a phrase from at least eight blocks ago.
 						phrase = copy.(history[ix.(u.(), history.size - 8)]);
 						budget = budget - 1;
@@ -656,10 +682,15 @@
 					} {
 						ranked = dims.collect { |d| [d, stale[d] * (0.5 + u.())] }.sort { |a, b| a[1] > b[1] };
 						while { (budget >= 1) and: { n < 2 } and: { ranked[n][1] > 1.6 } } {
-							mutate.(ranked[n][0]);
-							stale[ranked[n][0]] = 0;
-							budget = budget - 1;
-							n = n + 1;
+							// (The subject: one change to the notes at a time.)
+							var noteDim = (xSubj > 0) and: { style < 6 } and: { [\pitch, \place, \dur].includes(ranked[n][0]) };
+							if(noteDim and: { moves >= 1 }) { n = n + 1 } {
+								if(noteDim) { moves = moves + 1 };
+								mutate.(ranked[n][0]);
+								stale[ranked[n][0]] = 0;
+								budget = budget - 1;
+								n = n + 1;
+							};
 						};
 					};
 				};
@@ -694,7 +725,7 @@
 		}.value;
 		// What the dials were, so the sequencer can tell a riddim that
 		// has been written again from the one it is playing.
-		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast, if(xDancehall) { 1 } { 0 }, xShort];
+		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast, if(xDancehall) { 1 } { 0 }, xShort, xSubj];
 		r;
 	};
 

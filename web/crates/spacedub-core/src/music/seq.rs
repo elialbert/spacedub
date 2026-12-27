@@ -57,7 +57,7 @@ pub struct SeqState {
     /// For tests and for comparing the engines: notes are kept here, with
     /// their time in seconds, and not sent (see `perf`).
     pub trace: Option<Vec<(u8, f64, NoteArgs)>>,
-    sent_key: Option<(f64, Option<[f64; 13]>, i64, i64)>,
+    sent_key: Option<(f64, Option<[f64; 14]>, i64, i64)>,
 }
 
 //          level shape open  res   grit  pulse pluck string inharm tremor swell bloom ghost attack glide
@@ -620,6 +620,30 @@ impl Controller {
         let x_seq = self.get("x_seq");
         let x_squelch = self.get("x_squelch");
         let x_trip = self.get("x_triplets");
+        // The shared pocket (`x_pocket`): the upper parts keep a few fixed
+        // relationships in time, length and weight, the same in every bar,
+        // so that they are heard as players who play together; the kick
+        // and the bass are left on the grid. A riddim with swing or lag
+        // gets the dub pocket: the rim sits behind, the skank a little
+        // ahead, the offbeat hat just behind, and the organ lets go early
+        // to leave room for the next hit. A straight one (four on the
+        // floor, dancehall) gets the club pocket: the closed hats lead the
+        // open ones, the clap sits back, and in every second bar the clap
+        // on four is heavier and the hat after it shorter, to show where
+        // the bar turns. At full the offsets are 2 to 5 ms. And the eighth
+        // bar of some blocks has one small departure, the same kind for
+        // sixteen bars: the hats take a breath from beat four, the rim
+        // adds a soft pickup, or one hit is missed. At 0 nothing changes.
+        let x_subj = self.get("x_subject");
+        let x_pocket = self.get("x_pocket");
+        let club = r.swing == 0.0 && r.lag == 0.0;
+        let pk = x_pocket * 0.001;
+        let (pk_snare, pk_skank, pk_open, pk_closed) = if club { (2.0 * pk, -2.0 * pk, 3.0 * pk, -3.0 * pk) } else { (5.0 * pk, if step < 8 { -4.0 * pk } else { -3.0 * pk }, 2.0 * pk, 0.0) };
+        let pk_hat = if step % 4 == 2 { pk_open } else { pk_closed };
+        let pk_turns = club && bar.rem_euclid(2) == 1;
+        // (One number for the block, and the kind made out of one for the
+        // sixteen bars: see `ext`.)
+        let turn: i64 = if x_pocket > 0.0 && bar.rem_euclid(8) == 7 && hash(seed, bar.div_euclid(8) as f64, 227.0) < x_pocket { ((hash(seed, bar.div_euclid(16) as f64, 229.0) * 3.0).floor() as i64).min(2) } else { -1 };
         // The chord with one note suspended, for four bars at a time: the
         // ninth where the root was (a semitone lower where the scale has no
         // whole tone there), or the eleventh where the third was. The bass
@@ -903,7 +927,12 @@ impl Controller {
             p[np::SHAPE] = (ch.shape * 0.5) as f32;
             p[np::REL] = rel as f32;
             p[np::TAIL] = tail as f32;
-            self.note(voice::BASS, t, p);
+            // (The subject: a passing note is first heard in the bass's
+            // character alone, and gets its body the block after, when it
+            // has grown.)
+            if !(x_subj > 0.0 && e[3] < 0.5) {
+                self.note(voice::BASS, t, p);
+            }
             let mut p = note_args();
             p[np::FREQ] = hz as f32;
             p[np::FROM] = from as f32;
@@ -980,10 +1009,10 @@ impl Controller {
             }
             let h = hand(2.0);
             let mut p = note_args();
-            p[np::AMP] = (e[1] * trim * h.0) as f32;
+            p[np::AMP] = (e[1] * trim * h.0 * if pk_turns && step >= 12 { 1.0 + (0.12 * x_pocket) } else { 1.0 }) as f32;
             p[np::TONE] = clip(e[2] + dr2(13.0, 29.0, 0.3), 0.0, 1.0) as f32;
             tone(&mut p, false);
-            self.note(voice::SNARE, td + h.1, p);
+            self.note(voice::SNARE, td + h.1 + pk_snare, p);
         }
         // Ghost notes: quiet rim taps on the sixteenths between, a pattern
         // of four bars that changes every sixteen, and from the riddim's
@@ -996,7 +1025,7 @@ impl Controller {
                 p[np::AMP] = ((0.1 + (g * 0.5)) * trim) as f32;
                 p[np::TONE] = 0.15;
                 tone(&mut p, false);
-                self.note(voice::SNARE, td + hand(3.0).1, p);
+                self.note(voice::SNARE, td + hand(3.0).1 + pk_snare, p);
             }
             if step == 14
                 && bar.rem_euclid(4) == 3
@@ -1011,6 +1040,14 @@ impl Controller {
                 tone(&mut p, false);
                 self.note(voice::KICK, td, p);
             }
+        }
+        // The pocket's soft pickup: one rim tap on the last sixteenth.
+        if turn == 1 && step == 15 && snare_pat.is_some() && at(snare_pat, bar).iter().all(|e| e[0] != 15.0) {
+            let mut p = note_args();
+            p[np::AMP] = (0.22 * trim) as f32;
+            p[np::TONE] = 0.15;
+            tone(&mut p, false);
+            self.note(voice::SNARE, td + pk_snare, p);
         }
         // Rolls (`x_stutter`): into the turn of some fourth bars, a run of
         // snare or rim hits that gets louder: four thirty-second notes from
@@ -1063,27 +1100,33 @@ impl Controller {
             if e[0] != step as f64 || (x_drive_hat > 0.0 && [2, 6, 10, 14].contains(&step)) {
                 continue;
             }
+            // (The pocket's breath, or in the club pocket its missed hit.)
+            if (turn == 0 && step >= 12) || (turn == 2 && club && step == 14) {
+                continue;
+            }
             let h = hand(4.0);
             let mut p = note_args();
             p[np::AMP] = (e[1] * trim * h.0) as f32;
-            p[np::DECAY] = (e[2] * (1.0 + dr2(12.0, 23.0, 0.5))) as f32;
+            p[np::DECAY] = (e[2] * (1.0 + dr2(12.0, 23.0, 0.5)) * if pk_turns && step == 14 { 1.0 - (0.4 * x_pocket) } else { 1.0 }) as f32;
             p[np::PHASER] = phaser as f32;
             p[np::PH_HZ] = (2200.0 * 2f64.powf(1.1 + (1.1 * (pos * std::f64::consts::TAU / 6.0).sin()))) as f32;
             tone(&mut p, true);
-            self.note(voice::HAT, td + h.1, p);
+            self.note(voice::HAT, td + h.1 + pk_hat, p);
         }
-        if x_drive_hat > 0.0 && !in_lock && hat_pat.is_some() {
+        if x_drive_hat > 0.0 && !in_lock && hat_pat.is_some() && !(turn == 0 && step >= 12) {
             let ph_hz = (2200.0 * 2f64.powf(1.1 + (1.1 * (pos * std::f64::consts::TAU / 6.0).sin()))) as f32;
             if [2, 6, 10, 14].contains(&step) {
                 let h = hand(4.0);
                 let mut p = note_args();
                 p[np::AMP] = ((0.78 + (0.34 * x_drive_hat)) * trim * h.0) as f32;
-                p[np::DECAY] = ((0.10 + (0.09 * x_drive_hat)) * (1.0 + dr2(12.0, 23.0, 0.35))) as f32;
+                p[np::DECAY] = ((0.10 + (0.09 * x_drive_hat)) * (1.0 + dr2(12.0, 23.0, 0.35)) * if pk_turns && step == 14 { 1.0 - (0.4 * x_pocket) } else { 1.0 }) as f32;
                 p[np::PAN] = [-0.18, 0.22, -0.14, 0.26][((step - 2) / 4) as usize];
                 p[np::PHASER] = phaser as f32;
                 p[np::PH_HZ] = ph_hz;
                 tone(&mut p, true);
-                self.note(voice::HAT, td + h.1, p);
+                if !(turn == 2 && club && step == 14) {
+                    self.note(voice::HAT, td + h.1 + pk_hat, p);
+                }
             }
             if step % 2 == 1 && x_drive_hat > 0.25 && at(hat_pat, bar).iter().all(|e| e[0] != step as f64) {
                 let h = hand(4.0);
@@ -1095,7 +1138,7 @@ impl Controller {
                 p[np::PHASER] = phaser as f32;
                 p[np::PH_HZ] = ph_hz;
                 tone(&mut p, true);
-                self.note(voice::HAT, td + h.1, p);
+                self.note(voice::HAT, td + h.1 + pk_hat, p);
             }
         }
         }
@@ -1119,7 +1162,8 @@ impl Controller {
             self.note(voice::STAB, t, p);
         }
         for e in at(pat("skank"), bar) {
-            if e[0] != step as f64 {
+            // (The dub pocket's missed hit: the skank's last chop.)
+            if e[0] != step as f64 || (turn == 2 && !club && step >= 12) {
                 continue;
             }
             let mut p = note_args();
@@ -1127,15 +1171,15 @@ impl Controller {
             freqs(&mut p, &voiced(self.chord_hz(&r, &ext(&chord), 60, 4)));
             tone(&mut p, true);
             metal(&mut p);
-            self.note(voice::SKANK, t, p);
+            self.note(voice::SKANK, t + pk_skank, p);
         }
         for e in at(pat("organ"), bar) {
             if e[0] != step as f64 {
                 continue;
             }
             let mut p = note_args();
-            p[np::AMP] = (e[1] * back) as f32;
-            p[np::DUR] = (e[2] * step_dur * 0.6) as f32;
+            p[np::AMP] = (e[1] * back * if !club && step % 2 == 1 { 1.0 - (0.12 * x_pocket) } else { 1.0 }) as f32;
+            p[np::DUR] = (e[2] * step_dur * 0.6 * if club { 1.0 } else { 1.0 - (0.25 * x_pocket) }) as f32;
             freqs(&mut p, &voiced(self.chord_hz(&r, &ext(&chord), 53, 3)));
             tone(&mut p, true);
             self.note(voice::ORGAN, t, p);

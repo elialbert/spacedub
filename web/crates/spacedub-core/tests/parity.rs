@@ -3,7 +3,7 @@
 //! `fixtures/sc_dump_N.txt` are what the SuperCollider engine posted for
 //! `/sd/dev/day` and `/sd/dev/dump` on 2026-12-26 (with conductor.scd's lost
 //! gestures fixed), at
-//! eleven moments and settings: every riddim of the day, and for the one
+//! eleven moments and settings (and two more from 2026-12-27): every riddim of the day, and for the one
 //! playing its record, every block of its plan with the bass phrases in
 //! full, and every gesture of the conductor's script. This engine must
 //! post the same. Two dumps that match are the same music.
@@ -49,6 +49,9 @@ const CASES: &[Case] = &[
     Case { n: 8, preset: "pressure", unix: 1798381800.0, sets: EVERYTHING, station: None },
     Case { n: 9, preset: "melodic", unix: 1798175400.0, sets: &[("feel_bass", 4.0)], station: None },
     Case { n: 10, preset: "deep night", unix: 1798456200.0, sets: &[("band_hand", 1.0)], station: None },
+    // The bass's subject, on a restless riddim and on Eli's (2026-12-27).
+    Case { n: 11, preset: "e1", unix: 1798315200.0, sets: &[("x_subject", 1.0), ("feel_short", 0.0)], station: None },
+    Case { n: 12, preset: "melodic", unix: 1798322400.0, sets: &[("x_subject", 0.5), ("feel_restless", 1.0)], station: None },
 ];
 
 fn dump(case: &Case) -> Vec<String> {
@@ -100,9 +103,9 @@ fn no_bass_note_below_the_lowest() {
     let mut low = f64::MAX;
     let feels = [
         Feel::default(),
-        Feel { slow: 0.38, sparse: 0.32, static_: 0.29, restless: 0.89, phrygian: 0.33, offbeat: 0.5, phrase4: 0.5, poly: 0.5, bass: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0 },
-        Feel { slow: 0.0, sparse: 0.0, static_: 0.88, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 6.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0, short: 0.0 },
-        Feel { slow: 0.0, sparse: 0.0, static_: 0.85, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 7.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0, short: 0.0 },
+        Feel { slow: 0.38, sparse: 0.32, static_: 0.29, restless: 0.89, phrygian: 0.33, offbeat: 0.5, phrase4: 0.5, poly: 0.5, bass: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0 },
+        Feel { slow: 0.0, sparse: 0.0, static_: 0.88, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 6.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0 },
+        Feel { slow: 0.0, sparse: 0.0, static_: 0.85, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 7.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0, short: 0.0, subject: 0.0 },
     ];
     for i in 0..500 {
         let r = generate(seed_mix(i as f64, 777.0), None, &feels[i % 4], 36.7);
@@ -134,7 +137,7 @@ fn the_generator_repeats() {
 fn four_on_the_floor_and_on_the_beat_bass() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::seed_mix;
-    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.88, bass: 6.0, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0, short: 0.0 };
+    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.88, bass: 6.0, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0 };
     for i in 0..20 {
         let r = generate(seed_mix(i as f64, 999.0), None, &feel, 36.7);
         assert_eq!(r.skeleton, Skeleton::Steppers);
@@ -157,7 +160,7 @@ fn four_on_the_floor_and_on_the_beat_bass() {
 fn rolling_16ths_and_tempo_boost() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::seed_mix;
-    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 7.0, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0, short: 0.0 };
+    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 7.0, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0, short: 0.0, subject: 0.0 };
     let want = vec![1.0, 2.0, 3.0, 5.0, 6.0, 7.0, 9.0, 10.0, 11.0, 13.0, 14.0, 15.0];
     for i in 0..20 {
         let r = generate(seed_mix(i as f64, 1001.0), None, &feel, 36.7);
@@ -177,8 +180,8 @@ fn rolling_16ths_and_tempo_boost() {
 fn offbeat_pump_and_dark_gallop_bass() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::{midicps, seed_mix};
-    let f_off = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 8.0, restless: 0.4, phrygian: 0.78, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.12, dancehall: 0.0, short: 0.0 };
-    let f_gal = Feel { slow: 0.0, sparse: 0.0, static_: 0.86, bass: 9.0, restless: 0.52, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.62, dancehall: 0.0, short: 0.0 };
+    let f_off = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 8.0, restless: 0.4, phrygian: 0.78, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.12, dancehall: 0.0, short: 0.0, subject: 0.0 };
+    let f_gal = Feel { slow: 0.0, sparse: 0.0, static_: 0.86, bass: 9.0, restless: 0.52, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.62, dancehall: 0.0, short: 0.0, subject: 0.0 };
     let want_off = vec![2.0, 6.0, 10.0, 14.0];
     let want_gal = vec![2.0, 3.0, 6.0, 7.0, 10.0, 11.0, 14.0, 15.0];
     for i in 0..20 {
@@ -208,7 +211,7 @@ fn offbeat_pump_and_dark_gallop_bass() {
 fn dancehall_dembow_and_tight_bass_returns() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::{midicps, seed_mix};
-    let f_dh = Feel { slow: 0.42, sparse: 0.0, static_: 0.8, bass: 10.0, restless: 0.5, phrygian: 0.72, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 1.0, short: 0.0 };
+    let f_dh = Feel { slow: 0.42, sparse: 0.0, static_: 0.8, bass: 10.0, restless: 0.5, phrygian: 0.72, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 1.0, short: 0.0, subject: 0.0 };
     for i in 0..20 {
         let r = generate(seed_mix(i as f64, 1004.0), None, &f_dh, 36.7);
         assert_eq!(r.skeleton, Skeleton::Steppers);
@@ -255,15 +258,22 @@ struct Passage {
     unix: f64,
     bar: i64,
     bars: i64,
+    sets: &'static [(&'static str, f64)],
 }
 
 const PASSAGES: &[Passage] = &[
-    Passage { n: 0, preset: "dub tech", unix: 1798315200.0, bar: 38, bars: 8 },
-    Passage { n: 1, preset: "forest psy", unix: 1798315200.0, bar: 38, bars: 8 },
-    Passage { n: 2, preset: "dark dancehall", unix: 1798315200.0, bar: 38, bars: 8 },
-    Passage { n: 3, preset: "e1", unix: 1798318800.0, bar: 46, bars: 8 },
-    Passage { n: 4, preset: "e1", unix: 1798315200.0, bar: 0, bars: 4 },
-    Passage { n: 5, preset: "acid warehouse", unix: 1798322400.0, bar: 46, bars: 8 },
+    Passage { n: 0, preset: "dub tech", unix: 1798315200.0, bar: 38, bars: 8, sets: &[] },
+    Passage { n: 1, preset: "forest psy", unix: 1798315200.0, bar: 38, bars: 8, sets: &[] },
+    Passage { n: 2, preset: "dark dancehall", unix: 1798315200.0, bar: 38, bars: 8, sets: &[] },
+    Passage { n: 3, preset: "e1", unix: 1798318800.0, bar: 46, bars: 8, sets: &[] },
+    Passage { n: 4, preset: "e1", unix: 1798315200.0, bar: 0, bars: 4, sets: &[] },
+    Passage { n: 5, preset: "acid warehouse", unix: 1798322400.0, bar: 46, bars: 8, sets: &[] },
+    // The shared pocket at full: the dub pocket, and the club pocket.
+    Passage { n: 6, preset: "e1", unix: 1798318800.0, bar: 46, bars: 8, sets: &[("x_pocket", 1.0)] },
+    Passage { n: 7, preset: "dub tech", unix: 1798315200.0, bar: 38, bars: 8, sets: &[("x_pocket", 1.0)] },
+    Passage { n: 8, preset: "acid warehouse", unix: 1798322400.0, bar: 46, bars: 8, sets: &[("x_pocket", 1.0)] },
+    // The bass's subject: passing notes come in without their body.
+    Passage { n: 9, preset: "melodic", unix: 1798322400.0, bar: 16, bars: 48, sets: &[("x_subject", 0.5), ("feel_restless", 1.0)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.
@@ -338,6 +348,9 @@ fn played_notes_match_supercollider() {
         let mut cfg = Config::from_repo(&root(), 48000.0, TZ);
         cfg.preset_name = Some(ps.preset.to_string());
         let mut c = Controller::new(cfg);
+        for (k, v) in ps.sets {
+            c.p(k, *v);
+        }
         c.begin(0.0, ps.unix, 0.0);
         c.send_band();
         c.mono = 5.0;
@@ -374,4 +387,55 @@ fn the_lowest_note_is_the_calibration_files() {
     let line = text.lines().find(|l| l.starts_with("lowest_usable_hz:")).expect("lowest_usable_hz in config/calibration.yaml");
     let hz: f64 = line.split(':').nth(1).unwrap().trim().parse().unwrap();
     assert_eq!(hz, spacedub_core::safety::LOWEST_HZ);
+}
+
+/// The bass's subject keeps a phrase's landmarks. Counted over forty
+/// riddims at restless dials: of the blocks in the first six after a
+/// chapter's first, those in which the chapter's opening note and its
+/// closing note are both still there (same step, pitch and length).
+#[test]
+fn the_subject_keeps_a_phrases_landmarks() {
+    use spacedub_core::music::riddim::{generate, Feel};
+    use spacedub_core::prng::seed_mix;
+    let count = |subject: f64| -> (usize, usize, usize) {
+        let feel = Feel { slow: 0.4, sparse: 0.3, static_: 0.3, restless: 0.9, subject, ..Feel::default() };
+        let (mut there, mut blocks, mut quiet) = (0, 0, 0);
+        for i in 0..40 {
+            let r = generate(seed_mix(i as f64, 4242.0), None, &feel, 36.7);
+            let mut k = 0;
+            while k < r.plan.len() {
+                // A chapter: the blocks of one style.
+                let mut end = k + 1;
+                while end < r.plan.len() && r.plan[end].style == r.plan[k].style {
+                    end += 1;
+                }
+                let first = &r.bass_phrases[r.plan[k].bass];
+                if let (Some(a), Some(z)) = (first[0].first().copied(), first[1].last().copied()) {
+                    for j in (k + 1)..end.min(k + 7) {
+                        if r.plan[j].mid {
+                            continue;
+                        }
+                        let ph = &r.bass_phrases[r.plan[j].bass];
+                        let has = |bar: usize, e: [f64; 5]| ph[bar].iter().any(|x| x[0] == e[0] && x[1] == e[1] && x[2] == e[2]);
+                        blocks += 1;
+                        if has(0, a) && has(1, z) {
+                            there += 1;
+                        }
+                    }
+                }
+                k = end;
+            }
+            quiet += r.bass_phrases.iter().flatten().flatten().filter(|e| e[3] < 0.5).count();
+        }
+        (there, blocks, quiet)
+    };
+    let (plain, n0, _) = count(0.0);
+    let (half, n1, _) = count(0.5);
+    let (full, n2, quiet) = count(1.0);
+    println!(
+        "the chapter's first and last notes are both still there in {} of {} early blocks without the subject, {} of {} at 50%, {} of {} at 100%; {} passing notes come in without their body",
+        plain, n0, half, n1, full, n2, quiet
+    );
+    assert!(full as f64 / n2 as f64 > 0.95, "the landmarks moved inside the blocks that keep them");
+    assert!((plain as f64 / n0 as f64) < 0.8);
 }

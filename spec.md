@@ -783,6 +783,41 @@ under 25 Hz than in the bass.
   two numbers from seeds a fixed step apart move together, and only 4
   rolls in 141 turns were thrown.
 
+### Played together: the fifth batch
+
+From `MUSICALITY_AND_PARITY_REVIEW.md` (2026-12-27), which asked for the
+players and the desk to answer one another. Two of its proposals are
+built, each behind a dial in the Lab's "Micro-rhythm & Form" group, each
+off at 0, where every note is as it was (the dumps and the played
+passages of `tests/parity.rs` were posted again with them at 0 and did
+not change). Neither has been heard.
+
+| Control | Parameter | What it does |
+| --- | --- | --- |
+| Shared pocket | `x_pocket` | 0 to 1. The upper parts keep the same small leans in every bar; the kick and the bass stay on the grid. A riddim with swing or lag gets the **dub pocket**: the rim 5 ms behind, the skank 4 ms ahead on two and 3 on four, the offbeat hat 2 ms behind, the organ's notes a quarter shorter and its shuffle notes 12% softer. A straight one (Four on the floor, Dancehall) gets the **club pocket**: closed hats 3 ms ahead and open ones 3 ms behind, the clap 2 ms behind, the skank 2 ms ahead, and in every second bar the clap on four 12% heavier and the hat after it 40% shorter. Those are the figures at 100%; the dial scales them. And the eighth bar of a block has, with the dial's odds, one departure, the same kind for sixteen bars: the hats rest from beat four, the rim adds a soft pickup on the last sixteenth, or one hit is missed (the skank's last chop; in the club pocket the last offbeat hat). Triplet bars are left alone. |
+| Bass subject | `x_subject` | 0 to 1. A bass phrase has two or three landmarks: its first note, its last, and its longest. For the first blocks of a chapter (2 at the least, 6 at 100%) the planner leaves them alone, brings no old phrase back over them, and changes at most one other note a block. A passing note, which the planner brings in quietly, is played by the bass's character alone for its first block and gets its body when it has grown. Styles 6 to 10 are not touched (their notes do not move). It is an input to the generator, like Restless: the riddim is written again. |
+
+What was measured:
+
+- **Shared pocket** at 100% over eight bars of `e1`: 89 of 185 notes
+  moved in time, length or level, one skank chop missed at the turn, the
+  kick and both basses exactly as they were. Over eight bars of `dub
+  tech` one rim pickup added. SuperCollider and the browser engine play
+  the same notes at the same times (three passages).
+- **Bass subject**, over forty riddims at restless dials: in the six
+  blocks after a chapter's first, the chapter's opening and closing notes
+  were both still there in 47% of blocks without it, 86% at 50% and 98%
+  at 100%; 327 passing notes came in without their body.
+
+Not built from the review, and why. The desk answering the phrase, the
+voice-leading pass, the visitors' and the MC's hooks, the paired
+creatures and the room's memory (its sections 2.3 to 2.6) each change
+what Eli has said he likes, and the review itself stages them after
+these two have been listened to. The drummer's-hands timing (`x_ghosts`)
+does repeat every three hits, as the review found (two hashes with seeds
+a fixed step apart move together); it is part of `e1` as he approved it
+and is left until he says the pocket should replace it.
+
 ### The bass is the protagonist
 
 Built on 2026-12-26 from a note Eli passed on: "hypnotic without being

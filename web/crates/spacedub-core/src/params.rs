@@ -241,6 +241,7 @@ impl Desk {
         d.add("x_fast", 0.0, 1.0, 0.0, Func::None, true);
         d.add("x_dancehall", 0.0, 1.0, 0.0, Func::None, true);
         d.add("feel_short", 0.0, 1.0, 1.0, Func::None, true);
+        d.add("x_subject", 0.0, 1.0, 0.0, Func::None, true);
         d.add("lean_on", 0.0, 1.0, 1.0, Func::None, true);
         d.add("lean_warm", -1.0, 1.0, -1.0, Func::None, false);
         d.add("lean_light", -1.0, 1.0, -1.0, Func::None, false);
@@ -252,7 +253,7 @@ impl Desk {
         }
         d.add("x_kick_ver", 0.0, 1.0, 0.0, Func::None, true);
         // The contemporary batch's: see `play_step`.
-        for k in ["x_chord_fm", "x_micro", "x_fold", "x_stutter", "x_ext9", "x_b2_bass", "x_drive_hat", "x_seq", "x_squelch", "x_triplets"] {
+        for k in ["x_chord_fm", "x_micro", "x_fold", "x_stutter", "x_ext9", "x_b2_bass", "x_drive_hat", "x_seq", "x_squelch", "x_triplets", "x_pocket"] {
             d.add(k, 0.0, 1.0, 0.0, Func::None, true);
         }
         d.add("visit_horn", 0.0, 1.0, 0.0, Func::VisitHorn, false);
