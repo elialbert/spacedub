@@ -52,7 +52,7 @@ impl Skeleton {
     }
 }
 
-/// The character dials that shape the notes, each 0 to 1 (`bass` 0 to 5).
+/// The character dials that shape the notes, each 0 to 1 (`bass` 0 to 6).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Feel {
     pub slow: f64,
@@ -64,15 +64,16 @@ pub struct Feel {
     pub offbeat: f64,
     pub phrase4: f64,
     pub poly: f64,
+    pub four_floor: f64,
 }
 impl Default for Feel {
     fn default() -> Feel {
-        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0 }
+        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0 }
     }
 }
 impl Feel {
-    pub fn key(&self) -> [f64; 9] {
-        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly]
+    pub fn key(&self) -> [f64; 10] {
+        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor]
     }
 }
 
@@ -115,7 +116,7 @@ pub struct Riddim {
     pub mid_phrases: Vec<Option<Pattern>>,
     /// What the dials were, so the sequencer can tell a riddim that has
     /// been written again from the one it is playing. None for the hand's.
-    pub feel: Option<[f64; 9]>,
+    pub feel: Option<[f64; 10]>,
     pub hand: bool,
 }
 
@@ -250,6 +251,17 @@ impl Gen {
                         } else {
                             vec![ev(0.0, 0.0, 5.0, 1.0, 0.0), ev(6.0, a2, 4.0, 0.85, 3.0), ev(11.0, 0.0, 4.0, 0.9, 5.0)]
                         }
+                    }
+                    6 => {
+                        let len = [2.8, 3.4, 2.2, 3.6][ix(q[5], 4)];
+                        [0.0, 4.0, 8.0, 12.0]
+                            .iter()
+                            .enumerate()
+                            .map(|(i, &st)| {
+                                let away = odd && i == 3 && q[6] >= self.still;
+                                ev(st, if away { a1 } else { 0.0 }, len, [1.0, 0.9, 0.96, 0.9][i], 0.0)
+                            })
+                            .collect()
                     }
                     _ => self
                         .rhythm
@@ -431,8 +443,14 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     if skeleton == Skeleton::Rockers && u < (sparse * 0.5) {
         skeleton = Skeleton::Onedrop;
     }
-    let swing = round_to(0.04 + (rnd.next() * 0.12), 0.01);
-    let lag = round_to(0.004 + (rnd.next() * 0.008), 0.001);
+    let x_four_floor = feel.four_floor > 0.5;
+    let mut swing = round_to(0.04 + (rnd.next() * 0.12), 0.01);
+    let mut lag = round_to(0.004 + (rnd.next() * 0.008), 0.001);
+    if x_four_floor {
+        skeleton = Skeleton::Steppers;
+        swing = 0.0;
+        lag = 0.0;
+    }
 
     // One or two chords, built in thirds on a degree of the scale.
     let chord_on = |d: usize| -> Vec<i32> {
@@ -481,7 +499,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
 
     let g = Gen { still, tune, rest_odd, vary, rhythm, contour, low, top, chords: chords.clone(), chord_bars: chord_bars.clone() };
 
-    let asked = (round1(feel.bass) as i32).clamp(0, 5);
+    let asked = (round1(feel.bass) as i32).clamp(0, 6);
     let choose = |v: f64| -> i32 {
         let w = [1.0, 1.2, 1.0, 0.8, 1.5 * (1.0 - sparse)];
         let mut x = v * w.iter().sum::<f64>();
@@ -506,8 +524,15 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         fill.clear();
     }
     let mut last_snare = snare_bar.clone();
-    last_snare.extend(fill);
-    let snare: Pattern = vec![snare_bar.clone(), snare_bar.clone(), snare_bar, last_snare];
+    last_snare.extend(fill.iter().copied());
+    let mut snare: Pattern = vec![snare_bar.clone(), snare_bar.clone(), snare_bar, last_snare];
+    if x_four_floor {
+        let st = snare[0][0][2];
+        let base_sn: Bar = vec![ev(4.0, 0.85, st, 0.0, 0.0), ev(12.0, 0.9, st, 0.0, 0.0)];
+        let mut last_sn = base_sn.clone();
+        last_sn.extend(fill);
+        snare = vec![base_sn.clone(), base_sn.clone(), base_sn, last_sn];
+    }
     let mut hat_bar: Bar = (0..8).map(|i| ev(i as f64 * 2.0, if i % 2 == 1 { 0.8 } else { 0.5 }, 0.03, 0.0, 0.0)).collect();
     if rnd.next() >= 0.6 {
         hat_bar.push(ev(3.0, 0.35, 0.02, 0.0, 0.0));
@@ -712,81 +737,29 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                             ph[bi].push(ev(st, g.alt_of(v, w), 1.5, 0.4, 0.0));
                         }
                     };
-                    match dim {
-                        0 => {
-                            // pitch
-                            if at.is_none() || rp.next() < 0.4 {
-                                passing(&mut ph, &mut rp);
-                            } else {
-                                let (b, i) = at.unwrap();
-                                let v = rp.next();
-                                let w = rp.next();
-                                let to = g.alt_of(v, w);
-                                let e = &mut ph[b][i];
-                                e[1] = if to != e[1] {
-                                    to
-                                } else if e[1] == 0.0 {
-                                    2.0
-                                } else {
-                                    0.0
-                                };
-                            }
-                        }
-                        1 => {
-                            // place
-                            if at.is_none() || rp.next() < 0.3 {
-                                // Anticipate: a pickup into the next downbeat.
-                                if free(&ph[1], 15.0) {
-                                    ph[1].push(ev(15.0, 0.0, 1.0, 0.8, 0.0));
-                                }
-                            } else {
-                                let (b, i) = at.unwrap();
-                                let to = clip(ph[b][i][0] + if rp.next() < 0.5 { -1.0 } else { 1.0 }, 1.0, 15.0);
-                                if free(&ph[b], to) {
-                                    ph[b][i][0] = to;
+                    if style == 6 {
+                        // On-the-beat techno bass: never move, merge, drop or duet
+                        // away from beats 1-4; evolve length, dynamics, timbre and
+                        // upper-layer density instead.
+                        match dim {
+                            0 => {
+                                if rp.next() >= still && ph[1].len() >= 4 {
+                                    let v = rp.next();
+                                    let w = rp.next();
+                                    let to = g.alt_of(v, w);
+                                    ph[1][3][1] = if ph[1][3][1] == 0.0 { to } else { 0.0 };
                                 }
                             }
-                        }
-                        2 => {
-                            // dur
-                            let bi = ix(rp.next(), 2);
-                            let v = rp.next();
-                            let long = ph[bi].iter().position(|x| x[2] >= 4.0);
-                            if v < 0.35 && long.is_some() && ph[bi].len() < 5 {
-                                // Split a long note in two.
-                                let li = long.unwrap();
-                                let l = ph[bi][li];
-                                let half = round_to(l[2] / 2.0, 0.5);
-                                let st = l[0] + half.ceil();
-                                if st <= 15.0 && free(&ph[bi], st) {
-                                    ph[bi][li][2] = half;
-                                    ph[bi].push(ev(st, l[1], half, l[3] * 0.85, 0.0));
+                            1 => {}
+                            2 => {
+                                let len = [2.0, 2.6, 3.2, 3.6][ix(rp.next(), 4)];
+                                for bar in ph.iter_mut() {
+                                    for x in bar.iter_mut() {
+                                        x[2] = len;
+                                    }
                                 }
-                            } else if v < 0.65 && ph[bi].len() >= 2 {
-                                // Merge a note with the one after it.
-                                let i = ix(rp.next(), ph[bi].len() - 1);
-                                let nx = ph[bi][i + 1];
-                                ph[bi][i][2] = (nx[0] - ph[bi][i][0]) + nx[2];
-                                ph[bi].remove(i + 1);
-                            } else if let Some((b, i)) = at {
-                                let f = if rp.next() < 0.5 { 1.6 } else { 0.6 };
-                                ph[b][i][2] = round_to(clip(ph[b][i][2] * f, 1.0, 12.0), 0.5);
                             }
-                        }
-                        5 => {
-                            // density
-                            let v = rp.next();
-                            if v < 0.3 && at.is_some() && count(&ph) > 2 {
-                                // Drop a note the listener has learned to expect.
-                                let (b, i) = at.unwrap();
-                                ph[b].remove(i);
-                            } else if v < 0.5 {
-                                passing(&mut ph, &mut rp);
-                            } else if v < 0.7 {
-                                duet = 2;
-                                duet_kind = ix(rp.next(), 2);
-                            } else {
-                                // An instrument leaves or comes back.
+                            5 => {
                                 let who = layers[ix(rp.next(), layers.len())];
                                 if off.contains(&who) {
                                     if rp.next() > (sparse * 0.6) {
@@ -796,9 +769,98 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                                     off.push(who);
                                 }
                             }
+                            3 => lean = (lean + 1 + ix(rp.next(), 4) as i32).rem_euclid(5),
+                            _ => dyn_ = [0.8, 0.88, 0.95, 1.0, 1.05][ix(rp.next(), 5)],
                         }
-                        3 => lean = (lean + 1 + ix(rp.next(), 4) as i32).rem_euclid(5),
-                        _ => dyn_ = [0.8, 0.88, 0.95, 1.0, 1.05][ix(rp.next(), 5)],
+                    } else {
+                        match dim {
+                            0 => {
+                                // pitch
+                                if at.is_none() || rp.next() < 0.4 {
+                                    passing(&mut ph, &mut rp);
+                                } else {
+                                    let (b, i) = at.unwrap();
+                                    let v = rp.next();
+                                    let w = rp.next();
+                                    let to = g.alt_of(v, w);
+                                    let e = &mut ph[b][i];
+                                    e[1] = if to != e[1] {
+                                        to
+                                    } else if e[1] == 0.0 {
+                                        2.0
+                                    } else {
+                                        0.0
+                                    };
+                                }
+                            }
+                            1 => {
+                                // place
+                                if at.is_none() || rp.next() < 0.3 {
+                                    // Anticipate: a pickup into the next downbeat.
+                                    if free(&ph[1], 15.0) {
+                                        ph[1].push(ev(15.0, 0.0, 1.0, 0.8, 0.0));
+                                    }
+                                } else {
+                                    let (b, i) = at.unwrap();
+                                    let to = clip(ph[b][i][0] + if rp.next() < 0.5 { -1.0 } else { 1.0 }, 1.0, 15.0);
+                                    if free(&ph[b], to) {
+                                        ph[b][i][0] = to;
+                                    }
+                                }
+                            }
+                            2 => {
+                                // dur
+                                let bi = ix(rp.next(), 2);
+                                let v = rp.next();
+                                let long = ph[bi].iter().position(|x| x[2] >= 4.0);
+                                if v < 0.35 && long.is_some() && ph[bi].len() < 5 {
+                                    // Split a long note in two.
+                                    let li = long.unwrap();
+                                    let l = ph[bi][li];
+                                    let half = round_to(l[2] / 2.0, 0.5);
+                                    let st = l[0] + half.ceil();
+                                    if st <= 15.0 && free(&ph[bi], st) {
+                                        ph[bi][li][2] = half;
+                                        ph[bi].push(ev(st, l[1], half, l[3] * 0.85, 0.0));
+                                    }
+                                } else if v < 0.65 && ph[bi].len() >= 2 {
+                                    // Merge a note with the one after it.
+                                    let i = ix(rp.next(), ph[bi].len() - 1);
+                                    let nx = ph[bi][i + 1];
+                                    ph[bi][i][2] = (nx[0] - ph[bi][i][0]) + nx[2];
+                                    ph[bi].remove(i + 1);
+                                } else if let Some((b, i)) = at {
+                                    let f = if rp.next() < 0.5 { 1.6 } else { 0.6 };
+                                    ph[b][i][2] = round_to(clip(ph[b][i][2] * f, 1.0, 12.0), 0.5);
+                                }
+                            }
+                            5 => {
+                                // density
+                                let v = rp.next();
+                                if v < 0.3 && at.is_some() && count(&ph) > 2 {
+                                    // Drop a note the listener has learned to expect.
+                                    let (b, i) = at.unwrap();
+                                    ph[b].remove(i);
+                                } else if v < 0.5 {
+                                    passing(&mut ph, &mut rp);
+                                } else if v < 0.7 {
+                                    duet = 2;
+                                    duet_kind = ix(rp.next(), 2);
+                                } else {
+                                    // An instrument leaves or comes back.
+                                    let who = layers[ix(rp.next(), layers.len())];
+                                    if off.contains(&who) {
+                                        if rp.next() > (sparse * 0.6) {
+                                            off.retain(|x| *x != who);
+                                        }
+                                    } else if off.len() < 2 {
+                                        off.push(who);
+                                    }
+                                }
+                            }
+                            3 => lean = (lean + 1 + ix(rp.next(), 4) as i32).rem_euclid(5),
+                            _ => dyn_ = [0.8, 0.88, 0.95, 1.0, 1.05][ix(rp.next(), 5)],
+                        }
                     }
                     for bar in ph.iter_mut() {
                         sort_bar(bar);
@@ -840,7 +902,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         }
         let has_mid = mid_ph.is_some();
         mids.push(mid_ph);
-        let mut text = format!("{} bass", ["drone", "answer", "pulse", "slide", "walk"][(style - 1) as usize]);
+        let mut text = format!("{} bass", ["drone", "answer", "pulse", "slide", "walk", "on the beat"][(style - 1) as usize]);
         if has_mid {
             text.push_str(", two basses");
         }
@@ -879,7 +941,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         plan,
         bass_phrases: phrases,
         mid_phrases: mids,
-        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly]),
+        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }]),
         hand: false,
     }
 }

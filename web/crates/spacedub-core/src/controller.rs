@@ -154,9 +154,9 @@ pub struct Controller {
 }
 
 pub const ST_SKIP: [&str; 4] = ["band_hand", "cond_auto", "tape_bpm", "echo.time"];
-pub const ST_SNAP: [&str; 9] = ["glue_on", "glue_sc_hpf", "x_causal", "x_news_drops", "x_mono_bass", "lean_on", "mic_on", "news_on", "feel_bass"];
+pub const ST_SNAP: [&str; 10] = ["glue_on", "glue_sc_hpf", "x_causal", "x_news_drops", "x_mono_bass", "lean_on", "mic_on", "news_on", "feel_bass", "x_four_floor"];
 /// The dials that write the notes: (the generator's name, the desk's).
-pub const ST_FEEL: [(&str, &str); 9] = [
+pub const ST_FEEL: [(&str, &str); 10] = [
     ("slow", "feel_slow"),
     ("sparse", "feel_sparse"),
     ("static", "feel_static"),
@@ -166,6 +166,7 @@ pub const ST_FEEL: [(&str, &str); 9] = [
     ("offbeat", "x_offbeat"),
     ("phrase4", "x_phrase4"),
     ("poly", "x_poly"),
+    ("four_floor", "x_four_floor"),
 ];
 
 pub fn jstr(s: &str) -> String {
@@ -698,12 +699,12 @@ impl Controller {
             return None;
         }
         let x = self.night_at(t);
-        let mut v = [0.0; 9];
+        let mut v = [0.0; 10];
         for (i, (name, key)) in ST_FEEL.iter().enumerate() {
             let id = self.desk.id(key);
-            v[i] = round_to(self.station_mix(id, x), if *name == "bass" { 1.0 } else { 0.05 });
+            v[i] = round_to(self.station_mix(id, x), if *name == "bass" || *name == "four_floor" { 1.0 } else { 0.05 });
         }
-        Some(crate::music::riddim::Feel { slow: v[0], sparse: v[1], static_: v[2], bass: v[3], restless: v[4], phrygian: v[5], offbeat: v[6], phrase4: v[7], poly: v[8] })
+        Some(crate::music::riddim::Feel { slow: v[0], sparse: v[1], static_: v[2], bass: v[3], restless: v[4], phrygian: v[5], offbeat: v[6], phrase4: v[7], poly: v[8], four_floor: v[9] })
     }
 
     // ---- outside sound ---------------------------------------------------

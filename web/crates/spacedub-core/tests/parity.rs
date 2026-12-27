@@ -98,9 +98,13 @@ fn no_bass_note_below_the_lowest() {
     use spacedub_core::music::riddim::{generate, Feel};
     use spacedub_core::prng::{midicps, seed_mix};
     let mut low = f64::MAX;
-    let feels = [Feel::default(), Feel { slow: 0.38, sparse: 0.32, static_: 0.29, restless: 0.89, phrygian: 0.33, offbeat: 0.5, phrase4: 0.5, poly: 0.5, bass: 0.0 }];
+    let feels = [
+        Feel::default(),
+        Feel { slow: 0.38, sparse: 0.32, static_: 0.29, restless: 0.89, phrygian: 0.33, offbeat: 0.5, phrase4: 0.5, poly: 0.5, bass: 0.0, four_floor: 0.0 },
+        Feel { slow: 0.0, sparse: 0.0, static_: 0.88, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 6.0, four_floor: 1.0 },
+    ];
     for i in 0..500 {
-        let r = generate(seed_mix(i as f64, 777.0), None, &feels[i % 2], 36.7);
+        let r = generate(seed_mix(i as f64, 777.0), None, &feels[i % 3], 36.7);
         for ph in r.bass_phrases.iter().chain(std::iter::once(&r.bass)) {
             for bar in ph {
                 for e in bar {
@@ -123,4 +127,27 @@ fn the_generator_repeats() {
     assert_eq!(a, b);
     // The first riddim of 2026-12-26's day, as SuperCollider listed it.
     assert_eq!(seed_mix(spacedub_core::music::clock::day_seed(spacedub_core::music::clock::day_of(1798315200.0, TZ)), 1.0) as i64, 906639792);
+}
+
+#[test]
+fn four_on_the_floor_and_on_the_beat_bass() {
+    use spacedub_core::music::riddim::{generate, Feel, Skeleton};
+    use spacedub_core::prng::seed_mix;
+    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.88, bass: 6.0, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0 };
+    for i in 0..20 {
+        let r = generate(seed_mix(i as f64, 999.0), None, &feel, 36.7);
+        assert_eq!(r.skeleton, Skeleton::Steppers);
+        assert_eq!(r.swing, 0.0);
+        assert_eq!(r.lag, 0.0);
+        let kicks: Vec<f64> = r.kick[0].iter().map(|e| e[0]).collect();
+        assert_eq!(kicks, vec![0.0, 4.0, 8.0, 12.0]);
+        let snares: Vec<f64> = r.snare[0].iter().map(|e| e[0]).collect();
+        assert_eq!(snares, vec![4.0, 12.0]);
+        for ph in &r.bass_phrases {
+            for bar in ph {
+                let steps: Vec<f64> = bar.iter().map(|e| e[0]).collect();
+                assert_eq!(steps, vec![0.0, 4.0, 8.0, 12.0], "riddim {} drifted off the beat", i);
+            }
+        }
+    }
 }

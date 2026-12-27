@@ -5,26 +5,11 @@ short. History is in `git log`.
 
 ## Now
 
-**Added `dub tech` preset (24 total, `e1` untouched)** (2026-12-27; Eli asked).
-New club dub-techno preset in `config/presets/dub tech.yaml`: standard techno
-speeds (`feel_slow: 0.0`, 116–144 BPM grid), zero thinning (`feel_sparse: 0.0`)
-with 4-on-the-floor kick versions (`x_kick_ver: 1.0`), deep repetitive driving
-`pulse` bass (`feel_bass: 3.0`, `feel_static: 0.8`, `feel_restless: 0.25`,
-`feel_deep: 0.48`, `bass_presence: 0.48`, `x_mono_bass: 1.0`, `duck_db: 5.0`),
-layered with FM m9/11 chords (`x_chord_fm: 0.72`, `x_ext9: 0.85`,
-`x_voicing: 0.7`, `x_drift: 0.92`), 2:3 barber-pole shifted stereo echo
-(`echo.head2: 0.78`, `echo.shift_hz: 3.8`, `echo.width: 0.95`), key-tracked
-resonant tunnel (`x_tunnel: 0.48`, `x_tunnel_tune: 0.65`), shimmer granular
-cloud with drop freezes (`x_cloud: 0.58`, `x_cloud_pitch: 0.76`,
-`x_freeze: 0.85`, standing chamber sends), deep 8.5 dB kick-to-space ducking,
-resonant strip phasers, 5/7 micro-clicks, turnaround rolls, aux catch, strip
-sweeps, receding, and bowed-glass drone. No sub-driving dial raised above `e1`.
-Covered in `safety.rs` (`the_band_stays_inside_the_limits`); 60 s offline
-renders checked across steppers (137 BPM) and one-drop (118 BPM) riddims
-(peaks <= -1.0 dBFS, <25 Hz floor >45 dB below sub, +6 dB wider stereo and
-+4.6 dB richer 1–8 kHz layering than `club 128`). All 39 Rust tests,
-`web/build-web.sh` (24 presets), `smoke.mjs` (9.4% audio thread), and silent
-`browser.mjs` pass.
+**Added four-on-the-floor (`x_four_floor`) and on-the-beat bass (`feel_bass: 6`) in both engines, tuned `dub tech` (24 presets, `e1` untouched)** (2026-12-27; Eli asked for actual dark four-on-the-floor driving techno with the bass on the beat).
+- **`feel_bass: 6` ("On the beat")** on the Sound tab (both SuperCollider and Rust/WASM): straight 4/4 driving bass on beats `0, 4, 8, 12` every bar; the planner never moves, merges, drops, or duets beats away from 1–4, evolving note length (`2.0–3.6` steps), timbre (`lean`), dynamics, and upper layers instead. `Changing` (`feel_bass: 0`) still cycles styles 1–5 only.
+- **`x_four_floor`** switch in Lab → Contemporary dub → Micro-rhythm & Form (both engines, off by default): forces every riddim to `steppers` four-on-the-floor kick (`0, 4, 8, 12`), snare/clap on beats 2 & 4 (`4, 12`), and zero swing/lag.
+- **`config/presets/dub tech.yaml`** tuned for dark driving 4/4 club dub-techno: `x_four_floor: 1.0`, `feel_bass: 6.0`, `x_kick_ver: 0.0`, `feel_slow: 0.0` (116–144 BPM), `feel_sparse: 0.0`, `feel_static: 0.88`, `feel_deep: 0.6`, `bass_presence: 0.45`, `duck_db: 4.5`, `x_space_duck: 8.5`, reggae organ muted (`-60 dB`), skank pulled back (`-10 dB` feeding chamber), dark FM m9/11 stabs (`stab.fader: 1.0`), `-3.2 Hz` downward-shifted 2:3 stereo echo, key-tracked concrete tunnel, dark granular cloud (`x_cloud_pitch: 0.36`) + freezes, resonant strip phasers, 5/7 micro-clicks, turnaround rolls, aux catch, Phrygian `b2` slides, and dark bowed-glass drone. No sub-driving dial raised above `e1`.
+- Note: the live desktop SC engine needs a restart by Eli (Listen tab off/on) to pick up `x_four_floor`, `feel_bass: 6`, and the earlier contemporary-batch fixes.
 
 **Contemporary batch reviewed, four bugs fixed, presets rebuilt + three dance presets added (23 total, `e1` untouched)** (2026-12-27; Eli asked).
 Code review of the builder's contemporary dub implementation found and

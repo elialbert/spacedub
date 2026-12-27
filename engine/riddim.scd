@@ -82,8 +82,9 @@
 	//   offbeat   bass phrases that start off the one
 	//   phrase4   bass phrases of four bars, the fourth empty
 	//   poly      bass figures of three bars, or of five beats
+	//   fourFloor four-on-the-floor kick, 2 & 4 snare, zero swing/lag
 	ctx[\feelDefault] = (slow: 0.65, sparse: 0.65, static: 0.7, bass: 0, restless: 0.5,
-		phrygian: 0.2, offbeat: 0, phrase4: 0, poly: 0);
+		phrygian: 0.2, offbeat: 0, phrase4: 0, poly: 0, fourFloor: 0);
 
 	// `tint` is nil, or [warm, light], each 0 to 1: a lean on the key from
 	// outside (see "Outside inputs" in spec.md). Warm days lean dorian,
@@ -99,7 +100,7 @@
 		var cycle, barDur, minutes, lifeBars, rhythm, contour, bassBar, tones;
 		var stabSteps, hatBar, kickBar, snareBars, organBar, skankBar, low;
 		var u, bars2, vary, restOdd, top, fill, asked, choose, fit, ix, altOf, basePhrase, render;
-		var xPhryg, xOff, xFour, xPoly, offbeat;
+		var xPhryg, xOff, xFour, xPoly, xFourFloor, offbeat;
 		// The bass style's own random numbers.
 		var rb = rngMake.(ctx[\seedMix].(seed, 7270)), q = 8.collect { rb.value };
 
@@ -109,6 +110,7 @@
 		tune = ((0.7 - still) / 0.7).clip(0, 1);
 		xPhryg = (feel[\phrygian] ? 0.2).clip(0, 1); xOff = (feel[\offbeat] ? 0).clip(0, 1);
 		xFour = (feel[\phrase4] ? 0).clip(0, 1); xPoly = (feel[\poly] ? 0).clip(0, 1);
+		xFourFloor = (feel[\fourFloor] ? 0) > 0.5;
 		pick = { |list| list[(rnd.value * list.size).floor.asInteger.min(list.size - 1)] };
 		chance = { |p| rnd.value < p };
 
@@ -146,6 +148,8 @@
 		if((r[\skeleton] == \rockers) and: { u < (sparse * 0.5) }) { r[\skeleton] = \onedrop };
 		r[\swing] = (0.04 + (rnd.value * 0.12)).round(0.01);
 		r[\lag] = (0.004 + (rnd.value * 0.008)).round(0.001);
+		// Four on the floor (`x_four_floor`): steppers kick, machine-tight timing.
+		if(xFourFloor) { r[\skeleton] = \steppers; r[\swing] = 0.0; r[\lag] = 0.0 };
 		r[\seed] = seed;
 
 		// One or two chords, built in thirds on a degree of the scale.
@@ -204,12 +208,13 @@
 		//   3 pulse   short hits on the root, a rhythm more than a line
 		//   4 slide   long notes that glide into each other
 		//   5 walk    the first generator's line of four or five notes
+		//   6 on the beat  four-on-the-floor driving techno bass (beats 1-4)
 		// Where a style leaves the root, Less melodic decides how far:
 		// high, the fifth or the octave; low, thirds and sevenths.
 		// A style gives a phrase of two bars, and the planner below then
 		// changes that phrase a little at a time. The Bass buttons hold
 		// one style; otherwise the style changes every few minutes.
-		asked = (feel[\bass] ? 0).round.asInteger.clip(0, 5);
+		asked = (feel[\bass] ? 0).round.asInteger.clip(0, 6);
 		choose = { |v|
 			var w = [1, 1.2, 1, 0.8, 1.5 * (1 - sparse)], x = v * w.sum, i = 0;
 			while { (i < 4) and: { x >= w[i] } } { x = x - w[i]; i = i + 1 };
@@ -256,6 +261,13 @@
 							if(vary and: { odd } and: { i > 0 } and: { i >= (rhythm.size - 2) }) { idx = (idx + 2) % 5 };
 							[ev[0], idx, ev[1], if(i == 0) { 1 } { 0.8 + ((i % 3) * 0.06) },
 								if((i > 0) and: { (i + bar) % 4 == 3 }) { 1 } { 0 }];
+						};
+					},
+					6, {
+						var len = [2.8, 3.4, 2.2, 3.6][ix.(q[5], 4)];
+						[0, 4, 8, 12].collect { |st, i|
+							var away = odd and: { i == 3 } and: { q[6] >= still };
+							[st, if(away) { a1 } { 0 }, len, [1, 0.9, 0.96, 0.9][i], 0];
 						};
 					}
 				);
@@ -339,6 +351,11 @@
 		// Sparser: the fill in the fourth bar goes.
 		if(rf.value < sparse) { fill = [] };
 		snareBars = snareBars ++ snareBars ++ snareBars ++ [snareBars[0] ++ fill];
+		if(xFourFloor) {
+			var st = snareBars[0][0][2];
+			var baseSn = [[4, 0.85, st], [12, 0.9, st]];
+			snareBars = [baseSn, baseSn, baseSn, baseSn ++ fill];
+		};
 		hatBar = if(chance.(0.6)) {
 			8.collect { |i| [i * 2, if(i.odd) { 0.8 } { 0.5 }, 0.03] };
 		} {
@@ -446,64 +463,93 @@
 			var mutate = { |dim|
 				var ph = copy.(phrase), at = anyNote.(ph), e;
 				if(at.notNil) { e = ph[at[0]][at[1]] };
-				switch(dim,
-					\pitch, {
-						if(e.isNil or: { u.() < 0.4 }) { passing.(ph) } {
-							var to = altOf.(u.(), u.());
-							e[1] = if(to != e[1]) { to } { if(e[1] == 0) { 2 } { 0 } };
-						};
-					},
-					\place, {
-						if(e.isNil or: { u.() < 0.3 }) {
-							// Anticipate: a pickup into the next downbeat.
-							if(free.(ph[1], 15)) { ph[1] = ph[1].add([15, 0, 1, 0.8, 0]) };
-						} {
-							var to = (e[0] + if(u.() < 0.5) { -1 } { 1 }).clip(1, 15);
-							if(free.(ph[at[0]], to)) { e[0] = to };
-						};
-					},
-					\dur, {
-						var bi = ix.(u.(), 2), bar = ph[bi], v = u.(), long = bar.detect { |x| x[2] >= 4 };
-						case
-						{ (v < 0.35) and: { long.notNil } and: { bar.size < 5 } } {
-							// Split a long note in two.
-							var half = (long[2] / 2).round(0.5), st = long[0] + half.ceil;
-							if((st <= 15) and: { free.(bar, st) }) {
-								long[2] = half;
-								ph[bi] = bar.add([st, long[1], half, long[3] * 0.85, 0]);
+				if(style == 6) {
+					// On-the-beat techno bass: never move, merge, drop or duet
+					// away from beats 1-4; evolve length, dynamics, timbre and
+					// upper-layer density instead.
+					switch(dim,
+						\pitch, {
+							if((u.() >= still) and: { ph[1].size >= 4 }) {
+								var to = altOf.(u.(), u.());
+								ph[1][3][1] = if(ph[1][3][1] == 0) { to } { 0 };
 							};
-						}
-						{ (v < 0.65) and: { bar.size >= 2 } } {
-							// Merge a note with the one after it.
-							var i = ix.(u.(), bar.size - 1);
-							bar[i][2] = (bar[i + 1][0] - bar[i][0]) + bar[i + 1][2];
-							bar.removeAt(i + 1);
-						}
-						{ if(e.notNil) { e[2] = (e[2] * if(u.() < 0.5) { 1.6 } { 0.6 }).clip(1, 12).round(0.5) } };
-					},
-					\density, {
-						var v = u.();
-						case
-						{ (v < 0.3) and: { at.notNil } and: { count.(ph) > 2 } } {
-							// Drop a note the listener has learned to expect.
-							ph[at[0]].removeAt(at[1]);
-						}
-						{ v < 0.5 } { passing.(ph) }
-						{ v < 0.7 } { duet = 2; duetKind = ix.(u.(), 2) }
-						{
-							// An instrument leaves or comes back. Sparser
-							// makes leaving the likelier.
+						},
+						\place, { },
+						\dur, {
+							var len = [2.0, 2.6, 3.2, 3.6][ix.(u.(), 4)];
+							ph = ph.collect { |bar| bar.collect { |x| [x[0], x[1], len, x[3], x[4]] } };
+						},
+						\density, {
 							var who = layers[ix.(u.(), layers.size)];
 							if(off.includes(who)) {
 								if(u.() > (sparse * 0.6)) { off = off.reject { |x| x == who } };
 							} {
 								if(off.size < 2) { off = off ++ [who] };
 							};
-						};
-					},
-					\spectrum, { lean = (lean + 1 + ix.(u.(), 4)) % 5 },
-					\dyn, { dyn = [0.8, 0.88, 0.95, 1, 1.05][ix.(u.(), 5)] }
-				);
+						},
+						\spectrum, { lean = (lean + 1 + ix.(u.(), 4)) % 5 },
+						\dyn, { dyn = [0.8, 0.88, 0.95, 1, 1.05][ix.(u.(), 5)] }
+					);
+				} {
+					switch(dim,
+						\pitch, {
+							if(e.isNil or: { u.() < 0.4 }) { passing.(ph) } {
+								var to = altOf.(u.(), u.());
+								e[1] = if(to != e[1]) { to } { if(e[1] == 0) { 2 } { 0 } };
+							};
+						},
+						\place, {
+							if(e.isNil or: { u.() < 0.3 }) {
+								// Anticipate: a pickup into the next downbeat.
+								if(free.(ph[1], 15)) { ph[1] = ph[1].add([15, 0, 1, 0.8, 0]) };
+							} {
+								var to = (e[0] + if(u.() < 0.5) { -1 } { 1 }).clip(1, 15);
+								if(free.(ph[at[0]], to)) { e[0] = to };
+							};
+						},
+						\dur, {
+							var bi = ix.(u.(), 2), bar = ph[bi], v = u.(), long = bar.detect { |x| x[2] >= 4 };
+							case
+							{ (v < 0.35) and: { long.notNil } and: { bar.size < 5 } } {
+								// Split a long note in two.
+								var half = (long[2] / 2).round(0.5), st = long[0] + half.ceil;
+								if((st <= 15) and: { free.(bar, st) }) {
+									long[2] = half;
+									ph[bi] = bar.add([st, long[1], half, long[3] * 0.85, 0]);
+								};
+							}
+							{ (v < 0.65) and: { bar.size >= 2 } } {
+								// Merge a note with the one after it.
+								var i = ix.(u.(), bar.size - 1);
+								bar[i][2] = (bar[i + 1][0] - bar[i][0]) + bar[i + 1][2];
+								bar.removeAt(i + 1);
+							}
+							{ if(e.notNil) { e[2] = (e[2] * if(u.() < 0.5) { 1.6 } { 0.6 }).clip(1, 12).round(0.5) } };
+						},
+						\density, {
+							var v = u.();
+							case
+							{ (v < 0.3) and: { at.notNil } and: { count.(ph) > 2 } } {
+								// Drop a note the listener has learned to expect.
+								ph[at[0]].removeAt(at[1]);
+							}
+							{ v < 0.5 } { passing.(ph) }
+							{ v < 0.7 } { duet = 2; duetKind = ix.(u.(), 2) }
+							{
+								// An instrument leaves or comes back. Sparser
+								// makes leaving the likelier.
+								var who = layers[ix.(u.(), layers.size)];
+								if(off.includes(who)) {
+									if(u.() > (sparse * 0.6)) { off = off.reject { |x| x == who } };
+								} {
+									if(off.size < 2) { off = off ++ [who] };
+								};
+							};
+						},
+						\spectrum, { lean = (lean + 1 + ix.(u.(), 4)) % 5 },
+						\dyn, { dyn = [0.8, 0.88, 0.95, 1, 1.05][ix.(u.(), 5)] }
+					);
+				};
 				phrase = sort.(ph);
 			};
 
@@ -567,7 +613,7 @@
 				};
 				mids.add(midPh);
 				(bass: k, mid: if(midPh.notNil) { 1 } { 0 }, off: off, lean: lean, dyn: dyn, style: style,
-					label: ["drone", "answer", "pulse", "slide", "walk"][style - 1] ++ " bass"
+					label: ["drone", "answer", "pulse", "slide", "walk", "on the beat"][style - 1] ++ " bass"
 						++ if(midPh.notNil) { ", two basses" } { "" } ++ if(label.notNil) { ", " ++ label } { "" }
 						++ ["", "", "", ", in threes", ", four bars", ", in five beats"][form]
 						++ if(offOne) { ", off the one" } { "" });
@@ -577,7 +623,7 @@
 		}.value;
 		// What the dials were, so the sequencer can tell a riddim that
 		// has been written again from the one it is playing.
-		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly];
+		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }];
 		r;
 	};
 

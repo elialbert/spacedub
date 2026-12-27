@@ -46,7 +46,7 @@ pub struct SeqState {
     /// Shifts the clock, to visit another moment.
     pub offset: f64,
     manual: Vec<Visit>,
-    sent_key: Option<(f64, Option<[f64; 9]>, i64, i64)>,
+    sent_key: Option<(f64, Option<[f64; 10]>, i64, i64)>,
 }
 
 //          level shape open  res   grit  pulse pluck string inharm tremor swell bloom ghost attack glide

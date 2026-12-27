@@ -285,6 +285,7 @@
     <details id="qFormBox" class="hidden"><summary>Micro-rhythm &amp; Form</summary>
       <div class="dim">Clicks and taps are two small sounds on the hand drums' strip that go round in five or seven steps against the four of the bar, a new figure every sixteen bars: a ping like a filter being flicked, in the riddim's key, and a dry wooden tap. They play on through the drops. Rolls are a quick run of three to five snare or rim hits into the turn of every fourth bar, some of them thrown into the echo. Ninths and elevenths swap one note of the chord for a suspended one, four bars at a time. The flat second is for Phrygian riddims: the bass's last note before a new phrase moves up to it and slides down into the root. Catch and hold is the engineer grabbing the desk before the band comes back: the echo and the spring are fed into each other and the feedback pushed for two to four bars, then cut dead on the one.</div>
       <div id="qForm"></div>
+      <div class="row" id="qFormSw"></div>
     </details>
   </section>
   <div class="dim" id="labNone">The engine running does not have the experiments yet.</div>
@@ -906,11 +907,13 @@ function build() {
     ctl('qForm', 'x_ext9', 'Ninths and elevenths: how many four-bar stretches suspend the chord', 'pct');
     ctl('qForm', 'x_b2_bass', 'Flat second in the bass, on Phrygian riddims', 'pct');
     ctl('qForm', 'x_aux_catch', 'Catch and hold: echo and spring fed into each other before a return', 'pct');
+    toggle('qFormSw', 'x_four_floor', 'Four on the floor: ', 'on', 'off', true);
   }
   const BASS = [['Changing', 'A new style every few minutes; in between, the phrase changes a note at a time. Now playing says where it is.'],
     ['Drone', 'One long root a bar.'], ['Answer', 'A long root, then a short figure back in the next bar.'],
     ['Pulse', 'Short hits on the root: a rhythm more than a line.'], ['Slide', 'Long notes that glide into each other.'],
-    ['Walk', 'Four or five notes a bar, as in roots reggae.']];
+    ['Walk', 'Four or five notes a bar, as in roots reggae.'],
+    ['On the beat', 'Every beat of the bar: straight four-on-the-floor driving techno bass.']];
   if ((st.spec || {}).feel_bass) BASS.forEach(([name], i) => {
     const b = document.createElement('button'); b.textContent = name;
     b.onclick = () => { P('feel_bass', i); draw('feel_bass'); };
