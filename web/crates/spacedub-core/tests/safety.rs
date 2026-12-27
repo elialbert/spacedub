@@ -248,7 +248,7 @@ fn sub_rms(x: &[f32], sr: f64) -> f64 {
 }
 
 /// The contemporary batch's desk effects, each as far as it goes.
-const CONTEMPORARY_HARD: &[(&str, f64)] = &[("echo.shift_hz", 15.0), ("x_tunnel", 1.0), ("x_tunnel_tune", 1.0), ("x_cloud", 1.0), ("x_cloud_pitch", 1.0), ("x_space_duck", 9.0)];
+const CONTEMPORARY_HARD: &[(&str, f64)] = &[("echo.shift_hz", 15.0), ("x_tunnel", 1.0), ("x_tunnel_tune", 1.0), ("x_cloud", 1.0), ("x_cloud_pitch", 1.0), ("x_space_duck", 9.0), ("x_console", 1.0)];
 
 fn desk_hard(sr: f64) {
     let mut m = machine(sr);
@@ -368,7 +368,8 @@ fn the_band_stays_inside_the_limits() {
 /// up: the limits hold, nothing is under the filter, and Stop ends it.
 const CONTEMPORARY_BAND: &[(&str, f64)] = &[
     ("echo.shift_hz", 40.0), ("x_tunnel", 1.0), ("x_tunnel_tune", 0.2), ("x_cloud", 1.0), ("x_cloud_pitch", 0.0), ("x_freeze", 1.0),
-    ("x_space_duck", 9.0),
+    ("x_space_duck", 9.0), ("x_chord_fm", 1.0), ("x_micro", 1.0), ("x_fold", 1.0), ("x_console", 1.0), ("x_drone", 1.0),
+    ("x_stutter", 1.0), ("x_ext9", 1.0), ("x_b2_bass", 1.0), ("x_aux_catch", 1.0),
 ];
 
 #[test]
@@ -385,6 +386,8 @@ fn the_contemporary_dials_at_their_most_stay_inside_the_limits() {
         }
         m.p("echo.shift_hz", shift);
         m.cmd("show\tstart");
+        m.skip(0.5);
+        m.p("visit_drone", 1.0);
         // Part of the way with the cloud held by hand.
         let (mut l, mut r) = m.capture(20.0);
         m.p("cloud_freeze_now", 1.0);

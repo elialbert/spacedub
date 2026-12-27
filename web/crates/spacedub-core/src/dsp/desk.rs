@@ -1045,8 +1045,18 @@ impl Room {
 // ---- desk out -----------------------------------------------------------
 
 /// A high-pass to sweep over the whole mix, then the shared saturation and
-/// its makeup. The saturation never raises the level.
+/// its makeup. The saturation never raises the level. `x_console` is a
+/// preamp ahead of the saturation, pushed: a soft clip that is not the same
+/// both ways, then more around 650 Hz and less above 6 kHz.
 pub struct DeskOut {
+    con_lag: Lag,
+    con_on: Lag,
+    con_r: Ramp,
+    con_on_r: Ramp,
+    con_dc: [LeakDc; 2],
+    con_pk: [Biquad; 2],
+    con_sh: [Biquad; 2],
+    con_live: bool,
     f_lag: Lag,
     use_lag: Lag,
     use_r: Ramp,
@@ -1062,6 +1072,14 @@ impl DeskOut {
     pub fn new(sr: f32) -> DeskOut {
         let kr = krate(sr);
         DeskOut {
+            con_lag: Lag::new(0.1, kr),
+            con_on: Lag::new(0.05, kr),
+            con_r: Ramp::default(),
+            con_on_r: Ramp::default(),
+            con_dc: [LeakDc::new(0.9995, sr); 2],
+            con_pk: [Biquad::default(); 2],
+            con_sh: [Biquad::default(); 2],
+            con_live: false,
             f_lag: Lag::new(0.08, kr),
             use_lag: Lag::new(0.05, kr),
             use_r: Ramp::default(),
@@ -1090,15 +1108,46 @@ impl DeskOut {
                 self.hp2[ch].target(b);
             }
         }
+        // The console. At 0 none of it runs and the mix goes past it.
+        let want = clipf(c[ctl::D_CONSOLE], 0.0, 1.0);
+        let con = self.con_lag.next(want);
+        let con_on = self.con_on.next(if want > 0.0005 { 1.0 } else { 0.0 });
+        let console = con_on > 0.0 || self.con_on_r.cur > 0.0;
+        if console {
+            self.con_r.target(con);
+            self.con_on_r.target(con_on);
+            let pk = bpeakeq(650.0, 1.0, 2.5 * con, sr);
+            let sh = bhishelf(6000.0, 1.0, -2.0 * con, sr);
+            for ch in 0..2 {
+                if !self.con_live {
+                    self.con_dc[ch] = LeakDc::new(0.9995, sr);
+                    self.con_pk[ch] = Biquad::new(pk);
+                    self.con_sh[ch] = Biquad::new(sh);
+                }
+                self.con_pk[ch].target(pk);
+                self.con_sh[ch].target(sh);
+            }
+            self.con_live = true;
+        } else {
+            self.con_live = false;
+            self.con_r.snap(con);
+            self.con_on_r.snap(0.0);
+        }
         for i in 0..SUB {
             let u = self.use_r.next();
             let drive = self.drive_r.next();
             let mk = self.mk_r.next();
+            let (cc, c_on) = if console { (self.con_r.next(), self.con_on_r.next()) } else { (0.0, 0.0) };
             for ch in 0..2 {
                 let mut s = io[ch][i];
                 if hp_on {
                     let x = self.hp2[ch].next(self.hp1[ch].next(s));
                     s = (x * u) + (s * (1.0 - u));
+                }
+                if console {
+                    let pre = self.con_dc[ch].next((s + (0.18 * cc * s * s)).tanh());
+                    let pre = self.con_sh[ch].next(self.con_pk[ch].next(pre));
+                    s += (pre - s) * c_on;
                 }
                 s = (s * drive).tanh() / drive;
                 io[ch][i] = sanitize(s * mk);

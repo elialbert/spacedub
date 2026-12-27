@@ -101,6 +101,7 @@ impl Desk {
                 "sigh" => &[("fader", -12.0), ("hpf", 200.0), ("chamber", -6.0), ("echo", -14.0)],
                 "siren" => &[("fader", -16.0), ("hpf", 300.0), ("echo", -4.0), ("spring", -14.0)],
                 "horn" => &[("fader", -8.0), ("hpf", 140.0), ("echo", -12.0), ("chamber", -12.0)],
+                "drone" => &[("fader", -14.0), ("hpf", 180.0), ("chamber", -6.0), ("echo", -16.0)],
                 _ => &[],
             };
             t.iter().find(|(k, _)| *k == what).map(|(_, v)| *v)
@@ -192,6 +193,8 @@ impl Desk {
         d.add("bus_sweep", 20.0, 4000.0, 20.0, Func::Ctl(ctl::D_SWEEP, Conv::Lin), false);
         d.add("bus_drive", 0.0, 18.0, 6.0, Func::Ctl(ctl::D_DRIVE, Conv::Db), true);
         d.add("bus_makeup", 0.0, 6.0, 0.0, Func::Ctl(ctl::D_MAKEUP, Conv::Db), true);
+        // The preamp ahead of the bus drive, pushed.
+        d.add("x_console", 0.0, 1.0, 0.0, Func::Ctl(ctl::D_CONSOLE, Conv::Lin), true);
 
         d.add("glue_on", 0.0, 1.0, 1.0, Func::GlueOn, true);
         d.add("glue_thresh", -30.0, 0.0, -12.0, Func::Ctl(ctl::M_GLUE_THRESH, Conv::Db), true);
@@ -241,8 +244,12 @@ impl Desk {
             d.add(k, 0.0, 1.0, 0.0, Func::None, true);
         }
         d.add("x_kick_ver", 0.0, 1.0, 0.0, Func::None, true);
+        // The contemporary batch's: see `play_step`.
+        for k in ["x_chord_fm", "x_micro", "x_fold", "x_stutter", "x_ext9", "x_b2_bass"] {
+            d.add(k, 0.0, 1.0, 0.0, Func::None, true);
+        }
         d.add("visit_horn", 0.0, 1.0, 0.0, Func::VisitHorn, false);
-        for (k, v) in [("visit_melodica", 9u8), ("visit_perc", 10), ("visit_sigh", 11), ("visit_siren", 12)] {
+        for (k, v) in [("visit_melodica", 9u8), ("visit_perc", 10), ("visit_sigh", 11), ("visit_siren", 12), ("visit_drone", 14)] {
             d.add(k, 0.0, 1.0, 0.0, Func::Visit(v), false);
         }
 
@@ -256,7 +263,7 @@ impl Desk {
             d.add(k, 0.0, 1.0, 0.0, Func::Regen, true);
         }
         d.add("x_fx_colour", 0.0, 1.0, 0.0, Func::None, true);
-        for k in ["x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze"] {
+        for k in ["x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_aux_catch"] {
             d.add(k, 0.0, 1.0, 0.0, Func::Regen, true);
         }
         for k in ["lean_density", "lean_wetness", "lean_tension"] {

@@ -266,7 +266,7 @@ fn main() {
             eprintln!("usage:");
             eprintln!("  spacedub-cli dump --unix T --tz OFFSET [--preset NAME] [--set key=value]... [--station day,night] [--day]");
             eprintln!("  spacedub-cli render --out OUT.wav --seconds N --unix T --tz OFFSET [--preset NAME] [--set key=value]...");
-            eprintln!("                      [--bar B] [--visit melodica|perc|sigh|siren|horn]... [--no-conductor] [--sr RATE]");
+            eprintln!("                      [--bar B] [--visit melodica|perc|sigh|siren|horn|drone]... [--no-conductor] [--sr RATE]");
             eprintln!("  spacedub-cli bands FILE.wav... [--skip SECONDS]");
             eprintln!("  spacedub-cli diff A.wav B.wav");
             eprintln!("  spacedub-cli lost --unix T --tz OFFSET [--preset NAME] [--set key=value]...");

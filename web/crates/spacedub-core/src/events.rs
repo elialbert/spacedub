@@ -7,19 +7,19 @@
 //! of numbers (`encode` / `decode`).
 
 /// The strips, in desk order.
-pub const BAND: [&str; 14] = ["bass", "growl", "mid", "kick", "snare", "hat", "stab", "skank", "organ", "melodica", "perc", "sigh", "siren", "horn"];
+pub const BAND: [&str; 15] = ["bass", "growl", "mid", "kick", "snare", "hat", "stab", "skank", "organ", "melodica", "perc", "sigh", "siren", "horn", "drone"];
 pub const EXTRA: [&str; 2] = ["mic", "news"];
 /// One stereo file plays on `tape`; four stems on the other four.
 pub const TAPE: [&str; 5] = ["tape", "tdrums", "tbass", "tvocals", "tother"];
 pub const FX: [&str; 3] = ["echo", "spring", "chamber"];
-pub const NSTRIP: usize = 25;
-pub const S_MIC: usize = 14;
-pub const S_NEWS: usize = 15;
-pub const S_TAPE: usize = 16;
-pub const S_ROOM: usize = 21;
-pub const S_ECHO: usize = 22;
-pub const S_SPRING: usize = 23;
-pub const S_CHAMBER: usize = 24;
+pub const NSTRIP: usize = 26;
+pub const S_MIC: usize = 15;
+pub const S_NEWS: usize = 16;
+pub const S_TAPE: usize = 17;
+pub const S_ROOM: usize = 22;
+pub const S_ECHO: usize = 23;
+pub const S_SPRING: usize = 24;
+pub const S_CHAMBER: usize = 25;
 
 pub fn strip_names() -> Vec<&'static str> {
     let mut v: Vec<&'static str> = Vec::new();
@@ -108,7 +108,9 @@ pub mod ctl {
     pub const CL_LEVEL: usize = B + 47;
     pub const CL_PITCH: usize = B + 48;
     pub const CL_FREEZE: usize = B + 49;
-    pub const N: usize = B + 50;
+    /// The preamp ahead of the bus drive.
+    pub const D_CONSOLE: usize = B + 50;
+    pub const N: usize = B + 51;
 
     /// What every control is before the desk has set it: the SynthDefs'
     /// own defaults.
@@ -158,6 +160,7 @@ pub mod voice {
     pub const SIGH: u8 = 11;
     pub const SIREN: u8 = 12;
     pub const HORN: u8 = 13;
+    pub const DRONE: u8 = 14;
     pub fn of(name: &str) -> Option<u8> {
         super::BAND.iter().position(|n| *n == name).map(|i| i as u8)
     }
@@ -167,7 +170,7 @@ pub mod voice {
 /// knows; `NAN` in a slot means "not given", and the voice uses its own
 /// default, as a SynthDef does.
 pub mod np {
-    pub const N: usize = 28;
+    pub const N: usize = 29;
     pub const AMP: usize = 0;
     pub const FREQ: usize = 1;
     pub const DUR: usize = 2;
@@ -197,16 +200,22 @@ pub mod np {
     pub const BLOOM: usize = 25;
     pub const GHOST: usize = 26;
     pub const FUND: usize = 27;
-    // the chord voices and the sigh
+    pub const FOLD: usize = 28;
+    // the chord voices, the sigh and the drone
     pub const F0: usize = 7; // .. F0 + 3
     pub const CUTOFF: usize = 11;
     pub const DECAY: usize = 12;
+    // the stab and the skank as a metal chord
+    pub const FM: usize = 15;
+    pub const FM_RATIO: usize = 16;
     // hat
     pub const PHASER: usize = 13;
     pub const PH_HZ: usize = 14;
     // perc
     pub const SLAP: usize = 15;
     pub const SHAKE: usize = 16;
+    /// 0 the hand drum, 1 a ping, 2 a tap (the clicks and taps).
+    pub const MODE: usize = 17;
     // siren
     pub const LO: usize = 7;
     pub const HI: usize = 8;

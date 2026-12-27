@@ -13,13 +13,14 @@
 // reference record, not by ear.
 { |ctx|
 	var s = ctx[\server];
-	// The last five are the visitors (milestone 5): they have strips like
-	// the rest and are silent until something asks for them.
+	// The last six are the visitors (milestone 5, and the drone of the
+	// contemporary batch): they have strips like the rest and are silent
+	// until something asks for them.
 	var names = [\bass, \growl, \mid, \kick, \snare, \hat, \stab, \skank, \organ,
-		\melodica, \perc, \sigh, \siren, \horn];
+		\melodica, \perc, \sigh, \siren, \horn, \drone];
 	var defs = (bass: \sdBass, growl: \sdGrowl, mid: \sdGrowl, kick: \sdKick, snare: \sdSnare, hat: \sdHat,
 		stab: \sdStab, skank: \sdSkank, organ: \sdOrgan,
-		melodica: \sdMelodica, perc: \sdPerc, sigh: \sdSigh, siren: \sdSiren, horn: \sdHorn);
+		melodica: \sdMelodica, perc: \sdPerc, sigh: \sdSigh, siren: \sdSiren, horn: \sdHorn, drone: \sdDrone);
 	// The lowest note the sub is allowed: nothing is played below it.
 	var lowest = ctx[\lowestHz] ? 36.7;
 	var crunchFn;
@@ -90,9 +91,15 @@
 	//   inharm  overtones that are not harmonics, each unsteady
 	// `fund` adds the fundamental back, for the second bass (the mid
 	// strip), which plays an octave up.
+	// `fold` (`x_fold`) bends the wave back on itself before the filter: a
+	// sine of the signal, driven up to five and a half times. Where a soft
+	// clip flattens, a fold turns over, so the overtones are hollow and
+	// nasal and move as the note dies away. It is all above the high-pass
+	// below: the sub is the body's and stays a clean tone. At 0 it does
+	// nothing.
 	SynthDef(\sdGrowl, { |out = 0, freq = 49, from = 49, slide = 0.03, amp = 1, dur = 0.3, attack = 0.008,
 			shape = 0.3, open = 0.4, res = 0.2, grit = 0, pulse = 0, pulseHz = 6, pluck = 0, string = 0,
-			inharm = 0, tremor = 0, swell = 0, bloom = 0, ghost = 0, fund = 0, tail = 0|
+			inharm = 0, tremor = 0, swell = 0, bloom = 0, ghost = 0, fund = 0, tail = 0, fold = 0|
 		var hold = dur.max(0.05);
 		// The same bend as the body's, so the two stay one note.
 		var f = (XLine.kr(from.max(lowest), freq.max(lowest), slide.max(0.001))
@@ -110,6 +117,9 @@
 		var sig = harm + beat + bell + str, crushed, cut, ring, ghostHz;
 		crushed = Latch.ar(sig, Impulse.ar(grit.linexp(0, 1, 16000, 1700)));
 		sig = sig + ((crushed - sig) * (grit * 2).clip(0, 1));
+		// (At 0.45 of its level: folded, far more of the note is above the
+		// high-pass, and it would be a dial for loudness.)
+		sig = sig + ((((sig * (1 + (fold.clip(0, 1) * 4.5))).sin * 0.45) - sig) * fold.clip(0, 1));
 		cut = 170 * (2 ** (open * 4)) * (1 + (pluck * 2 * fall)) * (1 + (res * 0.45 * SinOsc.kr(0.23, Rand(0, 2pi))));
 		// The resonance stays short of whistling.
 		sig = RLPF.ar(sig, cut.clip(120, 6000), (1 - (res * 0.65)).clip(0.3, 1));
@@ -196,8 +206,15 @@
 	// low-pass that closes quickly. `organic` crossfades to an electric
 	// piano: a struck tine for each note, with a slow wobble as if off
 	// tape. `deep` lowers the filter. Four notes.
+	// `fm` (`x_chord_fm`) crossfades, up to 85% of the way, to a struck
+	// metal chord: for each note a sine whose phase another sine bends,
+	// hard for the first tenth of a second and then not at all, a pair a
+	// little apart on the two sides, with a puff of band-passed noise on
+	// the front. It is over sooner than the saws, so what is left is its
+	// echo. `fmRatio` is the bending sine's pitch against the note's: 2 is
+	// woody, 3 glassy, 1.414 and 2.76 a clang. At 0 the stab is as it was.
 	SynthDef(\sdStab, { |out = 0, amp = 1, cutoff = 1300, res = 0.35, decay = 0.22, detune = 0.006,
-			crunch = 0, deep = 0, organic = 0|
+			crunch = 0, deep = 0, organic = 0, fm = 0, fmRatio = 2|
 		var freqs = \freqs.ir([220, 261.6, 329.6, 392]);
 		var dark = 1 - (deep * 0.55);
 		var env = EnvGen.ar(Env.perc(0.004, decay * (1 + organic), 1, -4), doneAction: 2);
@@ -210,18 +227,26 @@
 			var body = SinOsc.ar(f * wob * 2) * EnvGen.ar(Env.perc(0.001, 0.3)) * 0.35;
 			Pan2.ar(SinOsc.ar(f * wob, mod + body), (i - 1.5) * 0.3);
 		}) * 0.22;
+		var fmx = fm.clip(0, 1), idx = fmx * 3.2 * EnvGen.ar(Env.perc(0.001, 0.09, 1, -5));
+		// (A bending sine that is no harmonic of the note makes tones under
+		// it: they are taken off here, and again with the rest below.)
+		var metal = HPF.ar(Mix(freqs.collect { |f| SinOsc.ar(f * [0.996, 1.004], SinOsc.ar(f * fmRatio) * idx) }), 150)
+			* EnvGen.ar(Env.perc(0.001, (decay * 0.7).max(0.06), 1, -5)) * 0.2;
+		var breath = BPF.ar(WhiteNoise.ar, (cutoff * 1.4).clip(200, 9000), 0.45) * EnvGen.ar(Env.perc(0.002, 0.055)) * 0.28;
 		var sig;
 		tine = LPF.ar(tine, (2400 * dark).clip(200, 12000));
 		sig = synth + ((tine - synth) * organic);
+		sig = sig + (((metal + breath) - sig) * fmx * 0.85);
 		sig = crunchFn.(HPF.ar(sig, 150) * env * amp, crunch, 3200);
 		Out.ar(out, sig);
 	}).add;
 
 	// Skank: the offbeat chop, very short. As a synthesizer: narrow
 	// pulses, thinned out. `organic` crossfades to damped plucked strings,
-	// strummed a few milliseconds apart.
+	// strummed a few milliseconds apart. `fm` takes it two fifths of the way
+	// to the stab's metal chord (see there).
 	SynthDef(\sdSkank, { |out = 0, amp = 1, decay = 0.06, bright = 2600, pan = -0.25,
-			crunch = 0, deep = 0, organic = 0|
+			crunch = 0, deep = 0, organic = 0, fm = 0, fmRatio = 2|
 		var freqs = \freqs.ir([220, 261.6, 329.6, 392]);
 		var dark = 1 - (deep * 0.5);
 		var env = EnvGen.ar(Env.linen(0.002, 0.025 + (organic * 0.04), decay, 1, -4), doneAction: 2);
@@ -229,7 +254,10 @@
 		var pluck = Mix(freqs.collect { |f, i|
 			Pluck.ar(PinkNoise.ar, DelayN.ar(Impulse.ar(0), 0.03, i * 0.006), 0.05, f.reciprocal, 0.35, 0.45);
 		}) * 0.5;
+		var fmx = fm.clip(0, 1);
+		var metal = Mix(SinOsc.ar(freqs, SinOsc.ar(freqs * fmRatio) * fmx * 2.4 * EnvGen.ar(Env.perc(0.001, 0.04, 1, -5)))) * 0.12;
 		var sig = synth + ((pluck - synth) * organic);
+		sig = sig + ((metal - sig) * fmx * 0.4);
 		sig = LPF.ar(HPF.ar(sig, 320), (bright * dark).clip(200, 12000));
 		sig = crunchFn.(sig * env * amp, crunch, 3600);
 		Out.ar(out, Pan2.ar(sig, pan));
@@ -275,7 +303,13 @@
 	// Hand percussion: a tuned skin (a sine that falls a little, and three
 	// modes of the head), a slap, or with `shake` a shaker. Nothing under
 	// 140 Hz: it stays out of the sub's way.
-	SynthDef(\sdPerc, { |out = 0, freq = 190, amp = 1, decay = 0.18, pan = 0, slap = 0.2, shake = 0, deep = 0, crunch = 0|
+	// `mode` is for the clicks and taps (`x_micro`), which play on this
+	// strip: 1 is a ping, a tone that dies away in 18 to 55 ms, as a filter
+	// rings when it is flicked; 2 is a dry tap, two modes of a block of wood
+	// and a tick of noise. Neither has anything under
+	// 300 Hz, and neither is crunched. 0 is the hand drum as it was.
+	SynthDef(\sdPerc, { |out = 0, freq = 190, amp = 1, decay = 0.18, pan = 0, slap = 0.2, shake = 0, deep = 0, crunch = 0,
+			mode = 0|
 		var hit = EnvGen.ar(Env.perc(0.0005, 0.006));
 		var f = freq * (1 - (deep * 0.2));
 		var skin = SinOsc.ar(f * (1 + (EnvGen.ar(Env.perc(0, 0.03)) * 0.35))) * EnvGen.ar(Env.perc(0.001, decay, 1, -5));
@@ -283,9 +317,18 @@
 		var sl = HPF.ar(WhiteNoise.ar, 2200) * EnvGen.ar(Env.perc(0.0005, 0.02)) * slap;
 		var sh = BPF.ar(WhiteNoise.ar, 6200, 0.5) * EnvGen.ar(Env.perc(0.004, 0.05)) * shake;
 		var sig = ((skin + modes + sl) * (1 - shake.clip(0, 1))) + sh;
+		// (A cosine under an envelope that is 60 dB down at its end: what a
+		// resonator answers one sample with. `Ringz` fed `Impulse.ar(0)` came
+		// out twice as loud here as the same sum does in the browser.)
+		var mf = freq.clip(300, 9000);
+		var ping = SinOsc.ar(mf, 0.5pi) * EnvGen.ar(Env.perc(0, decay, 1, -6.908));
+		var tap = (ping + (SinOsc.ar((mf * 2.71).min(12000), 0.5pi) * EnvGen.ar(Env.perc(0, decay * 0.6, 1, -6.908)) * 0.5)
+			+ (HPF.ar(WhiteNoise.ar, 3000) * EnvGen.ar(Env.perc(0.0003, 0.004)) * 0.25)) * 0.7;
+		var micro = HPF.ar(HPF.ar(Select.ar(mode.clip(1, 2) - 1, [ping, tap]), 300), 300);
 		EnvGen.kr(Env.linen(0, decay + 0.3, 0.05), doneAction: 2);
 		sig = HPF.ar(sig, 140);
 		sig = crunchFn.((sig * amp * 0.5).tanh, crunch, 4000);
+		sig = Select.ar(mode > 0.5, [sig, (micro * amp * 0.5).tanh]);
 		Out.ar(out, Pan2.ar(sig, pan));
 	}).add;
 
@@ -338,6 +381,28 @@
 		sig = LPF.ar(HPF.ar(HPF.ar(sig, 130), 130), 4800);
 		sig = crunchFn.(sig * env * amp * 0.6, crunch * 0.5, 4500);
 		Out.ar(out, Pan2.ar(sig, pan));
+	}).add;
+
+	// Drone: the sixth visitor (`x_drone`). Bowed glass, or a bowed sheet
+	// of metal: three pitches (the riddim's root two octaves up, its fifth
+	// over that, and a ninth, or the flat second where the riddim is
+	// Phrygian), each a pair of tones a third of a percent apart on the two
+	// sides, so that they beat slowly, with two faint upper partials that
+	// are not quite harmonics, a slow unsteadiness as of a bow, and a
+	// narrow band of noise at the pitch for the rosin. It swells over two
+	// fifths of its length and dies over the last third and a little more.
+	// Nothing under 180 Hz.
+	SynthDef(\sdDrone, { |out = 0, amp = 1, dur = 20, deep = 0|
+		var freqs = \freqs.ir([147, 220, 165]);
+		var hold = dur.max(1);
+		var env = EnvGen.ar(Env([0, 1, 1, 0], [hold * 0.4, hold * 0.25, (hold * 0.35) + 1.2], [2, 0, -2]), doneAction: 2);
+		var sig = Mix(freqs.collect { |f, i|
+			var ff = f * (1 + (LFNoise1.kr(0.15 ! 2) * 0.004)) * [1, 1.0035];
+			var tone = SinOsc.ar(ff) + (SinOsc.ar(ff * 2.003) * 0.25) + (SinOsc.ar(ff * 3.011) * 0.1);
+			(tone * [1, 0.8, 0.6][i]) + (BPF.ar(PinkNoise.ar(1 ! 2), f, 0.06) * 2);
+		}) * 0.17;
+		sig = LPF.ar(HPF.ar(HPF.ar(sig, 180), 180), 3200 * (1 - (0.45 * deep.clip(0, 1))));
+		Out.ar(out, sig * env * amp);
 	}).add;
 
 	(

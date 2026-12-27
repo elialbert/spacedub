@@ -10,7 +10,7 @@
 { |ctx|
 	var band = ctx[\band], panelAddr = ctx[\panelAddr];
 	var running = false, riddim, riddimStart = 0, stepDur = 0.1, nextStep = 0;
-	var wall0 = 0, logical0 = 0, lastBass = nil, offset = 0;
+	var wall0 = 0, logical0 = 0, lastBass = nil, offset = 0, slideNext = false;
 	var wallNow, setRiddim, playStep, tick, start, stop, sendBand, chordHz, at;
 	var lookahead = 0.15, noteNames = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 	var hooks = List.new, json, sendRiddim, sentKey = nil, drift, blockAt, character, persons, personKeys, lastMid = nil;
@@ -230,6 +230,15 @@
 					};
 				};
 			},
+			\drone, {
+				// One note for the whole visit, on the root two octaves up,
+				// its fifth, and the ninth (the flat second in Phrygian).
+				if(rel == 0) {
+					var hz = r[\root].midicps * 4;
+					band.note(\drone, when, [\freqs, [hz, hz * 1.5, hz * if(r[\mode] == \phrygian) { 16 / 15 } { 9 / 8 }],
+						\dur, (vz[\to] - vz[\from]) * stepDur, \amp, trim, \deep, tone[3]]);
+				};
+			},
 			\siren, {
 				if(rel == 0) {
 					var lo = 450 + (a * 250);
@@ -311,6 +320,7 @@
 		stepDur = 60 / r[\bpm] / 4;
 		lastBass = nil;
 		lastMid = nil;
+		slideNext = false;
 		if(changed) { manual = List.new };
 		// The tunnel is tuned to the riddim's key.
 		ctx[\tunnelRoot] !? { |f| f.(r[\root].midicps) };
@@ -354,6 +364,36 @@
 		//   x_octave   how many eight-bar blocks drop their downbeat an octave
 		//   x_tail     the ends of long bass notes bend down
 		var xVoic = get.(\x_voicing) ? 0, xGhost = get.(\x_ghosts) ? 0, xOct = get.(\x_octave) ? 0, xTail = get.(\x_tail) ? 0;
+		// The contemporary batch ("Contemporary dub" in spec.md). Each at 0
+		// leaves every note as it was.
+		//   x_chord_fm  the stab, and some of the skank, as a struck metal chord
+		//   x_fold      the bass's character folded back on itself
+		//   x_micro     clicks and taps in five or seven against the bar
+		//   x_stutter   a quick roll of snare hits into every fourth bar's turn
+		//   x_ext9      a ninth or an eleventh in place of one note of the chord
+		//   x_b2_bass   on Phrygian riddims, the bass's last note before a
+		//               new phrase goes up to the flat second and slides home
+		var xFm = get.(\x_chord_fm) ? 0, xFold = get.(\x_fold) ? 0, xMicro = get.(\x_micro) ? 0;
+		var xStut = get.(\x_stutter) ? 0, xExt = get.(\x_ext9) ? 0, xB2 = get.(\x_b2_bass) ? 0;
+		// The chord with one note suspended, for four bars at a time: the
+		// ninth where the root was (a semitone lower where the scale has
+		// no whole tone there), or the eleventh where the third was. The
+		// bass still has the root.
+		var ext = { |ch|
+			// (One number, and a second made out of it: two from this
+			// generator with seeds a fixed step apart would move together.)
+			var he = hash.(seed, bar div: 4, 173);
+			if((xExt <= 0) or: { he >= xExt }) { ch } {
+				var c = ch.copy, scale = switch(riddim[\mode], \phrygian, { [0, 1, 3, 5, 7, 8, 10] },
+					\dorian, { [0, 2, 3, 5, 7, 9, 10] }, { [0, 2, 3, 5, 7, 8, 10] });
+				if(((he * 53.9) % 1) < 0.6) {
+					c[0] = c[0] + if(scale.includes((c[0] + 2) % 12)) { 2 } { 1 };
+				} { if(c.size > 1) { c[1] = c[0] + 5 } };
+				c;
+			};
+		};
+		// The metal chord's colour is one of four, for sixteen bars at a time.
+		var fmArgs = if(xFm > 0) { [\fm, xFm, \fmRatio, [2.0, 3.0, 1.414, 2.76][(hash.(seed, bar div: 16, 113) * 4).floor.asInteger.min(3)]] } { [] };
 		var kickPat;
 		var voiced = { |freqs|
 			if(xVoic <= 0) { freqs } {
@@ -400,7 +440,11 @@
 		// and nothing else, and sit on two strips (bass and growl).
 		at.(bassPat, bar).do { |e|
 			if(e[0] == step) {
-				var hz0 = band.safeHz((riddim[\root] + e[1]).midicps);
+				// The flat second (`x_b2_bass`): the last note of a bar, where
+				// it is late in the bar, in the octave it was in.
+				var b2 = (xB2 > 0) and: { riddim[\mode] == \phrygian } and: { e[0] >= 10 }
+					and: { at.(bassPat, bar).every { |x| x[0] <= e[0] } } and: { hash.(seed, bar div: 2, 179) < (xB2 * 0.5) };
+				var hz0 = band.safeHz((riddim[\root] + if(b2) { (e[1] - (e[1] % 12)) + 1 } { e[1] }).midicps);
 				// The phrase's downbeat an octave down, where the sub is
 				// allowed the note (`x_octave`).
 				var hz = if((xOct > 0) and: { e[0] == 0 } and: { bar.even } and: { (hz0 / 2) >= (band[\lowest] * 0.995) }
@@ -408,8 +452,9 @@
 				var tail = if(e[2] >= 4) { xTail } { 0 };
 				var rn = ctx[\rngMake].((seed * 3.0) + (n * 7919.0) + 17), soft = rn.value < ch[\attack];
 				var attack = if(soft) { 0.03 + (rn.value * 0.09) } { 0.004 };
-				var from = if((e[4] > 0) and: { lastBass.notNil }) { lastBass } { hz };
-				var slide = (e[4] * stepDur * 0.45 * (0.4 + (ch[\glide] * 2.2))).max(0.03);
+				// (The note after a flat second slides down from it.)
+				var from = if(((e[4] > 0) or: { slideNext }) and: { lastBass.notNil }) { lastBass } { hz };
+				var slide = (e[4] * stepDur * 0.45 * (0.4 + (ch[\glide] * 2.2))).max(if(slideNext) { stepDur * 0.8 } { 0.03 });
 				var dur = e[2] * stepDur, bodyDur = dur, rel = -1;
 				// One bass note at a time (`x_mono_bass`): a note that would
 				// still be sounding when the next begins, its release
@@ -432,8 +477,9 @@
 				band.note(\growl, t, [\freq, hz, \from, from, \slide, slide, \dur, dur, \tail, tail,
 					\amp, e[3] * trim * dyn * ch[\level], \attack, attack, \pulseHz, 1 / stepDur,
 					// A ghost is left behind by about one note in three.
-					\ghost, if(rn.value < 0.35) { ch[\ghost] } { 0 }] ++ ch[\args]);
+					\ghost, if(rn.value < 0.35) { ch[\ghost] } { 0 }] ++ ch[\args] ++ if(xFold > 0) { [\fold, xFold] } { [] });
 				lastBass = hz;
+				slideNext = b2;
 			};
 		};
 		// The second bass, when the plan has one: the same character an
@@ -482,6 +528,21 @@
 				band.note(\kick, td, [\amp, 0.45 * trim] ++ tone);
 			};
 		};
+		// Rolls (`x_stutter`): into the turn of some fourth bars, a run of
+		// snare or rim hits that gets louder: four thirty-second notes from
+		// the "and" of four, or five that close up from beat four. (The
+		// conductor throws about half of them into the echo.)
+		if((xStut > 0) and: { inLock.not } and: { (bar % 4) == 3 } and: { p[\snare].notNil }
+				and: { hash.(seed, bar, 163) < (xStut * 0.45) }) {
+			var hs = hash.(seed, bar, 163), first = if(((hs * 37.3) % 1) < 0.5) { 12 } { 14 };
+			if(step == first) {
+				var offs = if(first == 12) { [0, 1.25, 2.25, 3, 3.5] } { [0, 0.5, 1, 1.5] };
+				var tn = if(((hs * 113.9) % 1) < 0.5) { 0.15 } { 0.8 };
+				offs.do { |o, i|
+					band.note(\snare, td + (o * stepDur), [\amp, (0.35 + (0.5 * i / (offs.size - 1))) * trim, \tone, tn] ++ tone);
+				};
+			};
+		};
 		// The hat's phaser (`x_phaser`): its notches move over six bars,
 		// against the eight of everything else.
 		at.(p[\hat], bar).do { |e| if(e[0] == step) { var h = hand.(4); band.note(\hat, td + h[1], [\amp, e[1] * trim * h[0], \decay, e[2] * (1 + dr2.(12, 23, 0.5)),
@@ -489,16 +550,44 @@
 		at.(p[\stab], bar).do { |e|
 			if(e[0] == step) {
 				// The stab's filter opens and closes over some thirty bars.
-				band.note(\stab, t, [\amp, e[1] * back, \decay, e[2] * stepDur * 1.2, \freqs, voiced.(chordHz.(chord, 55, 4)),
-					\cutoff, 1300 * (2 ** dr2.(11, 32, 1.1))] ++ chordTone);
+				band.note(\stab, t, [\amp, e[1] * back, \decay, e[2] * stepDur * 1.2, \freqs, voiced.(chordHz.(ext.(chord), 55, 4)),
+					\cutoff, 1300 * (2 ** dr2.(11, 32, 1.1))] ++ chordTone ++ fmArgs);
 			};
 		};
 		at.(p[\skank], bar).do { |e|
-			if(e[0] == step) { band.note(\skank, t, [\amp, e[1] * back, \freqs, voiced.(chordHz.(chord, 60, 4))] ++ chordTone) };
+			if(e[0] == step) { band.note(\skank, t, [\amp, e[1] * back, \freqs, voiced.(chordHz.(ext.(chord), 60, 4))] ++ chordTone ++ fmArgs) };
 		};
 		at.(p[\organ], bar).do { |e|
 			if(e[0] == step) {
-				band.note(\organ, t, [\amp, e[1] * back, \dur, e[2] * stepDur * 0.6, \freqs, voiced.(chordHz.(chord, 53, 3))] ++ chordTone);
+				band.note(\organ, t, [\amp, e[1] * back, \dur, e[2] * stepDur * 0.6, \freqs, voiced.(chordHz.(ext.(chord), 53, 3))] ++ chordTone);
+			};
+		};
+		// Clicks and taps (`x_micro`): two small sounds on the hand drums'
+		// strip, each going round in a cycle of its own, five sixteenths
+		// and seven, against the sixteen of the bar. Which has which, and
+		// which steps of each cycle sound, is new every sixteen bars; the
+		// dial is how many of them do. The ping is on a note of the
+		// riddim's pentatonic, three or four octaves over the root, a little
+		// late and to the right; the tap is a block of wood, to the left.
+		// They play on through the drops and stop for the airlock. Their
+		// levels were set by measurement: each peaks 12 to 16 dB under the
+		// snare.
+		if((xMicro > 0) and: { inLock.not }) {
+			var sec = bar div: 16, k = n - (sec * 256);
+			var per = if(hash.(seed, sec, 149) < 0.5) { 5 } { 7 }, kp = k % per, kq = k % (12 - per);
+			var hp = hash.(seed, (sec * 16) + kp, 149.5), hq = hash.(seed, (sec * 16) + kq, 151.5);
+			if(hp < (0.08 + (0.3 * xMicro))) {
+				var penta = if(riddim[\mode] == \phrygian) { [0, 1, 5, 7, 10] } { [0, 3, 5, 7, 10] };
+				var h2 = (hp * 71.3) % 1;
+				var hz = (riddim[\root] + 48 + penta[(h2 * 5).floor.asInteger.min(4)] + if(kp.odd) { 12 } { 0 }).midicps;
+				while { hz < 800 } { hz = hz * 2 };
+				band.note(\perc, t + (hp * 0.012), [\mode, 1, \freq, hz, \decay, 0.018 + (h2 * 0.037),
+					\amp, (0.63 + (h2 * 0.37)) * trim * 0.48, \pan, 0.45 + (h2 * 0.4)]);
+			};
+			if((hq < (0.06 + (0.2 * xMicro))) or: { (kq == 0) and: { xMicro > 0.3 } }) {
+				var h3 = hash.(seed, sec, 152.5);
+				band.note(\perc, t, [\mode, 2, \freq, 520 * (2 ** (h3 * 0.8)), \decay, 0.025 + (hq * 0.035),
+					\amp, (if(kq == 0) { 1 } { 0.6 }) * trim * 0.48, \pan, -0.6]);
 			};
 		};
 		// The visitors: whoever the conductor's script has let in at this
@@ -615,6 +704,8 @@
 			[\x_voicing, \x_ghosts, \x_octave, \x_tail].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			// The third batch: the kick by version (see kickFor).
 			ctx[\deskAdd].(\x_kick_ver, 0, 1, 0, { });
+			// The contemporary batch's: see playStep.
+			[\x_chord_fm, \x_micro, \x_fold, \x_stutter, \x_ext9, \x_b2_bass].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			// "Hook and answer now": the melodica and the horn together, the
 			// horn answering the hook the melodica plays. Not saved.
 			ctx[\deskAdd].(\visit_horn, 0, 1, 0, { |x|
@@ -626,12 +717,13 @@
 				};
 			}, false);
 			// "Play one now", from the Lab: a visitor comes in at the next
-			// bar line, for four bars (the siren for one). Not saved.
-			[\melodica, \perc, \sigh, \siren].do { |v|
+			// bar line, for four bars (the siren for one, the drone for
+			// eight). Not saved.
+			[\melodica, \perc, \sigh, \siren, \drone].do { |v|
 				ctx[\deskAdd].(("visit_" ++ v).asSymbol, 0, 1, 0, { |x|
 					if((x > 0.5) and: { running }) {
 						var from = ((nextStep + 1) / 16).ceil.asInteger * 16;
-						manual = manual.add((voice: v, from: from, to: from + if(v == \siren) { 16 } { 64 }, a: 1.0.rand));
+						manual = manual.add((voice: v, from: from, to: from + ((siren: 16, drone: 128)[v] ? 64), a: 1.0.rand));
 					};
 				}, false);
 			};

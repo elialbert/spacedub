@@ -251,7 +251,7 @@ impl Engine {
         // ---- sources ----------------------------------------------------
         {
             let mut cx = Cx { sr, isr: 1.0 / sr, lowest: safety::LOWEST_HZ as f32, rng: &mut self.rng };
-            self.band.render(&mut self.in_bus[0..14], &mut self.live[0..14], &mut cx);
+            self.band.render(&mut self.in_bus[0..15], &mut self.live[0..15], &mut cx);
         }
         if self.room.process(&self.ctl, &mut self.in_bus[S_ROOM], &mut self.rng) {
             self.live[S_ROOM] = true;

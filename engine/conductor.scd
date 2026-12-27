@@ -154,6 +154,8 @@
 		// The contemporary batch (see "Contemporary dub" in spec.md). The
 		// cloud is frozen over some of the long drops: one number a drop.
 		var rFreeze = rngMake.((sSeed * 43.0) + 3011), xFreeze = get.(\x_freeze) ? 0;
+		// The drone, a sixth visitor: two numbers a phrase and one a drop.
+		var rDrone = rngMake.((sSeed * 47.0) + 3313), xDrone = get.(\x_drone) ? 0, coolDrone = 0;
 
 		pick = { |list| list[(rnd.value * list.size).floor.asInteger.min(list.size - 1)] };
 
@@ -332,6 +334,18 @@
 				};
 			}.value;
 
+			// The drone swells for eight bars: seldom in the riddim's first
+			// third, most in its last, and more so with the versions
+			// pulled apart.
+			{
+				var zd = 2.collect { rDrone.value };
+				if((zd[0] < (xDrone * 0.15 * [0.4 - (0.3 * xVer), 0.7, 1.3 + xVer][v[\version]])) and: { bar0 >= coolDrone }
+						and: { bar0 >= 8 } and: { (bar0 + 8) <= washStart }) {
+					vis.add((type: \reveal, name: \drone, voice: \drone, a: zd[1], from: stp.(bar0, 0), to: stp.(bar0 + 8, 0)));
+					coolDrone = bar0 + 32;
+				};
+			}.value;
+
 			bar0 = bar0 + 4;
 		};
 
@@ -342,7 +356,7 @@
 		// bar, with a hit thrown in for it to sink with, and springs back
 		// on the downbeat.
 		out.select { |g| (g[\type] == \mute) and: { g[\name] != \clearsub } }.do { |d|
-			var z = 3.collect { rVisit.value }, zb = 2.collect { rBrake.value }, zf = rFreeze.value;
+			var z = 3.collect { rVisit.value }, zb = 2.collect { rBrake.value }, zf = rFreeze.value, zd = rDrone.value;
 			var long = (d[\to] - d[\from]) >= 32, ret = d[\to] < stp.(washStart, 0);
 			// The cloud stops listening for the length of a drop of four
 			// bars or more that leaves a space (`x_freeze`): what it last
@@ -350,6 +364,13 @@
 			if((zf < (xFreeze * 0.65)) and: { (d[\to] - d[\from]) >= 64 } and: { ret }
 					and: { [\subout, \bassroom, \chordsout].includes(d[\name]) }) {
 				vis.add((type: \freeze, name: 'cloud freeze', from: d[\from], to: d[\to]));
+			};
+			// Or the drone fills the space a drop of four bars or more
+			// leaves, for up to eight of them, where it is not there already.
+			if((zd < (xDrone * 0.6)) and: { (d[\to] - d[\from]) >= 64 }
+					and: { [\subout, \bassroom, \chordsout].includes(d[\name]) }
+					and: { vis.every { |g| (g[\voice] != \drone) or: { g[\to] <= d[\from] } or: { g[\from] >= d[\to] } } }) {
+				vis.add((type: \reveal, name: \drone, voice: \drone, a: zd, from: d[\from], to: (d[\from] + 128).min(d[\to])));
 			};
 			if((d[\name] == \bassroom) and: { z[0] < xPerc } and: { long }) {
 				vis.add((type: \reveal, name: 'hand drums', voice: \perc, a: z[1], from: d[\from], to: d[\to]));
@@ -479,6 +500,50 @@
 			out.addAll(more);
 		};
 
+		// Rolls into the echo (`x_stutter`): the sequencer plays a roll of
+		// snare hits into the turn of some fourth bars (see playStep, which
+		// asks the same numbers); about half of them are thrown.
+		{
+			var xStut = get.(\x_stutter) ? 0, nSeed = riddim[\seed] ? 0, b = 3;
+			while { b < washStart } {
+				var hs = ctx[\rngMake].((nSeed * 3.0) + (b * 7919.0) + (163 * 104729.0) + 31).value;
+				if((xStut > 0) and: { hs < (xStut * 0.45) } and: { ((hs * 61.7) % 1) < 0.5 }) {
+					vis.add((type: \throw, name: 'roll to echo', key: 'snare.throw_echo', voice: \snare,
+						from: stp.(b, if(((hs * 37.3) % 1) < 0.5) { 12 } { 14 }), to: stp.(b + 1, 1)));
+				};
+				b = b + 4;
+			};
+		}.value;
+
+		// Catch and hold (`x_aux_catch`): the engineer's hand on the desk
+		// before the band comes back. For the last two or four bars of a
+		// drop of four bars or more, or for two bars in the riddim's middle
+		// third where the tension is up, the spring is sent to the echo and
+		// the echo to the spring and the feedback pushed (see `desired`),
+		// and on the downbeat it is cut. Never within 32 bars of another,
+		// and never over a runaway or a tape brake.
+		{
+			var rCatch = rngMake.((sSeed * 53.0) + 3617), xCatch = get.(\x_aux_catch) ? 0, got = List.new, b = 0;
+			var busy = { |a, z| (out.asArray ++ vis.asArray).any { |g| [\runaway, \brake].includes(g[\type]) and: { g[\from] < z } and: { g[\to] > a } } };
+			var far = { |a| got.every { |g| (g[\from] - a).abs >= 512 } };
+			var put = { |a, z|
+				var g = (type: \auxcatch, name: 'aux catch', from: a, to: z);
+				got.add(g); vis.add(g);
+				vis.add((type: \catchcut, name: 'catch cut', from: z, to: z + 3));
+			};
+			out.select { |g| (g[\type] == \mute) and: { g[\name] != \clearsub } }.do { |d|
+				var zc = 2.collect { rCatch.value }, a = (d[\to] - ([2, 2, 4][ix.(zc[1], 3)] * 16)).max(d[\from]);
+				if((zc[0] < (xCatch * 0.6)) and: { (d[\to] - d[\from]) >= 64 } and: { d[\to] < stp.(washStart, 0) }
+						and: { far.(a) } and: { busy.(a, d[\to]).not }) { put.(a, d[\to]) };
+			};
+			while { b < washStart } {
+				var v = varsAt.(riddim, start, b), zp = 2.collect { rCatch.value }, a = stp.(b + 2, 0), z = stp.(b + 4, 0);
+				if((v[\version] == 1) and: { zp[0] < (xCatch * 0.25 * v[\t]) } and: { b >= 8 } and: { (b + 4) <= washStart }
+						and: { far.(a) } and: { busy.(a, z).not }) { put.(a, z) };
+				b = b + 4;
+			};
+		}.value;
+
 		out.addAll(vis);
 
 		// Wash out, then the airlock: the band is gone and the echo is left
@@ -576,6 +641,19 @@
 					\brake, { out['echo.time'] = (stepDur * 3 * (1 + (g[\bend] * x.squared))).round(0.004) },
 					\sweep, { out[\bus_sweep] = (60 * ((g[\top] / 60) ** x)).round(1) },
 					\freeze, { out['cloud.freeze'] = 1 },
+					// Catch and hold: the spring into the echo (a hand's
+					// send, borrowed), the echo into the spring, and the
+					// feedback up to 0.88, all along the square of the way;
+					// and where the shifter is off, 6 Hz of it.
+					\auxcatch, {
+						var x2 = x.squared, bs = lend.('spring.send_echo');
+						out['spring.send_echo'] = lerp.(bs, bs.max(-10), x2).round(0.5);
+						out['echo.send_spring'] = lerp.(out['echo.send_spring'], out['echo.send_spring'].max(-14), x2).round(1);
+						out['echo.fb'] = lerp.(out['echo.fb'], out['echo.fb'].max(0.88), x2).round(0.02);
+						if(baseOf.('echo.shift_hz').abs < 0.05) { lend.('echo.shift_hz'); out['echo.shift_hz'] = 6 };
+					},
+					// And the cut: three steps with next to no feedback.
+					\catchcut, { out['echo.fb'] = 0.1 },
 					\wash, {
 						sendKeys.do { |sk| out[sk[0]] = lerp.(out[sk[0]], -8, x * 2).round(1) };
 						out['echo.fb'] = lerp.(out['echo.fb'], 0.92, x * 2).round(0.02);
@@ -606,7 +684,7 @@
 		var key = [riddim[\seed], riddim[\scriptSeed], riddim[\bars], start, get.(\cond_density), get.(\cond_wetness), get.(\cond_tension), get.(\lean_on),
 			(get.(\feel_sparse) ? 0).round(0.05), riddim[\feel]]
 			++ [\x_bass_throw, \x_kick_throw, \x_strip_sweep, \x_recede, \x_causal, \x_news_drops,
-				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze].collect { |k| (get.(k) ? 0).round(0.02) };
+				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch].collect { |k| (get.(k) ? 0).round(0.02) };
 		if(key != scriptKey) {
 			// The lean is read here and held for the life of the script:
 			// it changes by the hour, and a script should not be rewritten
@@ -767,6 +845,10 @@
 			ctx[\deskAdd].(\x_horn, 0, 1, 0, regen);
 			// The contemporary batch: how many long drops freeze the cloud.
 			ctx[\deskAdd].(\x_freeze, 0, 1, 0, regen);
+			// And how often the drone swells.
+			ctx[\deskAdd].(\x_drone, 0, 1, 0, regen);
+			// And how often the desk is caught and held before a return.
+			ctx[\deskAdd].(\x_aux_catch, 0, 1, 0, regen);
 			// Outside inputs (the panel sends these): small pushes on the
 			// same three variables. Not saved, and zero until they arrive.
 			[\lean_density, \lean_wetness, \lean_tension].do { |k|

@@ -194,7 +194,7 @@ osc.send_message("/sd/cal/unlock", [0])
 # (the bus makeup, the bass strip's low shelf, the glue compressor deaf to
 # the bass) at their most. The limits must hold all the same.
 STRIPS = ["bass", "growl", "mid", "kick", "snare", "hat", "stab", "skank", "organ",
-          "melodica", "perc", "sigh", "siren", "horn", "mic", "news",
+          "melodica", "perc", "sigh", "siren", "horn", "drone", "mic", "news",
           "tdrums", "tbass", "tvocals", "tother", "tape", "room", "echo", "spring", "chamber"]
 FX = ["echo", "spring", "chamber"]
 
@@ -227,7 +227,7 @@ for k in ("x_phase_hat", "x_phase_chords", "x_phase_echo", "x_phase_fb"):
 # The contemporary batch's effects, each at its most: the shifter in the
 # echo's loop, the tunnel, the cloud (frozen), the space duck.
 CONTEMPORARY = {"echo.shift_hz": 15, "x_tunnel": 1, "x_tunnel_tune": 1, "x_cloud": 1, "x_cloud_pitch": 1,
-                "x_space_duck": 9}
+                "x_space_duck": 9, "x_console": 1}
 for k, v in CONTEMPORARY.items():
     p(k, v)
 p("cloud_freeze_now", 1)
@@ -265,7 +265,7 @@ desk_in("room", 0, -200)
 # Back to how the engine starts. (A real run restarts the engine anyway.)
 for n in STRIPS:
     p(f"{n}.fader", {"echo": 3, "spring": -2, "mic": -32, "news": -12, "melodica": -9, "perc": -4,
-                         "sigh": -12, "siren": -16, "horn": -8}.get(n, 0))
+                         "sigh": -12, "siren": -16, "horn": -8, "drone": -14}.get(n, 0))
     for f in FX:
         p(f"{n}.send_{f}", -60)
 osc.send_message("/sd/release", [])

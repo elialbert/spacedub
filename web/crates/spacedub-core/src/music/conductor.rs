@@ -31,6 +31,8 @@ pub enum GType {
     Ghost,
     Brake,
     Freeze,
+    AuxCatch,
+    CatchCut,
     Reveal,
     Mic,
     News,
@@ -53,6 +55,8 @@ impl GType {
             GType::Ghost => "ghost",
             GType::Brake => "brake",
             GType::Freeze => "freeze",
+            GType::AuxCatch => "auxcatch",
+            GType::CatchCut => "catchcut",
             GType::Reveal => "reveal",
             GType::Mic => "mic",
             GType::News => "news",
@@ -291,6 +295,10 @@ impl Controller {
         // long drops: one number a drop.
         let mut r_freeze = Rng::new((s_seed * 43.0) + 3011.0);
         let x_freeze = self.get("x_freeze");
+        // The drone, a sixth visitor: two numbers a phrase and one a drop.
+        let mut r_drone = Rng::new((s_seed * 47.0) + 3313.0);
+        let x_drone = self.get("x_drone");
+        let mut cool_drone = 0i64;
         let mut bar0: i64 = 0;
         let mut cap = usize::MAX;
 
@@ -511,6 +519,20 @@ impl Controller {
                 }
             }
 
+            // The drone swells for eight bars: seldom in the riddim's first
+            // third, most in its last, and more so with the versions pulled
+            // apart.
+            {
+                let zd = [r_drone.next(), r_drone.next()];
+                if zd[0] < (x_drone * 0.15 * [0.4 - (0.3 * x_ver), 0.7, 1.3 + x_ver][v.version]) && bar0 >= cool_drone && bar0 >= 8 && (bar0 + 8) <= wash_start {
+                    let mut g = gesture(GType::Reveal, "drone", stp(bar0, 0), stp(bar0 + 8, 0));
+                    g.voice = Some("drone");
+                    g.a = Some(zd[1]);
+                    vis.push(g);
+                    cool_drone = bar0 + 32;
+                }
+            }
+
             bar0 += 4;
         }
 
@@ -521,12 +543,26 @@ impl Controller {
             let z = [r_visit.next(), r_visit.next(), r_visit.next()];
             let zb = [r_brake.next(), r_brake.next()];
             let zf = r_freeze.next();
+            let zd = r_drone.next();
             let long = (d.to - d.from) >= 32;
             let ret = d.to < stp(wash_start, 0);
             // The cloud stops listening for the length of a drop of four
             // bars or more that leaves a space.
             if zf < (x_freeze * 0.65) && (d.to - d.from) >= 64 && ret && ["subout", "bassroom", "chordsout"].contains(&d.name.as_str()) {
                 vis.push(gesture(GType::Freeze, "cloud freeze", d.from, d.to));
+            }
+            // Or the drone fills the space a drop of four bars or more
+            // leaves, for up to eight of them, where it is not there
+            // already.
+            if zd < (x_drone * 0.6)
+                && (d.to - d.from) >= 64
+                && ["subout", "bassroom", "chordsout"].contains(&d.name.as_str())
+                && vis.iter().all(|g| g.voice != Some("drone") || g.to <= d.from || g.from >= d.to)
+            {
+                let mut g = gesture(GType::Reveal, "drone", d.from, (d.from + 128).min(d.to));
+                g.voice = Some("drone");
+                g.a = Some(zd);
+                vis.push(g);
             }
             if d.name == "bassroom" && z[0] < x_perc && long {
                 let mut g = gesture(GType::Reveal, "hand drums", d.from, d.to);
@@ -706,6 +742,63 @@ impl Controller {
             out.extend(more);
         }
 
+        // Rolls into the echo (`x_stutter`): the sequencer plays a roll of
+        // snare hits into the turn of some fourth bars (see `play_step`,
+        // which asks the same numbers); about half of them are thrown.
+        {
+            let x_stut = self.get("x_stutter");
+            let mut b = 3i64;
+            while b < wash_start {
+                let hs = crate::music::seq::hash(r.seed, b as f64, 163.0);
+                if x_stut > 0.0 && hs < (x_stut * 0.45) && ((hs * 61.7) % 1.0) < 0.5 {
+                    let mut g = gesture(GType::Throw, "roll to echo", stp(b, if ((hs * 37.3) % 1.0) < 0.5 { 12 } else { 14 }), stp(b + 1, 1));
+                    g.key = Some("snare.throw_echo".into());
+                    g.voice = Some("snare");
+                    vis.push(g);
+                }
+                b += 4;
+            }
+        }
+
+        // Catch and hold (`x_aux_catch`): the engineer's hand on the desk
+        // before the band comes back. For the last two or four bars of a
+        // drop of four bars or more, or for two bars in the riddim's middle
+        // third where the tension is up, the spring is sent to the echo
+        // and the echo to the spring and the feedback pushed (see
+        // `desired`), and on the downbeat it is cut. Never within 32 bars
+        // of another, and never over a runaway or a tape brake.
+        {
+            let mut r_catch = Rng::new((s_seed * 53.0) + 3617.0);
+            let x_catch = self.get("x_aux_catch");
+            let mut got: Vec<i64> = Vec::new();
+            let busy = |out: &[Gesture], vis: &[Gesture], a: i64, z: i64| out.iter().chain(vis.iter()).any(|g| (g.typ == GType::Runaway || g.typ == GType::Brake) && g.from < z && g.to > a);
+            let drops: Vec<(i64, i64)> = out.iter().filter(|g| g.typ == GType::Mute && g.name != "clearsub").map(|g| (g.from, g.to)).collect();
+            let mut spans: Vec<(i64, i64)> = Vec::new();
+            for (from, to) in drops {
+                let zc = [r_catch.next(), r_catch.next()];
+                let a = (to - ([2i64, 2, 4][ix(zc[1], 3)] * 16)).max(from);
+                if zc[0] < (x_catch * 0.6) && (to - from) >= 64 && to < stp(wash_start, 0) && got.iter().all(|g| (g - a).abs() >= 512) && !busy(&out, &vis, a, to) {
+                    got.push(a);
+                    spans.push((a, to));
+                }
+            }
+            let mut b = 0i64;
+            while b < wash_start {
+                let v = self.vars_at(r, start, b);
+                let zp = [r_catch.next(), r_catch.next()];
+                let (a, z) = (stp(b + 2, 0), stp(b + 4, 0));
+                if v.version == 1 && zp[0] < (x_catch * 0.25 * v.t) && b >= 8 && (b + 4) <= wash_start && got.iter().all(|g| (g - a).abs() >= 512) && !busy(&out, &vis, a, z) {
+                    got.push(a);
+                    spans.push((a, z));
+                }
+                b += 4;
+            }
+            for (a, z) in spans {
+                vis.push(gesture(GType::AuxCatch, "aux catch", a, z));
+                vis.push(gesture(GType::CatchCut, "catch cut", z, z + 3));
+            }
+        }
+
         out.extend(vis);
 
         // Wash out, then the airlock: the band is gone and the echo is left
@@ -875,6 +968,28 @@ impl Controller {
                 GType::Freeze => {
                     out.insert(freeze, 1.0);
                 }
+                // Catch and hold: the spring into the echo (a hand's send,
+                // borrowed), the echo into the spring, and the feedback up
+                // to 0.88, all along the square of the way; and where the
+                // shifter is off, 6 Hz of it.
+                GType::AuxCatch => {
+                    let x2 = x * x;
+                    let bs = self.lend("spring.send_echo");
+                    out.insert(id(self, "spring.send_echo"), round_to(lerp(bs, bs.max(-10.0), x2), 0.5));
+                    let es = id(self, "echo.send_spring");
+                    let cur = out[&es];
+                    out.insert(es, round_to(lerp(cur, cur.max(-14.0), x2), 1.0));
+                    let cur = out[&fb];
+                    out.insert(fb, round_to(lerp(cur, cur.max(0.88), x2), 0.02));
+                    if self.base_of("echo.shift_hz").abs() < 0.05 {
+                        self.lend("echo.shift_hz");
+                        out.insert(id(self, "echo.shift_hz"), 6.0);
+                    }
+                }
+                // And the cut: three steps with next to no feedback.
+                GType::CatchCut => {
+                    out.insert(fb, 0.1);
+                }
                 GType::Wash => {
                     for sid in &send_ids {
                         let cur = out[sid];
@@ -928,7 +1043,7 @@ impl Controller {
             round_to(self.get("feel_sparse"), 0.05),
         ];
         key.extend(r.feel.unwrap_or([-1.0; 9]));
-        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze"] {
+        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch"] {
             key.push(round_to(self.get(k), 0.02));
         }
         if Some(&key) != self.cond.script_key.as_ref() {

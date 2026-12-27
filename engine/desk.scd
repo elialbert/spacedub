@@ -441,13 +441,25 @@
 	// `makeup` is gain after the saturation, at most 6 dB: the saturation
 	// holds the mix under minus the drive, and this gives some of that
 	// back. The master's ceilings and its limiter come after it.
-	SynthDef(\sdDeskOut, { |in = 0, out = 0, sweep = 20, drive = 1.4, makeup = 1|
+	// `console` (`x_console`) is a preamp ahead of that saturation, pushed:
+	// a soft clip that is not the same both ways (it adds the second
+	// harmonic, which a symmetrical one cannot), then 2.5 dB more around
+	// 650 Hz and 2 dB less above 6 kHz at the top of the dial. The mix gets
+	// thick and a little dull, as off a cassette, at the level it had. At 0
+	// the mix goes past it.
+	SynthDef(\sdDeskOut, { |in = 0, out = 0, sweep = 20, drive = 1.4, makeup = 1, console = 0|
 		var sig, filt, f, use;
 		sig = In.ar(in, 2);
 		f = Lag.kr(sweep.clip(20, 8000), 0.08);
 		filt = BHiPass.ar(BHiPass.ar(sig, f, 1 / 0.541), f, 1 / 1.307);
 		use = Lag.kr(f > 21, 0.05);
 		sig = (filt * use) + (sig * (1 - use));
+		{
+			var c = Lag.kr(console.clip(0, 1), 0.1), on = Lag.kr(console > 0.0005, 0.05);
+			var pre = LeakDC.ar((sig + (0.18 * c * sig.squared)).tanh, 0.9995);
+			pre = BHiShelf.ar(BPeakEQ.ar(pre, 650, 1, 2.5 * c), 6000, 1, -2 * c);
+			sig = sig + ((pre - sig) * on);
+		}.value;
 		drive = Lag.kr(drive.clip(1, 16), 0.1);
 		sig = (sig * drive).tanh / drive;
 		sig = sig * Lag.kr(makeup.clip(1, 2), 0.1);
@@ -577,7 +589,8 @@
 				perc: (fader: -4, hpf: 150, spring: -14, chamber: -18),
 				sigh: (fader: -12, hpf: 200, chamber: -6, echo: -14),
 				siren: (fader: -16, hpf: 300, echo: -4, spring: -14),
-				horn: (fader: -8, hpf: 140, echo: -12, chamber: -12)
+				horn: (fader: -8, hpf: 140, echo: -12, chamber: -12),
+				drone: (fader: -14, hpf: 180, chamber: -6, echo: -16)
 			);
 			stripNames.do { |n|
 				var st = strips[n], isRet = fxNames.includes(n);
@@ -684,6 +697,8 @@
 			add.(\bus_sweep, 20, 4000, 20, { |v| deskOut.set(\sweep, v) }, false);
 			add.(\bus_drive, 0, 18, 6, { |v| deskOut.set(\drive, v.dbamp) });
 			add.(\bus_makeup, 0, 6, 0, { |v| deskOut.set(\makeup, v.dbamp) });
+			// The preamp ahead of the bus drive, pushed.
+			add.(\x_console, 0, 1, 0, { |v| deskOut.set(\console, v) });
 
 			add.(\glue_on, 0, 1, 1, { |v| ctx[\setGlue].(v.round) });
 			add.(\glue_thresh, -30, 0, -12, { |v| master.set(\glueThresh, v.dbamp) });

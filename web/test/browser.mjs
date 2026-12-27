@@ -105,9 +105,9 @@ try {
   await load();
   check(errors.length === 0, 'the page loads without an error', errors.join(' | '));
   const info = await js(`return { strips: SD.st.strips.length, params: Object.keys(SD.st.spec).length, presets: SD.st.presets, preset: SD.st.preset.name, sr: SD.st.audio.sr, state: SD.st.audio.state };`);
-  check(info.strips === 25 && info.params > 250, 'the desk is laid out', `${info.strips} strips, ${info.params} controls`);
+  check(info.strips === 26 && info.params > 250, 'the desk is laid out', `${info.strips} strips, ${info.params} controls`);
   check(info.presets.length >= 10 && info.preset === 'e1', 'the presets came with the page', `${info.presets.length}, "${info.preset}" loaded`);
-  check(await js(`return document.getElementById('kStrips').children.length === 25 && document.getElementById('pQuick').children.length >= 10;`), 'the page built its controls');
+  check(await js(`return document.getElementById('kStrips').children.length === 26 && document.getElementById('pQuick').children.length >= 10;`), 'the page built its controls');
 
   // START
   await js(`document.getElementById('show').click(); return true;`);

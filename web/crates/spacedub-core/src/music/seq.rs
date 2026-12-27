@@ -16,6 +16,10 @@ use crate::prng::{self, clip, dbamp, midicps, round_to, seed_mix, Rng};
 use std::rc::Rc;
 
 const LOOKAHEAD: f64 = 0.15;
+/// The clicks' and taps' levels: set by measurement so that each peaks 12
+/// to 16 dB under the snare.
+const MICRO_PING: f64 = 0.48;
+const MICRO_TAP: f64 = 0.48;
 
 /// A reveal asked for by hand: a visitor, and how long it stays.
 #[derive(Clone, Debug)]
@@ -37,6 +41,8 @@ pub struct SeqState {
     logical0: f64,
     last_bass: Option<f64>,
     last_mid: Option<f64>,
+    /// The bass has just played a flat second: the next note slides from it.
+    slide_next: bool,
     /// Shifts the clock, to visit another moment.
     pub offset: f64,
     manual: Vec<Visit>,
@@ -85,7 +91,7 @@ fn drift(seed: f64, chan: f64, bar: f64, period: f64) -> f64 {
 }
 
 /// A number from 0 to 1 that depends only on what it is given.
-fn hash(seed: f64, a: f64, b: f64) -> f64 {
+pub(crate) fn hash(seed: f64, a: f64, b: f64) -> f64 {
     prng::first((seed * 3.0) + (a * 7919.0) + (b * 104729.0) + 31.0)
 }
 
@@ -422,6 +428,22 @@ impl Controller {
                     }
                 }
             }
+            voice::DRONE => {
+                // One note for the whole visit, on the root two octaves
+                // up, its fifth, and the ninth (the flat second in
+                // Phrygian).
+                if rel == 0 {
+                    let hz = midicps(r.root as f64) * 4.0;
+                    let mut p = note_args();
+                    p[np::F0] = hz as f32;
+                    p[np::F0 + 1] = (hz * 1.5) as f32;
+                    p[np::F0 + 2] = (hz * if r.mode == Mode::Phrygian { 16.0 / 15.0 } else { 9.0 / 8.0 }) as f32;
+                    p[np::DUR] = ((vz.to - vz.from) as f64 * step_dur) as f32;
+                    p[np::AMP] = trim as f32;
+                    p[np::DEEP] = deep as f32;
+                    self.note(voice::DRONE, when, p);
+                }
+            }
             voice::SIREN => {
                 if rel == 0 {
                     let lo = 450.0 + (a * 250.0);
@@ -507,6 +529,7 @@ impl Controller {
         self.seq.riddim_start = start;
         self.seq.last_bass = None;
         self.seq.last_mid = None;
+        self.seq.slide_next = false;
         if changed {
             self.seq.manual.clear();
         }
@@ -561,6 +584,46 @@ impl Controller {
         let x_ghost = self.get("x_ghosts");
         let x_oct = self.get("x_octave");
         let x_tail = self.get("x_tail");
+        // The contemporary batch. Each at 0 leaves every note as it was.
+        let x_fm = self.get("x_chord_fm");
+        let x_fold = self.get("x_fold");
+        let x_micro = self.get("x_micro");
+        let x_stut = self.get("x_stutter");
+        let x_ext = self.get("x_ext9");
+        let x_b2 = self.get("x_b2_bass");
+        // The chord with one note suspended, for four bars at a time: the
+        // ninth where the root was (a semitone lower where the scale has no
+        // whole tone there), or the eleventh where the third was. The bass
+        // still has the root.
+        let ext = |ch: &[i32]| -> Vec<i32> {
+            let mut c = ch.to_vec();
+            // (One number, and a second made out of it: two from this
+            // generator with seeds a fixed step apart would move together.)
+            let he = hash(seed, bar.div_euclid(4) as f64, 173.0);
+            if x_ext <= 0.0 || he >= x_ext || c.is_empty() {
+                return c;
+            }
+            let scale: [i32; 7] = match r.mode {
+                Mode::Phrygian => [0, 1, 3, 5, 7, 8, 10],
+                Mode::Dorian => [0, 2, 3, 5, 7, 9, 10],
+                _ => [0, 2, 3, 5, 7, 8, 10],
+            };
+            if ((he * 53.9) % 1.0) < 0.6 {
+                c[0] += if scale.contains(&(c[0] + 2).rem_euclid(12)) { 2 } else { 1 };
+            } else if c.len() > 1 {
+                c[1] = c[0] + 5;
+            }
+            c
+        };
+        // The metal chord's colour is one of four, for sixteen bars at a
+        // time.
+        let fm_ratio = [2.0, 3.0, 1.414, 2.76][((hash(seed, bar.div_euclid(16) as f64, 113.0) * 4.0).floor() as usize).min(3)];
+        let metal = |p: &mut NoteArgs| {
+            if x_fm > 0.0 {
+                p[np::FM] = x_fm as f32;
+                p[np::FM_RATIO] = fm_ratio as f32;
+            }
+        };
         let voiced = |freqs: Vec<f64>| -> Vec<f64> {
             if x_voic <= 0.0 {
                 return freqs;
@@ -637,7 +700,10 @@ impl Controller {
             if e[0] != step as f64 {
                 continue;
             }
-            let hz0 = self.safe_hz(midicps(r.root as f64 + e[1]));
+            // The flat second (`x_b2_bass`): the last note of a bar, where
+            // it is late in the bar, in the octave it was in.
+            let b2 = x_b2 > 0.0 && r.mode == Mode::Phrygian && e[0] >= 10.0 && at(bass_pat, bar).iter().all(|x| x[0] <= e[0]) && hash(seed, bar.div_euclid(2) as f64, 179.0) < (x_b2 * 0.5);
+            let hz0 = self.safe_hz(midicps(r.root as f64 + if b2 { (e[1] - e[1].rem_euclid(12.0)) + 1.0 } else { e[1] }));
             // The phrase's downbeat an octave down, where the sub is
             // allowed the note.
             let hz = if x_oct > 0.0 && e[0] == 0.0 && bar % 2 == 0 && (hz0 / 2.0) >= (self.lowest * 0.995) && hash(seed, bar.div_euclid(8) as f64, 3.0) < (x_oct * 0.6) { hz0 / 2.0 } else { hz0 };
@@ -645,11 +711,13 @@ impl Controller {
             let mut rn = Rng::new((seed * 3.0) + (n as f64 * 7919.0) + 17.0);
             let soft = rn.next() < ch.attack;
             let attack = if soft { 0.03 + (rn.next() * 0.09) } else { 0.004 };
+            // (The note after a flat second slides down from it.)
+            let slide_next = self.seq.slide_next;
             let from = match self.seq.last_bass {
-                Some(l) if e[4] > 0.0 => l,
+                Some(l) if e[4] > 0.0 || slide_next => l,
                 _ => hz,
             };
-            let slide = (e[4] * step_dur * 0.45 * (0.4 + (ch.glide * 2.2))).max(0.03);
+            let slide = (e[4] * step_dur * 0.45 * (0.4 + (ch.glide * 2.2))).max(if slide_next { step_dur * 0.8 } else { 0.03 });
             let dur = e[2] * step_dur;
             let mut body_dur = dur;
             let mut rel = -1.0;
@@ -697,8 +765,12 @@ impl Controller {
             // A ghost is left behind by about one note in three.
             p[np::GHOST] = if rn.next() < 0.35 { ch.ghost as f32 } else { 0.0 };
             growl_args(&mut p, &ch);
+            if x_fold > 0.0 {
+                p[np::FOLD] = x_fold as f32;
+            }
             self.note(voice::GROWL, t, p);
             self.seq.last_bass = Some(hz);
+            self.seq.slide_next = b2;
         }
         // The second bass, when the plan has one: the same character an
         // octave up, with a fundamental of its own and no sub.
@@ -783,6 +855,25 @@ impl Controller {
                 self.note(voice::KICK, td, p);
             }
         }
+        // Rolls (`x_stutter`): into the turn of some fourth bars, a run of
+        // snare or rim hits that gets louder: four thirty-second notes from
+        // the "and" of four, or five that close up from beat four. (The
+        // conductor throws about half of them into the echo.)
+        if x_stut > 0.0 && !in_lock && bar.rem_euclid(4) == 3 && snare_pat.is_some() && hash(seed, bar as f64, 163.0) < (x_stut * 0.45) {
+            let hs = hash(seed, bar as f64, 163.0);
+            let first = if ((hs * 37.3) % 1.0) < 0.5 { 12 } else { 14 };
+            if step == first {
+                let offs: &[f64] = if first == 12 { &[0.0, 1.25, 2.25, 3.0, 3.5] } else { &[0.0, 0.5, 1.0, 1.5] };
+                let tn = if ((hs * 113.9) % 1.0) < 0.5 { 0.15 } else { 0.8 };
+                for (i, o) in offs.iter().enumerate() {
+                    let mut p = note_args();
+                    p[np::AMP] = ((0.35 + (0.5 * i as f64 / (offs.len() - 1) as f64)) * trim) as f32;
+                    p[np::TONE] = tn;
+                    tone(&mut p, false);
+                    self.note(voice::SNARE, td + (o * step_dur), p);
+                }
+            }
+        }
         // The hat's phaser: its notches move over six bars, against the
         // eight of everything else.
         for e in at(pat("hat"), bar) {
@@ -811,9 +902,10 @@ impl Controller {
             let mut p = note_args();
             p[np::AMP] = (e[1] * back) as f32;
             p[np::DECAY] = (e[2] * step_dur * 1.2) as f32;
-            freqs(&mut p, &voiced(self.chord_hz(&r, &chord, 55, 4)));
+            freqs(&mut p, &voiced(self.chord_hz(&r, &ext(&chord), 55, 4)));
             p[np::CUTOFF] = (1300.0 * 2f64.powf(dr2(11.0, 32.0, 1.1))) as f32;
             tone(&mut p, true);
+            metal(&mut p);
             self.note(voice::STAB, t, p);
         }
         for e in at(pat("skank"), bar) {
@@ -822,8 +914,9 @@ impl Controller {
             }
             let mut p = note_args();
             p[np::AMP] = (e[1] * back) as f32;
-            freqs(&mut p, &voiced(self.chord_hz(&r, &chord, 60, 4)));
+            freqs(&mut p, &voiced(self.chord_hz(&r, &ext(&chord), 60, 4)));
             tone(&mut p, true);
+            metal(&mut p);
             self.note(voice::SKANK, t, p);
         }
         for e in at(pat("organ"), bar) {
@@ -833,9 +926,52 @@ impl Controller {
             let mut p = note_args();
             p[np::AMP] = (e[1] * back) as f32;
             p[np::DUR] = (e[2] * step_dur * 0.6) as f32;
-            freqs(&mut p, &voiced(self.chord_hz(&r, &chord, 53, 3)));
+            freqs(&mut p, &voiced(self.chord_hz(&r, &ext(&chord), 53, 3)));
             tone(&mut p, true);
             self.note(voice::ORGAN, t, p);
+        }
+        // Clicks and taps (`x_micro`): two small sounds on the hand drums'
+        // strip, each going round in a cycle of its own, five sixteenths
+        // and seven, against the sixteen of the bar. Which has which, and
+        // which steps of each cycle sound, is new every sixteen bars; the
+        // dial is how many of them do. They play on through the drops and
+        // stop for the airlock.
+        if x_micro > 0.0 && !in_lock {
+            let sec = bar.div_euclid(16);
+            let k = n - (sec * 256);
+            let per: i64 = if hash(seed, sec as f64, 149.0) < 0.5 { 5 } else { 7 };
+            let kp = k.rem_euclid(per);
+            let kq = k.rem_euclid(12 - per);
+            let hp = hash(seed, (sec * 16 + kp) as f64, 149.5);
+            let hq = hash(seed, (sec * 16 + kq) as f64, 151.5);
+            if hp < (0.08 + (0.3 * x_micro)) {
+                // A ping on a note of the riddim's pentatonic, three or
+                // four octaves over the root, a little late, to the right.
+                let penta: [f64; 5] = if r.mode == Mode::Phrygian { [0.0, 1.0, 5.0, 7.0, 10.0] } else { [0.0, 3.0, 5.0, 7.0, 10.0] };
+                let h2 = (hp * 71.3) % 1.0;
+                let mut hz = midicps(r.root as f64 + 48.0 + penta[((h2 * 5.0).floor() as usize).min(4)] + if kp % 2 == 1 { 12.0 } else { 0.0 });
+                while hz < 800.0 {
+                    hz *= 2.0;
+                }
+                let mut p = note_args();
+                p[np::MODE] = 1.0;
+                p[np::FREQ] = hz as f32;
+                p[np::DECAY] = (0.018 + (h2 * 0.037)) as f32;
+                p[np::AMP] = ((0.63 + (h2 * 0.37)) * trim * MICRO_PING) as f32;
+                p[np::PAN] = (0.45 + (h2 * 0.4)) as f32;
+                self.note(voice::PERC, t + (hp * 0.012), p);
+            }
+            if hq < (0.06 + (0.2 * x_micro)) || (kq == 0 && x_micro > 0.3) {
+                // A tap, a block of wood, to the left.
+                let h3 = hash(seed, sec as f64, 152.5);
+                let mut p = note_args();
+                p[np::MODE] = 2.0;
+                p[np::FREQ] = (520.0 * 2f64.powf(h3 * 0.8)) as f32;
+                p[np::DECAY] = (0.025 + (hq * 0.035)) as f32;
+                p[np::AMP] = (if kq == 0 { 1.0 } else { 0.6 } * trim * MICRO_TAP) as f32;
+                p[np::PAN] = -0.6;
+                self.note(voice::PERC, t, p);
+            }
         }
         // The visitors: whoever the conductor's script has let in at this
         // step, and whoever a hand has asked for.
@@ -1007,7 +1143,12 @@ impl Controller {
         if x > 0.5 && self.seq.running {
             let from = ((self.seq.next_step + 1) as f64 / 16.0).ceil() as i64 * 16;
             let a = self.rng.f() as f64;
-            self.seq.manual.push(Visit { voice: v, from, to: from + if v == voice::SIREN { 16 } else { 64 }, a });
+            let len = match v {
+                voice::SIREN => 16,
+                voice::DRONE => 128,
+                _ => 64,
+            };
+            self.seq.manual.push(Visit { voice: v, from, to: from + len, a });
         }
     }
     /// "Hook and answer now": the melodica and the horn together.

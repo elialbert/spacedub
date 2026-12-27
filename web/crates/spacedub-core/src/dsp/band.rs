@@ -243,6 +243,7 @@ pub struct Growl {
     bloom: f32,
     ghost: f32,
     fund: f32,
+    fold: f32,
 }
 impl Growl {
     fn new(sr: f32, rng: &mut Xo) -> Growl {
@@ -291,6 +292,7 @@ impl Growl {
             bloom: 0.0,
             ghost: 0.0,
             fund: 0.0,
+            fold: 0.0,
         }
     }
     fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
@@ -326,6 +328,7 @@ impl Growl {
         self.swell = arg(p[np::SWELL], 0.0);
         self.bloom = arg(p[np::BLOOM], 0.0);
         self.fund = arg(p[np::FUND], 0.0);
+        self.fold = clipf(arg(p[np::FOLD], 0.0), 0.0, 1.0);
         let f0 = arg(p[np::FROM], 49.0).max(cx.lowest);
         self.f = f0;
         self.pluck.trigger((1.0 / f0).min(0.03), 2.5, 0.55, cx.sr);
@@ -397,6 +400,13 @@ impl Growl {
                 }
                 self.latch_phase += self.latch_inc;
                 sig += (self.latch - sig) * grit_mix;
+            }
+            // The fold (`x_fold`): the wave bent back on itself, ahead of
+            // the filter. All of it is above the high-pass below.
+            // (At 0.45 of its level: folded, far more of the note is above
+            // the high-pass, and it would be a dial for loudness.)
+            if self.fold > 0.0 {
+                sig += ((sig * (1.0 + self.fold * 4.5)).sin() * 0.45 - sig) * self.fold;
             }
             if self.h.k % SUB as u64 == 0 {
                 let cut = 170.0 * 2f32.powf(self.open * 4.0) * (1.0 + pluck * 2.0 * fall) * self.cutw;
@@ -662,7 +672,24 @@ pub struct Stab {
     dark: f32,
     organic: f32,
     res: f32,
+    // The metal chord (`x_chord_fm`).
+    fm: f32,
+    fm_ratio: f32,
+    fm_car: [[Sine; 2]; 4],
+    fm_mod: [Sine; 4],
+    fm_idx: Env,
+    fm_snap: Env,
+    fm_bp: Biquad,
+    fm_breath: Env,
+    fm_hp: [Biquad; 2],
 }
+
+/// The metal chord's level against the saws', set by measurement so that
+/// a stab peaks within 2 dB of where it did (the four colours are not
+/// equally loud).
+const STAB_FM: f32 = 0.2;
+const SKANK_FM: f32 = 0.12;
+
 impl Stab {
     fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
         let organic = arg(p[np::ORGANIC], 0.0);
@@ -700,6 +727,19 @@ impl Stab {
         self.amp = arg(p[np::AMP], 1.0);
         self.organic = organic;
         self.res = clipf(0.35, 0.1, 1.0);
+        self.fm = clipf(arg(p[np::FM], 0.0), 0.0, 1.0);
+        if self.fm > 0.0 {
+            self.fm_ratio = arg(p[np::FM_RATIO], 2.0);
+            self.fm_car = [[Sine::new(0.0); 2]; 4];
+            self.fm_mod = [Sine::new(0.0); 4];
+            self.fm_idx = Env::perc(0.001, 0.09, 1.0, -5.0);
+            self.fm_snap = Env::perc(0.001, (decay * 0.7).max(0.06), 1.0, -5.0);
+            self.fm_bp = Biquad::new(bpf(clipf(cutoff * 1.4, 200.0, 9000.0), 0.45, cx.sr));
+            self.fm_breath = Env::perc(0.002, 0.055, 1.0, -4.0);
+            // (A bending sine that is no harmonic of the note makes tones
+            // under it: they are taken off here, and again with the rest.)
+            self.fm_hp = [Biquad::new(hpf(150.0, cx.sr)); 2];
+        }
     }
     fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
         let kr = cx.sr / SUB as f32;
@@ -743,6 +783,24 @@ impl Stab {
                 sl += (tl - sl) * self.organic;
                 sr_ += (tr - sr_) * self.organic;
             }
+            if self.fm > 0.0 {
+                // A struck metal chord: for each note a sine whose phase
+                // another sine bends, hard at first and then not at all, a
+                // pair a little apart on the two sides, and a puff of
+                // noise on the front.
+                let idx = self.fm * 3.2 * self.fm_idx.next(cx.sr);
+                let (mut ml, mut mr) = (0.0, 0.0);
+                for j in 0..4 {
+                    let f = self.freqs[j];
+                    let pm = self.fm_mod[j].next(f * self.fm_ratio, cx.isr) * idx;
+                    ml += self.fm_car[j][0].next_pm(f * 0.996, pm, cx.isr);
+                    mr += self.fm_car[j][1].next_pm(f * 1.004, pm, cx.isr);
+                }
+                let snap = self.fm_snap.next(cx.sr) * STAB_FM;
+                let breath = self.fm_bp.next(cx.rng.bi()) * self.fm_breath.next(cx.sr) * 0.28;
+                sl += ((self.fm_hp[0].next(ml) * snap + breath) - sl) * self.fm * 0.85;
+                sr_ += ((self.fm_hp[1].next(mr) * snap + breath) - sr_) * self.fm * 0.85;
+            }
             let e = self.env.next(cx.sr) * self.amp;
             let tick = self.cl.will_tick();
             l[i] += self.cl.next(self.hl.next(sl) * e);
@@ -773,6 +831,11 @@ pub struct Skank {
     amp: f32,
     organic: f32,
     pan: (f32, f32),
+    fm: f32,
+    fm_ratio: f32,
+    fm_car: [Sine; 4],
+    fm_mod: [Sine; 4],
+    fm_idx: Env,
 }
 impl Skank {
     fn new(sr: f32, rng: &mut Xo) -> Skank {
@@ -790,6 +853,11 @@ impl Skank {
             amp: 0.0,
             organic: 0.0,
             pan: (0.7, 0.7),
+            fm: 0.0,
+            fm_ratio: 2.0,
+            fm_car: [Sine::default(); 4],
+            fm_mod: [Sine::default(); 4],
+            fm_idx: Env::default(),
         }
     }
     fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
@@ -814,6 +882,13 @@ impl Skank {
         self.amp = arg(p[np::AMP], 1.0);
         self.organic = organic;
         self.pan = pan2(arg(p[np::PAN], -0.25));
+        self.fm = clipf(arg(p[np::FM], 0.0), 0.0, 1.0);
+        if self.fm > 0.0 {
+            self.fm_ratio = arg(p[np::FM_RATIO], 2.0);
+            self.fm_car = [Sine::new(0.0); 4];
+            self.fm_mod = [Sine::new(0.0); 4];
+            self.fm_idx = Env::perc(0.001, 0.04, 1.0, -5.0);
+        }
     }
     fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
         for i in std::mem::take(&mut self.h.wait)..SUB {
@@ -835,6 +910,17 @@ impl Skank {
                     pl += self.pluck[j].next(n);
                 }
                 sig += (pl * 0.5 - sig) * self.organic;
+            }
+            if self.fm > 0.0 {
+                // Two fifths of the way to the stab's metal chord.
+                let idx = self.fm * 2.4 * self.fm_idx.next(cx.sr);
+                let mut m = 0.0;
+                for j in 0..4 {
+                    let f = self.freqs[j];
+                    let pm = self.fm_mod[j].next(f * self.fm_ratio, cx.isr) * idx;
+                    m += self.fm_car[j].next_pm(f, pm, cx.isr);
+                }
+                sig += (m * SKANK_FM - sig) * self.fm * 0.4;
             }
             sig = self.lp.next(self.hp.next(sig));
             sig = self.crunch.next(sig * self.env.next(cx.sr) * self.amp);
@@ -1004,10 +1090,35 @@ pub struct Perc {
     slap: f32,
     shake: f32,
     pan: (f32, f32),
+    /// 0 the hand drum; 1 a ping, 2 a tap (the clicks and taps).
+    mode: u8,
+    m_osc: [Sine; 2],
+    m_env: [Env; 2],
+    m_f: [f32; 2],
+    m_hp: [Biquad; 2],
+    m_tick_hp: Biquad,
+    m_tick: Env,
 }
 impl Perc {
     fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
         let decay = arg(p[np::DECAY], 0.18).max(0.001);
+        self.mode = clipf(arg(p[np::MODE], 0.0), 0.0, 2.0).round() as u8;
+        if self.mode > 0 {
+            // A tone that dies away by 60 dB in `decay`, as a filter rings
+            // when it is flicked; the tap has a second mode and a tick of
+            // noise.
+            let mf = clipf(arg(p[np::FREQ], 190.0), 300.0, 9000.0);
+            self.h.start(born, wait, decay + 0.05, cx.sr);
+            self.m_f = [mf, (mf * 2.71).min(12000.0)];
+            self.m_osc = [Sine::new(std::f32::consts::FRAC_PI_2); 2];
+            self.m_env = [Env::perc(0.0, decay, 1.0, -6.908), Env::perc(0.0, decay * 0.6, 1.0, -6.908)];
+            self.m_hp = [Biquad::new(hpf(300.0, cx.sr)); 2];
+            self.m_tick_hp = Biquad::new(hpf(3000.0, cx.sr));
+            self.m_tick = Env::perc(0.0003, 0.004, 1.0, -4.0);
+            self.amp = arg(p[np::AMP], 1.0);
+            self.pan = pan2(arg(p[np::PAN], 0.0));
+            return;
+        }
         self.f = arg(p[np::FREQ], 190.0) * (1.0 - arg(p[np::DEEP], 0.0) * 0.2);
         self.h.start(born, wait, decay + 0.35, cx.sr);
         self.hit = Env::perc(0.0005, 0.006, 1.0, -4.0);
@@ -1036,6 +1147,26 @@ impl Perc {
     fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
         let a = [0.3, 0.2, 0.12];
         let dry = 1.0 - clipf(self.shake, 0.0, 1.0);
+        if self.mode > 0 {
+            for i in std::mem::take(&mut self.h.wait)..SUB {
+                let mut sig = self.m_osc[0].next(self.m_f[0], cx.isr) * self.m_env[0].next(cx.sr);
+                if self.mode == 2 {
+                    let second = self.m_osc[1].next(self.m_f[1], cx.isr) * self.m_env[1].next(cx.sr);
+                    sig = (sig + second * 0.5 + self.m_tick_hp.next(cx.rng.bi()) * self.m_tick.next(cx.sr) * 0.25) * 0.7;
+                }
+                // Nothing under 300 Hz, and no crunch.
+                let sig = self.m_hp[0].next(sig);
+                let sig = (self.m_hp[1].next(sig) * self.amp * 0.5).tanh();
+                l[i] += sig * self.pan.0;
+                r[i] += sig * self.pan.1;
+                self.h.k += 1;
+                if self.h.k >= self.h.end {
+                    self.h.on = false;
+                    break;
+                }
+            }
+            return;
+        }
         for i in std::mem::take(&mut self.h.wait)..SUB {
             let mut sig = 0.0;
             if dry > 0.0 {
@@ -1287,6 +1418,86 @@ impl Horn {
     }
 }
 
+/// Makes the drone, through its strip, 16 to 18 dB under the dry band.
+const DRONE_GAIN: f32 = 0.17;
+
+/// Drone: the sixth visitor. Bowed glass: three pitches, each a pair of
+/// tones a third of a percent apart on the two sides, with two faint upper
+/// partials that are not quite harmonics, a slow unsteadiness as of a bow,
+/// and a narrow band of noise at the pitch for the rosin. See `sdDrone`.
+#[derive(Clone, Default)]
+pub struct Drone {
+    h: Hdr,
+    env: Env,
+    osc: [[[Sine; 3]; 2]; 3],
+    drift: [[LfNoise; 2]; 3],
+    dv: [[f32; 2]; 3],
+    pink: Option<[[Pink; 2]; 3]>,
+    air: [[Biquad; 2]; 3],
+    hp: [[Biquad; 2]; 2],
+    lp: [Biquad; 2],
+    freqs: [f32; 3],
+    amp: f32,
+}
+impl Drone {
+    fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
+        let hold = arg(p[np::DUR], 20.0).max(1.0);
+        self.h.start(born, wait, hold + 1.2, cx.sr);
+        self.env = Env::new(&[0.0, 1.0, 1.0, 0.0], &[hold * 0.4, hold * 0.25, hold * 0.35 + 1.2], &[Curve::Num(2.0), Curve::Lin, Curve::Num(-2.0)]);
+        let def = [147.0, 220.0, 165.0];
+        if self.pink.is_none() {
+            self.pink = Some(std::array::from_fn(|_| [Pink::new(cx.rng), Pink::new(cx.rng)]));
+        }
+        for j in 0..3 {
+            self.freqs[j] = arg(p[np::F0 + j], def[j]);
+            for c in 0..2 {
+                self.osc[j][c] = [Sine::new(0.0); 3];
+                self.drift[j][c] = LfNoise::new(cx.rng);
+                self.dv[j][c] = 1.0;
+                self.air[j][c] = Biquad::new(bpf(self.freqs[j], 0.06, cx.sr));
+            }
+        }
+        let h = hpf(180.0, cx.sr);
+        self.hp = [[Biquad::new(h); 2]; 2];
+        self.lp = [Biquad::new(lpf(3200.0 * (1.0 - 0.45 * clipf(arg(p[np::DEEP], 0.0), 0.0, 1.0)), cx.sr)); 2];
+        self.amp = arg(p[np::AMP], 1.0);
+    }
+    fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
+        let kr = cx.sr / SUB as f32;
+        let w = [1.0, 0.8, 0.6];
+        let pink = self.pink.as_mut().unwrap();
+        for i in std::mem::take(&mut self.h.wait)..SUB {
+            if self.h.k % SUB as u64 == 0 {
+                for j in 0..3 {
+                    for c in 0..2 {
+                        self.dv[j][c] = 1.0 + self.drift[j][c].step1(0.15, kr, cx.rng) * 0.004;
+                    }
+                }
+            }
+            let e = self.env.next(cx.sr) * self.amp;
+            let mut out = [0.0f32; 2];
+            for (c, o) in out.iter_mut().enumerate() {
+                let mut sig = 0.0;
+                for j in 0..3 {
+                    let f = self.freqs[j] * self.dv[j][c] * if c == 0 { 1.0 } else { 1.0035 };
+                    let tone = self.osc[j][c][0].next(f, cx.isr) + self.osc[j][c][1].next(f * 2.003, cx.isr) * 0.25 + self.osc[j][c][2].next(f * 3.011, cx.isr) * 0.1;
+                    sig += tone * w[j] + self.air[j][c].next(pink[j][c].next(cx.rng)) * 2.0;
+                }
+                let sig = self.hp[c][0].next(sig * DRONE_GAIN);
+                let sig = self.hp[c][1].next(sig);
+                *o = self.lp[c].next(sig) * e;
+            }
+            l[i] += out[0];
+            r[i] += out[1];
+            self.h.k += 1;
+            if self.h.k >= self.h.end {
+                self.h.on = false;
+                break;
+            }
+        }
+    }
+}
+
 // ---- the pools ----------------------------------------------------------
 
 macro_rules! pool {
@@ -1322,6 +1533,7 @@ pool!(slot_perc, Perc);
 pool!(slot_sigh, Sigh);
 pool!(slot_siren, Siren);
 pool!(slot_horn, Horn);
+pool!(slot_drone, Drone);
 
 pub struct Band {
     bass: Vec<Bass>,
@@ -1338,6 +1550,7 @@ pub struct Band {
     sigh: Vec<Sigh>,
     siren: Vec<Siren>,
     horn: Vec<Horn>,
+    drone: Vec<Drone>,
     born: u64,
 }
 
@@ -1359,6 +1572,7 @@ impl Band {
             sigh: vec![Sigh::default(); 3],
             siren: vec![Siren::default(); 2],
             horn: vec![Horn::default(); 4],
+            drone: vec![Drone::default(); 2],
             born: 0,
         }
     }
@@ -1382,12 +1596,13 @@ impl Band {
             voice::SIGH => slot_sigh(&mut self.sigh).start(p, b, wait, cx),
             voice::SIREN => slot_siren(&mut self.siren).start(p, b, wait, cx),
             voice::HORN => slot_horn(&mut self.horn).start(p, b, wait, cx),
+            voice::DRONE => slot_drone(&mut self.drone).start(p, b, wait, cx),
             _ => {}
         }
     }
 
     /// Render one block of every sounding note into its strip's input.
-    /// `bus` is [left, right] for each of the band's fourteen strips.
+    /// `bus` is [left, right] for each of the band's fifteen strips.
     pub fn render(&mut self, bus: &mut [[[f32; SUB]; 2]], live: &mut [bool], cx: &mut Cx) {
         macro_rules! run {
             ($list:expr, $strip:expr) => {
@@ -1414,6 +1629,7 @@ impl Band {
         run!(self.sigh, 11);
         run!(self.siren, 12);
         run!(self.horn, 13);
+        run!(self.drone, 14);
     }
 
     /// Stop every note at once.
@@ -1421,6 +1637,6 @@ impl Band {
         macro_rules! off {
             ($($l:expr),*) => { $(for v in $l.iter_mut() { v.h.on = false; })* };
         }
-        off!(self.bass, self.growl, self.mid, self.kick, self.snare, self.hat, self.stab, self.skank, self.organ, self.melodica, self.perc, self.sigh, self.siren, self.horn);
+        off!(self.bass, self.growl, self.mid, self.kick, self.snare, self.hat, self.stab, self.skank, self.organ, self.melodica, self.perc, self.sigh, self.siren, self.horn, self.drone);
     }
 }

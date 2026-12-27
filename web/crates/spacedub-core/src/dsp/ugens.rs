@@ -410,6 +410,28 @@ pub fn blowshelf(freq: f32, rs: f32, db: f32, sr: f32) -> Coefs {
     [a * ((a + 1.0) - j + k) * b0rz, 2.0 * a * ((a - 1.0) - i) * b0rz, a * ((a + 1.0) - j - k) * b0rz, 2.0 * ((a - 1.0) + i) * b0rz, ((a + 1.0) + j - k) * -b0rz]
 }
 
+/// `BPeakEQ`: the cookbook bell, `db` of gain at `freq`.
+pub fn bpeakeq(freq: f32, rq: f32, db: f32, sr: f32) -> Coefs {
+    let a = 10f64.powf(db as f64 / 40.0);
+    let w0 = 2.0 * PI * (freq as f64) / sr as f64;
+    let (sn, cs) = w0.sin_cos();
+    let alpha = sn * 0.5 * rq as f64;
+    let b0rz = 1.0 / (1.0 + (alpha / a));
+    [(1.0 + (alpha * a)) * b0rz, -2.0 * cs * b0rz, (1.0 - (alpha * a)) * b0rz, 2.0 * cs * b0rz, -(1.0 - (alpha / a)) * b0rz]
+}
+/// `BHiShelf`: the cookbook high shelf, `db` of gain above `freq`.
+pub fn bhishelf(freq: f32, rs: f32, db: f32, sr: f32) -> Coefs {
+    let a = 10f64.powf(db as f64 / 40.0);
+    let w0 = 2.0 * PI * (freq as f64) / sr as f64;
+    let (sn, cs) = w0.sin_cos();
+    let alpha = sn * 0.5 * ((a + 1.0 / a) * (rs as f64 - 1.0) + 2.0).sqrt();
+    let i = (a + 1.0) * cs;
+    let j = (a - 1.0) * cs;
+    let k = 2.0 * a.sqrt() * alpha;
+    let b0rz = 1.0 / ((a + 1.0) - j + k);
+    [a * ((a + 1.0) + j + k) * b0rz, -2.0 * a * ((a - 1.0) + i) * b0rz, a * ((a + 1.0) + j - k) * b0rz, -2.0 * ((a - 1.0) - i) * b0rz, -((a + 1.0) - j - k) * b0rz]
+}
+
 impl Biquad {
     pub fn new(c: Coefs) -> Biquad {
         Biquad { c, d: [0.0; 5], ramp: 0, y1: 0.0, y2: 0.0, set: true }

@@ -67,7 +67,7 @@ web/
       src/music/          riddim, clock, conductor, seq: ports of engine/*.scd
       src/params.rs       the desk's parameter table
       src/controller.rs   dials, presets, the station, calibration's lock
-      src/dsp/            ugens, band (14 voices), desk, spring, master, engine
+      src/dsp/            ugens, band (15 voices), desk, spring, master, engine
       src/safety.rs       the limits of config/safety.yaml, as constants
       src/machine.rs      controller + engine on one thread (CLI, tests)
       tests/parity.rs     the composition, against SuperCollider's dumps
