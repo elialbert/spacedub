@@ -377,8 +377,6 @@
 		var xStut = get.(\x_stutter) ? 0, xExt = get.(\x_ext9) ? 0, xB2 = get.(\x_b2_bass) ? 0;
 		var xDriveHat = get.(\x_drive_hat) ? 0, xSeq = get.(\x_seq) ? 0, xSquelch = get.(\x_squelch) ? 0;
 		var xTrip = get.(\x_triplets) ? 0;
-		var inTriplet = (xTrip > 0) and: { inLock.not } and: { (xTrip >= 0.99) or: { hash.(seed, bar div: 4, 211) < (xTrip * 0.85) } };
-		var bassRet = (ctx[\isBassReturn] !? { |f| f.(n) }) ? false;
 		// The chord with one note suspended, for four bars at a time: the
 		// ninth where the root was (a semitone lower where the scale has
 		// no whole tone there), or the eleventh where the third was. The
@@ -418,6 +416,8 @@
 		var hand = { |salt| if(xGhost <= 0) { [1, 0] } {
 			[1 + ((hash.(seed, n, salt) - 0.5) * 0.36 * xGhost), (hash.(seed, n, salt + 0.5) - 0.3) * 0.014 * xGhost] } };
 		var inLock = bar >= (riddim[\bars] - (riddim[\airlock] ? 0));
+		var inTriplet = (xTrip > 0) and: { inLock.not } and: { (xTrip >= 0.99) or: { hash.(seed, bar div: 4, 211) < (xTrip * 0.85) } };
+		var bassRet = false;
 		var blk = blockAt.(riddim, bar), off = [], bassPat = p[\bass], midPat = nil, dyn = 1;
 		var ch = character.(riddim, pos, if(blk.notNil) { blk[\lean] } { -1 }, wander, crunch, deep);
 		if(blk.notNil) {
@@ -435,6 +435,7 @@
 		chordTone = tone ++ [\organic, organic];
 
 		hooks.do { |h| h.(riddim, n, when) };
+		bassRet = (ctx[\isBassReturn] !? { |f| f.(n) }) ? false;
 
 		// The last bars of a riddim are the airlock: the band is silent.
 		if(bar >= (riddim[\bars] - (riddim[\airlock] ? 0))) { p = (); bassPat = nil; midPat = nil };

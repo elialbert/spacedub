@@ -5,6 +5,11 @@ short. History is in `git log`.
 
 ## Now
 
+**Fixed SuperCollider sequencer crash on `x_triplets > 0` (`forest psy`, `darkpsy`) and missing `dancehall` clock cache key** (2026-12-27; Eli switched to `forest psy` on SC and hit a crash).
+- In `engine/seq.scd`, `var inTriplet` evaluated `inLock.not` before `var inLock` was initialized (`nil.not` → `DoesNotUnderstandError`, which aborted the `SystemClock` `tick` loop until engine restart), and `var bassRet` ran before `hooks.do` refreshed the conductor script. Both are now computed in order after `inLock` / `hooks.do`.
+- In `engine/clock.scd`, added `feel[\dancehall]` to the day-layout `cacheKey` so toggling `x_dancehall` alone re-deals the timetable.
+- Verified on the private dev SC engine (`SPACEDUB_INSTANCE=dev`) across all 7 new/updated presets (`forest psy`, `darkpsy`, `dark rumble`, `dark dancehall`, `acid warehouse`, `dub tech`, `mc session`) with zero errors, plus all 48 Rust tests (`cargo test --release`). The live SC engine needs a restart (Listen tab off/on) to pick up the fix.
+
 **Added driving dark techno, forest darkpsy & dancehall effects/styles, crisp bass returns, psytrance triplets, and three new presets (`dark rumble`, `forest psy`, `dark dancehall`) + upgraded `acid warehouse` (29 presets total, `e1` untouched)** (2026-12-27; Eli asked to research and add missing techno/darkpsy effects & styles, crisp on-the-beat bass drop returns, psytrance triplets inside 4/4, dancehall with faster MC, and on-the-beat `acid warehouse`).
 - **Seven new Lab dials/switches + three new Bass styles (`feel_bass` 8–10)** in both SuperCollider and Rust/WASM plus both UIs (all off at 0 so all 11 SC parity fixtures stay untouched):
   - `x_rumble` (Kick rumble): cavernous sidechained 52–250 Hz diffused delay rumble in place on the kick strip (pauses at 0, ducks 92% on every kick hit, respects `kick.mute`/`kick.hpf`).
