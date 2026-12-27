@@ -5,6 +5,27 @@ short. History is in `git log`.
 
 ## Now
 
+**Added `dub tech` preset (24 total, `e1` untouched)** (2026-12-27; Eli asked).
+New club dub-techno preset in `config/presets/dub tech.yaml`: standard techno
+speeds (`feel_slow: 0.0`, 116–144 BPM grid), zero thinning (`feel_sparse: 0.0`)
+with 4-on-the-floor kick versions (`x_kick_ver: 1.0`), deep repetitive driving
+`pulse` bass (`feel_bass: 3.0`, `feel_static: 0.8`, `feel_restless: 0.25`,
+`feel_deep: 0.48`, `bass_presence: 0.48`, `x_mono_bass: 1.0`, `duck_db: 5.0`),
+layered with FM m9/11 chords (`x_chord_fm: 0.72`, `x_ext9: 0.85`,
+`x_voicing: 0.7`, `x_drift: 0.92`), 2:3 barber-pole shifted stereo echo
+(`echo.head2: 0.78`, `echo.shift_hz: 3.8`, `echo.width: 0.95`), key-tracked
+resonant tunnel (`x_tunnel: 0.48`, `x_tunnel_tune: 0.65`), shimmer granular
+cloud with drop freezes (`x_cloud: 0.58`, `x_cloud_pitch: 0.76`,
+`x_freeze: 0.85`, standing chamber sends), deep 8.5 dB kick-to-space ducking,
+resonant strip phasers, 5/7 micro-clicks, turnaround rolls, aux catch, strip
+sweeps, receding, and bowed-glass drone. No sub-driving dial raised above `e1`.
+Covered in `safety.rs` (`the_band_stays_inside_the_limits`); 60 s offline
+renders checked across steppers (137 BPM) and one-drop (118 BPM) riddims
+(peaks <= -1.0 dBFS, <25 Hz floor >45 dB below sub, +6 dB wider stereo and
++4.6 dB richer 1–8 kHz layering than `club 128`). All 39 Rust tests,
+`web/build-web.sh` (24 presets), `smoke.mjs` (9.4% audio thread), and silent
+`browser.mjs` pass.
+
 **Contemporary batch reviewed, four bugs fixed, presets rebuilt + three dance presets added (23 total, `e1` untouched)** (2026-12-27; Eli asked).
 Code review of the builder's contemporary dub implementation found and
 fixed four bugs in both SuperCollider and Rust/WASM:
