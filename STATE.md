@@ -5,6 +5,18 @@ short. History is in `git log`.
 
 ## Now
 
+**Contemporary space dub research & builder spec written** (2026-12-27;
+Eli asked). [`CONTEMPORARY_SOUNDS.md`](CONTEMPORARY_SOUNDS.md) maps
+techniques from Basic Channel / Rhythm & Sound / Deepchord, King Midas
+Sound / Ghost Dubs / The Bug / Andy Stott, Pole / Vladislav Delay /
+Monolake, Porter Ricks / Biosphere, Shackleton / Mala, and Adrian
+Sherwood / Seekersinternational into three zero-at-default builder
+batches (Batches A–C, 11 features) plus 5 selective showcase presets
+(`berlin chord`, `tunnel dread`, `broken pole`, `biokinetics`, `on-u
+live`), with dual-engine SC + Rust/WASM DSP specs, sub-safety bounds,
+and CPU budgets. Not built yet; ready for a builder agent when Eli gives
+the go-ahead.
+
 **The presets now showcase all Lab and Desk dials (15 total, `e1` untouched)** (2026-12-27,
 morning; Eli asked). Both SuperCollider and the browser version share
 `config/presets/`. Previously all nine non-`e1` presets only varied the
