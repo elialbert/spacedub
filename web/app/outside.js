@@ -190,7 +190,10 @@ window.SDOut = (() => {
   // Where the lines come from: an address, or a name on Bluesky ("@name",
   // "bsky:name" or the address of a profile), whose public posts need no
   // login and may be read by any page.
-  const feedUrl = () => SD.LS.get('sd_headlines_url', DEFAULT_DATA).trim();
+  // An empty field is the default file (a browser that saved its lines
+  // before there was a default has an empty one stored); "none" is none.
+  const feedField = () => SD.LS.get('sd_headlines_url').trim() || DEFAULT_DATA;
+  const feedUrl = () => /^none$/i.test(feedField()) ? '' : feedField();
   function sourceUrl(feed) {
     const m = feed.match(/^(?:@|bsky:|https?:\/\/bsky\.app\/profile\/)([A-Za-z0-9.:-]+)\/?$/);
     return m ? 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?filter=posts_no_replies&limit=30&actor=' + encodeURIComponent(m[1]) : feed;
@@ -282,7 +285,7 @@ window.SDOut = (() => {
   return {
     start, setUrls, urls, setLines, speak,
     leanNote: () => leanNote, newsNote: () => newsNote,
-    lines: () => SD.LS.get('sd_headlines'), feed: feedUrl,
+    lines: () => SD.LS.get('sd_headlines'), feed: feedField,
     ready: () => ready.slice(), found: () => found,
     onchange(f) { onchange = f; },
     // For the tests.

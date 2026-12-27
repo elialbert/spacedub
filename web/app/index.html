@@ -307,7 +307,7 @@
     <div class="dim" id="newsGotTxt"></div>
     <div id="newsGot"></div>
     <textarea id="newsLines" placeholder="One line each: today's titles, or anything. They stay in this browser." autocapitalize="sentences"></textarea>
-    <label class="f" for="newsUrl">And fetch more from an address: plain text, a feed, any JSON with sentences in it, or @name for someone's Bluesky posts. Empty is none.</label>
+    <label class="f" for="newsUrl">And fetch more from an address: plain text, a feed, any JSON with sentences in it, or @name for someone's Bluesky posts. Empty is the daily file; "none" is none.</label>
     <input id="newsUrl" type="text" autocapitalize="none" autocomplete="off" spellcheck="false">
     <div class="row" style="margin-top:8px"><button id="newsSave" class="nowait">Speak these</button></div>
     <div class="dim">None of the speech itself is heard: it only opens and closes the chord.</div>
@@ -1202,7 +1202,7 @@ $('recForget').onclick = async () => {
 $('recBtn').onclick = () => SDRec.toggle();
 SDRec.onchange(renderOutside);
 SDOut.onchange(renderOutside);
-$('newsSave').onclick = () => { SDOut.setLines($('newsLines').value, $('newsUrl').value); $('newsTxt').textContent = 'Speaking…'; };
+$('newsSave').onclick = () => { SDOut.setLines($('newsLines').value, $('newsUrl').value); $('newsUrl').value = SDOut.feed(); $('newsTxt').textContent = 'Speaking…'; };
 $('leanSave').onclick = () => SDOut.setUrls($('leanData').value, $('leanHome').value);
 
 // ---- marks kept in this browser ----

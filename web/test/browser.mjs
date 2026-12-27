@@ -93,7 +93,7 @@ await cdp('Runtime.enable'); await cdp('Log.enable'); await cdp('Page.enable'); 
 // asks nothing of the network: both addresses start out empty here.
 await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `try {
   if (localStorage.getItem('sd_outside_urls') === null) localStorage.setItem('sd_outside_urls', '{}');
-  if (localStorage.getItem('sd_headlines_url') === null) localStorage.setItem('sd_headlines_url', '');
+  if (localStorage.getItem('sd_headlines_url') === null) localStorage.setItem('sd_headlines_url', 'none');
 } catch (e) {}` });
 
 let failed = 0;
@@ -254,7 +254,7 @@ try {
   // Headlines: spoken by the page's own synthesizer, through the vocoder.
   const hasSpeech = fs.existsSync(path.join(dist, 'vendor/mespeak/mespeak.js'));
   if (hasSpeech) {
-    await js(`SDOut.setLines('The band plays on while the network is down\\nA second line for the chord to say', ''); return true;`);
+    await js(`SDOut.setLines('The band plays on while the network is down\\nA second line for the chord to say', 'none'); return true;`);
     await until(`SD.st.outside.news >= 1`, 40000, 'the lines to be spoken');
     await sleep(7000);
     await js(`window.__peak = 0; SD.send({ cmd: 'news_play' }); return true;`);

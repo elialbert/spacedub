@@ -148,7 +148,9 @@ record as `marks.jsonl`, in the form `marks/marks.jsonl` has.
 A browser that has been told nothing reads Eli's public daily file
 (`DEFAULT_DATA` in `app/outside.js`) for both: its colours and numbers lean
 the day, and the few sentences in it are spoken. An address saved on the
-Outside tab replaces it, and an empty one switches it off.
+Outside tab replaces it. For the lines, an empty address is the
+default file again and `none` switches fetching off; for the lean, an
+empty address is off.
 
 - **The day** takes two addresses that answer with JSON (the ones in
   `config/local.yaml` on the desktop). A browser may only read an address
