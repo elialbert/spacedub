@@ -744,17 +744,22 @@ impl Controller {
 
         // Rolls into the echo (`x_stutter`): the sequencer plays a roll of
         // snare hits into the turn of some fourth bars (see `play_step`,
-        // which asks the same numbers); about half of them are thrown.
+        // which asks the same numbers); about half of them are thrown. With
+        // `x_causal` on, a roll on a muted snare is not thrown.
         {
             let x_stut = self.get("x_stutter");
             let mut b = 3i64;
             while b < wash_start {
                 let hs = crate::music::seq::hash(r.seed, b as f64, 163.0);
                 if x_stut > 0.0 && hs < (x_stut * 0.45) && ((hs * 61.7) % 1.0) < 0.5 {
-                    let mut g = gesture(GType::Throw, "roll to echo", stp(b, if ((hs * 37.3) % 1.0) < 0.5 { 12 } else { 14 }), stp(b + 1, 1));
-                    g.key = Some("snare.throw_echo".into());
-                    g.voice = Some("snare");
-                    vis.push(g);
+                    let from = stp(b, if ((hs * 37.3) % 1.0) < 0.5 { 12 } else { 14 });
+                    let cut = x_causal && out.iter().any(|g| g.typ == GType::Mute && g.name != "clearsub" && g.voices.contains(&"snare") && from >= g.from && from < g.to);
+                    if !cut {
+                        let mut g = gesture(GType::Throw, "roll to echo", from, stp(b + 1, 1));
+                        g.key = Some("snare.throw_echo".into());
+                        g.voice = Some("snare");
+                        vis.push(g);
+                    }
                 }
                 b += 4;
             }
@@ -1223,6 +1228,8 @@ impl Controller {
         self.cond.restoring.clear();
         self.cond.epoch += 1;
         self.rides_home();
+        self.set_key("cloud.freeze", 0.0);
+        self.set_key("cloud_freeze_now", 0.0);
     }
     pub fn cond_giveback(&mut self) {
         self.cond.overrides.clear();

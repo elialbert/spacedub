@@ -1,6 +1,6 @@
 # A spacedub preset: every dial.
-# Lee Perry / Scientist psychedelic swirl: high-feedback strip phasers, hot splashy spring fed into wobbly driven two-head echo, hand drums, sirens, tape brakes and backwards voices.
-# Tuned by an agent to showcase the Lab and Desk controls. Not heard.
+# Lee Perry / Scientist psychedelic overload: high-feedback strip phasers, hot splashy spring into wobbly shifted two-head echo, aux-feedback catch & hold, console redline, hand drums, sirens and backwards voices.
+# Tuned to showcase the Lab and Desk controls. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 0.5
@@ -52,7 +52,7 @@ echo.run_fb: 1.7
 echo.send_chamber: -60.0
 echo.send_echo: -60.0
 echo.send_spring: -60.0
-echo.shift_hz: 0.0
+echo.shift_hz: 9.0
 echo.smear: 1.1
 echo.time: 0.31
 echo.width: 0.85
@@ -213,7 +213,7 @@ tvocals.pre: 0.0
 tvocals.send_chamber: -60.0
 tvocals.send_echo: -60.0
 tvocals.send_spring: -60.0
-x_aux_catch: 0.0
+x_aux_catch: 0.65
 x_b2_bass: 0.0
 x_bass_throw: 0.35
 x_brake: 0.75
@@ -221,7 +221,7 @@ x_causal: 1.0
 x_chord_fm: 0.0
 x_cloud: 0.0
 x_cloud_pitch: 0.5
-x_console: 0.0
+x_console: 0.5
 x_drift: 1.0
 x_drone: 0.0
 x_ext9: 0.0

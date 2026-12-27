@@ -5,6 +5,36 @@ short. History is in `git log`.
 
 ## Now
 
+**Contemporary batch reviewed, four bugs fixed, presets rebuilt + three dance presets added (23 total, `e1` untouched)** (2026-12-27; Eli asked).
+Code review of the builder's contemporary dub implementation found and
+fixed four bugs in both SuperCollider and Rust/WASM:
+
+- **`sdCloud` / `Cloud` missed `fbBus[2]` / `fx_in[2]`**: return-strip
+  sends to chamber (`echo.send_chamber`, including airlocks) were never
+  reaching the granular cloud.
+- **Stale cloud buffer**: when `x_cloud` went to `0`, the 2 s buffer kept
+  audio from an earlier riddim/key and replayed it when `x_cloud` came
+  back up. Both engines now clear it on sleep/wake.
+- **Sticky freeze across preset loads / Reset**: `onReset` / `cond_on_reset`
+  did not clear `cloud.freeze` or `cloud_freeze_now`.
+- **`x_causal` missed `roll to echo` on muted snare**: `roll to echo` was
+  added after `x_causal` filtered throws, so muted snares could still be
+  named and thrown in drops.
+
+All non-`e1` presets were refined to use all four Lab batches cleanly
+(the five contemporary presets `berlin chord`, `tunnel dread`, `broken
+pole`, `biokinetics`, and `on-u live` were rebuilt from a clean base
+instead of carrying `e1`'s leftover settings, and nine older presets
+gained fitting 4th-batch touches). Three club/dance presets were added:
+`club 128` (deep house / dub-techno), `acid warehouse` (fast wavefolded
+acid techno), and `ukg bounce` (skippy 2-step garage). None raises
+sub-driving dials above `e1`. All 39 Rust tests (including all 3 dance
+presets in `safety.rs` and regenerated SC parity fixtures), SC↔Rust
+line-for-line checks on all 8 contemporary/dance presets, `smoke.mjs`
+(8.7% audio thread), and silent `browser.mjs` (23 presets bundled) pass.
+Note: the live desktop SC engine still needs a restart by Eli to pick up
+the new code and presets (Listen tab off/on).
+
 **The contemporary batch is built, all of it, in both engines, and nobody
 has heard it** (2026-12-27; Eli: "implement all three batches").
 [`CONTEMPORARY_SOUNDS.md`](CONTEMPORARY_SOUNDS.md) was the plan; what was

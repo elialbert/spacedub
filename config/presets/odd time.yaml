@@ -1,6 +1,6 @@
 # A spacedub preset: every dial.
-# Polyrhythmic dub clockwork: three-bar and five-beat bass cycles off the one, 2:3 cross-rhythmic second echo head, talking hand drums, ghost rims, mutating kicks and pulsing headlines.
-# Tuned by an agent to showcase the Lab and Desk controls. Not heard.
+# Polyrhythmic dub clockwork: three-bar and five-beat bass cycles off the one, 2:3 cross-rhythmic echo head, 5/7 polymetric clicks and taps, talking hand drums, ghost rims, turnaround rolls and pulsing headlines.
+# Tuned to showcase the Lab and Desk controls. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -233,7 +233,7 @@ x_horn: 0.45
 x_kick_throw: 0.321
 x_kick_ver: 0.8
 x_melodica: 0.35
-x_micro: 0.0
+x_micro: 0.65
 x_mono_bass: 1.0
 x_news_drops: 1.0
 x_news_pulse: 0.85
@@ -256,7 +256,7 @@ x_sigh: 0.2
 x_siren: 0.25
 x_space_duck: 0.0
 x_strip_sweep: 0.35
-x_stutter: 0.0
+x_stutter: 0.35
 x_tail: 0.2
 x_tunnel: 0.0
 x_tunnel_tune: 0.35

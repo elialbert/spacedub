@@ -1,6 +1,6 @@
 # A spacedub preset: every dial.
-# RE-201 multi-head tape machine as lead instrument: wide stereo ping-pong heads, syrupy long pitch smears, resonant phased echo return, frequent tape brakes, sirens and bass/kick throws.
-# Tuned by an agent to showcase the Lab and Desk controls. Not heard.
+# RE-201 multi-head tape machine as lead instrument: wide stereo ping-pong heads, syrupy long pitch smears, resonant phased echo return ducked by the kick, frequent tape brakes, sirens and bass/kick throws.
+# Tuned to showcase the Lab and Desk controls. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -254,7 +254,7 @@ x_recede: 0.65
 x_reverse: 0.65
 x_sigh: 0.35
 x_siren: 0.7
-x_space_duck: 0.0
+x_space_duck: 3.0
 x_strip_sweep: 0.45
 x_stutter: 0.0
 x_tail: 0.16

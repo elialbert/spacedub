@@ -340,6 +340,7 @@ DUMP gesture strike strike  4416-4417
 DUMP gesture throw snare to chamber snare.throw_chamber 4423-4426    
 DUMP gesture mute bassroom  4480-4544 [ kick, snare, hat ]   
 DUMP gesture sweep sweep into the return  4512-4544  942.4968461844  
+DUMP gesture reveal drone  4544-4672   0.25212848710461 
 DUMP gesture stripsweep organ sweep organ.hpf 4544-4608  1524.6852361553  
 DUMP gesture recede recede  4544-4672 [ skank, organ ]   
 DUMP gesture strike strike  4544-4545    
@@ -442,6 +443,7 @@ DUMP gesture throw kick to echo kick.throw_echo 6231-6234
 DUMP gesture sweep sweep  6240-6272  1622.7418227349  
 DUMP gesture throw feed snare.throw_echo 6256-6267    
 DUMP gesture runaway runaway into the return  6264-6272    
+DUMP gesture reveal drone  6272-6400   0.56156474098636 
 DUMP gesture ghost snare ghost  6279-6284    
 DUMP gesture throw snare to echo snare.throw_echo 6279-6282    
 DUMP gesture throw snare to echo snare.throw_echo 6327-6330    

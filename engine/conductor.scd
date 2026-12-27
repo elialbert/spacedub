@@ -502,14 +502,22 @@
 
 		// Rolls into the echo (`x_stutter`): the sequencer plays a roll of
 		// snare hits into the turn of some fourth bars (see playStep, which
-		// asks the same numbers); about half of them are thrown.
+		// asks the same numbers); about half of them are thrown. With
+		// `x_causal` on, a roll on a muted snare is not thrown.
 		{
 			var xStut = get.(\x_stutter) ? 0, nSeed = riddim[\seed] ? 0, b = 3;
+			var snareCut = { |step| xCausal and: {
+				out.any { |g| (g[\type] == \mute) and: { g[\name] != \clearsub } and: { g[\voices].includes(\snare) }
+					and: { step >= g[\from] } and: { step < g[\to] } }
+			} };
 			while { b < washStart } {
 				var hs = ctx[\rngMake].((nSeed * 3.0) + (b * 7919.0) + (163 * 104729.0) + 31).value;
 				if((xStut > 0) and: { hs < (xStut * 0.45) } and: { ((hs * 61.7) % 1) < 0.5 }) {
-					vis.add((type: \throw, name: 'roll to echo', key: 'snare.throw_echo', voice: \snare,
-						from: stp.(b, if(((hs * 37.3) % 1) < 0.5) { 12 } { 14 }), to: stp.(b + 1, 1)));
+					var from = stp.(b, if(((hs * 37.3) % 1) < 0.5) { 12 } { 14 });
+					if(snareCut.(from).not) {
+						vis.add((type: \throw, name: 'roll to echo', key: 'snare.throw_echo', voice: \snare,
+							from: from, to: stp.(b + 1, 1)));
+					};
 				};
 				b = b + 4;
 			};
@@ -903,6 +911,8 @@
 				restoring = IdentityDictionary.new;
 				epoch = epoch + 1;
 				voices.do { |vc| set.((vc ++ ".ride").asSymbol, 0) };
+				set.('cloud.freeze', 0);
+				set.(\cloud_freeze_now, 0);
 			};
 			ctx[\onDesk].('/sd/cond/giveback', {
 				overrides = IdentitySet.new;

@@ -300,9 +300,10 @@ impl Engine {
         self.echo.process(&fx_in[0], &self.ctl, &mut self.in_bus[S_ECHO], &mut self.rng);
         self.spring.process(&fx_in[1], fx_live[1], &self.ctl, &mut self.in_bus[S_SPRING], &mut self.rng);
         self.chamber.process(&fx_in[2], fx_live[2], &self.ctl, &mut self.in_bus[S_CHAMBER]);
-        // The cloud hears the chamber's send and comes back on its return;
-        // the tunnel is across the echo's return and the chamber's.
-        self.cloud.process(&sends[2], &self.ctl, &mut self.in_bus[S_CHAMBER]);
+        // The cloud hears everything sent to the chamber (both source sends
+        // and return feedback such as echo.send_chamber) and comes back on
+        // the chamber's return; the tunnel is across echo and chamber.
+        self.cloud.process(&fx_in[2], &self.ctl, &mut self.in_bus[S_CHAMBER]);
         self.tunnels[0].process(&mut self.in_bus[S_ECHO], &self.ctl);
         self.tunnels[1].process(&mut self.in_bus[S_CHAMBER], &self.ctl);
 

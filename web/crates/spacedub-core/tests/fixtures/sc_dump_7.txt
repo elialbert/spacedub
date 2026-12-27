@@ -189,6 +189,7 @@ DUMP gesture throw snare to echo snare.throw_echo 1303-1306
 DUMP gesture ghost snare ghost  1335-1340    
 DUMP gesture throw snare to chamber snare.throw_chamber 1335-1338    
 DUMP gesture mute chordsout  1344-1408 [ stab, skank, organ ]   
+DUMP gesture reveal drone  1344-1408   0.12067952804299 
 DUMP gesture sweep sweep into the return  1376-1408  2261.6903427083  
 DUMP gesture strike strike  1408-1409    
 DUMP gesture ghost snare ghost  1431-1436    
@@ -284,6 +285,7 @@ DUMP gesture set kick thinned kick.hpf 3015-3021
 DUMP gesture throw kick to spring kick.throw_spring 3015-3018    
 DUMP gesture stripsweep stab sweep stab.hpf 3040-3072  2631.8454237236  
 DUMP gesture mute bassroom  3072-3200 [ kick, snare, hat ]   
+DUMP gesture reveal drone  3072-3200   0.12036986654642 
 DUMP gesture reveal horn  3072-3200   0.59887558668799 
 DUMP gesture reveal melodica  3072-3200   0.59887558668799 
 DUMP gesture recede recede  3072-3200 [ snare ]   
@@ -316,6 +318,7 @@ DUMP gesture throw skank to echo skank.throw_echo 3595-3598
 DUMP gesture ghost skank ghost  3643-3648    
 DUMP gesture throw skank to spring skank.throw_spring 3643-3646    
 DUMP gesture mute chordsout  3648-3712 [ stab, skank, organ ]   
+DUMP gesture reveal drone  3648-3776   0.49572617583709 
 DUMP gesture reveal melodica  3648-3712   0.050664973003168 
 DUMP gesture set kick thinned kick.hpf 3671-3677    
 DUMP gesture throw kick to chamber kick.throw_chamber 3671-3674    

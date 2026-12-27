@@ -725,6 +725,8 @@ impl Cloud {
         if lv <= 1e-4 && want <= 1e-4 {
             if self.on {
                 self.on = false;
+                self.buf.fill(0.0);
+                self.grains = [Grain::default(); 4];
                 self.in_hp.clear();
                 for k in 0..2 {
                     self.out_hp[k][0].clear();

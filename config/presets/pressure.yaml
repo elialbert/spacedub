@@ -1,6 +1,6 @@
 # A spacedub preset: every dial.
-# Sound-system steppers pressure cooker: fast, dense, crunchy pulse bass ducked hard by the kick, hot bus and tape drive, kick throws, dub sirens, tape brakes and stepping kick versions.
-# Tuned by an agent to showcase the Lab and Desk controls. Not heard.
+# Sound-system steppers pressure cooker: fast, dense, crunchy pulse bass with wavefold snarl, hard kick-ducked bass and space, console push, turnaround rolls, kick throws, dub sirens and tape brakes.
+# Tuned to showcase the Lab and Desk controls. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -221,11 +221,11 @@ x_causal: 1.0
 x_chord_fm: 0.0
 x_cloud: 0.0
 x_cloud_pitch: 0.5
-x_console: 0.0
+x_console: 0.45
 x_drift: 0.815
 x_drone: 0.0
 x_ext9: 0.0
-x_fold: 0.0
+x_fold: 0.55
 x_freeze: 0.0
 x_fx_colour: 0.65
 x_ghosts: 0.55
@@ -254,9 +254,9 @@ x_recede: 0.2
 x_reverse: 0.35
 x_sigh: 0.1
 x_siren: 0.75
-x_space_duck: 0.0
+x_space_duck: 6.0
 x_strip_sweep: 0.65
-x_stutter: 0.0
+x_stutter: 0.45
 x_tail: 0.2
 x_tunnel: 0.0
 x_tunnel_tune: 0.35

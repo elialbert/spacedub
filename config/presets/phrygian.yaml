@@ -1,6 +1,6 @@
 # A spacedub preset: every dial.
-# Desert-space mysticism: every minor riddim takes the flat second, gliding slide bass with sagging tails, Phrygian melodica and horn hooks, dark resonant chord phaser.
-# Tuned by an agent to showcase the Lab and Desk controls. Not heard.
+# Desert-space mysticism: every minor riddim takes the flat second, gliding slide bass with b2 pickups and sagging tails, Phrygian melodica/horn, dark chord phaser and bowed-glass drone.
+# Tuned to showcase the Lab and Desk controls. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 0.2
@@ -214,7 +214,7 @@ tvocals.send_chamber: -60.0
 tvocals.send_echo: -60.0
 tvocals.send_spring: -60.0
 x_aux_catch: 0.0
-x_b2_bass: 0.0
+x_b2_bass: 0.85
 x_bass_throw: 0.196
 x_brake: 0.35
 x_causal: 1.0
@@ -223,7 +223,7 @@ x_cloud: 0.0
 x_cloud_pitch: 0.5
 x_console: 0.0
 x_drift: 0.815
-x_drone: 0.0
+x_drone: 0.35
 x_ext9: 0.0
 x_fold: 0.0
 x_freeze: 0.0

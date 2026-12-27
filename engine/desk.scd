@@ -61,7 +61,7 @@
 	// The contemporary batch: a granular cloud beside the chamber, and a
 	// tunnel (a pair of damped combs) across the echo's and the chamber's
 	// returns. See "Contemporary dub" in spec.md.
-	var cloud, cloudBuf, tunnels, freezeSet;
+	var cloud, cloudBuf, cloudAwake = false, tunnels, freezeSet;
 
 	// Below -60 dB a level is off.
 	dbAmp = { |db| if(db <= -59.9) { 0 } { db.dbamp } };
@@ -395,9 +395,9 @@
 	// over 5.5 kHz comes out. Half way up it is about as loud as the chamber
 	// is for the same send, and all the way up 6 dB over it. At 0 the synth
 	// pauses itself.
-	SynthDef(\sdCloud, { |inBus = 0, out = 0, buf = 0, level = 0, pitch = 0.5, freeze = 0|
+	SynthDef(\sdCloud, { |inBus = 0, fbBus = 0, out = 0, buf = 0, level = 0, pitch = 0.5, freeze = 0|
 		var lv = Lag.kr(level.clip(0, 1), 0.2), frames = BufFrames.kr(buf), secs = frames / SampleRate.ir;
-		var in = In.ar(inBus, 2), x = (HPF.ar((in[0] + in[1]) * 0.5, 180) * 4).tanh;
+		var in = In.ar(inBus, 2) + InFeedback.ar(fbBus, 2), x = (HPF.ar((in[0] + in[1]) * 0.5, 180) * 4).tanh;
 		var run = 1 - freeze.clip(0, 1).round, wr = Phasor.ar(0, run, 0, frames), p = pitch.clip(0, 1);
 		var down = ((0.35 - p) / 0.35).clip(0, 1) * 0.7, up = ((p - 0.65) / 0.35).clip(0, 1);
 		var mid = (p >= 0.35) * (p <= 0.65), sig;
@@ -573,8 +573,9 @@
 				], fxGroup);
 			};
 			// After the effects: the cloud first, so that the tunnel on the
-			// chamber's return has it too.
-			cloud = Synth(\sdCloud, [\inBus, sendBus[2], \out, inBus[\chamber], \buf, cloudBuf], fxGroup, \addToTail);
+			// chamber's return has it too. It reads both sends and feedback
+			// (e.g. echo.send_chamber), just as the chamber does.
+			cloud = Synth(\sdCloud, [\inBus, sendBus[2], \fbBus, fbBus[2], \out, inBus[\chamber], \buf, cloudBuf], fxGroup, \addToTail);
 			tunnels = [\echo, \chamber].collect { |n| Synth(\sdTunnel, [\bus, inBus[n]], fxGroup, \addToTail) };
 			deskOut = Synth(\sdDeskOut, [\in, deskBus, \out, mixBus], outGroup);
 
@@ -686,7 +687,13 @@
 			add.(\x_tunnel_tune, 0, 1, 0.35, { |v| tunnels.do { |t| t.set(\tune, v) } });
 			// The sequencer says what key the riddim is in.
 			ctx[\tunnelRoot] = { |hz| tunnels.do { |t| t.set(\rootHz, hz) } };
-			add.(\x_cloud, 0, 1, 0, { |v| cloud.set(\level, v); if(v > 0.0001) { cloud.run(true) } });
+			add.(\x_cloud, 0, 1, 0, { |v|
+				cloud.set(\level, v);
+				if(v > 0.0001) {
+					if(cloudAwake.not) { cloudBuf.zero; cloudAwake = true };
+					cloud.run(true);
+				} { cloudAwake = false };
+			});
 			add.(\x_cloud_pitch, 0, 1, 0.5, { |v| cloud.set(\pitch, v) });
 			// The cloud is frozen while the conductor says so (`cloud.freeze`,
 			// its own) or a hand does (`cloud_freeze_now`). Neither is saved.

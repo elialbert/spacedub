@@ -1,6 +1,6 @@
 # A spacedub preset: every dial.
-# Roots harmony in bloom: walking bass, always two chords, lush synth saws, shifting chord voicings, melodica and horn hooks, warm stereo echo and human drummer feel.
-# Tuned by an agent to showcase the Lab and Desk controls. Not heard.
+# Roots harmony in bloom: walking bass, always two chords, lush synth saws, m9/11th chord extensions and shifting voicings, melodica and horn hooks, warm stereo echo and human drummer feel.
+# Tuned to showcase the Lab and Desk controls. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -224,7 +224,7 @@ x_cloud_pitch: 0.5
 x_console: 0.0
 x_drift: 0.815
 x_drone: 0.0
-x_ext9: 0.0
+x_ext9: 0.5
 x_fold: 0.0
 x_freeze: 0.0
 x_fx_colour: 0.5

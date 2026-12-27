@@ -1,6 +1,6 @@
 # A spacedub preset: every dial.
-# Nocturnal counterpart to e1 (default Station night preset): slow, cavernous, dark FX colour drift, sighs, slow phased echo, deep octave drops and sagging bass tails.
-# Tuned by an agent to showcase the Lab and Desk controls. Not heard.
+# Nocturnal counterpart to e1 (default Station night preset): slow, cavernous, dark FX colour drift, sighs and bowed-glass drone, slow phased echo, kick-ducked space, octave drops and tails.
+# Tuned to showcase the Lab and Desk controls. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -223,8 +223,8 @@ x_cloud: 0.0
 x_cloud_pitch: 0.5
 x_console: 0.0
 x_drift: 0.85
-x_drone: 0.0
-x_ext9: 0.0
+x_drone: 0.45
+x_ext9: 0.4
 x_fold: 0.0
 x_freeze: 0.0
 x_fx_colour: 0.95
@@ -254,7 +254,7 @@ x_recede: 0.65
 x_reverse: 0.55
 x_sigh: 0.72
 x_siren: 0.1
-x_space_duck: 0.0
+x_space_duck: 3.5
 x_strip_sweep: 0.2
 x_stutter: 0.0
 x_tail: 0.65

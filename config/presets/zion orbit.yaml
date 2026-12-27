@@ -1,6 +1,6 @@
 # A spacedub preset: every dial.
-# Weightless Neuromancer orbital dub: cosmic high-feedback stereo phasers, vast crystalline chamber, gliding octave-drop/tail bass, dense chord voicings, sighs, odd cycles, Phrygian and pulsing headlines.
-# Tuned by an agent to showcase the Lab and Desk controls. Not heard.
+# Weightless Neuromancer orbital dub: cosmic high-feedback stereo phasers, vast crystalline chamber, shimmer cloud + freeze, frequency-shifted echo, m9 chords, bowed-glass drone, gliding octave-drop/tail bass and odd cycles.
+# Tuned to showcase the Lab and Desk controls. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -52,7 +52,7 @@ echo.run_fb: 1.5
 echo.send_chamber: -60.0
 echo.send_echo: -60.0
 echo.send_spring: -60.0
-echo.shift_hz: 0.0
+echo.shift_hz: 5.5
 echo.smear: 0.9
 echo.time: 0.31
 echo.width: 0.95
@@ -219,14 +219,14 @@ x_bass_throw: 0.196
 x_brake: 0.45
 x_causal: 1.0
 x_chord_fm: 0.0
-x_cloud: 0.0
-x_cloud_pitch: 0.5
+x_cloud: 0.55
+x_cloud_pitch: 0.85
 x_console: 0.0
 x_drift: 1.0
-x_drone: 0.0
-x_ext9: 0.0
+x_drone: 0.6
+x_ext9: 0.8
 x_fold: 0.0
-x_freeze: 0.0
+x_freeze: 0.6
 x_fx_colour: 0.9
 x_ghosts: 0.3
 x_horn: 0.65
@@ -254,7 +254,7 @@ x_recede: 0.6
 x_reverse: 0.8
 x_sigh: 0.85
 x_siren: 0.4
-x_space_duck: 0.0
+x_space_duck: 4.0
 x_strip_sweep: 0.65
 x_stutter: 0.0
 x_tail: 0.85
