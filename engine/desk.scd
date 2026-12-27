@@ -40,7 +40,7 @@
 	var presetDir = root +/+ "config/presets", instTag = ({ |i| if(i.isNil or: { i.isEmpty } or: { i == "live" }) { "" } { "-" ++ i } }
 		.("SPACEDUB_INSTANCE".getenv));
 	var presetNamePath = root +/+ "state/preset" ++ instTag ++ ".txt";
-	var presetName = "e1", presetDirty = false, cleanName, tuning, writeTuning, sendPreset, loadPreset;
+	var presetName = "e1", presetDirty = false, cleanName, tuning, writeTuning, sendPreset, loadPreset, changes;
 	// The station: two presets, one for the day and one for the night, and
 	// every dial somewhere between them by the clock. See "the station"
 	// below.
@@ -424,10 +424,14 @@
 	// and a prime-spaced stereo damped delay tank (67.3 ms / 89.7 ms),
 	// soft-saturated and strictly band-limited (52-250 Hz), then ducked
 	// hard on every kick transient so it swells in the pocket between beats.
-	// At 0 the synth pauses itself and leaves the kick bus untouched.
+	// At 0 the synth pauses itself and leaves the kick bus untouched. It
+	// pauses a second and a half after its input is closed, so that the
+	// tank is empty by then: a paused synth keeps what is in its delays,
+	// and would play it when the dial next came up.
 	SynthDef(\sdRumble, { |bus = 0, mix = 0, t_duck = 0|
 		var in = In.ar(bus, 2), m = Lag.kr(mix.clip(0, 1), 0.1);
-		var x = LPF.ar(HPF.ar((in[0] + in[1]) * 0.5, 55), 420);
+		var off = (m <= 0.0001) * (mix <= 0.0001);
+		var x = LPF.ar(HPF.ar((in[0] + in[1]) * 0.5, 55), 420) * Lag.kr(mix > 0.0001, 0.02);
 		var diff, loop, fb = (0.38 + (0.34 * m)).min(0.72), drive = 1.8 + (2.4 * m), d, duck, wet;
 		diff = AllpassN.ar(x, 0.03, 0.0137, 0.09);
 		diff = AllpassN.ar(diff, 0.03, 0.0231, 0.09);
@@ -438,7 +442,7 @@
 		LocalOut.ar(d);
 		duck = 1 - (EnvGen.kr(Env([0, 1, 1, 0], [0.004, 0.065, 0.17], [\lin, \lin, \sine]), t_duck) * 0.92);
 		wet = LPF.ar(HPF.ar(Sanitize.ar(d), 52), 250) * duck * m * 0.9;
-		PauseSelf.kr((m <= 0.0001) * (mix <= 0.0001));
+		PauseSelf.kr(off * (Sweep.kr(off) > 1.5));
 		ReplaceOut.ar(bus, in + wet);
 	}).add;
 
@@ -890,6 +894,9 @@
 					File.mkdir(root +/+ "state");
 					File.use(presetNamePath, "w", { |f| f.write(name) });
 					ctx[\onReset] !? { |f| f.value };
+					// The desk's tempo is the riddim's while the band plays,
+					// and not the one the preset was saved under.
+					ctx[\bandTempo] !? { |f| f.value };
 					sendDesk.();
 					"DESK preset % loaded".format(name).postln;
 				} { "DESK no preset %".format(name).postln };
@@ -1241,6 +1248,7 @@
 				writeLast.();
 				// The conductor starts again from the reset desk.
 				ctx[\onReset] !? { |f| f.value };
+				ctx[\bandTempo] !? { |f| f.value };
 				sendDesk.();
 				presetDirty = false;
 				sendPreset.();
@@ -1295,6 +1303,26 @@
 			onDesk.('/sd/preset/gone', { |msg|
 				if(cleanName.(msg[1] ? "") == presetName) { presetDirty = true };
 				sendPreset.();
+			});
+			// /sd/preset/changes: what a save would change in the loaded
+			// preset, for the panel's list. Answered with the preset's name,
+			// how many dials differ, and for each (at most 80) its name,
+			// where it is now and where the preset has it. The tempo and
+			// the echo's time are the riddim's and are left out.
+			changes = {
+				var now = tuning.(), out = List.new;
+				order.do { |key|
+					if(noSave.includes(key).not and: { key != \tape_bpm } and: { key != 'echo.time' }) {
+						var k = key.asString, was = preset[k], v = now[k];
+						was = if(was.notNil) { was.asFloat.clip(params[key][\lo], params[key][\hi]) } { params[key][\def].asFloat };
+						if(v.notNil and: { (v.asFloat - was).abs > 0.002 }) { out.add([k, v.asFloat, was]) };
+					};
+				};
+				out;
+			};
+			onDesk.('/sd/preset/changes', {
+				var list = changes.();
+				panelAddr.sendMsg('/sd/preset/changes', presetName, list.size, *list.asArray.keep(80).flatten);
 			});
 			onDesk.('/sd/preset/load', { |msg|
 				var name = cleanName.(msg[1] ? "");

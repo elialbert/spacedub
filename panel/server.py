@@ -88,6 +88,16 @@ def on_preset(_addr: str, *args) -> None:
 
 on_preset.listed = []
 
+
+def on_changes(_addr: str, *args) -> None:
+    """What a save would change in the loaded preset: name, how many, then
+    (dial, now, saved) for each. Asked for by a page with the list open."""
+    if len(args) < 2:
+        return
+    rest = args[2:]
+    rows = [[str(rest[i]), float(rest[i + 1]), float(rest[i + 2])] for i in range(0, len(rest) - 2, 3)]
+    asyncio.ensure_future(broadcast({"t": "changes", "preset": str(args[0]), "total": int(args[1]), "changes": rows}))
+
 # The station: two presets mixed by the clock (engine/desk.scd).
 station = {"on": False, "day": "", "night": "", "mix": 0.0}
 
@@ -476,6 +486,8 @@ def handle_cmd(msg: dict) -> None:
             on_preset()
         else:
             engine.send_message("/sd/preset/" + cmd[7:], [name])
+    elif cmd == "preset_changes":
+        engine.send_message("/sd/preset/changes", [])
     elif cmd == "desk_reset":
         engine.send_message("/sd/desk/reset", [])
     elif cmd == "station":
@@ -770,6 +782,7 @@ async def main() -> None:
     disp.map("/sd/saved", on_saved)
     disp.map("/sd/preset", on_preset)
     disp.map("/sd/station", on_station)
+    disp.map("/sd/preset/changes", on_changes)
     osc = AsyncIOOSCUDPServer(
         ("127.0.0.1", int(system["panel_osc_port"])), disp, asyncio.get_running_loop()
     )

@@ -1209,6 +1209,10 @@ impl Controller {
             self.seq_sync();
             now = self.seq_now();
             pick = self.schedule(now);
+            // Steps of the riddim that is going are already on their way,
+            // up to the lookahead: the conductor's moves among them must
+            // not land after the new riddim's first.
+            self.cond_jump();
             // The station moves the dials here, between riddims.
             self.station_apply(pick.start);
             self.set_riddim(pick.riddim.clone(), pick.start, false);

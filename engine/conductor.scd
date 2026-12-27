@@ -844,6 +844,18 @@
 			lastActive = [];
 		}
 		{ n.isNil } { applied = IdentityDictionary.new }
+		// Another riddim takes over in the middle of things (a preset was
+		// loaded, a dial re-dealt the day, the clock was moved). Moves
+		// already scheduled for the old one would land after the first
+		// moves of the new one, and leave a control where a gesture had
+		// it (a freeze, a runaway, the sweep) with nothing to put it
+		// back. So they are cancelled, and the next step sets everything.
+		{ n == \jump } {
+			epoch = epoch + 1;
+			restoring.keysValuesDo { |key, val| set.(key, val) };
+			restoring = IdentityDictionary.new;
+			applied = IdentityDictionary.new;
+		}
 		{ isAuto.() } {
 			var start = seq.riddimStart, e = epoch, want;
 			ensure.(riddim, start);

@@ -1040,6 +1040,21 @@ when the phone disconnects or changes tab.
   "Reset every dial") returns there. `e1` is Eli's own; `config/desk.yaml`
   is what a fresh engine starts from and holds the same. Names are
   lower-case letters, digits, spaces, `-` and `_`, 24 at most.
+  Under the save buttons a folded list, **What has changed since it was
+  saved**, names every dial a save would now write differently, with the
+  saved value and the present one (`/sd/preset/changes`; the page asks
+  while the list is open). A dial the conductor is playing counts as where
+  the hand left it, and the tempo and the echo's time, which are the
+  riddim's, are left out. While the band plays, loading a preset leaves
+  the tempo dial on the riddim's tempo and not on the one the preset was
+  saved under: the spoken lines' pulse and a recording's stutter go by it.
+- **A riddim that takes over in the middle of things** (a preset was
+  loaded, a dial re-dealt the day, the clock was moved) cancels the
+  conductor's moves that were already on their way for the old one, and
+  the new riddim's first step sets every control the conductor plays.
+  Otherwise an old move could land after a new one and leave a freeze, a
+  runaway or the sweep open with nothing to close it (heard on the phone,
+  2026-12-27: a beat repeating until the page was loaded again).
 - **A spinner on what was pressed, while the phone catches up.** The
   stream is sent as it is made, so the time the browser spends filling its
   buffer before it plays is how far behind the phone stays: the page
@@ -1355,15 +1370,18 @@ seconds. The page's volume slider goes down from the ceiling and never up.
 | Tape in | `reference/tape/` | A file picker: one file, or four stems |
 | Your voice | Sent to the computer | Stays on the device (twelve, a day each) |
 | The lean | The panel fetches two addresses | The page fetches them: each must allow it (CORS) |
-| Headlines | The library tool and Kokoro | Lines typed in or fetched, spoken by eSpeak in the page |
+| Headlines | The library tool and Kokoro | Lines typed in, and lines fetched from an address (plain text, a feed's titles, the sentences in any JSON, or `@name` for a Bluesky account's posts), spoken by eSpeak in the page. A browser that has been told nothing reads Eli's public daily file, for the lean and for the lines |
 | Strips | 24, or 21 with one tape file | Always 25: `tape` and the four stems |
 | Rendering | Real time | `spacedub-cli render`: 13 times real time |
 
 The headlines' voice is rougher than Kokoro's. Only its loudness in
 eighteen bands is ever heard.
 
-**Not known yet.** Whether a phone's browser keeps playing with the screen
-locked (iOS suspends a page's sound; the Listen tab has an untried
-switch that routes it through the media player), and what the engine
-costs on a phone. On this desktop it takes 8% of the audio thread.
+**Locked screens.** iOS suspends a page's sound when the phone locks or
+another app comes forward. The Listen tab's switch that routes the sound
+through the media player keeps it playing (Eli's iPhone, from the home
+screen, 2026-12-27), and is on unless switched off in that browser.
+
+**Not known yet.** What the engine costs on a phone. On this desktop it
+takes 8% to 15% of the audio thread, by preset.
 

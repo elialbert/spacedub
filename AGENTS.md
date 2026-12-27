@@ -55,4 +55,6 @@ the notes still agree.
 - **This repo is public.** Recordings hold family voices; headlines are
   Eli's reading history; his sources are in `config/local.yaml`. None of
   it goes in a commit, a log line or a committed render. Never print or
-  log a headline's text.
+  log a headline's text. (One address is public by his word,
+  2026-12-27: the daily data file that `web/app/outside.js` reads by
+  default.)

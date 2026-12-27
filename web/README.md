@@ -145,15 +145,20 @@ record as `marks.jsonl`, in the form `marks/marks.jsonl` has.
 
 ## The lean and the headlines
 
-Both are off until given something on the Outside tab.
+A browser that has been told nothing reads Eli's public daily file
+(`DEFAULT_DATA` in `app/outside.js`) for both: its colours and numbers lean
+the day, and the few sentences in it are spoken. An address saved on the
+Outside tab replaces it, and an empty one switches it off.
 
 - **The day** takes two addresses that answer with JSON (the ones in
   `config/local.yaml` on the desktop). A browser may only read an address
   that allows it: the server has to send
   `Access-Control-Allow-Origin: *` (or this page's address). If it does
   not, the page says so and the clock alone decides.
-- **Headlines** are lines typed or pasted in, or fetched as plain text
-  from an address (same rule). They are spoken by meSpeak (eSpeak in
+- **Headlines** are lines typed or pasted in, together with lines
+  fetched from an address (same rule): plain text, the titles of an RSS
+  or Atom feed, every sentence in any JSON, or `@name` for the public
+  posts of a Bluesky account. They are spoken by meSpeak (eSpeak in
   JavaScript, GPL), which `build-web.sh` fetches from npm into
   `web/app/vendor/` and which is not in this repository. It is 5 MB and is
   loaded only when there is a line to speak. `SPACEDUB_NO_SPEECH=1

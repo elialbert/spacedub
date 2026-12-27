@@ -103,7 +103,13 @@ window.SDOut = (() => {
     p('lean_density', lean.density || 0); p('lean_wetness', lean.wetness || 0); p('lean_tension', lean.tension || 0);
     p('lean_warm', lean.warm != null ? lean.warm : -1); p('lean_light', lean.light != null ? lean.light : -1);
   }
-  const urls = () => SD.LS.json('sd_outside_urls', {});
+  // Eli's public daily file: two colours and three rows of numbers for
+  // the lean, and a few lines of text, which are spoken. It is what a
+  // browser that has been told nothing reads (his word, 2026-12-27). An
+  // address saved on the Outside tab replaces it, and an empty one
+  // switches it off.
+  const DEFAULT_DATA = 'https://qs-storage.s3.amazonaws.com/qs-data.json';
+  const urls = () => SD.LS.json('sd_outside_urls', { data: DEFAULT_DATA, home: '' });
   // Fetch at most hourly; tell the engine every half minute.
   async function leanTick() {
     const u = urls();
@@ -178,16 +184,66 @@ window.SDOut = (() => {
     t = String(t).replace(/\s*[\(\[][^\)\]]*[\)\]]\s*/g, ' ').replace(/[^\w\s'’,.:;!?&-]/g, ' ');
     return t.split(/\s+/).filter(Boolean).slice(0, 16).join(' ').replace(/^[ \-:;,]+|[ \-:;,]+$/g, '');
   }
+  // Where the lines come from: an address, or a name on Bluesky ("@name",
+  // "bsky:name" or the address of a profile), whose public posts need no
+  // login and may be read by any page.
+  const feedUrl = () => SD.LS.get('sd_headlines_url', DEFAULT_DATA).trim();
+  function sourceUrl(feed) {
+    const m = feed.match(/^(?:@|bsky:|https?:\/\/bsky\.app\/profile\/)([A-Za-z0-9.:-]+)\/?$/);
+    return m ? 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?filter=posts_no_replies&limit=30&actor=' + encodeURIComponent(m[1]) : feed;
+  }
+  // Prose as phrases short enough to say: sentences, and a long one in
+  // pieces of a dozen words. Addresses are not read out.
+  function phrases(text) {
+    const out = [];
+    for (const sent of String(text).replace(/https?:\/\/\S+/g, ' ').match(/[^.!?\n]+[.!?]*/g) || []) {
+      const w = sent.trim().split(/\s+/).filter(Boolean);
+      let i = 0;
+      while (i < w.length) { const n = w.length - i <= 16 ? w.length - i : 12; out.push(w.slice(i, i + n).join(' ')); i += n; }
+    }
+    return out;
+  }
+  // The lines in whatever an address answered with: posts (Bluesky's
+  // JSON), every piece of prose in any other JSON, the titles of a feed
+  // (RSS or Atom), or plain text, one line each.
+  function linesFrom(body) {
+    const t = String(body).trim();
+    if (t[0] === '{' || t[0] === '[') {
+      let j;
+      try { j = JSON.parse(t); } catch (e) { return []; }
+      const found = [];
+      if (j && Array.isArray(j.feed)) {
+        for (const f of j.feed) { const x = f && f.post && f.post.record && f.post.record.text; if (typeof x === 'string') found.push(x); }
+      } else {
+        const walk = (x, depth) => {
+          if (found.length >= 200 || depth > 6) return;
+          if (typeof x === 'string') { if (!/^https?:\/\//.test(x) && x.trim().split(/\s+/).length >= 3) found.push(x); }
+          else if (Array.isArray(x)) x.forEach(v => walk(v, depth + 1));
+          else if (x && typeof x === 'object') Object.values(x).forEach(v => walk(v, depth + 1));
+        };
+        walk(j, 0);
+      }
+      return found.flatMap(phrases);
+    }
+    if (t[0] === '<') {
+      try {
+        const doc = new DOMParser().parseFromString(t, 'text/xml');
+        return [...doc.querySelectorAll('item > title, entry > title')].map(e => e.textContent || '');
+      } catch (e) { return []; }
+    }
+    return t.split('\n');
+  }
   async function speak() {
     if (speaking) return;
     speaking = true;
     try {
-      let text = SD.LS.get('sd_headlines');
-      const feed = SD.LS.get('sd_headlines_url');
+      // What was typed, and what the address has.
+      let raw = SD.LS.get('sd_headlines').split('\n');
+      const feed = feedUrl();
       if (feed) {
-        try { const r = await fetch(feed, { cache: 'no-store' }); if (r.ok) text = await r.text(); } catch (e) {}
+        try { const r = await fetch(sourceUrl(feed), { cache: 'no-store' }); if (r.ok) raw = raw.concat(linesFrom(await r.text())); } catch (e) {}
       }
-      let lines = text.split('\n').map(tidyLine).filter(t => t.length >= 8);
+      let lines = [...new Set(raw.map(tidyLine).filter(t => t.length >= 8))];
       if (!lines.length) { SD.setClips('news', []); newsNote = ''; return; }
       if (!(await loadSpeech())) { newsNote = 'This build has no speech synthesizer (web/build-web.sh fetches one when it can).'; return; }
       // A different handful each time.
@@ -214,16 +270,16 @@ window.SDOut = (() => {
   function start() {
     leanTick();
     setInterval(leanTick, 30e3);
-    if (SD.LS.get('sd_headlines') || SD.LS.get('sd_headlines_url')) speak();
-    setInterval(() => { if (SD.LS.get('sd_headlines_url')) speak(); }, 3600e3);
+    if (SD.LS.get('sd_headlines') || feedUrl()) speak();
+    setInterval(() => { if (feedUrl()) speak(); }, 3600e3);
   }
 
   return {
     start, setUrls, urls, setLines, speak,
     leanNote: () => leanNote, newsNote: () => newsNote,
-    lines: () => SD.LS.get('sd_headlines'), feed: () => SD.LS.get('sd_headlines_url'),
+    lines: () => SD.LS.get('sd_headlines'), feed: feedUrl,
     onchange(f) { onchange = f; },
     // For the tests.
-    _: { colourLean, seriesPlace, workOut, dayNumber, tidyLine },
+    _: { colourLean, seriesPlace, workOut, dayNumber, tidyLine, phrases, linesFrom, sourceUrl },
   };
 })();

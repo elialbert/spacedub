@@ -123,6 +123,7 @@ window.SD = (() => {
         case 'riddim': riddim = m.riddim; break;
         case 'persist': persist(m.k, m.v); break;
         case 'saved': emit(m); break;
+        case 'changes': emit(m); fire('changes', m); break;
       }
     }
   }
@@ -146,6 +147,9 @@ window.SD = (() => {
     // Back after a pause (a call, the microphone, a sleeping tab): the
     // broadcast has moved on, and so does the band.
     if (running && !wasRunning && worker) worker.postMessage({ t: 'resync' });
+    // The media player may have been paused with it (a call, headphones
+    // pulled out): the sound goes out through it, so it must play again.
+    if (running && keepEl && keepEl.srcObject && keepEl.paused) keepEl.play().catch(() => {});
     wasRunning = running;
     audioState();
   }
@@ -167,9 +171,11 @@ window.SD = (() => {
     if (gain) gain.gain.setTargetAtTime(v, ctx.currentTime, 0.03);
   }
 
-  // Playing through an <audio> element instead of straight out: on some
-  // phones that keeps the sound going with the screen locked. Untried on
-  // a real one: see STATE.md.
+  // Playing through an <audio> element instead of straight out: that
+  // keeps the sound going with the screen locked or the page behind
+  // another app (Eli's iPhone, 2026-12-27, from the home screen). On
+  // unless it has been switched off in this browser.
+  const keepAliveOn = () => LS.get('sd_keepalive', '1') === '1';
   function keepAlive(on) {
     LS.set('sd_keepalive', on ? '1' : '0');
     if (!ctx || !gain) return;
@@ -219,7 +225,7 @@ window.SD = (() => {
       gain.gain.value = volume();
       node.connect(gain);
       gain.connect(ctx.destination);
-      if (LS.get('sd_keepalive') === '1') keepAlive(true);
+      if (keepAliveOn()) keepAlive(true);
       const ch = new MessageChannel();
       node.port.postMessage({ t: 'port', port: ch.port1 }, [ch.port1]);
       worker = new Worker('controller.worker.js');
@@ -231,7 +237,7 @@ window.SD = (() => {
       audioState();
       // iOS suspends the sound when the page is hidden and may not give
       // it back by itself.
-      document.addEventListener('visibilitychange', () => { if (!document.hidden && showing() && ctx.state !== 'running') resume(); });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && showing() && (ctx.state !== 'running' || (keepEl && keepEl.srcObject && keepEl.paused))) resume(); });
     } catch (e) {
       bootError = String(e && e.message || e);
       st.audio.error = bootError;
@@ -353,6 +359,7 @@ window.SD = (() => {
       case 'news_play': resume(); cmd('news_play'); break;
       case 'mic_play': resume(); cmd('mic_play', o.newest ? 1 : 0); break;
       case 'preset_load': case 'preset_save': case 'preset_delete': cmd(o.cmd, o.name); break;
+      case 'preset_changes': cmd('preset_changes'); break;
       case 'station': cmd('station', o.on ? 1 : 0, o.day, o.night); break;
       case 'unlock': cmd('unlock', o.on ? 1 : 0); break;
       case 'tone': resume(); cmd('tone', o.type, o.freq, o.db, o.bypass ? 1 : 0, o.dur || 90); break;
@@ -382,7 +389,7 @@ window.SD = (() => {
     onmessage(f) { handler = f; if (st.strips.length) emitState(); },
     on(name, f) { (listeners[name] = listeners[name] || []).push(f); },
     resume, setVolume, volume, keepAlive,
-    keepAliveOn: () => LS.get('sd_keepalive') === '1',
+    keepAliveOn,
     latency: () => LS.get('sd_latency', 'interactive'),
     setLatency(v) { LS.set('sd_latency', v); },
     context: () => ctx, cmd, setClips, loadTape, marks, exportPreset, importPreset, idb, LS, download,

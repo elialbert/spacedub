@@ -89,6 +89,12 @@ async function until(expr, ms = 15000, what = expr) {
   }
 }
 await cdp('Runtime.enable'); await cdp('Log.enable'); await cdp('Page.enable'); await cdp('Network.enable');
+// The page reads Eli's public daily file unless told otherwise. A test
+// asks nothing of the network: both addresses start out empty here.
+await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `try {
+  if (localStorage.getItem('sd_outside_urls') === null) localStorage.setItem('sd_outside_urls', '{}');
+  if (localStorage.getItem('sd_headlines_url') === null) localStorage.setItem('sd_headlines_url', '');
+} catch (e) {}` });
 
 let failed = 0;
 const check = (ok, what, detail = '') => { console.log((ok ? 'ok    ' : 'FAIL  ') + what + (detail ? ': ' + detail : '')); if (!ok) failed++; };
@@ -211,6 +217,25 @@ try {
   await js(`SD.send({ cmd: 'preset_load', name: 'from a file' }); return true;`);
   await until(`SD.st.preset.name === 'from a file' && Math.abs(SD.st.desk.feel_crunch - 0.11) < 1e-6`, 5000, 'the file\'s preset to load');
   check(true, 'presets are saved in the browser and brought in from files');
+
+  // The list of what has changed since the preset was saved.
+  const chg = await js(`return await new Promise(ok => { SD.on('changes', m => ok(m)); SD.send({ cmd: 'p', k: 'feel_deep', v: 0.5 }); SD.send({ cmd: 'preset_changes' }); setTimeout(() => ok(null), 3000); });`);
+  check(chg && chg.preset === 'from a file' && chg.total === 1 && chg.changes[0][0] === 'feel_deep' && Math.abs(chg.changes[0][1] - 0.5) < 1e-6 && Math.abs(chg.changes[0][2] - 0.22) < 1e-6,
+    'the changes since a preset was saved are listed', chg ? JSON.stringify(chg.changes) : 'no answer');
+  await js(`SD.send({ cmd: 'p', k: 'feel_deep', v: 0.22 }); return true;`);
+
+  // Lines to speak, out of whatever an address answers with.
+  const got = await js(`const o = SDOut._; return {
+    json: o.linesFrom(JSON.stringify({ main: 'aabbcc', n: [1, 2], a: { text: 'One sentence here. And a second one follows it.', link: 'https://example.org/a b c' } })),
+    posts: o.linesFrom(JSON.stringify({ feed: [{ post: { record: { text: 'A post of several words https://example.org/x' }, author: { description: 'not this one at all' } } }] })),
+    feed: o.linesFrom('<rss><channel><title>The site</title><item><title>First title of the feed</title></item><item><title>Second title</title></item></channel></rss>'),
+    plain: o.linesFrom('line one\\nline two'),
+    long: o.phrases(Array(30).fill('word').join(' ')).map(x => x.split(' ').length),
+    bsky: [o.sourceUrl('@someone.example'), o.sourceUrl('https://example.org/lines.txt')] };`);
+  check(JSON.stringify(got.json) === JSON.stringify(['One sentence here.', 'And a second one follows it.']) && JSON.stringify(got.posts.map(x => x.trim())) === JSON.stringify(['A post of several words'])
+    && JSON.stringify(got.feed) === JSON.stringify(['First title of the feed', 'Second title']) && got.plain.length === 2 && JSON.stringify(got.long) === JSON.stringify([12, 12, 6])
+    && got.bsky[0].startsWith('https://public.api.bsky.app/') && got.bsky[0].endsWith('actor=someone.example') && got.bsky[1] === 'https://example.org/lines.txt',
+    'lines are found in JSON, posts, a feed and plain text', JSON.stringify(got));
 
   // Headlines: spoken by the page's own synthesizer, through the vocoder.
   const hasSpeech = fs.existsSync(path.join(dist, 'vendor/mespeak/mespeak.js'));

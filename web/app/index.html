@@ -131,8 +131,8 @@
     <div class="ctl"><div class="kv"><span>Volume of this page</span><b id="volTxt">100%</b></div><input id="vol" type="range" min="0" max="100" step="1" value="100"></div>
     <div class="dim">This page makes the sound itself, on this device, and plays through whatever the device plays through. Full is the limiter's ceiling and never more: the device's own volume does the rest. Every open page is an engine of its own, and two on the same dials play the same broadcast.</div>
     <details><summary>More</summary>
-    <div class="row"><button id="keepBtn" class="nowait">Keep playing with the screen locked: off</button></div>
-    <div class="dim">An experiment for phones: the sound goes out through the phone's media player. Untried on a real one.</div>
+    <div class="row"><button id="keepBtn" class="nowait">Keep playing with the screen locked: on</button></div>
+    <div class="dim">For phones: the sound goes out through the phone's media player, so it plays on with the screen locked or another app in front. Switch it off if the sound misbehaves here.</div>
     <label class="f" for="latSel">How far ahead the browser plays</label>
     <select id="latSel"><option value="interactive">Short: the pads answer at once</option><option value="balanced">Middle</option><option value="playback">Long: steadier on a slow phone</option></select>
     <div class="dim" id="latTxt">Takes effect when the page is loaded again.</div>
@@ -175,6 +175,7 @@
     <div class="row"><button id="pExport" class="nowait">Save this one as a file</button><button id="pImport" class="nowait">Bring in a file</button></div>
     <input id="pFile" type="file" accept=".yaml,.yml,.txt,text/plain" class="hidden">
     <div class="dim" id="pTxt"></div>
+    <details id="pChg"><summary id="pChgSum">What has changed since it was saved</summary><div id="pChgList"></div></details>
     <div class="dim">Presets you save are kept in this browser. A file is how one gets into the repository (config/presets) or onto another device.</div>
   </section>
   <section>
@@ -304,7 +305,7 @@
     <div id="oNewsCtl"></div>
     <details><summary>The lines to speak</summary>
     <textarea id="newsLines" placeholder="One line each: today's titles, or anything. They stay in this browser." autocapitalize="sentences"></textarea>
-    <label class="f" for="newsUrl">Or fetch them from an address (plain text, one line each)</label>
+    <label class="f" for="newsUrl">And fetch more from an address: plain text, a feed, any JSON with sentences in it, or @name for someone's Bluesky posts. Empty is none.</label>
     <input id="newsUrl" type="text" autocapitalize="none" autocomplete="off" spellcheck="false">
     <div class="row" style="margin-top:8px"><button id="newsSave" class="nowait">Speak these</button></div>
     <div class="dim">None of the speech itself is heard: it only opens and closes the chord.</div>
@@ -455,7 +456,8 @@ function send(o) { SD.send(o); }
 function connect() {
   SD.onmessage(m => {
     if (m.t === 'state') { st = m; eng = m.engine || {}; dk = m.desk || {}; build(); render(); renderDesk(); renderPresets(); renderStation(); }
-    else if (m.t === 'desk') { Object.assign(dk, m.p); renderDesk(Object.keys(m.p)); }
+    else if (m.t === 'desk') { Object.assign(dk, m.p); renderDesk(Object.keys(m.p)); changesSoon(); }
+    else if (m.t === 'changes') renderChanges(m);
     else if (m.t === 'tape') { st.tape = m.tape; renderTape(); }
     else if (m.t === 'band') { st.band = m.band; renderTape(); }
     else if (m.t === 'cond') { st.cond = m.cond; renderTape(); }
@@ -588,10 +590,11 @@ for (const [id, btn] of Object.entries(TABS)) $(btn).onclick = () => tab(id);
 // Every control is one engine parameter. The engine sends each one's range
 // (st.spec) and value (dk); the page lays them out.
 const ctls = {};      // parameter name -> functions that redraw its controls
+const NAMES = {};     // parameter name -> what its control is called, for the list of changes
 const reg = (k, f) => (ctls[k] = ctls[k] || []).push(f);
 const draw = k => (ctls[k] || []).forEach(f => f());
 let builtFor = '';
-const P = (k, v) => { dk[k] = v; send({ cmd: 'p', k, v }); };
+const P = (k, v) => { dk[k] = v; send({ cmd: 'p', k, v }); changesSoon(); };
 const UNIT = {
   db: v => v <= -59.9 ? 'off' : (v > 0 ? '+' : '') + v.toFixed(1) + ' dB',
   hz: v => v <= 20.5 ? 'off' : v < 1000 ? v.toFixed(0) + ' Hz' : (v / 1000).toFixed(2) + ' kHz',
@@ -609,6 +612,7 @@ const UNIT = {
 function ctl(parent, key, label, unit, log) {
   const sp = (st.spec || {})[key];
   if (!sp) return;
+  NAMES[key] = { label, unit };
   const [lo, hi] = sp;
   const box = document.createElement('div'); box.className = 'ctl';
   box.innerHTML = '<div class="kv"><span></span><b></b></div><input type="range" min="0" max="1000" step="1">';
@@ -657,6 +661,7 @@ function hold(btn, down, up) {
 }
 
 function toggle(parent, key, label, onTxt, offTxt, lit) {
+  NAMES[key] = { label, on: onTxt, off: offTxt };
   const b = document.createElement('button');
   b.onclick = () => { P(key, dk[key] ? 0 : 1); draw(key); };
   reg(key, () => {
@@ -1048,6 +1053,7 @@ function renderPresets() {
       });
     });
   }
+  if ($('pChg').open) changesSoon(); else $('pChgSum').textContent = pr.name ? 'What has changed since "' + pr.name + '" was saved' : 'What has changed since it was saved';
   $('pSave').disabled = !pr.name; $('pDel').disabled = !pr.name || list.length < 2;
   $('pSave').textContent = pr.name ? 'Save over "' + pr.name + '"' : 'Save over this one';
   $('pDel').textContent = pr.name ? 'Delete "' + pr.name + '"' : 'Delete this one';
@@ -1064,6 +1070,51 @@ $('pFile').onchange = async () => {
   for (const f of $('pFile').files) $('pTxt').textContent = await SD.importPreset(f);
   $('pFile').value = '';
 };
+// ---- what has changed since the preset was saved ----
+// The engine works it out: what a save would write that the preset does
+// not have (a control the conductor is playing counts as where the hand
+// left it). The page asks while the list is open, and again a moment
+// after any dial moves.
+let chgTimer = 0;
+function askChanges() { if ($('pChg').open) send({ cmd: 'preset_changes' }); }
+function changesSoon() { if ($('pChg').open) { clearTimeout(chgTimer); chgTimer = setTimeout(askChanges, 400); } }
+const BASS_NAMES = ['Changing', 'Drone', 'Answer', 'Pulse', 'Slide', 'Walk', 'On the beat', 'Rolling 16ths', 'Offbeat pump', 'Dark gallop', 'Dancehall'];
+function dialName(k) {
+  const n = NAMES[k], i = k.indexOf('.');
+  const base = k === 'feel_bass' ? 'Bass' : n ? n.label.split(':')[0].trim() : (i > 0 ? k.slice(i + 1) : k).replace(/_/g, ' ');
+  return i > 0 ? stripName(k.slice(0, i)) + ': ' + base : base;
+}
+function dialVal(k, v) {
+  const n = NAMES[k];
+  if (k === 'feel_bass') return BASS_NAMES[Math.round(v)] || String(v);
+  if (n && n.on !== undefined) return (v > 0.5 ? n.on : n.off) || (v > 0.5 ? 'on' : 'off');
+  try { if (n && UNIT[n.unit]) return UNIT[n.unit](v); } catch (e) {}
+  return String(Math.round(v * 1000) / 1000);
+}
+function renderChanges(m) {
+  const box = $('pChgList'), rows = m.changes || [];
+  box.textContent = '';
+  $('pChgSum').textContent = (m.total ? m.total + ' change' + (m.total > 1 ? 's' : '') : 'No changes') + ' since "' + m.preset + '" was saved';
+  if ((st.station || {}).on) {
+    const d = document.createElement('div'); d.className = 'dim';
+    d.textContent = 'The station is on: the dials are its mix of two presets, and this is how that mix differs.';
+    box.appendChild(d);
+  }
+  for (const [k, now, was] of rows) {
+    const d = document.createElement('div'); d.className = 'kv';
+    const a = document.createElement('span'), b = document.createElement('b');
+    a.textContent = dialName(k); b.textContent = dialVal(k, was) + ' \u2192 ' + dialVal(k, now);
+    d.title = k;
+    d.appendChild(a); d.appendChild(b); box.appendChild(d);
+  }
+  if (m.total > rows.length) {
+    const d = document.createElement('div'); d.className = 'dim';
+    d.textContent = 'And ' + (m.total - rows.length) + ' more.';
+    box.appendChild(d);
+  }
+}
+$('pChg').addEventListener('toggle', askChanges);
+
 // ---- the station: two presets mixed by the clock ----
 let stSig = '';
 function renderStation() {

@@ -488,6 +488,29 @@ impl Controller {
         out
     }
 
+    /// What a save would change in the loaded preset: (dial, where it is
+    /// now, where the preset has it). The tempo and the echo's time are the
+    /// riddim's and are left out.
+    pub fn preset_changes(&self) -> Vec<(String, f64, f64)> {
+        let now = self.tuning();
+        let mut out = vec![];
+        for p in self.desk.params.iter() {
+            if !p.save || p.key == "tape_bpm" || p.key == "echo.time" {
+                continue;
+            }
+            let was = self.preset.get(&p.key).map(|v| clip(*v, p.lo, p.hi)).unwrap_or(p.def);
+            let v = now.get(&p.key).copied().unwrap_or(was);
+            if (v - was).abs() > 0.002 {
+                out.push((p.key.clone(), v, was));
+            }
+        }
+        out
+    }
+    fn send_changes(&mut self) {
+        let list: Vec<String> = self.preset_changes().iter().map(|(k, v, w)| format!("[{},{},{}]", jstr(k), jnum(round_to(*v, 0.0001)), jnum(round_to(*w, 0.0001)))).collect();
+        self.msgs.push(format!("{{\"t\":\"changes\",\"preset\":{},\"total\":{},\"changes\":[{}]}}", jstr(&self.preset_name), list.len(), list.join(",")));
+    }
+
     /// "Save tuning": the dials become what a fresh machine starts from.
     pub fn desk_save(&mut self) {
         let out = self.tuning();
@@ -513,8 +536,20 @@ impl Controller {
         self.last_dirty = false;
         self.persist("desk_last", Some(""));
         self.cond_on_reset();
+        self.tempo_home();
         self.preset_dirty = false;
         self.station_off();
+    }
+
+    /// The desk's tempo is the riddim's while the band plays. A preset
+    /// holds the tempo of whatever was playing when it was saved, and the
+    /// spoken lines' pulse and a recording's stutter go by this dial.
+    fn tempo_home(&mut self) {
+        if self.seq.running {
+            if let Some(bpm) = self.seq.riddim.as_ref().map(|r| r.bpm) {
+                self.set_key("tape_bpm", bpm);
+            }
+        }
     }
 
     // ---- presets ---------------------------------------------------------
@@ -542,6 +577,7 @@ impl Controller {
         self.preset_dirty = false;
         self.persist("preset_name", Some(&name));
         self.cond_on_reset();
+        self.tempo_home();
     }
 
     pub fn preset_save(&mut self, name: &str) {
@@ -1269,6 +1305,7 @@ impl Controller {
             "preset_load" => self.preset_load(s(1)),
             "preset_save" => self.preset_save(s(1)),
             "preset_delete" => self.preset_delete(s(1)),
+            "preset_changes" => self.send_changes(),
             "preset_import" => self.preset_import(s(1), &s(2).replace("\\n", "\n")),
             "station" => self.station_set(num(1) > 0.5, s(2), s(3)),
             "mic_play" => self.mic_play_now(num(1) > 0.5),

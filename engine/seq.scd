@@ -749,6 +749,10 @@
 				logical0 = thisThread.seconds;
 				now = wallNow.();
 				pick = ctx[\schedule].(now);
+				// Steps of the riddim that is going are already on their way,
+				// up to the lookahead: the conductor's moves among them must
+				// not land after the new riddim's first.
+				hooks.do { |h| h.(riddim, \jump, 0) };
 				// The station moves the dials here, between riddims.
 				ctx[\stationApply] !? { |f| f.(pick[\start]) };
 				setRiddim.(pick[\riddim], pick[\start]);
@@ -826,7 +830,8 @@
 		// When the riddim in play began, as the sequencer has it.
 		riddimStart: { riddimStart },
 		// A hook is called for every step as hook.(riddim, n, when), with
-		// n nil when the band starts and \stop when it stops.
+		// n nil when the band starts, \stop when it stops, and \jump when
+		// another riddim takes over (a new one, or the clock was moved).
 		addHook: { |self, func| hooks.add(func) },
 		setOffset: { |self, seconds| offset = seconds },
 
@@ -863,6 +868,10 @@
 					};
 				}, false);
 			};
+			// For the desk, after a preset is loaded: the tempo dial back
+			// on the riddim in play (the spoken lines' pulse and a
+			// recording's stutter go by it).
+			ctx[\bandTempo] = { if(running and: { riddim.notNil }) { ctx[\deskSet].(\tape_bpm, riddim[\bpm]) } };
 			pick = ctx[\schedule].(wallNow.());
 			riddim = pick[\riddim];
 			riddimStart = pick[\start];

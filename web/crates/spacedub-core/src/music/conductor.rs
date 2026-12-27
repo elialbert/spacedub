@@ -1309,6 +1309,21 @@ impl Controller {
     pub fn cond_holds(&self, key: usize) -> bool {
         self.seq.running && self.auto() && !self.cond.overrides.contains(&key) && self.cond.applied.get(&key) == Some(&1.0)
     }
+    /// Another riddim takes over in the middle of things (a preset was
+    /// loaded, a dial re-dealt the day, the clock was moved). Moves already
+    /// scheduled for the old one would land after the first moves of the
+    /// new one, and leave a control where a gesture had it (a freeze, a
+    /// runaway, the sweep) with nothing to put it back. So they are
+    /// cancelled, and the next step sets everything.
+    pub fn cond_jump(&mut self) {
+        self.cond.epoch += 1;
+        let rest: Vec<(usize, f64)> = self.cond.restoring.iter().map(|(k, v)| (*k, *v)).collect();
+        for (k, v) in rest {
+            self.set(k, v);
+        }
+        self.cond.restoring.clear();
+        self.cond.applied.clear();
+    }
     pub fn cond_on_reset(&mut self) {
         self.cond.overrides.clear();
         self.cond.applied.clear();
