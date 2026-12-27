@@ -299,6 +299,9 @@ impl Controller {
         let mut r_drone = Rng::new((s_seed * 47.0) + 3313.0);
         let x_drone = self.get("x_drone");
         let mut cool_drone = 0i64;
+        // Crisp bass returns (`x_tight_drops`, also on in four-on-the-floor and dancehall).
+        let x_tight = self.get("x_tight_drops") > 0.5 || self.get("x_four_floor") > 0.5 || self.get("x_dancehall") > 0.5;
+        let x_dh = self.get("x_dancehall") > 0.5;
         let mut bar0: i64 = 0;
         let mut cap = usize::MAX;
 
@@ -329,9 +332,11 @@ impl Controller {
                         from = bar0;
                     }
                     // Sub out: the fundamental goes and its character stays.
+                    // With crisp bass returns, quantize to 4 or 8 bars so the
+                    // bass always lands squarely on a phrase downbeat.
                     if typ == "subout" {
                         from = bar0;
-                        len = pick(&mut rnd, &[5, 6, 6, 9, 10]);
+                        len = if x_tight { pick(&mut rnd, &[4, 4, 4, 8, 8]) } else { pick(&mut rnd, &[5, 6, 6, 9, 10]) };
                     }
                     let who: Vec<&'static str> = match typ {
                         "bassdrop" => BASSES.to_vec(),
@@ -352,9 +357,9 @@ impl Controller {
                     let mut g = gesture(GType::Mute, typ, stp(from, 0), stp(drop_end, 0));
                     g.voices = who;
                     out.push(g);
-                    // And it comes back alone and clean: its character
-                    // waits two bars more.
-                    if typ == "subout" && (drop_end + 2) <= wash_start {
+                    // And it comes back alone and clean (skipped with crisp
+                    // returns so body and growl slam back at full punch).
+                    if typ == "subout" && !x_tight && (drop_end + 2) <= wash_start {
                         let mut g = gesture(GType::Mute, "clearsub", stp(drop_end, 0), stp(drop_end + 2, 0));
                         g.voices = vec!["growl", "mid"];
                         out.push(g);
@@ -806,27 +811,30 @@ impl Controller {
 
         // MC mode (`x_mc`): vocoded headlines ride the riddim like a sound-system
         // MC, with call-and-response double chops and dub echo throws on the tail.
+        // In dancehall mode the MC rides even tighter and faster.
         {
             let mut r_mc = Rng::new((s_seed * 59.0) + 3917.0);
             let x_mc = self.get("x_mc");
-            let gap = (crate::prng::round1(20.0 - (16.0 * x_mc)) as i64).max(4);
+            let gap = if x_dh { (crate::prng::round1(12.0 - (10.0 * x_mc)) as i64).max(2) } else { (crate::prng::round1(20.0 - (16.0 * x_mc)) as i64).max(4) };
+            let odds = if x_dh { (x_mc * 0.92).min(0.95) } else { x_mc * 0.72 };
             let mut b = 0i64;
             let mut cool_mc = 0i64;
             while b < wash_start {
                 let zm = [r_mc.next(), r_mc.next(), r_mc.next(), r_mc.next()];
-                if x_mc > 0.0 && zm[0] < (x_mc * 0.72) && b >= cool_mc && (b + 4) <= wash_start {
+                if x_mc > 0.0 && zm[0] < odds && b >= cool_mc && (b + 4) <= wash_start {
                     let b0 = b + [0i64, 0, 1, 2][ix(zm[1], 4)];
                     let st = [0i64, 0, 4, 8][ix((zm[1] * 13.7) % 1.0, 4)];
                     let from = stp(b0, st);
-                    let to = (from + 36).min(stp(wash_start, 0));
+                    let to = (from + if x_dh { 24 } else { 36 }).min(stp(wash_start, 0));
                     let clash = out.iter().any(|g| g.typ == GType::News && g.from < stp(b + 4, 0) && g.to > stp(b, 0));
                     if !clash {
                         let mut g = gesture(GType::News, "mc", from, to);
                         g.a = Some(zm[2]);
                         g.b = Some(zm[3]);
                         vis.push(g);
-                        if x_mc > 0.4 && ((zm[3] * 11.3) % 1.0) < (x_mc * 0.45) && (from + 56) <= stp(wash_start, 0) {
-                            let mut g2 = gesture(GType::News, "mc", from + 32, (from + 56).min(stp(wash_start, 0)));
+                        if x_mc > 0.4 && ((zm[3] * 11.3) % 1.0) < (x_mc * if x_dh { 0.65 } else { 0.45 }) && (from + 56) <= stp(wash_start, 0) {
+                            let off2 = if x_dh { 20 } else { 32 };
+                            let mut g2 = gesture(GType::News, "mc", from + off2, (from + off2 + 24).min(stp(wash_start, 0)));
                             g2.a = Some((zm[2] + 0.37) % 1.0);
                             g2.b = Some((zm[3] * 7.13) % 1.0);
                             vis.push(g2);
@@ -1123,8 +1131,8 @@ impl Controller {
             self.get("lean_on"),
             round_to(self.get("feel_sparse"), 0.05),
         ];
-        key.extend(r.feel.unwrap_or([-1.0; 11]));
-        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more"] {
+        key.extend(r.feel.unwrap_or([-1.0; 12]));
+        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops"] {
             key.push(round_to(self.get(k), 0.02));
         }
         if Some(&key) != self.cond.script_key.as_ref() {
@@ -1239,6 +1247,12 @@ impl Controller {
                 }
             }
         }
+    }
+
+    /// True on the downbeat (first 4 steps) right after any bass drop ends,
+    /// so the returning bass note hits crisply at full punch.
+    pub fn is_bass_return(&self, n: i64) -> bool {
+        self.auto() && self.cond.script.iter().any(|g| g.typ == GType::Mute && g.name != "clearsub" && g.voices.contains(&"bass") && n >= g.to && n < g.to + 4)
     }
 
     /// The reveals in the script at step n, for the sequencer, which plays

@@ -44,6 +44,7 @@ pub struct Strip {
     ph_r: Ramp,
     ph_g: Ramp,
     post_lag: Lag,
+    mute_lag: Lag,
     post_r: Ramp,
     pre_lag: Lag,
     pre_r: Ramp,
@@ -106,6 +107,7 @@ impl Strip {
             ph_r: Ramp::default(),
             ph_g: Ramp::default(),
             post_lag: Lag::new(0.03, kr),
+            mute_lag: Lag::new(0.008, kr),
             post_r: Ramp::default(),
             pre_lag: Lag::new(0.03, kr),
             pre_r: Ramp::default(),
@@ -150,7 +152,7 @@ impl Strip {
         let use_hpf = self.use_lag.next(if hpf_hz > 21.0 { 1.0 } else { 0.0 });
         let g = self.ph_fb_lag.next(clipf(c[ctl::S_PH_FB], 0.0, 0.7));
         let phaser = self.ph_lag.next(clipf(c[ctl::S_PHASER], 0.0, 1.0));
-        let post = self.post_lag.next(clipf(c[ctl::S_FADER], 0.0, 4.0) * (1.0 - clipf(c[ctl::S_MUTE], 0.0, 1.0)));
+        let post = self.post_lag.next(clipf(c[ctl::S_FADER], 0.0, 4.0)) * self.mute_lag.next(1.0 - clipf(c[ctl::S_MUTE], 0.0, 1.0));
         let pre = self.pre_lag.next(clipf(c[ctl::S_PRE], 0.0, 1.0));
         let ride = self.ride_lag.next(clipf(c[ctl::S_RIDE], 0.0, 1.0));
         let mut snd = [0.0f32; 3];
@@ -634,6 +636,7 @@ impl Tunnel {
         self.t_r[1].target(d[1]);
         let fb = (0.35 + (0.42 * m)).min(0.77);
         let k = (-2.0 * PI * lp_hz as f64 / sr as f64).exp();
+        let mut sum = [0.0f32; 2];
         for i in 0..SUB {
             let mix = self.mix_r.next();
             for ch in 0..2 {
@@ -654,8 +657,125 @@ impl Tunnel {
                 // the dial), and the ringing alone, at a level that leaves
                 // the return within 2 dB of what it was.
                 io[ch][i] = dry + ((low + x) - dry) * (mix * 20.0).min(1.0) + sanitize(f * fb) * mix * 0.6;
+                sum[ch] += io[ch][i].abs();
             }
         }
+        let _ = sum;
+    }
+}
+
+// ---- the kick rumble ----------------------------------------------------
+
+/// Cavernous, sidechained dark techno kick rumble (`x_rumble`) in place on
+/// the kick strip's input bus, ahead of its fader/mute/HPF. See `sdRumble`
+/// in desk.scd. At 0 it does not run and leaves the bus untouched.
+pub struct Rumble {
+    in_hp: Biquad,
+    in_lp: Biquad,
+    ap1: Allpass,
+    ap2: Allpass,
+    dl: [Delay; 2],
+    loop_prev: [[f32; SUB]; 2],
+    lp_fb: [Biquad; 2],
+    hp_fb: [Biquad; 2],
+    dc: [LeakDc; 2],
+    out_hp: [Biquad; 2],
+    out_lp: [Biquad; 2],
+    mix_lag: Lag,
+    mix_r: Ramp,
+    duck: Env,
+    duck_on: bool,
+    on: bool,
+    sr: f32,
+}
+impl Rumble {
+    pub fn new(sr: f32) -> Rumble {
+        let kr = krate(sr);
+        Rumble {
+            in_hp: Biquad::new(hpf(55.0, sr)),
+            in_lp: Biquad::new(lpf(420.0, sr)),
+            ap1: Allpass::new(0.0137, 0.09, sr),
+            ap2: Allpass::new(0.0231, 0.09, sr),
+            dl: [Delay::new(0.12, sr), Delay::new(0.12, sr)],
+            loop_prev: [[0.0; SUB]; 2],
+            lp_fb: [Biquad::new(lpf(250.0, sr)); 2],
+            hp_fb: [Biquad::new(hpf(52.0, sr)); 2],
+            dc: [LeakDc::new(0.999, sr); 2],
+            out_hp: [Biquad::new(hpf(52.0, sr)); 2],
+            out_lp: [Biquad::new(lpf(250.0, sr)); 2],
+            mix_lag: Lag::new(0.1, kr),
+            mix_r: Ramp::default(),
+            duck: Env::default(),
+            duck_on: false,
+            on: false,
+            sr,
+        }
+    }
+    pub fn duck(&mut self) {
+        self.duck = Env::new(&[0.0, 1.0, 1.0, 0.0], &[0.004, 0.065, 0.17], &[Curve::Lin, Curve::Lin, Curve::Sine]);
+        self.duck_on = true;
+    }
+    /// Returns true if the rumble wrote non-zero energy to `io`.
+    pub fn process(&mut self, io: &mut Stereo, c: &[f32]) -> bool {
+        let sr = self.sr;
+        let kr = krate(sr);
+        let cdur = SUB as f32 / sr;
+        let want = clipf(c[ctl::RM_MIX], 0.0, 1.0);
+        let m = self.mix_lag.next(want);
+        if m <= 1e-4 && want <= 1e-4 {
+            if self.on {
+                self.on = false;
+                self.in_hp.clear();
+                self.in_lp.clear();
+                self.ap1.clear();
+                self.ap2.clear();
+                for ch in 0..2 {
+                    self.dl[ch].clear();
+                    self.loop_prev[ch] = [0.0; SUB];
+                    self.lp_fb[ch].clear();
+                    self.hp_fb[ch].clear();
+                    self.dc[ch] = LeakDc::new(0.999, sr);
+                    self.out_hp[ch].clear();
+                    self.out_lp[ch].clear();
+                }
+            }
+            self.mix_r.snap(0.0);
+            return false;
+        }
+        self.on = true;
+        self.mix_r.target(m);
+        let fb = (0.38 + 0.34 * m).min(0.72);
+        let drive = 1.8 + 2.4 * m;
+        let d_samp = [(0.0673 - cdur).max(2.0 / sr) * sr, (0.0897 - cdur).max(2.0 / sr) * sr];
+        let duck_g = if self.duck_on {
+            let v = self.duck.next(kr);
+            if self.duck.done {
+                self.duck_on = false;
+            }
+            1.0 - v * 0.92
+        } else {
+            1.0
+        };
+        let mut loop_now = [[0.0f32; SUB]; 2];
+        let mut energy = 0.0f32;
+        for i in 0..SUB {
+            let mix = self.mix_r.next();
+            let mono = (io[0][i] + io[1][i]) * 0.5;
+            let x = self.in_lp.next(self.in_hp.next(mono));
+            let diff = self.ap2.next(self.ap1.next(x));
+            for ch in 0..2 {
+                self.dl[ch].write(diff + self.loop_prev[ch][i] * fb);
+                let mut d = self.dl[ch].tap_c(d_samp[ch]);
+                d = self.lp_fb[ch].next(self.hp_fb[ch].next(d));
+                d = (self.dc[ch].next(d) * drive).tanh() / drive;
+                loop_now[ch][i] = d;
+                let wet = self.out_lp[ch].next(self.out_hp[ch].next(sanitize(d))) * duck_g * mix * 0.9;
+                io[ch][i] += wet;
+                energy += wet.abs();
+            }
+        }
+        self.loop_prev = loop_now;
+        energy > 1e-8
     }
 }
 

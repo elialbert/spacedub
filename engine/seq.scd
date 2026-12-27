@@ -375,6 +375,10 @@
 		//               new phrase goes up to the flat second and slides home
 		var xFm = get.(\x_chord_fm) ? 0, xFold = get.(\x_fold) ? 0, xMicro = get.(\x_micro) ? 0;
 		var xStut = get.(\x_stutter) ? 0, xExt = get.(\x_ext9) ? 0, xB2 = get.(\x_b2_bass) ? 0;
+		var xDriveHat = get.(\x_drive_hat) ? 0, xSeq = get.(\x_seq) ? 0, xSquelch = get.(\x_squelch) ? 0;
+		var xTrip = get.(\x_triplets) ? 0;
+		var inTriplet = (xTrip > 0) and: { inLock.not } and: { (xTrip >= 0.99) or: { hash.(seed, bar div: 4, 211) < (xTrip * 0.85) } };
+		var bassRet = (ctx[\isBassReturn] !? { |f| f.(n) }) ? false;
 		// The chord with one note suspended, for four bars at a time: the
 		// ninth where the root was (a semitone lower where the scale has
 		// no whole tone there), or the eleventh where the third was. The
@@ -438,6 +442,32 @@
 		// The bass is two synths a note: the body, a clean fundamental,
 		// and the character, everything above it. They share the pitch
 		// and nothing else, and sit on two strips (bass and growl).
+		// On psytrance triplet bars (`x_triplets`), the 16th bass pattern is
+		// replaced by K-T-T 8th-note triplets (two crisp notes at 1/3 and 2/3
+		// of each beat inside 4/4).
+		if(inTriplet and: { bassPat.notNil }) {
+			if([0, 4, 8, 12].includes(step)) {
+				var rootSemi = chord[0] % 12, lowS = band[\lowest].cpsmidi.ceil.asInteger - riddim[\root];
+				while { (rootSemi - 12) >= lowS } { rootSemi = rootSemi - 12 };
+				[1, 2].do { |ti|
+					var b2 = (xB2 > 0) and: { riddim[\mode] == \phrygian } and: { bar.odd } and: { step == 12 } and: { ti == 2 }
+						and: { hash.(seed, bar div: 2, 179) < (xB2 * 0.5) };
+					var hz = band.safeHz((riddim[\root] + if(b2) { (rootSemi - (rootSemi % 12)) + 1 } { rootSemi }).midicps);
+					var from = if(slideNext and: { lastBass.notNil }) { lastBass } { hz };
+					var slide = if(slideNext) { stepDur * 0.6 } { 0.02 };
+					var tt = t + (stepDur * 4 * ti / 3), durT = stepDur * 1.15;
+					var lv = if(ti == 2) { 0.98 } { 0.9 } * trim * if(bassRet) { dyn.max(1) } { dyn };
+					band.note(\bass, tt, [\freq, hz, \from, from, \slide, slide, \dur, durT, \amp, lv,
+						\deep, deep, \attack, 0.004, \pres, get.(\bass_presence) ? 0,
+						\tone, 0.2 + (ch[\shape] * 0.5), \shape, ch[\shape] * 0.5, \rel, 0.03, \tail, 0]);
+					band.note(\growl, tt, [\freq, hz, \from, from, \slide, slide, \dur, durT, \tail, 0,
+						\amp, lv * ch[\level], \attack, 0.004, \pulseHz, 1 / stepDur, \ghost, 0]
+						++ ch[\args] ++ if(xFold > 0) { [\fold, xFold] } { [] });
+					lastBass = hz;
+					slideNext = b2;
+				};
+			};
+		} {
 		at.(bassPat, bar).do { |e|
 			if(e[0] == step) {
 				// The flat second (`x_b2_bass`): the last note of a bar, where
@@ -456,8 +486,10 @@
 				var from = if(((e[4] > 0) or: { slideNext }) and: { lastBass.notNil }) { lastBass } { hz };
 				var slide = (e[4] * stepDur * 0.45 * (0.4 + (ch[\glide] * 2.2))).max(if(slideNext) { stepDur * 0.8 } { 0.03 });
 				var dur = e[2] * stepDur, bodyDur = dur, rel = -1;
-				// Sub-step rolling bass notes (style 7) keep a snappy attack.
-				if(e[2] < 1) { attack = 0.004 };
+				var effDyn = if(bassRet) { dyn.max(1) } { dyn };
+				var effLv = if(bassRet) { e[3].max(1) } { e[3] };
+				// Sub-step rolling/gallop bass notes and drop returns keep a crisp 4 ms attack.
+				if((e[2] < 1) or: { bassRet }) { attack = 0.004 };
 				// One bass note at a time (`x_mono_bass`): a note that would
 				// still be sounding when the next begins, its release
 				// included, is cut to end there instead.
@@ -473,16 +505,18 @@
 						bodyDur = (gap - attack - rel).max(0.02);
 					};
 				};
-				band.note(\bass, t, [\freq, hz, \from, from, \slide, slide, \dur, bodyDur, \amp, e[3] * trim * dyn,
+				band.note(\bass, t, [\freq, hz, \from, from, \slide, slide, \dur, bodyDur, \amp, effLv * trim * effDyn,
 					\deep, deep, \attack, attack, \pres, get.(\bass_presence) ? 0, \tone, 0.2 + (ch[\shape] * 0.5), \shape, ch[\shape] * 0.5,
 					\rel, rel, \tail, tail]);
 				band.note(\growl, t, [\freq, hz, \from, from, \slide, slide, \dur, dur, \tail, tail,
-					\amp, e[3] * trim * dyn * ch[\level], \attack, attack, \pulseHz, 1 / stepDur,
+					\amp, effLv * trim * effDyn * ch[\level], \attack, attack, \pulseHz, 1 / stepDur,
 					// A ghost is left behind by about one note in three.
-					\ghost, if(rn.value < 0.35) { ch[\ghost] } { 0 }] ++ ch[\args] ++ if(xFold > 0) { [\fold, xFold] } { [] });
+					\ghost, if(rn.value < 0.35) { ch[\ghost] } { 0 }] ++ ch[\args]
+					++ if(bassRet) { [\swell, 0] } { [] } ++ if(xFold > 0) { [\fold, xFold] } { [] });
 				lastBass = hz;
 				slideNext = b2;
 			};
+		};
 		};
 		// The second bass, when the plan has one: the same character an
 		// octave up, with a fundamental of its own and no sub.
@@ -503,10 +537,11 @@
 		at.(kickPat, bar).do { |e|
 			if(e[0] == step) {
 				band.note(\kick, td, [\amp, e[1] * trim * hand.(1)[0]] ++ tone);
-				// The kick ducks the bass (`duck_db`) and the space
-				// (`x_space_duck`), unless it is cut. (Not the soft hits a
-				// version adds: every written hit is louder.)
-				if((((get.(\duck_db) ? 0) > 0) or: { (get.(\x_space_duck) ? 0) > 0 }) and: { (get.('kick.mute') ? 0) < 0.5 }
+				// The kick ducks the bass (`duck_db`), the space
+				// (`x_space_duck`) and the kick rumble (`x_rumble`), unless it
+				// is cut. (Not the soft hits a version adds: every written hit
+				// is louder.)
+				if((((get.(\duck_db) ? 0) > 0) or: { (get.(\x_space_duck) ? 0) > 0 } or: { (get.(\x_rumble) ? 0) > 0 }) and: { (get.('kick.mute') ? 0) < 0.5 }
 						and: { e[1] >= 0.75 }) { ctx[\duck].(td) };
 			};
 		};
@@ -546,9 +581,54 @@
 			};
 		};
 		// The hat's phaser (`x_phaser`): its notches move over six bars,
-		// against the eight of everything else.
-		at.(p[\hat], bar).do { |e| if(e[0] == step) { var h = hand.(4); band.note(\hat, td + h[1], [\amp, e[1] * trim * h[0], \decay, e[2] * (1 + dr2.(12, 23, 0.5)),
-			\phaser, phaser, \phHz, 2200 * (2 ** (1.1 + (1.1 * (pos * 2pi / 6).sin)))] ++ chordTone) } };
+		// against the eight of everything else. With `x_drive_hat` up, offbeats
+		// become a driving open hi-hat and a 16th-note top-loop fills the gaps.
+		// On psytrance triplet bars (`x_triplets`), hats lock onto the 3-per-beat
+		// triplet grid so 16ths and triplets never clash.
+		if(inTriplet and: { p[\hat].notNil }) {
+			if([0, 4, 8, 12].includes(step)) {
+				var phHz = 2200 * (2 ** (1.1 + (1.1 * (pos * 2pi / 6).sin)));
+				var h = hand.(4);
+				band.note(\hat, td + (stepDur * 4 / 3) + h[1], [
+					\amp, (0.68 + (0.25 * xDriveHat)) * trim * h[0],
+					\decay, (0.075 + (0.04 * xDriveHat)) * (1 + dr2.(12, 23, 0.3)),
+					\pan, -0.22, \phaser, phaser, \phHz, phHz
+				] ++ chordTone);
+				band.note(\hat, td + (stepDur * 8 / 3) + h[1], [
+					\amp, (0.48 + (0.2 * xDriveHat)) * trim * h[0],
+					\decay, 0.025, \pan, 0.26, \phaser, phaser, \phHz, phHz
+				] ++ chordTone);
+			};
+		} {
+		at.(p[\hat], bar).do { |e|
+			if((e[0] == step) and: { (xDriveHat <= 0) or: { [2, 6, 10, 14].includes(step).not } }) {
+				var h = hand.(4);
+				band.note(\hat, td + h[1], [\amp, e[1] * trim * h[0], \decay, e[2] * (1 + dr2.(12, 23, 0.5)),
+					\phaser, phaser, \phHz, 2200 * (2 ** (1.1 + (1.1 * (pos * 2pi / 6).sin)))] ++ chordTone);
+			};
+		};
+		if((xDriveHat > 0) and: { inLock.not } and: { p[\hat].notNil }) {
+			var phHz = 2200 * (2 ** (1.1 + (1.1 * (pos * 2pi / 6).sin)));
+			if([2, 6, 10, 14].includes(step)) {
+				var h = hand.(4);
+				band.note(\hat, td + h[1], [
+					\amp, (0.78 + (0.34 * xDriveHat)) * trim * h[0],
+					\decay, (0.10 + (0.09 * xDriveHat)) * (1 + dr2.(12, 23, 0.35)),
+					\pan, [-0.18, 0.22, -0.14, 0.26][(step - 2) div: 4],
+					\phaser, phaser, \phHz, phHz
+				] ++ chordTone);
+			};
+			if(step.odd and: { xDriveHat > 0.25 } and: { at.(p[\hat], bar).every { |e| e[0] != step } }) {
+				var h = hand.(4), lv16 = ((xDriveHat - 0.25) / 0.75).clip(0, 1);
+				band.note(\hat, td + h[1], [
+					\amp, [0.28, 0.46, 0.32, 0.52][(step div: 2) % 4] * lv16 * trim * h[0],
+					\decay, 0.018 + if((step % 4) == 3) { 0.01 } { 0.0 },
+					\pan, if((step div: 2).odd) { -0.32 } { 0.32 },
+					\phaser, phaser, \phHz, phHz
+				] ++ chordTone);
+			};
+		};
+		};
 		at.(p[\stab], bar).do { |e|
 			if(e[0] == step) {
 				// The stab's filter opens and closes over some thirty bars.
@@ -590,6 +670,59 @@
 				var h3 = hash.(seed, sec, 152.5);
 				band.note(\perc, t, [\mode, 2, \freq, 520 * (2 ** (h3 * 0.8)), \decay, 0.025 + (hq * 0.035),
 					\amp, (if(kq == 0) { 1 } { 0.6 }) * trim * 0.48, \pan, -0.6]);
+			};
+		};
+		// Hypnotic polymetric techno sequence (`x_seq`): odd-length (7, 9, 11,
+		// or 13 step) modular/acid cells cycling against the 4/4 bar on the
+		// stab strip, with unsynced 23- and 13-bar filter drift. When
+		// `x_squelch` is up, the sequence morphs toward FM/formant squelch.
+		if((xSeq > 0) and: { inLock.not } and: { p[\stab].notNil }) {
+			var sec = bar div: 16, k = n - (sec * 256);
+			var len = [7, 9, 11, 13][(hash.(seed, sec, 191) * 4).floor.asInteger.min(3)];
+			var posC = k % len, h = hash.(seed, (sec * 16) + posC, 193);
+			if((posC == 0) or: { h < (0.22 + (0.58 * xSeq)) }) {
+				var cell = if(riddim[\mode] == \phrygian) { [0, 1, 7, 10, 12] } { [0, 3, 7, 10, 12] };
+				var h2 = (h * 73.1) % 1;
+				var semi = if(posC == 0) { 0 } { cell[(h2 * 5).floor.asInteger.min(4)] };
+				var hz = (riddim[\root] + 24 + semi + if(((h * 31.7) % 1) < 0.28) { 12 } { 0 }).midicps;
+				var cut = 420 * (2 ** (1.2 + (drift.(seed, 31, pos, 23) * 1.9) + (drift.(seed, 32, pos, 13) * 0.7)));
+				var acc = if((posC == 0) or: { ((h * 59.3) % 1) < 0.3 }) { 0.85 } { 0.25 };
+				var fmR = [2.0, 2.76, 1.414, 3.5][(hash.(seed, sec, 194) * 4).floor.asInteger.min(3)];
+				while { hz < 200 } { hz = hz * 2 };
+				band.note(\acidStab, t, [
+					\freq, hz, \amp, (0.55 + (0.35 * acc)) * trim * (0.45 + (0.55 * xSeq)),
+					\dur, stepDur * (0.7 + (acc * 0.65)), \pan, if(posC.odd) { 0.34 } { -0.34 },
+					\cutoff, cut, \res, 0.45 + (0.35 * acc), \accent, acc,
+					\squelch, xSquelch * 0.75, \fmRatio, fmR, \chirpHz, 16 + (h2 * 30),
+					\vowel, (h + drift.(seed, 33, pos, 19)) % 1
+				] ++ tone);
+			};
+		};
+		// Forest / darkpsy duelling FM & formant squelches (`x_squelch`):
+		// gated 16th-note creature bursts on the perc strip, alternating
+		// high-formant right vs low-FM left across the stereo field.
+		if((xSquelch > 0) and: { inLock.not }) {
+			var ph = bar div: 2, hb = hash.(seed, ph, 197);
+			if(hb < (0.25 + (0.65 * xSquelch))) {
+				var bStart = [2, 6, 10, 14, 18, 22, 26][(((hb * 29.3) % 1) * 7).floor.asInteger.min(6)];
+				var bLen = 2 + ((((hb * 53.7) % 1) * 4).floor.asInteger.min(3));
+				var rel = ((bar % 2) * 16) + step;
+				if((rel >= bStart) and: { rel < (bStart + bLen) }) {
+					var idx = rel - bStart, hs = hash.(seed, (ph * 32) + rel, 199);
+					var side = if((ph + (idx div: 2)).odd) { 1 } { -1 };
+					var penta = if(riddim[\mode] == \phrygian) { [0, 1, 5, 7, 10] } { [0, 3, 5, 7, 10] };
+					var oct = if(side > 0) { 36 } { 24 };
+					var hz = (riddim[\root] + oct + penta[(hs * 5).floor.asInteger.min(4)]).midicps;
+					var fmR = [1.414, 2.0, 2.76, 3.5, 5.13][(((hs * 41.9) % 1) * 5).floor.asInteger.min(4)];
+					while { hz < 220 } { hz = hz * 2 };
+					band.note(\acidPerc, t, [
+						\freq, hz, \amp, (0.88 + (0.42 * ((hs * 17.3) % 1))) * trim * (0.45 + (0.55 * xSquelch)),
+						\dur, stepDur * (0.65 + (((hs * 23.1) % 1) * 0.9)), \pan, side * 0.72,
+						\cutoff, if(side > 0) { 1800 } { 750 }, \res, 0.72, \accent, 0.85,
+						\squelch, 0.65 + (0.35 * xSquelch), \fmRatio, fmR,
+						\chirpHz, 20 + (((hs * 67.1) % 1) * 42), \vowel, (hs * 83.7) % 1
+					] ++ tone);
+				};
 			};
 		};
 		// The visitors: whoever the conductor's script has let in at this
@@ -707,7 +840,7 @@
 			// The third batch: the kick by version (see kickFor).
 			ctx[\deskAdd].(\x_kick_ver, 0, 1, 0, { });
 			// The contemporary batch's: see playStep.
-			[\x_chord_fm, \x_micro, \x_fold, \x_stutter, \x_ext9, \x_b2_bass].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
+			[\x_chord_fm, \x_micro, \x_fold, \x_stutter, \x_ext9, \x_b2_bass, \x_drive_hat, \x_seq, \x_squelch, \x_triplets].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			// "Hook and answer now": the melodica and the horn together, the
 			// horn answering the hook the melodica plays. Not saved.
 			ctx[\deskAdd].(\visit_horn, 0, 1, 0, { |x|

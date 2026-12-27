@@ -61,7 +61,7 @@
 	// The contemporary batch: a granular cloud beside the chamber, and a
 	// tunnel (a pair of damped combs) across the echo's and the chamber's
 	// returns. See "Contemporary dub" in spec.md.
-	var cloud, cloudBuf, cloudAwake = false, tunnels, freezeSet;
+	var cloud, cloudBuf, cloudAwake = false, tunnels, freezeSet, rumble;
 
 	// Below -60 dB a level is off.
 	dbAmp = { |db| if(db <= -59.9) { 0 } { db.dbamp } };
@@ -221,7 +221,7 @@
 			g = g * fbOn;
 			sig = sig + ((((sig + (ap * (1 + g))) * 0.7 * (1 - g).sqrt) - sig) * Lag.kr(phaser.clip(0, 1), 0.1));
 		}.value;
-		post = sig * Lag.kr(fader.clip(0, 4) * (1 - mute.clip(0, 1)), 0.03);
+		post = sig * Lag.kr(fader.clip(0, 4), 0.03) * Lag.kr(1 - mute.clip(0, 1), 0.008);
 		// Sends follow the fader and the mute, unless the strip is "pre".
 		preL = Lag.kr(pre.clip(0, 1), 0.03);
 		src = (sig * preL) + (post * (1 - preL));
@@ -418,6 +418,30 @@
 		Out.ar(out, Sanitize.ar(sig));
 	}).add;
 
+	// Kick rumble (`x_rumble`): a cavernous, sidechained dark techno rumble
+	// in place on the kick strip's input bus, ahead of its fader/mute/HPF.
+	// Feeds the kick's low-mid body (55-420 Hz) into two allpass diffusers
+	// and a prime-spaced stereo damped delay tank (67.3 ms / 89.7 ms),
+	// soft-saturated and strictly band-limited (52-250 Hz), then ducked
+	// hard on every kick transient so it swells in the pocket between beats.
+	// At 0 the synth pauses itself and leaves the kick bus untouched.
+	SynthDef(\sdRumble, { |bus = 0, mix = 0, t_duck = 0|
+		var in = In.ar(bus, 2), m = Lag.kr(mix.clip(0, 1), 0.1);
+		var x = LPF.ar(HPF.ar((in[0] + in[1]) * 0.5, 55), 420);
+		var diff, loop, fb = (0.38 + (0.34 * m)).min(0.72), drive = 1.8 + (2.4 * m), d, duck, wet;
+		diff = AllpassN.ar(x, 0.03, 0.0137, 0.09);
+		diff = AllpassN.ar(diff, 0.03, 0.0231, 0.09);
+		loop = LocalIn.ar(2);
+		d = DelayC.ar([diff, diff] + (loop * fb), 0.12, [0.0673, 0.0897] - ControlDur.ir);
+		d = LPF.ar(HPF.ar(d, 52), 250);
+		d = (LeakDC.ar(d, 0.999) * drive).tanh / drive;
+		LocalOut.ar(d);
+		duck = 1 - (EnvGen.kr(Env([0, 1, 1, 0], [0.004, 0.065, 0.17], [\lin, \lin, \sine]), t_duck) * 0.92);
+		wet = LPF.ar(HPF.ar(Sanitize.ar(d), 52), 250) * duck * m * 0.9;
+		PauseSelf.kr((m <= 0.0001) * (mix <= 0.0001));
+		ReplaceOut.ar(bus, in + wet);
+	}).add;
+
 	// Room tone: mains hum (50 Hz, as in Kingston), air and hiss. Quiet.
 	// It is there to give the echo something to chew on when the band is
 	// muted. Off when the engine starts.
@@ -580,6 +604,8 @@
 					\busE, buses[0], \busS, buses[1], \busC, buses[2]
 				], if(isRet) { retGroup } { stripGroup });
 			};
+			// In-place ahead of the kick strip so kick.mute and kick.hpf govern the rumble too.
+			rumble = Synth(\sdRumble, [\bus, inBus[\kick]], strips[\kick], \addBefore);
 			fx = IdentityDictionary.new;
 			fxNames.do { |n, i|
 				fx[n] = Synth((echo: \sdEcho, spring: \sdSpring, chamber: \sdChamber)[n], [
@@ -641,6 +667,7 @@
 				([\bass, \growl] ++ if(values[\x_space_duck] > 0) { [\echo, \spring, \chamber, \room] } { [] }).do { |n|
 					if(strips[n].notNil) { s.sendBundle(when.max(0.01), strips[n].setMsg(\t_duck, 1)) };
 				};
+				if((values[\x_rumble] ? 0) > 0) { s.sendBundle(when.max(0.01), rumble.setMsg(\t_duck, 1)) };
 			};
 			// More of the bottom of the bass, ahead of the master: the
 			// subsonic filter and both ceilings still hold what comes out.
@@ -714,6 +741,8 @@
 			freezeSet = { cloud.set(\freeze, (values['cloud.freeze'] ? 0).max(values[\cloud_freeze_now] ? 0).round) };
 			add.('cloud.freeze', 0, 1, 0, { freezeSet.() }, false);
 			add.(\cloud_freeze_now, 0, 1, 0, { freezeSet.() }, false);
+			// Kick rumble: cavernous sidechained low-end techno rumble on the kick strip.
+			add.(\x_rumble, 0, 1, 0, { |v| rumble.set(\mix, v); if(v > 0.0001) { rumble.run(true) } });
 
 			add.(\bus_sweep, 20, 4000, 20, { |v| deskOut.set(\sweep, v) }, false);
 			add.(\bus_drive, 0, 18, 6, { |v| deskOut.set(\drive, v.dbamp) });
@@ -889,10 +918,10 @@
 			// turns the station off.
 			stSkip = IdentitySet[\band_hand, \cond_auto, \tape_bpm, 'echo.time'];
 			stSnap = IdentitySet[\glue_on, \glue_sc_hpf, \x_causal, \x_news_drops, \x_mono_bass, \lean_on,
-				\mic_on, \news_on, \feel_bass, \x_four_floor];
+				\mic_on, \news_on, \feel_bass, \x_four_floor, \x_dancehall];
 			stFeel = (slow: \feel_slow, sparse: \feel_sparse, static: \feel_static, bass: \feel_bass,
 				restless: \feel_restless, phrygian: \x_phrygian, offbeat: \x_offbeat, phrase4: \x_phrase4, poly: \x_poly,
-				fourFloor: \x_four_floor, fast: \x_fast);
+				fourFloor: \x_four_floor, fast: \x_fast, dancehall: \x_dancehall);
 			stRead = { |name|
 				var path = presetDir +/+ name ++ ".yaml", y, out;
 				if(name.notEmpty and: { File.exists(path) }) { y = path.parseYAMLFile };
@@ -1117,35 +1146,50 @@
 					var len = clipDur.(buf), start = 0, dur = len, rate = 1, breath = 0.3, pan = 0;
 					var fs = freqs.keep(4), pHz = (values[\tape_bpm] ? 120) / 30;
 					var nv = values[\x_news_vary] ? 0;
+					var dh = (values[\x_dancehall] ? 0) > 0.5;
 					var sv = if(b >= 0) { b } { (a * 19.73) % 1 };
 					var h1 = ((sv * 13.37) + (a * 5.11)) % 1;
 					var h2 = ((sv * 23.19) + (a * 7.73)) % 1;
 					var h3 = ((sv * 31.41) + (a * 11.17)) % 1;
 					var h4 = ((sv * 43.27) + (a * 17.31)) % 1;
-					if(nv > 0.001) {
-						if(h1 < (nv * 0.75)) {
-							rate = [0.75, 0.88, 1.0, 1.15, 1.32][(h1 * 6.67).floor.asInteger.clip(0, 4)];
-						};
-						if((h2 < (nv * 0.65)) and: { len > 1.4 }) {
-							dur = (0.85 + (((h2 * 13.7) % 1) * 1.45)).min(len / rate);
-							start = ((h2 * 7.13) % 1) * (len - (dur * rate)).max(0);
+					if((nv > 0.001) or: { dh }) {
+						if(dh) {
+							// Dancehall toasting: rapid-fire Jamaican DJ cadence.
+							rate = [1.32, 1.44, 1.55, 1.64, 1.72][(h1 * 5).floor.asInteger.clip(0, 4)];
+							if(len > 1.0) {
+								dur = (0.55 + (((h2 * 13.7) % 1) * 0.95)).min(len / rate);
+								start = ((h2 * 7.13) % 1) * (len - (dur * rate)).max(0);
+							} {
+								dur = (len / rate).max(0.18);
+							};
 						} {
-							dur = (len / rate).max(0.2);
+							if(h1 < (nv * 0.75)) {
+								rate = [0.75, 0.88, 1.0, 1.15, 1.32][(h1 * 6.67).floor.asInteger.clip(0, 4)];
+							};
+							if((h2 < (nv * 0.65)) and: { len > 1.4 }) {
+								dur = (0.85 + (((h2 * 13.7) % 1) * 1.45)).min(len / rate);
+								start = ((h2 * 7.13) % 1) * (len - (dur * rate)).max(0);
+							} {
+								dur = (len / rate).max(0.2);
+							};
+							if(h1 < (nv * 0.18)) {
+								start = (start + (dur * rate)).min(len);
+								rate = rate.neg;
+							};
 						};
-						if(h1 < (nv * 0.18)) {
-							start = (start + (dur * rate)).min(len);
-							rate = rate.neg;
+						if(nv > 0.001) {
+							if(h3 < (nv * 0.32)) {
+								fs = fs.collect { |f| (f * 0.5).max(65) };
+							} {
+								if(h3 < (nv * 0.64)) { fs = fs.collect { |f| f * 2 } };
+							};
+							breath = (0.18 + (((h3 * 17.3) % 1) * 0.62 * nv) + (0.12 * (1 - nv))).clip(0.15, 0.85);
+							if(h4 < (nv * 0.65)) {
+								pHz = pHz * if(dh) { [1.0, 1.5, 2.0, 2.0][(h4 * 6.15).floor.asInteger.clip(0, 3)] }
+									{ [0.5, 1.0, 1.3333, 2.0][(h4 * 6.15).floor.asInteger.clip(0, 3)] };
+							};
+							pan = ((((h4 * 29.3) % 1) * 2) - 1) * 0.62 * nv;
 						};
-						if(h3 < (nv * 0.32)) {
-							fs = fs.collect { |f| (f * 0.5).max(65) };
-						} {
-							if(h3 < (nv * 0.64)) { fs = fs.collect { |f| f * 2 } };
-						};
-						breath = (0.18 + (((h3 * 17.3) % 1) * 0.62 * nv) + (0.12 * (1 - nv))).clip(0.15, 0.85);
-						if(h4 < (nv * 0.65)) {
-							pHz = pHz * [0.5, 1.0, 1.3333, 2.0][(h4 * 6.15).floor.asInteger.clip(0, 3)];
-						};
-						pan = ((((h4 * 29.3) % 1) * 2) - 1) * 0.62 * nv;
 					};
 					s.sendBundle(when.max(0.01), Synth.basicNew(\sdNews, s).newMsg(srcGroup,
 						[\out, inBus[\news].index, \buf, buf.bufnum, \start, start, \dur, dur, \rate, rate,

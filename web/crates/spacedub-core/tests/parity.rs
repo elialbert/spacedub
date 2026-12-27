@@ -100,9 +100,9 @@ fn no_bass_note_below_the_lowest() {
     let mut low = f64::MAX;
     let feels = [
         Feel::default(),
-        Feel { slow: 0.38, sparse: 0.32, static_: 0.29, restless: 0.89, phrygian: 0.33, offbeat: 0.5, phrase4: 0.5, poly: 0.5, bass: 0.0, four_floor: 0.0, fast: 0.0 },
-        Feel { slow: 0.0, sparse: 0.0, static_: 0.88, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 6.0, four_floor: 1.0, fast: 0.0 },
-        Feel { slow: 0.0, sparse: 0.0, static_: 0.85, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 7.0, four_floor: 1.0, fast: 0.72 },
+        Feel { slow: 0.38, sparse: 0.32, static_: 0.29, restless: 0.89, phrygian: 0.33, offbeat: 0.5, phrase4: 0.5, poly: 0.5, bass: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0 },
+        Feel { slow: 0.0, sparse: 0.0, static_: 0.88, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 6.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0 },
+        Feel { slow: 0.0, sparse: 0.0, static_: 0.85, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 7.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0 },
     ];
     for i in 0..500 {
         let r = generate(seed_mix(i as f64, 777.0), None, &feels[i % 4], 36.7);
@@ -134,7 +134,7 @@ fn the_generator_repeats() {
 fn four_on_the_floor_and_on_the_beat_bass() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::seed_mix;
-    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.88, bass: 6.0, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.0 };
+    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.88, bass: 6.0, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0 };
     for i in 0..20 {
         let r = generate(seed_mix(i as f64, 999.0), None, &feel, 36.7);
         assert_eq!(r.skeleton, Skeleton::Steppers);
@@ -157,7 +157,7 @@ fn four_on_the_floor_and_on_the_beat_bass() {
 fn rolling_16ths_and_tempo_boost() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::seed_mix;
-    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 7.0, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.72 };
+    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 7.0, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0 };
     let want = vec![1.0, 2.0, 3.0, 5.0, 6.0, 7.0, 9.0, 10.0, 11.0, 13.0, 14.0, 15.0];
     for i in 0..20 {
         let r = generate(seed_mix(i as f64, 1001.0), None, &feel, 36.7);
@@ -170,5 +170,73 @@ fn rolling_16ths_and_tempo_boost() {
                 assert!(bar.iter().all(|e| e[2] < 1.0), "rolling 16ths note length should stay < 1 step");
             }
         }
+    }
+}
+
+#[test]
+fn offbeat_pump_and_dark_gallop_bass() {
+    use spacedub_core::music::riddim::{generate, Feel, Skeleton};
+    use spacedub_core::prng::{midicps, seed_mix};
+    let f_off = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 8.0, restless: 0.4, phrygian: 0.78, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.12, dancehall: 0.0 };
+    let f_gal = Feel { slow: 0.0, sparse: 0.0, static_: 0.86, bass: 9.0, restless: 0.52, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.62, dancehall: 0.0 };
+    let want_off = vec![2.0, 6.0, 10.0, 14.0];
+    let want_gal = vec![2.0, 3.0, 6.0, 7.0, 10.0, 11.0, 14.0, 15.0];
+    for i in 0..20 {
+        let ro = generate(seed_mix(i as f64, 1002.0), None, &f_off, 36.7);
+        assert_eq!(ro.skeleton, Skeleton::Steppers);
+        for ph in &ro.bass_phrases {
+            for bar in ph {
+                let steps: Vec<f64> = bar.iter().map(|e| e[0]).collect();
+                assert_eq!(steps, want_off, "riddim {} drifted off offbeat pump", i);
+                assert!(bar.iter().all(|e| midicps(ro.root as f64 + e[1]) >= 36.7 * 0.995));
+            }
+        }
+        let rg = generate(seed_mix(i as f64, 1003.0), None, &f_gal, 36.7);
+        assert_eq!(rg.skeleton, Skeleton::Steppers);
+        for ph in &rg.bass_phrases {
+            for bar in ph {
+                let steps: Vec<f64> = bar.iter().map(|e| e[0]).collect();
+                assert_eq!(steps, want_gal, "riddim {} drifted off dark gallop", i);
+                assert!(bar.iter().all(|e| e[2] < 1.0), "dark gallop note length should stay < 1 step");
+                assert!(bar.iter().all(|e| midicps(rg.root as f64 + e[1]) >= 36.7 * 0.995));
+            }
+        }
+    }
+}
+
+#[test]
+fn dancehall_dembow_and_tight_bass_returns() {
+    use spacedub_core::music::riddim::{generate, Feel, Skeleton};
+    use spacedub_core::prng::{midicps, seed_mix};
+    let f_dh = Feel { slow: 0.42, sparse: 0.0, static_: 0.8, bass: 10.0, restless: 0.5, phrygian: 0.72, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 1.0 };
+    for i in 0..20 {
+        let r = generate(seed_mix(i as f64, 1004.0), None, &f_dh, 36.7);
+        assert_eq!(r.skeleton, Skeleton::Steppers);
+        assert_eq!(r.swing, 0.0);
+        assert_eq!(r.lag, 0.0);
+        let sn: Vec<f64> = r.snare[0].iter().map(|e| e[0]).collect();
+        assert_eq!(sn, vec![3.0, 6.0, 11.0, 14.0], "dancehall snare should be 3-3-2 dembow");
+        for ph in &r.bass_phrases {
+            for bar in ph {
+                assert!(!bar.is_empty());
+                assert!(bar.iter().all(|e| midicps(r.root as f64 + e[1]) >= 36.7 * 0.995));
+            }
+        }
+    }
+    // With x_tight_drops (or x_four_floor / x_dancehall), every subout drop ends on a 4-bar boundary and has no clearsub.
+    let mut cfg = Config::from_repo(&root(), 48000.0, TZ);
+    cfg.preset_name = Some("dark rumble".into());
+    let mut c = Controller::new(cfg);
+    c.begin(0.0, 1798315200.0, 0.0);
+    let dump = c.dump(c.seq_now());
+    assert!(dump.iter().all(|l| !l.contains("clearsub")), "tight drops should never mute growl/mid after subout");
+    for l in dump.iter().filter(|l| l.starts_with("DUMP gesture mute subout")) {
+        let span = l.split_whitespace().nth(4).unwrap();
+        let (a, b): (i64, i64) = {
+            let mut it = span.split('-');
+            (it.next().unwrap().parse().unwrap(), it.next().unwrap().parse().unwrap())
+        };
+        assert_eq!(a % 64, 0, "subout start not on 4-bar boundary: {}", l);
+        assert_eq!(b % 64, 0, "subout return not on 4-bar boundary: {}", l);
     }
 }

@@ -692,6 +692,9 @@ impl Allpass {
         self.d.write(w);
         v - self.g * w
     }
+    pub fn clear(&mut self) {
+        self.d.clear();
+    }
 }
 
 /// `Pluck`: a Karplus-Strong string. A trigger lets one period of the

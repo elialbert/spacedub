@@ -20,7 +20,8 @@
 		\melodica, \perc, \sigh, \siren, \horn, \drone];
 	var defs = (bass: \sdBass, growl: \sdGrowl, mid: \sdGrowl, kick: \sdKick, snare: \sdSnare, hat: \sdHat,
 		stab: \sdStab, skank: \sdSkank, organ: \sdOrgan,
-		melodica: \sdMelodica, perc: \sdPerc, sigh: \sdSigh, siren: \sdSiren, horn: \sdHorn, drone: \sdDrone);
+		melodica: \sdMelodica, perc: \sdPerc, sigh: \sdSigh, siren: \sdSiren, horn: \sdHorn, drone: \sdDrone,
+		acidStab: \sdAcid, acidPerc: \sdAcid);
 	// The lowest note the sub is allowed: nothing is played below it.
 	var lowest = ctx[\lowestHz] ? 36.7;
 	var crunchFn;
@@ -405,6 +406,35 @@
 		Out.ar(out, sig * env * amp);
 	}).add;
 
+	// Acid / darkpsy squelch voice (`x_seq` on stab, `x_squelch` bursts on perc).
+	// Combines a resonant 303-style low-pass saw/pulse core (for deep hypnotic
+	// techno sequences) with audio-rate FM sidebands, pitch-LFO chirps, and a
+	// dual-bandpass vowel formant morph filter (for forest/darkpsy squelches).
+	// Steeply high-passed at 190 Hz so it never crowds the sub.
+	SynthDef(\sdAcid, { |out = 0, freq = 220, amp = 1, dur = 0.14, pan = 0, cutoff = 900, res = 0.35,
+			accent = 0.4, squelch = 0, fmRatio = 2.76, chirpHz = 28, vowel = 0.5, deep = 0, crunch = 0|
+		var hold = dur.max(0.03), sq = squelch.clip(0, 1), dark = 1 - (deep.clip(0, 1) * 0.45);
+		var env = EnvGen.ar(Env.perc(0.003, hold + 0.05, 1, -4), doneAction: 2);
+		var fEnv = EnvGen.ar(Env.perc(0.002, (hold * 0.85).max(0.03), 1, -5));
+		var chEnv = EnvGen.ar(Env.perc(0.002, (hold * 0.7).max(0.025), 1, -4));
+		var sweep = Line.kr(1 + (sq * (vowel - 0.5) * 0.55), 1 - (sq * (vowel - 0.5) * 0.35), hold);
+		var f = (freq * sweep * (1 + (SinOsc.ar(chirpHz.clip(8, 80)) * sq * 0.18 * chEnv))).clip(120, 6000);
+		var saw = (Saw.ar(f) * 0.65) + (Pulse.ar(f * 1.004, 0.38) * 0.35);
+		var fm = SinOsc.ar(f, SinOsc.ar(f * fmRatio.clip(0.5, 8)) * (1.2 + (sq * 3.6)) * fEnv);
+		var src = ((saw * (1 - (sq * 0.45))) + (fm * sq * 0.85)) * (1.2 + (accent.clip(0, 1) * 1.8) + (sq * 1.4));
+		var drv = src.tanh;
+		var cut = (cutoff * (0.45 + (fEnv * (1.2 + (accent.clip(0, 1) * 2.6)))) * dark).clip(180, 9500);
+		var acid = RLPF.ar(drv, cut, (0.55 - (res.clip(0, 1) * 0.35)).clip(0.18, 0.7));
+		var v0 = vowel.clip(0, 1);
+		var f1 = ((320 + (520 * v0)) + (fEnv * (380 - (700 * v0)))).clip(240, 1200);
+		var f2 = ((950 + (1350 * (1 - v0))) + (fEnv * (900 * (v0 - 0.5)))).clip(650, 3200);
+		var form = (BPF.ar(drv, f1, 0.14) * 1.6) + (BPF.ar(drv, f2, 0.12) * 1.3);
+		var sig = acid + ((form - acid) * (sq * 0.75));
+		sig = LPF.ar(HPF.ar(HPF.ar(sig, 190), 190), (7500 * dark).clip(800, 12000));
+		sig = crunchFn.((sig * env * amp * 0.28).tanh, crunch * 0.5, 4200);
+		Out.ar(out, Pan2.ar(sig, pan));
+	}).add;
+
 	(
 		names: names,
 		lowest: lowest,
@@ -419,7 +449,8 @@
 		// `when` is seconds from now; the server starts the note on time
 		// whatever the language's own timing is doing.
 		note: { |self, voice, when, args|
-			var bus = ctx[\inBus][voice];
+			var strip = (acidStab: \stab, acidPerc: \perc)[voice] ? voice;
+			var bus = ctx[\inBus][strip];
 			if(bus.notNil) {
 				s.sendBundle(when.max(0.01), Synth.basicNew(defs[voice], s)
 					.newMsg(ctx[\srcGroup], [\out, bus.index] ++ args, \addToHead));

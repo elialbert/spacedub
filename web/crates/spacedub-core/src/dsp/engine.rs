@@ -13,7 +13,7 @@
 //!   master: the safety bus                   -> out
 
 use super::band::{Band, Cx};
-use super::desk::{Chamber, Clip, Cloud, DeskOut, DevIn, Echo, MicPlay, News, Room, Spring, Stereo, Strip, Tape, Tunnel, ZERO};
+use super::desk::{Chamber, Clip, Cloud, DeskOut, DevIn, Echo, MicPlay, News, Room, Rumble, Spring, Stereo, Strip, Tape, Tunnel, ZERO};
 use super::master::{Master, Meter, Tone};
 use super::ugens::SUB;
 use crate::events::{ctl, Event, NSTRIP, S_CHAMBER, S_ECHO, S_MIC, S_NEWS, S_ROOM, S_SPRING, S_TAPE};
@@ -36,6 +36,7 @@ pub struct Engine {
     chamber: Chamber,
     cloud: Cloud,
     tunnels: [Tunnel; 2],
+    rumble: Rumble,
     room: Room,
     desk_out: DeskOut,
     master: Master,
@@ -82,6 +83,7 @@ impl Engine {
             chamber: Chamber::new(sr),
             cloud: Cloud::new(sr),
             tunnels: [Tunnel::new(sr), Tunnel::new(sr)],
+            rumble: Rumble::new(sr),
             room,
             desk_out: DeskOut::new(sr),
             master: Master::new(sr),
@@ -150,6 +152,9 @@ impl Engine {
                     if self.ctl[ctl::strip(i, ctl::S_DUCK_AMT)] > 0.0 {
                         self.strips[i].duck();
                     }
+                }
+                if self.ctl[ctl::RM_MIX] > 0.0 {
+                    self.rumble.duck();
                 }
             }
             Event::Strike { .. } => self.spring.strike(&mut self.rng),
@@ -273,6 +278,10 @@ impl Engine {
             let s = self.dev_in.strip;
             self.dev_in.render(&mut self.in_bus[s], sr);
             self.live[s] = true;
+        }
+        // Kick rumble in place ahead of the kick strip (index 3).
+        if self.rumble.process(&mut self.in_bus[3], &self.ctl) {
+            self.live[3] = true;
         }
 
         // ---- source strips ----------------------------------------------

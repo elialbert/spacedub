@@ -84,8 +84,9 @@
 	//   poly      bass figures of three bars, or of five beats
 	//   fourFloor four-on-the-floor kick, 2 & 4 snare, zero swing/lag
 	//   fast      tempo boost up to +25% (up to 145-180 BPM at Slower 0)
+	//   dancehall dembow 3-3-2 snare (3, 6, 11, 14), 4/4 kick, tight bounce
 	ctx[\feelDefault] = (slow: 0.65, sparse: 0.65, static: 0.7, bass: 0, restless: 0.5,
-		phrygian: 0.2, offbeat: 0, phrase4: 0, poly: 0, fourFloor: 0, fast: 0);
+		phrygian: 0.2, offbeat: 0, phrase4: 0, poly: 0, fourFloor: 0, fast: 0, dancehall: 0);
 
 	// `tint` is nil, or [warm, light], each 0 to 1: a lean on the key from
 	// outside (see "Outside inputs" in spec.md). Warm days lean dorian,
@@ -101,7 +102,7 @@
 		var cycle, barDur, minutes, lifeBars, rhythm, contour, bassBar, tones;
 		var stabSteps, hatBar, kickBar, snareBars, organBar, skankBar, low;
 		var u, bars2, vary, restOdd, top, fill, asked, choose, fit, ix, altOf, basePhrase, render;
-		var xPhryg, xOff, xFour, xPoly, xFourFloor, xFast, offbeat;
+		var xPhryg, xOff, xFour, xPoly, xFourFloor, xFast, xDancehall, offbeat;
 		// The bass style's own random numbers.
 		var rb = rngMake.(ctx[\seedMix].(seed, 7270)), q = 8.collect { rb.value };
 
@@ -113,6 +114,7 @@
 		xFour = (feel[\phrase4] ? 0).clip(0, 1); xPoly = (feel[\poly] ? 0).clip(0, 1);
 		xFourFloor = (feel[\fourFloor] ? 0) > 0.5;
 		xFast = (feel[\fast] ? 0).clip(0, 1);
+		xDancehall = (feel[\dancehall] ? 0) > 0.5;
 		pick = { |list| list[(rnd.value * list.size).floor.asInteger.min(list.size - 1)] };
 		chance = { |p| rnd.value < p };
 
@@ -150,8 +152,9 @@
 		if((r[\skeleton] == \rockers) and: { u < (sparse * 0.5) }) { r[\skeleton] = \onedrop };
 		r[\swing] = (0.04 + (rnd.value * 0.12)).round(0.01);
 		r[\lag] = (0.004 + (rnd.value * 0.008)).round(0.001);
-		// Four on the floor (`x_four_floor`): steppers kick, machine-tight timing.
-		if(xFourFloor) { r[\skeleton] = \steppers; r[\swing] = 0.0; r[\lag] = 0.0 };
+		// Four on the floor (`x_four_floor`) or dancehall (`x_dancehall`):
+		// steppers 4/4 kick, machine-tight pocket.
+		if(xFourFloor or: { xDancehall }) { r[\skeleton] = \steppers; r[\swing] = 0.0; r[\lag] = 0.0 };
 		r[\seed] = seed;
 
 		// One or two chords, built in thirds on a degree of the scale.
@@ -212,12 +215,15 @@
 		//   5 walk    the first generator's line of four or five notes
 		//   6 on the beat     four-on-the-floor driving techno bass (beats 1-4)
 		//   7 rolling 16ths   psytrance K-B-B-B rolling 16th-note bass
+		//   8 offbeat pump    driving K-B-K-B techno offbeat bass (steps 2, 6, 10, 14)
+		//   9 dark gallop     forest psy / industrial K-.-B-B double-16th gallop
+		//   10 dancehall      dembow 3-3-2 syncopated bass bounce
 		// Where a style leaves the root, Less melodic decides how far:
 		// high, the fifth or the octave; low, thirds and sevenths.
 		// A style gives a phrase of two bars, and the planner below then
 		// changes that phrase a little at a time. The Bass buttons hold
 		// one style; otherwise the style changes every few minutes.
-		asked = (feel[\bass] ? 0).round.asInteger.clip(0, 7);
+		asked = (feel[\bass] ? 0).round.asInteger.clip(0, 10);
 		choose = { |v|
 			var w = [1, 1.2, 1, 0.8, 1.5 * (1 - sparse)], x = v * w.sum, i = 0;
 			while { (i < 4) and: { x >= w[i] } } { x = x - w[i]; i = i + 1 };
@@ -278,6 +284,32 @@
 						[1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15].collect { |st, i|
 							var away = odd and: { i == 11 } and: { q[6] >= still };
 							[st, if(away) { a1 } { 0 }, len, [0.82, 0.96, 0.88][i % 3], 0];
+						};
+					},
+					8, {
+						var len = [1.4, 1.8, 2.0, 1.2][ix.(q[5], 4)];
+						[2, 6, 10, 14].collect { |st, i|
+							var away = odd and: { i == 3 } and: { q[6] >= still };
+							[st, if(away) { a1 } { 0 }, len, [0.92, 0.98, 0.94, 1][i], 0];
+						};
+					},
+					9, {
+						var len = [0.72, 0.82, 0.88, 0.68][ix.(q[5], 4)];
+						[2, 3, 6, 7, 10, 11, 14, 15].collect { |st, i|
+							var away = odd and: { i == 7 } and: { q[6] >= still };
+							[st, if(away) { a1 } { 0 }, len, [0.96, 0.84][i % 2], 0];
+						};
+					},
+					10, {
+						var pat = [
+							[[0, 2.5], [3, 2.2], [6, 1.6], [8, 2.5], [11, 2.2], [14, 1.6]],
+							[[0, 3.0], [6, 1.8], [8, 3.0], [11, 1.8], [14, 1.8]],
+							[[0, 2.2], [3, 1.8], [6, 1.8], [10, 1.8], [12, 1.8], [14, 1.5]]
+						][ix.(q[5], 3)];
+						pat.collect { |ev, i|
+							var last = i == (pat.size - 1);
+							var away = odd and: { last } and: { q[6] >= still };
+							[ev[0], if(away) { a1 } { 0 }, ev[1], [1, 0.86, 0.95, 0.96, 0.86, 0.95][i % 6], 0];
 						};
 					}
 				);
@@ -361,10 +393,15 @@
 		// Sparser: the fill in the fourth bar goes.
 		if(rf.value < sparse) { fill = [] };
 		snareBars = snareBars ++ snareBars ++ snareBars ++ [snareBars[0] ++ fill];
-		if(xFourFloor) {
+		if(xFourFloor and: { xDancehall.not }) {
 			var st = snareBars[0][0][2];
 			var baseSn = [[4, 0.85, st], [12, 0.9, st]];
 			snareBars = [baseSn, baseSn, baseSn, baseSn ++ fill];
+		};
+		if(xDancehall) {
+			var st = snareBars[0][0][2].max(0.55);
+			var dembow = [[3, 0.85, st * 0.7], [6, 1.0, st], [11, 0.85, st * 0.7], [14, 1.0, st]];
+			snareBars = [dembow, dembow, dembow, dembow ++ [[15, 0.5, 0.3]]];
 		};
 		hatBar = if(chance.(0.6)) {
 			8.collect { |i| [i * 2, if(i.odd) { 0.8 } { 0.5 }, 0.03] };
@@ -379,6 +416,9 @@
 		{ u < (sparse * 0.65) } { hatBar = [[6, 0.7, 0.03], [14, 0.8, 0.03]] }
 		{ u < (sparse * 1.15) } { hatBar = [2, 6, 10, 14].collect { |st| [st, 0.8, 0.03] } };
 		hatBar = hatBar.sort { |a, b| a[0] < b[0] };
+		if(xDancehall) {
+			hatBar = 8.collect { |i| [i * 2, if(i.odd) { 0.85 } { 0.45 }, 0.03] } ++ [[15, 0.4, 0.02]];
+		};
 
 		// The chords: skank on the offbeats, a bubble some of the time,
 		// and a stab or two per cycle somewhere off the beat. Sparser: the
@@ -473,22 +513,31 @@
 			var mutate = { |dim|
 				var ph = copy.(phrase), at = anyNote.(ph), e;
 				if(at.notNil) { e = ph[at[0]][at[1]] };
-				if((style == 6) or: { style == 7 }) {
+				if(style >= 6) {
 					// Locked techno / psytrance bass: never move, merge, drop or duet
 					// away from the grid; evolve length, dynamics, timbre and
 					// upper-layer density instead.
 					switch(dim,
 						\pitch, {
-							var lastIdx = if(style == 7) { 11 } { 3 };
-							if((u.() >= still) and: { ph[1].size > lastIdx }) {
+							var lastIdx = switch(style, 7, { 11 }, 9, { 7 }, 10, { ph[1].size - 1 }, { 3 });
+							if((u.() >= still) and: { lastIdx >= 0 } and: { ph[1].size > lastIdx }) {
 								var to = altOf.(u.(), u.());
 								ph[1][lastIdx][1] = if(ph[1][lastIdx][1] == 0) { to } { 0 };
 							};
 						},
 						\place, { },
 						\dur, {
-							var len = if(style == 7) { [0.65, 0.75, 0.85, 0.92][ix.(u.(), 4)] } { [2.0, 2.6, 3.2, 3.6][ix.(u.(), 4)] };
-							ph = ph.collect { |bar| bar.collect { |x| [x[0], x[1], len, x[3], x[4]] } };
+							if(style == 10) {
+								var mul = [0.78, 0.92, 1.0, 1.15][ix.(u.(), 4)];
+								ph = ph.collect { |bar| bar.collect { |x| [x[0], x[1], (x[2] * mul).clip(0.8, 3.4).round(0.1), x[3], x[4]] } };
+							} {
+								var len = switch(style,
+									6, { [2.0, 2.6, 3.2, 3.6][ix.(u.(), 4)] },
+									8, { [1.2, 1.5, 1.8, 2.0][ix.(u.(), 4)] },
+									{ [0.65, 0.75, 0.85, 0.92][ix.(u.(), 4)] }
+								);
+								ph = ph.collect { |bar| bar.collect { |x| [x[0], x[1], len, x[3], x[4]] } };
+							};
 						},
 						\density, {
 							var who = layers[ix.(u.(), layers.size)];
@@ -624,7 +673,7 @@
 				};
 				mids.add(midPh);
 				(bass: k, mid: if(midPh.notNil) { 1 } { 0 }, off: off, lean: lean, dyn: dyn, style: style,
-					label: ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths"][style - 1] ++ " bass"
+					label: ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths", "offbeat pump", "dark gallop", "dancehall"][style - 1] ++ " bass"
 						++ if(midPh.notNil) { ", two basses" } { "" } ++ if(label.notNil) { ", " ++ label } { "" }
 						++ ["", "", "", ", in threes", ", four bars", ", in five beats"][form]
 						++ if(offOne) { ", off the one" } { "" });
@@ -634,7 +683,7 @@
 		}.value;
 		// What the dials were, so the sequencer can tell a riddim that
 		// has been written again from the one it is playing.
-		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast];
+		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast, if(xDancehall) { 1 } { 0 }];
 		r;
 	};
 

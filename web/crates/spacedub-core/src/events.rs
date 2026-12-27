@@ -110,7 +110,9 @@ pub mod ctl {
     pub const CL_FREEZE: usize = B + 49;
     /// The preamp ahead of the bus drive.
     pub const D_CONSOLE: usize = B + 50;
-    pub const N: usize = B + 51;
+    /// Kick rumble: cavernous sidechained low-end techno rumble on the kick strip.
+    pub const RM_MIX: usize = B + 51;
+    pub const N: usize = B + 52;
 
     /// What every control is before the desk has set it: the SynthDefs'
     /// own defaults.
@@ -161,6 +163,9 @@ pub mod voice {
     pub const SIREN: u8 = 12;
     pub const HORN: u8 = 13;
     pub const DRONE: u8 = 14;
+    /// Acid / darkpsy squelch voice routed onto the stab or perc strip.
+    pub const ACID_STAB: u8 = 15;
+    pub const ACID_PERC: u8 = 16;
     pub fn of(name: &str) -> Option<u8> {
         super::BAND.iter().position(|n| *n == name).map(|i| i as u8)
     }
@@ -222,6 +227,13 @@ pub mod np {
     pub const RATE: usize = 9;
     // siren (and the snare's tone is TONE; the horn's and siren's fall):
     pub const FALL: usize = 11;
+    // acid / darkpsy squelch (shares AMP, FREQ, DUR, CRUNCH, DEEP, PAN, CUTOFF)
+    pub const ACID_RES: usize = 7;
+    pub const ACID_ACCENT: usize = 8;
+    pub const ACID_SQUELCH: usize = 9;
+    pub const ACID_FM_RATIO: usize = 10;
+    pub const ACID_CHIRP_HZ: usize = 12;
+    pub const ACID_VOWEL: usize = 13;
 }
 
 pub type NoteArgs = [f32; np::N];

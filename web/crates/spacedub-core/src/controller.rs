@@ -154,9 +154,9 @@ pub struct Controller {
 }
 
 pub const ST_SKIP: [&str; 4] = ["band_hand", "cond_auto", "tape_bpm", "echo.time"];
-pub const ST_SNAP: [&str; 10] = ["glue_on", "glue_sc_hpf", "x_causal", "x_news_drops", "x_mono_bass", "lean_on", "mic_on", "news_on", "feel_bass", "x_four_floor"];
+pub const ST_SNAP: [&str; 11] = ["glue_on", "glue_sc_hpf", "x_causal", "x_news_drops", "x_mono_bass", "lean_on", "mic_on", "news_on", "feel_bass", "x_four_floor", "x_dancehall"];
 /// The dials that write the notes: (the generator's name, the desk's).
-pub const ST_FEEL: [(&str, &str); 11] = [
+pub const ST_FEEL: [(&str, &str); 12] = [
     ("slow", "feel_slow"),
     ("sparse", "feel_sparse"),
     ("static", "feel_static"),
@@ -168,6 +168,7 @@ pub const ST_FEEL: [(&str, &str); 11] = [
     ("poly", "x_poly"),
     ("four_floor", "x_four_floor"),
     ("fast", "x_fast"),
+    ("dancehall", "x_dancehall"),
 ];
 
 pub fn jstr(s: &str) -> String {
@@ -700,12 +701,12 @@ impl Controller {
             return None;
         }
         let x = self.night_at(t);
-        let mut v = [0.0; 11];
+        let mut v = [0.0; 12];
         for (i, (name, key)) in ST_FEEL.iter().enumerate() {
             let id = self.desk.id(key);
-            v[i] = round_to(self.station_mix(id, x), if *name == "bass" || *name == "four_floor" { 1.0 } else { 0.05 });
+            v[i] = round_to(self.station_mix(id, x), if *name == "bass" || *name == "four_floor" || *name == "dancehall" { 1.0 } else { 0.05 });
         }
-        Some(crate::music::riddim::Feel { slow: v[0], sparse: v[1], static_: v[2], bass: v[3], restless: v[4], phrygian: v[5], offbeat: v[6], phrase4: v[7], poly: v[8], four_floor: v[9], fast: v[10] })
+        Some(crate::music::riddim::Feel { slow: v[0], sparse: v[1], static_: v[2], bass: v[3], restless: v[4], phrygian: v[5], offbeat: v[6], phrase4: v[7], poly: v[8], four_floor: v[9], fast: v[10], dancehall: v[11] })
     }
 
     // ---- outside sound ---------------------------------------------------
@@ -810,41 +811,56 @@ impl Controller {
         let mut pan = 0.0;
         let mut p_hz = self.get("tape_bpm") / 30.0;
         let nv = self.get("x_news_vary");
-        if nv > 0.001 {
+        let dh = self.get("x_dancehall") > 0.5;
+        if nv > 0.001 || dh {
             let sv = if b >= 0.0 { b } else { (a * 19.73) % 1.0 };
             let h1 = ((sv * 13.37) + (a * 5.11)) % 1.0;
             let h2 = ((sv * 23.19) + (a * 7.73)) % 1.0;
             let h3 = ((sv * 31.41) + (a * 11.17)) % 1.0;
             let h4 = ((sv * 43.27) + (a * 17.31)) % 1.0;
-            if h1 < (nv * 0.75) {
-                let rates = [0.75, 0.88, 1.0, 1.15, 1.32];
-                rate = rates[((h1 * 6.67).floor() as usize).min(4)];
-            }
-            if h2 < (nv * 0.65) && len > 1.4 {
-                dur = (0.85 + (((h2 * 13.7) % 1.0) * 1.45)).min(len / rate);
-                start = ((h2 * 7.13) % 1.0) * (len - (dur * rate)).max(0.0);
+            if dh {
+                // Dancehall toasting: rapid-fire Jamaican DJ cadence.
+                let rates = [1.32, 1.44, 1.55, 1.64, 1.72];
+                rate = rates[((h1 * 5.0).floor() as usize).min(4)];
+                if len > 1.0 {
+                    dur = (0.55 + (((h2 * 13.7) % 1.0) * 0.95)).min(len / rate);
+                    start = ((h2 * 7.13) % 1.0) * (len - (dur * rate)).max(0.0);
+                } else {
+                    dur = (len / rate).max(0.18);
+                }
             } else {
-                dur = (len / rate).max(0.2);
-            }
-            if h1 < (nv * 0.18) {
-                start = (start + (dur * rate)).min(len);
-                rate = -rate;
-            }
-            if h3 < (nv * 0.32) {
-                for x in f.iter_mut() {
-                    *x = (*x * 0.5).max(65.0);
+                if h1 < (nv * 0.75) {
+                    let rates = [0.75, 0.88, 1.0, 1.15, 1.32];
+                    rate = rates[((h1 * 6.67).floor() as usize).min(4)];
                 }
-            } else if h3 < (nv * 0.64) {
-                for x in f.iter_mut() {
-                    *x *= 2.0;
+                if h2 < (nv * 0.65) && len > 1.4 {
+                    dur = (0.85 + (((h2 * 13.7) % 1.0) * 1.45)).min(len / rate);
+                    start = ((h2 * 7.13) % 1.0) * (len - (dur * rate)).max(0.0);
+                } else {
+                    dur = (len / rate).max(0.2);
+                }
+                if h1 < (nv * 0.18) {
+                    start = (start + (dur * rate)).min(len);
+                    rate = -rate;
                 }
             }
-            breath = clip(0.18 + (((h3 * 17.3) % 1.0) * 0.62 * nv) + (0.12 * (1.0 - nv)), 0.15, 0.85);
-            if h4 < (nv * 0.65) {
-                let divs = [0.5, 1.0, 1.3333, 2.0];
-                p_hz *= divs[((h4 * 6.15).floor() as usize).min(3)];
+            if nv > 0.001 {
+                if h3 < (nv * 0.32) {
+                    for x in f.iter_mut() {
+                        *x = (*x * 0.5).max(65.0);
+                    }
+                } else if h3 < (nv * 0.64) {
+                    for x in f.iter_mut() {
+                        *x *= 2.0;
+                    }
+                }
+                breath = clip(0.18 + (((h3 * 17.3) % 1.0) * 0.62 * nv) + (0.12 * (1.0 - nv)), 0.15, 0.85);
+                if h4 < (nv * 0.65) {
+                    let divs = if dh { [1.0, 1.5, 2.0, 2.0] } else { [0.5, 1.0, 1.3333, 2.0] };
+                    p_hz *= divs[((h4 * 6.15).floor() as usize).min(3)];
+                }
+                pan = ((((h4 * 29.3) % 1.0) * 2.0) - 1.0) * 0.62 * nv;
             }
-            pan = ((((h4 * 29.3) % 1.0) * 2.0) - 1.0) * 0.62 * nv;
         }
         let frame = self.frame_in(when.max(0.01));
         self.events.push(Event::NewsPlay {

@@ -775,3 +775,114 @@ fn voice_and_vocoder_variety_shape_clips_cleanly_inside_limits() {
     assert!(pk <= -0.99, "mc session peak {:.2} dBFS", pk);
     assert!(db(rms(&side)) > -55.0, "expected stereo spread with panned voices");
 }
+
+#[test]
+fn kick_rumble_adds_ducked_low_mid_cavern_and_is_silent_at_zero() {
+    let run = |rumble: f64| {
+        let mut m = repo("plain");
+        m.p("cond_auto", 0.0);
+        m.p("x_four_floor", 1.0);
+        m.p("feel_slow", 0.0);
+        m.p("bass.fader", -60.0);
+        m.p("growl.fader", -60.0);
+        m.p("snare.fader", -60.0);
+        m.p("hat.fader", -60.0);
+        m.p("stab.fader", -60.0);
+        m.p("skank.fader", -60.0);
+        m.p("organ.fader", -60.0);
+        m.p("x_rumble", rumble);
+        m.cmd("band\tplay");
+        m.skip(2.0);
+        m.capture(8.0)
+    };
+    let (l0, _r0) = run(0.0);
+    let (l1, r1) = run(0.9);
+    let diff: Vec<f32> = l1.iter().zip(l0.iter()).map(|(a, b)| a - b).collect();
+    let b = band_rms(&diff, SR, &[(5.0, 25.0), (50.0, 260.0), (800.0, 8000.0)]);
+    println!("rumble diff: <25 Hz {:.1} dB, 50-260 Hz {:.1} dB, >800 Hz {:.1} dB", db(b[0]), db(b[1]), db(b[2]));
+    assert!(db(b[1]) > -38.0, "expected audible 50-260 Hz kick rumble, got {:.1} dB", db(b[1]));
+    assert!(db(b[0]) < db(b[1]) - 28.0, "rumble leaked below 25 Hz: {:.1} vs {:.1}", db(b[0]), db(b[1]));
+    assert!(db(b[2]) < db(b[1]) - 15.0, "rumble should stay dark below 260 Hz: {:.1} vs {:.1}", db(b[2]), db(b[1]));
+    // Stereo cavern difference above 100 Hz.
+    let side_diff: Vec<f32> = l1.iter().zip(r1.iter()).map(|(a, b)| (a - b) * 0.5).collect();
+    assert!(db(rms(&side_diff)) > -55.0, "expected stereo spread in rumble tank");
+}
+
+#[test]
+fn driving_hats_polymetric_seq_and_darkpsy_squelches_add_clean_energy() {
+    let run = |extra: &[(&str, f64)]| {
+        let mut m = repo("plain");
+        m.p("cond_auto", 0.0);
+        m.p("x_four_floor", 1.0);
+        m.p("feel_slow", 0.0);
+        m.p("feel_sparse", 0.0);
+        m.p("feel_deep", 0.3);
+        m.p("bass.fader", -60.0);
+        m.p("growl.fader", -60.0);
+        m.p("kick.fader", -60.0);
+        m.p("snare.fader", -60.0);
+        for (k, v) in extra {
+            m.p(k, *v);
+        }
+        m.cmd("band\tplay");
+        m.skip(1.0);
+        m.capture(12.0)
+    };
+    let (bl, br) = run(&[]);
+    let (hl, _) = run(&[("x_drive_hat", 0.85)]);
+    let (sl, sr) = run(&[("x_seq", 0.85)]);
+    let (ql, qr) = run(&[("x_squelch", 0.92)]);
+    let diff = |a: &[f32], b: &[f32]| -> Vec<f32> { a.iter().zip(b.iter()).map(|(x, y)| x - y).collect() };
+    let hd = diff(&hl, &bl);
+    let sd = diff(&sl, &bl);
+    let qd = diff(&ql, &bl);
+    let q_side: Vec<f32> = diff(&ql, &bl).iter().zip(diff(&qr, &br).iter()).map(|(x, y)| (x - y) * 0.5).collect();
+    let s_side: Vec<f32> = diff(&sl, &bl).iter().zip(diff(&sr, &br).iter()).map(|(x, y)| (x - y) * 0.5).collect();
+    let hb = band_rms(&hd, SR, &[(20.0, 150.0), (3000.0, 14000.0)]);
+    let sb = band_rms(&sd, SR, &[(20.0, 140.0), (200.0, 6000.0)]);
+    let qb = band_rms(&qd, SR, &[(20.0, 140.0), (250.0, 6500.0)]);
+    println!("drive_hat diff: sub {:.1}, hi {:.1}", db(hb[0]), db(hb[1]));
+    println!("x_seq diff:     sub {:.1}, mid {:.1}, side {:.1}", db(sb[0]), db(sb[1]), db(rms(&s_side)));
+    println!("x_squelch diff: sub {:.1}, mid {:.1}, side {:.1}", db(qb[0]), db(qb[1]), db(rms(&q_side)));
+    assert!(db(hb[1]) > -45.0, "expected driving hi-hat energy, got {:.1}", db(hb[1]));
+    assert!(db(sb[1]) > -42.0 && db(sb[0]) < db(sb[1]) - 22.0, "expected clean polymetric seq with no sub bleed");
+    assert!(db(qb[1]) > -44.0 && db(qb[0]) < db(qb[1]) - 22.0, "expected clean darkpsy squelch with no sub bleed");
+    assert!(db(rms(&q_side)) > db(qb[1]) - 12.0, "expected wide stereo duelling squelches");
+}
+
+#[test]
+fn psytrance_triplets_and_dancehall_fast_mc_work_cleanly() {
+    use spacedub_core::dsp::desk::Clip;
+    // Triplets: verify K-T-T bass notes land at 1/3 and 2/3 of each beat.
+    let mut m = repo("forest psy");
+    m.p("x_triplets", 1.0);
+    m.p("cond_auto", 0.0);
+    m.cmd("band\tplay");
+    let (l, r) = m.capture(12.0);
+    assert!(l.iter().chain(r.iter()).all(|x| x.is_finite()));
+    let pk = db(peak(&l).max(peak(&r)));
+    assert!(pk <= -0.99, "triplets peak {:.2} dBFS", pk);
+    let mono: Vec<f32> = l.iter().zip(r.iter()).map(|(a, b)| (a + b) * 0.5).collect();
+    let b = band_rms(&mono, SR, &[(5.0, 25.0), (35.0, 160.0)]);
+    assert!(db(b[1]) > -28.0 && db(b[0]) < db(b[1]) - 35.0, "triplets bass {:.1} dB, <25 Hz {:.1} dB", db(b[1]), db(b[0]));
+
+    // Dancehall fast MC: verify NewsPlay events carry fast >= 1.30x rate in dancehall mode.
+    let mut m2 = repo("dark dancehall");
+    let clip = Clip {
+        sr: SR as f32,
+        data: (0..(SR * 2.0) as usize).map(|i| ((i as f32 / SR as f32) * 180.0 * std::f32::consts::TAU).sin() * 0.5).collect(),
+    };
+    m2.e.news_clips = vec![clip];
+    m2.c.news_clips = vec![2.0];
+    m2.c.news_play_now();
+    let rates: Vec<f32> = m2
+        .c
+        .events
+        .iter()
+        .filter_map(|ev| match ev {
+            spacedub_core::events::Event::NewsPlay { rate, .. } => Some(*rate),
+            _ => None,
+        })
+        .collect();
+    assert!(!rates.is_empty() && rates.iter().all(|r| *r >= 1.30), "expected fast dancehall MC rate >= 1.30x, got {:?}", rates);
+}

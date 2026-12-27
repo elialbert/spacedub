@@ -189,6 +189,7 @@ impl Desk {
         d.add("x_cloud_pitch", 0.0, 1.0, 0.5, Func::Ctl(ctl::CL_PITCH, Conv::Lin), true);
         d.add("cloud.freeze", 0.0, 1.0, 0.0, Func::Freeze, false);
         d.add("cloud_freeze_now", 0.0, 1.0, 0.0, Func::Freeze, false);
+        d.add("x_rumble", 0.0, 1.0, 0.0, Func::Ctl(ctl::RM_MIX, Conv::Lin), true);
 
         d.add("bus_sweep", 20.0, 4000.0, 20.0, Func::Ctl(ctl::D_SWEEP, Conv::Lin), false);
         d.add("bus_drive", 0.0, 18.0, 6.0, Func::Ctl(ctl::D_DRIVE, Conv::Db), true);
@@ -221,7 +222,7 @@ impl Desk {
         d.add("feel_slow", 0.0, 1.0, fd.slow, Func::None, true);
         d.add("feel_sparse", 0.0, 1.0, fd.sparse, Func::None, true);
         d.add("feel_static", 0.0, 1.0, fd.static_, Func::None, true);
-        d.add("feel_bass", 0.0, 7.0, 0.0, Func::None, true);
+        d.add("feel_bass", 0.0, 10.0, 0.0, Func::None, true);
         d.add("feel_restless", 0.0, 1.0, fd.restless, Func::None, true);
         d.add("feel_wander", 0.0, 1.0, 0.7, Func::None, true);
         d.add("bass_presence", 0.0, 1.0, 0.7, Func::None, true);
@@ -238,6 +239,7 @@ impl Desk {
         d.add("x_mono_bass", 0.0, 1.0, 0.0, Func::None, true);
         d.add("x_four_floor", 0.0, 1.0, 0.0, Func::None, true);
         d.add("x_fast", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("x_dancehall", 0.0, 1.0, 0.0, Func::None, true);
         d.add("lean_on", 0.0, 1.0, 1.0, Func::None, true);
         d.add("lean_warm", -1.0, 1.0, -1.0, Func::None, false);
         d.add("lean_light", -1.0, 1.0, -1.0, Func::None, false);
@@ -249,7 +251,7 @@ impl Desk {
         }
         d.add("x_kick_ver", 0.0, 1.0, 0.0, Func::None, true);
         // The contemporary batch's: see `play_step`.
-        for k in ["x_chord_fm", "x_micro", "x_fold", "x_stutter", "x_ext9", "x_b2_bass"] {
+        for k in ["x_chord_fm", "x_micro", "x_fold", "x_stutter", "x_ext9", "x_b2_bass", "x_drive_hat", "x_seq", "x_squelch", "x_triplets"] {
             d.add(k, 0.0, 1.0, 0.0, Func::None, true);
         }
         d.add("visit_horn", 0.0, 1.0, 0.0, Func::VisitHorn, false);
@@ -267,7 +269,7 @@ impl Desk {
             d.add(k, 0.0, 1.0, 0.0, Func::Regen, true);
         }
         d.add("x_fx_colour", 0.0, 1.0, 0.0, Func::None, true);
-        for k in ["x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_aux_catch", "x_mc", "x_mic_more"] {
+        for k in ["x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops"] {
             d.add(k, 0.0, 1.0, 0.0, Func::Regen, true);
         }
         for k in ["lean_density", "lean_wetness", "lean_tension"] {

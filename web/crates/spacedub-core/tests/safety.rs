@@ -248,7 +248,7 @@ fn sub_rms(x: &[f32], sr: f64) -> f64 {
 }
 
 /// The contemporary batch's desk effects, each as far as it goes.
-const CONTEMPORARY_HARD: &[(&str, f64)] = &[("echo.shift_hz", 15.0), ("x_tunnel", 1.0), ("x_tunnel_tune", 1.0), ("x_cloud", 1.0), ("x_cloud_pitch", 1.0), ("x_space_duck", 9.0), ("x_console", 1.0)];
+const CONTEMPORARY_HARD: &[(&str, f64)] = &[("echo.shift_hz", 15.0), ("x_tunnel", 1.0), ("x_tunnel_tune", 1.0), ("x_cloud", 1.0), ("x_cloud_pitch", 1.0), ("x_space_duck", 9.0), ("x_console", 1.0), ("x_rumble", 1.0)];
 
 fn desk_hard(sr: f64) {
     let mut m = machine(sr);
@@ -340,7 +340,7 @@ fn desk_driven_hard_44k() {
 fn the_band_stays_inside_the_limits() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     // (And the five presets of the contemporary batch.)
-    for preset in ["e1", "pressure", "berlin chord", "tunnel dread", "broken pole", "biokinetics", "on-u live", "club 128", "acid warehouse", "ukg bounce", "dub tech", "darkpsy", "mc session"] {
+    for preset in ["e1", "pressure", "berlin chord", "tunnel dread", "broken pole", "biokinetics", "on-u live", "club 128", "acid warehouse", "ukg bounce", "dub tech", "darkpsy", "mc session", "dark rumble", "forest psy", "dark dancehall"] {
         let mut cfg = Config::from_repo(&root, 48000.0, -21600.0);
         cfg.preset_name = Some(preset.into());
         let mut m = Machine::new(cfg, 1798315200.0);
@@ -371,6 +371,7 @@ const CONTEMPORARY_BAND: &[(&str, f64)] = &[
     ("echo.shift_hz", 40.0), ("x_tunnel", 1.0), ("x_tunnel_tune", 0.2), ("x_cloud", 1.0), ("x_cloud_pitch", 0.0), ("x_freeze", 1.0),
     ("x_space_duck", 9.0), ("x_chord_fm", 1.0), ("x_micro", 1.0), ("x_fold", 1.0), ("x_console", 1.0), ("x_drone", 1.0),
     ("x_stutter", 1.0), ("x_ext9", 1.0), ("x_b2_bass", 1.0), ("x_aux_catch", 1.0),
+    ("x_rumble", 1.0), ("x_drive_hat", 1.0), ("x_seq", 1.0), ("x_squelch", 1.0), ("x_triplets", 1.0), ("x_tight_drops", 1.0),
 ];
 
 #[test]

@@ -1,5 +1,5 @@
 # A spacedub preset: every dial.
-# Peak-hour Warehouse Techno / Acid Rave: full speed, relentless walking acid bass through max wavefolder snarl, Phrygian b2 slides, fast resonant phasers, 32nd-note buildup rolls, metallic FM stabs, tunnel pipe and rave sirens.
+# Peak-hour Warehouse Techno / Acid Rave: locked 4/4 kick & 2&4 snare (x_four_floor), pounding on-the-beat bass (feel_bass 6) with crisp drop returns (x_tight_drops), cavernous kick rumble (x_rumble 0.55), driving offbeat open hats & 16th top-loop (x_drive_hat 0.85), screaming 7/9/11/13-step polymetric acid sequence (x_seq 0.92) with FM/formant snarl (x_squelch 0.65), max wavefolder snarl, Phrygian b2 slides, fast resonant phasers, 32nd-note buildup rolls, metallic FM stabs, tunnel pipe and rave sirens.
 # Tuned to showcase the Lab and Desk controls. Not heard.
 band_hand: 0.0
 band_trim: -8.0
@@ -57,7 +57,7 @@ echo.smear: 0.2
 echo.time: 0.31
 echo.width: 0.9
 echo.wow: 0.15
-feel_bass: 5.0
+feel_bass: 6.0
 feel_crunch: 0.45
 feel_deep: 0.28
 feel_organic: 0.0
@@ -122,7 +122,7 @@ news.send_chamber: -14.0
 news.send_echo: -8.0
 news.send_spring: -60.0
 news_on: 1.0
-organ.fader: 0.0
+organ.fader: -60.0
 organ.hpf: 20.0
 organ.pre: 0.0
 organ.send_chamber: -60.0
@@ -156,7 +156,7 @@ siren.pre: 0.0
 siren.send_chamber: -60.0
 siren.send_echo: -4.0
 siren.send_spring: -14.0
-skank.fader: 0.0
+skank.fader: -14.0
 skank.hpf: 20.0
 skank.pre: 0.0
 skank.send_chamber: -60.0
@@ -223,15 +223,17 @@ x_cloud: 0.0
 x_cloud_pitch: 0.5
 x_console: 0.55
 x_drift: 0.9
+x_drive_hat: 0.85
 x_drone: 0.0
 x_ext9: 0.0
 x_fold: 0.95
+x_four_floor: 1.0
 x_freeze: 0.0
 x_fx_colour: 0.7
 x_ghosts: 0.0
 x_horn: 0.0
-x_kick_throw: 0.7
-x_kick_ver: 1.0
+x_kick_throw: 0.1
+x_kick_ver: 0.0
 x_mc: 0.65
 x_melodica: 0.0
 x_mic_more: 0.55
@@ -256,12 +258,16 @@ x_phrygian: 0.75
 x_poly: 0.0
 x_recede: 0.0
 x_reverse: 0.0
+x_rumble: 0.55
+x_seq: 0.92
 x_sigh: 0.0
 x_siren: 0.65
 x_space_duck: 8.0
+x_squelch: 0.65
 x_strip_sweep: 0.85
 x_stutter: 0.95
 x_tail: 0.0
+x_tight_drops: 1.0
 x_tunnel: 0.45
 x_tunnel_tune: 0.85
 x_varispeed: 0.45

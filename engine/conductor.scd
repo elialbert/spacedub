@@ -156,6 +156,11 @@
 		var rFreeze = rngMake.((sSeed * 43.0) + 3011), xFreeze = get.(\x_freeze) ? 0;
 		// The drone, a sixth visitor: two numbers a phrase and one a drop.
 		var rDrone = rngMake.((sSeed * 47.0) + 3313), xDrone = get.(\x_drone) ? 0, coolDrone = 0;
+		// Crisp bass returns (`x_tight_drops`, also on in four-on-the-floor and dancehall):
+		// quantize subout drops to 4 or 8 bars so bass always returns on the
+		// phrase downbeat, with body + growl together (no 2-bar clearsub).
+		var xTight = ((get.(\x_tight_drops) ? 0) > 0.5) or: { (get.(\x_four_floor) ? 0) > 0.5 } or: { (get.(\x_dancehall) ? 0) > 0.5 };
+		var xDh = (get.(\x_dancehall) ? 0) > 0.5;
 
 		pick = { |list| list[(rnd.value * list.size).floor.asInteger.min(list.size - 1)] };
 
@@ -181,9 +186,9 @@
 					if(len == 2) { from = bar0 + 2 };
 					if(type == \bassroom) { len = len.max(4); from = bar0 };
 					// Sub out: the fundamental goes and its character stays.
-					// It is kept away a bar or two past the phrase, longer
-					// than the ear expects.
-					if(type == \subout) { from = bar0; len = pick.([5, 6, 6, 9, 10]) };
+					// Normally kept away a bar or two past the phrase; with
+					// crisp bass returns it lands squarely on a 4- or 8-bar downbeat.
+					if(type == \subout) { from = bar0; len = pick.(if(xTight) { [4, 4, 4, 8, 8] } { [5, 6, 6, 9, 10] }) };
 					who = switch(type,
 						\bassdrop, { basses },
 						\subout, { [\bass] },
@@ -194,9 +199,9 @@
 					);
 					dropEnd = (from + len).min(washStart);
 					out.add((type: \mute, name: type, from: stp.(from, 0), to: stp.(dropEnd, 0), voices: who));
-					// And it comes back alone and clean: its character
-					// waits two bars more.
-					if((type == \subout) and: { (dropEnd + 2) <= washStart }) {
+					// And it comes back alone and clean (skipped with crisp returns
+					// so body and growl slam back together at full punch).
+					if((type == \subout) and: { xTight.not } and: { (dropEnd + 2) <= washStart }) {
 						out.add((type: \mute, name: \clearsub, from: stp.(dropEnd, 0), to: stp.(dropEnd + 2, 0),
 							voices: [\growl, \mid]));
 					};
@@ -554,20 +559,23 @@
 
 		// MC mode (`x_mc`): vocoded headlines ride the riddim like a sound-system
 		// MC, with call-and-response double chops and dub echo throws on the tail.
+		// In dancehall mode the MC rides even tighter and faster.
 		// Uses its own generator so at 0 nothing moves.
 		{
 			var rMc = rngMake.((sSeed * 59.0) + 3917), xMc = get.(\x_mc) ? 0, b = 0, coolMc = 0;
-			var gap = (20 - (16 * xMc)).round.asInteger.max(4);
+			var gap = if(xDh) { (12 - (10 * xMc)).round.asInteger.max(2) } { (20 - (16 * xMc)).round.asInteger.max(4) };
+			var odds = if(xDh) { (xMc * 0.92).min(0.95) } { xMc * 0.72 };
 			while { b < washStart } {
 				var zm = 4.collect { rMc.value };
-				if((xMc > 0) and: { zm[0] < (xMc * 0.72) } and: { b >= coolMc } and: { (b + 4) <= washStart }) {
+				if((xMc > 0) and: { zm[0] < odds } and: { b >= coolMc } and: { (b + 4) <= washStart }) {
 					var b0 = b + [0, 0, 1, 2][ix.(zm[1], 4)], st = [0, 0, 4, 8][ix.((zm[1] * 13.7) % 1, 4)];
-					var from = stp.(b0, st), to = (from + 36).min(stp.(washStart, 0));
+					var from = stp.(b0, st), to = (from + if(xDh) { 24 } { 36 }).min(stp.(washStart, 0));
 					var clash = out.any { |g| (g[\type] == \news) and: { g[\from] < stp.(b + 4, 0) } and: { g[\to] > stp.(b, 0) } };
 					if(clash.not) {
 						vis.add((type: \news, name: \mc, from: from, to: to, a: zm[2], b: zm[3]));
-						if((xMc > 0.4) and: { ((zm[3] * 11.3) % 1) < (xMc * 0.45) } and: { (from + 56) <= stp.(washStart, 0) }) {
-							vis.add((type: \news, name: \mc, from: from + 32, to: (from + 56).min(stp.(washStart, 0)),
+						if((xMc > 0.4) and: { ((zm[3] * 11.3) % 1) < (xMc * if(xDh) { 0.65 } { 0.45 }) } and: { (from + 56) <= stp.(washStart, 0) }) {
+							var off2 = if(xDh) { 20 } { 32 };
+							vis.add((type: \news, name: \mc, from: from + off2, to: (from + off2 + 24).min(stp.(washStart, 0)),
 								a: (zm[2] + 0.37) % 1, b: (zm[3] * 7.13) % 1));
 						};
 						if((xMc > 0.25) and: { ((zm[2] * 17.9) % 1) < 0.45 }) {
@@ -746,7 +754,7 @@
 		var key = [riddim[\seed], riddim[\scriptSeed], riddim[\bars], start, get.(\cond_density), get.(\cond_wetness), get.(\cond_tension), get.(\lean_on),
 			(get.(\feel_sparse) ? 0).round(0.05), riddim[\feel]]
 			++ [\x_bass_throw, \x_kick_throw, \x_strip_sweep, \x_recede, \x_causal, \x_news_drops,
-				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch, \x_mc, \x_mic_more].collect { |k| (get.(k) ? 0).round(0.02) };
+				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch, \x_mc, \x_mic_more, \x_tight_drops].collect { |k| (get.(k) ? 0).round(0.02) };
 		if(key != scriptKey) {
 			// The lean is read here and held for the life of the script:
 			// it changes by the hour, and a script should not be rewritten
@@ -886,6 +894,12 @@
 			ctx[\revealsAt] = { |n|
 				if(isAuto.()) { script.select { |g| (g[\type] == \reveal) and: { n >= g[\from] } and: { n < g[\to] } } } { [] };
 			};
+			// True on the downbeat (first 3 steps) right after any bass drop ends,
+			// so the returning bass note hits crisply at full punch.
+			ctx[\isBassReturn] = { |n|
+				isAuto.() and: { script.any { |g| (g[\type] == \mute) and: { g[\name] != \clearsub }
+					and: { g[\voices].includes(\bass) } and: { n >= g[\to] } and: { n < (g[\to] + 4) } } };
+			};
 			ctx[\deskAdd].(\cond_density, -0.5, 0.5, 0, regen);
 			ctx[\deskAdd].(\cond_wetness, -0.5, 0.5, 0, regen);
 			ctx[\deskAdd].(\cond_tension, -0.5, 0.5, 0, regen);
@@ -914,6 +928,8 @@
 			// MC mode and more recordings: how often headlines and recordings ride the riddim.
 			ctx[\deskAdd].(\x_mc, 0, 1, 0, regen);
 			ctx[\deskAdd].(\x_mic_more, 0, 1, 0, regen);
+			// Crisp bass returns: quantize sub-out drops to 4/8-bar downbeats with full body + growl.
+			ctx[\deskAdd].(\x_tight_drops, 0, 1, 0, regen);
 			// Outside inputs (the panel sends these): small pushes on the
 			// same three variables. Not saved, and zero until they arrive.
 			[\lean_density, \lean_wetness, \lean_tension].do { |k|

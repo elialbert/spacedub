@@ -46,7 +46,7 @@ pub struct SeqState {
     /// Shifts the clock, to visit another moment.
     pub offset: f64,
     manual: Vec<Visit>,
-    sent_key: Option<(f64, Option<[f64; 11]>, i64, i64)>,
+    sent_key: Option<(f64, Option<[f64; 12]>, i64, i64)>,
 }
 
 //          level shape open  res   grit  pulse pluck string inharm tremor swell bloom ghost attack glide
@@ -591,6 +591,10 @@ impl Controller {
         let x_stut = self.get("x_stutter");
         let x_ext = self.get("x_ext9");
         let x_b2 = self.get("x_b2_bass");
+        let x_drive_hat = self.get("x_drive_hat");
+        let x_seq = self.get("x_seq");
+        let x_squelch = self.get("x_squelch");
+        let x_trip = self.get("x_triplets");
         // The chord with one note suspended, for four bars at a time: the
         // ninth where the root was (a semitone lower where the scale has no
         // whole tone there), or the eleventh where the third was. The bass
@@ -655,6 +659,7 @@ impl Controller {
             }
         };
         let in_lock = bar >= (r.bars - r.airlock);
+        let in_triplet = x_trip > 0.0 && !in_lock && (x_trip >= 0.99 || hash(seed, bar.div_euclid(4) as f64, 211.0) < (x_trip * 0.85));
         let blk = r.block_at(bar);
         let off: &[&str] = blk.map(|b| b.off.as_slice()).unwrap_or(&[]);
         let dyn_ = blk.map(|b| b.dyn_).unwrap_or(1.0);
@@ -679,6 +684,7 @@ impl Controller {
         };
 
         self.cond_hook(&r, Hook::Step(n), when);
+        let bass_ret = self.is_bass_return(n);
 
         // The last bars of a riddim are the airlock: the band is silent.
         // Instruments the plan has sitting this block out are silent too.
@@ -696,6 +702,63 @@ impl Controller {
 
         // The bass is two synths a note: the body, a clean fundamental,
         // and the character, everything above it.
+        // On psytrance triplet bars (`x_triplets`), the 16th bass pattern is
+        // replaced by K-T-T 8th-note triplets (two crisp notes at 1/3 and 2/3
+        // of each beat inside 4/4).
+        if in_triplet && bass_pat.is_some() {
+            if [0, 4, 8, 12].contains(&step) {
+                let mut root_semi = chord[0].rem_euclid(12);
+                let low_s = crate::prng::cpsmidi(self.lowest).ceil() as i32 - r.root;
+                while (root_semi - 12) >= low_s {
+                    root_semi -= 12;
+                }
+                for ti in [1i64, 2] {
+                    let b2 = x_b2 > 0.0 && r.mode == Mode::Phrygian && bar.rem_euclid(2) == 1 && step == 12 && ti == 2 && hash(seed, bar.div_euclid(2) as f64, 179.0) < (x_b2 * 0.5);
+                    let semi = if b2 { (root_semi - root_semi.rem_euclid(12)) + 1 } else { root_semi };
+                    let hz = self.safe_hz(midicps(r.root as f64 + semi as f64));
+                    let slide_next = self.seq.slide_next;
+                    let from = match self.seq.last_bass {
+                        Some(l) if slide_next => l,
+                        _ => hz,
+                    };
+                    let slide = if slide_next { step_dur * 0.6 } else { 0.02 };
+                    let tt = t + (step_dur * 4.0 * ti as f64 / 3.0);
+                    let dur_t = step_dur * 1.15;
+                    let lv = (if ti == 2 { 0.98 } else { 0.9 }) * trim * if bass_ret { dyn_.max(1.0) } else { dyn_ };
+                    let mut p = note_args();
+                    p[np::FREQ] = hz as f32;
+                    p[np::FROM] = from as f32;
+                    p[np::SLIDE] = slide as f32;
+                    p[np::DUR] = dur_t as f32;
+                    p[np::AMP] = lv as f32;
+                    p[np::DEEP] = deep as f32;
+                    p[np::ATTACK] = 0.004;
+                    p[np::PRES] = self.get("bass_presence") as f32;
+                    p[np::TONE] = (0.2 + (ch.shape * 0.5)) as f32;
+                    p[np::SHAPE] = (ch.shape * 0.5) as f32;
+                    p[np::REL] = 0.03;
+                    p[np::TAIL] = 0.0;
+                    self.note(voice::BASS, tt, p);
+                    let mut p = note_args();
+                    p[np::FREQ] = hz as f32;
+                    p[np::FROM] = from as f32;
+                    p[np::SLIDE] = slide as f32;
+                    p[np::DUR] = dur_t as f32;
+                    p[np::TAIL] = 0.0;
+                    p[np::AMP] = (lv * ch.level) as f32;
+                    p[np::ATTACK] = 0.004;
+                    p[np::PULSE_HZ] = (1.0 / step_dur) as f32;
+                    p[np::GHOST] = 0.0;
+                    growl_args(&mut p, &ch);
+                    if x_fold > 0.0 {
+                        p[np::FOLD] = x_fold as f32;
+                    }
+                    self.note(voice::GROWL, tt, p);
+                    self.seq.last_bass = Some(hz);
+                    self.seq.slide_next = b2;
+                }
+            }
+        } else {
         for e in at(bass_pat, bar) {
             if e[0] != step as f64 {
                 continue;
@@ -711,10 +774,12 @@ impl Controller {
             let mut rn = Rng::new((seed * 3.0) + (n as f64 * 7919.0) + 17.0);
             let soft = rn.next() < ch.attack;
             let mut attack = if soft { 0.03 + (rn.next() * 0.09) } else { 0.004 };
-            // Sub-step rolling bass notes (style 7) keep a snappy attack.
-            if e[2] < 1.0 {
+            // Sub-step rolling/gallop bass notes and drop returns keep a crisp 4 ms attack.
+            if e[2] < 1.0 || bass_ret {
                 attack = 0.004;
             }
+            let eff_dyn = if bass_ret { dyn_.max(1.0) } else { dyn_ };
+            let eff_lv = if bass_ret { e[3].max(1.0) } else { e[3] };
             // (The note after a flat second slides down from it.)
             let slide_next = self.seq.slide_next;
             let from = match self.seq.last_bass {
@@ -748,7 +813,7 @@ impl Controller {
             p[np::FROM] = from as f32;
             p[np::SLIDE] = slide as f32;
             p[np::DUR] = body_dur as f32;
-            p[np::AMP] = (e[3] * trim * dyn_) as f32;
+            p[np::AMP] = (eff_lv * trim * eff_dyn) as f32;
             p[np::DEEP] = deep as f32;
             p[np::ATTACK] = attack as f32;
             p[np::PRES] = self.get("bass_presence") as f32;
@@ -763,18 +828,22 @@ impl Controller {
             p[np::SLIDE] = slide as f32;
             p[np::DUR] = dur as f32;
             p[np::TAIL] = tail as f32;
-            p[np::AMP] = (e[3] * trim * dyn_ * ch.level) as f32;
+            p[np::AMP] = (eff_lv * trim * eff_dyn * ch.level) as f32;
             p[np::ATTACK] = attack as f32;
             p[np::PULSE_HZ] = (1.0 / step_dur) as f32;
             // A ghost is left behind by about one note in three.
             p[np::GHOST] = if rn.next() < 0.35 { ch.ghost as f32 } else { 0.0 };
             growl_args(&mut p, &ch);
+            if bass_ret {
+                p[np::SWELL] = 0.0;
+            }
             if x_fold > 0.0 {
                 p[np::FOLD] = x_fold as f32;
             }
             self.note(voice::GROWL, t, p);
             self.seq.last_bass = Some(hz);
             self.seq.slide_next = b2;
+        }
         }
         // The second bass, when the plan has one: the same character an
         // octave up, with a fundamental of its own and no sub.
@@ -812,10 +881,10 @@ impl Controller {
             p[np::AMP] = (e[1] * trim * hand(1.0).0) as f32;
             tone(&mut p, false);
             self.note(voice::KICK, td, p);
-            // The kick ducks the bass and the space, unless it is cut.
-            // (Not the soft hits a version adds: every written hit is
-            // louder.)
-            if (self.get("duck_db") > 0.0 || self.get("x_space_duck") > 0.0) && self.get("kick.mute") < 0.5 && e[1] >= 0.75 {
+            // The kick ducks the bass, the space and the kick rumble, unless
+            // it is cut. (Not the soft hits a version adds: every written hit
+            // is louder.)
+            if (self.get("duck_db") > 0.0 || self.get("x_space_duck") > 0.0 || self.get("x_rumble") > 0.0) && self.get("kick.mute") < 0.5 && e[1] >= 0.75 {
                 let frame = self.frame_in(td.max(0.01));
                 self.events.push(Event::Duck { frame });
             }
@@ -879,9 +948,35 @@ impl Controller {
             }
         }
         // The hat's phaser: its notches move over six bars, against the
-        // eight of everything else.
-        for e in at(pat("hat"), bar) {
-            if e[0] != step as f64 {
+        // eight of everything else. With `x_drive_hat` up, offbeats become a
+        // driving open hi-hat and a 16th-note top-loop fills the gaps.
+        // On psytrance triplet bars (`x_triplets`), hats lock onto the 3-per-beat
+        // triplet grid so 16ths and triplets never clash.
+        let hat_pat = pat("hat");
+        if in_triplet && hat_pat.is_some() {
+            if [0, 4, 8, 12].contains(&step) {
+                let ph_hz = (2200.0 * 2f64.powf(1.1 + (1.1 * (pos * std::f64::consts::TAU / 6.0).sin()))) as f32;
+                let h = hand(4.0);
+                let mut p = note_args();
+                p[np::AMP] = ((0.68 + (0.25 * x_drive_hat)) * trim * h.0) as f32;
+                p[np::DECAY] = ((0.075 + (0.04 * x_drive_hat)) * (1.0 + dr2(12.0, 23.0, 0.3))) as f32;
+                p[np::PAN] = -0.22;
+                p[np::PHASER] = phaser as f32;
+                p[np::PH_HZ] = ph_hz;
+                tone(&mut p, true);
+                self.note(voice::HAT, td + (step_dur * 4.0 / 3.0) + h.1, p);
+                let mut p = note_args();
+                p[np::AMP] = ((0.48 + (0.2 * x_drive_hat)) * trim * h.0) as f32;
+                p[np::DECAY] = 0.025;
+                p[np::PAN] = 0.26;
+                p[np::PHASER] = phaser as f32;
+                p[np::PH_HZ] = ph_hz;
+                tone(&mut p, true);
+                self.note(voice::HAT, td + (step_dur * 8.0 / 3.0) + h.1, p);
+            }
+        } else {
+        for e in at(hat_pat, bar) {
+            if e[0] != step as f64 || (x_drive_hat > 0.0 && [2, 6, 10, 14].contains(&step)) {
                 continue;
             }
             let h = hand(4.0);
@@ -892,6 +987,33 @@ impl Controller {
             p[np::PH_HZ] = (2200.0 * 2f64.powf(1.1 + (1.1 * (pos * std::f64::consts::TAU / 6.0).sin()))) as f32;
             tone(&mut p, true);
             self.note(voice::HAT, td + h.1, p);
+        }
+        if x_drive_hat > 0.0 && !in_lock && hat_pat.is_some() {
+            let ph_hz = (2200.0 * 2f64.powf(1.1 + (1.1 * (pos * std::f64::consts::TAU / 6.0).sin()))) as f32;
+            if [2, 6, 10, 14].contains(&step) {
+                let h = hand(4.0);
+                let mut p = note_args();
+                p[np::AMP] = ((0.78 + (0.34 * x_drive_hat)) * trim * h.0) as f32;
+                p[np::DECAY] = ((0.10 + (0.09 * x_drive_hat)) * (1.0 + dr2(12.0, 23.0, 0.35))) as f32;
+                p[np::PAN] = [-0.18, 0.22, -0.14, 0.26][((step - 2) / 4) as usize];
+                p[np::PHASER] = phaser as f32;
+                p[np::PH_HZ] = ph_hz;
+                tone(&mut p, true);
+                self.note(voice::HAT, td + h.1, p);
+            }
+            if step % 2 == 1 && x_drive_hat > 0.25 && at(hat_pat, bar).iter().all(|e| e[0] != step as f64) {
+                let h = hand(4.0);
+                let lv16 = clip((x_drive_hat - 0.25) / 0.75, 0.0, 1.0);
+                let mut p = note_args();
+                p[np::AMP] = ([0.28, 0.46, 0.32, 0.52][((step / 2) % 4) as usize] * lv16 * trim * h.0) as f32;
+                p[np::DECAY] = 0.018 + if step % 4 == 3 { 0.01 } else { 0.0 };
+                p[np::PAN] = if (step / 2) % 2 == 1 { -0.32 } else { 0.32 };
+                p[np::PHASER] = phaser as f32;
+                p[np::PH_HZ] = ph_hz;
+                tone(&mut p, true);
+                self.note(voice::HAT, td + h.1, p);
+            }
+        }
         }
         let freqs = |p: &mut NoteArgs, f: &[f64]| {
             for (i, x) in f.iter().take(4).enumerate() {
@@ -975,6 +1097,81 @@ impl Controller {
                 p[np::AMP] = (if kq == 0 { 1.0 } else { 0.6 } * trim * MICRO_TAP) as f32;
                 p[np::PAN] = -0.6;
                 self.note(voice::PERC, t, p);
+            }
+        }
+        // Hypnotic polymetric techno sequence (`x_seq`): odd-length (7, 9, 11,
+        // or 13 step) modular/acid cells cycling against the 4/4 bar on the
+        // stab strip, with unsynced 23- and 13-bar filter drift. When
+        // `x_squelch` is up, the sequence morphs toward FM/formant squelch.
+        if x_seq > 0.0 && !in_lock && pat("stab").is_some() {
+            let sec = bar.div_euclid(16);
+            let k = n - (sec * 256);
+            let len: i64 = [7, 9, 11, 13][((hash(seed, sec as f64, 191.0) * 4.0).floor() as usize).min(3)];
+            let pos_c = k.rem_euclid(len);
+            let h = hash(seed, (sec * 16 + pos_c) as f64, 193.0);
+            if pos_c == 0 || h < (0.22 + (0.58 * x_seq)) {
+                let cell: [f64; 5] = if r.mode == Mode::Phrygian { [0.0, 1.0, 7.0, 10.0, 12.0] } else { [0.0, 3.0, 7.0, 10.0, 12.0] };
+                let h2 = (h * 73.1) % 1.0;
+                let semi = if pos_c == 0 { 0.0 } else { cell[((h2 * 5.0).floor() as usize).min(4)] };
+                let mut hz = midicps(r.root as f64 + 24.0 + semi + if ((h * 31.7) % 1.0) < 0.28 { 12.0 } else { 0.0 });
+                while hz < 200.0 {
+                    hz *= 2.0;
+                }
+                let cut = 420.0 * 2f64.powf(1.2 + (drift(seed, 31.0, pos, 23.0) * 1.9) + (drift(seed, 32.0, pos, 13.0) * 0.7));
+                let acc = if pos_c == 0 || ((h * 59.3) % 1.0) < 0.3 { 0.85 } else { 0.25 };
+                let fm_r = [2.0, 2.76, 1.414, 3.5][((hash(seed, sec as f64, 194.0) * 4.0).floor() as usize).min(3)];
+                let mut p = note_args();
+                p[np::FREQ] = hz as f32;
+                p[np::AMP] = ((0.55 + (0.35 * acc)) * trim * (0.45 + (0.55 * x_seq))) as f32;
+                p[np::DUR] = (step_dur * (0.7 + (acc * 0.65))) as f32;
+                p[np::PAN] = if pos_c % 2 == 1 { 0.34 } else { -0.34 };
+                p[np::CUTOFF] = cut as f32;
+                p[np::ACID_RES] = (0.45 + (0.35 * acc)) as f32;
+                p[np::ACID_ACCENT] = acc as f32;
+                p[np::ACID_SQUELCH] = (x_squelch * 0.75) as f32;
+                p[np::ACID_FM_RATIO] = fm_r as f32;
+                p[np::ACID_CHIRP_HZ] = (16.0 + (h2 * 30.0)) as f32;
+                p[np::ACID_VOWEL] = ((h + drift(seed, 33.0, pos, 19.0)) % 1.0) as f32;
+                tone(&mut p, false);
+                self.note(voice::ACID_STAB, t, p);
+            }
+        }
+        // Forest / darkpsy duelling FM & formant squelches (`x_squelch`):
+        // gated 16th-note creature bursts on the perc strip, alternating
+        // high-formant right vs low-FM left across the stereo field.
+        if x_squelch > 0.0 && !in_lock {
+            let ph = bar.div_euclid(2);
+            let hb = hash(seed, ph as f64, 197.0);
+            if hb < (0.25 + (0.65 * x_squelch)) {
+                let b_start: i64 = [2, 6, 10, 14, 18, 22, 26][((((hb * 29.3) % 1.0) * 7.0).floor() as usize).min(6)];
+                let b_len: i64 = 2 + ((((hb * 53.7) % 1.0) * 4.0).floor() as i64).min(3);
+                let rel = (bar.rem_euclid(2) * 16) + step;
+                if rel >= b_start && rel < (b_start + b_len) {
+                    let idx = rel - b_start;
+                    let hs = hash(seed, (ph * 32 + rel) as f64, 199.0);
+                    let side: f64 = if (ph + idx.div_euclid(2)).rem_euclid(2) == 1 { 1.0 } else { -1.0 };
+                    let penta: [f64; 5] = if r.mode == Mode::Phrygian { [0.0, 1.0, 5.0, 7.0, 10.0] } else { [0.0, 3.0, 5.0, 7.0, 10.0] };
+                    let oct = if side > 0.0 { 36.0 } else { 24.0 };
+                    let mut hz = midicps(r.root as f64 + oct + penta[((hs * 5.0).floor() as usize).min(4)]);
+                    while hz < 220.0 {
+                        hz *= 2.0;
+                    }
+                    let fm_r = [1.414, 2.0, 2.76, 3.5, 5.13][((((hs * 41.9) % 1.0) * 5.0).floor() as usize).min(4)];
+                    let mut p = note_args();
+                    p[np::FREQ] = hz as f32;
+                    p[np::AMP] = ((0.88 + (0.42 * ((hs * 17.3) % 1.0))) * trim * (0.45 + (0.55 * x_squelch))) as f32;
+                    p[np::DUR] = (step_dur * (0.65 + (((hs * 23.1) % 1.0) * 0.9))) as f32;
+                    p[np::PAN] = (side * 0.72) as f32;
+                    p[np::CUTOFF] = if side > 0.0 { 1800.0 } else { 750.0 };
+                    p[np::ACID_RES] = 0.72;
+                    p[np::ACID_ACCENT] = 0.85;
+                    p[np::ACID_SQUELCH] = (0.65 + (0.35 * x_squelch)) as f32;
+                    p[np::ACID_FM_RATIO] = fm_r as f32;
+                    p[np::ACID_CHIRP_HZ] = (20.0 + (((hs * 67.1) % 1.0) * 42.0)) as f32;
+                    p[np::ACID_VOWEL] = ((hs * 83.7) % 1.0) as f32;
+                    tone(&mut p, false);
+                    self.note(voice::ACID_PERC, t, p);
+                }
             }
         }
         // The visitors: whoever the conductor's script has let in at this

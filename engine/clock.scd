@@ -43,7 +43,8 @@
 			phrase4: (get.(\x_phrase4) ? 0).round(0.05),
 			poly: (get.(\x_poly) ? 0).round(0.05),
 			fourFloor: if((get.(\x_four_floor) ? 0) > 0.5) { 1 } { 0 },
-			fast: (get.(\x_fast) ? 0).round(0.05));
+			fast: (get.(\x_fast) ? 0).round(0.05),
+			dancehall: if((get.(\x_dancehall) ? 0) > 0.5) { 1 } { 0 });
 	};
 
 	tz = {
@@ -147,7 +148,7 @@
 			ctx[\deskAdd].(\feel_slow, 0, 1, ctx[\feelDefault][\slow], { });
 			ctx[\deskAdd].(\feel_sparse, 0, 1, ctx[\feelDefault][\sparse], { });
 			ctx[\deskAdd].(\feel_static, 0, 1, ctx[\feelDefault][\static], { });
-			ctx[\deskAdd].(\feel_bass, 0, 7, 0, { });
+			ctx[\deskAdd].(\feel_bass, 0, 10, 0, { });
 			ctx[\deskAdd].(\feel_restless, 0, 1, ctx[\feelDefault][\restless], { });
 			ctx[\deskAdd].(\feel_wander, 0, 1, 0.7, { });
 			// How much of each bass note is harmonics the ear can find.
@@ -168,6 +169,7 @@
 			ctx[\deskAdd].(\x_mono_bass, 0, 1, 0, { });
 			ctx[\deskAdd].(\x_four_floor, 0, 1, 0, { });
 			ctx[\deskAdd].(\x_fast, 0, 1, 0, { });
+			ctx[\deskAdd].(\x_dancehall, 0, 1, 0, { });
 			// Outside inputs: the switch, and the lean on the keys (-1 is none).
 			ctx[\deskAdd].(\lean_on, 0, 1, 1, { });
 			ctx[\deskAdd].(\lean_warm, -1, 1, -1, { }, false);

@@ -893,6 +893,7 @@ function build() {
     ctl('qSpace', 'x_cloud', 'Cloud: grains of what the chamber is sent', 'pct');
     ctl('qSpace', 'x_cloud_pitch', 'Cloud pitch: an octave down, as it was, an octave up', 'pct');
     ctl('qSpace', 'x_freeze', 'Freeze: how many long drops the conductor freezes the cloud over', 'pct');
+    ctl('qSpace', 'x_rumble', 'Kick rumble: cavernous sidechained low-end techno rumble under the kick', 'pct');
     toggle('qSpaceSw', 'cloud_freeze_now', 'Freeze the cloud: ', 'frozen', 'off', true);
     if ((st.spec || {}).x_drone) {
       const b = document.createElement('button'); b.textContent = 'Drone now';
@@ -900,6 +901,7 @@ function build() {
       $('qGritNow').appendChild(b);
     }
     ctl('qGrit', 'x_chord_fm', 'Metal chords: the stab struck like glass, with a puff of noise', 'pct');
+    ctl('qGrit', 'x_squelch', 'FM / formant squelch: darkpsy creature chirps, vowel sweeps & acid snarl', 'pct');
     ctl('qGrit', 'x_fold', 'Fold: the bass\'s character bent back on itself', 'pct');
     ctl('qGrit', 'x_console', 'Console: the whole mix into a preamp pushed hard', 'pct');
     ctl('qGrit', 'x_drone', 'Drone: how often bowed glass swells in a drop or the last third', 'pct');
@@ -909,15 +911,23 @@ function build() {
     ctl('qForm', 'x_ext9', 'Ninths and elevenths: how many four-bar stretches suspend the chord', 'pct');
     ctl('qForm', 'x_b2_bass', 'Flat second in the bass, on Phrygian riddims', 'pct');
     ctl('qForm', 'x_aux_catch', 'Catch and hold: echo and spring fed into each other before a return', 'pct');
+    ctl('qForm', 'x_drive_hat', 'Driving hats: offbeat open hi-hat and rolling 16th-note top-loop', 'pct');
+    ctl('qForm', 'x_seq', 'Hypnotic seq: polymetric 7/9/11/13-step dark acid/modular sequence', 'pct');
+    ctl('qForm', 'x_triplets', 'Psytrance triplets: 4-bar K-T-T triplet sections inside 4/4', 'pct');
     ctl('qForm', 'x_fast', 'Faster: tempo boost up to +25% (145–180 BPM at Slower 0)', 'pct');
     toggle('qFormSw', 'x_four_floor', 'Four on the floor: ', 'on', 'off', true);
+    toggle('qFormSw', 'x_dancehall', 'Dancehall dembow: ', 'on', 'off', true);
+    toggle('qFormSw', 'x_tight_drops', 'Crisp bass returns: ', 'on', 'off', true);
   }
   const BASS = [['Changing', 'A new style every few minutes; in between, the phrase changes a note at a time. Now playing says where it is.'],
     ['Drone', 'One long root a bar.'], ['Answer', 'A long root, then a short figure back in the next bar.'],
     ['Pulse', 'Short hits on the root: a rhythm more than a line.'], ['Slide', 'Long notes that glide into each other.'],
     ['Walk', 'Four or five notes a bar, as in roots reggae.'],
     ['On the beat', 'Every beat of the bar: straight four-on-the-floor driving techno bass.'],
-    ['Rolling 16ths', 'Psytrance K-B-B-B rolling sixteenth-note bass between the four-on-the-floor kicks.']];
+    ['Rolling 16ths', 'Psytrance K-B-B-B rolling sixteenth-note bass between the four-on-the-floor kicks.'],
+    ['Offbeat pump', 'Driving K-B-K-B offbeat techno bass locking in the pocket between kicks.'],
+    ['Dark gallop', 'Forest psy / industrial K-.-B-B syncopated double-16th gallop.'],
+    ['Dancehall', 'Dembow 3-3-2 syncopated sub-bass bounce locked to the dancehall snare.']];
   if ((st.spec || {}).feel_bass) BASS.forEach(([name], i) => {
     const b = document.createElement('button'); b.textContent = name;
     b.onclick = () => { P('feel_bass', i); draw('feel_bass'); };

@@ -1,6 +1,4 @@
-# A spacedub preset: every dial.
-# Dark Four-on-the-Floor Dub-Techno: standard techno speeds (116-144 BPM), machine-tight 4/4 kick and 2&4 snare (x_four_floor), driving on-the-beat bass (feel_bass 6) locked in the pocket with kick sidechain, no reggae organ, layered with dark FM m9 chords, downward-shifted 2:3 stereo echo, key-tracked concrete tunnel, dark granular cloud + drop freezes, 8.5 dB pumped space, resonant strip phasers, 5/7 micro-clicks, turnaround rolls, aux catch and bowed-glass drone.
-# Tuned to showcase the Lab and Desk controls. Not heard.
+# A spacedub preset: every dial, saved from the panel.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -61,7 +59,7 @@ feel_bass: 6.0
 feel_crunch: 0.28
 feel_deep: 0.6
 feel_organic: 0.0
-feel_restless: 0.35
+feel_restless: 0.735
 feel_slow: 0.0
 feel_sparse: 0.0
 feel_static: 0.88
@@ -187,7 +185,7 @@ stab.pre: 0.0
 stab.send_chamber: -60.0
 stab.send_echo: -60.0
 stab.send_spring: -60.0
-tape_bpm: 112.0
+tape_bpm: 123.0
 tape_trim: -6.0
 tbass.fader: 0.0
 tbass.hpf: 20.0
@@ -222,14 +220,15 @@ x_chord_fm: 0.72
 x_cloud: 0.55
 x_cloud_pitch: 0.36
 x_console: 0.35
-x_drift: 0.92
-x_drone: 0.48
+x_drift: 0.972
+x_drone: 0.645
 x_ext9: 0.82
+x_fast: 0.0
 x_fold: 0.35
 x_four_floor: 1.0
 x_freeze: 0.85
 x_fx_colour: 0.85
-x_ghosts: 0.2
+x_ghosts: 0.068
 x_horn: 0.0
 x_kick_throw: 0.05
 x_kick_ver: 0.0
@@ -247,24 +246,24 @@ x_offbeat: 0.0
 x_perc: 0.25
 x_persona: 0.8
 x_phase_chords: 0.45
-x_phase_echo: 0.42
-x_phase_fb: 0.55
+x_phase_echo: 0.54
+x_phase_fb: 0.657
 x_phase_hat: 0.5
-x_phase_rate: 0.18
-x_phaser: 0.25
+x_phase_rate: 0.2233
+x_phaser: 0.429
 x_phrase4: 0.0
 x_phrygian: 0.65
 x_poly: 0.0
 x_recede: 0.48
 x_reverse: 0.4
-x_sigh: 0.22
-x_siren: 0.0
+x_sigh: 0.306
+x_siren: 0.083
 x_space_duck: 8.5
 x_strip_sweep: 0.72
 x_stutter: 0.55
 x_tail: 0.0
 x_tunnel: 0.58
 x_tunnel_tune: 0.62
-x_varispeed: 0.55
+x_varispeed: 0.682
 x_versions: 0.65
 x_voicing: 0.68

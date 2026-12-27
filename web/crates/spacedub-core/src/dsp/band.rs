@@ -1498,6 +1498,128 @@ impl Drone {
     }
 }
 
+/// Acid / darkpsy squelch voice (`x_seq` on stab, `x_squelch` bursts on perc).
+/// Mirrors `sdAcid` in `engine/band.scd`.
+#[derive(Clone, Default)]
+pub struct Acid {
+    h: Hdr,
+    env: Env,
+    f_env: Env,
+    ch_env: Env,
+    sweep: Line,
+    chirp: Sine,
+    saw: Saw,
+    pulse: Pulse,
+    fm_car: Sine,
+    fm_mod: Sine,
+    rlpf: Biquad,
+    bpf1: Biquad,
+    bpf2: Biquad,
+    hp1: Biquad,
+    hp2: Biquad,
+    lp: Biquad,
+    crunch: Crunch,
+    freq: f32,
+    amp: f32,
+    cutoff: f32,
+    rq: f32,
+    accent: f32,
+    squelch: f32,
+    fm_ratio: f32,
+    chirp_hz: f32,
+    vowel: f32,
+    dark: f32,
+    sw: f32,
+    pan: (f32, f32),
+}
+impl Acid {
+    fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
+        let hold = arg(p[np::DUR], 0.14).max(0.03);
+        let sq = clipf(arg(p[np::ACID_SQUELCH], 0.0), 0.0, 1.0);
+        let deep = clipf(arg(p[np::DEEP], 0.0), 0.0, 1.0);
+        let dark = 1.0 - deep * 0.45;
+        let vowel = clipf(arg(p[np::ACID_VOWEL], 0.5), 0.0, 1.0);
+        self.h.start(born, wait, hold + 0.06, cx.sr);
+        self.env = Env::perc(0.003, hold + 0.05, 1.0, -4.0);
+        self.f_env = Env::perc(0.002, (hold * 0.85).max(0.03), 1.0, -5.0);
+        self.ch_env = Env::perc(0.002, (hold * 0.7).max(0.025), 1.0, -4.0);
+        self.sweep = Line::lin(1.0 + sq * (vowel - 0.5) * 0.55, 1.0 - sq * (vowel - 0.5) * 0.35, hold, cx.sr / SUB as f32);
+        self.chirp = Sine::new(0.0);
+        self.saw = Saw::default();
+        self.pulse = Pulse::default();
+        self.fm_car = Sine::new(0.0);
+        self.fm_mod = Sine::new(0.0);
+        self.rlpf = Biquad::default();
+        self.bpf1 = Biquad::default();
+        self.bpf2 = Biquad::default();
+        let hp = hpf(190.0, cx.sr);
+        self.hp1 = Biquad::new(hp);
+        self.hp2 = Biquad::new(hp);
+        self.lp = Biquad::new(lpf(clipf(7500.0 * dark, 800.0, 12000.0), cx.sr));
+        self.crunch = Crunch::new(clipf(arg(p[np::CRUNCH], 0.0), 0.0, 1.0) * 0.5, 4200.0, cx.sr);
+        self.freq = arg(p[np::FREQ], 220.0);
+        self.amp = arg(p[np::AMP], 1.0);
+        self.cutoff = arg(p[np::CUTOFF], 900.0);
+        self.rq = clipf(0.55 - clipf(arg(p[np::ACID_RES], 0.35), 0.0, 1.0) * 0.35, 0.18, 0.7);
+        self.accent = clipf(arg(p[np::ACID_ACCENT], 0.4), 0.0, 1.0);
+        self.squelch = sq;
+        self.fm_ratio = clipf(arg(p[np::ACID_FM_RATIO], 2.76), 0.5, 8.0);
+        self.chirp_hz = clipf(arg(p[np::ACID_CHIRP_HZ], 28.0), 8.0, 80.0);
+        self.vowel = vowel;
+        self.dark = dark;
+        self.sw = 1.0 + sq * (vowel - 0.5) * 0.55;
+        self.pan = pan2(arg(p[np::PAN], 0.0));
+    }
+    fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
+        let sq = self.squelch;
+        let drive = 1.2 + self.accent * 1.8 + sq * 1.4;
+        for i in std::mem::take(&mut self.h.wait)..SUB {
+            let e = self.env.next(cx.sr);
+            let fe = self.f_env.next(cx.sr);
+            let ce = self.ch_env.next(cx.sr);
+            if self.h.k % SUB as u64 == 0 {
+                self.sw = self.sweep.next();
+                let cut = clipf(self.cutoff * (0.45 + fe * (1.2 + self.accent * 2.6)) * self.dark, 180.0, 9500.0);
+                self.rlpf.target(rlpf(cut, self.rq, cx.sr));
+                if sq > 0.0 {
+                    let v0 = self.vowel;
+                    let f1 = clipf(320.0 + 520.0 * v0 + fe * (380.0 - 700.0 * v0), 240.0, 1200.0);
+                    let f2 = clipf(950.0 + 1350.0 * (1.0 - v0) + fe * (900.0 * (v0 - 0.5)), 650.0, 3200.0);
+                    self.bpf1.target(bpf(f1, 0.14, cx.sr));
+                    self.bpf2.target(bpf(f2, 0.12, cx.sr));
+                }
+            }
+            let ch = if sq > 0.0 { 1.0 + self.chirp.next(self.chirp_hz, cx.isr) * sq * 0.18 * ce } else { 1.0 };
+            let f = clipf(self.freq * self.sw * ch, 120.0, 6000.0);
+            let saw = self.saw.next(f, cx.isr) * 0.65 + self.pulse.next(f * 1.004, 0.38, cx.isr) * 0.35;
+            let src = if sq > 0.0 {
+                let pm = self.fm_mod.next(f * self.fm_ratio, cx.isr) * (1.2 + sq * 3.6) * fe;
+                let fm = self.fm_car.next_pm(f, pm, cx.isr);
+                (saw * (1.0 - sq * 0.45) + fm * sq * 0.85) * drive
+            } else {
+                saw * drive
+            };
+            let drv = src.tanh();
+            let acid = self.rlpf.next(drv);
+            let mut sig = if sq > 0.0 {
+                let form = self.bpf1.next(drv) * 1.6 + self.bpf2.next(drv) * 1.3;
+                acid + (form - acid) * (sq * 0.75)
+            } else {
+                acid
+            };
+            sig = self.lp.next(self.hp2.next(self.hp1.next(sig)));
+            sig = self.crunch.next((sig * e * self.amp * 0.28).tanh());
+            l[i] += sig * self.pan.0;
+            r[i] += sig * self.pan.1;
+            self.h.k += 1;
+            if self.h.k >= self.h.end {
+                self.h.on = false;
+                break;
+            }
+        }
+    }
+}
+
 // ---- the pools ----------------------------------------------------------
 
 macro_rules! pool {
@@ -1534,6 +1656,7 @@ pool!(slot_sigh, Sigh);
 pool!(slot_siren, Siren);
 pool!(slot_horn, Horn);
 pool!(slot_drone, Drone);
+pool!(slot_acid, Acid);
 
 pub struct Band {
     bass: Vec<Bass>,
@@ -1551,6 +1674,8 @@ pub struct Band {
     siren: Vec<Siren>,
     horn: Vec<Horn>,
     drone: Vec<Drone>,
+    acid_stab: Vec<Acid>,
+    acid_perc: Vec<Acid>,
     born: u64,
 }
 
@@ -1573,6 +1698,8 @@ impl Band {
             siren: vec![Siren::default(); 2],
             horn: vec![Horn::default(); 4],
             drone: vec![Drone::default(); 2],
+            acid_stab: vec![Acid::default(); 6],
+            acid_perc: vec![Acid::default(); 6],
             born: 0,
         }
     }
@@ -1597,6 +1724,8 @@ impl Band {
             voice::SIREN => slot_siren(&mut self.siren).start(p, b, wait, cx),
             voice::HORN => slot_horn(&mut self.horn).start(p, b, wait, cx),
             voice::DRONE => slot_drone(&mut self.drone).start(p, b, wait, cx),
+            voice::ACID_STAB => slot_acid(&mut self.acid_stab).start(p, b, wait, cx),
+            voice::ACID_PERC => slot_acid(&mut self.acid_perc).start(p, b, wait, cx),
             _ => {}
         }
     }
@@ -1622,10 +1751,12 @@ impl Band {
         run!(self.snare, 4);
         run!(self.hat, 5);
         run!(self.stab, 6);
+        run!(self.acid_stab, 6);
         run!(self.skank, 7);
         run!(self.organ, 8);
         run!(self.melodica, 9);
         run!(self.perc, 10);
+        run!(self.acid_perc, 10);
         run!(self.sigh, 11);
         run!(self.siren, 12);
         run!(self.horn, 13);
@@ -1637,6 +1768,6 @@ impl Band {
         macro_rules! off {
             ($($l:expr),*) => { $(for v in $l.iter_mut() { v.h.on = false; })* };
         }
-        off!(self.bass, self.growl, self.mid, self.kick, self.snare, self.hat, self.stab, self.skank, self.organ, self.melodica, self.perc, self.sigh, self.siren, self.horn, self.drone);
+        off!(self.bass, self.growl, self.mid, self.kick, self.snare, self.hat, self.stab, self.skank, self.organ, self.melodica, self.perc, self.sigh, self.siren, self.horn, self.drone, self.acid_stab, self.acid_perc);
     }
 }

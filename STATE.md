@@ -5,6 +5,18 @@ short. History is in `git log`.
 
 ## Now
 
+**Added driving dark techno, forest darkpsy & dancehall effects/styles, crisp bass returns, psytrance triplets, and three new presets (`dark rumble`, `forest psy`, `dark dancehall`) + upgraded `acid warehouse` (29 presets total, `e1` untouched)** (2026-12-27; Eli asked to research and add missing techno/darkpsy effects & styles, crisp on-the-beat bass drop returns, psytrance triplets inside 4/4, dancehall with faster MC, and on-the-beat `acid warehouse`).
+- **Seven new Lab dials/switches + three new Bass styles (`feel_bass` 8–10)** in both SuperCollider and Rust/WASM plus both UIs (all off at 0 so all 11 SC parity fixtures stay untouched):
+  - `x_rumble` (Kick rumble): cavernous sidechained 52–250 Hz diffused delay rumble in place on the kick strip (pauses at 0, ducks 92% on every kick hit, respects `kick.mute`/`kick.hpf`).
+  - `x_drive_hat` (Driving hats): offbeat open hi-hat (`2, 6, 10, 14`) + rolling 16th-note top-loop.
+  - `x_seq` (Hypnotic seq): 7/9/11/13-step polymetric dark resonant acid/modular sequence on `stab` with unsynced 23- & 13-bar filter drift.
+  - `x_squelch` (FM / formant squelch): audio-rate FM pitch chirps, vowel formant morphs, and gated stereo-duelling darkpsy creature squelches on `perc` (also morphs `x_seq`).
+  - `x_triplets` (Psytrance triplets): 4-bar K-T-T 8th-note triplet sections (`1/3` and `2/3` of each beat inside 4/4) with matched triplet hi-hats.
+  - `x_dancehall` (Dancehall dembow): 4/4 kick + 3-3-2 dembow snare (`3, 6, 11, 14`), bouncy hats, tight pocket, and rapid-fire dancehall MC toasting (`1.32×–1.72×`, tighter MC bar gaps).
+  - `x_tight_drops` (Crisp bass returns, auto-engaged in `x_four_floor` & `x_dancehall`): quantizes `subout` drops to 4/8-bar phrase boundaries and skips 2-bar `clearsub` growl mute; plus all styles now use fast `8 ms` strip unmute lag and crisp `4 ms` full-velocity bass returns after any bass drop.
+  - Bass styles `8` (**Offbeat pump**, K-B-K-B `2, 6, 10, 14`), `9` (**Dark gallop**, K-.-B-B `2, 3, 6, 7, 10, 11, 14, 15`), and `10` (**Dancehall**, dembow 3-3-2 syncopated bounce); `Changing` still cycles styles 1–5 only.
+- **Three new presets**: `dark rumble` (hypnotic Berlin dark techno), `forest psy` (deep dark forest psytrance with gallop + triplets + FM/formant squelches), and `dark dancehall` (dark bashment dub with dembow + rapid-fire MC toasting); **`acid warehouse` upgraded** to locked 4/4 + on-the-beat bass (`feel_bass: 6`) + kick rumble + driving hats + polymetric acid seq; Eli's panel-saved **`dub tech`** tuning committed (`feel_restless: 0.735`, higher phaser/drift/drone/sigh/siren/varispeed); `x_tight_drops: 1.0` added to all dance presets (`darkpsy`, `club 128`, `ukg bounce`, plus triplets in `darkpsy`; `dub tech` auto-enables crisp returns via `x_four_floor: 1.0`). No sub-driving dial raised above `e1`.
+
 **Added MC mode (`x_mc`), vocoder/recording variety (`x_news_vary`, `x_mic_vary`), more recordings (`x_mic_more`), new `mc session` preset + 18 presets updated (26 presets total, `e1` untouched)** (2026-12-27; Eli asked for an MC mode dial, more varied voices/recordings, and mixing them into more presets).
 - **Four new dials on the Outside tab** (both SuperCollider and Rust/WASM, all off at 0 so existing scripts/playback are untouched):
   - `x_mc` (MC mode): frequent rhythmic vocoded headlines (down to every 4 bars), call-and-response doubles, and `news.throw_echo` tail throws.
