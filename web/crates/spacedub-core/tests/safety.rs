@@ -340,7 +340,7 @@ fn desk_driven_hard_44k() {
 fn the_band_stays_inside_the_limits() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     // (And the five presets of the contemporary batch.)
-    for preset in ["e1", "pressure", "berlin chord", "tunnel dread", "broken pole", "biokinetics", "on-u live", "club 128", "acid warehouse", "ukg bounce", "dub tech", "darkpsy", "mc session", "dark rumble", "forest psy", "dark dancehall", "deep house", "tech house", "piano house", "jungle dub", "ragga jungle", "halftime", "techstep", "dubstep", "atmospheric", "liquid"] {
+    for preset in ["e1", "pressure", "berlin chord", "tunnel dread", "broken pole", "biokinetics", "on-u live", "club 128", "acid warehouse", "ukg bounce", "techno", "darkpsy", "mc session", "dark rumble", "forest psy", "dark dancehall", "deep house", "tech house", "piano house", "jungle dub", "ragga jungle", "halftime", "techstep", "dubstep", "atmo dnb", "liquid"] {
         let mut cfg = Config::from_repo(&root, 48000.0, -21600.0);
         cfg.preset_name = Some(preset.into());
         let mut m = Machine::new(cfg, 1798315200.0);
@@ -481,14 +481,20 @@ fn the_break_at_its_most_stays_inside_the_limits() {
         assert!(pk <= LIM_DB + 0.01, "{}: the band peaks at {:.2}", preset, pk);
         assert!(db(b[0]) <= SUB_RMS_CEILING_DB + 1.0, "{}: under 160 Hz at {:.1} dB", preset, db(b[0]));
         assert!(worst <= SUB_RMS_CEILING_DB + 1.5, "{}: a second with {:.1} dB under 160 Hz", preset, worst);
-        assert!(db(b[1]) < db(b[2]) - 30.0, "{}: {:.1} dB below 25 Hz against {:.1} in the bass", preset, db(b[1]), db(b[2]));
+        // (28 dB under the bass, where the other tests of the band ask 30:
+        // Eli, 2026-12-28, "let's just drop the margin". With the tearout an
+        // octave down, Deeper at full and the squash up, what is left under
+        // 25 Hz after the subsonic filter is 29.4 dB under the bass; it was
+        // 30.3 before the squash. The filter, the limiter and the sub's
+        // ceiling are as they were, and are held above.)
+        assert!(db(b[1]) < db(b[2]) - 28.0, "{}: {:.1} dB below 25 Hz against {:.1} in the bass", preset, db(b[1]), db(b[2]));
         m.cmd("show\tstop");
         m.skip(45.0);
         let (l, _) = m.capture(1.0);
         assert!(db(peak(&l)) < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, db(peak(&l)));
         (pk, db(b[0]), worst, db(b[1]))
     };
-    let most: &[(&str, f64)] = &[("x_break", 1.0), ("x_break_chop", 1.0), ("x_break_grit", 1.0), ("x_break_pitch", -12.0), ("feel_deep", 1.0), ("x_kick_punch", 1.0)];
+    let most: &[(&str, f64)] = &[("x_break", 1.0), ("x_break_chop", 1.0), ("x_break_grit", 1.0), ("x_break_squash", 1.0), ("x_break_pitch", -12.0), ("feel_deep", 1.0), ("x_kick_punch", 1.0)];
     for (preset, kind, double) in [("jungle dub", 0.8, 1.0), ("jungle dub", 1.0, 1.0), ("jungle dub", 0.4, 0.0), ("ukg bounce", 0.2, 0.0)] {
         let mut on = most.to_vec();
         on.extend([("x_break_kind", kind), ("x_break_double", double)]);

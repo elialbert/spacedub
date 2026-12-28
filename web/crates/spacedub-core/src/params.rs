@@ -284,7 +284,7 @@ impl Desk {
             d.add(k, 0.0, 1.0, 0.0, Func::None, true);
         }
         // The break ("Jungle and drum and bass" in spec.md): see `play_step`.
-        for k in ["x_break", "x_break_double", "x_break_kind", "x_break_chop", "x_break_swing", "x_break_grit"] {
+        for k in ["x_break", "x_break_double", "x_break_kind", "x_break_chop", "x_break_swing", "x_break_grit", "x_break_squash"] {
             d.add(k, 0.0, 1.0, 0.0, Func::None, true);
         }
         d.add("x_break_pitch", -12.0, 12.0, 0.0, Func::None, true);

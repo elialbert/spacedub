@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # Techstep: tunnel dread's riddim at 86 BPM under a gritty two-step at double time, the reese-steps bass (a note of a bar and a half, then short ones) with a reese layer whose filter moves, Phrygian, the drone.
 # Written by an agent. Not heard.
+# Break squash at 60% (2026-12-28; Eli, hearing the break: the smaller drums between the big hits were quiet in the mix).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 0.6
@@ -225,6 +226,7 @@ x_break_double: 1.0
 x_break_grit: 0.7
 x_break_kind: 0.2
 x_break_pitch: -2.0
+x_break_squash: 0.6
 x_build_filter: 0.4
 x_causal: 1.0
 x_chord_fm: 0.0

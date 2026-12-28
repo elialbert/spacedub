@@ -1549,6 +1549,11 @@ impl Controller {
             // what was measured, and peaks where it did.)
             let grit = self.get("x_break_grit");
             let b_crunch = clip(crunch + (0.5 * grit), 0.0, 1.0);
+            // (Squash, `x_break_squash`: the quiet hits are lifted toward
+            // the loud ones, as a break is that has been through a
+            // compressor: a hit at a third of the level is at seven tenths
+            // at full. The ghost notes have more of the drum in them with it.)
+            let squash = 1.0 - (0.7 * self.get("x_break_squash"));
             let (cycle, base, span) = if brk_double { (bar, (step * 2) as f64, 2.0) } else { (bar.div_euclid(2), ((bar.rem_euclid(2) * 16) + step) as f64, 1.0) };
             let slot_dur = step_dur / span;
             let mode = self.break_mode(&r, bar, brk_double);
@@ -1562,6 +1567,9 @@ impl Controller {
                 let tb = td + ((h[0] - base) * slot_dur) + if (h[0].floor() as i64) % 2 == 1 { b_swing * slot_dur / 3.0 } else { 0.0 };
                 let pr = b_pitch * 2f64.powf(h[4] / 12.0);
                 let v = h[1] as i64;
+                // (Not the kick: its softer hits lifted are more under the
+                // bass, and that is the sub's to carry.)
+                let h = [h[0], h[1], if v >= 1 { h[2].powf(squash) } else { h[2] }, h[3], h[4]];
                 if v == 0 {
                     if kick_own.is_none() {
                         continue;
@@ -1599,7 +1607,7 @@ impl Controller {
                     let lv = h[2] * trim * (1.0 - (0.2 * grit));
                     let mut p = note_args();
                     p[np::AMP] = (lv * if clapped { 1.0 - (0.85 * x_clap) } else { 1.0 }) as f32;
-                    p[np::TONE] = if ghost { 0.2 } else { 0.85 };
+                    p[np::TONE] = if ghost { (0.2 + (0.3 * (1.0 - squash) / 0.7)) as f32 } else { 0.85 };
                     p[np::DECAY] = ((if ghost { 0.07 } else { 0.13 }) / pr * (1.0 - (0.35 * grit))) as f32;
                     p[np::PITCH] = pr as f32;
                     p[np::CRUNCH] = b_crunch as f32;

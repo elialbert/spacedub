@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # Jungle: dub plate's riddim at half time (86 BPM) with a funk break at double time over it. Everything else is dub plate's, so the two can be compared.
 # Written by an agent. Not heard.
+# Break squash at 60% (2026-12-28; Eli, hearing the break: the smaller drums between the big hits were quiet in the mix).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -222,6 +223,7 @@ x_break_chop: 0.3
 x_break_double: 1.0
 x_break_grit: 0.4
 x_break_kind: 0.8
+x_break_squash: 0.6
 x_break_swing: 0.2
 x_build_filter: 0.3
 x_causal: 1.0

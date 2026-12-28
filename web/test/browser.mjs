@@ -137,12 +137,12 @@ try {
     + ':' + document.getElementById('dBuildNow').children.length + ':' + document.getElementById('dBuild').children.length + ':' + !!document.getElementById('dBuildDrop');`);
   // (The fifth dial in the conductor's group is the rewind.)
   check(bd === '8:1:5:true', 'the build dials and the button are on the page', bd);
-  // The break ("Jungle and drum and bass"): its group of six dials and a
+  // The break ("Jungle and drum and bass"): its group of seven dials and a
   // switch, the tempo pin, the reese's dial, the pad and the rave stabs,
   // and the two on the Outside tab.
   const bk = await js(`return document.getElementById('dBreak').children.length + ':' + document.getElementById('dBreakSw').children.length
     + ':' + ['x_tempo_pin', 'x_reese_move', 'x_pad', 'x_rave', 'x_mic_stretch', 'x_mc_fast', 'x_rewind'].filter(k => SD.st.spec[k]).length;`);
-  check(bk === '6:1:7', 'the break has its group, and the other new dials are there', bk);
+  check(bk === '7:1:7', 'the break has its group, and the other new dials are there', bk);
   if (await js(`return SD.st.band.bars - SD.st.band.bar > 24;`)) {
     await js(`document.getElementById('dBuildNow').firstChild.click(); return true;`);
     await until(`SD.st.desk['kick.mute'] === 1 && SD.st.desk['bass.mute'] === 1`, 12000, 'the floor to go');

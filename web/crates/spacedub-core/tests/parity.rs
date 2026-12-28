@@ -71,7 +71,7 @@ const CASES: &[Case] = &[
     Case { n: 21, preset: "techstep", unix: 1798315200.0, sets: &[("feel_bass", 14.0)], station: None },
     // The MC's fast cadence by itself is in `ragga jungle`'s script (17);
     // and the last two presets of the batch.
-    Case { n: 22, preset: "atmospheric", unix: 1798315200.0, sets: &[], station: None },
+    Case { n: 22, preset: "atmo dnb", unix: 1798315200.0, sets: &[], station: None },
     Case { n: 23, preset: "liquid", unix: 1798315200.0, sets: &[], station: None },
 ];
 
@@ -283,7 +283,7 @@ struct Passage {
 }
 
 const PASSAGES: &[Passage] = &[
-    Passage { n: 0, preset: "dub tech", unix: 1798315200.0, bar: 38, bars: 8, sets: &[] },
+    Passage { n: 0, preset: "techno", unix: 1798315200.0, bar: 38, bars: 8, sets: &[] },
     Passage { n: 1, preset: "forest psy", unix: 1798315200.0, bar: 38, bars: 8, sets: &[] },
     Passage { n: 2, preset: "dark dancehall", unix: 1798315200.0, bar: 38, bars: 8, sets: &[] },
     Passage { n: 3, preset: "e1", unix: 1798318800.0, bar: 46, bars: 8, sets: &[] },
@@ -291,7 +291,7 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 5, preset: "acid warehouse", unix: 1798322400.0, bar: 46, bars: 8, sets: &[] },
     // The shared pocket at full: the dub pocket, and the club pocket.
     Passage { n: 6, preset: "e1", unix: 1798318800.0, bar: 46, bars: 8, sets: &[("x_pocket", 1.0)] },
-    Passage { n: 7, preset: "dub tech", unix: 1798315200.0, bar: 38, bars: 8, sets: &[("x_pocket", 1.0)] },
+    Passage { n: 7, preset: "techno", unix: 1798315200.0, bar: 38, bars: 8, sets: &[("x_pocket", 1.0)] },
     Passage { n: 8, preset: "acid warehouse", unix: 1798322400.0, bar: 46, bars: 8, sets: &[("x_pocket", 1.0)] },
     // The bass's subject: passing notes come in without their body.
     Passage { n: 9, preset: "melodic", unix: 1798322400.0, bar: 16, bars: 48, sets: &[("x_subject", 0.5), ("feel_restless", 1.0)] },
@@ -330,7 +330,7 @@ const PASSAGES: &[Passage] = &[
     // The sub roller, with the reese opening and closing over it.
     Passage { n: 26, preset: "techstep", unix: 1798315200.0, bar: 8, bars: 16, sets: &[("feel_bass", 14.0), ("x_reese_move", 1.0)] },
     // The pad under a roller, and the rave stabs as a metal chord.
-    Passage { n: 27, preset: "atmospheric", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    Passage { n: 27, preset: "atmo dnb", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
     Passage { n: 28, preset: "liquid", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
     Passage { n: 29, preset: "tech house", unix: 1798315200.0, bar: 8, bars: 16, sets: &[("x_rave", 1.0), ("x_chord_fm", 0.8), ("x_pad", 1.0)] },
     // A build of `jungle dub`'s at double time: the roll a step faster and

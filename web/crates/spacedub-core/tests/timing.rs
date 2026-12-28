@@ -60,7 +60,7 @@ fn bass(notes: &[(u8, f64)]) -> Vec<f64> {
 
 #[test]
 fn a_late_tick_leaves_steps_out_and_does_not_play_them_at_once() {
-    for preset in ["darkpsy", "dub tech", "forest psy", "e1"] {
+    for preset in ["darkpsy", "techno", "forest psy", "e1"] {
         // Stalls on both sides of a sixteenth, and long ones.
         for stall in [0.12, 0.2, 0.31, 0.75, 0.97] {
             let mut s = Sim::new(preset);
@@ -85,7 +85,7 @@ fn a_late_tick_leaves_steps_out_and_does_not_play_them_at_once() {
 
 #[test]
 fn a_clock_put_back_plays_on_from_there() {
-    for (preset, back) in [("darkpsy", 5.0), ("e1", 5.0), ("dub tech", 0.6), ("e1", 40.0)] {
+    for (preset, back) in [("darkpsy", 5.0), ("e1", 5.0), ("techno", 0.6), ("e1", 40.0)] {
         let mut s = Sim::new(preset);
         s.run(20.0);
         s.shift -= back;

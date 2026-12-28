@@ -263,7 +263,7 @@ script's key, exactly as `x_house_bpm` did. The pages show
   "and" of every beat; three stabs and a rest), and with `x_chord_fm` up
   they are the metal chord planed in parallel, which is the sampled-chord
   sound. No new voice.
-- **Presets**: `atmospheric` (from `zion orbit`: pin 82, roller, chop 15%,
+- **Presets**: `atmo dnb` (from `zion orbit`: pin 82, roller, chop 15%,
   pad 70%, cloud, ninths, style 13 or 14, breakdowns 40%), `liquid` (from
   `melodic`: pin 87, roller, piano, chops, pad 40%).
 
@@ -401,7 +401,7 @@ and the fixtures in the same commit as the code.
 4. **Batch 2**: the layer's corner, the reese's movement, styles 14 to
    16. `techstep`, `dubstep`.
 5. **Batch 3**: the pad, the stretch, the MC's cadence, the two riffs.
-   `atmospheric`, `liquid`.
+   `atmo dnb`, `liquid`.
 6. **Batch 4**: form.
 
 ## 8a. Notes from the first reading of the code (2026-12-28, evening)

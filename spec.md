@@ -1027,7 +1027,7 @@ to -5, `deep house` from -10 to -6, `club 128` from -12 to -6.
 | `piano house` | 50% | 65% | 75% | 70% | 60% | 75% |
 | `deep house` | 40% | 15% | 70% | 25% | 35% | 45% |
 | `club 128` | 45% | 55% | 70% | 40% | 65% | 65% |
-| `dub tech` | 70% | 0 | 75% | 0 | 45% | 40% |
+| `techno` | 70% | 0 | 75% | 0 | 45% | 40% |
 | `dark rumble` | 70% | 25% | 80% | 0 | 65% | 65% |
 | `acid warehouse` | 20% | 50% | 85% | 30% | 70% | 70% |
 | `ukg bounce` | 20% | 35% | 40% | 20% | 75% | 55% |
@@ -1040,7 +1040,7 @@ many a riddim has, over two days' riddims of about 154 bars: at 20%, one
 in two of three riddims, none in one of six and two in one of six; at
 40% to 50%, one or two about equally and never none; at 70%, one in a
 third, two in half and three in a sixth. The second six presets (Eli:
-"a couple drops per track" for `dub tech`, one for `acid warehouse`, two
+"a couple drops per track" for `techno`, one for `acid warehouse`, two
 for `dark rumble`, one for `ukg bounce`, and the two psy presets) have
 the sigh's fader at -6 dB.
 
@@ -1142,7 +1142,7 @@ SuperCollider engine against the browser engine):
   change), and all thirteen older dumps and thirteen older passages of
   `tests/parity.rs` pass untouched but two: `sc_perf_11` and `12` each
   lose the one riser into a sixteenth bar that the two presets no longer
-  play. The browser engine renders `e1`, `plain`, `dub tech`, `acid
+  play. The browser engine renders `e1`, `plain`, `techno`, `acid
   warehouse` and the four house presets with the dials at 0 (45 s each
   from bar 40) to the same samples as before, with the pools of voices at
   their old sizes. With the pools at their new sizes five of the eight
@@ -1234,6 +1234,7 @@ break is the machine's own kick, snare and hat, played in a break's shape.
 | Break swing | `x_break_swing` | 0 to 1. The break's odd slots later, by up to a third of a slot (29 ms at 86). Nothing else moves. |
 | Break grit | `x_break_grit` | 0 to 1. The three drums' crunch up by half the dial and their decays down by a third, toward a twelve-bit sampler, each brought down by what the crunch adds (3.4, 1.9 and 1 dB at full) so that it peaks where it did. |
 
+| Break squash | `x_break_squash` | 0 to 1. The quiet hits lifted toward the loud ones, as a break is that has been through a compressor: a hit's level is raised to the power of 1 less 0.7 times the dial, so a ghost note at a third of the snare's level is at seven tenths at full, and the ghosts have more of the drum in them. The snares, the ghosts and the tops only: not the kick, whose softer hits lifted would be more under the bass. Added after Eli first heard the break (2026-12-28: "it's awesome but ... the smaller drums that play in between the big hits are quiet, in the mix, for a dnb break"). On the roller the ghost notes are 10.2 dB under the backbeat and the hats 8.4 at 0; 5.9 and 5.0 at 60%, where the eight presets have it; 3.1 and 2.6 at full. |
 | Reese movement | `x_reese_move` | 0 to 1. With the bass layer a reese (Bass layer is, from 75%), its low-pass rides over each note between 180 Hz and 180 Hz times two to the power of 3.5 times the dial (2 kHz at full), a little more resonant, on one of four shapes, another every eight bars: opening, closing, one swell, or a wobble in time that starts shut (a half, a quarter, an eighth or a triplet eighth of the riddim). Under the Wobble bass it is always the wobble. An open filter is a louder reese, so it comes down by up to 5 dB as it opens. "Now playing" says "reese opening" and so on. In the Bass group. |
 | Sub roller, Reese steps, Wobble | `feel_bass` 14 to 16 | Three more Bass buttons, locked like the house styles (every onset kept; the plan changes length, weight and the upper layers). **Sub roller**: two or three notes a bar, 2.5 to 7.5 steps long, the first of each bar sliding in from the last of the bar before. **Reese steps**: one note of a bar and a half, then two or three short ones in the second bar, a third or a fifth away. **Wobble**: one held note a bar, the second bar sometimes two. The last two keep their lengths: the plan's length changes leave them alone. |
 | Pad | `x_pad` | 0 to 1, its level. The chord (with its ninth or eleventh, as Ninths and elevenths says) held on the organ's voice and strip, with a slow front: from every fourth bar line or the chord's change to the next, four bars at the most, one voice on each side, the right one an octave up and half as loud. The front is half a bar to two bars, the same for eight bars, and never over six tenths of the note; the way out is half a bar, over the next one's front. It plays on where the plan has the chords sitting out (it is what is left then) and not in the airlock; the conductor's cuts of the organ's strip cut it. In Chords & melody. |
@@ -1315,7 +1316,9 @@ How it is put together:
   half way between 0 and 86 is not a tempo); a deal leaves the pin where
   it is and turns each of the two switches on three times in ten.
 
-Presets (39 in all):
+Presets (39 in all; `atmo dnb` was `atmospheric` and `techno` was `dub
+tech` until Eli renamed them, 2026-12-28; `dubstep` is as he then saved it
+from the panel):
 
 | Preset | From | What it has |
 | --- | --- | --- |
@@ -1324,7 +1327,7 @@ Presets (39 in all):
 | `ragga jungle` | `black ark` | Pin 84, double time, Break 85%, between the funk break and the tearout (the seed picks), Chop 65%, two semitones up, grit 60%, with the MC at 80%, Fast chat at 80% and the siren at 85%; four recordings in ten stretched; Rewind on half the builds; the congas kept. |
 | `halftime` | `deep night` | Pin 85, double time, Break 55%, the halftime break (a backbeat on two and four of the riddim, hats at twice its pace), Chop 10%, grit 20%; the kick's rumble kept. |
 | `techstep` | `tunnel dread` | Pin 86, double time, Break 80%, the two-step, two semitones down, grit 70%, Chop 25%; Reese steps under a reese layer at 80% moving 60%; Phrygian and the drone as its parent has them. |
-| `atmospheric` | `zion orbit` | Pin 82, double time, Break 75%, the roller, Chop 15%; Pad 70% with the organ's strip sent to the chamber; the sub roller bass; Breakdowns 40%; six recordings in ten stretched; the cloud and the ninths as its parent has them. |
+| `atmo dnb` | `zion orbit` | Pin 82, double time, Break 75%, the roller, Chop 15%; Pad 70% with the organ's strip sent to the chamber; the sub roller bass; Breakdowns 40%; six recordings in ten stretched; the cloud and the ninths as its parent has them. |
 | `liquid` | `melodic` | Pin 87, double time, Break 80%, the roller, Chop 20%; Pad 40%; its parent's piano and vocal chops; three recordings in ten stretched. |
 | `dubstep` | `pressure` | Pin 140, the halftime break at sixteenths (the snare on three), Break 75%; the Wobble bass under a reese at 80% that wobbles at 85%; Drop impact 80%. |
 
@@ -1409,7 +1412,7 @@ the dev SuperCollider engine):
   peaks 5 dB under the skank and is 5 dB over it in level, has nothing
   under 150 Hz (-63 dB), and its level moves by 7 dB where the bubble's
   moves by 39. Its level at full is one number, set by that measurement
-  (`padLevel`, `PAD_LEVEL`: 0.3). On `atmospheric` the two engines are
+  (`padLevel`, `PAD_LEVEL`: 0.3). On `atmo dnb` the two engines are
   within 0.6 dB in every band. The browser engine has ten organ voices
   for it (it had four), and cuts none short in a minute.
 - **The stretch**, a tone climbing from 300 Hz to 2.4 kHz as the
@@ -1422,7 +1425,7 @@ the dev SuperCollider engine):
   19, 26, 27, 30, 31 of two bars. **Fast chat** on `mc session` with MC
   mode at 70%: 10 spoken lines in the script of the riddim at 14:00, and
   23 with Fast chat at 100%.
-- **Fixtures for these**: `atmospheric` and `liquid` (`sc_dump_22`, `23`,
+- **Fixtures for these**: `atmo dnb` and `liquid` (`sc_dump_22`, `23`,
   `sc_perf_27`, `28`), and sixteen bars of `tech house` with the rave
   stabs as a metal chord and the pad at full (`sc_perf_29`). `ragga
   jungle`'s were posted again with Fast chat in its script.
@@ -1440,6 +1443,13 @@ the dev SuperCollider engine):
 - **The break through a breakdown** was not rendered apart: a breakdown
   mutes the kick's strip and leaves the snare's and the hat's, and the
   break's notes are on those strips.
+- **The squash and the subsonic margin.** With the tearout an octave
+  down, Deeper and the squash at full, the low shelf and the makeup at
+  6 dB, what is left from 5 to 25 Hz after the subsonic filter is 29.4 dB
+  under the bass (30.3 without the squash). The other tests of the band
+  ask 30; this one asks 28, by Eli's word ("let's just drop the margin").
+  The peak (-1.00 dBFS) and the sub's ceiling held throughout, and the
+  filter, the limiter and the ceiling were not touched.
 - **The browser engine's load** with the tearout at full at double time
   is 11.9% of real time against 9.8% without the break (`smoke.mjs`).
 

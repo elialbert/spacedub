@@ -451,9 +451,9 @@ fn the_pad_is_a_held_chord_with_a_slow_front() {
     assert!(band(&pad, 20.0, 150.0) < lv(&pad).1 - 20.0, "the pad has bass in it");
     // The notes: two a chord (one on each side), four bars at the most,
     // the front never over six tenths of the note.
-    let (notes, step) = perf("atmospheric", &[], 24, 16);
+    let (notes, step) = perf("atmo dnb", &[], 24, 16);
     let pads: Vec<&(u8, f64, NoteArgs)> = notes.iter().filter(|n| n.0 == voice::ORGAN && !n.2[np::ATTACK].is_nan()).collect();
-    println!("sixteen bars of atmospheric: {} pad notes, fronts of {:?} bars", pads.len(), pads.iter().step_by(2).map(|n| ((n.2[np::ATTACK] as f64 / (16.0 * step)) * 100.0).round() / 100.0).collect::<Vec<_>>());
+    println!("sixteen bars of atmo dnb: {} pad notes, fronts of {:?} bars", pads.len(), pads.iter().step_by(2).map(|n| ((n.2[np::ATTACK] as f64 / (16.0 * step)) * 100.0).round() / 100.0).collect::<Vec<_>>());
     assert!(pads.len() >= 8 && pads.len() % 2 == 0);
     for n in &pads {
         let (front, hold) = (n.2[np::ATTACK] as f64, n.2[np::ATTACK] as f64 + n.2[np::DUR] as f64);
@@ -461,7 +461,7 @@ fn the_pad_is_a_held_chord_with_a_slow_front() {
         assert!(((n.1 / (16.0 * step)) - (n.1 / (16.0 * step)).round()).abs() < 1e-6, "a pad off the bar line");
     }
     // And a minute of it cuts no organ note short.
-    let mut m = repo("atmospheric");
+    let mut m = repo("atmo dnb");
     m.p("cond_auto", 0.0);
     let before = spacedub_core::dsp::band::cut_short();
     m.cmd("band\tplay");
@@ -593,4 +593,29 @@ fn the_builds_roll_is_a_step_faster_at_double_time() {
     }
     assert!(dbl[len as usize - 1] >= sgl[len as usize - 1] && dbl[len as usize - 1] <= 32);
     assert!((p1 / p0 - 2f32.powf(7.0 / 12.0)).abs() < 0.02, "the roll is not tuned with the break");
+}
+
+/// Break squash (Eli, hearing the break: "the smaller drums that play in
+/// between the big hits are quiet, in the mix, for a dnb break"): the
+/// quiet hits come up toward the loud ones and the loudest do not move.
+#[test]
+fn the_squash_lifts_the_small_hits_and_not_the_big_ones() {
+    let at = |sq: f64| {
+        let (n, _) = perf("jungle dub", &[("x_break", 1.0), ("x_break_kind", 0.4), ("x_break_chop", 0.0), ("x_break_grit", 0.0), ("x_break_squash", sq), ("x_clap", 0.0)], 8, 4);
+        let amps = |v: u8, ghost: Option<bool>| -> Vec<f32> {
+            break_notes(&n).iter().filter(|x| x.0 == v && ghost.map(|g| (x.2[np::TONE] < 0.6) == g).unwrap_or(true)).map(|x| x.2[np::AMP]).collect()
+        };
+        let mean = |a: Vec<f32>| a.iter().sum::<f32>() as f64 / a.len().max(1) as f64;
+        let top = |a: Vec<f32>| a.iter().cloned().fold(0.0f32, f32::max) as f64;
+        (top(amps(voice::KICK, None)), top(amps(voice::SNARE, Some(false))), mean(amps(voice::SNARE, Some(true))), mean(amps(voice::HAT, None)))
+    };
+    let (a, b, c) = (at(0.0), at(0.6), at(1.0));
+    let rel = |x: (f64, f64, f64, f64)| (db(x.2 / x.1), db(x.3 / x.1));
+    println!(
+        "the roller: against the backbeat the ghost notes are {:.1} dB and the hats {:.1} dB; with Squash at 60% {:.1} and {:.1}; at 100% {:.1} and {:.1}",
+        rel(a).0, rel(a).1, rel(b).0, rel(b).1, rel(c).0, rel(c).1
+    );
+    assert!((a.0 - c.0).abs() < 1e-6 && (a.1 - c.1).abs() < 1e-6, "the loudest hits moved");
+    assert!(rel(b).0 > rel(a).0 + 4.0 && rel(c).0 > rel(b).0 + 2.0);
+    assert!(rel(c).1 > rel(a).1 + 4.0 && rel(c).1 < 0.0);
 }

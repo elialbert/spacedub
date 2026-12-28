@@ -61,7 +61,7 @@ fn breakdowns(sc: &[Gesture]) -> Vec<(i64, i64, i64)> {
 /// a build.
 #[test]
 fn at_rest_there_is_no_build() {
-    for preset in ["e1", "pressure", "dub tech", "tech house"] {
+    for preset in ["e1", "pressure", "techno", "tech house"] {
         let zero: Vec<(&str, f64)> = BUILD_DIALS.iter().map(|k| (*k, 0.0)).collect();
         let mut c = controller(preset, U0, &zero);
         for e in c.day_list(U0).iter().take(40) {
@@ -85,7 +85,7 @@ fn at_rest_there_is_no_build() {
 #[test]
 fn breakdowns_land_on_sixteen_bar_lines_and_have_the_script_to_themselves() {
     let mut count = 0;
-    for preset in ["tech house", "deep house", "piano house", "club 128", "e1", "dub tech"] {
+    for preset in ["tech house", "deep house", "piano house", "club 128", "e1", "techno"] {
         for x in [0.1, 0.3, 0.4, 0.55, 0.8, 1.0] {
             for unix in [U0, U0 + 7.0 * 3600.0] {
                 let c = controller(preset, unix, &[("x_breakdown", x)]);
@@ -488,7 +488,7 @@ fn peak_db(x: &(Vec<f32>, Vec<f32>)) -> f64 {
 #[test]
 fn the_voices_keep_clear_of_the_build_and_a_headline_waits_for_the_breakdown() {
     let (mut bds, mut moved) = (0, 0);
-    for preset in ["tech house", "piano house", "dub tech", "forest psy"] {
+    for preset in ["tech house", "piano house", "techno", "forest psy"] {
         for news in [0.0, 1.0] {
             let sets = [("x_news_drops", news), ("x_mc", 0.6), ("x_mic_more", 0.6)];
             let c = controller(preset, U0, &sets);

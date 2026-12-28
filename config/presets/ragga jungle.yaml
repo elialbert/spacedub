@@ -3,6 +3,7 @@
 # Written by an agent. Not heard.
 # Fast chat at 80% (the MC at a ragga pace without the dembow) and four recordings in ten stretched.
 # Rewind on half the builds.
+# Break squash at 60% (2026-12-28; Eli, hearing the break: the smaller drums between the big hits were quiet in the mix).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 0.5
@@ -225,6 +226,7 @@ x_break_double: 1.0
 x_break_grit: 0.6
 x_break_kind: 0.9
 x_break_pitch: 2.0
+x_break_squash: 0.6
 x_break_swing: 0.15
 x_build_filter: 0.35
 x_causal: 1.0

@@ -533,6 +533,7 @@
 		//   x_break_pitch   the three drums tuned together, in semitones
 		//   x_break_swing   its odd slots later, up to a third of a slot
 		//   x_break_grit    crunch up and decays down, toward a sampler
+		//   x_break_squash  the quiet hits lifted toward the loud ones
 		// At double time every voice plays straight: the riddim's swing
 		// leans what are the break's off eighths, and its lag would drag
 		// the break.
@@ -1063,10 +1064,18 @@
 			var kind = breakKind.(seed, get.(\x_break_kind) ? 0), bPitch = 2 ** ((get.(\x_break_pitch) ? 0) / 12);
 			var bSwing = get.(\x_break_swing) ? 0, grit = get.(\x_break_grit) ? 0;
 			var bTone = [\crunch, (crunch + (0.5 * grit)).clip(0, 1), \deep, deep];
+			// (Squash, `x_break_squash`: the quiet hits are lifted toward the
+			// loud ones, as a break is that has been through a compressor: a
+			// hit at a third of the level is at seven tenths at full. The
+			// ghost notes have more of the drum in them with it.)
+			var xSquash = get.(\x_break_squash) ? 0, squash = 1 - (0.7 * xSquash);
 			var cycle = if(brkDouble) { bar } { bar div: 2 }, base = if(brkDouble) { step * 2 } { ((bar % 2) * 16) + step };
 			var span = if(brkDouble) { 2 } { 1 }, slotDur = stepDur / span;
 			var phHz = 2200 * (2 ** (1.1 + (1.1 * (pos * 2pi / 6).sin)));
-			breakBar.(seed, cycle, kind, xBreak, get.(\x_break_chop) ? 0, breakMode.(riddim, bar, brkDouble)).do { |h|
+			breakBar.(seed, cycle, kind, xBreak, get.(\x_break_chop) ? 0, breakMode.(riddim, bar, brkDouble)).do { |h0|
+				// (Not the kick: its softer hits lifted are more under the
+				// bass, and that is the sub's to carry.)
+				var h = [h0[0], h0[1], if(h0[1] >= 1) { h0[2] ** squash } { h0[2] }, h0[3], h0[4]];
 				if((h[0] >= base) and: { h[0] < (base + span) }) {
 					// (An odd slot is later by the break's own swing, up to
 					// a third of a slot.)
@@ -1086,7 +1095,7 @@
 					{ v <= 2 } {
 						if(p[\snare].notNil and: { rollOn.not }) {
 							var ghost = v == 2, clapped = (xClap > 0) and: { ghost.not }, lv = h[2] * trim * (1 - (0.2 * grit));
-							note.(\snare, tb, [\amp, lv * if(clapped) { 1 - (0.85 * xClap) } { 1 }, \tone, if(ghost) { 0.2 } { 0.85 },
+							note.(\snare, tb, [\amp, lv * if(clapped) { 1 - (0.85 * xClap) } { 1 }, \tone, if(ghost) { 0.2 + (0.3 * xSquash) } { 0.85 },
 								\decay, if(ghost) { 0.07 } { 0.13 } / pr * (1 - (0.35 * grit)), \pitch, pr] ++ bTone);
 							if(clapped) {
 								note.(\clap, tb, [\amp, lv * xClap, \decay, 0.15 / pr * (1 - (0.35 * grit)), \pitch, pr] ++ bTone);
@@ -1638,7 +1647,7 @@
 			// conductor's.)
 			[\x_snare_build, \x_pitch_riser, \x_drop_impact].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			// The break: see playStep.
-			[\x_break, \x_break_double, \x_break_kind, \x_break_chop, \x_break_swing, \x_break_grit].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
+			[\x_break, \x_break_double, \x_break_kind, \x_break_chop, \x_break_swing, \x_break_grit, \x_break_squash].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			ctx[\deskAdd].(\x_break_pitch, -12, 12, 0, { });
 			ctx[\deskAdd].(\x_reese_move, 0, 1, 0, { });
 			// The pad and the rave stabs: see playStep.
