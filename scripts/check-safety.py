@@ -13,7 +13,6 @@ engine through a list of cases over OSC, and compares measured levels with
 what the limits in config/safety.yaml allow. Nothing reaches the speakers.
 """
 
-import array
 import math
 import shutil
 import os
@@ -25,12 +24,17 @@ import time
 import wave
 from pathlib import Path
 
-import yaml
 from pythonosc.udp_client import SimpleUDPClient
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "panel"))
 from common import instance, load_config  # noqa: E402
+
+# The checks switch the speakers path on and play test tones. With the real
+# engine on "Phone only" the link test below would pass, and the tones
+# would then go to the house.
+if instance() == "live":
+    sys.exit("set SPACEDUB_INSTANCE=dev: this must not run against the real engine")
 
 safety = load_config("safety.yaml")
 system = load_config("system.yaml")

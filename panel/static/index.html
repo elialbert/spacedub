@@ -718,6 +718,7 @@ function tab(name) {
   try { history.replaceState(null, '', '#' + (name === 'more' ? subNow : name)); } catch (e) {}
   window.scrollTo(0, 0);
   send({ cmd: 'release' });
+  if (name === 'more' && subNow === 'cal') loadCal();
 }
 for (const [id, btn] of Object.entries(TABS)) $(btn).onclick = () => tab(id);
 for (const [id, btn] of Object.entries(SUBS)) if ($(btn)) $(btn).onclick = () => tab(id);
@@ -881,7 +882,7 @@ function build() {
   ['dMutes', 'dThrowE', 'dThrowS', 'dThrowC', 'dRide', 'dDiv', 'kStrips', 'kEcho', 'kSpring', 'kChamber', 'kBus', 'kRoom',
     'oMicSw', 'oNewsSw', 'oLeanSw', 'oMicCtl', 'oNewsCtl', 'cBias', 'cBass',
     'dTone', 'dForm', 'dFormSw', 'dBass', 'dBassSw', 'dChords', 'dChordsSw', 'dDrums', 'dBreak', 'dBreakSw', 'dVisitNow', 'dVisit', 'dVisitLv',
-    'dSpace', 'dSpaceSw', 'dPhase', 'dCond', 'dCondSw', 'dStory', 'dMix', 'dMixSw']
+    'dSpace', 'dSpaceSw', 'dPhase', 'dBuildNow', 'dBuild', 'dCond', 'dCondSw', 'dStory', 'dMix', 'dMixSw']
     .forEach(id => $(id).textContent = '');
   if (!strips.length) return;
   // Every dial that shapes the music, by what it is about (the Dials
@@ -1474,8 +1475,9 @@ $('recPlay').onclick = () => send({ cmd: 'mic_play' });
 $('newsPlay').onclick = () => send({ cmd: 'news_play' });
 $('recForget').onclick = async () => {
   if (!confirm('Delete every recording?')) return;
-  await fetch('/api/recordings', { method: 'DELETE' });
-  recNote = 'Forgotten.'; renderOutside();
+  let ok = false;
+  try { ok = (await fetch('/api/recordings', { method: 'DELETE' })).ok; } catch (e) { /* the panel is away */ }
+  recNote = ok ? 'Forgotten.' : 'Could not reach the panel: nothing was deleted.'; renderOutside();
 };
 function recStop() { clearTimeout(recTimer); if (rec && rec.state !== 'inactive') rec.stop(); }
 $('recBtn').onclick = async () => {
@@ -1529,6 +1531,8 @@ const tags = new Set();
   $('mTags').appendChild(b);
 });
 $('mMark').onclick = () => {
+  // send() drops what it cannot send: keep the note for another try.
+  if (!ws || ws.readyState !== 1) { $('mTxt').textContent = 'Not connected: try again in a moment.'; return; }
   send({ cmd: 'mark', tags: [...tags], note: $('mNote').value });
   $('mTxt').textContent = 'Marking…';
   tags.clear(); $('mNote').value = '';
@@ -1632,10 +1636,19 @@ FIELDS.forEach(([k, label, kind]) => {
   i.id = 'f_' + k;
   $('form').append(l, i);
 });
-fetch('/api/calibration').then(r => r.json()).then(d => {
-  FIELDS.forEach(([k]) => { if (d[k] != null) $('f_' + k).value = d[k]; });
-});
+// Save writes every field, so the form has to hold what the file holds:
+// it is read again each time the tab is opened (a page on the home screen
+// stays open for days), and nothing is saved from a form that never loaded.
+let calLoaded = false;
+function loadCal() {
+  fetch('/api/calibration').then(r => r.json()).then(d => {
+    FIELDS.forEach(([k]) => { $('f_' + k).value = d[k] != null ? d[k] : ''; });
+    calLoaded = true;
+  }).catch(() => {});
+}
+loadCal();
 $('save').onclick = async () => {
+  if (!calLoaded) { $('saveTxt').textContent = 'The saved values have not loaded: open this tab again, then save.'; loadCal(); return; }
   const out = {};
   FIELDS.forEach(([k, , kind]) => {
     const v = $('f_' + k).value;
@@ -1650,6 +1663,10 @@ $('save').onclick = async () => {
 connect();
 render();
 renderOutside();
+// A held throw or runaway must not stay open when the page goes away. A
+// phone that puts the page to sleep sends no pointer event first.
+window.addEventListener('pagehide', () => send({ cmd: 'release' }));
+document.addEventListener('visibilitychange', () => { if (document.hidden) send({ cmd: 'release' }); });
 { const h = location.hash.slice(1); if (TABS[h] || SUBS[h] || OLD_TABS[h]) tab(h); }  // e.g. /#dub
 </script>
 </body>

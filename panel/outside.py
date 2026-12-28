@@ -254,6 +254,9 @@ def forget_recordings() -> int:
         for f in REC_DIR.glob("rec-*.wav"):
             f.unlink(missing_ok=True)
             n += 1
+        # An upload left by a panel that was stopped while converting it.
+        for f in REC_DIR.glob(".in-*"):
+            f.unlink(missing_ok=True)
     return n
 
 
@@ -268,6 +271,8 @@ async def take_recording(body: bytes) -> str | None:
     try:
         proc = await asyncio.create_subprocess_exec(
             "ffmpeg", "-hide_banner", "-nostdin", "-y", "-loglevel", "error",
+            # A playlist for an upload must not make ffmpeg fetch anything.
+            "-protocol_whitelist", "file",
             "-i", str(raw), "-t", str(REC_SECONDS), "-vn",
             "-af", "highpass=f=120,loudnorm=I=-18:TP=-3:LRA=11",
             "-ac", "1", "-ar", "48000", "-c:a", "pcm_s16le", str(out),
@@ -321,6 +326,9 @@ async def speak(lines: list[str]) -> tuple[list[str], list[str]]:
         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.DEVNULL)
     out, _ = await finish(proc, proc.communicate(json.dumps(job).encode()), 300)
+    if proc.returncode != 0:
+        # No model, say. The caller keeps the lines it has.
+        raise RuntimeError("the voice failed")
     said = json.loads(out or b"{}") or {}
     files = [str(p) for p in said.get("files", [])]
     alt = [str(p) for p in said.get("alt", [])]

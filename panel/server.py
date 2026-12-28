@@ -726,7 +726,12 @@ async def get_calibration(_request: web.Request) -> web.Response:
 
 
 async def post_calibration(request: web.Request) -> web.Response:
-    body = await request.json()
+    try:
+        body = await request.json()
+    except ValueError:
+        body = None
+    if not isinstance(body, dict):
+        raise web.HTTPBadRequest()
     out = {}
     for k in CAL_KEYS:
         v = body.get(k)
@@ -735,18 +740,24 @@ async def post_calibration(request: web.Request) -> web.Response:
         elif not isinstance(v, (int, float)) or isinstance(v, bool):
             v = None
         out[k] = v
-    CAL_PATH.write_text(CAL_HEADER + yaml.safe_dump(out, sort_keys=False, allow_unicode=True))
+    # Whole or not at all: the engine reads the lowest bass note from here.
+    tmp = CAL_PATH.with_suffix(".yaml.tmp")
+    tmp.write_text(CAL_HEADER + yaml.safe_dump(out, sort_keys=False, allow_unicode=True))
+    os.replace(tmp, CAL_PATH)
     log.info("calibration saved")
     return web.json_response({"ok": True})
 
 
 bind_host = ""
 own_names: set[str] = {"127.0.0.1", "localhost"}
+names_asked = 0.0
 
 
 def learn_names(host: str) -> None:
     """The names this page is rightly opened under: the Tailscale address,
     this machine's Tailscale name, and localhost."""
+    global names_asked
+    names_asked = time.monotonic()
     own_names.add(host)
     try:
         out = subprocess.run(["tailscale", "status", "--json"], capture_output=True, text=True, timeout=10)
@@ -765,14 +776,27 @@ async def same_origin(request: web.Request, handler):
     The panel listens on localhost, where any page open in a browser on
     this machine can reach it, and a browser does not stop a page from
     opening a WebSocket to another site. It does always say which page is
-    asking (Origin). Requests without one are not from a browser's page."""
+    asking (Origin). Requests without one are not from a browser's page.
+
+    The page has to be under one of this machine's own names. That it
+    agrees with the request's Host is not enough: another site can point
+    its own name at this machine's address, and then the two agree."""
     origin = request.headers.get("Origin")
     if origin and (request.path == "/ws" or request.method not in ("GET", "HEAD")):
         asker = (urlsplit(origin).hostname or "").lower()
-        if asker not in own_names and asker != (urlsplit("//" + request.host).hostname or "").lower():
+        if not await known_name(asker):
             log.warning("refused %s %s from another site's page", request.method, request.path)
             raise web.HTTPForbidden()
     return await handler(request)
+
+
+async def known_name(name: str) -> bool:
+    """Is this one of the machine's names? Tailscale may not have answered
+    when the panel started, so an unknown name asks it again, at most once
+    a minute."""
+    if name not in own_names and bind_host and time.monotonic() - names_asked > 60:
+        await asyncio.get_running_loop().run_in_executor(None, learn_names, bind_host)
+    return name in own_names
 
 
 async def main() -> None:

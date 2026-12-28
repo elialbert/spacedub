@@ -55,7 +55,6 @@ async def handle_stream(request: web.Request) -> web.StreamResponse:
     resp = web.StreamResponse(headers={
         "Content-Type": "audio/mpeg",
         "Cache-Control": "no-store",
-        "Access-Control-Allow-Origin": "*",
     })
     await resp.prepare(request)
     q: asyncio.Queue = asyncio.Queue(maxsize=MAX_QUEUE + 1)
