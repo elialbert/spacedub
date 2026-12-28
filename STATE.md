@@ -9,7 +9,7 @@ short. History is in `git log`.
 
 **Where things stand** (all committed, pushed and live on the web version):
 - **He has heard the jungle batch on the SC engine and likes it** ("i think it's awesome"). His one note so far: the small drums between the big hits were quiet for a dnb break. Answer: **Break squash** (`x_break_squash`, the break's group), at 60% on the eight presets; **ask him whether 60% is enough.** He has not said anything yet about the reese, the pad, the stretch, the rewind, or the questions below.
-- **He renamed two presets**: `dub tech` is now `techno`, `atmospheric` is now `atmo dnb`. **He edited `dubstep` on the panel** (more bass presence, deeper, less crunch, the kick's strip high-passed at 260 Hz, a little metal chord and squelch): the file is his, leave it.
+- **He renamed two presets**: `dub tech` is now `techno`, `atmospheric` is now `atmo dnb`. **He edited `dubstep` on the panel** (more bass presence, deeper, less crunch, the kick's strip high-passed at 260 Hz, a little metal chord and squelch): the file is his, leave it. (His save dropped Break squash, because the engine he saved from did not know the dial; it was put back at 60%. **Any preset he saves before restarting the engine loses the new dials the same way.**)
 - **One test margin is lower by his word**: the break's safety test asks 28 dB between the bass and 5 to 25 Hz, not 30 (`spec.md` has the figures). Nothing in the signal path changed.
 - **The live SC engine needs a restart for Break squash and the renames** (he was listening on code from before them), and the panel page a reload.
 - The dev engine and dev panel of this session are stopped. 109 Rust tests pass.
