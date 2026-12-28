@@ -945,7 +945,9 @@ whose drops are short and leave the kick or the bass in. This batch is
 the arc a house record has: the floor goes for a **breakdown**, a
 **build** leads out of it, there is a **breath** of silence, the band
 **drops** back in, and for sixteen bars nothing is held back (the
-**peak**). Six dials and a button, in both engines. Every dial rests at
+**peak**). Six dials and a button, in both engines, and a seventh dial
+that plays the same builds as a dub engineer would (see "The builds on
+the dub presets", below). Every dial rests at
 0, where every script, every note and every sample is what it was (see
 "What was measured"). None of it has been heard.
 
@@ -957,6 +959,7 @@ the arc a house record has: the floor goes for a **breakdown**, a
 | Pitched riser | `x_pitch_riser` | 0 to 1. A second layer of the riser, on the sigh's strip: two saws a little apart and a sine an octave over them, starting on the riddim's root (220 to 440 Hz) and climbing one octave over a four-bar build and two over an eight-bar one, faster toward the end, with a vibrato that speeds up, through a low-pass that opens. Nothing under 240 Hz. It plays with Riser at 0. |
 | Pre-drop breath | `x_drop_gap` | 0 to 1. The last steps before the drop are silent: half a beat under 35%, a beat to 75%, and above that two beats before the return of a breakdown of eight bars or more six times in ten. Every voice is cut, the three returns are pulled down by 48 dB times the dial (their strips' `ride`, which was already there: no new processing), the mix's high-pass is let go, and for the breath's last two steps the echo's feedback is 0.15, so the build does not ring on over the drop. In a breath of a beat or more, with odds of 25% + 65% of the dial, one sound has it to itself, of whichever of these the dials have playing: a vocal chop on the root (two, a vowel apart, in a breath of two beats), a clap, the tonic chord with its filter open, or a spoken line or a recording. |
 | Drop impact | `x_drop_impact` | 0 to 1. On the drop: a downward sweep with a splash of cymbal on its front (a bar long, a bar and a half over 50%), and from 15% a heavier kick: the one kick on the drop is up to 45% longer, falls from up to 25% higher and has a thump in it (180 to 65 Hz in 90 ms). It is the same drum on the same note, ahead of the same clipper, so its peak and its lowest note are what they always are. Over 25% the congas and the sixteenths of the driving hats are held back through the breakdown, and come in on the drop. And the first bass note after the drop is up to half as loud again (the body, the character and the layer), its body deeper with more of its harmonics on the front, and from 50% an octave down where the sub is allowed the note (Eli, hearing it: "extra attack extra deep and loud"). Where the bass's phrase has no note on the downbeat of the bar the drop lands in (a house roll plays between the kicks), the drop is given one: the phrase's lowest note, two and a half steps long, in place of what the phrase had before its third step, and that is the note made heavier. (Eli's mark of 2026-12-28, `tech house`, tagged "thin": the first bass note after the drop at bar 48 was a tenth of a second long and a sixteenth late. With the note on the downbeat, 35 to 100 Hz in the drop's first beat with the kick's fader down is 7.9 dB up, `tests/drops.rs`.) In the peak the vocal chops come more often (by 20% of the dial), over 50% nothing is played under 104% of its weight, and over 30% the spring is not struck on a drop that has this crash. |
+| Dub hand on the builds | `x_dub_build` | 0 to 1. The same builds, played the dub way. The breath keeps its echo: the returns are pulled down by so much less (not at all at full), and from 50% the echo is not emptied before the drop, so the band is cut and its tail hangs in the silence. On a share of the builds equal to the dial, the last beat before the breath is thrown into the echo (the snare, the stab and the skank; three times in ten the snare into the spring as well): "Now playing" says "throw into the breath". The crash on the drop is taken down by the dial, to nothing at full, and from 50% the spring is struck on a drop as the script has it, whatever Drop impact says. The roll climbs in pitch by so much less (not at all at full), and from 50% it never ends in thirty-second notes and ends in triplets six times in ten. And from 50% the sub's own return (`subout` of four bars or more, which leaves the kick and the bass's character in) is a drop a build leads out of, like the three that took the bass or the drums away. It does nothing alone: it needs one of the five dials above it. |
 | Build & drop now | `build_now` | A button (the conductor's group on the Dials tab, and beside Strike on the Dub pads). Four bars of breakdown and build from the next bar line, the breath, the drop and eight bars of peak, played with the dials as they stand. With every build dial and the riser at 0 it plays a build of its own (snare build and filter build at 60%, the breath at 50%, drop impact at 60%), so that it does something on any preset. It needs the band playing, does not start over one that is going, and does not go into the wash. With the conductor off only the notes of it are played (the roll, the riser, the crash): the cuts and the rides are the conductor's. Not saved. |
 
 How it is put together:
@@ -1014,7 +1017,7 @@ How it is put together:
   a breath, on Stop, on a jump, on Reset, and when the conductor is
   switched off (which it was not, for any ride: see `BUGS.md`, 48).
 
-Ten presets use it. The four house presets have the sigh's fader up (the riser and the
+Ten club presets use it (the dub presets' builds are below). The four house presets have the sigh's fader up (the riser and the
 crash play on it): `tech house` from -8 to -4 dB, `piano house` from -10
 to -5, `deep house` from -10 to -6, `club 128` from -12 to -6.
 
@@ -1040,6 +1043,96 @@ third, two in half and three in a sixth. The second six presets (Eli:
 "a couple drops per track" for `dub tech`, one for `acid warehouse`, two
 for `dark rumble`, one for `ukg bounce`, and the two psy presets) have
 the sigh's fader at -6 dB.
+
+#### The builds on the dub presets
+
+Built 2026-12-28 (Eli: "see if they could be adapted to the older dub
+preset style ... make those presets a little more interesting"). The
+builds already led out of a dub drop when one of the five dials was up;
+no dub preset had one up. What a house build does that a dub engineer
+would not is in the one new dial, `x_dub_build`, and eighteen dub presets
+now have builds of their own, most with the dub hand at full, and each a
+few of the House and techno voices at dub amounts. `e1`, `plain` and
+`bare` are untouched. None of it has been heard.
+
+| Preset | Breath | Drop impact | Filter build | Dub hand | And |
+| --- | --- | --- | --- | --- | --- |
+| `dub plate` | 45% | 50% | 30% | 100% | piano 35%, shaker 40%, mouth size 30%, other speakers 40% |
+| `black ark` | 30% | 40% | 35% | 100% | congas 45%, shaker 45%, vocal chops 30%, squelch 12%, mouth size 50%, smear 40%, whisper 20% |
+| `pressure` | 60% | 70% | 50% | 70% | kick rumble 25%, kick punch 30%, snare build 20%, crisp returns on |
+| `nyabinghi` | 25% | 30% | 0 | 100% | piano 50%, congas 60%, shaker 40% |
+| `ghost room` | 50% | 40% | 60% | 100% | vocal chops 40%, squelch 10% |
+| `zion orbit` | 75% | 50% | 70% | 80% | riser 30%, mouth size 30%, held vowels 50%, ensemble 40% |
+| `melodic` | 25% | 35% | 0 | 100% | piano 60%, shaker 30%, vocal chops 25% |
+| `deep night` | 50% | 45% | 30% | 100% | kick rumble 35%, whisper 50%, held vowels 30% |
+| `space echo` | 75% | 40% | 50% | 100% | riser 25%, smear 30%, held vowels 60% |
+| `tunnel dread` | 50% | 60% | 40% | 100% | kick rumble 35%, mouth size 60%, whisper 60% |
+| `call and answer` | 40% | 40% | 0 | 100% | piano 30%, vocal chops 50%, mouth size 30%, other speakers 60% |
+| `on-u live` | 60% | 70% | 60% | 60% | squelch 8%, kick punch 40%, snare build 30% |
+| `phrygian` | 35% | 40% | 40% | 100% | shaker 30% |
+| `odd time` | 25% | 30% | 0 | 100% | congas 40% |
+| `mc session` | 60% | 50% | 0 | 80% | vocal chops 30% |
+| `berlin chord` | 25% | 30% | 60% | 100% | kick rumble 25%, pump 3 dB |
+| `broken pole` | 50% | 30% | 30% | 100% | squelch 10% |
+| `biokinetics` | 25% | 30% | 60% | 100% | kick rumble 40%, pump 2 dB |
+
+What each borrowed voice is doing there:
+
+- **Piano** (`x_piano`) takes a share of the written dub stab: the
+  piano and the keyboard banging the chord together.
+- **Congas and shaker** (`x_congas`, `x_shaker`) are the two-bar hand
+  drum loop and the sixteenths, on the hand drums' and the hat's strips,
+  so the spring and the chamber those strips feed are theirs.
+- **Vocal chops** (`x_vox`) play on the melodica's strip, which feeds
+  the echo; and a preset that has them may get one alone in a breath.
+- **Squelch** (`x_squelch`) at a tenth is a creature now and then on the
+  hand drums' strip. It is bright: at 20% it put 3 dB on 1 to 8 kHz of
+  `dub plate`, which is why none has more than 12%.
+- **Kick rumble** (`x_rumble`) under a one-drop kick is a long low room
+  behind each kick; at 30% it adds 0.1 dB to 35 to 70 Hz.
+- **Crisp returns** on `pressure` put the sub's returns on four- and
+  eight-bar lines, where the breath and the heavy first note land.
+- **The vocoder's colours** go to seven more presets that speak.
+- **Not used**: the bass layer (at 30% it took 0.8 dB off 70 to 160 Hz
+  of `dub plate`: its high-pass works against the bass's own second
+  harmonic), the clap, the house riff, the driving hats, the acid
+  sequence, the triplets, and Breakdowns (a breakdown clears the dub
+  gestures out of some thirty bars around it: say if he wants to hear
+  one on a dub preset).
+
+What was measured:
+
+- **The breath holds a tail** (`dub plate`, the bass drop that returns
+  at bar 76, breath 50%): the last beat before the drop is at -53.4 dB
+  with the dub hand at 0 and -29.7 at full, against -30.8 for the build
+  before it; 35 to 100 Hz in the bar after the drop is -16.0 both ways.
+  The SuperCollider engine over the same bars: -54.2 and -31.2, the
+  build -31.1, the bar after -15.7 both ways.
+- **The desk** in that breath: the band cut both ways; the returns at
+  -24 dB and the echo emptied at 0, the returns at 0 dB, the echo left
+  and the three throws opened for the beat before at full; nothing left
+  open a bar later. One crash at 0, half its level at 50%, none at full.
+- **The sub's return** is a drop from 50% and not below (`on-u live`,
+  the sub out from bar 52 to 61), and the roll into it tops out a major
+  third up at 50% and on its own pitch at full.
+- **The two engines play the same notes** through three such returns
+  (`sc_perf_16` to `18`: `dub plate`, `on-u live`, `pressure`), and with
+  the dial at 0 the dev engine posts `sc_dump_1` and `sc_perf_3` as they
+  were. `sc_dump_8` (`pressure`, now with crisp returns) and `sc_perf_9`
+  (`melodic`, now with the piano, the chops and the shaker) were posted
+  again.
+- **Levels**, 150 s of each of the eighteen from bar 24 with the new
+  settings against the old: the peak at or under -1.00 dBFS in all, 35
+  to 70 Hz within 0.5 dB, 70 to 160 Hz within 0.5, 1 to 8 kHz up by at
+  most 1.3 dB but for `on-u live` (2.9 before its squelch came down from
+  12% to 8%), and under 25 Hz at -67 dB or less.
+- **The limits hold** with the dub hand, the other build dials, the
+  rumble, the punch, the congas and the chops at their most, the shelf
+  and the makeup at 6 dB and five faders up 6 dB, over forty bars of
+  `dub plate`, `on-u live`, `space echo` and `pressure`: the peak at
+  -1.00 dBFS, under 160 Hz at -12.5 dB or less and -8.8 in its loudest
+  second (`dub plate` with every one of those dials at rest: -8.4), and
+  under 25 Hz at -47.5 dB or less.
 
 What was measured (`tests/drops.rs`, `tests/safety.rs`, and the private
 SuperCollider engine against the browser engine):

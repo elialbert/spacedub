@@ -133,9 +133,9 @@ try {
   // drop now" takes the floor away, pulls the returns down for the breath
   // and brings everything back. (Not in a riddim's last bars: a build
   // does not go into the wash.)
-  const bd = await js(`return ['x_breakdown', 'x_build_filter', 'x_drop_gap', 'x_snare_build', 'x_drop_impact', 'x_pitch_riser', 'build_now'].filter(k => SD.st.spec[k]).length
+  const bd = await js(`return ['x_breakdown', 'x_build_filter', 'x_drop_gap', 'x_dub_build', 'x_snare_build', 'x_drop_impact', 'x_pitch_riser', 'build_now'].filter(k => SD.st.spec[k]).length
     + ':' + document.getElementById('dBuildNow').children.length + ':' + document.getElementById('dBuild').children.length + ':' + !!document.getElementById('dBuildDrop');`);
-  check(bd === '7:1:3:true', 'the build dials and the button are on the page', bd);
+  check(bd === '8:1:4:true', 'the build dials and the button are on the page', bd);
   if (await js(`return SD.st.band.bars - SD.st.band.bar > 24;`)) {
     await js(`document.getElementById('dBuildNow').firstChild.click(); return true;`);
     await until(`SD.st.desk['kick.mute'] === 1 && SD.st.desk['bass.mute'] === 1`, 12000, 'the floor to go');

@@ -304,6 +304,9 @@ impl Desk {
         d.add("x_breakdown", 0.0, 1.0, 0.0, Func::Regen, true);
         d.add("x_build_filter", 0.0, 1.0, 0.0, Func::None, true);
         d.add("x_drop_gap", 0.0, 1.0, 0.0, Func::None, true);
+        // The dub hand on the builds: the breath keeps its echo, the last
+        // beat is thrown into it, the crash goes and the spring is struck.
+        d.add("x_dub_build", 0.0, 1.0, 0.0, Func::None, true);
         d.add("build_now", 0.0, 1.0, 0.0, Func::BuildNow, false);
         for k in ["lean_density", "lean_wetness", "lean_tension"] {
             d.add(k, -0.25, 0.25, 0.0, Func::None, false);

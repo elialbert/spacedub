@@ -550,3 +550,101 @@ fn the_drop_has_a_bass_note_on_its_downbeat() {
     println!("35 to 100 Hz in the first beat of the drop, the kick's fader down: {:.1} dB without, {:.1} with", a, b);
     assert!(b > a + 3.0);
 }
+
+// The dub hand on the builds (`x_dub_build`): the same builds as a dub
+// engineer would play them. `dub plate` at 14:00 has a bass drop of eight
+// bars that returns at bar 76.
+const DUB: [(&str, f64); 4] = [("x_drop_gap", 0.5), ("x_drop_impact", 0.5), ("x_build_filter", 0.4), ("x_snare_build", 0.0)];
+fn with_dub(d: f64) -> Vec<(&'static str, f64)> {
+    let mut v = DUB.to_vec();
+    v.push(("x_dub_build", d));
+    v
+}
+
+/// At rest the desk in the breath is as the breath alone has it (and the
+/// older passages of `parity.rs`, posted with the dial at 0, say the notes
+/// are). At full the returns are left up
+/// through the breath, the echo is not emptied, the last beat before it is
+/// thrown into the echo, and there is no crash on the drop.
+#[test]
+fn the_dub_hand_keeps_the_echo_in_the_breath_and_takes_the_crash() {
+    let (plain, _) = notes("dub plate", &with_dub(0.0), 72, 6);
+    let (full, _) = notes("dub plate", &with_dub(1.0), 72, 6);
+    let crashes = |n: &[(u8, f64, NoteArgs)]| n.iter().filter(|x| x.0 == voice::SWEEP && x.2[np::FALL] > 0.5).count();
+    println!("dub plate, the return at bar 76: {} crash with the dub hand at 0, {} at full", crashes(&plain), crashes(&full));
+    assert_eq!((crashes(&plain), crashes(&full)), (1, 0));
+    let (half, _) = notes("dub plate", &with_dub(0.5), 72, 6);
+    let amp = |n: &[(u8, f64, NoteArgs)]| n.iter().find(|x| x.0 == voice::SWEEP && x.2[np::FALL] > 0.5).map(|x| x.2[np::AMP]).unwrap();
+    assert!((amp(&half) / amp(&plain) - 0.5).abs() < 0.01);
+
+    for d in [0.0, 1.0] {
+        let mut s = Sim::new("dub plate", &with_dub(d));
+        s.c.goto_bar(75.0);
+        s.cmd("show\tstart");
+        let bar = 240.0 / s.c.seq.riddim.clone().unwrap().bpm;
+        let (mut thrown, mut ride, mut fb_low, mut cut) = (false, 0.0f64, false, false);
+        for _ in 0..((bar * 1.2 * SR / 1024.0) as usize) {
+            s.tick();
+            thrown = thrown || (s.c.get("snare.throw_echo") == 1.0 && s.c.get("stab.throw_echo") == 1.0 && s.c.get("skank.throw_echo") == 1.0);
+            ride = ride.min(s.c.get("echo.ride")).min(s.c.get("spring.ride")).min(s.c.get("chamber.ride"));
+            fb_low = fb_low || s.c.get("echo.fb") <= 0.15;
+            cut = cut || BAND.iter().all(|v| s.c.get(&format!("{}.mute", v)) == 1.0);
+        }
+        println!("dub hand {}: band cut in the breath {}, returns pulled to {} dB, echo emptied {}, last beat thrown {}", d, cut, ride, fb_low, thrown);
+        assert!(cut, "no breath");
+        if d == 0.0 {
+            assert!(ride <= -20.0 && fb_low && !thrown);
+        } else {
+            assert!(ride == 0.0 && !fb_low && thrown);
+        }
+        s.run(bar);
+        assert!(s.rides_home());
+        assert!(["snare", "stab", "skank"].iter().all(|v| s.c.get(&format!("{}.throw_echo", v)) == 0.0), "a throw was left open");
+    }
+}
+
+/// What it sounds like: with the dub hand at full the breath before the
+/// return holds the echo of the last beat (well above the choked breath,
+/// and still under the band), and the bass lands as heavily as before.
+#[test]
+fn the_dub_breath_holds_a_tail() {
+    let mut out = Vec::new();
+    for d in [0.0, 1.0] {
+        let mut m = machine("dub plate", &with_dub(d));
+        m.c.goto_bar(72.0);
+        m.cmd("show\tstart");
+        let bar = 240.0 / m.c.seq.riddim.clone().unwrap().bpm;
+        let x = mono(&m.capture(bar * 5.5));
+        let breath = db(rms(cut(&x, bar * 3.80, bar * 3.98)));
+        let build = db(rms(cut(&x, bar * 2.0, bar * 3.7)));
+        let land = band(cut(&x, bar * 4.0, bar * 5.0), 35.0, 100.0);
+        println!("dub hand {}: the build {:.1} dB, the breath {:.1} dB, 35 to 100 Hz in the bar after the drop {:.1} dB, peak {:.2} dBFS", d, build, breath, land, db(peak(&x)));
+        out.push((breath, land));
+    }
+    assert!(out[1].0 > out[0].0 + 10.0, "the tail does not hang in the breath");
+    assert!((out[1].1 - out[0].1).abs() < 1.0, "the bass lands differently");
+}
+
+/// From half way the sub's own return (`subout`, which leaves the kick and
+/// the bass's character in) is a target too, and below that it is not.
+/// `on-u live` at 14:00 has the sub out from bar 52 to bar 61.
+#[test]
+fn the_dub_hand_gives_the_subs_return_a_build() {
+    for (d, want) in [(0.0, false), (0.4, false), (0.5, true), (1.0, true)] {
+        let mut c = controller("on-u live", U0, &[("x_dub_build", d)]);
+        c.perf(0, 1);
+        let r = c.seq.riddim.clone().unwrap();
+        let sc = c.make_script(&r, c.seq.riddim_start);
+        let sub = sc.iter().find(|g| g.typ == GType::Mute && g.name == "subout" && g.to == 976).expect("the riddim's sub drop has moved");
+        let bi = c.build_info(&r, sub.to - 2);
+        assert_eq!(bi.active && bi.in_gap, want, "dub hand {}", d);
+        assert_eq!(c.build_info(&r, sub.to).drop_now, want);
+    }
+    // And the roll into it stays on its pitch by as much as the dial says.
+    let top = |d: f64| {
+        let (n, _) = notes("on-u live", &[("x_dub_build", d), ("x_snare_build", 0.8)], 57, 4);
+        n.iter().filter(|x| x.0 == voice::SNARE).map(|x| x.2[np::PITCH]).fold(0.0f32, f32::max)
+    };
+    println!("the roll's highest hit: {:.2} with the dub hand at 0.5, {:.2} at full", top(0.5), top(1.0));
+    assert!(top(0.5) > 1.15 && top(1.0) <= 1.0);
+}

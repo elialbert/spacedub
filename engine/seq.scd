@@ -20,7 +20,7 @@
 	// to itself: a note begun there on a cut strip would ring on over the
 	// drop when the strip opened.
 	var hush = false, note = { |voice, when, args| if(hush.not) { band.note(voice, when, args) } };
-	var noBi = (active: false, inBreak: false, inBuild: false, inGap: false, inPeak: false, breakProg: 0, buildProg: 0,
+	var noBi = (active: false, xd: 0, inThrow: false, throwSpring: false, inBreak: false, inBuild: false, inGap: false, inPeak: false, breakProg: 0, buildProg: 0,
 		buildBars: 4, buildStep: 0, gapSteps: 0, gapStep: 0, cueKind: 0, dropNow: false, riserStart: 0, isFloor: false,
 		manual: false, voices: [], flavor: 0, sinceDrop: 0, hb: 0, xs: 0, xf: 0, xp: 0, xg: 0, xi: 0);
 	// How many steps in a row the bass has been out (cut, in the airlock,
@@ -855,15 +855,19 @@
 			var last = (k div: 16) == (bLen - 1);
 			var rates = if(bLen >= 8) { [8, 8, 4, 4, 2, 2, 1, 1] } { [4, 2, 1, 1] };
 			var every = rates[(k div: 16).min(rates.size - 1)];
-			var trip = last and: { xs >= 0.7 } and: { ((bi[\hb] * 53.9) % 1) < 0.3 };
+			// (The dub hand, `x_dub_build`: from half way the roll ends in
+			// triplets six times in ten and never in thirty-seconds, and
+			// it climbs in pitch by so much less.)
+			var xd = bi[\xd] ? 0, ht = (bi[\hb] * 53.9) % 1;
+			var trip = last and: { ((xs >= 0.7) and: { ht < 0.3 }) or: { (xd >= 0.5) and: { ht < 0.6 } } };
 			var offs = if(last and: { st >= 8 }) {
-				if(trip) { if((st % 4) == 0) { [0, 4 / 3, 8 / 3] } { [] } } { if(xs >= 0.45) { [0, 0.5] } { [0] } };
+				if(trip) { if((st % 4) == 0) { [0, 4 / 3, 8 / 3] } { [] } } { if((xs >= 0.45) and: { xd < 0.5 }) { [0, 0.5] } { [0] } };
 			} { if((st % every) == 0) { [0] } { [] } };
 			offs.do { |o|
 				if((k + o) < (span - bi[\gapSteps])) {
 					var pr = (k + o) / span;
 					var vel = (0.3 + (0.7 * (pr ** 1.35))) * (0.45 + (0.55 * xs)) * trim * if((o == 0) and: { (st % 4) == 0 }) { 1.12 } { 1 };
-					var pitch = 1 + (pr * pr * 0.75 * xs);
+					var pitch = 1 + (pr * pr * 0.75 * xs * (1 - xd));
 					note.(\snare, td + (o * stepDur), [\amp, vel * if(xClap > 0) { 1 - (0.75 * xClap) } { 1 }, \tone, 0.45 + (0.5 * pr),
 						\decay, 0.14 - (0.095 * pr), \pitch, pitch] ++ tone);
 					if(xClap > 0) {
@@ -1158,10 +1162,14 @@
 		// sweep with a splash of cymbal on its front, a bar long, or a bar
 		// and a half over half the dial. Without it, where risers lead into
 		// builds, the riser's own crash as it was.
+		// (The dub hand, `x_dub_build`, takes the crash down, to nothing at
+		// full: the kick and the bass are the drop.)
 		if(bi[\dropNow] and: { inLock.not } and: { bar > 0 }) {
 			if(bi[\xi] > 0) {
-				note.(\sweep, t, [\dur, (if(bi[\xi] > 0.5) { 24 } { 16 }) * stepDur, \amp, (0.55 + (0.45 * bi[\xi])) * trim,
-					\fall, 1, \lo, 500, \hi, 11000, \impact, bi[\xi]]);
+				if((bi[\xd] ? 0) < 1) {
+					note.(\sweep, t, [\dur, (if(bi[\xi] > 0.5) { 24 } { 16 }) * stepDur, \amp, (0.55 + (0.45 * bi[\xi])) * (1 - (bi[\xd] ? 0)) * trim,
+						\fall, 1, \lo, 500, \hi, 11000, \impact, bi[\xi]]);
+				};
 			} {
 				if(riserNew and: { xRiser > 0 }) {
 					note.(\sweep, t, [\dur, 16 * stepDur, \amp, (0.4 + (0.6 * xRiser)) * trim * 0.85, \fall, 1, \lo, 600, \hi, 10000]);

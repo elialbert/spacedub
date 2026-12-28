@@ -431,26 +431,44 @@ const BUILD_BAND: &[(&str, f64)] = &[
 
 #[test]
 fn the_build_dials_at_their_most_stay_inside_the_limits() {
+    builds_stay_inside_the_limits(&["tech house", "piano house", "deep house", "acid warehouse"], BUILD_BAND, 20);
+}
+
+/// The dub hand on the builds (`x_dub_build`) at full, over four dub
+/// presets with the other build dials, the kick's rumble and its punch at
+/// their most: the returns are left up through the breath with the last
+/// beat thrown into the echo, and the sub's own returns are drops too.
+const DUB_BAND: &[(&str, f64)] = &[
+    ("x_snare_build", 1.0), ("x_build_filter", 1.0), ("x_drop_gap", 1.0), ("x_drop_impact", 1.0), ("x_dub_build", 1.0),
+    ("x_rumble", 1.0), ("x_kick_punch", 1.0), ("x_congas", 1.0), ("x_vox", 1.0),
+];
+
+#[test]
+fn the_dub_hand_at_its_most_stays_inside_the_limits() {
+    builds_stay_inside_the_limits(&["dub plate", "on-u live", "space echo", "pressure"], DUB_BAND, 60);
+}
+
+fn builds_stay_inside_the_limits(presets: &[&str], dials: &[(&str, f64)], from_bar: i64) {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    for preset in ["tech house", "piano house", "deep house", "acid warehouse"] {
+    for preset in presets.iter().copied() {
         let mut cfg = Config::from_repo(&root, 48000.0, -21600.0);
         cfg.preset_name = Some(preset.into());
         let mut m = Machine::new(cfg, 1798315200.0);
         m.p("bass_shelf_db", 6.0);
         m.p("bus_makeup", 6.0);
-        for (k, v) in BUILD_BAND {
+        for (k, v) in dials {
             m.p(k, *v);
         }
         for f in ["kick.fader", "snare.fader", "sigh.fader", "stab.fader", "melodica.fader"] {
             m.p(f, 6.0);
         }
-        m.c.goto_bar(20.0);
+        m.c.goto_bar(from_bar as f64);
         m.cmd("show\tstart");
         let bar = 240.0 / m.c.seq.riddim.clone().unwrap().bpm;
         let (l, r) = m.capture(40.0 * bar);
         // (A drop was in it: the test is of nothing otherwise.)
         let rd = m.c.seq.riddim.clone().unwrap();
-        assert!((20 * 16..60 * 16).any(|n| m.c.build_info(&rd, n).drop_now), "{}: no drop in the forty bars", preset);
+        assert!((from_bar * 16..(from_bar + 40) * 16).any(|n| m.c.build_info(&rd, n).drop_now), "{}: no drop in the forty bars", preset);
         assert!(l.iter().chain(r.iter()).all(|x| x.is_finite()));
         let pk = db(peak(&l).max(peak(&r)));
         assert!(pk <= LIM_DB + 0.01, "{}: the band peaks at {:.2}", preset, pk);
@@ -458,7 +476,7 @@ fn the_build_dials_at_their_most_stay_inside_the_limits() {
         let b = band_rms(&mono, 48000.0, &[(0.0, 160.0), (5.0, 25.0), (35.0, 160.0)]);
         // And no second of it is over the sub's ceiling: a drop least of all.
         let worst = mono.chunks(48000).filter(|c| c.len() == 48000).map(|c| sub_rms(c, 48000.0)).fold(f64::MIN, f64::max);
-        println!("{} with the build dials at their most: peak {:.2}, under 160 Hz {:.1} (its loudest second {:.1}), 5 to 25 Hz {:.1}", preset, pk, db(b[0]), worst, db(b[1]));
+        println!("{} with {} build dials at their most: peak {:.2}, under 160 Hz {:.1} (its loudest second {:.1}), 5 to 25 Hz {:.1}", preset, dials.len(), pk, db(b[0]), worst, db(b[1]));
         assert!(db(b[0]) <= SUB_RMS_CEILING_DB + 1.0, "{}: under 160 Hz at {:.1} dB", preset, db(b[0]));
         assert!(worst <= SUB_RMS_CEILING_DB + 1.5, "{}: a second with {:.1} dB under 160 Hz", preset, worst);
         assert!(db(b[1]) < db(b[2]) - 30.0, "{}: {:.1} dB below 25 Hz against {:.1} in the bass", preset, db(b[1]), db(b[2]));

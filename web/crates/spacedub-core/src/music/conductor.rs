@@ -173,6 +173,13 @@ pub struct BuildInfo {
     pub xp: f64,
     pub xg: f64,
     pub xi: f64,
+    /// The dub hand on the builds (`x_dub_build`).
+    pub xd: f64,
+    /// The last beat before the breath (or before the drop, where there
+    /// is no breath), on a target whose last hits the dub hand throws
+    /// into the echo; and whether the snare goes to the spring as well.
+    pub in_throw: bool,
+    pub throw_spring: bool,
 }
 impl BuildInfo {
     /// The strip of the one sound in the breath.
@@ -1177,6 +1184,10 @@ impl Controller {
         let raw = [self.get("x_snare_build"), self.get("x_build_filter"), self.get("x_pitch_riser"), self.get("x_drop_gap"), self.get("x_drop_impact")];
         let any = raw.iter().any(|x| *x > 0.0);
         let auto = self.auto();
+        // The dub hand (`x_dub_build`): from half way up, the return of
+        // the sub alone (`subout`) is a target too.
+        let xd = self.get("x_dub_build");
+        let secs: &[&str] = if xd >= 0.5 { &["bassdrop", "bassroom", "drumsonly", "subout"] } else { &["bassdrop", "bassroom", "drumsonly"] };
         let has_bd = || self.cond.script.iter().any(|g| g.typ == GType::Breakdown);
         if self.cond.manual_builds.is_empty() && (!auto || (!any && !has_bd())) {
             return BuildInfo::default();
@@ -1193,7 +1204,7 @@ impl Controller {
                     cands.push(Target { from: g.from, to: g.to, build_from: g.build_from.unwrap_or(g.from), peak_to: (g.to + 256).min(life), is_floor: true, manual: false, demo: false, voices: g.voices.clone(), flavor: g.flavor });
                 }
                 if any {
-                    for g in self.cond.script.iter().filter(|g| g.typ == GType::Mute && ["bassdrop", "bassroom", "drumsonly"].contains(&g.name.as_str()) && (g.to - g.from) >= 64) {
+                    for g in self.cond.script.iter().filter(|g| g.typ == GType::Mute && secs.contains(&g.name.as_str()) && (g.to - g.from) >= 64) {
                         // (Not within sixteen bars of a breakdown.)
                         if g.to < life && bds.iter().all(|b| g.to <= (b.from - 256) || g.from >= (b.to + 256)) {
                             cands.push(Target { from: g.from, to: g.to, build_from: g.to - 64, peak_to: if raw[4] > 0.0 { (g.to + 128).min(life) } else { g.to }, is_floor: false, manual: false, demo: false, voices: vec![], flavor: 0 });
@@ -1249,6 +1260,9 @@ impl Controller {
                 cue = kinds[ix((hb * 113.9) % 1.0, kinds.len())];
             }
         }
+        // The dub hand's throw: on a share of the targets, the last beat
+        // before the breath goes into the echo.
+        let in_throw = in_break && xd > 0.0 && ((hb * 29.3) % 1.0) < xd && n >= (c.to - gap - 4) && n < (c.to - gap);
         BuildInfo {
             active: true,
             in_break,
@@ -1275,6 +1289,9 @@ impl Controller {
             xp: raw[2],
             xg,
             xi,
+            xd,
+            in_throw,
+            throw_spring: ((hb * 91.7) % 1.0) < 0.3,
         }
     }
 
@@ -1558,13 +1575,28 @@ impl Controller {
             // The breath (`x_drop_gap`): the three returns are pulled down
             // (48 dB at full; the strips' `ride`, which costs nothing), and
             // for its last two steps the echo is all but emptied, so that
-            // the build does not ring on over the drop.
+            // the build does not ring on over the drop. The dub hand
+            // (`x_dub_build`) leaves the returns up by as much as it says,
+            // and from half way does not empty the echo: the band is cut
+            // and its tail hangs in the silence.
             if bi.in_gap {
                 for f in FX {
-                    out.insert(id(self, &format!("{}.ride", f)), round_to(-48.0 * bi.xg, 0.5));
+                    out.insert(id(self, &format!("{}.ride", f)), round_to(-48.0 * bi.xg * (1.0 - bi.xd), 0.5));
                 }
-                if bi.gap_step >= (bi.gap_steps - 2) {
+                if bi.gap_step >= (bi.gap_steps - 2) && bi.xd < 0.5 {
                     out.insert(fb, 0.15);
+                }
+            }
+            // And the dub hand's throw: the snare, the stab and the skank
+            // of the last beat before it go into the echo (three times in
+            // ten the snare into the spring as well).
+            if bi.in_throw {
+                active.push("throw into the breath".into());
+                for k in ["snare.throw_echo", "stab.throw_echo", "skank.throw_echo"] {
+                    out.insert(id(self, k), 1.0);
+                }
+                if bi.throw_spring {
+                    out.insert(id(self, "snare.throw_spring"), 1.0);
                 }
             }
         }
@@ -1689,10 +1721,12 @@ impl Controller {
                     let script = self.cond.script.clone();
                     for g in script.iter().filter(|g| g.from == n) {
                         match g.typ {
-                            // (Not on a drop that has its own crash: `x_drop_impact`.)
+                            // (Not on a drop that has its own crash: `x_drop_impact`.
+                            // Under the dub hand, from half way, the spring
+                            // is struck all the same.)
                             GType::Strike => {
                                 let bi = self.build_info(r, n);
-                                if !(bi.drop_now && bi.xi > 0.3) {
+                                if !(bi.drop_now && bi.xi > 0.3 && bi.xd < 0.5) {
                                     self.sched(when, Action::Strike { epoch });
                                 }
                             }

@@ -224,6 +224,9 @@ x_cloud_pitch: 0.55
 x_console: 0.45
 x_drift: 0.85
 x_drone: 0.15
+x_drop_gap: 0.6
+x_drop_impact: 0.5
+x_dub_build: 0.8
 x_ext9: 0.25
 x_fast: 0.0
 x_fold: 0.3
@@ -277,3 +280,4 @@ x_tunnel_tune: 0.65
 x_varispeed: 0.55
 x_versions: 0.72
 x_voicing: 0.35
+x_vox: 0.3

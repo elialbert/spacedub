@@ -39,7 +39,7 @@
 	// Builds and drops ("Builds and drops" in spec.md): the riddim the
 	// script was written for, its breakdowns and the dub drops a build may
 	// lead out of, and the builds asked for by hand ("Build & drop now").
-	var scriptRiddim = nil, bdList = [], secList = [], manualBuilds = [];
+	var scriptRiddim = nil, bdList = [], secList = [], subList = [], manualBuilds = [];
 	var lifeEnd, buildAt, targetMute, noBuild, fxNames = [\echo, \spring, \chamber], floorVoices = [\kick, \bass, \growl, \mid];
 
 	// A random generator that depends on nothing outside itself: the
@@ -742,7 +742,7 @@
 		var total = riddim[\bars] - (riddim[\airlock] ? 0);
 		(total - 8.min(total div: 4)) * 16;
 	};
-	noBuild = (active: false, inBreak: false, inBuild: false, inGap: false, inPeak: false, breakProg: 0, buildProg: 0,
+	noBuild = (active: false, xd: 0, inThrow: false, throwSpring: false, inBreak: false, inBuild: false, inGap: false, inPeak: false, breakProg: 0, buildProg: 0,
 		buildBars: 4, buildStep: 0, gapSteps: 0, gapStep: 0, cueKind: 0, dropNow: false, riserStart: 0, isFloor: false,
 		manual: false, voices: [], flavor: 0, sinceDrop: 0, hb: 0, xs: 0, xf: 0, xp: 0, xg: 0, xi: 0);
 	// Where step n stands in a build, for the conductor and the sequencer
@@ -765,6 +765,9 @@
 	buildAt = { |riddim, n|
 		var raw = [\x_snare_build, \x_build_filter, \x_pitch_riser, \x_drop_gap, \x_drop_impact].collect { |k| get.(k) ? 0 };
 		var any = raw.any { |x| x > 0 }, auto = isAuto.(), life, cands, t, tDrop;
+		// The dub hand (`x_dub_build`): from half way up, the return of
+		// the sub alone (`subout`) is a target too.
+		var xd = get.(\x_dub_build) ? 0;
 		if(riddim.isNil or: { manualBuilds.isEmpty and: { auto.not or: { bdList.isEmpty and: { any.not } } } }) { noBuild } {
 			life = lifeEnd.(riddim);
 			cands = List.new;
@@ -779,7 +782,7 @@
 							manual: false, demo: false, voices: g[\voices], flavor: g[\flavor]));
 					};
 					if(any) {
-						secList.do { |g|
+						(if(xd >= 0.5) { subList } { secList }).do { |g|
 							// (Not within sixteen bars of a breakdown.)
 							if((g[\to] < life) and: { bdList.every { |b| (g[\to] <= (b[\from] - 256)) or: { g[\from] >= (b[\to] + 256) } } }) {
 								cands.add((from: g[\from], to: g[\to], buildFrom: g[\to] - 64,
@@ -807,6 +810,9 @@
 					{ if((lenBars >= 8) and: { ((hb * 61.7) % 1) < 0.6 }) { 8 } { 4 } };
 				var inBreak = t.notNil and: { n >= c[\from] } and: { n < c[\to] };
 				var inGap = inBreak and: { n >= (c[\to] - gap) };
+				// The dub hand's throw: on a share of the targets, the
+				// last beat before the breath goes into the echo.
+				var inThrow = inBreak and: { xd > 0 } and: { ((hb * 29.3) % 1) < xd } and: { n >= (c[\to] - gap - 4) } and: { n < (c[\to] - gap) };
 				var cue = 0;
 				// One sound alone in the breath, of those the dials have
 				// playing: 1 a vocal chop, 2 a clap, 3 a chord, 4 a spoken
@@ -829,7 +835,8 @@
 					cueKind: cue, cueStrip: [nil, \melodica, \snare, \stab, nil][cue], dropNow: tDrop.notNil,
 					riserStart: if(inBreak and: { n == c[\buildFrom] }) { buildBars } { 0 },
 					isFloor: c[\isFloor], manual: c[\manual], voices: c[\voices], flavor: c[\flavor], sinceDrop: n - c[\to],
-					hb: hb, xs: xs, xf: xf, xp: raw[2], xg: xg, xi: xi);
+					hb: hb, xs: xs, xf: xf, xp: raw[2], xg: xg, xi: xi,
+					xd: xd, inThrow: inThrow, throwSpring: (((hb * 91.7) % 1) < 0.3));
 			};
 		};
 	};
@@ -1005,9 +1012,20 @@
 				// down (48 dB at full; the strips' `ride`, which costs
 				// nothing), and for its last two steps the echo is all but
 				// emptied, so that the build does not ring on over the drop.
+				// The dub hand (`x_dub_build`) leaves the returns up by as
+				// much as it says, and from half way does not empty the
+				// echo: the band is cut and its tail hangs in the silence.
 				if(bi[\inGap]) {
-					fxNames.do { |f| out[(f ++ ".ride").asSymbol] = (-48 * bi[\xg]).round(0.5) };
-					if(bi[\gapStep] >= (bi[\gapSteps] - 2)) { out['echo.fb'] = 0.15 };
+					fxNames.do { |f| out[(f ++ ".ride").asSymbol] = (-48 * bi[\xg] * (1 - bi[\xd])).round(0.5) };
+					if((bi[\gapStep] >= (bi[\gapSteps] - 2)) and: { bi[\xd] < 0.5 }) { out['echo.fb'] = 0.15 };
+				};
+				// And the dub hand's throw: the snare, the stab and the
+				// skank of the last beat before it go into the echo (three
+				// times in ten the snare into the spring as well).
+				if(bi[\inThrow]) {
+					active.add('throw into the breath');
+					['snare.throw_echo', 'stab.throw_echo', 'skank.throw_echo'].do { |k| out[k] = 1 };
+					if(bi[\throwSpring]) { out['snare.throw_spring'] = 1 };
 				};
 			};
 		}.value;
@@ -1031,6 +1049,8 @@
 			scriptKey = key;
 			bdList = script.select { |g| g[\type] == \breakdown };
 			secList = script.select { |g| (g[\type] == \mute) and: { [\bassdrop, \bassroom, \drumsonly].includes(g[\name]) }
+				and: { (g[\to] - g[\from]) >= 64 } };
+			subList = script.select { |g| (g[\type] == \mute) and: { [\bassdrop, \bassroom, \drumsonly, \subout].includes(g[\name]) }
 				and: { (g[\to] - g[\from]) >= 64 } };
 		};
 		scriptRiddim = riddim;
@@ -1144,10 +1164,12 @@
 			script.do { |g|
 				if(g[\from] == n) {
 					switch(g[\type],
-						// (Not on a drop that has its own crash: `x_drop_impact`.)
+						// (Not on a drop that has its own crash: `x_drop_impact`.
+						// Under the dub hand, from half way, the spring is
+						// struck all the same.)
 						\strike, {
 							var bi = buildAt.(riddim, n);
-							if((bi[\dropNow] and: { bi[\xi] > 0.3 }).not) {
+							if((bi[\dropNow] and: { bi[\xi] > 0.3 } and: { bi[\xd] < 0.5 }).not) {
 								SystemClock.sched(when, { if(e == epoch) { ctx[\strike].value }; nil });
 							};
 						},
@@ -1295,6 +1317,10 @@
 			ctx[\deskAdd].(\x_breakdown, 0, 1, 0, regen);
 			ctx[\deskAdd].(\x_build_filter, 0, 1, 0, { });
 			ctx[\deskAdd].(\x_drop_gap, 0, 1, 0, { });
+			// The dub hand on the builds: the breath keeps its echo, the
+			// last beat is thrown into it, the crash goes and the spring
+			// is struck.
+			ctx[\deskAdd].(\x_dub_build, 0, 1, 0, { });
 			// "Build & drop now": four bars of breakdown and build from the
 			// next bar line, the breath, the drop, and eight bars of peak.
 			// With every build dial at rest it plays a build of its own

@@ -1278,11 +1278,15 @@ impl Controller {
             let last = k.div_euclid(16) == (b_len - 1);
             let rates: &[i64] = if b_len >= 8 { &[8, 8, 4, 4, 2, 2, 1, 1] } else { &[4, 2, 1, 1] };
             let every = rates[(k.div_euclid(16) as usize).min(rates.len() - 1)];
-            let trip = last && xs >= 0.7 && ((bi.hb * 53.9) % 1.0) < 0.3;
+            // (The dub hand, `x_dub_build`: from half way the roll ends in
+            // triplets six times in ten and never in thirty-seconds, and
+            // it climbs in pitch by so much less.)
+            let ht = (bi.hb * 53.9) % 1.0;
+            let trip = last && ((xs >= 0.7 && ht < 0.3) || (bi.xd >= 0.5 && ht < 0.6));
             let offs: &[f64] = if last && st >= 8 {
                 if trip {
                     if st % 4 == 0 { &[0.0, 4.0 / 3.0, 8.0 / 3.0] } else { &[] }
-                } else if xs >= 0.45 {
+                } else if xs >= 0.45 && bi.xd < 0.5 {
                     &[0.0, 0.5]
                 } else {
                     &[0.0]
@@ -1298,7 +1302,7 @@ impl Controller {
                 }
                 let pr = (k as f64 + o) / span as f64;
                 let vel = (0.3 + (0.7 * pr.powf(1.35))) * (0.45 + (0.55 * xs)) * trim * if o == 0.0 && st % 4 == 0 { 1.12 } else { 1.0 };
-                let pitch = 1.0 + (pr * pr * 0.75 * xs);
+                let pitch = 1.0 + (pr * pr * 0.75 * xs * (1.0 - bi.xd));
                 let mut p = note_args();
                 p[np::AMP] = (vel * if x_clap > 0.0 { 1.0 - (0.75 * x_clap) } else { 1.0 }) as f32;
                 p[np::TONE] = (0.45 + (0.5 * pr)) as f32;
@@ -1740,16 +1744,20 @@ impl Controller {
         // sweep with a splash of cymbal on its front, a bar long, or a bar
         // and a half over half the dial. Without it, where risers lead
         // into builds, the riser's own crash as it was.
+        // (The dub hand, `x_dub_build`, takes the crash down, to nothing
+        // at full: the kick and the bass are the drop.)
         if bi.drop_now && !in_lock && bar > 0 {
             if bi.xi > 0.0 {
-                let mut p = note_args();
-                p[np::DUR] = (if bi.xi > 0.5 { 24.0 } else { 16.0 } * step_dur) as f32;
-                p[np::AMP] = ((0.55 + (0.45 * bi.xi)) * trim) as f32;
-                p[np::FALL] = 1.0;
-                p[np::LO] = 500.0;
-                p[np::HI] = 11000.0;
-                p[np::IMPACT] = bi.xi as f32;
-                self.note(voice::SWEEP, t, p);
+                if bi.xd < 1.0 {
+                    let mut p = note_args();
+                    p[np::DUR] = (if bi.xi > 0.5 { 24.0 } else { 16.0 } * step_dur) as f32;
+                    p[np::AMP] = ((0.55 + (0.45 * bi.xi)) * (1.0 - bi.xd) * trim) as f32;
+                    p[np::FALL] = 1.0;
+                    p[np::LO] = 500.0;
+                    p[np::HI] = 11000.0;
+                    p[np::IMPACT] = bi.xi as f32;
+                    self.note(voice::SWEEP, t, p);
+                }
             } else if riser_new && x_riser > 0.0 {
                 let mut p = note_args();
                 p[np::DUR] = (16.0 * step_dur) as f32;

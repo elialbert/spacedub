@@ -4,7 +4,8 @@
 //! `/sd/dev/day` and `/sd/dev/dump` on 2026-12-26 (with conductor.scd's lost
 //! gestures fixed), at
 //! eleven moments and settings (and two more from 2026-12-27, and three with
-//! breakdowns in them from 2026-12-28): every riddim of the day, and for the one
+//! breakdowns in them from 2026-12-28; `sc_dump_8` was posted again that day
+//! when `pressure` got crisp returns): every riddim of the day, and for the one
 //! playing its record, every block of its plan with the bass phrases in
 //! full, and every gesture of the conductor's script. This engine must
 //! post the same. Two dumps that match are the same music.
@@ -291,6 +292,14 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 13, preset: "deep house", unix: 1798315200.0, bar: 38, bars: 16, sets: &[] },
     Passage { n: 14, preset: "tech house", unix: 1798315200.0, bar: 38, bars: 16, sets: &[] },
     Passage { n: 15, preset: "piano house", unix: 1798315200.0, bar: 82, bars: 20, sets: &[] },
+    // The dub hand on the builds (`x_dub_build`), as three dub presets have
+    // it: a bass drop's return with a breath and no crash (`dub plate`), the
+    // sub's own return made a target, with a roll that stays on its pitch
+    // and a crash taken down (`on-u live`), and a steppers' return under
+    // crisp returns (`pressure`).
+    Passage { n: 16, preset: "dub plate", unix: 1798315200.0, bar: 72, bars: 6, sets: &[] },
+    Passage { n: 17, preset: "on-u live", unix: 1798315200.0, bar: 57, bars: 6, sets: &[] },
+    Passage { n: 18, preset: "pressure", unix: 1798315200.0, bar: 36, bars: 6, sets: &[] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

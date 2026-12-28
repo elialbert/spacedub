@@ -217,6 +217,7 @@ x_aux_catch: 0.0
 x_b2_bass: 0.0
 x_bass_throw: 0.28
 x_brake: 0.6
+x_build_filter: 0.3
 x_causal: 1.0
 x_chord_fm: 0.0
 x_cloud: 0.0
@@ -224,6 +225,9 @@ x_cloud_pitch: 0.5
 x_console: 0.0
 x_drift: 0.815
 x_drone: 0.0
+x_drop_gap: 0.45
+x_drop_impact: 0.5
+x_dub_build: 1.0
 x_ext9: 0.0
 x_fold: 0.0
 x_freeze: 0.0
@@ -239,8 +243,10 @@ x_mic_vary: 0.58
 x_micro: 0.0
 x_mono_bass: 1.0
 x_news_drops: 1.0
+x_news_formant: 0.3
 x_news_pulse: 0.5
 x_news_vary: 0.55
+x_news_voices: 0.4
 x_octave: 0.5
 x_offbeat: 0.099
 x_perc: 0.75
@@ -253,10 +259,12 @@ x_phase_rate: 0.18
 x_phaser: 0.154
 x_phrase4: 0.13
 x_phrygian: 0.33
+x_piano: 0.35
 x_pocket: 0.8
 x_poly: 0.414
 x_recede: 0.6
 x_reverse: 0.4
+x_shaker: 0.4
 x_sigh: 0.65
 x_siren: 0.55
 x_space_duck: 0.0

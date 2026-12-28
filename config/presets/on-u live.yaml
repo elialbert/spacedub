@@ -217,6 +217,7 @@ x_aux_catch: 0.82
 x_b2_bass: 0.0
 x_bass_throw: 0.35
 x_brake: 0.72
+x_build_filter: 0.6
 x_causal: 1.0
 x_chord_fm: 0.0
 x_cloud: 0.25
@@ -224,12 +225,16 @@ x_cloud_pitch: 0.5
 x_console: 0.72
 x_drift: 0.9
 x_drone: 0.18
+x_drop_gap: 0.6
+x_drop_impact: 0.7
+x_dub_build: 0.6
 x_ext9: 0.0
 x_fold: 0.45
 x_freeze: 0.0
 x_fx_colour: 0.8
 x_ghosts: 0.65
 x_horn: 0.3
+x_kick_punch: 0.4
 x_kick_throw: 0.55
 x_kick_ver: 0.75
 x_mc: 0.78
@@ -265,7 +270,9 @@ x_recede: 0.45
 x_reverse: 0.78
 x_sigh: 0.0
 x_siren: 0.68
+x_snare_build: 0.3
 x_space_duck: 4.5
+x_squelch: 0.08
 x_strip_sweep: 0.6
 x_stutter: 0.78
 x_subject: 0.6
