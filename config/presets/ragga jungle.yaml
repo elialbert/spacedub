@@ -4,6 +4,7 @@
 # Fast chat at 80% (the MC at a ragga pace without the dembow) and four recordings in ten stretched.
 # Rewind on half the builds.
 # Break squash at 60% (2026-12-28; Eli, hearing the break: the smaller drums between the big hits were quiet in the mix).
+# Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 0.5
@@ -216,6 +217,7 @@ tvocals.pre: 0.0
 tvocals.send_chamber: -60.0
 tvocals.send_echo: -60.0
 tvocals.send_spring: -60.0
+x_arc: 0.7
 x_aux_catch: 0.65
 x_b2_bass: 0.0
 x_bass_throw: 0.35
@@ -239,6 +241,7 @@ x_drift: 1.0
 x_drone: 0.0
 x_drop_gap: 0.3
 x_drop_impact: 0.4
+x_drop_trip: 0.2
 x_dub_build: 1.0
 x_ext9: 0.0
 x_fold: 0.0
@@ -246,6 +249,7 @@ x_freeze: 0.0
 x_fx_colour: 0.85
 x_ghosts: 0.75
 x_horn: 0.55
+x_intro: 0.9
 x_kick_throw: 0.45
 x_kick_ver: 0.7
 x_mc: 0.8
@@ -256,6 +260,7 @@ x_mic_stretch: 0.4
 x_mic_vary: 0.88
 x_micro: 0.0
 x_mono_bass: 1.0
+x_motif: 0.4
 x_news_carrier: 0.2
 x_news_drops: 1.0
 x_news_formant: 0.5
@@ -264,6 +269,8 @@ x_news_smear: 0.4
 x_news_vary: 0.75
 x_octave: 0.4
 x_offbeat: 0.099
+x_once: 1.0
+x_outro: 0.6
 x_perc: 0.85
 x_persona: 0.88
 x_phase_chords: 0.75
@@ -279,6 +286,7 @@ x_poly: 0.414
 x_recede: 0.55
 x_reverse: 0.85
 x_rewind: 0.5
+x_saved: 0.6
 x_shaker: 0.45
 x_sigh: 0.45
 x_siren: 0.85
@@ -287,6 +295,7 @@ x_squelch: 0.12
 x_strip_sweep: 0.65
 x_stutter: 0.0
 x_subject: 0.65
+x_switch: 0.7
 x_tail: 0.5
 x_tempo_pin: 84.0
 x_tunnel: 0.0

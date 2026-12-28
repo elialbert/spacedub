@@ -2,6 +2,7 @@
 # Deep Dark Driving Hypnotic Techno: 4/4 kick with cavernous sidechained kick rumble (x_rumble 0.88), pumping offbeat bass (feel_bass 8), relentless offbeat open hi-hats & 16th-note top-loop (x_drive_hat 0.84), polymetric 7/9/11/13-step dark resonant acid/modular sequence (x_seq 0.82) with subtle formant snarl (x_squelch 0.28), dark downward-shifted stereo echo, key-tracked concrete tunnel, dark octave-down granular cloud + freezes, 8.8 dB pumped space, Phrygian b2 tension and bowed-glass drone.
 # Tuned to showcase the Lab and Desk controls. Not heard.
 # Builds and drops (2026-12-28): a breakdown or two a riddim (Breakdowns 70%), filter swells, a quiet roll, a breath of a beat and a heavy drop. Not heard.
+# Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.4
@@ -214,6 +215,7 @@ tvocals.pre: 0.0
 tvocals.send_chamber: -60.0
 tvocals.send_echo: -60.0
 tvocals.send_spring: -60.0
+x_arc: 0.6
 x_aux_catch: 0.55
 x_b2_bass: 0.68
 x_bass_throw: 0.25
@@ -230,6 +232,7 @@ x_drive_hat: 0.84
 x_drone: 0.55
 x_drop_gap: 0.65
 x_drop_impact: 0.65
+x_drop_trip: 0.25
 x_ext9: 0.7
 x_fast: 0.12
 x_fold: 0.42
@@ -238,6 +241,7 @@ x_freeze: 0.88
 x_fx_colour: 0.88
 x_ghosts: 0.18
 x_horn: 0.0
+x_intro: 1.0
 x_kick_throw: 0.05
 x_kick_ver: 0.0
 x_mc: 0.25
@@ -246,11 +250,14 @@ x_mic_more: 0.35
 x_mic_vary: 0.75
 x_micro: 0.48
 x_mono_bass: 1.0
+x_motif: 0.2
 x_news_drops: 1.0
 x_news_pulse: 0.9
 x_news_vary: 0.72
 x_octave: 0.3
 x_offbeat: 0.0
+x_once: 1.0
+x_outro: 1.0
 x_perc: 0.18
 x_persona: 0.82
 x_phase_chords: 0.48
@@ -267,6 +274,7 @@ x_poly: 0.0
 x_recede: 0.55
 x_reverse: 0.45
 x_rumble: 0.88
+x_saved: 0.8
 x_seq: 0.82
 x_sigh: 0.2
 x_siren: 0.0
@@ -276,6 +284,7 @@ x_squelch: 0.28
 x_strip_sweep: 0.8
 x_stutter: 0.62
 x_subject: 0.65
+x_switch: 0.3
 x_tail: 0.0
 x_tight_drops: 1.0
 x_tunnel: 0.65

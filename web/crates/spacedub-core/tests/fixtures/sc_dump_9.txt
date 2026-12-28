@@ -335,14 +335,15 @@ DUMP plan 13 slide bass, off the one dyn 0.88 lean 3 off [ organ ] | 4.0:0.0:3.0
 DUMP plan 14 slide bass, off the one dyn 0.88 lean 4 off [ organ ] | 4.0:0.0:3.0:1.0:0.0 8.0:3.0:6.0:0.9:5.0 / 0.0:0.0:2.5:1.0:0.0 3.0:0.0:2.5:0.85:0.0 7.0:3.0:4.0:0.85:3.0 11.0:0.0:4.0:0.9:5.0 14.0:3.0:1.5:0.55:0.0 / 4.0:0.0:3.0:1.0:0.0 8.0:3.0:6.0:0.9:5.0 / 0.0:5.0:2.5:1.0:0.0 3.0:5.0:2.5:0.85:0.0 7.0:8.0:4.0:0.85:3.0 11.0:5.0:4.0:0.9:5.0 14.0:8.0:1.5:0.55:0.0 | mid 
 DUMP plan 15 slide bass dyn 0.88 lean 4 off [ organ ] | 0.0:0.0:7.0:1.0:0.0 8.0:10.0:6.0:0.9:5.0 / 0.0:0.0:5.0:1.0:0.0 6.0:3.0:4.0:0.85:3.0 11.0:10.0:4.0:0.9:5.0 / 0.0:0.0:7.0:1.0:0.0 8.0:10.0:6.0:0.9:5.0 / 0.0:5.0:5.0:1.0:0.0 6.0:8.0:4.0:0.85:3.0 11.0:15.0:4.0:0.9:5.0 | mid 
 DUMP plan 16 slide bass dyn 0.88 lean 4 off [ organ ] | 0.0:0.0:7.0:1.0:0.0 6.0:3.0:1.5:0.4:0.0 8.0:10.0:6.0:0.9:5.0 / 0.0:0.0:5.0:1.0:0.0 6.0:3.0:4.0:0.85:3.0 11.0:10.0:4.0:0.9:5.0 / 0.0:0.0:7.0:1.0:0.0 6.0:3.0:1.5:0.4:0.0 8.0:10.0:6.0:0.9:5.0 / 0.0:5.0:5.0:1.0:0.0 6.0:8.0:4.0:0.85:3.0 11.0:15.0:4.0:0.9:5.0 | mid 
+DUMP switch 0 | 0.0:0.0:7.0:1.0:0.0 8.0:10.0:6.0:0.9:5.0 / 0.0:0.0:5.0:1.0:0.0 6.0:3.0:4.0:0.85:3.0 11.0:3.0:4.0:0.9:5.0 / 0.0:0.0:7.0:1.0:0.0 8.0:10.0:6.0:0.9:5.0 / 0.0:5.0:5.0:1.0:0.0 6.0:8.0:4.0:0.85:3.0 11.0:8.0:4.0:0.9:5.0
+DUMP switch 1 | 4.0:0.0:3.0:1.0:0.0 8.0:10.0:6.0:0.9:5.0 / 0.0:0.0:5.0:1.0:0.0 6.0:7.0:4.0:0.85:3.0 11.0:3.0:4.0:0.9:5.0 / 4.0:0.0:3.0:1.0:0.0 8.0:10.0:6.0:0.9:5.0 / 0.0:5.0:5.0:1.0:0.0 6.0:12.0:4.0:0.85:3.0 11.0:8.0:4.0:0.9:5.0
+DUMP switch 2 | 0.0:0.0:7.0:1.0:0.0 8.0:10.0:6.0:0.9:5.0 / 0.0:0.0:5.0:1.0:0.0 6.0:10.0:4.0:0.85:3.0 11.0:0.0:4.0:0.9:5.0 / 0.0:0.0:7.0:1.0:0.0 8.0:10.0:6.0:0.9:5.0 / 0.0:5.0:5.0:1.0:0.0 6.0:15.0:4.0:0.85:3.0 11.0:5.0:4.0:0.9:5.0
 DUMP gesture throw growl to chamber growl.throw_chamber -1-2    
 DUMP gesture arrive arrive  0-64    
+DUMP gesture mute intro  0-128 [ bass, growl, mid ]   
+DUMP gesture mute intro layers  0-64 [ organ, stab ]   
 DUMP gesture set kick thinned kick.hpf 15-21    
 DUMP gesture throw kick to echo kick.throw_echo 15-18    
-DUMP gesture smear smear  112-128  0.66666666666667  
-DUMP gesture mute bassdrop  128-192 [ bass, growl, mid ]   
-DUMP gesture sweep sweep into the return  160-192  1692.6279307132  
-DUMP gesture strike strike  192-193    
 DUMP gesture set kick thinned kick.hpf 223-229    
 DUMP gesture throw kick to echo kick.throw_echo 223-226    
 DUMP gesture set kick thinned kick.hpf 335-341    
@@ -350,7 +351,8 @@ DUMP gesture throw kick to echo kick.throw_echo 335-338
 DUMP gesture mic recording  374-398   0.76059413317619 0.63940254768329
 DUMP gesture strike strike  384-385    
 DUMP gesture throw skank to echo skank.throw_echo 419-422    
-DUMP gesture throw snare to spring snare.throw_spring 503-506    
+DUMP gesture sweep sweep  496-512  1400.0  
+DUMP gesture throw signature: skank to chamber skank.throw_chamber 499-502    
 DUMP gesture mute drumsbass  512-640 [ stab, skank, organ, hat ]   
 DUMP gesture throw growl to echo growl.throw_echo 575-578    
 DUMP gesture reveal horn  576-704   0.87159709393587 
@@ -361,23 +363,17 @@ DUMP gesture stripsweep snare sweep snare.hpf 704-768  2307.3835382873
 DUMP gesture mic recording  712-736   0.11973898770275 0.92067539967628
 DUMP gesture ghost skank ghost  723-728    
 DUMP gesture throw skank to echo skank.throw_echo 723-726    
-DUMP gesture mute drumsbass  800-832 [ stab, skank, organ, hat ]   
-DUMP gesture sweep sweep into the return  800-832  2380.359503335  
+DUMP gesture sweep sweep  752-768  1400.0  
+DUMP gesture throw signature: skank to chamber skank.throw_chamber 755-758    
 DUMP gesture recede recede  832-960 [ stab ]   
 DUMP gesture stripsweep skank sweep skank.hpf 896-960  1009.6408041148  
 DUMP gesture throw snare to echo snare.throw_echo 903-906    
-DUMP gesture mute drumsonly  992-1024 [ bass, growl, mid, stab, skank, organ ]   
 DUMP gesture throw feed snare.throw_echo 992-1003    
-DUMP gesture runaway runaway into the return  1000-1024    
-DUMP gesture throw brake feed snare.throw_echo 1004-1012    
-DUMP gesture brake tape brake  1008-1024  1.5763225292677  
+DUMP gesture sweep sweep  1008-1024  1400.0  
+DUMP gesture throw signature: skank to chamber skank.throw_chamber 1011-1014    
+DUMP gesture mute drumsonly  1024-1152 [ bass, growl, mid, stab, skank, organ ]   
 DUMP gesture reveal sigh  1024-1088   0.20124261509685 
-DUMP gesture strike strike  1024-1025    
-DUMP gesture ghost skank ghost  1027-1032    
-DUMP gesture throw skank to echo skank.throw_echo 1027-1030    
-DUMP gesture throw stab to echo stab.throw_echo 1037-1040    
 DUMP gesture smear smear  1072-1088  1.3333333333333  
-DUMP gesture mute drumsonly  1088-1152 [ bass, growl, mid, stab, skank, organ ]   
 DUMP gesture recede recede  1088-1216 [ skank, organ ]   
 DUMP gesture stripsweep skank sweep skank.hpf 1120-1152  1121.8769183658  
 DUMP gesture sweep sweep into the return  1120-1152  728.28468720495  
@@ -397,24 +393,19 @@ DUMP gesture throw hat to spring hat.throw_spring 1409-1412
 DUMP gesture stripsweep snare sweep snare.hpf 1472-1536  967.94467053622  
 DUMP gesture mute subout  1472-1568 [ bass ]   
 DUMP gesture throw skank to chamber skank.throw_chamber 1523-1526    
-DUMP gesture throw feed snare.throw_echo 1552-1563    
 DUMP gesture mic recording  1552-1576   0.3269275800916 0.12121860176382
-DUMP gesture runaway runaway into the return  1560-1568    
 DUMP gesture mute clearsub  1568-1600 [ growl, mid ]   
+DUMP gesture set kick thinned kick.hpf 1583-1589    
+DUMP gesture throw kick to echo kick.throw_echo 1583-1586    
+DUMP gesture ghost skank ghost  1587-1592    
+DUMP gesture throw skank to chamber skank.throw_chamber 1587-1590    
 DUMP gesture reveal sigh  1600-1664   0.34260252646292 
-DUMP gesture throw growl to echo growl.throw_echo 1615-1618    
-DUMP gesture ghost snare ghost  1703-1708    
-DUMP gesture throw snare to spring snare.throw_spring 1703-1706    
-DUMP gesture set kick thinned kick.hpf 1727-1733    
-DUMP gesture throw kick to echo kick.throw_echo 1727-1730    
-DUMP gesture mute chordsout  1792-1920 [ stab, skank, organ ]   
+DUMP gesture throw snare to echo snare.throw_echo 1767-1770    
+DUMP gesture throw feed snare.throw_echo 1776-1787    
 DUMP gesture reveal horn  1792-1920   0.85719769161995 
 DUMP gesture reveal melodica  1792-1920   0.85719769161995 
-DUMP gesture throw hat to echo hat.throw_echo 1793-1796    
+DUMP gesture mute outro  1792-1920 [ stab, skank, organ ]   
 DUMP gesture throw snare to echo snare.throw_echo 1831-1834    
-DUMP gesture set kick thinned kick.hpf 1887-1893    
-DUMP gesture throw kick to echo kick.throw_echo 1887-1890    
-DUMP gesture smear smear  1904-1920  1.3333333333333  
 DUMP gesture wash washout  1920-2048    
 DUMP gesture airlock airlock  2048-2096    
 DUMP end

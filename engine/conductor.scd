@@ -710,7 +710,7 @@
 				var rDrop = rngMake.((sSeed * 67.0) + 4519);
 				var minGroove = ((48 - (32 * xBd)) / 16).round.asInteger.max(1) * 16, odds = 0.25 + (0.65 * xBd);
 				var lens = if(xBd < 0.35) { [4, 8] } { if(xBd <= 0.75) { [8, 8, 12, 16] } { [8, 12, 16, 16] } };
-				var bds = List.new, last = 0, b = 16, zl, zf;
+				var bds = List.new, last = 0, b = 16, zl, zf, arcMain = nil;
 				var theirs = [\mute, \strike, \sweep, \runaway, \brake, \freeze, \auxcatch, \catchcut, \smear, \recede];
 				var put = { |bar, len, z|
 					var build = if(xBd < 0.35) { len.min(4) } { if(len >= 12) { 8 } { 4 } };
@@ -732,8 +732,11 @@
 				// line nearest three fifths of the way through; the first
 				// of two or more toward a third of the way. From half the
 				// dial the main one is the longest the dial allows and the
-				// first the shortest. One that no longer has room (the
-				// other's breakdown and peak) is left out.
+				// first the shortest. One that no longer has room before
+				// the main one (a breakdown and its peak) is left out, so
+				// the main drop is the track's last; and from half the
+				// dial no dub drop falls in the sixteen bars before the
+				// main breakdown begins.
 				{
 					var xArc = get.(\x_arc) ? 0;
 					if((xArc > 0) and: { bds.notEmpty }) {
@@ -755,10 +758,11 @@
 							d[\len] = d[\len].min(d[\bar] - 8);
 							d[\build] = buildOf.(d[\len]);
 							clear = { |o| ((d[\bar] + 16) <= (o[\bar] - o[\len])) or: { (d[\bar] - d[\len]) >= (o[\bar] + 16) } };
-							if((d[\len] >= 4) and: { clear.(main) } and: { kept.every(clear) }) { kept.add(d) };
+							if((d[\len] >= 4) and: { (d[\bar] + 16) <= (main[\bar] - main[\len]) } and: { kept.every(clear) }) { kept.add(d) };
 						};
 						kept.add(main);
 						bds = kept.asArray.sort { |a, c| a[\bar] < c[\bar] }.asList;
+						if(xArc >= 0.5) { arcMain = stp.(main[\bar] - main[\len], 0) };
 					};
 				}.value;
 				bds.do { |d|
@@ -788,6 +792,7 @@
 						};
 					};
 				};
+				if(arcMain.notNil) { out = removeDrops.(out, { |g| (g[\to] > (arcMain - 256)) and: { g[\from] < arcMain } }) };
 			};
 		}.value;
 

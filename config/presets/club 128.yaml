@@ -2,6 +2,7 @@
 # Deep House / Detroit Dub-Techno club mode: full 116-144 BPM drive, locked four-on-the-floor kick with the clap on 2 and 4 (x_four_floor), offbeat pump bass between the kicks (feel_bass 8), max sidechain pump on bass and space, gleaming FM m9 house stabs, crisp hats, tight club room and DJ filter sweeps.
 # Tuned to showcase the Lab and Desk controls. Not heard.
 # Builds and drops (2026-12-28): breakdowns at 45%, a snare build, a breath of a beat and a drop with its crash. Not heard.
+# Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -214,6 +215,7 @@ tvocals.pre: 0.0
 tvocals.send_chamber: -60.0
 tvocals.send_echo: -60.0
 tvocals.send_spring: -60.0
+x_arc: 0.8
 x_aux_catch: 0.0
 x_b2_bass: 0.0
 x_bass_throw: 0.14
@@ -230,6 +232,7 @@ x_drift: 0.75
 x_drone: 0.0
 x_drop_gap: 0.65
 x_drop_impact: 0.65
+x_drop_trip: 0.15
 x_ext9: 0.9
 x_fold: 0.0
 x_four_floor: 1.0
@@ -238,6 +241,7 @@ x_fx_colour: 0.5
 x_ghosts: 0.5
 x_horn: 0.2
 x_house_bpm: 1.0
+x_intro: 0.8
 x_kick_punch: 0.55
 x_kick_throw: 0.0
 x_kick_ver: 1.0
@@ -247,11 +251,14 @@ x_mic_more: 0.55
 x_mic_vary: 0.72
 x_micro: 0.45
 x_mono_bass: 1.0
+x_motif: 0.3
 x_news_drops: 1.0
 x_news_pulse: 0.9
 x_news_vary: 0.55
 x_octave: 0.5
 x_offbeat: 0.45
+x_once: 1.0
+x_outro: 0.8
 x_perc: 0.35
 x_persona: 0.72
 x_phase_chords: 0.35
@@ -269,6 +276,7 @@ x_pump: 4.5
 x_recede: 0.15
 x_reverse: 0.0
 x_riser: 0.35
+x_saved: 0.7
 x_shaker: 0.35
 x_shuffle: 0.35
 x_sigh: 0.0
@@ -278,6 +286,7 @@ x_space_duck: 8.5
 x_strip_sweep: 0.7
 x_stutter: 0.75
 x_subject: 0.7
+x_switch: 0.6
 x_tail: 0.0
 x_tight_drops: 1.0
 x_tunnel: 0.0

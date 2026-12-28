@@ -2,6 +2,7 @@
 # Deep house: 117 to 125 BPM, four on the floor with the sixteenths shuffled, three or four long round bass notes (deep sub) under a reese, electric-piano chords as a two-bar riff with whole chords moved up and down the keyboard, ninths, a soft clap, a shaker, an open hat on the offbeats, a few congas, a long warm room, and the chords pumping under the kick.
 # Built on the House dials. Melodic brought down by Eli from the panel, 2026-12-28.
 # Builds and drops (2026-12-28): breakdowns at 40% that are mostly filter and room, a quiet roll, a breath of a beat and a soft drop. Not heard.
+# Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -215,6 +216,7 @@ tvocals.pre: 0.0
 tvocals.send_chamber: -60.0
 tvocals.send_echo: -60.0
 tvocals.send_spring: -60.0
+x_arc: 0.8
 x_aux_catch: 0.0
 x_b2_bass: 0.0
 x_bass_kind: 1.0
@@ -236,6 +238,7 @@ x_drive_hat: 0.45
 x_drone: 0.2
 x_drop_gap: 0.35
 x_drop_impact: 0.45
+x_drop_trip: 0.0
 x_ext9: 0.9
 x_fast: 0.0
 x_fold: 0.0
@@ -246,6 +249,7 @@ x_ghosts: 0.25
 x_horn: 0.0
 x_house_bpm: 1.0
 x_house_chords: 1.0
+x_intro: 0.8
 x_kick_punch: 0.35
 x_kick_throw: 0.0
 x_kick_ver: 0.6
@@ -255,11 +259,14 @@ x_mic_more: 0.4
 x_mic_vary: 0.6
 x_micro: 0.2
 x_mono_bass: 1.0
+x_motif: 0.3
 x_news_drops: 1.0
 x_news_pulse: 0.9
 x_news_vary: 0.5
 x_octave: 0.3
 x_offbeat: 0.0
+x_once: 1.0
+x_outro: 0.8
 x_perc: 0.0
 x_persona: 0.7
 x_phase_chords: 0.4
@@ -280,6 +287,7 @@ x_reverse: 0.2
 x_riff_busy: 0.25
 x_riser: 0.25
 x_rumble: 0.0
+x_saved: 0.7
 x_seq: 0.0
 x_shaker: 0.5
 x_shuffle: 0.45
@@ -291,6 +299,7 @@ x_squelch: 0.0
 x_strip_sweep: 0.7
 x_stutter: 0.3
 x_subject: 0.7
+x_switch: 0.6
 x_tail: 0.0
 x_tight_drops: 1.0
 x_triplets: 0.0

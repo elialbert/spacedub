@@ -143,6 +143,10 @@ try {
   const bk = await js(`return document.getElementById('dBreak').children.length + ':' + document.getElementById('dBreakSw').children.length
     + ':' + ['x_tempo_pin', 'x_reese_move', 'x_pad', 'x_rave', 'x_mic_stretch', 'x_mc_fast', 'x_rewind'].filter(k => SD.st.spec[k]).length;`);
   check(bk === '7:1:7', 'the break has its group, and the other new dials are there', bk);
+  // Story (`STORY_PLAN.md`): a group of eight dials.
+  const sy = await js(`return document.getElementById('dStory').children.length
+    + ':' + ['x_once', 'x_switch', 'x_drop_trip', 'x_intro', 'x_arc', 'x_saved', 'x_outro', 'x_motif'].filter(k => SD.st.spec[k]).length;`);
+  check(sy === '8:8', 'the Story group has its eight dials', sy);
   if (await js(`return SD.st.band.bars - SD.st.band.bar > 24;`)) {
     await js(`document.getElementById('dBuildNow').firstChild.click(); return true;`);
     await until(`SD.st.desk['kick.mute'] === 1 && SD.st.desk['bass.mute'] === 1`, 12000, 'the floor to go');

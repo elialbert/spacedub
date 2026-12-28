@@ -332,13 +332,13 @@ DUMP plan 11 deep sub bass dyn 0.8 lean 1 off [ organ, hat ] | 0.0:0.0:2.0:1.0:0
 DUMP plan 12 deep sub bass dyn 0.8 lean 1 off [ organ, hat ] | 0.0:0.0:5.0:1.0:0.0 11.0:0.0:2.0:0.97:0.0 14.0:12.0:1.6:0.8:0.0 / 0.0:0.0:4.5:0.86:0.0 11.0:0.0:2.0:0.88:0.0 14.0:7.0:1.8:0.95:0.0 | mid 
 DUMP plan 13 deep sub bass dyn 0.8 lean 1 off [ organ, hat ] | 0.0:0.0:5.0:1.0:0.0 11.0:0.0:2.0:0.97:0.0 14.0:12.0:1.6:0.8:0.0 / 0.0:0.0:4.5:0.86:0.0 11.0:0.0:2.0:0.88:0.0 14.0:7.0:1.8:0.95:0.0 | mid 
 DUMP plan 14 deep sub bass dyn 0.8 lean 2 off [ organ, hat ] | 0.0:0.0:5.0:1.0:0.0 11.0:0.0:2.0:0.97:0.0 14.0:12.0:1.6:0.8:0.0 / 0.0:0.0:4.5:0.86:0.0 11.0:0.0:2.0:0.88:0.0 14.0:7.0:1.8:0.95:0.0 | mid 
+DUMP switch 0 | 0.0:0.0:2.0:1.0:0.0 3.0:0.0:4.0:0.88:0.0 10.0:0.0:2.0:1.04:0.0 13.0:0.0:2.2:0.76:0.0 / 0.0:0.0:2.0:1.0:0.0 3.0:0.0:3.6:0.76:0.0 10.0:0.0:2.0:0.95:0.0 13.0:10.0:2.5:0.9:0.0
+DUMP switch 1 | 0.0:0.0:5.0:1.0:0.0 11.0:0.0:2.0:0.97:0.0 14.0:12.0:1.6:0.8:0.0 / 0.0:12.0:4.5:0.86:0.0 11.0:0.0:2.0:0.88:0.0 14.0:7.0:1.8:0.95:0.0
 DUMP gesture arrive arrive  0-64    
-DUMP gesture smear smear  16-32  0.5  
-DUMP gesture stripsweep organ sweep organ.hpf 64-128  1202.3212556766  
+DUMP gesture mute intro  0-256 [ bass, growl, mid, snare ]   
+DUMP gesture mute intro layers  0-128 [ stab, skank, organ ]   
 DUMP gesture mic recording  64-88   0.22059436152717 0.31042527794392
 DUMP gesture throw snare to echo snare.throw_echo 91-94    
-DUMP gesture throw feed snare.throw_echo 176-187    
-DUMP gesture runaway runaway  184-192    
 DUMP gesture throw mic to echo mic.throw_echo 214-226    
 DUMP gesture mic recording  214-238   0.26768113452368 0.23604459233398
 DUMP gesture throw snare to spring snare.throw_spring 219-222    
@@ -356,14 +356,16 @@ DUMP gesture runaway runaway  552-576
 DUMP gesture throw roll to echo snare.throw_echo 572-577    
 DUMP gesture stripsweep snare sweep snare.hpf 576-640  2478.7800205505  
 DUMP gesture throw hat to echo hat.throw_echo 577-580    
-DUMP gesture breakdown breakdown  640-768 [ kick, bass, growl, mid ]    build 704 flavor 0
-DUMP gesture news mc  648-696   0.81027643047752 0.85357558021954
+DUMP gesture smear smear  624-640  0.66666666666667  
+DUMP gesture recede recede  640-704 [ hat ]   
 DUMP gesture ghost stab ghost  658-663    
 DUMP gesture throw stab to chamber stab.throw_chamber 658-661    
 DUMP gesture ghost snare ghost  699-704    
 DUMP gesture throw snare to echo snare.throw_echo 699-702    
-DUMP gesture peak drop peak  768-1024    
+DUMP gesture mic recording  716-740   0.77940335207591 0.57920805624649
+DUMP gesture breakdown breakdown  768-1024 [ kick, bass, growl, mid ]    build 896 flavor 0
 DUMP gesture stripsweep stab sweep stab.hpf 768-832  2837.5436710929  
+DUMP gesture news mc  776-824   0.81027643047752 0.85357558021954
 DUMP gesture throw growl to echo growl.throw_echo 783-786    
 DUMP gesture throw snare to chamber snare.throw_chamber 811-814    
 DUMP gesture throw growl to echo growl.throw_echo 879-882    
@@ -371,20 +373,16 @@ DUMP gesture ghost skank ghost  883-888
 DUMP gesture throw skank to chamber skank.throw_chamber 883-886    
 DUMP gesture stripsweep stab sweep stab.hpf 896-960  1070.8667407349  
 DUMP gesture mic recording  934-958   0.5617562171825 0.53435961647628
-DUMP gesture throw growl to chamber growl.throw_chamber 943-946    
-DUMP gesture ghost snare ghost  971-976    
-DUMP gesture throw snare to spring snare.throw_spring 971-974    
-DUMP gesture news mc  984-1020   0.38574193529121 0.14895844187073
+DUMP gesture throw signature: snare to chamber snare.throw_chamber 955-958    
 DUMP gesture throw mic to echo mic.throw_echo 996-1008    
-DUMP gesture mic recording  996-1020   0.39384128078532 0.11246478795654
+DUMP gesture peak drop peak  1024-1280    
 DUMP gesture stripsweep stab sweep stab.hpf 1024-1088  1289.8370623394  
 DUMP gesture throw snare to echo snare.throw_echo 1099-1102    
 DUMP gesture throw stab to echo stab.throw_echo 1122-1125    
 DUMP gesture stripsweep hat sweep hat.hpf 1152-1216  1937.7246081213  
 DUMP gesture reveal sigh  1152-1216   0.47345220086791 
-DUMP gesture strike strike  1152-1153    
 DUMP gesture throw skank to spring skank.throw_spring 1155-1158    
-DUMP gesture smear smear  1264-1280  1.3333333333333  
+DUMP gesture throw signature: snare to echo snare.throw_echo 1211-1214    
 DUMP gesture mute bassroom  1280-1344 [ kick, snare, hat ]   
 DUMP gesture ghost skank ghost  1315-1320    
 DUMP gesture throw skank to echo skank.throw_echo 1315-1318    
@@ -395,14 +393,11 @@ DUMP gesture runaway runaway into the return  1336-1344
 DUMP gesture stripsweep organ sweep organ.hpf 1344-1408  647.66950053571  
 DUMP gesture strike strike  1344-1345    
 DUMP gesture throw snare to echo snare.throw_echo 1371-1374    
+DUMP gesture mute outro  1408-1664 [ bass, growl, mid ]   
 DUMP gesture reveal sigh  1408-1472   0.27621779650274 
 DUMP gesture throw snare to echo snare.throw_echo 1435-1438    
-DUMP gesture mute subout  1472-1536 [ bass ]   
 DUMP gesture throw growl to chamber growl.throw_chamber 1487-1490    
-DUMP gesture sweep sweep into the return  1504-1536  1026.9029375411  
-DUMP gesture recede recede  1536-1664 [ hat ]   
-DUMP gesture stripsweep skank sweep skank.hpf 1536-1600  519.4298401753  
-DUMP gesture mute drumsbass  1600-1664 [ stab, skank, organ, hat ]   
+DUMP gesture mute outro layers  1536-1664 [ stab, skank, organ, snare ]   
 DUMP gesture throw mic to spring mic.throw_spring 1622-1634    
 DUMP gesture mic recording  1622-1646   0.30304473745778 0.27252182470286
 DUMP gesture throw snare to echo snare.throw_echo 1627-1630    

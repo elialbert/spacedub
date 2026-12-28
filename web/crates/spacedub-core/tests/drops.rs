@@ -15,6 +15,9 @@ use spacedub_core::music::conductor::{life_end, GType, Gesture};
 const SR: f64 = 48000.0;
 const TZ: f64 = -21600.0;
 const U0: f64 = 1798315200.0;
+/// The Story dials (`tests/story.rs` is theirs): at rest here, so that each
+/// build is measured as the build dials alone make it.
+const STORY_DIALS: [&str; 8] = ["x_once", "x_switch", "x_drop_trip", "x_intro", "x_arc", "x_saved", "x_outro", "x_motif"];
 const BUILD_DIALS: [&str; 6] = ["x_breakdown", "x_snare_build", "x_build_filter", "x_pitch_riser", "x_drop_gap", "x_drop_impact"];
 
 fn root() -> std::path::PathBuf {
@@ -24,6 +27,9 @@ fn controller(preset: &str, unix: f64, sets: &[(&str, f64)]) -> Controller {
     let mut cfg = Config::from_repo(&root(), SR, TZ);
     cfg.preset_name = Some(preset.to_string());
     let mut c = Controller::new(cfg);
+    for k in STORY_DIALS {
+        c.p(k, 0.0);
+    }
     for (k, v) in sets {
         c.p(k, *v);
     }
@@ -36,6 +42,9 @@ fn machine(preset: &str, sets: &[(&str, f64)]) -> Machine {
     let mut cfg = Config::from_repo(&root(), SR, TZ);
     cfg.preset_name = Some(preset.into());
     let mut m = Machine::new(cfg, U0);
+    for k in STORY_DIALS {
+        m.p(k, 0.0);
+    }
     for (k, v) in sets {
         m.p(k, *v);
     }
@@ -332,6 +341,9 @@ impl Sim {
         let mut cfg = Config::from_repo(&root(), SR, TZ);
         cfg.preset_name = Some(preset.into());
         let mut c = Controller::new(cfg);
+        for k in STORY_DIALS {
+            c.p(k, 0.0);
+        }
         for (k, v) in sets {
             c.p(k, *v);
         }
@@ -536,6 +548,9 @@ fn the_drop_has_a_bass_note_on_its_downbeat() {
         let mut cfg = Config::from_repo(&root(), SR, TZ);
         cfg.preset_name = Some("tech house".into());
         let mut m = Machine::new(cfg, unix);
+        for k in STORY_DIALS {
+            m.p(k, 0.0);
+        }
         for (k, v) in sets {
             m.p(k, *v);
         }

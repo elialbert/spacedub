@@ -580,8 +580,6 @@
 			// of them, so the plan is what it was.
 			var rs = rngMake.(ctx[\seedMix].(seed, 9900)), switches = List.new;
 			var topTone = r[\chords].collect(_.size).minItem;
-			var sameNotes = { |a, b| (a.size == b.size) and: { a.every { |x, i| (x.size == b[i].size)
-				and: { x.every { |e, j| (e[0] == b[i][j][0]) and: { e[1] == b[i][j][1] } } } } } };
 			// The bass's subject (`x_subject`). A phrase has two or three
 			// landmarks: its first note, its last (the late answer), and
 			// its longest. For the first blocks of a chapter (two at the
@@ -773,21 +771,38 @@
 						phrase[1][s1][3] = (phrase[1][s1][3] * (1 - (0.20 * xSubj))).max(0.55).round(0.01);
 						phrase[1][s1][2] = (phrase[1][s1][2] * (1 - (0.15 * xSubj))).max(loD).round(0.1);
 					};
-					// The chapter's second phrase. A free style gets a fresh
-					// phrase of the same style (the first of three that
-					// differs), with each bar's first note where this phrase
-					// has it, so that the drop lands where the drop lands. A
-					// locked style is its grid: the phrase keeps its onsets
-					// and one thing on them changes. One of three: the last
-					// beat of the second bar answers on another note of the
-					// chord; every fourth note that is on the root goes up an
-					// octave; or the last beat of the second bar is left
-					// empty. One that would change nothing gives way to the
-					// first.
+					// The chapter's second phrase: the first of these that is
+					// other notes than the phrase once both are written out (a
+					// change of octave may fold back onto the same note). A
+					// free style first tries three fresh phrases of the same
+					// style, each bar's first note put where this phrase has
+					// it, so that the drop lands where the drop lands. Then,
+					// and for a locked style, which is its grid, the phrase
+					// keeps its onsets and one thing on them changes: one of
+					// three by the chapter's numbers (the last beat of the
+					// second bar answers on another note of the chord; every
+					// fourth note that is on the root goes up an octave; the
+					// last beat of the second bar is left empty), then the
+					// answer on each note of the chord in turn, then the empty
+					// beat.
 					{
-						var zs = 28.collect { rs.value }, sw = nil, j = 0, alt, answer, c;
+						var zs = 28.collect { rs.value }, alt = altOf.(zs[25], zs[26]), cands = List.new, own, sw, found = false;
+						var answer = { |ph, force|
+							var a = copy.(ph), to = { |cur| if(force.notNil) { force } { if(alt != cur) { alt } { if(cur == 0) { 2 } { 0 } } } };
+							case
+							{ a[1].any { |e| e[0] >= 12 } } { a[1].do { |e| if(e[0] >= 12) { e[1] = to.(e[1]) } } }
+							{ a[1].notEmpty and: { a[1].last[0] > 0 } } { a[1].last[1] = to.(a[1].last[1]) }
+							{ style < 6 } { a[1] = a[1] ++ [[12, to.(0), 2, 0.9, 0]] };
+							a;
+						};
+						var space = { |ph|
+							var a = copy.(ph);
+							if(a[1].any { |e| e[0] < 12 }) { a[1] = a[1].select { |e| e[0] < 12 } };
+							a;
+						};
+						var notes = { |p| p.collect { |bar| bar.collect { |e| [e[0], e[1]] } } };
 						if(style < 6) {
-							while { sw.isNil and: { j < 3 } } {
+							3.do { |j|
 								var cnd = copy.(basePhrase.(style, zs.copyRange(j * 8, (j * 8) + 7)));
 								if(offOne) { cnd = copy.(offbeat.(cnd, zOff, (zOff * 7.3) % 1)) };
 								2.do { |b|
@@ -796,35 +811,32 @@
 										cnd[b][0][0] = phrase[b][0][0];
 									};
 								};
-								if(sameNotes.(cnd, phrase).not) { sw = cnd };
-								j = j + 1;
+								cands.add(cnd);
 							};
 						};
-						if(sw.isNil) {
-							alt = altOf.(zs[25], zs[26]);
-							answer = { |ph|
-								var a = copy.(ph), to = { |cur| if(alt != cur) { alt } { if(cur == 0) { 2 } { 0 } } };
-								case
-								{ a[1].any { |e| e[0] >= 12 } } { a[1].do { |e| if(e[0] >= 12) { e[1] = to.(e[1]) } } }
-								{ a[1].notEmpty and: { a[1].last[0] > 0 } } { a[1].last[1] = to.(a[1].last[1]) }
-								{ style < 6 } { a[1] = a[1] ++ [[12, alt, 2, 0.9, 0]] };
-								a;
+						cands.add(switch(ix.(zs[24], 3),
+							1, {
+								var c = copy.(phrase), i = 0;
+								c.do { |bar| bar.do { |e|
+									if((i % 4) == 3) { if(e[1] == 0) { e[1] = topTone } { if(e[1] == topTone) { e[1] = 0 } } };
+									i = i + 1;
+								} };
+								c;
+							},
+							2, { space.(phrase) },
+							{ answer.(phrase, nil) }));
+						cands.add(answer.(phrase, nil));
+						[2, 1, 3].do { |tn| cands.add(answer.(phrase, tn.min(topTone))) };
+						cands.add(space.(phrase));
+						own = notes.(render.(phrase, 0, form));
+						sw = render.(cands.last, 0, form);
+						cands.do { |c|
+							if(found.not) {
+								var p = render.(c, 0, form);
+								if(notes.(p) != own) { sw = p; found = true };
 							};
-							c = copy.(phrase);
-							switch(ix.(zs[24], 3),
-								1, {
-									var i = 0;
-									c.do { |bar| bar.do { |e|
-										if((i % 4) == 3) { if(e[1] == 0) { e[1] = topTone } { if(e[1] == topTone) { e[1] = 0 } } };
-										i = i + 1;
-									} };
-								},
-								2, { if(c[1].any { |e| e[0] < 12 }) { c[1] = c[1].select { |e| e[0] < 12 } } }
-							);
-							if(sameNotes.(c, phrase)) { c = answer.(phrase) };
-							sw = c;
 						};
-						switches.add(render.(sw, 0, form));
+						switches.add(sw);
 					}.value;
 				} {
 					age = age + 1;

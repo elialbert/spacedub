@@ -1453,6 +1453,154 @@ the dev SuperCollider engine):
 - **The browser engine's load** with the tearout at full at double time
   is 11.9% of real time against 9.8% without the break (`smoke.mjs`).
 
+### Story: the ninth batch
+
+Built 2026-12-28 from `STORY_PLAN.md` (Eli: the rising build "once per,
+not twice"; "come into the drop with a new bass pattern, or with triplet
+bass"; "what else can we add to the conductor such that tracks get a
+little more of a story"). A track was a steady state: every build was the
+same build, a drop almost never brought a new bass phrase, and nothing
+had a beginning or an end. This batch gives every track **one main
+drop** and eight dials that make the rest of the track point at it, in a
+group of their own on the Dials tab (Story), in both engines. Every dial
+rests at 0, where every script and every note is what it was. None of it
+has been heard.
+
+**The main drop** is one of the track's builds (`main_of` in
+`conductor.rs`, `mainOf` in `conductor.scd`). With breakdowns it is the
+last one that still has 24 bars of track after it, or the last. Without,
+it is the longest dub drop a build leads out of, and of equals the one
+nearest three fifths of the way through. A build asked for by hand is
+always played as one. The intro's is never it. `build_info` answers
+`main` for every step, and `story_at` / `storyAt` says where a bar stands
+in the track.
+
+| Name | Control | What it does |
+| --- | --- | --- |
+| Once a track | `x_once` | 0 to 1. A build that is not the main drop's is, on a share of them equal to the dial, a small one: no climbing tone in the riser and the noise at 60%, no rewind, the filter build at half its depth, the roll without its thirty-second or triplet ending and climbing half as far, a breath of half a beat with nothing alone in it, and the crash at half. The heavier first bass note stays. At full the pitched riser plays into the main drop and nowhere else. |
+| Switch-up | `x_switch` | 0 to 1. The bass comes back from a drop with another phrase and keeps it for the peak (sixteen bars after a breakdown, eight after a dub drop) and from there until the plan's chapter ends, which is where the plan would have changed the bass itself. The main drop first: its odds are twice the dial, a lesser drop's twice the dial less one. Under a break, the break is the next of the six for the same bars. |
+| Triplet drop | `x_drop_trip` | 0 to 1. The bars after a drop are in triplets: four after the main drop, two after another, with the same odds as Switch-up. The first beat of the drop's own bar is the phrase's, so the heavy note is on the one. Where the kick is four on the floor it is the gallop of Psytrance triplets (the second and third of each beat's three, and the hats with it), on the note the phrase would be holding and not on the root. Elsewhere it is six notes to the bar, each 2.2 steps long, on the notes the phrase would be holding, and the drums play straight. |
+| Intro | `x_intro` | 0 to 1. The first 4 bars (under 35%), 8 (to 75%) or 16 (above, where the track has 96 bars) are an intro: the bass's three strips are cut for all of it, and for its first half the chords (a four-on-the-floor preset, where the snare waits with the bass), the break's kick (a preset with a break) or the organ and the stab (the rest). The bass's entrance is a build like any dub drop's, and never the main one. Nothing of the script's own falls in the intro, and no drop begins in the eight bars after it. Not on a track under 48 bars. |
+| Arc | `x_arc` | 0 to 1. Breakdowns are placed: the last one drawn moves toward the sixteen-bar line nearest three fifths of the way through, the first of two or more toward a third of the way, each by the dial's share of the distance in steps of sixteen bars. A breakdown with no room before the main one is left out, so the main drop is the last. From 50% the main one is the longest the Breakdowns dial has and the first the shortest. Without breakdowns, from 50%, the dub drop nearest three fifths of the way is made eight bars long where the four bars before it are free. From 50% no other drop falls in the sixteen bars before the main one begins. And the tension climbs by 0.3 of the dial over the 24 bars to eight before that place, and sits 0.2 of the dial lower just after it, coming back over sixteen bars. |
+| Saved for the drop | `x_saved` | 0 to 1. On a share of the tracks equal to the dial, one voice is silent until the main drop and plays from there on: one of the congas, the shaker, the piano, the vocal chops, the pad, the bass layer, the acid sequence and the driving hats, of those the preset has over 5%, by the riddim's seed. |
+| Outro | `x_outro` | 0 to 1. The last 8 bars before the wash (16 from 75%, where the track has 96) are an outro: on a dub preset the chords are cut and the drums and bass play into the wash; on the others the bass is cut, and for the second half the chords and the snare (four on the floor) or the break's kick. Not over a breakdown or its peak, nor on a track under 64 bars. |
+| Signature move | `x_motif` | 0 to 1. One figure belongs to the track: a throw of the snare, the stab or the skank into the echo, the spring or the chamber, in the same fourth bar of every sixteen, with odds of the dial each time; and after it nothing, the spring struck on the next downbeat, or a sweep through the bar. In the last third of the track the throw goes to the next effect. The script's own throws of those two bars stand down. "Now playing" calls it "signature". |
+
+How it is put together:
+
+- **Every chapter of the plan has a second phrase** (`switches` in the
+  riddim record, from a generator of its own: twenty-eight numbers a
+  chapter). It is the first of a list that is other notes than the
+  chapter's phrase once both are written out. A free style (drone,
+  answer, pulse, slide, walk) first tries three fresh phrases of its own
+  style, each bar's first note put where the phrase has it. Then, and
+  for a locked style, the phrase keeps its onsets and one thing on them
+  changes: the last beat of the second bar answers on another note of
+  the chord, every fourth note on the root goes up an octave, or the
+  last beat of the second bar is left empty. (A change of octave can
+  fold back onto the same note under the sub's ceiling, which is why
+  the test is on the notes as written out.)
+- **Each drop makes its choices out of its one number**, as a build
+  does, so they are the same on every hearing.
+- **The intro and the outro are cuts in the script** (`mute` gestures
+  named `intro`, `intro layers`, `outro`, `outro layers`), written in
+  passes of their own at the end, so everything that reads the script
+  (the throws that are not sent to a cut voice, "the bass returns", the
+  risers) treats them as it treats a drop. A riser does not climb into
+  the outro.
+- **Under a break the throws are aimed again**: where the second phrase
+  plays, the drums' throws go to the hits of the break that plays there.
+- **"Now playing"** says "intro", "main drop in 12 bars" (from sixteen
+  bars out), "after the main drop", "outro", "new bass", "triplet drop",
+  and which voice is saved for the drop.
+- **Left alone, by Eli's word**: the Siren visitor and the tape brake,
+  which still draw for each drop by themselves.
+
+The presets (36 of 39; `e1`, `plain` and `bare` are untouched):
+
+| Family | Once | Switch-up | Triplet drop | Intro | Arc | Saved | Outro | Motif |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `dub plate`, `black ark`, `nyabinghi`, `melodic`, `call and answer`, `odd time`, `phrygian`, `mc session`, `on-u live` | 100% | 35% | 15% | 40% | 50% | 50% | 50% | 60% |
+| `deep night`, `ghost room`, `space echo`, `zion orbit`, `tunnel dread`, `berlin chord`, `broken pole`, `biokinetics`, `pressure` | 100% | 25% | 10% | 60% | 50% | 40% | 60% | 50% |
+| `tech house`, `piano house`, `deep house`, `club 128`, `ukg bounce` | 100% | 60% | 15% (`deep house` 0) | 80% | 80% | 70% | 80% | 30% |
+| `techno`, `dark rumble`, `acid warehouse` | 100% | 30% | 25% | 100% | 60% | 80% | 100% | 20% |
+| `darkpsy`, `forest psy` | 100% | 60% | 75% | 60% | 80% | 50% | 60% | 20% |
+| `jungle dub`, `ragga jungle`, `atmo dnb`, `liquid`, `techstep`, `halftime` | 100% | 70% | 20% (`halftime` 40%) | 90% | 70% | 60% | 60% | 40% |
+| `dubstep` | 100% | 90% | 50% | 100% | 100% | 50% | 60% | 30% |
+| `dark dancehall` | 100% | 40% | 30% | 50% | 50% | 50% | 50% | 50% |
+
+So on a roots dub preset seven main drops in ten bring a new bass phrase
+and three in ten are in triplets, and no lesser drop has either; on
+`dubstep` every main drop has the new phrase and eight lesser drops in
+ten.
+
+What was measured (`tests/story.rs`, `tests/safety.rs`, `tests/parity.rs`,
+and the private SuperCollider engine against the browser engine):
+
+- **Before** (seventy-two tracks of every preset): 2.6 to 3.4 builds a
+  track on the club presets and 3.8 to 5.2 on the dub ones, all played
+  alike; and about one build in eight landing where the bass phrase
+  changes, which is chance. `STORY_PLAN.md`, section 2, has the table.
+- **At 0 nothing changes.** Every older dump and passage passed
+  untouched before the presets were given the dials (`parity.rs`), and
+  the dev SuperCollider engine posted `sc_dump_14` as it was.
+- **The two engines write the same story and play it the same**: six
+  scripts with the dials up, every chapter's second phrase in them
+  (`sc_dump_24` to `29`: locked styles, free ones, the forms, a break),
+  and six passages, some 2,850 notes (`sc_perf_31` to `36`: a small
+  build, the main drop in a gallop and in broad triplets, the second
+  phrase, an intro, the next break, a saved voice). Every fixture of a
+  preset that got the dials was posted again from the dev engine.
+- **Once a track**: 32 tracks of four club presets have 86 pitched
+  risers with the dial at rest (2.7 a track) and 32 with it at full, each
+  ending on the main drop; and every build but the main one is small.
+- **Switch-up**: on five presets the bass in the four bars after the
+  main drop is other notes than with the dial at rest, it is the
+  chapter's second phrase to the end of the chapter and for the peak at
+  least, and from the next chapter the notes are the plan's again.
+- **Triplet drop**: sixty bars on five presets. Eight bass notes to the
+  bar on thirds of the beat where the kick is four on the floor, six
+  evenly spaced elsewhere, four bars and not five, and the drop's own
+  bar begins on its downbeat.
+- **Intro**: on five presets the bass is cut to the intro's last bar
+  line and open on it, a voice that is not cut plays in every bar, and
+  no drop of the script is in it or in the eight bars after.
+- **Arc**: 120 placed breakdowns return on the sixteen-bar line nearest
+  three fifths of the way through, each the track's last, with no dub
+  drop in the sixteen bars before it; and 120 main dub drops with the
+  same sixteen bars free.
+- **Saved**: fewer notes before the main drop and the same notes after.
+- **The limits hold** with Switch-up, Triplet drop, the intro, the arc,
+  the outro and the signature move at their most, Once a track at rest
+  (every build a full one), the build dials and the kick's punch at their
+  most, the low shelf and the makeup at 6 dB and five faders up 6 dB, on
+  `dub plate`, `pressure`, `tech house`, `techno`, `forest psy`, `jungle
+  dub`, `dubstep` and `dark dancehall`, over forty bars from the first
+  bar and forty from twelve before the main drop: the peak at -1.00 dBFS
+  in all sixteen, under 160 Hz at -10.3 dB or less and -8.6 in its
+  loudest second (`techno`'s intro; `dub plate` with no Story dial up was
+  -8.4), and under 25 Hz at -42.9 dB or less.
+
+Where the build left the plan:
+
+- The Siren visitor and the tape brake are untouched, and the new phrase
+  stays to the end of the chapter (Eli's answers to its questions).
+- The second phrases are one for every chapter of the plan, in the
+  chapter's own style, not two a riddim in a neighbouring style; and a
+  locked style has three changes, not four (the long and the short
+  notes of Reese steps and the wobble do not change places).
+- The intro thins a break by cutting its kick, not by a high-pass. A
+  filter that opens through the intro is the Filter build's, where the
+  preset has it.
+- Arc does not hold the density down through the intro, and a second
+  breakdown is kept only before the main one.
+- Saved for the drop has no row of switches for which voices may be
+  saved, and the ride and the kick's rumble are not among them.
+- **Not built**: the plan's 7.2, a spoken line moved into the intro and
+  the outro.
+- Known and left: a throw of the bass's character or of the hats in a
+  bar of triplets is still aimed at the straight phrase's hit.
+
 ### The bass is the protagonist
 
 Built on 2026-12-26 from a note Eli passed on: "hypnotic without being

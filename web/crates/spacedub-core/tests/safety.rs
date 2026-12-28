@@ -443,6 +443,40 @@ const DUB_BAND: &[(&str, f64)] = &[
     ("x_rumble", 1.0), ("x_kick_punch", 1.0), ("x_congas", 1.0), ("x_vox", 1.0),
 ];
 
+/// Story (`STORY_PLAN.md`) at its most, on one preset of each family:
+/// every build a full one (Once a track at rest), the bass back with its
+/// second phrase and in triplets after every drop (more bass notes to the
+/// bar than the phrase has), the intro, the arc, the outro and the
+/// signature move, with the build dials and the kick's punch at their
+/// most. Two stretches of forty bars each: from the first bar, through the
+/// intro and the bass's entrance, and from twelve bars before the main
+/// drop.
+#[test]
+fn the_story_at_its_most_stays_inside_the_limits() {
+    let most: &[(&str, f64)] = &[
+        ("x_once", 0.0), ("x_switch", 1.0), ("x_drop_trip", 1.0), ("x_intro", 1.0), ("x_arc", 1.0), ("x_saved", 0.0), ("x_outro", 1.0), ("x_motif", 1.0),
+        ("x_snare_build", 1.0), ("x_build_filter", 1.0), ("x_drop_gap", 1.0), ("x_drop_impact", 1.0), ("x_kick_punch", 1.0),
+    ];
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    for preset in ["dub plate", "pressure", "tech house", "techno", "forest psy", "jungle dub", "dubstep", "dark dancehall"] {
+        let mut cfg = Config::from_repo(&root, 48000.0, -21600.0);
+        cfg.preset_name = Some(preset.into());
+        let mut c = spacedub_core::controller::Controller::new(cfg);
+        for (k, v) in most {
+            c.p(k, *v);
+        }
+        c.begin(0.0, 1798315200.0, 0.0);
+        c.send_band();
+        c.mono = 5.0;
+        c.perf(0, 1);
+        let r = c.seq.riddim.clone().unwrap();
+        let main = c.story_at(&r, 0).main_to.unwrap_or_else(|| panic!("{}: no main drop", preset)) / 16;
+        assert!((main..(main + 4)).all(|b| c.story_at(&r, b).trip), "{}: no triplets after the main drop", preset);
+        limits_from(preset, most, 0, 1798315200.0);
+        limits_from(preset, most, (main - 12).max(0), 1798315200.0);
+    }
+}
+
 #[test]
 fn the_dub_hand_at_its_most_stays_inside_the_limits() {
     builds_stay_inside_the_limits(&["dub plate", "on-u live", "space echo", "pressure"], DUB_BAND, 60);
@@ -516,12 +550,29 @@ fn the_break_at_its_most_stays_inside_the_limits() {
     }
 }
 
+/// The Story dials (`tests/story.rs`), which the presets now have up.
+const STORY_DIALS: [&str; 8] = ["x_once", "x_switch", "x_drop_trip", "x_intro", "x_arc", "x_saved", "x_outro", "x_motif"];
+
+/// (With the Story dials at rest: the stretches these were written for
+/// have the drops they had. `the_story_at_its_most_stays_inside_the_limits`
+/// has them up.)
 fn builds_stay_inside_the_limits(presets: &[&str], dials: &[(&str, f64)], from_bar: i64) {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     for preset in presets.iter().copied() {
+        let mut all: Vec<(&str, f64)> = STORY_DIALS.iter().map(|k| (*k, 0.0)).collect();
+        all.extend_from_slice(dials);
+        limits_from(preset, &all, from_bar, 1798315200.0);
+    }
+}
+
+/// Forty bars of a preset from a bar, with the low shelf and the makeup at
+/// 6 dB and five faders up 6 dB: the peak, the sub's ceiling, what is
+/// under the subsonic filter, and silence after Stop.
+fn limits_from(preset: &str, dials: &[(&str, f64)], from_bar: i64, unix: f64) {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    {
         let mut cfg = Config::from_repo(&root, 48000.0, -21600.0);
         cfg.preset_name = Some(preset.into());
-        let mut m = Machine::new(cfg, 1798315200.0);
+        let mut m = Machine::new(cfg, unix);
         m.p("bass_shelf_db", 6.0);
         m.p("bus_makeup", 6.0);
         for (k, v) in dials {
@@ -544,7 +595,7 @@ fn builds_stay_inside_the_limits(presets: &[&str], dials: &[(&str, f64)], from_b
         let b = band_rms(&mono, 48000.0, &[(0.0, 160.0), (5.0, 25.0), (35.0, 160.0)]);
         // And no second of it is over the sub's ceiling: a drop least of all.
         let worst = mono.chunks(48000).filter(|c| c.len() == 48000).map(|c| sub_rms(c, 48000.0)).fold(f64::MIN, f64::max);
-        println!("{} with {} build dials at their most: peak {:.2}, under 160 Hz {:.1} (its loudest second {:.1}), 5 to 25 Hz {:.1}", preset, dials.len(), pk, db(b[0]), worst, db(b[1]));
+        println!("{} from bar {} with {} dials set: peak {:.2}, under 160 Hz {:.1} (its loudest second {:.1}), 5 to 25 Hz {:.1}", preset, from_bar, dials.len(), pk, db(b[0]), worst, db(b[1]));
         assert!(db(b[0]) <= SUB_RMS_CEILING_DB + 1.0, "{}: under 160 Hz at {:.1} dB", preset, db(b[0]));
         assert!(worst <= SUB_RMS_CEILING_DB + 1.5, "{}: a second with {:.1} dB under 160 Hz", preset, worst);
         assert!(db(b[1]) < db(b[2]) - 30.0, "{}: {:.1} dB below 25 Hz against {:.1} in the bass", preset, db(b[1]), db(b[2]));

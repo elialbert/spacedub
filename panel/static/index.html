@@ -284,6 +284,10 @@
     <div id="dCond"></div>
     <div class="sw" id="dCondSw"></div>
   </details></section>
+  <section class="card"><details class="grp" id="g_story"><summary>Story<small></small></summary>
+    <details class="help"><summary>What these do</summary><div class="dim">Every track has one main drop: the last breakdown, or on a dub preset the longest return of the bass. These eight dials make the rest of the track point at it. Each rests at 0, where the track is what it was. "Now playing" says where the track is: intro, main drop in so many bars, after the main drop, outro. They need the conductor on, and most need a build dial up (a breath, a drop impact, a breakdown).</div></details>
+    <div id="dStory"></div>
+  </details></section>
   <section class="card"><details class="grp" id="g_mix"><summary>Balance<small></small></summary>
     <details class="help"><summary>What these do</summary><div class="dim">Level and weight. The low shelf and the makeup put more into the sub: the limiter and the sub ceiling still hold, but come up slowly. Every strip's fader, high-pass and sends are under More, Desk.</div></details>
     <div id="dMix"></div>
@@ -877,7 +881,7 @@ function build() {
   ['dMutes', 'dThrowE', 'dThrowS', 'dThrowC', 'dRide', 'dDiv', 'kStrips', 'kEcho', 'kSpring', 'kChamber', 'kBus', 'kRoom',
     'oMicSw', 'oNewsSw', 'oLeanSw', 'oMicCtl', 'oNewsCtl', 'cBias', 'cBass',
     'dTone', 'dForm', 'dFormSw', 'dBass', 'dBassSw', 'dChords', 'dChordsSw', 'dDrums', 'dBreak', 'dBreakSw', 'dVisitNow', 'dVisit', 'dVisitLv',
-    'dSpace', 'dSpaceSw', 'dPhase', 'dCond', 'dCondSw', 'dMix', 'dMixSw']
+    'dSpace', 'dSpaceSw', 'dPhase', 'dCond', 'dCondSw', 'dStory', 'dMix', 'dMixSw']
     .forEach(id => $(id).textContent = '');
   if (!strips.length) return;
   // Every dial that shapes the music, by what it is about (the Dials
@@ -1051,6 +1055,14 @@ function build() {
   sw('dCondSw', 'x_causal', 'Gestures cause each other: ');
   sw('dCondSw', 'x_news_drops', 'Headlines wait for a drop: ');
   // Balance
+  ctl('dStory', 'x_once', 'Once a track: the pitched riser and the rewind play into the main drop only, and the other builds are small ones (half the filter build, a breath of half a beat, a plain roll, the crash down)', 'pct');
+  ctl('dStory', 'x_switch', 'Switch-up: the bass comes back from a drop with another phrase and keeps it until the plan next changes the bass; under a break the break changes too. The main drop first: up to 50% it is the odds for the main drop alone', 'pct');
+  ctl('dStory', 'x_drop_trip', 'Triplet drop: the bars after a drop are in triplets, four after the main drop and two after another. The main drop first, as above', 'pct');
+  ctl('dStory', 'x_intro', 'Intro: the band comes in a voice at a time over 4, 8 or 16 bars, and the bass comes in on the first drop', 'pct');
+  ctl('dStory', 'x_arc', 'Arc: the main drop is put three fifths of the way through, the longest, with no other drop in the sixteen bars before it, and the tension climbs to it', 'pct');
+  ctl('dStory', 'x_saved', 'Saved for the drop: on this share of the tracks one voice the preset has (congas, shaker, piano, chops, pad, bass layer, acid, driving hats) waits for the main drop', 'pct');
+  ctl('dStory', 'x_outro', 'Outro: over the last 8 or 16 bars before the wash the band leaves a voice at a time', 'pct');
+  ctl('dStory', 'x_motif', 'Signature move: one throw belongs to the track and comes back in the same bar of every sixteen', 'pct');
   ctl('dMix', 'duck_db', 'The kick ducks the bass', 'db');
   ctl('dMix', 'bass_shelf_db', 'Low shelf on the bass: 80 Hz and under (more into the sub)', 'db');
   ctl('dMix', 'bus_makeup', 'Makeup after the bus drive: the whole mix louder', 'db');

@@ -337,7 +337,11 @@ DUMP plan 17 slide bass dyn 1 lean 2 off [ stab ] | 0.0:0.0:7.0:1.0:0.0 9.0:7.0:
 DUMP plan 18 slide bass dyn 0.8 lean 2 off [ stab ] | 0.0:0.0:7.0:1.0:0.0 9.0:7.0:6.0:0.9:5.0 / 0.0:0.0:5.0:1.0:0.0 6.0:0.0:4.0:0.85:3.0 11.0:10.0:4.5:0.9:5.0 | mid 
 DUMP plan 19 slide bass dyn 0.8 lean 2 off [ stab ] | 0.0:0.0:7.0:1.0:0.0 / 0.0:0.0:5.0:1.0:0.0 6.0:0.0:4.0:0.85:3.0 11.0:10.0:4.5:0.9:5.0 | mid 
 DUMP plan 20 slide bass dyn 0.8 lean 2 off [ stab ] | 0.0:0.0:7.0:1.0:0.0 / 0.0:0.0:5.0:1.0:0.0 6.0:0.0:4.0:0.85:3.0 11.0:10.0:4.5:0.9:5.0 15.0:0.0:1.0:0.8:0.0 | mid 
+DUMP switch 0 | 0.0:0.0:9.0:1.0:0.0 / 0.0:0.0:9.0:1.0:0.0 4.0:0.0:9.0:1.0:0.0 / 4.0:0.0:9.0:1.0:0.0 8.0:0.0:9.0:1.0:0.0 / 8.0:0.0:9.0:1.0:0.0 12.0:0.0:9.0:1.0:0.0 / 12.0:0.0:9.0:1.0:0.0 / 0.0:0.0:9.0:1.0:0.0 / 0.0:0.0:9.0:1.0:0.0 4.0:0.0:9.0:1.0:0.0 / 4.0:0.0:9.0:1.0:0.0 8.0:0.0:9.0:1.0:0.0 / 8.0:0.0:9.0:1.0:0.0 12.0:0.0:9.0:1.0:0.0 / 12.0:0.0:9.0:1.0:0.0
+DUMP switch 1 | 0.0:0.0:7.0:1.0:0.0 8.0:0.0:6.0:0.9:5.0 / 0.0:0.0:5.0:1.0:0.0 6.0:7.0:4.0:0.85:3.0 11.0:10.0:4.0:0.9:5.0
 DUMP gesture arrive arrive  0-64    
+DUMP gesture mute intro  0-64 [ bass, growl, mid ]   
+DUMP gesture mute intro layers  0-32 [ organ, stab ]   
 DUMP gesture sweep sweep  96-128  801.1218476011  
 DUMP gesture throw stab to chamber stab.throw_chamber 105-108    
 DUMP gesture smear smear  112-128  0.66666666666667  
@@ -419,6 +423,7 @@ DUMP gesture sweep sweep into the return  2272-2304  1125.8234512797
 DUMP gesture mic recording  2280-2304   0.67218120753401 0.8590688742041
 DUMP gesture throw growl to echo growl.throw_echo 2303-2306    
 DUMP gesture reveal melodica  2304-2432   0.5633356727489 
+DUMP gesture mute outro  2304-2432 [ stab, skank, organ ]   
 DUMP gesture ghost skank ghost  2339-2344    
 DUMP gesture throw skank to spring skank.throw_spring 2339-2342    
 DUMP gesture set kick thinned kick.hpf 2375-2381    

@@ -2,6 +2,7 @@
 # Jungle: dub plate's riddim at half time (86 BPM) with a funk break at double time over it. Everything else is dub plate's, so the two can be compared.
 # Written by an agent. Not heard.
 # Break squash at 60% (2026-12-28; Eli, hearing the break: the smaller drums between the big hits were quiet in the mix).
+# Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -214,6 +215,7 @@ tvocals.pre: 0.0
 tvocals.send_chamber: -60.0
 tvocals.send_echo: -60.0
 tvocals.send_spring: -60.0
+x_arc: 0.7
 x_aux_catch: 0.0
 x_b2_bass: 0.0
 x_bass_throw: 0.28
@@ -235,6 +237,7 @@ x_drift: 0.815
 x_drone: 0.0
 x_drop_gap: 0.45
 x_drop_impact: 0.5
+x_drop_trip: 0.2
 x_dub_build: 1.0
 x_ext9: 0.0
 x_fold: 0.0
@@ -242,6 +245,7 @@ x_freeze: 0.0
 x_fx_colour: 0.75
 x_ghosts: 0.6
 x_horn: 0.85
+x_intro: 0.9
 x_kick_throw: 0.45
 x_kick_ver: 1.0
 x_mc: 0.45
@@ -250,6 +254,7 @@ x_mic_more: 0.48
 x_mic_vary: 0.58
 x_micro: 0.0
 x_mono_bass: 1.0
+x_motif: 0.4
 x_news_drops: 1.0
 x_news_formant: 0.3
 x_news_pulse: 0.5
@@ -257,6 +262,8 @@ x_news_vary: 0.55
 x_news_voices: 0.4
 x_octave: 0.5
 x_offbeat: 0.099
+x_once: 1.0
+x_outro: 0.6
 x_perc: 0.75
 x_persona: 0.778
 x_phase_chords: 0.35
@@ -272,6 +279,7 @@ x_pocket: 0.8
 x_poly: 0.414
 x_recede: 0.6
 x_reverse: 0.4
+x_saved: 0.6
 x_shaker: 0.4
 x_sigh: 0.65
 x_siren: 0.55
@@ -279,6 +287,7 @@ x_space_duck: 0.0
 x_strip_sweep: 0.6
 x_stutter: 0.0
 x_subject: 0.75
+x_switch: 0.7
 x_tail: 0.45
 x_tempo_pin: 86.0
 x_tunnel: 0.0

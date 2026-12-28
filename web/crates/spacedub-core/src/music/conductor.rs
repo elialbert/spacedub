@@ -1228,9 +1228,13 @@ impl Controller {
                 // line nearest three fifths of the way through; the first
                 // of two or more toward a third of the way. From half the
                 // dial the main one is the longest the dial allows and the
-                // first the shortest. One that no longer has room (the
-                // other's breakdown and peak) is left out.
+                // first the shortest. One that no longer has room before
+                // the main one (a breakdown and its peak) is left out, so
+                // the main drop is the track's last; and from half the
+                // dial no dub drop falls in the sixteen bars before the
+                // main breakdown begins.
                 let x_arc = self.get("x_arc");
+                let mut arc_main: Option<(i64, i64)> = None;
                 if x_arc > 0.0 && !bds.is_empty() {
                     let top = (((wash_start - 16).div_euclid(16)) * 16).max(16);
                     let line = |f: f64| (crate::prng::round1((wash_start as f64 * f) / 16.0) as i64 * 16).clamp(16, top);
@@ -1256,13 +1260,16 @@ impl Controller {
                         b.1 = b.1.min(b.0 - 8);
                         b.2 = build_of(b.1);
                         let clear = |o: &(i64, i64, i64, usize)| (b.0 + 16) <= (o.0 - o.1) || (b.0 - b.1) >= (o.0 + 16);
-                        if b.1 >= 4 && clear(&main) && kept.iter().all(clear) {
+                        if b.1 >= 4 && (b.0 + 16) <= (main.0 - main.1) && kept.iter().all(clear) {
                             kept.push(b);
                         }
                     }
                     kept.push(main);
                     kept.sort_by_key(|b| b.0);
                     bds = kept;
+                    if x_arc >= 0.5 {
+                        arc_main = Some((stp(main.0 - main.1, 0), stp(main.0, 0)));
+                    }
                 }
                 for (bar, len, build, flavor) in bds {
                     let (from, to) = (stp(bar - len, 0), stp(bar, 0));
@@ -1303,6 +1310,9 @@ impl Controller {
                             out[i].in_break = true;
                         }
                     }
+                }
+                if let Some((from, _)) = arc_main {
+                    remove_drops(&mut out, &|g| g.to > (from - 256) && g.from < from);
                 }
             }
         }

@@ -331,14 +331,18 @@ DUMP plan 11 pulse bass, in threes dyn 0.88 lean 0 off [  ] | 0.0:0.0:1.3:1.0:0.
 DUMP plan 12 pulse bass, in threes dyn 0.88 lean 0 off [  ] | 0.0:0.0:1.3:1.0:0.0 3.0:0.0:6.3:0.9:0.0 / 0.0:0.0:1.3:1.0:0.0 3.0:3.0:1.3:0.9:0.0 8.0:0.0:1.3:0.88:0.0 11.0:0.0:1.3:0.85:0.0 15.0:0.0:1.0:0.8:0.0 / 0.0:0.0:1.3:1.0:0.0 3.0:0.0:6.3:0.9:0.0 / 0.0:0.0:1.3:1.0:0.0 3.0:0.0:6.3:0.9:0.0 / 0.0:0.0:1.3:1.0:0.0 3.0:3.0:1.3:0.9:0.0 8.0:0.0:1.3:0.88:0.0 11.0:0.0:1.3:0.85:0.0 15.0:0.0:1.0:0.8:0.0 / 0.0:0.0:1.3:1.0:0.0 3.0:0.0:6.3:0.9:0.0 | mid 
 DUMP plan 13 walk bass, four bars dyn 0.88 lean 0 off [  ] | 0.0:0.0:5.0:1.0:0.0 6.0:3.0:1.5:0.86:0.0 8.0:0.0:3.0:0.92:0.0 12.0:0.0:3.0:0.8:1.0 / 0.0:0.0:5.0:1.0:0.0 6.0:3.0:1.5:0.86:0.0 8.0:3.0:3.0:0.92:1.0 12.0:0.0:3.0:0.8:0.0 / 0.0:0.0:5.0:1.0:0.0 6.0:3.0:1.5:0.86:0.0 8.0:0.0:3.0:0.92:0.0 12.0:0.0:3.0:0.8:1.0 /  | mid 
 DUMP plan 14 walk bass, four bars dyn 0.88 lean 1 off [  ] | 0.0:0.0:5.0:1.0:0.0 6.0:3.0:1.5:0.86:0.0 8.0:0.0:3.0:0.92:0.0 12.0:0.0:3.0:0.8:1.0 / 0.0:0.0:5.0:1.0:0.0 6.0:3.0:1.5:0.86:0.0 8.0:3.0:3.0:0.92:1.0 12.0:0.0:3.0:0.8:0.0 / 0.0:0.0:5.0:1.0:0.0 6.0:3.0:1.5:0.86:0.0 8.0:0.0:3.0:0.92:0.0 12.0:0.0:3.0:0.8:1.0 /  | mid 
+DUMP switch 0 | 2.0:0.0:7.0:1.0:0.0 / 0.0:0.0:9.0:1.0:0.0 12.0:10.0:2.0:0.9:0.0 / 2.0:0.0:7.0:1.0:0.0 / 2.0:0.0:7.0:1.0:0.0 / 0.0:0.0:9.0:1.0:0.0 12.0:10.0:2.0:0.9:0.0 / 2.0:0.0:7.0:1.0:0.0
+DUMP switch 1 | 0.0:0.0:1.3:1.0:0.0 10.0:0.0:1.3:0.75:0.0 12.0:0.0:1.3:0.88:0.0 / 0.0:0.0:1.3:1.0:0.0 10.0:0.0:1.3:0.75:0.0 12.0:12.0:1.3:0.88:0.0 / 0.0:0.0:1.3:1.0:0.0 10.0:0.0:1.3:0.75:0.0 12.0:0.0:1.3:0.88:0.0 / 0.0:0.0:1.3:1.0:0.0 10.0:0.0:1.3:0.75:0.0 12.0:0.0:1.3:0.88:0.0 / 0.0:0.0:1.3:1.0:0.0 10.0:0.0:1.3:0.75:0.0 12.0:12.0:1.3:0.88:0.0 / 0.0:0.0:1.3:1.0:0.0 10.0:0.0:1.3:0.75:0.0 12.0:0.0:1.3:0.88:0.0
+DUMP switch 2 | 0.0:0.0:5.0:1.0:0.0 6.0:3.0:1.5:0.86:0.0 8.0:0.0:3.0:0.92:0.0 12.0:0.0:3.0:0.8:1.0 / 0.0:0.0:5.0:1.0:0.0 6.0:3.0:1.5:0.86:0.0 8.0:0.0:3.0:0.92:1.0 12.0:0.0:3.0:0.8:0.0 / 0.0:0.0:5.0:1.0:0.0 6.0:3.0:1.5:0.86:0.0 8.0:0.0:3.0:0.92:0.0 12.0:0.0:3.0:0.8:1.0 / 
 DUMP gesture arrive arrive  0-64    
-DUMP gesture smear smear  16-32  1.3333333333333  
+DUMP gesture mute intro  0-64 [ bass, growl, mid ]   
+DUMP gesture mute intro layers  0-32 [ organ, stab ]   
 DUMP gesture throw stab to echo stab.throw_echo 74-77    
-DUMP gesture mute drumsbass  128-192 [ stab, skank, organ, hat ]   
 DUMP gesture mic recording  144-168   0.36200139315892 0.16924917426391
 DUMP gesture throw feed snare.throw_echo 176-187    
-DUMP gesture runaway runaway into the return  184-192    
 DUMP gesture throw growl to echo growl.throw_echo 225-228    
+DUMP gesture throw signature: snare to spring snare.throw_spring 247-250    
+DUMP gesture strike strike  256-257    
 DUMP gesture set kick thinned kick.hpf 311-317    
 DUMP gesture throw kick to echo kick.throw_echo 311-314    
 DUMP gesture sweep sweep  352-384  1093.9726371659  
@@ -397,7 +401,9 @@ DUMP gesture reveal siren  1200-1216   0.66632199923802
 DUMP gesture reveal sigh  1216-1280   0.037105948215866 
 DUMP gesture strike strike  1216-1217    
 DUMP gesture smear smear  1264-1280  1.3333333333333  
+DUMP gesture throw signature: snare to chamber snare.throw_chamber 1271-1274    
 DUMP gesture mute drumsbass  1280-1344 [ stab, skank, organ, hat ]   
+DUMP gesture strike strike  1280-1281    
 DUMP gesture throw feed snare.throw_echo 1328-1339    
 DUMP gesture runaway runaway into the return  1336-1344    
 DUMP gesture stripsweep stab sweep stab.hpf 1344-1408  1528.4292964929  
@@ -409,13 +415,11 @@ DUMP gesture mic recording  1440-1464   0.60707829315545 0.27628890670663
 DUMP gesture reveal drone  1472-1600   0.74279934435282 
 DUMP gesture reveal hand drums  1472-1600   0.23071898204774 
 DUMP gesture reveal melodica  1472-1600   0.80737975836144 
-DUMP gesture recede recede  1472-1600 [ snare ]   
 DUMP gesture reveal sigh  1472-1536   0.83511855724972 
 DUMP gesture smear smear  1520-1536  0.66666666666667  
 DUMP gesture throw growl to spring growl.throw_spring 1535-1538    
 DUMP gesture throw growl to spring growl.throw_spring 1535-1538    
-DUMP gesture mute chordsout  1536-1600 [ stab, skank, organ ]   
-DUMP gesture strike strike  1632-1633    
+DUMP gesture mute outro  1536-1664 [ stab, skank, organ ]   
 DUMP gesture wash washout  1664-1792    
 DUMP gesture airlock airlock  1792-1840    
 DUMP end

@@ -807,7 +807,6 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     let mut rs = Rng::new(seed_mix(seed, 9900.0));
     let mut switches: Vec<Pattern> = Vec::new();
     let top_tone = g.chords.iter().map(|c| c.len()).min().unwrap_or(1) as f64;
-    let same_notes = |a: &Phrase, b: &Phrase| a.len() == b.len() && a.iter().zip(b.iter()).all(|(x, y)| x.len() == y.len() && x.iter().zip(y.iter()).all(|(e, f)| e[0] == f[0] && e[1] == f[1]));
 
     fn count(ph: &Phrase) -> usize {
         ph[0].len() + ph[1].len()
@@ -902,18 +901,59 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                 phrase[1][s1][3] = round_to((phrase[1][s1][3] * (1.0 - (0.20 * x_subj))).max(0.55), 0.01);
                 phrase[1][s1][2] = round_to((phrase[1][s1][2] * (1.0 - (0.15 * x_subj))).max(lo_d), 0.1);
             }
-            // The chapter's second phrase. A free style gets a fresh
-            // phrase of the same style (the first of three that differs),
-            // with each bar's first note where this phrase has it, so that
-            // the drop lands where the drop lands. A locked style is its
-            // grid: the phrase keeps its onsets and one thing on them
-            // changes (below).
+            // The chapter's second phrase: the first of these that is
+            // other notes than the phrase once both are written out (a
+            // change of octave may fold back onto the same note). A free
+            // style first tries three fresh phrases of the same style,
+            // each bar's first note put where this phrase has it, so that
+            // the drop lands where the drop lands. Then, and for a locked
+            // style, which is its grid, the phrase keeps its onsets and
+            // one thing on them changes: one of three by the chapter's
+            // numbers (the last beat of the second bar answers on another
+            // note of the chord; every fourth note that is on the root
+            // goes up an octave; the last beat of the second bar is left
+            // empty), then the answer on each note of the chord in turn,
+            // then the empty beat.
             {
                 let mut zs = [0.0f64; 28];
                 for v in zs.iter_mut() {
                     *v = rs.next();
                 }
-                let mut sw: Option<Phrase> = None;
+                let alt = g.alt_of(zs[25], zs[26]);
+                let answer = |ph: &Phrase, force: Option<f64>| -> Phrase {
+                    let mut c = ph.clone();
+                    let to = |cur: f64| match force {
+                        Some(t) => t,
+                        None => {
+                            if alt != cur {
+                                alt
+                            } else if cur == 0.0 {
+                                2.0
+                            } else {
+                                0.0
+                            }
+                        }
+                    };
+                    if c[1].iter().any(|e| e[0] >= 12.0) {
+                        for e in c[1].iter_mut().filter(|e| e[0] >= 12.0) {
+                            e[1] = to(e[1]);
+                        }
+                    } else if c[1].last().map(|e| e[0] > 0.0).unwrap_or(false) {
+                        let l = c[1].len() - 1;
+                        c[1][l][1] = to(c[1][l][1]);
+                    } else if style < 6 {
+                        c[1].push(ev(12.0, to(0.0), 2.0, 0.9, 0.0));
+                    }
+                    c
+                };
+                let space = |ph: &Phrase| -> Phrase {
+                    let mut c = ph.clone();
+                    if c[1].iter().any(|e| e[0] < 12.0) {
+                        c[1].retain(|e| e[0] < 12.0);
+                    }
+                    c
+                };
+                let mut cands: Vec<Phrase> = Vec::new();
                 if style < 6 {
                     for j in 0..3 {
                         let mut q = [0.0f64; 8];
@@ -929,64 +969,46 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                                 }
                             }
                         }
-                        if !same_notes(&c, &phrase) {
-                            sw = Some(c);
-                            break;
-                        }
+                        cands.push(c);
                     }
                 }
-                let sw = sw.unwrap_or_else(|| {
-                    // One of three: the last beat of the second bar
-                    // answers on another note of the chord; every fourth
-                    // note that is on the root goes up an octave; or the
-                    // last beat of the second bar is left empty. One that
-                    // would change nothing gives way to the first.
-                    let alt = g.alt_of(zs[25], zs[26]);
-                    let answer = |ph: &Phrase| -> Phrase {
-                        let mut c = ph.clone();
-                        let to = |cur: f64| if alt != cur { alt } else if cur == 0.0 { 2.0 } else { 0.0 };
-                        if c[1].iter().any(|e| e[0] >= 12.0) {
-                            for e in c[1].iter_mut().filter(|e| e[0] >= 12.0) {
-                                e[1] = to(e[1]);
+                cands.push(match ix(zs[24], 3) {
+                    1 => {
+                        let mut c = phrase.clone();
+                        let mut i = 0;
+                        for bar in c.iter_mut() {
+                            for e in bar.iter_mut() {
+                                if i % 4 == 3 {
+                                    if e[1] == 0.0 {
+                                        e[1] = top_tone;
+                                    } else if e[1] == top_tone {
+                                        e[1] = 0.0;
+                                    }
+                                }
+                                i += 1;
                             }
-                        } else if c[1].last().map(|e| e[0] > 0.0).unwrap_or(false) {
-                            let l = c[1].len() - 1;
-                            c[1][l][1] = to(c[1][l][1]);
-                        } else if style < 6 {
-                            c[1].push(ev(12.0, alt, 2.0, 0.9, 0.0));
                         }
                         c
-                    };
-                    let mut c = phrase.clone();
-                    match ix(zs[24], 3) {
-                        1 => {
-                            let mut i = 0;
-                            for bar in c.iter_mut() {
-                                for e in bar.iter_mut() {
-                                    if i % 4 == 3 {
-                                        if e[1] == 0.0 {
-                                            e[1] = top_tone;
-                                        } else if e[1] == top_tone {
-                                            e[1] = 0.0;
-                                        }
-                                    }
-                                    i += 1;
-                                }
-                            }
-                        }
-                        2 => {
-                            if c[1].iter().any(|e| e[0] < 12.0) {
-                                c[1].retain(|e| e[0] < 12.0);
-                            }
-                        }
-                        _ => {}
                     }
-                    if same_notes(&c, &phrase) {
-                        c = answer(&phrase);
-                    }
-                    c
+                    2 => space(&phrase),
+                    _ => answer(&phrase, None),
                 });
-                switches.push(g.render(&sw, 0, form));
+                cands.push(answer(&phrase, None));
+                for tn in [2.0f64, 1.0, 3.0] {
+                    cands.push(answer(&phrase, Some(tn.min(top_tone))));
+                }
+                cands.push(space(&phrase));
+                let notes = |p: &Pattern| -> Vec<Vec<(f64, f64)>> { p.iter().map(|bar| bar.iter().map(|e| (e[0], e[1])).collect()).collect() };
+                let own = notes(&g.render(&phrase, 0, form));
+                let mut sw = g.render(cands.last().unwrap(), 0, form);
+                for c in cands.iter() {
+                    let p = g.render(c, 0, form);
+                    if notes(&p) != own {
+                        sw = p;
+                        break;
+                    }
+                }
+                switches.push(sw);
             }
         } else {
             age += 1;

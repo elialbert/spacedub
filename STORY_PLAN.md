@@ -1,13 +1,27 @@
 # A story for each track: a plan for the builder
 
 Written 2026-12-28, evening, for Eli to read before anything is built.
-Nothing here is built. He asked for three things:
+He asked for three things:
 
 1. The rising siren build should come once a track, not twice, on every
    preset.
 2. A drop should sometimes bring a new bass pattern, or triplet bass.
 3. More widely: what can the conductor do so that a track has more of a
    story, and how should that differ between presets?
+
+**Built the same night, all four batches** (Eli: "all in one go im busy
+rn"). What was built, every figure, and where the build left this plan
+is in `spec.md`, "Story: the ninth batch". His answers to section 10:
+(1) the rising build is the pitched riser, so the Siren visitor is left
+as it was; (2) the tape brake is left alone for now; (3) the new bass
+pattern stays until the plan next changes the bass, and the triplets are
+short; (4) `dubstep` got the eight dials and nothing else in it was
+touched; (5) all four batches at once. The other departures, in short:
+one second phrase for every chapter of the plan in the chapter's own
+style, not two a riddim; an intro thins a break by its kick, not a
+high-pass; Saved for the drop has no row of switches; and section 7.2
+(the voice has a place) is not built. This document is kept as the
+reasoning. "Nothing here is built" was true when it was written.
 
 Read `AGENTS.md` first. Everything below keeps its rules: two engines kept
 the same by hand, every new thing behind a dial that rests at 0 where every

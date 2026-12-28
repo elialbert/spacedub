@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # Sound-system steppers pressure cooker: fast, dense, crunchy pulse bass with wavefold snarl, hard kick-ducked bass and space, console push, turnaround rolls, kick throws, dub sirens and tape brakes.
 # Tuned to showcase the Lab and Desk controls. Not heard.
+# Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -213,6 +214,7 @@ tvocals.pre: 0.0
 tvocals.send_chamber: -60.0
 tvocals.send_echo: -60.0
 tvocals.send_spring: -60.0
+x_arc: 0.5
 x_aux_catch: 0.0
 x_b2_bass: 0.0
 x_bass_throw: 0.35
@@ -227,6 +229,7 @@ x_drift: 0.815
 x_drone: 0.0
 x_drop_gap: 0.6
 x_drop_impact: 0.7
+x_drop_trip: 0.1
 x_dub_build: 0.7
 x_ext9: 0.0
 x_fold: 0.55
@@ -234,6 +237,7 @@ x_freeze: 0.0
 x_fx_colour: 0.65
 x_ghosts: 0.55
 x_horn: 0.32
+x_intro: 0.6
 x_kick_punch: 0.3
 x_kick_throw: 0.65
 x_kick_ver: 0.85
@@ -243,11 +247,14 @@ x_mic_more: 0.0
 x_mic_vary: 0.65
 x_micro: 0.0
 x_mono_bass: 1.0
+x_motif: 0.5
 x_news_drops: 1.0
 x_news_pulse: 0.75
 x_news_vary: 0.65
 x_octave: 0.55
 x_offbeat: 0.099
+x_once: 1.0
+x_outro: 0.6
 x_perc: 0.42
 x_persona: 0.9
 x_phase_chords: 0.25
@@ -263,6 +270,7 @@ x_poly: 0.414
 x_recede: 0.2
 x_reverse: 0.35
 x_rumble: 0.25
+x_saved: 0.4
 x_sigh: 0.1
 x_siren: 0.75
 x_snare_build: 0.2
@@ -270,6 +278,7 @@ x_space_duck: 6.0
 x_strip_sweep: 0.65
 x_stutter: 0.45
 x_subject: 0.7
+x_switch: 0.25
 x_tail: 0.2
 x_tight_drops: 1.0
 x_tunnel: 0.0

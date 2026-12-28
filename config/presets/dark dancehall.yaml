@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # Deep Dark Dancehall / Bashment Dub: heavy 95-117 BPM dembow bounce (x_dancehall 1.0: 4/4 kick + 3-3-2 snare on 3, 6, 11, 14), syncopated dancehall sub-bass (feel_bass 10), crisp on-the-beat bass drop returns (x_tight_drops 1.0), rapid-fire toasting MC (x_mc 0.92 + fast dancehall cadence), dubbed vocal chops, cavernous subtle kick rumble (x_rumble 0.35), driving hats (x_drive_hat 0.4), metallic FM stabs, wavefold grit, Phrygian b2 tension, dub sirens, splashy spring & dark downward-shifted stereo echo. The toaster is a crew: giant and child mouths, a second speaker on six lines in ten, one-note robot lines.
 # Tuned to showcase the Lab and Desk controls. Not heard.
+# Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.55
@@ -213,6 +214,7 @@ tvocals.pre: 0.0
 tvocals.send_chamber: -60.0
 tvocals.send_echo: -60.0
 tvocals.send_spring: -60.0
+x_arc: 0.5
 x_aux_catch: 0.55
 x_b2_bass: 0.68
 x_bass_throw: 0.35
@@ -226,6 +228,7 @@ x_dancehall: 1.0
 x_drift: 0.88
 x_drive_hat: 0.4
 x_drone: 0.25
+x_drop_trip: 0.3
 x_ext9: 0.3
 x_fast: 0.0
 x_fold: 0.55
@@ -234,6 +237,7 @@ x_freeze: 0.5
 x_fx_colour: 0.85
 x_ghosts: 0.22
 x_horn: 0.0
+x_intro: 0.5
 x_kick_throw: 0.1
 x_kick_ver: 0.0
 x_mc: 0.92
@@ -242,6 +246,7 @@ x_mic_more: 0.55
 x_mic_vary: 0.85
 x_micro: 0.45
 x_mono_bass: 1.0
+x_motif: 0.5
 x_news_carrier: 0.4
 x_news_drops: 1.0
 x_news_ensemble: 0.0
@@ -253,6 +258,8 @@ x_news_vary: 0.9
 x_news_voices: 0.6
 x_octave: 0.35
 x_offbeat: 0.0
+x_once: 1.0
+x_outro: 0.5
 x_perc: 0.35
 x_persona: 0.85
 x_phase_chords: 0.35
@@ -268,6 +275,7 @@ x_poly: 0.0
 x_recede: 0.42
 x_reverse: 0.35
 x_rumble: 0.35
+x_saved: 0.5
 x_seq: 0.32
 x_sigh: 0.15
 x_siren: 0.65
@@ -276,6 +284,7 @@ x_squelch: 0.22
 x_strip_sweep: 0.75
 x_stutter: 0.78
 x_subject: 0.7
+x_switch: 0.4
 x_tail: 0.0
 x_tight_drops: 1.0
 x_triplets: 0.0

@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # Sound-System MC Session: vocoded headlines ride the riddim like a live dub toaster (x_mc 0.92, x_news_vary 0.85, pulsing & echo-thrown tails), woven with frequent varied voice recordings (chops, stutters, megaphone/dark tone, wide tape pitches), driving pulse bass, 2-head stereo echo, console push, splashy spring, hand drums, turnaround rolls and sirens. The vocoder takes every colour in turn: giants and children, a second speaker on half the lines, held vowels and sung last chords, one-note robots and whispers, a little choir smear and ensemble.
 # Tuned to showcase the Lab and Desk controls. Not heard.
+# Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -213,6 +214,7 @@ tvocals.pre: 0.0
 tvocals.send_chamber: -60.0
 tvocals.send_echo: -60.0
 tvocals.send_spring: -60.0
+x_arc: 0.5
 x_aux_catch: 0.55
 x_b2_bass: 0.25
 x_bass_throw: 0.25
@@ -226,6 +228,7 @@ x_drift: 0.85
 x_drone: 0.15
 x_drop_gap: 0.6
 x_drop_impact: 0.5
+x_drop_trip: 0.15
 x_dub_build: 0.8
 x_ext9: 0.25
 x_fast: 0.0
@@ -235,6 +238,7 @@ x_freeze: 0.4
 x_fx_colour: 0.78
 x_ghosts: 0.45
 x_horn: 0.25
+x_intro: 0.4
 x_kick_throw: 0.35
 x_kick_ver: 0.8
 x_mc: 0.92
@@ -243,6 +247,7 @@ x_mic_more: 0.75
 x_mic_vary: 0.82
 x_micro: 0.35
 x_mono_bass: 1.0
+x_motif: 0.6
 x_news_carrier: 0.35
 x_news_drops: 1.0
 x_news_ensemble: 0.25
@@ -254,6 +259,8 @@ x_news_vary: 0.85
 x_news_voices: 0.5
 x_octave: 0.35
 x_offbeat: 0.15
+x_once: 1.0
+x_outro: 0.5
 x_perc: 0.55
 x_persona: 0.8
 x_phase_chords: 0.3
@@ -268,12 +275,14 @@ x_pocket: 0.8
 x_poly: 0.0
 x_recede: 0.4
 x_reverse: 0.48
+x_saved: 0.5
 x_sigh: 0.15
 x_siren: 0.55
 x_space_duck: 5.5
 x_strip_sweep: 0.55
 x_stutter: 0.65
 x_subject: 0.8
+x_switch: 0.35
 x_tail: 0.2
 x_tunnel: 0.25
 x_tunnel_tune: 0.65

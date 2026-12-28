@@ -335,8 +335,11 @@ DUMP plan 15 walk bass, an old phrase back dyn 1.05 lean 1 off [ skank ] | 0.0:0
 DUMP plan 16 walk bass dyn 1.05 lean 0 off [ skank ] | 0.0:0.0:2.0:1.0:0.0 2.0:10.0:2.0:0.86:0.0 6.0:10.0:2.0:0.92:0.0 11.0:3.0:1.0:0.8:1.0 12.0:3.0:3.0:0.86:0.0 / 0.0:0.0:2.0:1.0:0.0 2.0:0.0:2.0:0.86:0.0 6.0:3.0:1.0:0.92:1.0 12.0:7.0:3.0:0.86:0.0 / 0.0:-2.0:2.0:1.0:0.0 2.0:9.0:2.0:0.86:0.0 6.0:9.0:2.0:0.92:0.0 11.0:2.0:1.0:0.8:1.0 12.0:2.0:3.0:0.86:0.0 / 0.0:0.0:2.0:1.0:0.0 2.0:0.0:2.0:0.86:0.0 6.0:3.0:1.0:0.92:1.0 12.0:7.0:3.0:0.86:0.0 | mid 
 DUMP plan 17 walk bass dyn 1.05 lean 0 off [ skank ] | 0.0:0.0:2.0:1.0:0.0 2.0:10.0:2.0:0.86:0.0 6.0:10.0:2.0:0.92:0.0 11.0:3.0:1.0:0.8:1.0 12.0:3.0:3.0:0.86:0.0 / 0.0:0.0:2.0:1.0:0.0 2.0:10.0:2.0:0.86:0.0 6.0:3.0:1.0:0.92:1.0 12.0:7.0:3.0:0.86:0.0 / 0.0:-2.0:2.0:1.0:0.0 2.0:9.0:2.0:0.86:0.0 6.0:9.0:2.0:0.92:0.0 11.0:2.0:1.0:0.8:1.0 12.0:2.0:3.0:0.86:0.0 / 0.0:0.0:2.0:1.0:0.0 2.0:10.0:2.0:0.86:0.0 6.0:3.0:1.0:0.92:1.0 12.0:7.0:3.0:0.86:0.0 | mid 
 DUMP plan 18 walk bass, an old phrase back dyn 1.05 lean 0 off [ skank ] | 0.0:0.0:2.0:1.0:0.0 2.0:10.0:2.0:0.86:0.0 6.0:10.0:2.0:0.92:0.0 11.0:3.0:1.0:0.8:1.0 12.0:3.0:3.0:0.86:0.0 / 0.0:0.0:2.0:1.0:0.0 2.0:0.0:2.0:0.86:0.0 6.0:0.0:2.0:0.92:1.0 11.0:3.0:1.0:0.8:0.0 12.0:7.0:3.0:0.86:0.0 / 0.0:-2.0:2.0:1.0:0.0 2.0:9.0:2.0:0.86:0.0 6.0:9.0:2.0:0.92:0.0 11.0:2.0:1.0:0.8:1.0 12.0:2.0:3.0:0.86:0.0 / 0.0:0.0:2.0:1.0:0.0 2.0:0.0:2.0:0.86:0.0 6.0:0.0:2.0:0.92:1.0 11.0:3.0:1.0:0.8:0.0 12.0:7.0:3.0:0.86:0.0 | mid 
+DUMP switch 0 | 0.0:0.0:2.0:1.0:0.0 2.0:10.0:2.0:0.86:0.0 6.0:3.0:2.0:0.92:0.0 11.0:3.0:1.0:0.8:1.0 12.0:3.0:3.0:0.86:0.0 / 0.0:0.0:2.0:1.0:0.0 2.0:0.0:2.0:0.86:0.0 6.0:3.0:2.0:0.92:1.0 11.0:3.0:1.0:0.8:0.0 12.0:7.0:3.0:0.86:0.0 / 0.0:-2.0:2.0:1.0:0.0 2.0:9.0:2.0:0.86:0.0 6.0:2.0:2.0:0.92:0.0 11.0:2.0:1.0:0.8:1.0 12.0:2.0:3.0:0.86:0.0 / 0.0:0.0:2.0:1.0:0.0 2.0:0.0:2.0:0.86:0.0 6.0:3.0:2.0:0.92:1.0 11.0:3.0:1.0:0.8:0.0 12.0:7.0:3.0:0.86:0.0
+DUMP switch 1 | 0.0:0.0:2.0:1.0:0.0 2.0:10.0:2.0:0.86:0.0 6.0:10.0:2.0:0.92:0.0 11.0:3.0:1.0:0.8:1.0 12.0:3.0:3.0:0.86:0.0 / 0.0:0.0:2.0:1.0:0.0 2.0:10.0:2.0:0.86:0.0 6.0:3.0:2.0:0.92:1.0 11.0:3.0:1.0:0.8:0.0 12.0:7.0:3.0:0.86:0.0 / 0.0:-2.0:2.0:1.0:0.0 2.0:9.0:2.0:0.86:0.0 6.0:9.0:2.0:0.92:0.0 11.0:2.0:1.0:0.8:1.0 12.0:2.0:3.0:0.86:0.0 / 0.0:0.0:2.0:1.0:0.0 2.0:10.0:2.0:0.86:0.0 6.0:3.0:2.0:0.92:1.0 11.0:3.0:1.0:0.8:0.0 12.0:7.0:3.0:0.86:0.0
 DUMP gesture arrive arrive  0-64    
-DUMP gesture stripsweep stab sweep stab.hpf 32-64  524.70984260505  
+DUMP gesture mute intro  0-128 [ bass, growl, mid ]   
+DUMP gesture mute intro layers  0-64 [ organ, stab ]   
 DUMP gesture reveal horn  64-128   0.24820199899757 
 DUMP gesture reveal melodica  64-128   0.24820199899757 
 DUMP gesture reveal sigh  128-192   0.11721973080059 
@@ -380,7 +383,9 @@ DUMP gesture reveal sigh  1088-1152   0.83428757164361
 DUMP gesture set kick thinned kick.hpf 1111-1117    
 DUMP gesture throw kick to chamber kick.throw_chamber 1111-1114    
 DUMP gesture throw feed snare.throw_echo 1136-1147    
+DUMP gesture sweep sweep  1136-1152  1400.0  
 DUMP gesture runaway runaway  1144-1152    
+DUMP gesture throw signature: stab to echo stab.throw_echo 1149-1152    
 DUMP gesture throw growl to echo growl.throw_echo 1215-1218    
 DUMP gesture reveal hand drums  1216-1344   0.5259904654352 
 DUMP gesture strike strike  1216-1217    
@@ -406,11 +411,11 @@ DUMP gesture strike strike  1600-1601
 DUMP gesture mute subout  1600-1744 [ bass ]   
 DUMP gesture throw snare to echo snare.throw_echo 1623-1626    
 DUMP gesture throw growl to echo growl.throw_echo 1631-1634    
+DUMP gesture sweep sweep  1648-1664  1400.0  
+DUMP gesture throw signature: stab to spring stab.throw_spring 1661-1664    
 DUMP gesture reveal horn  1664-1792   0.80513085322694 
 DUMP gesture reveal melodica  1664-1792   0.80513085322694 
 DUMP gesture recede recede  1664-1792 [ skank, organ ]   
-DUMP gesture set kick thinned kick.hpf 1671-1677    
-DUMP gesture throw kick to spring kick.throw_spring 1671-1674    
 DUMP gesture ghost hat ghost  1697-1702    
 DUMP gesture throw hat to chamber hat.throw_chamber 1697-1700    
 DUMP gesture sweep sweep into the return  1712-1744  1122.2418757396  
@@ -432,6 +437,7 @@ DUMP gesture throw snare to echo snare.throw_echo 2007-2010
 DUMP gesture mute clearsub  2016-2048 [ growl, mid ]   
 DUMP gesture reveal horn  2048-2176   0.96771294109882 
 DUMP gesture reveal melodica  2048-2176   0.96771294109882 
+DUMP gesture mute outro  2048-2176 [ stab, skank, organ ]   
 DUMP gesture mic recording  2054-2078   0.20857959995446 0.34586940163088
 DUMP gesture throw hat to echo hat.throw_echo 2065-2068    
 DUMP gesture throw growl to echo growl.throw_echo 2111-2114    
