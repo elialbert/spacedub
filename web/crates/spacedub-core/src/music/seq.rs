@@ -992,7 +992,19 @@ impl Controller {
                 }
             }
         } else {
-        for e in at(bass_pat, bar) {
+        // The bass on the drop (`x_drop_impact`): where the phrase has no
+        // note on the downbeat of the bar a drop lands in (a house roll
+        // plays between the kicks), it is given one, on the phrase's lowest
+        // note and two and a half steps long, in place of whatever the
+        // phrase had before its third step. It is the first note after the
+        // drop, so it is the one made heavier below.
+        let mut bass_evs: Vec<[f64; 5]> = at(bass_pat, bar).to_vec();
+        if bi.in_peak && bi.since_drop < 16 && bi.xi > 0.0 && !bass_evs.is_empty() && bass_evs.iter().all(|x| x[0] != 0.0) {
+            let low = bass_evs.iter().map(|x| x[1]).fold(f64::INFINITY, f64::min);
+            bass_evs.retain(|x| x[0] >= 3.0);
+            bass_evs.insert(0, [0.0, low, 2.5, 1.0, 0.0]);
+        }
+        for e in bass_evs.iter() {
             if e[0] != step as f64 {
                 continue;
             }
@@ -1000,7 +1012,7 @@ impl Controller {
             self.seq.bass_armed = self.seq.bass_armed && bass_out;
             // The flat second (`x_b2_bass`): the last note of a bar, where
             // it is late in the bar, in the octave it was in.
-            let b2 = x_b2 > 0.0 && r.mode == Mode::Phrygian && e[0] >= 10.0 && at(bass_pat, bar).iter().all(|x| x[0] <= e[0]) && hash(seed, bar.div_euclid(2) as f64, 179.0) < (x_b2 * 0.5);
+            let b2 = x_b2 > 0.0 && r.mode == Mode::Phrygian && e[0] >= 10.0 && bass_evs.iter().all(|x| x[0] <= e[0]) && hash(seed, bar.div_euclid(2) as f64, 179.0) < (x_b2 * 0.5);
             let hz0 = self.safe_hz(midicps(r.root as f64 + if b2 { (e[1] - e[1].rem_euclid(12.0)) + 1.0 } else { e[1] }));
             // The phrase's downbeat an octave down, where the sub is
             // allowed the note.
@@ -1043,7 +1055,7 @@ impl Controller {
             // when the next begins, its release included, is cut to end
             // there instead.
             if mono {
-                let mut nexts: Vec<f64> = at(bass_pat, bar).iter().filter(|x| x[0] > e[0]).map(|x| x[0]).collect();
+                let mut nexts: Vec<f64> = bass_evs.iter().filter(|x| x[0] > e[0]).map(|x| x[0]).collect();
                 // (The next bar may be the next block's phrase.)
                 let next_pat = match r.block_at(bar + 1) {
                     Some(nb) if !r.bass_phrases.is_empty() => r.bass_phrases.get(nb.bass),

@@ -509,3 +509,44 @@ fn the_voices_keep_clear_of_the_build_and_a_headline_waits_for_the_breakdown() {
     println!("{} breakdowns, {} with a spoken line moved into their first bar", bds, moved);
     assert!(moved * 4 > bds);
 }
+
+/// The bass on the drop. Eli's mark of 2026-12-28 (`tech house`, seed
+/// 1422092481, "thin"): the house roll plays between the kicks, so the
+/// first bass note after the drop at bar 48 was a short one a sixteenth
+/// late. With Drop impact up the drop has a bass note on its downbeat,
+/// two and a half steps long, heavier than any other in the bar, and the
+/// first beat of the drop has more in the sub for it.
+#[test]
+fn the_drop_has_a_bass_note_on_its_downbeat() {
+    let unix = 1798480478.0;
+    let bass = |sets: &[(&str, f64)]| -> (Vec<(u8, f64, NoteArgs)>, f64) {
+        let mut c = controller("tech house", unix, sets);
+        let n = c.perf(48, 1);
+        assert_eq!(c.seq.riddim.clone().unwrap().seed, 1422092481.0);
+        (n.into_iter().filter(|x| x.0 == voice::BASS).collect(), c.seq.step_dur)
+    };
+    let (was, step) = bass(&[("x_drop_impact", 0.0)]);
+    let (now, _) = bass(&[]);
+    println!("the first bass note of the drop: at {:.3} s for {:.3} s at {:.3} with Drop impact at 0; at {:.3} s for {:.3} s at {:.3} with it at 80%", was[0].1, was[0].2[np::DUR], was[0].2[np::AMP], now[0].1, now[0].2[np::DUR], now[0].2[np::AMP]);
+    assert!(was[0].1 > step * 0.9, "the phrase has a note on the downbeat after all");
+    assert!(now[0].1 < 0.001 && now[0].2[np::DUR] as f64 > step * 2.0);
+    assert!(now.iter().skip(1).all(|x| x.1 > step * 2.9 && x.2[np::AMP] < now[0].2[np::AMP]));
+    // And in the sound: the first beat of the drop, 35 to 100 Hz.
+    let beat = |sets: &[(&str, f64)]| -> f64 {
+        let mut cfg = Config::from_repo(&root(), SR, TZ);
+        cfg.preset_name = Some("tech house".into());
+        let mut m = Machine::new(cfg, unix);
+        for (k, v) in sets {
+            m.p(k, *v);
+        }
+        m.p("kick.fader", -60.0);
+        m.c.goto_bar(47.0);
+        m.cmd("show\tstart");
+        let bar = step * 16.0;
+        m.skip(bar + 0.05);
+        band(&mono(&m.capture(bar / 4.0)), 35.0, 100.0)
+    };
+    let (a, b) = (beat(&[("x_drop_impact", 0.0)]), beat(&[]));
+    println!("35 to 100 Hz in the first beat of the drop, the kick's fader down: {:.1} dB without, {:.1} with", a, b);
+    assert!(b > a + 3.0);
+}

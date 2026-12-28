@@ -540,7 +540,7 @@
 		//   x_drop_impact   a crash and a heavier kick on the drop, and the
 		//                   congas and the top hats held back until it
 		var bi = noBi, rollOn = false, holdBack = false, peakVox = 0, cutMul = 1, brightAdd = 0, acidMul = 1, acidRes = 0;
-		var riserNew = ((get.(\x_breakdown) ? 0) > 0) or: { (get.(\x_pitch_riser) ? 0) > 0 };
+		var riserNew = ((get.(\x_breakdown) ? 0) > 0) or: { (get.(\x_pitch_riser) ? 0) > 0 }, bassEvs = [];
 		if(blk.notNil) {
 			off = blk[\off];
 			dyn = blk[\dyn];
@@ -670,12 +670,22 @@
 				};
 			};
 		} {
-		at.(bassPat, bar).do { |e|
+		// The bass on the drop (`x_drop_impact`): where the phrase has no
+		// note on the downbeat of the bar a drop lands in (a house roll
+		// plays between the kicks), it is given one, on the phrase's lowest
+		// note and two and a half steps long, in place of whatever the
+		// phrase had before its third step. It is the first note after the
+		// drop, so it is the one made heavier below.
+		bassEvs = at.(bassPat, bar);
+		if(bi[\inPeak] and: { bi[\sinceDrop] < 16 } and: { bi[\xi] > 0 } and: { bassEvs.notEmpty } and: { bassEvs.every { |x| x[0] != 0 } }) {
+			bassEvs = [[0, bassEvs.collect { |x| x[1] }.minItem, 2.5, 1, 0]] ++ bassEvs.select { |x| x[0] >= 3 };
+		};
+		bassEvs.do { |e|
 			if(e[0] == step) {
 				// The flat second (`x_b2_bass`): the last note of a bar, where
 				// it is late in the bar, in the octave it was in.
 				var b2 = (xB2 > 0) and: { riddim[\mode] == \phrygian } and: { e[0] >= 10 }
-					and: { at.(bassPat, bar).every { |x| x[0] <= e[0] } } and: { hash.(seed, bar div: 2, 179) < (xB2 * 0.5) };
+					and: { bassEvs.every { |x| x[0] <= e[0] } } and: { hash.(seed, bar div: 2, 179) < (xB2 * 0.5) };
 				var hz0 = band.safeHz((riddim[\root] + if(b2) { (e[1] - (e[1] % 12)) + 1 } { e[1] }).midicps);
 				// The phrase's downbeat an octave down, where the sub is
 				// allowed the note (`x_octave`).
@@ -710,7 +720,7 @@
 				// still be sounding when the next begins, its release
 				// included, is cut to end there instead.
 				if(mono) {
-					var here = at.(bassPat, bar).select { |x| x[0] > e[0] }.collect { |x| x[0] };
+					var here = bassEvs.select { |x| x[0] > e[0] }.collect { |x| x[0] };
 					// (The next bar may be the next block's phrase.)
 					var nb = blockAt.(riddim, bar + 1);
 					var nextPat = if(nb.notNil and: { riddim[\bassPhrases].notNil }) { riddim[\bassPhrases][nb[\bass]] } { bassPat };
