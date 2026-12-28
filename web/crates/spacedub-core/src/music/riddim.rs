@@ -588,12 +588,17 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     let vary = rf.next() >= still;
     // Sparser: in some riddims every other bar is the downbeat alone.
     let rest_odd = rf.next() < (sparse * 0.4);
+    let asked = (round1(feel.bass) as i32).clamp(0, 13);
     let low = low_midi - root; // how far below the root the sub allows
-    let top = low + round1(19.0 - (7.0 * still)) as i32;
+    let mut top = low + round1(19.0 - (7.0 * still)) as i32;
+    // House bass styles (`house roll`, `organ house`, `deep sub`) rely on
+    // octave jumps (`+12`); never fold them back down to the root.
+    if asked >= 11 {
+        top = top.max(12);
+    }
 
     let g = Gen { still, tune, rest_odd, vary, rhythm, contour, low, top, chords: chords.clone(), chord_bars: chord_bars.clone() };
 
-    let asked = (round1(feel.bass) as i32).clamp(0, 13);
     let choose = |v: f64| -> i32 {
         let w = [1.0, 1.2, 1.0, 0.8, 1.5 * (1.0 - sparse)];
         let mut x = v * w.iter().sum::<f64>();
@@ -833,9 +838,25 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                     }
                 }
             }
+            // Locked styles (`feel_bass` 6 to 13): a subject is a recurring
+            // 2-bar accent and length contour imprinted at chapter start and
+            // preserved by proportional `dur` edits.
+            if x_subj > 0.0 && style >= 6 && !phrase[0].is_empty() && !phrase[1].is_empty() {
+                let s0 = ix(q8[7], phrase[0].len());
+                let s1 = ix((q8[7] * 13.7) % 1.0, phrase[1].len());
+                let lo_d = if style == 7 || style == 9 { 0.55 } else { 0.6 };
+                phrase[0][s0][3] = round_to((phrase[0][s0][3] * (1.0 + (0.14 * x_subj))).min(1.12), 0.01);
+                if phrase[0].len() >= 2 {
+                    let b0 = (s0 + 1) % phrase[0].len();
+                    phrase[0][b0][3] = round_to((phrase[0][b0][3] * (1.0 - (0.22 * x_subj))).max(0.55), 0.01);
+                    phrase[0][b0][2] = round_to((phrase[0][b0][2] * (1.0 - (0.18 * x_subj))).max(lo_d), 0.1);
+                }
+                phrase[1][s1][3] = round_to((phrase[1][s1][3] * (1.0 - (0.20 * x_subj))).max(0.55), 0.01);
+                phrase[1][s1][2] = round_to((phrase[1][s1][2] * (1.0 - (0.15 * x_subj))).max(lo_d), 0.1);
+            }
         } else {
             age += 1;
-            let kept = x_subj > 0.0 && style < 6 && age <= crate::prng::round1(2.0 + (4.0 * x_subj)) as i64;
+            let kept = x_subj > 0.0 && age <= crate::prng::round1(2.0 + (4.0 * x_subj)) as i64;
             let mut moves = 0;
             budget = (budget + 0.25 + (restless * 1.1) + (rp.next() * 0.3)).min(2.0);
             for s in stale.iter_mut() {
@@ -861,10 +882,13 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                 let mut ranked: Vec<(usize, f64)> = (0..6).map(|d| (d, stale[d] * (0.5 + rp.next()))).collect();
                 ranked.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
                 let mut n = 0;
-                while budget >= 1.0 && n < 2 && ranked[n].1 > 1.6 {
+                let mut applied = 0;
+                while budget >= 1.0 && applied < 2 && n < ranked.len() && ranked[n].1 > 1.6 {
                     // ---- mutate one dimension -----------------------
                     let dim = ranked[n].0;
-                    // (The subject: one change to the notes at a time.)
+                    // (The subject: one change to the notes at a time;
+                    // a skipped second note dim leaves the spare budget free
+                    // for spectrum, dynamics or density.)
                     if x_subj > 0.0 && style < 6 && dim <= 2 {
                         if moves >= 1 {
                             n += 1;
@@ -911,7 +935,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                                     10..=13 => ph[1].len().saturating_sub(1),
                                     _ => 3,
                                 };
-                                if rp.next() >= still && ph[1].len() > last_idx {
+                                if !kept && rp.next() >= still && ph[1].len() > last_idx {
                                     let v = rp.next();
                                     let w = rp.next();
                                     let to = g.alt_of(v, w);
@@ -920,11 +944,19 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                             }
                             1 => {}
                             2 => {
-                                if style >= 10 {
+                                if style >= 10 || x_subj > 0.0 {
                                     let mul = [0.78, 0.92, 1.0, 1.15][ix(rp.next(), 4)];
+                                    let lo_d = if style == 7 || style == 9 { 0.55 } else if style == 11 { 0.6 } else { 0.8 };
+                                    let hi_d = match style {
+                                        13 => 5.5,
+                                        7 | 9 => 0.95,
+                                        6 => 3.6,
+                                        8 => 2.2,
+                                        _ => 3.4,
+                                    };
                                     for bar in ph.iter_mut() {
                                         for x in bar.iter_mut() {
-                                            x[2] = round_to(clip(x[2] * mul, if style == 11 { 0.6 } else { 0.8 }, if style == 13 { 5.5 } else { 3.4 }), 0.1);
+                                            x[2] = round_to(clip(x[2] * mul, lo_d, hi_d), 0.1);
                                         }
                                     }
                                 } else {
@@ -1052,6 +1084,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                     // ----------------------------------------------------
                     stale[dim] = 0.0;
                     budget -= 1.0;
+                    applied += 1;
                     n += 1;
                 }
             }

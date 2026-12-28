@@ -663,9 +663,9 @@
 					add.(k.("ride"), -60, 0, 0, { |v| st.set(\ride, dbAmp.(v)) }, false);
 				};
 			};
-			// The kick ducks the bass by this much, for a quarter of a second.
+			// The kick ducks the bass (body, character, and house/mid layer) by this much, for a quarter of a second.
 			add.(\duck_db, 0, 6, 0, { |v|
-				[\bass, \growl].do { |n| if(strips[n].notNil) { strips[n].set(\duckAmt, 1 - v.neg.dbamp) } };
+				[\bass, \growl, \mid].do { |n| if(strips[n].notNil) { strips[n].set(\duckAmt, 1 - v.neg.dbamp) } };
 			});
 			// And the kick ducks the space (`x_space_duck`): the three
 			// effects' returns and the room tone dip the same way, by up
@@ -680,7 +680,7 @@
 				pumped.do { |n| if(strips[n].notNil) { strips[n].set(\duckAmt, 1 - v.neg.dbamp) } };
 			});
 			ctx[\duck] = { |when|
-				([\bass, \growl] ++ if(values[\x_space_duck] > 0) { [\echo, \spring, \chamber, \room] } { [] }
+				([\bass, \growl, \mid] ++ if(values[\x_space_duck] > 0) { [\echo, \spring, \chamber, \room] } { [] }
 						++ if((values[\x_pump] ? 0) > 0) { pumped } { [] }).do { |n|
 					if(strips[n].notNil) { s.sendBundle(when.max(0.01), strips[n].setMsg(\t_duck, 1)) };
 				};

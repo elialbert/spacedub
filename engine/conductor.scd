@@ -167,6 +167,9 @@
 		// always the downbeat, and in triplet bars the bass and the hat
 		// play a third and two thirds of the way through each beat.
 		var xTrip = get.(\x_triplets) ? 0, nSeed0 = riddim[\seed] ? 0;
+		var xHC = get.(\x_house_chords) ? 0, xBusy = get.(\x_riff_busy) ? 0;
+		var riffIx = ((xBusy * 4) + (rngMake.((nSeed0 * 3.0) + (257 * 104729.0) + 31).value * 2)).floor.asInteger.clip(0, 5);
+		var houseRiffs = ctx[\houseRiffs];
 		var inTrip = { |bar| (xTrip > 0) and: { (xTrip >= 0.99)
 			or: { rngMake.((nSeed0 * 3.0) + ((bar div: 4) * 7919.0) + (211 * 104729.0) + 31).value < (xTrip * 0.85) } } };
 		var blockOf = { |bar| if(riddim[\plan].isNil) { nil } { riddim[\plan][(bar div: 8).clip(0, riddim[\plan].size - 1)] } };
@@ -181,7 +184,15 @@
 		};
 		var realHit = { |voice, bar|
 			if(sitting.(voice, bar)) { nil } {
-				if((voice == \hat) and: { inTrip.(bar) } and: { (riddim[\patterns][\hat] ? []).notEmpty }) { 1 } { hitStep.(riddim, voice, bar) };
+				case
+				{ (voice == \hat) and: { inTrip.(bar) } and: { (riddim[\patterns][\hat] ? []).notEmpty } } { 1 }
+				{ (voice == \stab) and: { xHC > 0 } and: { houseRiffs.notNil } } {
+					var evs = houseRiffs[riffIx].select { |e| ((e[0] div: 16) == (bar % 2)) and: { e[2] >= (1 - xHC) } };
+					if(evs.isEmpty) { nil } {
+						(evs.inject(evs[0], { |best, e| if(e[2] > best[2]) { e } { best } })[0] % 16).asInteger;
+					};
+				}
+				{ hitStep.(riddim, voice, bar) };
 			};
 		};
 
@@ -788,7 +799,7 @@
 		var key = [riddim[\seed], riddim[\scriptSeed], riddim[\bars], start, get.(\cond_density), get.(\cond_wetness), get.(\cond_tension), get.(\lean_on),
 			(get.(\feel_sparse) ? 0).round(0.05), riddim[\feel]]
 			++ [\x_bass_throw, \x_kick_throw, \x_strip_sweep, \x_recede, \x_causal, \x_news_drops,
-				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch, \x_mc, \x_mic_more, \x_tight_drops, \x_triplets].collect { |k| (get.(k) ? 0).round(0.02) };
+				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch, \x_mc, \x_mic_more, \x_tight_drops, \x_triplets, \x_house_chords, \x_riff_busy].collect { |k| (get.(k) ? 0).round(0.02) };
 		if(key != scriptKey) {
 			// The lean is read here and held for the life of the script:
 			// it changes by the hour, and a script should not be rewritten
@@ -947,6 +958,32 @@
 			// plays the visitors' notes. None with the conductor off.
 			ctx[\revealsAt] = { |n|
 				if(isAuto.()) { script.select { |g| (g[\type] == \reveal) and: { n >= g[\from] } and: { n < g[\to] } } } { [] };
+			};
+			// Drop boundary cues for `x_riser`: returns an Event telling the
+			// sequencer whether a conductor drop (>= 2 bars) returns in 4 bars,
+			// returns in 2 bars, returns right now, is currently in a riser
+			// approach, or sits nearby (so 16-bar fallback risers never double
+			// a drop riser or build straight into a drop).
+			ctx[\dropInfo] = { |bar|
+				if(isAuto.().not) {
+					(retIn4: false, retIn2: false, retNow: false, inRiser: false, nearDrop: false, auto: false);
+				} {
+					var drops = script.select { |g| (g[\type] == \mute) and: { g[\name] != \clearsub } and: { (g[\to] - g[\from]) >= 32 } };
+					var b16 = bar * 16;
+					(
+						retIn4: drops.any { |g| ((g[\to] - g[\from]) >= 64) and: { g[\to] == (b16 + 64) } },
+						retIn2: drops.any { |g| ((g[\to] - g[\from]) < 64) and: { g[\to] == (b16 + 32) } },
+						retNow: drops.any { |g| g[\to] == b16 },
+						inRiser: drops.any { |g|
+							var span = if((g[\to] - g[\from]) >= 64) { 64 } { 32 };
+							(b16 >= (g[\to] - span)) and: { b16 < g[\to] };
+						},
+						nearDrop: drops.any { |g|
+							((g[\to] >= (b16 - 64)) and: { g[\to] <= (b16 + 128) }) or: { g[\from] == (b16 + 64) };
+						},
+						auto: true
+					);
+				};
 			};
 			// Whether a strip is cut at step n: by the script where the
 			// conductor has the mute, by the desk where a hand has it or the

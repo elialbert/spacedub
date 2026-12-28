@@ -317,6 +317,9 @@ impl Controller {
         // always the downbeat, and in triplet bars the bass and the hat
         // play a third and two thirds of the way through each beat.
         let x_trip = self.get("x_triplets");
+        let x_hc = self.get("x_house_chords");
+        let x_busy = self.get("x_riff_busy");
+        let riff_ix = (((x_busy * 4.0) + (crate::music::seq::hash(r.seed, 0.0, 257.0) * 2.0)).floor() as i64).clamp(0, 5) as usize;
         let in_trip = |bar: i64| x_trip > 0.0 && (x_trip >= 0.99 || crate::music::seq::hash(r.seed, bar.div_euclid(4) as f64, 211.0) < (x_trip * 0.85));
         let sitting = |voice: &str, bar: i64| r.block_at(bar).map(|b| b.off.iter().any(|o| *o == voice)).unwrap_or(false);
         let bass_hit = |bar: i64| -> Option<i64> {
@@ -337,6 +340,17 @@ impl Controller {
                 None
             } else if voice == "hat" && in_trip(bar) && r.pattern("hat").map(|p| !p.is_empty()).unwrap_or(false) {
                 Some(1)
+            } else if voice == "stab" && x_hc > 0.0 {
+                let mut best: Option<[f64; 4]> = None;
+                let half = bar.rem_euclid(2);
+                for &e in crate::music::seq::HOUSE_RIFFS[riff_ix] {
+                    if (e[0] as i64).div_euclid(16) == half && e[2] >= (1.0 - x_hc) {
+                        if best.map(|b| e[2] > b[2]).unwrap_or(true) {
+                            best = Some(e);
+                        }
+                    }
+                }
+                best.map(|b| (b[0] as i64).rem_euclid(16))
             } else {
                 hit_step(r, voice, bar)
             }
@@ -1177,7 +1191,7 @@ impl Controller {
             round_to(self.get("feel_sparse"), 0.05),
         ];
         key.extend(r.feel.unwrap_or([-1.0; 15]));
-        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets"] {
+        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy"] {
             key.push(round_to(self.get(k), 0.02));
         }
         if Some(&key) != self.cond.script_key.as_ref() {
@@ -1302,6 +1316,24 @@ impl Controller {
                 }
             }
         }
+    }
+
+    /// Drop boundary cues for `x_riser`: (ret_in_4, ret_in_2, ret_now, in_riser, near_drop, auto).
+    pub fn drop_info(&self, bar: i64) -> (bool, bool, bool, bool, bool, bool) {
+        if !self.auto() {
+            return (false, false, false, false, false, false);
+        }
+        let b16 = bar * 16;
+        let is_drop = |g: &&Gesture| g.typ == GType::Mute && g.name != "clearsub" && (g.to - g.from) >= 32;
+        let ret_in_4 = self.cond.script.iter().filter(is_drop).any(|g| (g.to - g.from) >= 64 && g.to == b16 + 64);
+        let ret_in_2 = self.cond.script.iter().filter(is_drop).any(|g| (g.to - g.from) < 64 && g.to == b16 + 32);
+        let ret_now = self.cond.script.iter().filter(is_drop).any(|g| g.to == b16);
+        let in_riser = self.cond.script.iter().filter(is_drop).any(|g| {
+            let span = if (g.to - g.from) >= 64 { 64 } else { 32 };
+            b16 >= (g.to - span) && b16 < g.to
+        });
+        let near_drop = self.cond.script.iter().filter(is_drop).any(|g| (g.to >= b16 - 64 && g.to <= b16 + 128) || g.from == b16 + 64);
+        (ret_in_4, ret_in_2, ret_now, in_riser, near_drop, true)
     }
 
     /// Whether a strip is cut at step n: by the script where the conductor

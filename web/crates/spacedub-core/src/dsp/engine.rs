@@ -152,6 +152,7 @@ impl Engine {
             Event::Duck { .. } => {
                 self.strips[0].duck();
                 self.strips[1].duck();
+                self.strips[2].duck();
                 // And the space, where `x_space_duck` has given it a depth.
                 for i in [S_ECHO, S_SPRING, S_CHAMBER, S_ROOM] {
                     if self.ctl[ctl::strip(i, ctl::S_DUCK_AMT)] > 0.0 {

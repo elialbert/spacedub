@@ -36,7 +36,7 @@ const CONGA_PATS: [&[[f64; 3]]; 4] = [
 /// [step, length in steps, weight, which shift]: the chord riffs, from the
 /// barest to the busiest. A hit plays when its weight is at least 1 less
 /// the dial.
-const HOUSE_RIFFS: [&[[f64; 4]]; 6] = [
+pub(crate) const HOUSE_RIFFS: [&[[f64; 4]]; 6] = [
     &[[6.0, 2.0, 1.0, 0.0], [22.0, 2.0, 1.0, 0.0], [30.0, 1.5, 0.5, 1.0]],
     &[[3.0, 5.0, 1.0, 0.0], [11.0, 4.0, 0.8, 1.0], [19.0, 5.0, 1.0, 0.0], [27.0, 3.0, 0.7, 2.0]],
     &[[0.0, 2.5, 1.0, 0.0], [3.0, 2.5, 1.0, 0.0], [6.0, 2.0, 0.8, 0.0], [16.0, 2.5, 1.0, 1.0], [19.0, 2.5, 1.0, 1.0], [22.0, 2.0, 0.8, 2.0], [27.0, 1.5, 0.5, 0.0]],
@@ -687,9 +687,11 @@ impl Controller {
         let (pk_snare, pk_skank, pk_open, pk_closed) = if club { (2.0 * pk, -2.0 * pk, 3.0 * pk, -3.0 * pk) } else { (5.0 * pk, if step < 8 { -4.0 * pk } else { -3.0 * pk }, 2.0 * pk, 0.0) };
         let pk_hat = if step % 4 == 2 { pk_open } else { pk_closed };
         let pk_turns = club && bar.rem_euclid(2) == 1;
+        let in_lock = bar >= (r.bars - r.airlock);
+        let in_triplet = x_trip > 0.0 && !in_lock && (x_trip >= 0.99 || hash(seed, bar.div_euclid(4) as f64, 211.0) < (x_trip * 0.85));
         // (One number for the block, and the kind made out of one for the
-        // sixteen bars: see `ext`.)
-        let turn: i64 = if x_pocket > 0.0 && bar.rem_euclid(8) == 7 && hash(seed, bar.div_euclid(8) as f64, 227.0) < x_pocket { ((hash(seed, bar.div_euclid(16) as f64, 229.0) * 3.0).floor() as i64).min(2) } else { -1 };
+        // sixteen bars: see `ext`. Triplet bars are left alone.)
+        let turn: i64 = if x_pocket > 0.0 && !in_triplet && bar.rem_euclid(8) == 7 && hash(seed, bar.div_euclid(8) as f64, 227.0) < x_pocket { ((hash(seed, bar.div_euclid(16) as f64, 229.0) * 3.0).floor() as i64).min(2) } else { -1 };
         // The chord with one note suspended, for four bars at a time: the
         // ninth where the root was (a semitone lower where the scale has no
         // whole tone there), or the eleventh where the third was. The bass
@@ -753,8 +755,6 @@ impl Controller {
                 (1.0 + ((hash(seed, n as f64, salt) - 0.5) * 0.36 * x_ghost), (hash(seed, n as f64, salt + 0.5) - 0.3) * 0.014 * x_ghost)
             }
         };
-        let in_lock = bar >= (r.bars - r.airlock);
-        let in_triplet = x_trip > 0.0 && !in_lock && (x_trip >= 0.99 || hash(seed, bar.div_euclid(4) as f64, 211.0) < (x_trip * 0.85));
         let blk = r.block_at(bar);
         let off: &[&str] = blk.map(|b| b.off.as_slice()).unwrap_or(&[]);
         let dyn_ = blk.map(|b| b.dyn_).unwrap_or(1.0);
@@ -798,6 +798,7 @@ impl Controller {
             self.seq.bass_quiet = 0;
         }
         let ret_bar = self.is_bass_return(n);
+        let (d_ret4, d_ret2, d_ret_now, d_in_riser, d_near_drop, d_auto) = self.drop_info(bar);
 
         // What this bar is doing, for the page's "Now playing".
         if step == 0 {
@@ -830,11 +831,11 @@ impl Controller {
                 if x_hc > 0.0 && !off.iter().any(|o| *o == "stab") {
                     doing.push(format!("chords: {}", RIFF_NAMES[riff_ix]));
                 }
-                if x_vox > 0.0 && hash(seed, bar.div_euclid(4) as f64, 271.0) < (0.25 + (0.6 * x_vox)) {
+                if x_vox > 0.0 && !self.muted_at("stab", n) && hash(seed, bar.div_euclid(4) as f64, 271.0) < (0.25 + (0.6 * x_vox)) {
                     doing.push("vocal chops".into());
                 }
                 let b16 = bar.rem_euclid(16);
-                if x_riser > 0.0 && (b16 >= 12 || ((6..=7).contains(&b16) && hash(seed, bar.div_euclid(16) as f64, 263.0) < x_riser)) {
+                if x_riser > 0.0 && (d_in_riser || (!d_auto && (b16 >= 12 || ((6..=7).contains(&b16) && hash(seed, bar.div_euclid(16) as f64, 263.0) < x_riser)))) {
                     doing.push("riser".into());
                 }
             }
@@ -985,8 +986,8 @@ impl Controller {
             p[np::TAIL] = tail as f32;
             // (The subject: a passing note is first heard in the bass's
             // character alone, and gets its body the block after, when it
-            // has grown.)
-            if !(x_subj > 0.0 && e[3] < 0.5) {
+            // has grown — never withholding the body on a bass return.)
+            if !(x_subj > 0.0 && e[3] < 0.5 && !bass_ret) {
                 self.note(voice::BASS, t, p);
             }
             let mut p = note_args();
@@ -1008,15 +1009,20 @@ impl Controller {
                 p[np::FOLD] = x_fold as f32;
             }
             self.note(voice::GROWL, t, p);
-            // The keyboard over it (`x_bass_layer`), an octave up where the
-            // note is low.
+            // The keyboard over it (`x_bass_layer`): transpose the whole line
+            // up an octave for low keys (by the riddim's root, not per-note)
+            // so octave jumps stay octave jumps, and follow glide and tail.
             if x_layer > 0.0 {
+                let mult = if midicps(r.root as f64) < 72.0 { 2.0 } else { 1.0 };
                 let mut p = note_args();
-                p[np::FREQ] = (if hz < 72.0 { hz * 2.0 } else { hz }) as f32;
+                p[np::FREQ] = (hz * mult) as f32;
+                p[np::FROM] = (from * mult) as f32;
+                p[np::SLIDE] = slide as f32;
                 p[np::DUR] = body_dur as f32;
                 p[np::AMP] = (eff_lv * trim * eff_dyn * x_layer) as f32;
                 p[np::KIND] = x_kind as f32;
                 p[np::ATTACK] = attack.min(0.02) as f32;
+                p[np::TAIL] = tail as f32;
                 tone(&mut p, false);
                 self.note(voice::HOUSE_BASS, t, p);
             }
@@ -1234,8 +1240,9 @@ impl Controller {
             }
         };
         // The shaker (`x_shaker`): every sixteenth, on the hat's strip and
-        // out when the hat is. It is the hat's voice as plain noise.
-        if x_shaker > 0.0 && !in_lock && !in_triplet && hat_pat.is_some() {
+        // out when the hat is (including the pocket's breath and missed hit),
+        // locked to the hat's pocket timing.
+        if x_shaker > 0.0 && !in_lock && !in_triplet && hat_pat.is_some() && !(turn == 0 && step >= 12) && !(turn == 2 && club && step == 14) {
             let h = hand(5.0);
             let mut p = note_args();
             p[np::AMP] = ([0.34, 0.2, 0.42, 0.24][(step % 4) as usize] * x_shaker * trim * h.0) as f32;
@@ -1243,12 +1250,13 @@ impl Controller {
             p[np::PAN] = -0.38;
             tone(&mut p, false);
             p[np::ORGANIC] = 1.0;
-            self.note(voice::HAT, td + h.1, p);
+            self.note(voice::HAT, td + h.1 + pk_hat, p);
         }
         // Congas (`x_congas`): a loop of two bars on the hand drums' strip,
         // one of four, another every sixteen bars. Below half the dial only
-        // the main hits play.
-        if x_congas > 0.0 && !in_lock {
+        // the main hits play. Sits out when the conductor drops drums, in
+        // triplet bars, and on the pocket's bar-8 beat-4 breath.
+        if x_congas > 0.0 && !in_lock && !in_triplet && !self.muted_at("snare", n) && !(turn == 0 && step >= 12) {
             let pat_c = CONGA_PATS[((hash(seed, bar.div_euclid(16) as f64, 241.0) * 4.0).floor() as usize).min(3)];
             let rel = (bar.rem_euclid(2) * 16 + step) as f64;
             for e in pat_c {
@@ -1269,40 +1277,62 @@ impl Controller {
         }
         if x_hc > 0.0 {
             // The house chords (`x_house_chords`): the stab plays a riff of
-            // two bars, the same one for the whole riddim. Some of its
-            // chords are the whole chord moved to another degree; which two
-            // moves it has is new every sixteen bars. The piano (`x_piano`)
-            // takes as much of it as its dial says. When the plan has the
-            // stab sitting out, the riff sits out.
+            // two bars, the same one for the whole riddim. With piano high
+            // (`x_piano > 0.4`) shifted chords are built diatonically in the
+            // riddim's scale; on synth/deep stabs they plane parallel from
+            // the tonic chord (`r.chords[0]`) so bar 2 never double-transposes.
+            // When the plan has the stab sitting out, the riff sits out.
             if pat("stab").is_some() {
                 let hs = hash(seed, bar.div_euclid(16) as f64, 259.0);
                 let rel = (bar.rem_euclid(2) * 16 + step) as f64;
-                let sh: [f64; 2] = [[-2.0, 3.0], [5.0, 3.0], [-2.0, -5.0], [3.0, 5.0], [7.0, 5.0]][((hs * 5.0).floor() as usize).min(4)];
+                let pick5 = ((hs * 5.0).floor() as usize).min(4);
+                let sh: [f64; 2] = [[-2.0, 3.0], [5.0, 3.0], [-2.0, -5.0], [3.0, 5.0], [7.0, 5.0]][pick5];
+                let degs: [usize; 2] = [[5, 6], [3, 6], [2, 3], [6, 5], [4, 3]][pick5];
+                let scale: [i32; 7] = match r.mode {
+                    Mode::Phrygian => [0, 1, 3, 5, 7, 8, 10],
+                    Mode::Dorian => [0, 2, 3, 5, 7, 9, 10],
+                    _ => [0, 2, 3, 5, 7, 8, 10],
+                };
+                let dia_chord = |d: usize| -> Vec<i32> {
+                    (0..4)
+                        .map(|i| {
+                            let ix = d + (i * 2);
+                            scale[ix % 7] + (12 * (ix / 7) as i32)
+                        })
+                        .collect()
+                };
                 for e in HOUSE_RIFFS[riff_ix] {
                     if e[0] != rel || e[2] < (1.0 - x_hc) {
                         continue;
                     }
-                    let ratio = 2f64.powf([0.0, sh[0], sh[1]][e[3] as usize] / 12.0);
-                    let fr: Vec<f64> = voiced(self.chord_hz(&r, &ext(&chord), 55, 4)).iter().map(|f| f * ratio).collect();
-                    let lv = (0.7 + (0.3 * e[2])) * back;
+                    let fr: Vec<f64> = if e[3] == 0.0 {
+                        voiced(self.chord_hz(&r, &ext(&chord), 55, 4))
+                    } else if x_piano > 0.4 {
+                        let dc = dia_chord(degs[e[3] as usize - 1]);
+                        voiced(self.chord_hz(&r, &ext(&dc), 55, 4))
+                    } else {
+                        let ratio = 2f64.powf(sh[e[3] as usize - 1] / 12.0);
+                        voiced(self.chord_hz(&r, &ext(&r.chords[0]), 55, 4)).iter().map(|f| f * ratio).collect()
+                    };
+                    let wt = 0.7 + (0.3 * e[2]);
                     if x_piano < 1.0 {
                         let mut p = note_args();
-                        p[np::AMP] = (lv * (1.0 - x_piano)) as f32;
+                        p[np::AMP] = (wt * back * (1.0 - x_piano)) as f32;
                         p[np::DECAY] = (e[1] * step_dur * 1.2) as f32;
                         freqs(&mut p, &fr);
                         p[np::CUTOFF] = (1300.0 * 2f64.powf(dr2(11.0, 32.0, 1.1))) as f32;
                         tone(&mut p, true);
                         metal(&mut p);
-                        self.note(voice::STAB, t, p);
+                        self.note(voice::STAB, t + pk_skank, p);
                     }
                     if x_piano > 0.0 {
                         let mut p = note_args();
-                        p[np::AMP] = (lv * x_piano) as f32;
+                        p[np::AMP] = (wt * trim * x_piano) as f32;
                         p[np::DECAY] = ((e[1] * step_dur * 1.6) + 0.12) as f32;
                         freqs(&mut p, &fr);
                         p[np::BRIGHT] = clip(0.5 + dr2(15.0, 26.0, 0.4), 0.0, 1.0) as f32;
                         tone(&mut p, false);
-                        self.note(voice::PIANO, t, p);
+                        self.note(voice::PIANO, t + pk_skank, p);
                     }
                 }
             }
@@ -1311,15 +1341,27 @@ impl Controller {
             if e[0] != step as f64 {
                 continue;
             }
+            let fr = voiced(self.chord_hz(&r, &ext(&chord), 55, 4));
             // The stab's filter opens and closes over some thirty bars.
-            let mut p = note_args();
-            p[np::AMP] = (e[1] * back) as f32;
-            p[np::DECAY] = (e[2] * step_dur * 1.2) as f32;
-            freqs(&mut p, &voiced(self.chord_hz(&r, &ext(&chord), 55, 4)));
-            p[np::CUTOFF] = (1300.0 * 2f64.powf(dr2(11.0, 32.0, 1.1))) as f32;
-            tone(&mut p, true);
-            metal(&mut p);
-            self.note(voice::STAB, t, p);
+            if x_piano < 1.0 {
+                let mut p = note_args();
+                p[np::AMP] = (e[1] * back * (1.0 - x_piano)) as f32;
+                p[np::DECAY] = (e[2] * step_dur * 1.2) as f32;
+                freqs(&mut p, &fr);
+                p[np::CUTOFF] = (1300.0 * 2f64.powf(dr2(11.0, 32.0, 1.1))) as f32;
+                tone(&mut p, true);
+                metal(&mut p);
+                self.note(voice::STAB, t, p);
+            }
+            if x_piano > 0.0 {
+                let mut p = note_args();
+                p[np::AMP] = (e[1] * trim * x_piano) as f32;
+                p[np::DECAY] = ((e[2] * step_dur * 1.6) + 0.12) as f32;
+                freqs(&mut p, &fr);
+                p[np::BRIGHT] = clip(0.5 + dr2(15.0, 26.0, 0.4), 0.0, 1.0) as f32;
+                tone(&mut p, false);
+                self.note(voice::PIANO, t, p);
+            }
         }
         }
         for e in at(pat("skank"), bar) {
@@ -1467,10 +1509,11 @@ impl Controller {
                 }
             }
         }
-        // The riser (`x_riser`), on the sigh's strip: noise that climbs for
-        // four bars into every sixteenth bar and, as often as the dial says,
-        // for two into the eighth; and on the first beat after a sixteenth
-        // bar a crash that sinks for a bar.
+        // The riser (`x_riser`), on the sigh's strip: climbs into conductor
+        // drop returns (4 bars for long drops, 2 bars for 2-bar drops) and
+        // crashes on the return downbeat; with the conductor off, or on long
+        // stretches with no nearby drop, falls back to 16-bar phrase boundaries
+        // without ever building straight into a drop.
         if x_riser > 0.0 && step == 0 && !in_lock {
             let lv_r = (0.4 + (0.6 * x_riser)) * trim;
             let b16 = bar.rem_euclid(16);
@@ -1483,20 +1526,35 @@ impl Controller {
                 p[np::HI] = hi;
                 me.note(voice::SWEEP, t, p);
             };
-            if b16 == 12 && (bar + 4) <= life_end {
-                sweep(self, 64.0, lv_r, 0.0, 500.0, 9000.0);
-            }
-            if b16 == 6 && hash(seed, bar.div_euclid(16) as f64, 263.0) < x_riser {
-                sweep(self, 32.0, lv_r * 0.7, 0.0, 700.0, 7000.0);
-            }
-            if b16 == 0 && bar > 0 {
-                sweep(self, 16.0, lv_r * 0.8, 1.0, 600.0, 10000.0);
+            if d_auto {
+                if d_ret4 && (bar + 4) <= life_end {
+                    sweep(self, 64.0, lv_r, 0.0, 500.0, 9000.0);
+                } else if d_ret2 && (bar + 2) <= life_end {
+                    sweep(self, 32.0, lv_r * 0.75, 0.0, 700.0, 7500.0);
+                } else if b16 == 12 && !d_near_drop && (bar + 4) <= life_end && hash(seed, bar.div_euclid(16) as f64, 263.0) < x_riser {
+                    sweep(self, 64.0, lv_r * 0.85, 0.0, 500.0, 9000.0);
+                }
+                if d_ret_now && bar > 0 {
+                    sweep(self, 16.0, lv_r * 0.85, 1.0, 600.0, 10000.0);
+                }
+            } else {
+                if b16 == 12 && (bar + 4) <= life_end {
+                    sweep(self, 64.0, lv_r, 0.0, 500.0, 9000.0);
+                }
+                if b16 == 6 && hash(seed, bar.div_euclid(16) as f64, 263.0) < x_riser {
+                    sweep(self, 32.0, lv_r * 0.7, 0.0, 700.0, 7000.0);
+                }
+                if b16 == 0 && bar > 0 {
+                    sweep(self, 16.0, lv_r * 0.8, 1.0, 600.0, 10000.0);
+                }
             }
         }
         // Vocal chops (`x_vox`), on the melodica's strip: a figure of two
         // bars, one of four, another every sixteen bars with its notes and
-        // vowels moved round, in as many four-bar stretches as the dial says.
-        if x_vox > 0.0 && !in_lock && hash(seed, bar.div_euclid(4) as f64, 271.0) < (0.25 + (0.6 * x_vox)) {
+        // vowels moved round, kept in vocal register (200 to 400 Hz) so
+        // fundamentals sit below every vowel's F1, and silent when chords are
+        // dropped by the conductor.
+        if x_vox > 0.0 && !in_lock && !self.muted_at("stab", n) && hash(seed, bar.div_euclid(4) as f64, 271.0) < (0.25 + (0.6 * x_vox)) {
             let hv = hash(seed, bar.div_euclid(16) as f64, 269.0);
             let rel = (bar.rem_euclid(2) * 16 + step) as f64;
             let penta: [f64; 5] = if r.mode == Mode::Phrygian { [0.0, 1.0, 5.0, 7.0, 10.0] } else { [0.0, 3.0, 5.0, 7.0, 10.0] };
@@ -1505,8 +1563,12 @@ impl Controller {
                 if e[0] != rel {
                     continue;
                 }
+                let mut f_vox = midicps(r.root as f64 + 24.0 + penta[(e[2] as usize + (h2 * 5.0).floor() as usize) % 5]);
+                while f_vox < 200.0 {
+                    f_vox *= 2.0;
+                }
                 let mut p = note_args();
-                p[np::FREQ] = midicps(r.root as f64 + 36.0 + penta[(e[2] as usize + (h2 * 5.0).floor() as usize) % 5]) as f32;
+                p[np::FREQ] = f_vox as f32;
                 p[np::DUR] = (e[1] * step_dur) as f32;
                 p[np::AMP] = ((0.5 + (0.5 * x_vox)) * trim) as f32;
                 p[np::VOWEL] = ((e[3] as usize + (h2 * 3.0).floor() as usize) % 3) as f32;

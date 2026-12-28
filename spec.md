@@ -795,7 +795,7 @@ not change). Neither has been heard.
 | Control | Parameter | What it does |
 | --- | --- | --- |
 | Shared pocket | `x_pocket` | 0 to 1. The upper parts keep the same small leans in every bar; the kick and the bass stay on the grid. A riddim with swing or lag gets the **dub pocket**: the rim 5 ms behind, the skank 4 ms ahead on two and 3 on four, the offbeat hat 2 ms behind, the organ's notes a quarter shorter and its shuffle notes 12% softer. A straight one (Four on the floor, Dancehall) gets the **club pocket**: closed hats 3 ms ahead and open ones 3 ms behind, the clap 2 ms behind, the skank 2 ms ahead, and in every second bar the clap on four 12% heavier and the hat after it 40% shorter. Those are the figures at 100%; the dial scales them. And the eighth bar of a block has, with the dial's odds, one departure, the same kind for sixteen bars: the hats rest from beat four, the rim adds a soft pickup on the last sixteenth, or one hit is missed (the skank's last chop; in the club pocket the last offbeat hat). Triplet bars are left alone. |
-| Bass subject | `x_subject` | 0 to 1. A bass phrase has two or three landmarks: its first note, its last, and its longest. For the first blocks of a chapter (2 at the least, 6 at 100%) the planner leaves them alone, brings no old phrase back over them, and changes at most one other note a block. A passing note, which the planner brings in quietly, is played by the bass's character alone for its first block and gets its body when it has grown. Styles 6 to 10 are not touched (their notes do not move). It is an input to the generator, like Restless: the riddim is written again. |
+| Bass subject | `x_subject` | 0 to 1. On styles 1 to 5, a bass phrase has two or three landmarks: its first note, its last, and its longest. For the first blocks of a chapter (2 at the least, 6 at 100%) the planner leaves them alone, brings no old phrase back over them, and changes at most one note dimension a block (leaving any remaining novelty budget for spectrum, dynamics or density). A passing note, which the planner brings in quietly, is played by the bass's character alone for its first block and gets its body when it has grown (never withheld on a bass return). On locked styles 6 to 13, a chapter imprints a recurring two-bar accent and length contour on the fixed grid, preserves it with proportional length edits, and holds the turnaround pitch during early blocks. It is an input to the generator, like Restless: the riddim is written again. |
 
 What was measured:
 
@@ -834,11 +834,11 @@ strip's fader, sends, cuts and throws are its.
 
 | Voice | Strip | What it is |
 | --- | --- | --- |
-| Clap | snare | Three bursts of band-passed noise 11 and 10 ms apart and a fourth that dies away over about 150 ms. Nothing under 400 Hz. |
-| House bass | mid | A keyboard over the bass's body, an octave up where the note is under 72 Hz, high-passed twice at 85 Hz. Organ: drawbars at the note, the octave, the twelfth and the fifteenth, with a key click. Pluck: a saw and a pulse through a resonant low-pass that closes. Reese: three saws a little apart under a low filter. |
+| Clap | snare | Three bursts of band-passed noise 8 ms apart with slight stereo spread, and a stereo tail that dies away over about 150 ms. Nothing under 400 Hz. |
+| House bass | mid | A keyboard over the bass's body, transposed uniformly up an octave for low keys (by the riddim's root, keeping octave jumps intact), following glide and tail, high-passed twice at 85 Hz, and ducked by `duck_db` alongside `bass` and `growl`. Organ: hollow percussive M1-style organ (strong fundamental and percussively decaying 3rd harmonic, light 2nd/4th, key click). Pluck: a saw and a pulse through a resonant low-pass that closes. Reese: three saws ±1.1% apart with upper stereo spread under a low filter. |
 | Piano | stab | Four notes, each a sine bent by another at the same pitch, hard at the hammer and hardly a moment later, an octave string over it, and the hammer's knock. Nothing under 180 Hz. |
-| Vocal chop | melodica | A saw and a narrow pulse with a little air through three fixed formants ("ah", "eh" or "oh"), with a scoop up into the note. Nothing under 250 Hz. |
-| Sweep | sigh | Noise through a band-pass that climbs as it gets louder, or, falling, starts loud and bright and sinks. Nothing under 250 Hz. |
+| Vocal chop | melodica | A saw and a narrow pulse with a little air through three formants ("ah", "eh" or "oh", Q ~6–8 with a gentle F2 diphthong glide), with a scoop up into the note. Nothing under 250 Hz. |
+| Sweep | sigh | Stereo noise through a resonant band-pass (`rq 0.38`) that climbs as it gets louder, or, falling, starts loud and bright and sinks. Nothing under 250 Hz. |
 
 | Control | Parameter | What it does |
 | --- | --- | --- |
@@ -846,20 +846,21 @@ strip's fader, sends, cuts and throws are its.
 | Shuffle | `x_shuffle` | 0 to 1. Every odd sixteenth is later by up to a fifth of a step, for every voice, on top of the riddim's own swing (which Four on the floor sets to none). At 100% and 128 BPM that is 23 ms. |
 | Kick punch | `x_kick_punch` | 0 to 1. The kick's pitch starts up to 90% higher and comes down a third sooner, the drum is up to 30% shorter, the click up to 3.5 times louder, and a knock (a tone falling from 330 to 150 Hz in 30 ms) is added. The note it settles on does not change. |
 | Clap | `x_clap` | 0 to 1. The written snare hits at 0.75 or louder (the backbeat, not the fills, ghosts or rolls) go over to the clap by this much; at 100% the drum under it is left at 15%. |
-| Shaker | `x_shaker` | 0 to 1. A shaker on every sixteenth, loudest on the offbeat eighths, on the hat's strip (it is the hat's voice as plain noise). Out when the plan has the hat out, in triplet bars and in the airlock. |
-| Congas | `x_congas` | 0 to 1. A two-bar loop on the hand drums' strip, one of four, another every sixteen bars: a low conga on the root two octaves up, a high one a fifth over it, a slap, and a tom. Below 50% only the hits at 0.7 or louder play; the dial is also the level. |
-| House chords | `x_house_chords` | 0 to 1. The stab plays a two-bar riff in place of its one or two written hits, the same riff for the whole riddim. Each hit has a weight and plays when the weight is at least 1 less the dial. Some hits are the whole chord moved to another degree (down a tone, up a minor third, a fourth or a fifth, down a fourth): which two moves the riff has is new every sixteen bars. Voicings, ninths, Less synth and Metal chords act on it as on the stab. When the plan has the stab sitting out, the riff sits out. |
+| Shaker | `x_shaker` | 0 to 1. A shaker on every sixteenth, loudest on the offbeat eighths, on the hat's strip (it is the hat's voice as plain noise), locked to the hat's `x_pocket` timing and bar-8 breath/missed hit. Out when the plan has the hat out, in triplet bars and in the airlock. |
+| Congas | `x_congas` | 0 to 1. A two-bar loop on the hand drums' strip, one of four, another every sixteen bars: a low conga on the root two octaves up, a high one a fifth over it, a slap, and a tom. Below 50% only the hits at 0.7 or louder play; the dial is also the level. Sits out in triplet bars, on `x_pocket`'s bar-8 beat-4 breath, and when the conductor drops drums. |
+| House chords | `x_house_chords` | 0 to 1. The stab plays a two-bar riff in place of its one or two written hits, the same riff for the whole riddim, and conductor `stab` throws aim at its actual hits. Each hit has a weight and plays when the weight is at least 1 less the dial. Shifted hits are built diatonically in the riddim's scale when `x_piano > 0.4`, or parallel-planed from the tonic chord (`chords[0]`, never double-transposing on bar 2) on synth/deep stabs; which two moves the riff has is new every sixteen bars. Voicings, ninths, Less synth, Metal chords and `x_pocket` act on it. When the plan has the stab sitting out, the riff sits out. |
 | Which riff | `x_riff_busy` | 0 to 1. Six riffs from bare to busy: a single stab, long chords, three-three-two, offbeat stabs, dotted, piano riff. The dial picks a neighbouring pair and the riddim's seed one of the two. "Now playing" names it. |
-| Piano | `x_piano` | 0 to 1. How much of the riff the piano plays in place of the stab. |
+| Piano | `x_piano` | 0 to 1. How much of the chord stab (either the house riff or the written dub stab when `x_house_chords` is 0) the piano plays in place of the stab, at full `trim` (not attenuated by Less synth). |
 | Bass layer | `x_bass_layer` | 0 to 1. Every bass note also plays on the house bass, at this level against the body. Not in triplet bars. The body and the character under it are untouched (the growl has its own fader). |
 | Bass layer is | `x_bass_kind` | Organ under 25%, pluck to 75%, reese above. |
 | Pump | `x_pump` | 0 to 9 dB. The kick ducks the stab, skank, organ, melodica, sigh, horn and drone strips, with the same shape as it ducks the bass. |
-| Riser | `x_riser` | 0 to 1. On the sigh's strip: a sweep that climbs for four bars into every sixteenth bar; with the dial's odds one of two bars into the eighth; and on the first beat after a sixteenth bar a falling sweep of one bar. The dial is also the level (40% of full at its least). |
-| Vocal chops | `x_vox` | 0 to 1. On the melodica's strip: a two-bar figure of four or five chops, one of four, another every sixteen bars with its notes (the riddim's pentatonic, three octaves over the root) and vowels moved round. It plays in 25% to 85% of four-bar stretches by the dial, which is also the level. |
+| Riser | `x_riser` | 0 to 1. On the sigh's strip: with the conductor on, climbs for four bars into long drop returns (two bars into 2-bar drops) and crashes on the return downbeat, falling back to 16-bar phrase boundaries only when no drop is nearby and never building into a drop; with the conductor off, climbs into every sixteenth bar and crashes on the one. The dial is also the level (40% of full at its least). |
+| Vocal chops | `x_vox` | 0 to 1. On the melodica's strip: a two-bar figure of four or five chops, one of four, another every sixteen bars with its notes (the riddim's pentatonic in vocal register, 200 to 400 Hz, below every vowel's F1) and vowels moved round. It plays in 25% to 85% of four-bar stretches by the dial, which is also the level, and sits out when the conductor drops chords. |
 
 Three Bass buttons (`feel_bass` 11 to 13), locked like styles 6 to 10:
-the planner never moves an onset, and changes length, the last note of
-the second bar, timbre, dynamics and the upper layers.
+the planner never moves an onset, preserves the `+12` octave jump across
+every key, and changes length, the last note of the second bar, timbre,
+dynamics and the upper layers.
 
 | Style | What it plays |
 | --- | --- |
@@ -875,14 +876,20 @@ above `e1`.
 - **`deep house`**: 117 to 125 BPM. Deep sub bass under a reese at 40%,
   the long-chords or three-three-two riff on the electric piano (Less
   synth 85%) with ninths, shuffle 45%, a soft clap, shaker, open hats on
-  the offbeats, a few congas, a 2.6 s room, the chords pumped 5 dB.
+  the offbeats, a few congas, a 2.6 s room, the chords pumped 5 dB,
+  `x_pocket` 75%, `x_subject` 70%.
 - **`tech house`**: 122 to 130 BPM. House roll bass with the pluck at
-  75%, kick punch 80%, shuffle 60%, the full conga loop, shaker, vocal
-  chops at 75% into the echo, risers at 80%, rolls at 80%, a single
-  metal stab for chords, a little of the hypnotic sequence, a 1.4 s room.
+  75%, kick punch 80%, shuffle 60%, trimmed percussion/chops/risers for
+  more negative space, sparse metal stab (`x_house_chords` 45%, `x_seq`
+  off), a 1.4 s room, `x_pocket` 85%, `x_subject` 70%.
 - **`piano house`**: 120 to 128 BPM. Organ house bass with the organ
-  layer at 85%, the dotted or piano riff with the piano at 90%, the
-  organ bubble kept at -7 dB, clap, open hats, Crunchier at 30%.
+  layer at 85%, the dotted or piano riff with the piano at 90% in
+  diatonic chord progressions, organ bubble muted so chords never clash,
+  clap, open hats, Crunchier at 30%, `x_pocket` 70%, `x_subject` 75%.
+- **`club 128`** and **`ukg bounce`** also now use the House dials
+  (`club 128`: House tempo, clap, kick punch, shuffle, pump, shaker,
+  riser; `ukg bounce`: clap, kick punch, shaker, vocal chops, organ bass
+  layer, pump).
 
 What was measured (`tests/house.rs`, and the private SuperCollider engine
 against the browser engine):

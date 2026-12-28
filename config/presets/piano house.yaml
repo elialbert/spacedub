@@ -123,7 +123,7 @@ news.send_chamber: -14.0
 news.send_echo: -10.0
 news.send_spring: -60.0
 news_on: 1.0
-organ.fader: -7.0
+organ.fader: -60.0
 organ.hpf: 20.0
 organ.pre: 0.0
 organ.send_chamber: -60.0
@@ -238,7 +238,7 @@ x_four_floor: 1.0
 x_freeze: 0.0
 x_fx_colour: 0.5
 x_ghosts: 0.3
-x_horn: 0.2
+x_horn: 0.0
 x_house_bpm: 1.0
 x_house_chords: 1.0
 x_kick_punch: 0.6
@@ -283,7 +283,7 @@ x_space_duck: 6.0
 x_squelch: 0.0
 x_strip_sweep: 0.6
 x_stutter: 0.6
-x_subject: 0.0
+x_subject: 0.75
 x_tail: 0.0
 x_tight_drops: 1.0
 x_triplets: 0.0

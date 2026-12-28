@@ -402,7 +402,7 @@ impl Controller {
                 }
             }
             Func::Duck => {
-                for i in 0..2 {
+                for i in 0..3 {
                     self.ctl(ctl::strip(i, ctl::S_DUCK_AMT), 1.0 - dbamp(-v));
                 }
             }

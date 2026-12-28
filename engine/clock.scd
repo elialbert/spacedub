@@ -106,7 +106,7 @@
 		// (The station moves the dials at every riddim. The day it deals
 		// does not depend on where they stand, and is not dealt again.)
 		var key = if(stKey.notNil) { [tint, stKey] } { [tint, feel[\slow], feel[\sparse], feel[\static], feel[\bass], feel[\restless],
-			feel[\phrygian], feel[\offbeat], feel[\phrase4], feel[\poly], feel[\fourFloor], feel[\fast], feel[\dancehall], feel[\short], feel[\subject]] };
+			feel[\phrygian], feel[\offbeat], feel[\phrase4], feel[\poly], feel[\fourFloor], feel[\fast], feel[\dancehall], feel[\short], feel[\subject], feel[\houseBpm]] };
 		// A dial being dragged crosses many steps, and dealing a day is
 		// some sixty riddims of work on the thread that plays the notes.
 		// So the old day plays on until the dial has rested a moment.

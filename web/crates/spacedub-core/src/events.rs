@@ -245,7 +245,7 @@ pub mod np {
     // brightness, the vocal chop's vowel and scoop (the sweep uses DUR,
     // FALL, LO and HI)
     pub const PUNCH: usize = 7;
-    pub const KIND: usize = 7;
+    pub const KIND: usize = 15;
     pub const BRIGHT: usize = 13;
     pub const VOWEL: usize = 7;
     pub const SCOOP: usize = 8;

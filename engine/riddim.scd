@@ -201,8 +201,12 @@
 		vary = rf.value >= still;
 		// Sparser: in some riddims every other bar is the downbeat alone.
 		restOdd = rf.value < (sparse * 0.4);
+		asked = (feel[\bass] ? 0).round.asInteger.clip(0, 13);
 		low = lowMidi - r[\root];  // how far below the root the sub allows
 		top = low + (19 - (7 * still)).round.asInteger;
+		// House bass styles (`house roll`, `organ house`, `deep sub`) rely on
+		// octave jumps (`+12`); never fold them back down to the root.
+		if(asked >= 11) { top = top.max(12) };
 		tones = { |chord|
 			// The chord's notes as semitones from the key's root, placed
 			// as low as the sub allows.
@@ -234,7 +238,6 @@
 		// A style gives a phrase of two bars, and the planner below then
 		// changes that phrase a little at a time. The Bass buttons hold
 		// one style; otherwise the style changes every few minutes.
-		asked = (feel[\bass] ? 0).round.asInteger.clip(0, 13);
 		choose = { |v|
 			var w = [1, 1.2, 1, 0.8, 1.5 * (1 - sparse)], x = v * w.sum, i = 0;
 			while { (i < 4) and: { x >= w[i] } } { x = x - w[i]; i = i + 1 };
@@ -572,16 +575,18 @@
 					switch(dim,
 						\pitch, {
 							var lastIdx = if(style >= 10) { ph[1].size - 1 } { switch(style, 7, { 11 }, 9, { 7 }, { 3 }) };
-							if((u.() >= still) and: { lastIdx >= 0 } and: { ph[1].size > lastIdx }) {
+							if(kept.not and: { u.() >= still } and: { lastIdx >= 0 } and: { ph[1].size > lastIdx }) {
 								var to = altOf.(u.(), u.());
 								ph[1][lastIdx][1] = if(ph[1][lastIdx][1] == 0) { to } { 0 };
 							};
 						},
 						\place, { },
 						\dur, {
-							if(style >= 10) {
+							if((style >= 10) or: { xSubj > 0 }) {
 								var mul = [0.78, 0.92, 1.0, 1.15][ix.(u.(), 4)];
-								ph = ph.collect { |bar| bar.collect { |x| [x[0], x[1], (x[2] * mul).clip(if(style == 11) { 0.6 } { 0.8 }, if(style == 13) { 5.5 } { 3.4 }).round(0.1), x[3], x[4]] } };
+								var loD = if([7, 9].includes(style)) { 0.55 } { if(style == 11) { 0.6 } { 0.8 } };
+								var hiD = switch(style, 13, { 5.5 }, 7, { 0.95 }, 9, { 0.95 }, 6, { 3.6 }, 8, { 2.2 }, { 3.4 });
+								ph = ph.collect { |bar| bar.collect { |x| [x[0], x[1], (x[2] * mul).clip(loD, hiD).round(0.1), x[3], x[4]] } };
 							} {
 								var len = switch(style,
 									6, { [2.0, 2.6, 3.2, 3.6][ix.(u.(), 4)] },
@@ -669,13 +674,14 @@
 
 			dims.do { |d| stale[d] = 0 };
 			r[\plan] = nBlocks.collect { |k|
-				var label, n = 0, ranked;
+				var label, n = 0, applied = 0, ranked;
 				if(left <= 0) {
 					// A new chapter: another style, and a phrase from it.
-					var was = style;
+					var was = style, q8;
 					style = if(asked > 0) { asked } { choose.(u.()) };
 					if((asked == 0) and: { style == was }) { style = choose.(u.()) };
-					phrase = basePhrase.(style, 8.collect { u.() });
+					q8 = 8.collect { u.() };
+					phrase = basePhrase.(style, q8);
 					left = 6 + ix.(u.(), 7);
 					{
 						var z = 5.collect { rx.value };
@@ -703,9 +709,25 @@
 							marks = marks.add([long[0], long[1]]);
 						};
 					};
+					// Locked styles (`feel_bass` 6 to 13): a subject is a
+					// recurring 2-bar accent and length contour imprinted at
+					// chapter start and preserved by proportional `dur` edits.
+					if((xSubj > 0) and: { style >= 6 } and: { phrase[0].notEmpty } and: { phrase[1].notEmpty }) {
+						var s0 = ix.(q8[7], phrase[0].size), s1 = ix.((q8[7] * 13.7) % 1, phrase[1].size);
+						var loD = if([7, 9].includes(style)) { 0.55 } { 0.6 };
+						phrase = copy.(phrase);
+						phrase[0][s0][3] = (phrase[0][s0][3] * (1 + (0.14 * xSubj))).min(1.12).round(0.01);
+						if(phrase[0].size >= 2) {
+							var b0 = (s0 + 1) % phrase[0].size;
+							phrase[0][b0][3] = (phrase[0][b0][3] * (1 - (0.22 * xSubj))).max(0.55).round(0.01);
+							phrase[0][b0][2] = (phrase[0][b0][2] * (1 - (0.18 * xSubj))).max(loD).round(0.1);
+						};
+						phrase[1][s1][3] = (phrase[1][s1][3] * (1 - (0.20 * xSubj))).max(0.55).round(0.01);
+						phrase[1][s1][2] = (phrase[1][s1][2] * (1 - (0.15 * xSubj))).max(loD).round(0.1);
+					};
 				} {
 					age = age + 1;
-					kept = (xSubj > 0) and: { style < 6 } and: { age <= (2 + (4 * xSubj)).round.asInteger };
+					kept = (xSubj > 0) and: { age <= (2 + (4 * xSubj)).round.asInteger };
 					moves = 0;
 					budget = (budget + 0.25 + (restless * 1.1) + (u.() * 0.3)).min(2);
 					dims.do { |d| stale[d] = stale[d] + 1 };
@@ -720,14 +742,17 @@
 						label = "an old phrase back";
 					} {
 						ranked = dims.collect { |d| [d, stale[d] * (0.5 + u.())] }.sort { |a, b| a[1] > b[1] };
-						while { (budget >= 1) and: { n < 2 } and: { ranked[n][1] > 1.6 } } {
-							// (The subject: one change to the notes at a time.)
+						while { (budget >= 1) and: { applied < 2 } and: { n < ranked.size } and: { ranked[n][1] > 1.6 } } {
+							// (The subject: one change to the notes at a time;
+							// a skipped second note dim leaves the spare budget
+							// free for spectrum, dynamics or density.)
 							var noteDim = (xSubj > 0) and: { style < 6 } and: { [\pitch, \place, \dur].includes(ranked[n][0]) };
 							if(noteDim and: { moves >= 1 }) { n = n + 1 } {
 								if(noteDim) { moves = moves + 1 };
 								mutate.(ranked[n][0]);
 								stale[ranked[n][0]] = 0;
 								budget = budget - 1;
+								applied = applied + 1;
 								n = n + 1;
 							};
 						};

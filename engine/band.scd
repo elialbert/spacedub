@@ -455,48 +455,61 @@
 	// Lab's House section and is silent with that dial at 0.
 
 	// Clap (`x_clap`), on the snare's strip: hands, not a drum. Three
-	// short bursts of band-passed noise 11 and 10 ms apart, as several
-	// pairs of hands not quite together, and then the room: a fourth
-	// burst that dies away over `decay`. Nothing under 400 Hz.
+	// short bursts of band-passed noise 8 ms apart with slight stereo
+	// spread, as several pairs of hands not quite together, and then the
+	// stereo room tail that dies away over `decay`. Nothing under 400 Hz.
 	SynthDef(\sdClap, { |out = 0, amp = 1, decay = 0.15, pan = 0, crunch = 0, deep = 0|
 		var dark = 1 - (deep * 0.3), d = decay.max(0.03);
-		var noise = WhiteNoise.ar;
-		var bursts = EnvGen.ar(Env.perc(0.0005, 0.009))
-			+ EnvGen.ar(Env([0, 0, 1, 0], [0.011, 0.0005, 0.009], [0, 0, -4]))
-			+ EnvGen.ar(Env([0, 0, 1, 0], [0.021, 0.0005, 0.009], [0, 0, -4]));
-		var tail = EnvGen.ar(Env([0, 0, 1, 0], [0.031, 0.0005, d], [0, 0, -5]));
-		var sig = (BPF.ar(noise, 1250 * dark, 0.55) * (bursts + tail) * 1.6) + (BPF.ar(noise, 2600 * dark, 0.9) * tail * 0.35);
-		sig = HPF.ar(sig, 400);
-		EnvGen.kr(Env.linen(0, 0.04 + d, 0.01), doneAction: 2);
+		var nL = WhiteNoise.ar, nR = WhiteNoise.ar;
+		var b1 = EnvGen.ar(Env.perc(0.0005, 0.008));
+		var b2 = EnvGen.ar(Env([0, 0, 1, 0], [0.008, 0.0005, 0.008], [0, 0, -4]));
+		var b3 = EnvGen.ar(Env([0, 0, 1, 0], [0.016, 0.0005, 0.008], [0, 0, -4]));
+		var tail = EnvGen.ar(Env([0, 0, 1, 0], [0.024, 0.0005, d], [0, 0, -5]));
+		var sigL = (BPF.ar(nL, 1250 * dark, 0.55) * ((b1 * 1.15) + (b2 * 0.85) + b3 + tail) * 1.6)
+			+ (BPF.ar(nL, 2600 * dark, 0.9) * tail * 0.35);
+		var sigR = (BPF.ar(nR, 1250 * dark, 0.55) * ((b1 * 0.85) + (b2 * 1.15) + b3 + tail) * 1.6)
+			+ (BPF.ar(nR, 2600 * dark, 0.9) * tail * 0.35);
+		var sig = HPF.ar([sigL, sigR], 400);
+		EnvGen.kr(Env.linen(0, 0.035 + d, 0.01), doneAction: 2);
 		sig = crunchFn.((sig * amp * 0.9).tanh, crunch, 4200);
-		Out.ar(out, Pan2.ar(sig, pan));
+		Out.ar(out, Balance2.ar(sig[0], sig[1], pan));
 	}).add;
 
 	// House bass (`x_bass_layer`), on the second bass's strip: a layer
-	// over the bass's body, an octave up where the note is low, so that
-	// the line is heard on small speakers and has the sound of a keyboard.
-	// The body under it is untouched. `kind` (`x_bass_kind`):
-	//   0  organ: drawbars at the note, its octave, the twelfth and the
-	//      fifteenth, with a key click, a little louder at its start
+	// over the bass's body, transposed uniformly up an octave for low keys
+	// so octave jumps stay octave jumps. Follows `from`/`slide` and `tail`
+	// alongside the body. `kind` (`x_bass_kind`):
+	//   0  organ: hollow percussive M1-style house organ (strong 1st and
+	//      percussively decaying 3rd harmonic, light 2nd/4th, key click)
 	//   1  pluck: a saw and a pulse through a resonant low-pass that
 	//      snaps shut, the rubbery short bass of tech house
-	//   2  reese: three saws a little apart under a low filter, slowly
-	//      beating
+	//   2  reese: three saws ±1.1% apart with subtle upper stereo width
+	//      under a low filter, audibly beating even on short notes
 	// High-passed twice at 85 Hz: the sub is the body's.
-	SynthDef(\sdHouseBass, { |out = 0, freq = 98, amp = 1, dur = 0.2, kind = 0, attack = 0.004, deep = 0, crunch = 0|
-		var hold = dur.max(0.04), f = freq.max(lowest * 2), dark = 1 - (deep * 0.4);
+	SynthDef(\sdHouseBass, { |out = 0, freq = 98, from = 98, slide = 0.03, amp = 1, dur = 0.2, kind = 0,
+			attack = 0.004, deep = 0, crunch = 0, tail = 0|
+		var hold = dur.max(0.04), dark = 1 - (deep * 0.4), loF = lowest * 2;
+		var f = (XLine.kr(from.max(loF), freq.max(loF), slide.max(0.001))
+			* (1 - (tail.clip(0, 1) * 0.06 * EnvGen.kr(Env([0, 0, 1], [hold * 0.55, (hold * 0.45) + 0.1], 2))))).max(loF);
 		var env = EnvGen.ar(Env.linen(attack.clip(0.002, 0.05), hold, 0.05, 1, \sine), doneAction: 2);
 		// (It starts at its top: a filter that is opened in a jump rings.)
 		var fall = EnvGen.ar(Env([1, 0], [(hold * 0.9).max(0.06)], -4));
-		var organ = (((SinOsc.ar(f) * 0.8) + (SinOsc.ar(f * 2, 0.5) * 0.55) + (SinOsc.ar(f * 3, 1.1) * 0.3) + (SinOsc.ar(f * 4) * 0.12))
-			* (0.6 + (0.4 * fall))) + (BPF.ar(WhiteNoise.ar, 1800, 0.8) * EnvGen.ar(Env.perc(0.0005, 0.008)) * 0.5);
+		var perc3 = EnvGen.ar(Env([1, 0], [(hold * 0.6).clip(0.035, 0.14)], -5));
+		var organ = (((SinOsc.ar(f) * 0.85) + (SinOsc.ar(f * 2, 0.5) * 0.22) + (SinOsc.ar(f * 3, 1.1) * 0.72 * (0.25 + (0.75 * perc3)))
+			+ (SinOsc.ar(f * 4) * 0.1)) * (0.65 + (0.35 * fall)))
+			+ (BPF.ar(WhiteNoise.ar, 1800, 0.8) * EnvGen.ar(Env.perc(0.0005, 0.008)) * 0.55);
 		var pluck = RLPF.ar((Saw.ar(f) * 0.7) + (Pulse.ar(f, 0.45) * 0.4), (f * (1.5 + (9 * fall)) * dark).clip(120, 5000), 0.4)
 			* (0.35 + (0.65 * fall));
-		var reese = RLPF.ar(Mix(Saw.ar(f * [0.994, 1, 1.006])) * 0.4, (f * 4.5 * dark).clip(180, 1600), 0.6);
-		var sig = Select.ar(kind.round.clip(0, 2), [organ * 0.5, pluck * 0.9, reese * 0.8]);
+		var sLo = Saw.ar(f * 0.989), sMid = Saw.ar(f), sHi = Saw.ar(f * 1.011);
+		var rCut = (f * 4.5 * dark).clip(180, 1600);
+		var reese = [
+			RLPF.ar((sLo * 0.7) + (sMid * 0.5) + (sHi * 0.2), rCut, 0.6),
+			RLPF.ar((sHi * 0.7) + (sMid * 0.5) + (sLo * 0.2), rCut, 0.6)
+		] * 0.68;
+		var sig = Select.ar(kind.round.clip(0, 2), [(organ * 0.5) ! 2, (pluck * 0.9) ! 2, reese]);
 		sig = HPF.ar(HPF.ar(sig, 85), 85);
 		sig = crunchFn.((sig * env * amp * 0.5).tanh, crunch * 0.5, 4000);
-		Out.ar(out, sig ! 2);
+		Out.ar(out, sig);
 	}).add;
 
 	// Piano (`x_piano`), on the stab's strip: the bright, thin, hard piano
@@ -521,33 +534,35 @@
 
 	// Vocal chop (`x_vox`), on the melodica's strip: a syllable cut from
 	// a singer who was never there. A saw and a narrow pulse with a little
-	// air, through three formants that stay where they are for the whole
-	// chop (`vowel`: 0 "ah", 1 "eh", 2 "oh"), with a scoop up into the
-	// note. Nothing under 250 Hz.
-	SynthDef(\sdVox, { |out = 0, freq = 330, amp = 1, dur = 0.15, pan = 0, vowel = 0, scoop = 0.3, deep = 0, crunch = 0|
+	// air, through three formants (`vowel`: 0 "ah", 1 "eh", 2 "oh") with a
+	// gentle diphthong glide on F2 and a scoop up into the note. Nothing
+	// under 250 Hz.
+	SynthDef(\sdVox, { |out = 0, freq = 260, amp = 1, dur = 0.15, pan = 0, vowel = 0, scoop = 0.3, deep = 0, crunch = 0|
 		var hold = dur.max(0.04), v = vowel.round.clip(0, 2);
 		var env = EnvGen.ar(Env([0, 1, 0.85, 0], [0.006, hold, 0.05], [2, 0, -3]), doneAction: 2);
 		var f = freq * (1 - (scoop * 0.12 * EnvGen.kr(Env([1, 0], [0.05], -3))));
+		var gl = Line.kr(0.94, 1.06, hold);
 		var src = (Saw.ar(f) * 0.6) + (Pulse.ar(f * 1.005, 0.3) * 0.4) + (WhiteNoise.ar * 0.05);
-		var sig = BPF.ar(src, Select.kr(v, [800, 400, 450]), 0.1) + (BPF.ar(src, Select.kr(v, [1150, 1900, 800]), 0.09) * 0.6)
-			+ (BPF.ar(src, Select.kr(v, [2900, 2600, 2830]), 0.08) * 0.25);
+		var sig = BPF.ar(src, Select.kr(v, [800, 420, 460]), 0.16)
+			+ (BPF.ar(src, Select.kr(v, [1150, 1900, 820]) * gl, 0.14) * 0.65)
+			+ (BPF.ar(src, Select.kr(v, [2900, 2600, 2830]), 0.12) * 0.28);
 		sig = LPF.ar(HPF.ar(sig, 250), 5000 * (1 - (deep * 0.4)));
-		sig = crunchFn.((sig * env * amp * 1.5).tanh * 0.6, crunch * 0.5, 4500);
+		sig = crunchFn.((sig * env * amp * 1.35).tanh * 0.6, crunch * 0.5, 4500);
 		Out.ar(out, Pan2.ar(sig, pan));
 	}).add;
 
-	// Sweep (`x_riser`), on the sigh's strip: noise through a band-pass
-	// that climbs from `lo` to `hi` over `dur` while it gets louder, the
-	// riser that leads into a new phrase; or with `fall` the other way
-	// round, loud and bright at once and then sinking, the crash on the
+	// Sweep (`x_riser`), on the sigh's strip: noise through a resonant
+	// band-pass that climbs from `lo` to `hi` over `dur` while it gets
+	// louder, the riser that leads into a return; or with `fall` the other
+	// way round, loud and bright at once and then sinking, the crash on the
 	// one. The two sides have noise of their own. Nothing under 250 Hz.
 	SynthDef(\sdSweep, { |out = 0, amp = 1, dur = 4, fall = 0, lo = 500, hi = 9000|
 		var hold = dur.max(0.2), prog = Line.kr(0, 1, hold), down = fall > 0.5;
 		var cut = Select.kr(down, [prog.linexp(0, 1, lo, hi), prog.linexp(0, 1, hi, lo)]).clip(200, 12000);
 		var lvl = Select.kr(down, [prog.squared, (1 - prog).squared]);
 		var env = EnvGen.ar(Env.linen(0.005, hold, 0.03), doneAction: 2);
-		var sig = HPF.ar(BPF.ar(WhiteNoise.ar(1 ! 2), cut, 0.6), 250);
-		Out.ar(out, sig * lvl * env * amp * 0.5);
+		var sig = HPF.ar(BPF.ar(WhiteNoise.ar(1 ! 2), cut, 0.38), 250);
+		Out.ar(out, sig * lvl * env * amp * 0.6);
 	}).add;
 
 	(

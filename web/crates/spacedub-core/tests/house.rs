@@ -142,7 +142,7 @@ fn notes(preset: &str, sets: &[(&str, f64)]) -> (Vec<(u8, f64, spacedub_core::ev
 
 #[test]
 fn the_shuffle_moves_the_odd_sixteenths_and_nothing_else() {
-    let (a, _) = notes("club 128", &[]);
+    let (a, _) = notes("club 128", &[("x_shuffle", 0.0)]);
     let (b, _) = notes("club 128", &[("x_shuffle", 1.0)]);
     assert_eq!(a.len(), b.len());
     let (mut moved, mut most) = (0, 0.0f64);
@@ -155,6 +155,42 @@ fn the_shuffle_moves_the_odd_sixteenths_and_nothing_else() {
     }
     println!("shuffle at 100%: {} of {} notes later, by {:.1} ms", moved, a.len(), most * 1000.0);
     assert!(moved > 20 && most > 0.015 && most < 0.03);
+}
+
+#[test]
+fn house_bass_keeps_octave_jumps_and_ducks_with_the_kick() {
+    use spacedub_core::events::np;
+    // Tech house (`house roll`) has root notes and an octave-up note (`tone 4`):
+    // `HOUSE_BASS` must keep the 2:1 ratio instead of collapsing to unison.
+    let (n, _) = notes("tech house", &[]);
+    let mut freqs: Vec<f32> = n.iter().filter(|x| x.0 == voice::HOUSE_BASS).map(|x| x.2[np::FREQ]).collect();
+    freqs.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let lo = *freqs.first().expect("houseBass notes");
+    let hi = *freqs.last().expect("houseBass notes");
+    assert!(hi / lo > 1.9, "houseBass octave collapsed: lo={:.1} Hz hi={:.1} Hz", lo, hi);
+    // And `mid` (carrying houseBass) ducks under `duck_db`.
+    let dry = solo("mid", &[("x_bass_layer", 1.0), ("x_bass_kind", 0.0), ("duck_db", 0.0)]);
+    let ducked = solo("mid", &[("x_bass_layer", 1.0), ("x_bass_kind", 0.0), ("duck_db", 6.0)]);
+    assert!(lv(&ducked).1 < lv(&dry).1 - 1.0, "mid strip did not duck under duck_db: {:.1} vs {:.1}", lv(&ducked).1, lv(&dry).1);
+}
+
+#[test]
+fn piano_plays_without_house_chords_and_locked_subject_preserves_grid() {
+    let p_only = solo("stab", &[("x_house_chords", 0.0), ("x_piano", 1.0)]);
+    assert!(lv(&p_only).1 > -50.0, "x_piano was silent without x_house_chords");
+    // Locked-style `x_subject` imprints accent/length contrast while keeping every onset fixed.
+    use spacedub_core::music::riddim::{generate, Feel};
+    use spacedub_core::prng::seed_mix;
+    let f0 = Feel { slow: 0.0, sparse: 0.0, static_: 0.8, bass: 11.0, restless: 0.6, four_floor: 1.0, subject: 0.0, house_bpm: 1.0, ..Feel::default() };
+    let f1 = Feel { subject: 0.8, ..f0 };
+    let r0 = generate(seed_mix(3.0, 4242.0), None, &f0, 36.7);
+    let r1 = generate(seed_mix(3.0, 4242.0), None, &f1, 36.7);
+    let steps0: Vec<f64> = r0.bass_phrases[0][0].iter().map(|e| e[0]).collect();
+    let steps1: Vec<f64> = r1.bass_phrases[0][0].iter().map(|e| e[0]).collect();
+    assert_eq!(steps0, steps1, "locked subject moved an onset");
+    let vels0: Vec<f64> = r0.bass_phrases[0][0].iter().map(|e| e[3]).collect();
+    let vels1: Vec<f64> = r1.bass_phrases[0][0].iter().map(|e| e[3]).collect();
+    assert_ne!(vels0, vels1, "locked subject did not shape accents");
 }
 
 #[test]

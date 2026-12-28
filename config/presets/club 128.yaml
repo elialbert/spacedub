@@ -219,6 +219,7 @@ x_bass_throw: 0.14
 x_brake: 0.15
 x_causal: 1.0
 x_chord_fm: 0.65
+x_clap: 0.85
 x_cloud: 0.0
 x_cloud_pitch: 0.5
 x_console: 0.0
@@ -231,6 +232,8 @@ x_freeze: 0.0
 x_fx_colour: 0.5
 x_ghosts: 0.5
 x_horn: 0.2
+x_house_bpm: 1.0
+x_kick_punch: 0.55
 x_kick_throw: 0.0
 x_kick_ver: 1.0
 x_mc: 0.35
@@ -256,13 +259,18 @@ x_phrase4: 0.0
 x_phrygian: 0.0
 x_pocket: 0.8
 x_poly: 0.0
+x_pump: 4.5
 x_recede: 0.15
 x_reverse: 0.0
+x_riser: 0.35
+x_shaker: 0.35
+x_shuffle: 0.35
 x_sigh: 0.0
 x_siren: 0.25
 x_space_duck: 8.5
 x_strip_sweep: 0.7
 x_stutter: 0.75
+x_subject: 0.7
 x_tail: 0.0
 x_tight_drops: 1.0
 x_tunnel: 0.0
