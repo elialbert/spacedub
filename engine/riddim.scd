@@ -212,7 +212,7 @@
 		vary = rf.value >= still;
 		// Sparser: in some riddims every other bar is the downbeat alone.
 		restOdd = rf.value < (sparse * 0.4);
-		asked = (feel[\bass] ? 0).round.asInteger.clip(0, 13);
+		asked = (feel[\bass] ? 0).round.asInteger.clip(0, 16);
 		low = lowMidi - r[\root];  // how far below the root the sub allows
 		top = low + (19 - (7 * still)).round.asInteger;
 		// House bass styles (`house roll`, `organ house`, `deep sub`) rely on
@@ -341,7 +341,31 @@
 					// note of the second bar may go somewhere else, as in
 					// the other locked styles.
 					{
+						// And the styles of the eighth batch ("Jungle and drum
+						// and bass" in spec.md): 14 the sub roller, two or
+						// three long notes a bar, the first sliding in; 15
+						// reese steps, a note of a bar and a half and then two
+						// or three short ones in the second bar; 16 the wobble,
+						// one held note a bar, the second bar sometimes two.
 						var pat = switch(style,
+							14, { [
+								[[0, 7.0, 0], [8, 4.0, 0], [12, 3.5, 2]],
+								[[0, 5.0, 0], [6, 6.0, 0], [12, 3.5, 1]],
+								[[0, 3.0, 0], [4, 7.0, 0], [12, 3.5, 2]],
+								[[0, 7.0, 0], [10, 5.5, 0]]
+							][ix.(q[5], 4)] },
+							15, { if(odd.not) { [[0, 22.0, 0]] } { [
+								[[8, 1.5, 1], [11, 1.5, 1], [14, 1.5, 2]],
+								[[10, 1.5, 2], [13, 2.0, 1], [15, 1.0, 0]],
+								[[8, 2.0, 1], [12, 1.5, 2], [14, 1.5, 1]],
+								[[6, 1.5, 2], [12, 2.0, 1], [14, 1.5, 0]]
+							][ix.(q[5], 4)] } },
+							16, { if(odd.not) { [[0, 15.5, 0]] } { [
+								[[0, 15.5, 0]],
+								[[0, 7.5, 0], [8, 7.5, 2]],
+								[[0, 11.5, 0], [12, 3.5, 1]],
+								[[0, 7.5, 0], [8, 7.5, 4]]
+							][ix.(q[5], 4)] } },
 							11, { [
 								[[2, 0.9, 0], [3, 0.9, 0], [6, 1.2, 0], [10, 0.9, 0], [11, 0.9, 4], [14, 1.4, 0]],
 								[[3, 1.0, 0], [6, 1.0, 0], [7, 0.9, 4], [10, 1.2, 0], [14, 1.0, 0], [15, 0.8, 0]],
@@ -364,7 +388,7 @@
 						pat.collect { |ev, i|
 							var last = i == (pat.size - 1);
 							var away = odd and: { last } and: { q[6] >= still };
-							[ev[0], if(away) { a1 } { ev[2] }, ev[1], [1, 0.88, 0.95, 0.9, 0.96, 0.88][i % 6], 0];
+							[ev[0], if(away) { a1 } { ev[2] }, ev[1], [1, 0.88, 0.95, 0.9, 0.96, 0.88][i % 6], if((style == 14) and: { i == 0 }) { 1 } { 0 }];
 						};
 					}
 				);
@@ -593,10 +617,13 @@
 						},
 						\place, { },
 						\dur, {
+							// (Reese steps and the wobble are their lengths: a
+							// long note and short ones. Nothing is drawn.)
+							if(style >= 15) { } {
 							if((style >= 10) or: { xSubj > 0 }) {
 								var mul = [0.78, 0.92, 1.0, 1.15][ix.(u.(), 4)];
-								var loD = if([7, 9].includes(style)) { 0.55 } { if(style == 11) { 0.6 } { 0.8 } };
-								var hiD = switch(style, 13, { 5.5 }, 7, { 0.95 }, 9, { 0.95 }, 6, { 3.6 }, 8, { 2.2 }, { 3.4 });
+								var loD = if([7, 9].includes(style)) { 0.55 } { if(style == 11) { 0.6 } { if(style == 14) { 2.5 } { 0.8 } } };
+								var hiD = switch(style, 13, { 5.5 }, 14, { 7.5 }, 15, { 22 }, 16, { 15.5 }, 7, { 0.95 }, 9, { 0.95 }, 6, { 3.6 }, 8, { 2.2 }, { 3.4 });
 								ph = ph.collect { |bar| bar.collect { |x| [x[0], x[1], (x[2] * mul).clip(loD, hiD).round(0.1), x[3], x[4]] } };
 							} {
 								var len = switch(style,
@@ -605,6 +632,7 @@
 									{ [0.65, 0.75, 0.85, 0.92][ix.(u.(), 4)] }
 								);
 								ph = ph.collect { |bar| bar.collect { |x| [x[0], x[1], len, x[3], x[4]] } };
+							};
 							};
 						},
 						\density, {
@@ -790,7 +818,7 @@
 				};
 				mids.add(midPh);
 				(bass: k, mid: if(midPh.notNil) { 1 } { 0 }, off: off, lean: lean, dyn: dyn, style: style,
-					label: ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths", "offbeat pump", "dark gallop", "dancehall", "house roll", "organ house", "deep sub"][style - 1] ++ " bass"
+					label: ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths", "offbeat pump", "dark gallop", "dancehall", "house roll", "organ house", "deep sub", "sub roller", "reese steps", "wobble"][style - 1] ++ " bass"
 						++ if(midPh.notNil) { ", two basses" } { "" } ++ if(label.notNil) { ", " ++ label } { "" }
 						++ ["", "", "", ", in threes", ", four bars", ", in five beats"][form]
 						++ if(offOne) { ", off the one" } { "" });

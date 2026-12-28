@@ -508,9 +508,16 @@
 	//      snaps shut, the rubbery short bass of tech house
 	//   2  reese: three saws ±1.1% apart with subtle upper stereo width
 	//      under a low filter, audibly beating even on short notes
-	// High-passed twice at 85 Hz: the sub is the body's.
+	// High-passed twice at 85 Hz: the sub is the body's. (And turned
+	// over, so that what is left of it from 70 to 160 Hz adds to the body.)
+	// `move` (`x_reese_move`) is the reese's filter riding over the note,
+	// from 180 Hz up by as much as three and a half octaves and a little
+	// more resonant: `shape` 0 opening, 1 closing, 2 one swell, 3 a wobble
+	// at `rate` Hz that starts shut. An open filter is a louder reese, so
+	// it comes down as it opens, by 5 dB wide open. At 0 the filter
+	// follows the note, as it did.
 	SynthDef(\sdHouseBass, { |out = 0, freq = 98, from = 98, slide = 0.03, amp = 1, dur = 0.2, kind = 0,
-			attack = 0.004, deep = 0, crunch = 0, tail = 0|
+			attack = 0.004, deep = 0, crunch = 0, tail = 0, move = 0, shape = 0, rate = 2|
 		var hold = dur.max(0.04), dark = 1 - (deep * 0.4), loF = lowest * 2;
 		var f = (XLine.kr(from.max(loF), freq.max(loF), slide.max(0.001))
 			* (1 - (tail.clip(0, 1) * 0.06 * EnvGen.kr(Env([0, 0, 1], [hold * 0.55, (hold * 0.45) + 0.1], 2))))).max(loF);
@@ -524,15 +531,21 @@
 		var pluck = RLPF.ar((Saw.ar(f) * 0.7) + (Pulse.ar(f, 0.45) * 0.4), (f * (1.5 + (9 * fall)) * dark).clip(120, 5000), 0.4)
 			* (0.35 + (0.65 * fall));
 		var sLo = Saw.ar(f * 0.989), sMid = Saw.ar(f), sHi = Saw.ar(f * 1.011);
-		var rCut = (f * 4.5 * dark).clip(180, 1600);
+		var mv = move.clip(0, 1), ph = Line.kr(0, 1, hold), secs = Line.kr(0, hold + 0.2, hold + 0.2);
+		var ride = Select.kr(shape.round.clip(0, 3), [ph, 1 - ph, (ph * pi).sin, 0.5 - (0.5 * (2pi * rate * secs).cos)]);
+		var rCut = Select.kr(mv > 0, [(f * 4.5 * dark).clip(180, 1600), 180 * (2 ** (3.5 * mv * ride))]);
+		var rRq = 0.6 - (0.25 * mv);
 		var reese = [
-			RLPF.ar((sLo * 0.7) + (sMid * 0.5) + (sHi * 0.2), rCut, 0.6),
-			RLPF.ar((sHi * 0.7) + (sMid * 0.5) + (sLo * 0.2), rCut, 0.6)
-		] * 0.68;
+			RLPF.ar((sLo * 0.7) + (sMid * 0.5) + (sHi * 0.2), rCut, rRq),
+			RLPF.ar((sHi * 0.7) + (sMid * 0.5) + (sLo * 0.2), rCut, rRq)
+		] * 0.68 * (1 - (0.45 * mv * ride));
 		var sig = Select.ar(kind.round.clip(0, 2), [(organ * 0.5) ! 2, (pluck * 0.9) ! 2, reese]);
 		sig = HPF.ar(HPF.ar(sig, 85), 85);
 		sig = crunchFn.((sig * env * amp * 0.5).tanh, crunch * 0.5, 4000);
-		Out.ar(out, sig);
+		// (Turned over: two high-passes at 85 Hz put the layer's lowest
+		// octave half a turn ahead of the body's own harmonics there, and
+		// the sum was less than the body alone. BUGS.md, 51.)
+		Out.ar(out, sig.neg);
 	}).add;
 
 	// Piano (`x_piano`), on the stab's strip: the bright, thin, hard piano

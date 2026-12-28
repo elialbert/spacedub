@@ -296,3 +296,133 @@ fn no_note_of_the_break_takes_anothers_place() {
         assert_eq!(cut, 0, "{}: notes cut short", preset);
     }
 }
+
+// ---- the bass ("Jungle and drum and bass", the second part) --------------
+
+/// Twenty seconds of the bass, its character and its layer alone, dry,
+/// with the conductor off.
+fn bass_alone(preset: &str, sets: &[(&str, f64)]) -> (Vec<f32>, Vec<f32>) {
+    let mut m = repo(preset);
+    m.p("cond_auto", 0.0);
+    m.p("lean_on", 0.0);
+    for n in BAND.iter().chain(FX.iter()) {
+        if !["bass", "growl", "mid"].contains(n) {
+            m.p(&format!("{}.fader", n), -60.0);
+        }
+    }
+    for (k, v) in sets {
+        m.p(k, *v);
+    }
+    m.cmd("band\tplay");
+    m.skip(2.0);
+    m.capture(20.0)
+}
+
+#[test]
+fn the_bass_layer_adds_to_the_bass_where_they_meet() {
+    // (`BUGS.md`, 51: it took level away from 70 to 160 Hz, by 2.4 dB on
+    // `deep house` with the organ at full.)
+    for preset in ["dub plate", "deep house", "tech house"] {
+        for (kind, name) in [(0.0, "organ"), (0.5, "pluck"), (1.0, "reese")] {
+            let at = |layer: f64| {
+                let x = bass_alone(preset, &[("x_bass_layer", layer), ("x_bass_kind", kind)]);
+                (band(&x, 35.0, 70.0), band(&x, 70.0, 160.0))
+            };
+            let (none, a, b, c) = (at(0.0), at(0.3), at(0.6), at(1.0));
+            println!("{} with the {} layer at 0, 30, 60 and 100%: 70 to 160 Hz {:.1}, {:.1}, {:.1}, {:.1} dB; 35 to 70 Hz {:.1} and {:.1}", preset, name, none.1, a.1, b.1, c.1, none.0, c.0);
+            assert!(a.1 >= none.1 - 0.05 && b.1 >= a.1 - 0.05 && c.1 >= b.1 - 0.05, "{}: the {} layer takes level from the bass", preset, name);
+            // And the sub is the body's: the layer puts nothing there.
+            assert!((c.0 - none.0).abs() < 0.3, "{}: the {} layer moved the sub by {:.2} dB", preset, name, c.0 - none.0);
+        }
+    }
+}
+
+#[test]
+fn the_reese_moves_and_stays_out_of_the_sub() {
+    // The layer alone, a reese, on a held note.
+    let layer = |mv: f64, style: f64| {
+        let mut m = repo("techstep");
+        for (k, v) in [("cond_auto", 0.0), ("lean_on", 0.0), ("x_bass_layer", 1.0), ("x_bass_kind", 1.0), ("x_reese_move", mv), ("feel_bass", style), ("feel_crunch", 0.0)] {
+            m.p(k, v);
+        }
+        for n in BAND.iter().chain(FX.iter()) {
+            m.p(&format!("{}.fader", n), if *n == "mid" { 0.0 } else { -60.0 });
+        }
+        m.cmd("band\tplay");
+        m.skip(2.0);
+        m.capture(24.0)
+    };
+    for (style, name) in [(15.0, "reese steps"), (16.0, "the wobble")] {
+        let (still, moving) = (layer(0.0, style), layer(1.0, style));
+        println!("(the layer alone: peak {:.1} dB at rest, {:.1} moving)", db(peak(&still.0)), db(peak(&moving.0)));
+        // How much its colour comes and goes: the top of it (500 Hz to
+        // 4 kHz) against its body (80 to 500 Hz), a third of a second at a
+        // time while it sounds, the brightest against the dullest.
+        let swing = |x: &(Vec<f32>, Vec<f32>)| {
+            let mn = mono(x);
+            let v: Vec<f64> = mn
+                .chunks(16384)
+                .filter(|c| c.len() == 16384)
+                .map(|c| band_rms(c, SR, &[(80.0, 500.0), (500.0, 4000.0)]))
+                .filter(|b| db(b[0]) > -60.0)
+                .map(|b| db(b[1]) - db(b[0]))
+                .collect();
+            v.iter().cloned().fold(f64::MIN, f64::max) - v.iter().cloned().fold(f64::MAX, f64::min)
+        };
+        println!(
+            "the reese under {}: at rest 500 Hz to 4 kHz is {:.1} dB and its colour changes by {:.1} dB; moving at 100% {:.1} dB and {:.1}; under 60 Hz {:.1} and {:.1}",
+            name, band(&still, 500.0, 4000.0), swing(&still), band(&moving, 500.0, 4000.0), swing(&moving), band(&still, 20.0, 60.0), band(&moving, 20.0, 60.0)
+        );
+        assert!(band(&moving, 500.0, 4000.0) > band(&still, 500.0, 4000.0) + 3.0, "the reese does not open");
+        assert!(swing(&moving) > swing(&still) + 6.0, "the reese does not move");
+        assert!(band(&moving, 20.0, 60.0) < band(&moving, 60.0, 4000.0) - 20.0, "the moving reese has sub in it");
+        let pk = db(peak(&moving.0).max(peak(&moving.1)));
+        assert!(pk <= db(peak(&still.0).max(peak(&still.1))) + 4.0, "the moving reese peaks at {:.1}", pk);
+    }
+}
+
+#[test]
+fn the_three_bass_styles_are_what_they_say() {
+    use spacedub_core::music::riddim::{generate, Feel};
+    use spacedub_core::prng::midicps;
+    for (style, name) in [(14.0, "sub roller"), (15.0, "reese steps"), (16.0, "wobble")] {
+        let feel = Feel { slow: 0.4, sparse: 0.2, static_: 0.7, restless: 0.8, bass: style, subject: 0.5, house_bpm: 86.0, ..Feel::default() };
+        let (mut bars, mut notes, mut longest, mut shortest, mut low, mut slides) = (0usize, 0usize, 0.0f64, 99.0f64, f64::MAX, 0usize);
+        let mut lens: Vec<f64> = Vec::new();
+        for i in 0..60 {
+            let r = generate(seed_mix(i as f64, 3131.0), None, &feel, 36.7);
+            assert!(r.bpm >= 83.0 && r.bpm <= 89.0, "a pinned riddim at {} BPM", r.bpm);
+            for ph in &r.bass_phrases {
+                for (b, bar) in ph.iter().enumerate() {
+                    bars += 1;
+                    notes += bar.len();
+                    for e in bar {
+                        longest = longest.max(e[2]);
+                        shortest = shortest.min(e[2]);
+                        lens.push(e[2]);
+                        low = low.min(midicps(r.root as f64 + e[1]));
+                        slides += (e[4] > 0.0) as usize;
+                        assert!(e[0] >= 0.0 && e[0] < 16.0);
+                    }
+                    match style as i32 {
+                        // Two or three notes a bar, the first sliding in.
+                        14 => assert!((2..=3).contains(&bar.len()) && bar[0][0] == 0.0 && bar[0][4] > 0.0, "sub roller: {:?}", bar),
+                        // One long note, then a bar of two or three short ones off the one.
+                        15 => {
+                            if b % 2 == 0 {
+                                assert!(bar.len() == 1 && bar[0][2] >= 16.0, "reese steps, first bar: {:?}", bar);
+                            } else {
+                                assert!((2..=3).contains(&bar.len()) && bar.iter().all(|e| e[0] >= 6.0 && e[2] <= 2.5), "reese steps, second bar: {:?}", bar);
+                            }
+                        }
+                        // One held note a bar, the second bar sometimes two.
+                        _ => assert!(bar[0][0] == 0.0 && bar.len() <= 2 && (b % 2 == 1 || bar.len() == 1) && bar.iter().map(|e| e[2]).sum::<f64>() >= 9.0, "wobble: {:?}", bar),
+                    }
+                }
+            }
+        }
+        lens.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        println!("{}: {:.2} notes a bar over {} bars of 60 riddims, from {:.1} to {:.1} steps long (the middle one {:.1}), {} of them sliding in; the lowest note {:.1} Hz", name, notes as f64 / bars as f64, bars, shortest, longest, lens[lens.len() / 2], slides, low);
+        assert!(low >= 36.7 * 0.995, "{}: a note at {:.2} Hz", name, low);
+    }
+}

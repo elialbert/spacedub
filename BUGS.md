@@ -563,3 +563,21 @@ the same desktop and hardware knobs:
       0, and to the same samples again with it at six.
     - Fix: ten snares, eight claps, four sweeps.
 
+51. **FIXED. The bass layer took level away from the bass** (`engine/band.scd`, `sdHouseBass`; `dsp/band.rs`, `HouseBass`)
+    - The layer (`x_bass_layer`) is high-passed twice at 85 Hz so that
+      the sub stays the body's. Two second-order high-passes turn what
+      is near their corner half a turn ahead, and the layer's lowest
+      octave is where the body's own second harmonic is: the two were
+      in opposition, and the sum was less than the body alone.
+    - Found by measuring, as `JUNGLE_DNB_PLAN.md` asked before leaning on
+      the reese: the bass, its character and the layer alone, 70 to
+      160 Hz. On `deep house` the organ at 100% took 2.4 dB off, the
+      pluck 1.4 and the reese 1.5; on `dub plate` 0.2 dB at 30%.
+    - Fix: the layer is turned over (its polarity), in both engines. The
+      band now rises with the dial on every preset and kind measured
+      (`deep house`, organ at 100%: 2.3 dB up, where it was 2.4 down),
+      35 to 70 Hz does not move, and SuperCollider measures within
+      0.1 dB of the browser engine. `tests/jungle.rs` holds it.
+    - Every preset with the layer up has a little more from 70 to 160 Hz
+      than it had (`deep house`, `tech house`, `piano house`, `club 128`,
+      `ukg bounce` and others). Not heard. The limits hold with it.

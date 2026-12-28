@@ -62,6 +62,13 @@ const CASES: &[Case] = &[
     // The break and the tempo pin: the day at 86 BPM, and a script whose
     // throws are aimed at the break's hits.
     Case { n: 16, preset: "jungle dub", unix: 1798315200.0, sets: &[], station: None },
+    Case { n: 17, preset: "ragga jungle", unix: 1798315200.0, sets: &[], station: None },
+    Case { n: 18, preset: "halftime", unix: 1798315200.0, sets: &[], station: None },
+    // The bass styles of the eighth batch: reese steps, the wobble, and
+    // the sub roller.
+    Case { n: 19, preset: "techstep", unix: 1798315200.0, sets: &[], station: None },
+    Case { n: 20, preset: "dubstep", unix: 1798315200.0, sets: &[], station: None },
+    Case { n: 21, preset: "techstep", unix: 1798315200.0, sets: &[("feel_bass", 14.0)], station: None },
 ];
 
 fn dump(case: &Case) -> Vec<String> {
@@ -310,6 +317,14 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 19, preset: "jungle dub", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
     Passage { n: 20, preset: "jungle dub", unix: 1798315200.0, bar: 24, bars: 16, sets: &[("x_break", 1.0), ("x_break_kind", 1.0), ("x_break_chop", 1.0), ("x_break_swing", 1.0), ("x_break_pitch", -5.0), ("x_break_grit", 1.0), ("x_clap", 0.5)] },
     Passage { n: 21, preset: "ukg bounce", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    // The rest of the eighth batch's presets, sixteen bars each: `techstep`
+    // has the reese-steps bass and a reese that moves, `dubstep` the wobble.
+    Passage { n: 22, preset: "ragga jungle", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    Passage { n: 23, preset: "halftime", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    Passage { n: 24, preset: "techstep", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    Passage { n: 25, preset: "dubstep", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    // The sub roller, with the reese opening and closing over it.
+    Passage { n: 26, preset: "techstep", unix: 1798315200.0, bar: 8, bars: 16, sets: &[("feel_bass", 14.0), ("x_reese_move", 1.0)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.
@@ -375,6 +390,7 @@ fn slot(voice: &str, name: &str) -> usize {
         "punch" => np::PUNCH,
         "kind" => np::KIND,
         // The break: the ride and the break's pitch on the hat.
+        "move" => np::R_MOVE,
         "ring" => np::RING,
         "tune" => np::H_TUNE,
         "bright" => np::BRIGHT,

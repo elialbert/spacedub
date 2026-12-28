@@ -1785,8 +1785,37 @@ pub struct HouseBass {
     amp: f32,
     dark: f32,
     kind: u8,
+    // The reese's movement (`x_reese_move`).
+    mv: f32,
+    shape: u8,
+    rate: f32,
+    hold: f32,
+    gain: f32,
 }
 impl HouseBass {
+    /// Where the reese's low-pass is now. At rest it follows the note, as
+    /// it did. Moving, it rides from 180 Hz up by as much as three and a
+    /// half octaves, over the note: opening, closing, one swell, or a
+    /// wobble in time.
+    fn reese_cut(&mut self, sr: f32) -> f32 {
+        self.gain = 1.0;
+        if self.mv > 0.0 {
+            let t = self.h.k as f32 / sr;
+            let ph = (t / self.hold).min(1.0);
+            let m = match self.shape {
+                0 => ph,
+                1 => 1.0 - ph,
+                2 => (ph * std::f32::consts::PI).sin(),
+                _ => 0.5 - 0.5 * (std::f32::consts::TAU * self.rate * t).cos(),
+            };
+            // (An open filter is a louder reese: it comes down as it
+            // opens, by 5 dB wide open, and peaks near where it did.)
+            self.gain = 1.0 - 0.45 * self.mv * m;
+            180.0 * 2f32.powf(3.5 * self.mv * m)
+        } else {
+            clipf(self.fnow * 4.5 * self.dark, 180.0, 1600.0)
+        }
+    }
     fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
         let hold = arg(p[np::DUR], 0.2).max(0.04);
         let attack = clipf(arg(p[np::ATTACK], 0.004), 0.002, 0.05);
@@ -1812,8 +1841,13 @@ impl HouseBass {
         self.pulse = Pulse::default();
         self.rl_l = Biquad::default();
         self.rl_r = Biquad::default();
+        self.mv = clipf(arg(p[np::R_MOVE], 0.0), 0.0, 1.0);
+        self.shape = clipf(arg(p[np::R_SHAPE], 0.0).round(), 0.0, 3.0) as u8;
+        self.rate = arg(p[np::R_RATE], 2.0);
+        self.hold = hold;
+        self.gain = 1.0;
         if self.kind == 2 {
-            let c = rlpf(clipf(from * 4.5 * self.dark, 180.0, 1600.0), 0.6, cx.sr);
+            let c = rlpf(self.reese_cut(cx.sr), 0.6 - 0.25 * self.mv, cx.sr);
             self.rl_l = Biquad::new(c);
             self.rl_r = Biquad::new(c);
         }
@@ -1834,7 +1868,7 @@ impl HouseBass {
             if self.h.k % SUB as u64 == 0 {
                 self.fnow = (self.line.next() * (1.0 - self.tail * 0.06 * self.bend.next(kr))).max(lo_f);
                 if self.kind == 2 && self.h.k > 0 {
-                    let c = rlpf(clipf(self.fnow * 4.5 * self.dark, 180.0, 1600.0), 0.6, cx.sr);
+                    let c = rlpf(self.reese_cut(cx.sr), 0.6 - 0.25 * self.mv, cx.sr);
                     self.rl_l.target(c);
                     self.rl_r.target(c);
                 }
@@ -1872,12 +1906,15 @@ impl HouseBass {
                     let s_lo = self.saws[0].next(f * 0.989, cx.isr);
                     let s_mid = self.saws[1].next(f, cx.isr);
                     let s_hi = self.saws[2].next(f * 1.011, cx.isr);
-                    let vl = self.rl_l.next(s_lo * 0.7 + s_mid * 0.5 + s_hi * 0.2) * 0.68;
-                    let vr = self.rl_r.next(s_hi * 0.7 + s_mid * 0.5 + s_lo * 0.2) * 0.68;
+                    let vl = self.rl_l.next(s_lo * 0.7 + s_mid * 0.5 + s_hi * 0.2) * 0.68 * self.gain;
+                    let vr = self.rl_r.next(s_hi * 0.7 + s_mid * 0.5 + s_lo * 0.2) * 0.68 * self.gain;
                     (vl, vr)
                 }
             };
-            let g = self.env.next(cx.sr) * self.amp * 0.5;
+            // (Turned over: two high-passes at 85 Hz put the layer's lowest
+            // octave half a turn ahead of the body's own harmonics there,
+            // and the sum was less than the body alone. BUGS.md, 51.)
+            let g = self.env.next(cx.sr) * self.amp * -0.5;
             let sl = self.hp2l.next(self.hp1l.next(sl));
             let sr_ = self.hp2r.next(self.hp1r.next(sr_));
             let tick = self.cl.will_tick();

@@ -1435,7 +1435,7 @@
 				{ k == "echo.time" } { 0.08 * ((0.7 / 0.08) ** r) }
 				{ k == "echo.shift_hz" } { if(r < 0.7) { 0 } { ((r2 * 2) - 1) * 25 } }
 				{ k == "bus_drive" } { 2 + (r * 10) }
-				{ k == "feel_bass" } { (r * 14).floor }
+				{ k == "feel_bass" } { (r * 17).floor }
 				{ k.beginsWith("cond_") } { (r - 0.5) * 0.7 }
 				{ k == "x_bass_kind" } { (r * 3).floor * 0.5 }
 				{ ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops", "x_break_double"].includesEqual(k) } {

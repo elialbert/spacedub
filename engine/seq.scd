@@ -609,6 +609,18 @@
 		var xHC = get.(\x_house_chords) ? 0, xBusy = get.(\x_riff_busy) ? 0, xPiano = get.(\x_piano) ? 0;
 		var xLayer = get.(\x_bass_layer) ? 0, xKind = ((get.(\x_bass_kind) ? 0) * 2).round, xRiser = get.(\x_riser) ? 0, xVox = get.(\x_vox) ? 0;
 		var punch = if(xPunch > 0) { [\punch, xPunch] } { [] };
+		// The reese as it moves (`x_reese_move`): with the bass layer a
+		// reese, its filter rides over each note on one of four shapes,
+		// another every eight bars: opening, closing, one swell, or a wobble
+		// in time (a half, a quarter, an eighth or a triplet eighth). Under
+		// the wobble bass (`feel_bass` 16) it is always the wobble.
+		var xReese = get.(\x_reese_move) ? 0;
+		var reese = if((xLayer > 0) and: { xKind == 2 } and: { xReese > 0 }) {
+			var hr = hash.(riddim[\seed] ? 0, n div: 128, 293);
+			var shape = if((riddim[\feel] ? [])[3] == 16) { 3 } { (hr * 4).floor.asInteger.min(3) };
+			var per = [8, 4, 2, 4 / 3][(((hr * 61.7) % 1) * 4).floor.asInteger.min(3)];
+			[\move, xReese, \shape, shape, \rate, 1 / (per * stepDur)];
+		} { [] };
 		var riffIx = ((xBusy * 4) + (hash.(riddim[\seed] ? 0, 0, 257) * 2)).floor.asInteger.clip(0, 5);
 		var lifeEnd = riddim[\bars] - (riddim[\airlock] ? 0);
 		var xPocket = get.(\x_pocket) ? 0, club = (riddim[\swing] == 0) and: { riddim[\lag] == 0 };
@@ -763,6 +775,7 @@
 				if(bi[\inPeak]) { doing.add("drop peak") };
 				if(bi[\inBuild]) { doing.add("build") } { if(bi[\inBreak]) { doing.add("breakdown") } };
 				if((xHC > 0) and: { off.includes(\stab).not }) { doing.add("chords: " ++ riffNames[riffIx]) };
+				if(reese.notEmpty) { doing.add("reese " ++ ["opening", "closing", "swelling", "wobbling"][reese[3]]) };
 				if((xVox > 0) and: { ctx[\mutedAt].(\stab, n).not } and: { hash.(seed, bar div: 4, 271) < (0.25 + (0.6 * xVox) + peakVox) }) { doing.add("vocal chops") };
 				if(riserNew) {
 					if(bi[\inBuild] and: { (xRiser > 0) or: { bi[\xp] > 0 } }) { doing.add("riser") };
@@ -896,7 +909,7 @@
 				if(xLayer > 0) {
 					var mult = if(riddim[\root].midicps < 72) { 2 } { 1 };
 					note.(\houseBass, t, [\freq, hz * mult, \from, from * mult, \slide, slide, \dur, bodyDur,
-						\amp, effLv * trim * effDyn * xLayer, \kind, xKind, \attack, attack.min(0.02), \tail, tail] ++ tone);
+						\amp, effLv * trim * effDyn * xLayer, \kind, xKind, \attack, attack.min(0.02), \tail, tail] ++ tone ++ reese);
 				};
 				lastBass = hz;
 				slideNext = b2;
@@ -1594,6 +1607,7 @@
 			// The break: see playStep.
 			[\x_break, \x_break_double, \x_break_kind, \x_break_chop, \x_break_swing, \x_break_grit].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			ctx[\deskAdd].(\x_break_pitch, -12, 12, 0, { });
+			ctx[\deskAdd].(\x_reese_move, 0, 1, 0, { });
 			// "Hook and answer now": the melodica and the horn together, the
 			// horn answering the hook the melodica plays. Not saved.
 			ctx[\deskAdd].(\visit_horn, 0, 1, 0, { |x|

@@ -848,6 +848,20 @@ impl Controller {
         let x_kind = (self.get("x_bass_kind") * 2.0).round();
         let x_riser = self.get("x_riser");
         let x_vox = self.get("x_vox");
+        // The reese as it moves (`x_reese_move`): with the bass layer a
+        // reese, its filter rides over each note on one of four shapes,
+        // another every eight bars: opening, closing, one swell, or a wobble
+        // in time (a half, a quarter, an eighth or a triplet eighth). Under
+        // the wobble bass (`feel_bass` 16) it is always the wobble.
+        let x_reese = self.get("x_reese_move");
+        let reese: Option<(usize, f64)> = if x_layer > 0.0 && x_kind == 2.0 && x_reese > 0.0 {
+            let hr = hash(r.seed, n.div_euclid(128) as f64, 293.0);
+            let shape = if r.feel.map(|f| f[3] == 16.0).unwrap_or(false) { 3 } else { ((hr * 4.0).floor() as usize).min(3) };
+            let per = [8.0, 4.0, 2.0, 4.0 / 3.0][((((hr * 61.7) % 1.0) * 4.0).floor() as usize).min(3)];
+            Some((shape, 1.0 / (per * step_dur)))
+        } else {
+            None
+        };
         let riff_ix = (((x_busy * 4.0) + (hash(r.seed, 0.0, 257.0) * 2.0)).floor() as i64).clamp(0, 5) as usize;
         let life_end = r.bars - r.airlock;
         let x_pocket = self.get("x_pocket");
@@ -1063,6 +1077,9 @@ impl Controller {
                 }
                 if x_hc > 0.0 && !off.iter().any(|o| *o == "stab") {
                     doing.push(format!("chords: {}", RIFF_NAMES[riff_ix]));
+                }
+                if let Some((shape, _)) = reese {
+                    doing.push(format!("reese {}", ["opening", "closing", "swelling", "wobbling"][shape]));
                 }
                 if x_vox > 0.0 && !self.muted_at("stab", n) && hash(seed, bar.div_euclid(4) as f64, 271.0) < (0.25 + (0.6 * x_vox) + peak_vox) {
                     doing.push("vocal chops".into());
@@ -1291,6 +1308,12 @@ impl Controller {
                 p[np::ATTACK] = attack.min(0.02) as f32;
                 p[np::TAIL] = tail as f32;
                 tone(&mut p, false);
+                // (The reese as it moves, `x_reese_move`: see `reese`.)
+                if let Some((shape, rate)) = reese {
+                    p[np::R_MOVE] = x_reese as f32;
+                    p[np::R_SHAPE] = shape as f32;
+                    p[np::R_RATE] = rate as f32;
+                }
                 self.note(voice::HOUSE_BASS, t, p);
             }
             self.seq.last_bass = Some(hz);

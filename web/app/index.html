@@ -227,7 +227,7 @@
     <div class="sw" id="dFormSw"></div>
   </details></section>
   <section class="card"><details class="grp" id="g_bass"><summary>Bass<small></small></summary>
-    <details class="help"><summary>What these do</summary><div class="dim">The buttons hold one style of bass line; Changing moves between the first five. The dials under them write the playing riddim again, in place: "Now playing" says when a phrase is off the one, in four bars, in threes or in five beats. The subject keeps a phrase's first, last and longest notes while the rest changes one note at a time. The fold bends the bass's character back on itself, which makes hollow, nasal overtones: only the character, never the sub under it. The octave drop and the tails put a little more into the sub: nothing goes below the lowest note it is allowed. The bass layer puts a keyboard over the bass, an octave up where the note is low, with no sub of its own: an organ, a pluck or a reese.</div></details>
+    <details class="help"><summary>What these do</summary><div class="dim">The buttons hold one style of bass line; Changing moves between the first five. The dials under them write the playing riddim again, in place: "Now playing" says when a phrase is off the one, in four bars, in threes or in five beats. The subject keeps a phrase's first, last and longest notes while the rest changes one note at a time. The fold bends the bass's character back on itself, which makes hollow, nasal overtones: only the character, never the sub under it. The octave drop and the tails put a little more into the sub: nothing goes below the lowest note it is allowed. The bass layer puts a keyboard over the bass, an octave up where the note is low, with no sub of its own: an organ, a pluck or a reese. Reese movement makes the reese's filter ride over each note, from 180 Hz up by as much as three and a half octaves: opening, closing, one swell or a wobble in time, another every eight bars ("Now playing" says which); under the Wobble bass it is always the wobble.</div></details>
     <div class="pads nofind" id="cBass"></div>
     <div class="dim nofind" id="cBassTxt"></div>
     <div id="dBass"></div>
@@ -815,7 +815,10 @@ function build() {
     ['Dancehall', 'Dembow 3-3-2 syncopated sub-bass bounce locked to the dancehall snare.'],
     ['House roll', 'Tech house: short notes between the kicks, one of them an octave up.'],
     ['Organ house', 'A tune of five or six notes round the kick, with the octave, the fifth and the seventh.'],
-    ['Deep sub', 'Deep house: three or four long round notes a bar.']];
+    ['Deep sub', 'Deep house: three or four long round notes a bar.'],
+    ['Sub roller', 'Drum and bass: two or three long notes a bar, sliding into the next bar.'],
+    ['Reese steps', 'Techstep: one note of a bar and a half, then two or three short ones a third or a fifth away.'],
+    ['Wobble', 'Dubstep: one held note a bar for the reese to wobble on, sometimes two.']];
   if (has('feel_bass')) BASS.forEach(([name], i) => {
     const b = document.createElement('button'); b.textContent = name;
     b.onclick = () => { P('feel_bass', i); draw('feel_bass'); };
@@ -839,6 +842,7 @@ function build() {
   ctl('dBass', 'x_b2_bass', 'Flat second: the last note before a new phrase, on Phrygian riddims', 'pct');
   ctl('dBass', 'x_bass_layer', 'Bass layer: a keyboard over the bass, with no sub of its own', 'pct');
   ctl('dBass', 'x_bass_kind', 'Bass layer is: organ, pluck (from 25%), reese (from 75%)', 'pct');
+  ctl('dBass', 'x_reese_move', 'Reese movement: the reese layer\'s filter rides over each note: opening, closing, a swell, or a wobble in time', 'pct');
   sw('dBassSw', 'x_mono_bass', 'One note at a time: ');
   sw('dBassSw', 'x_tight_drops', 'Crisp returns: ');
   // Chords and melody
@@ -1285,7 +1289,7 @@ $('pFile').onchange = async () => {
 let chgTimer = 0;
 function askChanges() { if ($('pChg').open) send({ cmd: 'preset_changes' }); }
 function changesSoon() { if ($('pChg').open) { clearTimeout(chgTimer); chgTimer = setTimeout(askChanges, 400); } }
-const BASS_NAMES = ['Changing', 'Drone', 'Answer', 'Pulse', 'Slide', 'Walk', 'On the beat', 'Rolling 16ths', 'Offbeat pump', 'Dark gallop', 'Dancehall', 'House roll', 'Organ house', 'Deep sub'];
+const BASS_NAMES = ['Changing', 'Drone', 'Answer', 'Pulse', 'Slide', 'Walk', 'On the beat', 'Rolling 16ths', 'Offbeat pump', 'Dark gallop', 'Dancehall', 'House roll', 'Organ house', 'Deep sub', 'Sub roller', 'Reese steps', 'Wobble'];
 function dialName(k) {
   const n = NAMES[k], i = k.indexOf('.');
   const base = k === 'feel_bass' ? 'Bass' : n ? n.label.split(':')[0].trim() : (i > 0 ? k.slice(i + 1) : k).replace(/_/g, ' ');

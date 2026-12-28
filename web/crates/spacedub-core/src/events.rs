@@ -248,6 +248,12 @@ pub mod np {
     // FALL, LO and HI)
     pub const PUNCH: usize = 7;
     pub const KIND: usize = 15;
+    // the bass layer's reese as it moves (`x_reese_move`): how far its
+    // filter rides, on which shape, and a wobble's rate in Hz
+    // (`shape` and `rate` where the bass's and the siren's are)
+    pub const R_MOVE: usize = 12;
+    pub const R_SHAPE: usize = 10;
+    pub const R_RATE: usize = 9;
     pub const BRIGHT: usize = 13;
     pub const VOWEL: usize = 7;
     pub const SCOOP: usize = 8;

@@ -1234,8 +1234,11 @@ break is the machine's own kick, snare and hat, played in a break's shape.
 | Break swing | `x_break_swing` | 0 to 1. The break's odd slots later, by up to a third of a slot (29 ms at 86). Nothing else moves. |
 | Break grit | `x_break_grit` | 0 to 1. The three drums' crunch up by half the dial and their decays down by a third, toward a twelve-bit sampler, each brought down by what the crunch adds (3.4, 1.9 and 1 dB at full) so that it peaks where it did. |
 
-The dials are a group of their own on the Dials tab, **The break**, under
-Drums & groove.
+| Reese movement | `x_reese_move` | 0 to 1. With the bass layer a reese (Bass layer is, from 75%), its low-pass rides over each note between 180 Hz and 180 Hz times two to the power of 3.5 times the dial (2 kHz at full), a little more resonant, on one of four shapes, another every eight bars: opening, closing, one swell, or a wobble in time that starts shut (a half, a quarter, an eighth or a triplet eighth of the riddim). Under the Wobble bass it is always the wobble. An open filter is a louder reese, so it comes down by up to 5 dB as it opens. "Now playing" says "reese opening" and so on. In the Bass group. |
+| Sub roller, Reese steps, Wobble | `feel_bass` 14 to 16 | Three more Bass buttons, locked like the house styles (every onset kept; the plan changes length, weight and the upper layers). **Sub roller**: two or three notes a bar, 2.5 to 7.5 steps long, the first of each bar sliding in from the last of the bar before. **Reese steps**: one note of a bar and a half, then two or three short ones in the second bar, a third or a fifth away. **Wobble**: one held note a bar, the second bar sometimes two. The last two keep their lengths: the plan's length changes leave them alone. |
+
+The break's dials are a group of their own on the Dials tab, **The
+break**, under Drums & groove.
 
 How it is put together:
 
@@ -1290,17 +1293,26 @@ How it is put together:
   dials (the kick of a drop on a full table); over the last two bars of a
   build the odds of a cut are the Chop dial itself; and the hole is not
   drawn where a breath follows.
+- **The bass layer was taking level from the bass** (`BUGS.md`, 51): two
+  high-passes at 85 Hz put its lowest octave in opposition to the body's
+  second harmonic. It is turned over, in both engines. The plan asked for
+  this to be measured before the reese was leaned on, and proposed moving
+  the corner; turning the layer over fixes it at every corner.
 - **The station and Totally random**: the pin and the double-time switch
   jump at the half-way point and are not mixed (a tempo half way between
   0 and 86 is not a tempo); a deal leaves the pin where it is and turns
   double time on three times in ten.
 
-Presets (33 in all):
+Presets (37 in all):
 
 | Preset | From | What it has |
 | --- | --- | --- |
 | `jungle dub` | `dub plate` | Pin 86, double time, Break 70%, the funk break, Chop 30%, swing 20%, grit 40%. Everything else is `dub plate`'s, the dub hand on the builds included: the pair to compare. |
 | `ukg bounce` | itself | Break 80%, two-step at sixteenths, swing 55%, Chop 20%, grit 15%, in place of its written drums (it had "no two-step kick to switch to" since it was written). Its clap takes the break's backbeat. Its tempo is the draw's. |
+| `ragga jungle` | `black ark` | Pin 84, double time, Break 85%, between the funk break and the tearout (the seed picks), Chop 65%, two semitones up, grit 60%, with the MC at 80% and the siren at 85%; the congas kept. |
+| `halftime` | `deep night` | Pin 85, double time, Break 55%, the halftime break (a backbeat on two and four of the riddim, hats at twice its pace), Chop 10%, grit 20%; the kick's rumble kept. |
+| `techstep` | `tunnel dread` | Pin 86, double time, Break 80%, the two-step, two semitones down, grit 70%, Chop 25%; Reese steps under a reese layer at 80% moving 60%; Phrygian and the drone as its parent has them. |
+| `dubstep` | `pressure` | Pin 140, the halftime break at sixteenths (the snare on three), Break 75%; the Wobble bass under a reese at 80% that wobbles at 85%; Drop impact 80%. |
 
 What was measured (`tests/jungle.rs`, `tests/safety.rs`, the dev
 SuperCollider engine):
@@ -1347,6 +1359,29 @@ SuperCollider engine):
   of the tearout and of the roller at full with the shaker, the clap and
   the chop, counted by a counter the pools now keep
   (`dsp::band::cut_short`).
+- **The bass layer**, the bass and its character and the layer alone,
+  70 to 160 Hz with the layer at 0, 30, 60 and 100%: on `deep house` with
+  the organ -27.3, -26.5, -25.9, -25.0 dB (it was -27.2, -28.0, -28.7,
+  -29.6); the same shape for the pluck and the reese and on `dub plate`
+  and `tech house`; 35 to 70 Hz within 0.1 dB throughout.
+- **The reese as it moves**, the layer alone on a held note: 500 Hz to
+  4 kHz is 9 dB up with the dial at 100% (-37.3 against -46.5), its
+  colour (that band against 80 to 500 Hz) changes by 25 to 30 dB over
+  the passage against 12 to 14 at rest, it peaks 3.3 dB over the reese
+  at rest, and under 60 Hz it has nothing either way (-74 dB). On the
+  two engines it is within 0.4 dB in every band, moving and at rest.
+- **The three bass styles**, 60 riddims of each at 86: the sub roller
+  2.8 notes a bar, 2.5 to 7.5 steps long, the first of every bar sliding
+  in; reese steps a note of 16 to 22 steps and then two or three of 0.9
+  to 2.5; the wobble 1.4 notes a bar, the middle one 10.6 steps long. No
+  note under D1. Dumps and passages of `techstep` and `dubstep`, and of
+  the sub roller with the reese at full, from the dev SuperCollider
+  engine (`sc_dump_17` to `21`, `sc_perf_22` to `26`: `ragga jungle` and
+  `halftime` are among them).
+- **The held notes inside the limits**: forty bars of each style with
+  the reese moving at full, the octave drop, the tails, Deeper and Drop
+  impact at 100%, the low shelf and the makeup at 6 dB
+  (`the_break_at_its_most_stays_inside_the_limits`).
 - **The browser engine's load** with the tearout at full at double time
   is 11.9% of real time against 9.8% without the break (`smoke.mjs`).
 

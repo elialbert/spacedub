@@ -1525,7 +1525,7 @@ pub fn deal_dial(key: &str, lo: f64, hi: f64, base: f64, r: f64, r2: f64) -> f64
     } else if key == "bus_drive" {
         2.0 + (r * 10.0)
     } else if key == "feel_bass" {
-        (r * 14.0).floor()
+        (r * 17.0).floor()
     } else if key.starts_with("cond_") {
         (r - 0.5) * 0.7
     } else if key == "x_bass_kind" {

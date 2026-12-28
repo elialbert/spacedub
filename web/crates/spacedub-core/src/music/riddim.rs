@@ -322,8 +322,32 @@ impl Gen {
                     // The house styles: (step, length, chord tone). The last
                     // note of the second bar may go somewhere else, as in
                     // the other locked styles.
-                    11..=13 => {
+                    // And the styles of the eighth batch ("Jungle and drum
+                    // and bass" in spec.md): the sub roller, two or three
+                    // long notes a bar, the first sliding in; reese steps, a
+                    // note of a bar and a half and then two or three short
+                    // ones in the second bar; and the wobble, one held note
+                    // a bar, the second bar sometimes two.
+                    11..=16 => {
                         let pats: [&[(f64, f64, f64)]; 4] = match style {
+                            14 => [
+                                &[(0.0, 7.0, 0.0), (8.0, 4.0, 0.0), (12.0, 3.5, 2.0)],
+                                &[(0.0, 5.0, 0.0), (6.0, 6.0, 0.0), (12.0, 3.5, 1.0)],
+                                &[(0.0, 3.0, 0.0), (4.0, 7.0, 0.0), (12.0, 3.5, 2.0)],
+                                &[(0.0, 7.0, 0.0), (10.0, 5.5, 0.0)],
+                            ],
+                            15 => [
+                                &[(8.0, 1.5, 1.0), (11.0, 1.5, 1.0), (14.0, 1.5, 2.0)],
+                                &[(10.0, 1.5, 2.0), (13.0, 2.0, 1.0), (15.0, 1.0, 0.0)],
+                                &[(8.0, 2.0, 1.0), (12.0, 1.5, 2.0), (14.0, 1.5, 1.0)],
+                                &[(6.0, 1.5, 2.0), (12.0, 2.0, 1.0), (14.0, 1.5, 0.0)],
+                            ],
+                            16 => [
+                                &[(0.0, 15.5, 0.0)],
+                                &[(0.0, 7.5, 0.0), (8.0, 7.5, 2.0)],
+                                &[(0.0, 11.5, 0.0), (12.0, 3.5, 1.0)],
+                                &[(0.0, 7.5, 0.0), (8.0, 7.5, 4.0)],
+                            ],
                             11 => [
                                 &[(2.0, 0.9, 0.0), (3.0, 0.9, 0.0), (6.0, 1.2, 0.0), (10.0, 0.9, 0.0), (11.0, 0.9, 4.0), (14.0, 1.4, 0.0)],
                                 &[(3.0, 1.0, 0.0), (6.0, 1.0, 0.0), (7.0, 0.9, 4.0), (10.0, 1.2, 0.0), (14.0, 1.0, 0.0), (15.0, 0.8, 0.0)],
@@ -343,12 +367,18 @@ impl Gen {
                                 &[(0.0, 2.0, 0.0), (3.0, 4.0, 0.0), (10.0, 2.0, 0.0), (13.0, 2.5, 0.0)],
                             ],
                         };
-                        let pat = pats[ix(q[5], 4)];
+                        let pat: &[(f64, f64, f64)] = if style == 15 && !odd {
+                            &[(0.0, 22.0, 0.0)]
+                        } else if style == 16 && !odd {
+                            &[(0.0, 15.5, 0.0)]
+                        } else {
+                            pats[ix(q[5], 4)]
+                        };
                         pat.iter()
                             .enumerate()
                             .map(|(i, &(st, len, tone))| {
                                 let away = odd && (i + 1 == pat.len()) && q[6] >= self.still;
-                                ev(st, if away { a1 } else { tone }, len, [1.0, 0.88, 0.95, 0.9, 0.96, 0.88][i % 6], 0.0)
+                                ev(st, if away { a1 } else { tone }, len, [1.0, 0.88, 0.95, 0.9, 0.96, 0.88][i % 6], if style == 14 && i == 0 { 1.0 } else { 0.0 })
                             })
                             .collect()
                     }
@@ -592,7 +622,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     let vary = rf.next() >= still;
     // Sparser: in some riddims every other bar is the downbeat alone.
     let rest_odd = rf.next() < (sparse * 0.4);
-    let asked = (round1(feel.bass) as i32).clamp(0, 13);
+    let asked = (round1(feel.bass) as i32).clamp(0, 16);
     let low = low_midi - root; // how far below the root the sub allows
     let mut top = low + round1(19.0 - (7.0 * still)) as i32;
     // House bass styles (`house roll`, `organ house`, `deep sub`) rely on
@@ -936,7 +966,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                                 let last_idx = match style {
                                     7 => 11,
                                     9 => 7,
-                                    10..=13 => ph[1].len().saturating_sub(1),
+                                    10..=16 => ph[1].len().saturating_sub(1),
                                     _ => 3,
                                 };
                                 if !kept && rp.next() >= still && ph[1].len() > last_idx {
@@ -948,11 +978,17 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                             }
                             1 => {}
                             2 => {
-                                if style >= 10 || x_subj > 0.0 {
+                                // (Reese steps and the wobble are their
+                                // lengths: a long note and short ones.)
+                                if style >= 15 {
+                                } else if style >= 10 || x_subj > 0.0 {
                                     let mul = [0.78, 0.92, 1.0, 1.15][ix(rp.next(), 4)];
-                                    let lo_d = if style == 7 || style == 9 { 0.55 } else if style == 11 { 0.6 } else { 0.8 };
+                                    let lo_d = if style == 7 || style == 9 { 0.55 } else if style == 11 { 0.6 } else if style == 14 { 2.5 } else { 0.8 };
                                     let hi_d = match style {
                                         13 => 5.5,
+                                        14 => 7.5,
+                                        15 => 22.0,
+                                        16 => 15.5,
                                         7 | 9 => 0.95,
                                         6 => 3.6,
                                         8 => 2.2,
@@ -1122,7 +1158,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         }
         let has_mid = mid_ph.is_some();
         mids.push(mid_ph);
-        let mut text = format!("{} bass", ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths", "offbeat pump", "dark gallop", "dancehall", "house roll", "organ house", "deep sub"][(style - 1) as usize]);
+        let mut text = format!("{} bass", ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths", "offbeat pump", "dark gallop", "dancehall", "house roll", "organ house", "deep sub", "sub roller", "reese steps", "wobble"][(style - 1) as usize]);
         if has_mid {
             text.push_str(", two basses");
         }

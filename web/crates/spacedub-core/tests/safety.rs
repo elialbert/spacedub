@@ -340,7 +340,7 @@ fn desk_driven_hard_44k() {
 fn the_band_stays_inside_the_limits() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     // (And the five presets of the contemporary batch.)
-    for preset in ["e1", "pressure", "berlin chord", "tunnel dread", "broken pole", "biokinetics", "on-u live", "club 128", "acid warehouse", "ukg bounce", "dub tech", "darkpsy", "mc session", "dark rumble", "forest psy", "dark dancehall", "deep house", "tech house", "piano house"] {
+    for preset in ["e1", "pressure", "berlin chord", "tunnel dread", "broken pole", "biokinetics", "on-u live", "club 128", "acid warehouse", "ukg bounce", "dub tech", "darkpsy", "mc session", "dark rumble", "forest psy", "dark dancehall", "deep house", "tech house", "piano house", "jungle dub", "ragga jungle", "halftime", "techstep", "dubstep"] {
         let mut cfg = Config::from_repo(&root, 48000.0, -21600.0);
         cfg.preset_name = Some(preset.into());
         let mut m = Machine::new(cfg, 1798315200.0);
@@ -500,6 +500,13 @@ fn the_break_at_its_most_stays_inside_the_limits() {
             preset, kind * 100.0, if double > 0.5 { ", double time" } else { "" }, a.0, a.1, a.2, b.0, b.1, b.2, b.3
         );
         assert!(b.2 <= a.2 + 0.5, "{}: the break's loudest second under 160 Hz is {:.1} dB over the written drums'", preset, b.2 - a.2);
+    }
+    // The held notes of the three bass styles are sines at low crest, which
+    // is what the sub's ceiling is for: forty bars of each at full, with
+    // the reese over them moving as far as it goes.
+    for (preset, style) in [("techstep", 14.0), ("techstep", 15.0), ("dubstep", 16.0)] {
+        let x = run(preset, &[("feel_bass", style), ("x_bass_layer", 1.0), ("x_bass_kind", 1.0), ("x_reese_move", 1.0), ("x_tail", 1.0), ("x_octave", 1.0), ("feel_deep", 1.0), ("x_drop_impact", 1.0)]);
+        println!("{} with bass style {} and the reese moving at 100%: peak {:.2}, under 160 Hz {:.1} (its loudest second {:.1}), 5 to 25 Hz {:.1}", preset, style, x.0, x.1, x.2, x.3);
     }
 }
 
