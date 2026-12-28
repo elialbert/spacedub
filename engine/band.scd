@@ -297,9 +297,11 @@
 
 	// Organ bubble: drawbar tones with a key click. `organic` pushes the
 	// upper drawbars in, leaving a duller, rounder note. Three notes.
-	SynthDef(\sdOrgan, { |out = 0, amp = 1, dur = 0.08, pan = 0.3, crunch = 0, deep = 0, organic = 0|
+	// (`attack` and `rel` are the pad's, `x_pad`: a slow front and a long
+	// way out. As they rest the organ is the organ it was.)
+	SynthDef(\sdOrgan, { |out = 0, amp = 1, dur = 0.08, pan = 0.3, crunch = 0, deep = 0, organic = 0, attack = 0.004, rel = 0.035|
 		var freqs = \freqs.ir([220, 261.6, 329.6]);
-		var env = EnvGen.ar(Env.linen(0.004, dur.max(0.02), 0.035, 1, \sine), doneAction: 2);
+		var env = EnvGen.ar(Env.linen(attack.max(0.001), dur.max(0.02), rel.max(0.005), 1, \sine), doneAction: 2);
 		var upper = 1 - (organic * 0.85);
 		var sig = Mix(freqs.collect { |f|
 			Mix(SinOsc.ar(f * [1, 2, 3, 4, 6], 0, [1, 0.55, 0.4 * upper, 0.2 * upper, 0.08 * upper]))

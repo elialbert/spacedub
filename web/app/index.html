@@ -234,8 +234,9 @@
     <div class="sw" id="dBassSw"></div>
   </details></section>
   <section class="card"><details class="grp" id="g_chords"><summary>Chords &amp; melody<small></small></summary>
-    <details class="help"><summary>What these do</summary><div class="dim">Melodic at 0 is one chord and a bass on its root and fifth; turned up there are more chords and the bass strays further. Voicings spread the chord another way four bars at a time, and ninths and elevenths swap one of its notes for a suspended one. House chords make the stab play a two-bar riff in place of its one or two hits, with some chords moved whole to another degree, as a sampled chord is when it is played up and down a keyboard. Which riff goes from a single stab, through long chords, three-three-two, offbeat stabs and dotted, to a busy piano riff. The piano is a bright hard 1990 house piano, and its dial is how much of the riff it takes from the stab. The pump makes the kick duck the chords, by up to 9 dB. The hypnotic sequence is a dark acid line of 7, 9, 11 or 13 steps going round against the bar.</div></details>
+    <details class="help"><summary>What these do</summary><div class="dim">Melodic at 0 is one chord and a bass on its root and fifth; turned up there are more chords and the bass strays further. Voicings spread the chord another way four bars at a time, and ninths and elevenths swap one of its notes for a suspended one. House chords make the stab play a two-bar riff in place of its one or two hits, with some chords moved whole to another degree, as a sampled chord is when it is played up and down a keyboard. Which riff goes from a single stab, through long chords, three-three-two, offbeat stabs and dotted, to a busy piano riff. The piano is a bright hard 1990 house piano, and its dial is how much of the riff it takes from the stab. Rave stabs swaps the riff for one of two of its own (three stabs and a rest, or stabs in pairs); with Metal chords up they are a sampled chord played up and down a keyboard. The pad holds the chord on the organ's strip with a slow front, from every fourth bar or a change of chord to the next, and plays on where the plan has the chords sitting out. The pump makes the kick duck the chords, by up to 9 dB. The hypnotic sequence is a dark acid line of 7, 9, 11 or 13 steps going round against the bar.</div></details>
     <div id="dChords"></div>
+    <div class="sw" id="dChordsSw"></div>
   </details></section>
   <section class="card"><details class="grp" id="g_drums"><summary>Drums &amp; groove<small></small></summary>
     <details class="help"><summary>What these do</summary><div class="dim">The drummer's hands are ghost notes on the rim, uneven hits and a late kick. The shared pocket gives the hat, rim, skank and organ the same small leans in every bar. The shuffle makes every second sixteenth late: at 50% that is about 12 ms, the swing of a drum machine at 55%. The punch makes the kick shorter and harder, with a knock on the front and no more sub than before. The kick by thirds: the first third of a riddim always has the kick as written, and the dial is the odds, for each of the other two, that it is played another way. The rumble is a cavernous low tail under the kick that ducks on every hit. The clap takes the snare's place on two and four. The shaker plays every sixteenth on the hat's strip. The congas are a two-bar loop of congas and toms on the hand drums' strip; below half only its main hits play. Rolls are a quick run of three to five snare or rim hits into the turn of every fourth bar. Clicks and taps go round in five or seven steps against the four of the bar, and play on through the drops.</div></details>
@@ -775,7 +776,7 @@ function build() {
   for (const k of Object.keys(ctls)) delete ctls[k];
   ['dMutes', 'dThrowE', 'dThrowS', 'dThrowC', 'dRide', 'dDiv', 'kStrips', 'kEcho', 'kSpring', 'kChamber', 'kBus', 'kRoom',
     'oMicSw', 'oNewsSw', 'oLeanSw', 'oMicCtl', 'oNewsCtl', 'cBias', 'cBass',
-    'dTone', 'dForm', 'dFormSw', 'dBass', 'dBassSw', 'dChords', 'dDrums', 'dBreak', 'dBreakSw', 'dVisitNow', 'dVisit', 'dVisitLv',
+    'dTone', 'dForm', 'dFormSw', 'dBass', 'dBassSw', 'dChords', 'dChordsSw', 'dDrums', 'dBreak', 'dBreakSw', 'dVisitNow', 'dVisit', 'dVisitLv',
     'dSpace', 'dSpaceSw', 'dPhase', 'dCond', 'dCondSw', 'dMix', 'dMixSw']
     .forEach(id => $(id).textContent = '');
   if (!strips.length) return;
@@ -853,6 +854,8 @@ function build() {
   ctl('dChords', 'x_house_chords', 'House chords: the stab plays a two-bar riff, some chords moved whole', 'pct');
   ctl('dChords', 'x_riff_busy', 'Which riff: from a single stab to a busy piano riff', 'pct');
   ctl('dChords', 'x_piano', 'Piano: how much of the riff the house piano plays', 'pct');
+  ctl('dChords', 'x_pad', 'Pad: the chord held on the organ with a slow front, from one chord to the next', 'pct');
+  sw('dChordsSw', 'x_rave', 'Rave stabs (with House chords up): ');
   ctl('dChords', 'x_pump', 'Pump: the kick ducks the chords', 'db');
   ctl('dChords', 'x_seq', 'Hypnotic sequence: a dark acid line of 7, 9, 11 or 13 steps against the bar', 'pct');
   // Drums and groove
@@ -955,10 +958,12 @@ function build() {
   toggle('oMicSw', 'mic_on', 'The conductor plays them: ', 'yes', 'no', true);
   ctl('oMicCtl', 'x_mic_more', 'More of your voice: weave slices in often, with dub throws', 'pct');
   ctl('oMicCtl', 'x_mic_vary', 'Voice variety: wide pitches, chops, rhythmic stutters, radio/dark tone and pan', 'pct');
+  ctl('oMicCtl', 'x_mic_stretch', 'Stretched: how many slices go by at half speed and their own pitch, in grains that repeat', 'pct');
   ctl('oMicCtl', 'x_varispeed', 'At tape speed: how many slices play slow', 'pct');
   ctl('oMicCtl', 'x_reverse', 'Backwards: how many slices', 'pct');
   toggle('oNewsSw', 'news_on', 'The conductor says them: ', 'yes', 'no', true);
   ctl('oNewsCtl', 'x_mc', 'MC mode: ride the riddim with vocoded headlines, doubles and echo throws', 'pct');
+  ctl('oNewsCtl', 'x_mc_fast', 'Fast chat: how many lines are toasted at a ragga pace; from half way they also come closer together', 'pct');
   ctl('oNewsCtl', 'x_news_vary', 'Vocoder variety: chops, cadence/reverse, carrier octave & breath, pulse and pan', 'pct');
   ctl('oNewsCtl', 'x_news_pulse', 'Pulse: headlines open and close in time with the riddim', 'pct');
   ctl('oNewsCtl', 'x_news_formant', 'Mouth size: how many lines are said by a giant or a child', 'pct');

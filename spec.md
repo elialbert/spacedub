@@ -1236,6 +1236,10 @@ break is the machine's own kick, snare and hat, played in a break's shape.
 
 | Reese movement | `x_reese_move` | 0 to 1. With the bass layer a reese (Bass layer is, from 75%), its low-pass rides over each note between 180 Hz and 180 Hz times two to the power of 3.5 times the dial (2 kHz at full), a little more resonant, on one of four shapes, another every eight bars: opening, closing, one swell, or a wobble in time that starts shut (a half, a quarter, an eighth or a triplet eighth of the riddim). Under the Wobble bass it is always the wobble. An open filter is a louder reese, so it comes down by up to 5 dB as it opens. "Now playing" says "reese opening" and so on. In the Bass group. |
 | Sub roller, Reese steps, Wobble | `feel_bass` 14 to 16 | Three more Bass buttons, locked like the house styles (every onset kept; the plan changes length, weight and the upper layers). **Sub roller**: two or three notes a bar, 2.5 to 7.5 steps long, the first of each bar sliding in from the last of the bar before. **Reese steps**: one note of a bar and a half, then two or three short ones in the second bar, a third or a fifth away. **Wobble**: one held note a bar, the second bar sometimes two. The last two keep their lengths: the plan's length changes leave them alone. |
+| Pad | `x_pad` | 0 to 1, its level. The chord (with its ninth or eleventh, as Ninths and elevenths says) held on the organ's voice and strip, with a slow front: from every fourth bar line or the chord's change to the next, four bars at the most, one voice on each side, the right one an octave up and half as loud. The front is half a bar to two bars, the same for eight bars, and never over six tenths of the note; the way out is half a bar, over the next one's front. It plays on where the plan has the chords sitting out (it is what is left then) and not in the airlock; the conductor's cuts of the organ's strip cut it. In Chords & melody. |
+| Rave stabs | `x_rave` | Switch. With House chords up, the stab's riff is one of two of its own, by the riddim's seed, whatever Which riff says: three stabs and a rest (steps 0, 3, 6 and 16, 19, 22, with pickups), or stabs in pairs (2, 3; 10, 11; 18, 19; 26, 27). With Metal chords up they are the metal chord moved whole up and down, which is the sound of a sampled chord. No new voice. |
+| Stretched | `x_mic_stretch` | 0 to 1, a share of the recordings. The old sampler's time stretch: the slice is played in grains of 40 to 90 ms at its own pitch, each begun only half to seven tenths of a grain after the one before, so it goes by that much slower and some of every grain is heard twice. A grain fades in and out over 3 ms, which is the buzz. On the Outside tab. |
+| Fast chat | `x_mc_fast` | 0 to 1. The MC's ragga pace without the dembow: a share of the spoken lines equal to the dial are said at 1.32 to 1.72 times their speed, in the short phrases Dancehall dembow gives every line; and from 50% the conductor writes the lines as close together as it does under the dembow (with MC mode up). On the Outside tab. |
 
 The break's dials are a group of their own on the Dials tab, **The
 break**, under Drums & groove.
@@ -1298,20 +1302,26 @@ How it is put together:
   second harmonic. It is turned over, in both engines. The plan asked for
   this to be measured before the reese was leaned on, and proposed moving
   the corner; turning the layer over fixes it at every corner.
+- **The stretch is the recordings' only.** The plan had it on the spoken
+  lines too. A spoken line is a vocoder's: the speech only opens and
+  closes the bands of the riddim's chord, so playing it slower was
+  already a change of pace and not of pitch (Vocoder variety does that).
 - **The station and Totally random**: the pin and the double-time switch
-  jump at the half-way point and are not mixed (a tempo half way between
-  0 and 86 is not a tempo); a deal leaves the pin where it is and turns
-  double time on three times in ten.
+  and Rave stabs jump at the half-way point and are not mixed (a tempo
+  half way between 0 and 86 is not a tempo); a deal leaves the pin where
+  it is and turns each of the two switches on three times in ten.
 
-Presets (37 in all):
+Presets (39 in all):
 
 | Preset | From | What it has |
 | --- | --- | --- |
 | `jungle dub` | `dub plate` | Pin 86, double time, Break 70%, the funk break, Chop 30%, swing 20%, grit 40%. Everything else is `dub plate`'s, the dub hand on the builds included: the pair to compare. |
 | `ukg bounce` | itself | Break 80%, two-step at sixteenths, swing 55%, Chop 20%, grit 15%, in place of its written drums (it had "no two-step kick to switch to" since it was written). Its clap takes the break's backbeat. Its tempo is the draw's. |
-| `ragga jungle` | `black ark` | Pin 84, double time, Break 85%, between the funk break and the tearout (the seed picks), Chop 65%, two semitones up, grit 60%, with the MC at 80% and the siren at 85%; the congas kept. |
+| `ragga jungle` | `black ark` | Pin 84, double time, Break 85%, between the funk break and the tearout (the seed picks), Chop 65%, two semitones up, grit 60%, with the MC at 80%, Fast chat at 80% and the siren at 85%; four recordings in ten stretched; the congas kept. |
 | `halftime` | `deep night` | Pin 85, double time, Break 55%, the halftime break (a backbeat on two and four of the riddim, hats at twice its pace), Chop 10%, grit 20%; the kick's rumble kept. |
 | `techstep` | `tunnel dread` | Pin 86, double time, Break 80%, the two-step, two semitones down, grit 70%, Chop 25%; Reese steps under a reese layer at 80% moving 60%; Phrygian and the drone as its parent has them. |
+| `atmospheric` | `zion orbit` | Pin 82, double time, Break 75%, the roller, Chop 15%; Pad 70% with the organ's strip sent to the chamber; the sub roller bass; Breakdowns 40%; six recordings in ten stretched; the cloud and the ninths as its parent has them. |
+| `liquid` | `melodic` | Pin 87, double time, Break 80%, the roller, Chop 20%; Pad 40%; its parent's piano and vocal chops; three recordings in ten stretched. |
 | `dubstep` | `pressure` | Pin 140, the halftime break at sixteenths (the snare on three), Break 75%; the Wobble bass under a reese at 80% that wobbles at 85%; Drop impact 80%. |
 
 What was measured (`tests/jungle.rs`, `tests/safety.rs`, the dev
@@ -1382,6 +1392,28 @@ SuperCollider engine):
   the reese moving at full, the octave drop, the tails, Deeper and Drop
   impact at 100%, the low shelf and the makeup at 6 dB
   (`the_break_at_its_most_stays_inside_the_limits`).
+- **The pad**, the organ's strip alone at 86: with the pad at 100% the
+  strip is 4.3 dB up (-31.7 against -36.0 for the organ's bubble alone),
+  peaks 5 dB under the skank and is 5 dB over it in level, has nothing
+  under 150 Hz (-63 dB), and its level moves by 7 dB where the bubble's
+  moves by 39. Its level at full is one number, set by that measurement
+  (`padLevel`, `PAD_LEVEL`: 0.3). On `atmospheric` the two engines are
+  within 0.6 dB in every band. The browser engine has ten organ voices
+  for it (it had four), and cuts none short in a minute.
+- **The stretch**, a tone climbing from 300 Hz to 2.4 kHz as the
+  recording, 1.7 s in: played plain it has got to 1,268 Hz; stretched to
+  50, 60 and 70% it has got to 772, 882 and 992 Hz (a player at those
+  speeds would be at 786, 883 and 980), at the clip's own pitch, within
+  0.5 dB of the plain slice. On the dev SuperCollider engine the same
+  clip stretched is within 0.2 dB of plain and sits lower in the climb.
+- **Rave stabs** on `tech house`: the stab plays steps 2, 3, 10, 11, 18,
+  19, 26, 27, 30, 31 of two bars. **Fast chat** on `mc session` with MC
+  mode at 70%: 10 spoken lines in the script of the riddim at 14:00, and
+  23 with Fast chat at 100%.
+- **Fixtures for these**: `atmospheric` and `liquid` (`sc_dump_22`, `23`,
+  `sc_perf_27`, `28`), and sixteen bars of `tech house` with the rave
+  stabs as a metal chord and the pad at full (`sc_perf_29`). `ragga
+  jungle`'s were posted again with Fast chat in its script.
 - **The browser engine's load** with the tearout at full at double time
   is 11.9% of real time against 9.8% without the break (`smoke.mjs`).
 

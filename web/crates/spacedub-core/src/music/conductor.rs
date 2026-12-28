@@ -422,7 +422,9 @@ impl Controller {
         let mut cool_drone = 0i64;
         // Crisp bass returns (`x_tight_drops`, also on in four-on-the-floor and dancehall).
         let x_tight = self.get("x_tight_drops") > 0.5 || self.get("x_four_floor") > 0.5 || self.get("x_dancehall") > 0.5;
-        let x_dh = self.get("x_dancehall") > 0.5;
+        // (The MC's fast cadence by itself, `x_mc_fast`: from half way the
+        // lines come as close together as under the dembow.)
+        let x_dh = self.get("x_dancehall") > 0.5 || self.get("x_mc_fast") >= 0.5;
         let mut bar0: i64 = 0;
         let mut cap = usize::MAX;
 
@@ -437,7 +439,7 @@ impl Controller {
         let x_trip = self.get("x_triplets");
         let x_hc = self.get("x_house_chords");
         let x_busy = self.get("x_riff_busy");
-        let riff_ix = (((x_busy * 4.0) + (crate::music::seq::hash(r.seed, 0.0, 257.0) * 2.0)).floor() as i64).clamp(0, 5) as usize;
+        let riff_ix = if self.get("x_rave") > 0.5 { 6 + ((crate::music::seq::hash(r.seed, 0.0, 257.0) * 2.0).floor() as usize).min(1) } else { (((x_busy * 4.0) + (crate::music::seq::hash(r.seed, 0.0, 257.0) * 2.0)).floor() as i64).clamp(0, 5) as usize };
         let in_trip = |bar: i64| x_trip > 0.0 && (x_trip >= 0.99 || crate::music::seq::hash(r.seed, bar.div_euclid(4) as f64, 211.0) < (x_trip * 0.85));
         let sitting = |voice: &str, bar: i64| r.block_at(bar).map(|b| b.off.iter().any(|o| *o == voice)).unwrap_or(false);
         let bass_hit = |bar: i64| -> Option<i64> {
@@ -1642,7 +1644,7 @@ impl Controller {
             round_to(self.get("feel_sparse"), 0.05),
         ];
         key.extend(r.feel.unwrap_or([-1.0; 15]));
-        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy", "x_breakdown", "x_break", "x_break_double", "x_break_kind", "x_break_chop"] {
+        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy", "x_breakdown", "x_break", "x_break_double", "x_break_kind", "x_break_chop", "x_rave", "x_mc_fast"] {
             key.push(round_to(self.get(k), 0.02));
         }
         if Some(&key) != self.cond.script_key.as_ref() {

@@ -36,15 +36,18 @@ const CONGA_PATS: [&[[f64; 3]]; 4] = [
 /// [step, length in steps, weight, which shift]: the chord riffs, from the
 /// barest to the busiest. A hit plays when its weight is at least 1 less
 /// the dial.
-pub(crate) const HOUSE_RIFFS: [&[[f64; 4]]; 6] = [
+pub(crate) const HOUSE_RIFFS: [&[[f64; 4]]; 8] = [
     &[[6.0, 2.0, 1.0, 0.0], [22.0, 2.0, 1.0, 0.0], [30.0, 1.5, 0.5, 1.0]],
     &[[3.0, 5.0, 1.0, 0.0], [11.0, 4.0, 0.8, 1.0], [19.0, 5.0, 1.0, 0.0], [27.0, 3.0, 0.7, 2.0]],
     &[[0.0, 2.5, 1.0, 0.0], [3.0, 2.5, 1.0, 0.0], [6.0, 2.0, 0.8, 0.0], [16.0, 2.5, 1.0, 1.0], [19.0, 2.5, 1.0, 1.0], [22.0, 2.0, 0.8, 2.0], [27.0, 1.5, 0.5, 0.0]],
     &[[2.0, 1.5, 1.0, 0.0], [6.0, 1.5, 0.7, 0.0], [10.0, 1.5, 1.0, 0.0], [14.0, 1.5, 0.6, 1.0], [18.0, 1.5, 1.0, 0.0], [22.0, 1.5, 0.7, 0.0], [26.0, 1.5, 1.0, 2.0], [30.0, 1.5, 0.5, 1.0]],
     &[[0.0, 2.0, 1.0, 0.0], [3.0, 2.0, 0.8, 0.0], [6.0, 2.0, 1.0, 0.0], [9.0, 2.0, 0.6, 0.0], [12.0, 2.0, 0.9, 1.0], [16.0, 2.0, 1.0, 0.0], [19.0, 2.0, 0.8, 0.0], [22.0, 2.0, 1.0, 2.0], [25.0, 2.0, 0.6, 2.0], [28.0, 2.0, 0.9, 1.0]],
     &[[0.0, 2.0, 1.0, 0.0], [2.0, 1.5, 0.7, 0.0], [5.0, 2.0, 1.0, 0.0], [7.0, 2.0, 0.8, 0.0], [10.0, 2.0, 1.0, 1.0], [12.0, 3.0, 0.9, 1.0], [16.0, 2.0, 1.0, 0.0], [18.0, 1.5, 0.7, 0.0], [21.0, 2.0, 1.0, 0.0], [23.0, 2.0, 0.8, 2.0], [26.0, 2.0, 1.0, 2.0], [28.0, 3.0, 0.9, 1.0]],
+    // The rave stabs (`x_rave`): three stabs and a rest, and stabs in pairs.
+    &[[0.0, 1.5, 1.0, 0.0], [3.0, 1.5, 1.0, 0.0], [6.0, 1.5, 1.0, 1.0], [12.0, 1.5, 0.6, 0.0], [16.0, 1.5, 1.0, 0.0], [19.0, 1.5, 1.0, 0.0], [22.0, 1.5, 1.0, 2.0], [28.0, 1.5, 0.6, 1.0], [30.0, 1.2, 0.5, 0.0]],
+    &[[2.0, 1.0, 1.0, 0.0], [3.0, 1.0, 0.8, 0.0], [10.0, 1.0, 1.0, 1.0], [11.0, 1.0, 0.8, 1.0], [18.0, 1.0, 1.0, 0.0], [19.0, 1.0, 0.8, 0.0], [26.0, 1.0, 1.0, 2.0], [27.0, 1.0, 0.8, 2.0], [30.0, 1.0, 0.5, 1.0], [31.0, 1.0, 0.5, 1.0]],
 ];
-const RIFF_NAMES: [&str; 6] = ["a single stab", "long chords", "three-three-two", "offbeat stabs", "dotted", "piano riff"];
+const RIFF_NAMES: [&str; 8] = ["a single stab", "long chords", "three-three-two", "offbeat stabs", "dotted", "piano riff", "rave stabs", "stabs in pairs"];
 /// [step, length, note of the pentatonic, vowel].
 const VOX_PATS: [&[[f64; 4]]; 4] = [
     &[[3.0, 1.5, 0.0, 0.0], [6.0, 1.0, 0.0, 0.0], [19.0, 1.5, 0.0, 0.0], [22.0, 2.0, 2.0, 1.0]],
@@ -190,6 +193,8 @@ pub fn break_bar(seed: f64, cycle: i64, kind: usize, x: f64, chop: f64, mode: u8
 }
 
 const MICRO_TAP: f64 = 0.48;
+/// The pad's level at full: set by measurement against the skank.
+const PAD_LEVEL: f64 = 0.3;
 
 /// A reveal asked for by hand: a visitor, and how long it stays.
 #[derive(Clone, Debug)]
@@ -862,7 +867,8 @@ impl Controller {
         } else {
             None
         };
-        let riff_ix = (((x_busy * 4.0) + (hash(r.seed, 0.0, 257.0) * 2.0)).floor() as i64).clamp(0, 5) as usize;
+        // (Rave stabs, `x_rave`: one of two riffs of their own, by the seed.)
+        let riff_ix = if self.get("x_rave") > 0.5 { 6 + ((hash(r.seed, 0.0, 257.0) * 2.0).floor() as usize).min(1) } else { (((x_busy * 4.0) + (hash(r.seed, 0.0, 257.0) * 2.0)).floor() as i64).clamp(0, 5) as usize };
         let life_end = r.bars - r.airlock;
         let x_pocket = self.get("x_pocket");
         let club = r.swing == 0.0 && r.lag == 0.0;
@@ -1852,6 +1858,38 @@ impl Controller {
             freqs(&mut p, &voiced(self.chord_hz(&r, &ext(&chord), 53, 3)));
             tone(&mut p, true);
             self.note(voice::ORGAN, t, p);
+        }
+        // The pad (`x_pad`): the chord held on the organ's voice, with a
+        // slow front, from every fourth bar line or the chord's change to
+        // the next: one voice on each side, the right one an octave up and
+        // half as loud. The front is half a bar to two bars, the same for
+        // eight bars, and never over six tenths of the note. It plays where
+        // the plan has the chords sitting out (it is what is left then),
+        // and not in the airlock.
+        let x_pad = self.get("x_pad");
+        if x_pad > 0.0 && step == 0 && !in_lock {
+            let cb = |b: i64| r.chord_bars[b.rem_euclid(r.chord_bars.len() as i64) as usize];
+            if bar.rem_euclid(4) == 0 || cb(bar) != cb(bar - 1) {
+                let mut held = 1;
+                while held < 4 && (bar + held).rem_euclid(4) != 0 && cb(bar + held) == cb(bar + held - 1) {
+                    held += 1;
+                }
+                let hold = held as f64 * 16.0 * step_dur;
+                let front = ([8.0, 16.0, 24.0, 32.0][((hash(seed, bar.div_euclid(8) as f64, 307.0) * 4.0).floor() as usize).min(3)] * step_dur).min(hold * 0.6);
+                let fr = self.chord_hz(&r, &ext(&chord), 53, 3);
+                for (pan, oct, lv) in [(-0.45, 1.0, 1.0), (0.45, 2.0, 0.5)] {
+                    let mut p = note_args();
+                    p[np::AMP] = (x_pad * PAD_LEVEL * lv * trim) as f32;
+                    p[np::DUR] = (hold - front) as f32;
+                    p[np::ATTACK] = front as f32;
+                    p[np::REL] = (8.0 * step_dur) as f32;
+                    p[np::PAN] = pan;
+                    let up: Vec<f64> = fr.iter().map(|f| f * oct).collect();
+                    freqs(&mut p, &up);
+                    tone(&mut p, true);
+                    self.note(voice::ORGAN, t, p);
+                }
+            }
         }
         // Clicks and taps (`x_micro`): two small sounds on the hand drums'
         // strip, each going round in a cycle of its own, five sixteenths

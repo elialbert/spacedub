@@ -78,9 +78,14 @@
 		[[0, 2.5, 1, 0], [3, 2.5, 1, 0], [6, 2, 0.8, 0], [16, 2.5, 1, 1], [19, 2.5, 1, 1], [22, 2, 0.8, 2], [27, 1.5, 0.5, 0]],
 		[[2, 1.5, 1, 0], [6, 1.5, 0.7, 0], [10, 1.5, 1, 0], [14, 1.5, 0.6, 1], [18, 1.5, 1, 0], [22, 1.5, 0.7, 0], [26, 1.5, 1, 2], [30, 1.5, 0.5, 1]],
 		[[0, 2, 1, 0], [3, 2, 0.8, 0], [6, 2, 1, 0], [9, 2, 0.6, 0], [12, 2, 0.9, 1], [16, 2, 1, 0], [19, 2, 0.8, 0], [22, 2, 1, 2], [25, 2, 0.6, 2], [28, 2, 0.9, 1]],
-		[[0, 2, 1, 0], [2, 1.5, 0.7, 0], [5, 2, 1, 0], [7, 2, 0.8, 0], [10, 2, 1, 1], [12, 3, 0.9, 1], [16, 2, 1, 0], [18, 1.5, 0.7, 0], [21, 2, 1, 0], [23, 2, 0.8, 2], [26, 2, 1, 2], [28, 3, 0.9, 1]]
+		[[0, 2, 1, 0], [2, 1.5, 0.7, 0], [5, 2, 1, 0], [7, 2, 0.8, 0], [10, 2, 1, 1], [12, 3, 0.9, 1], [16, 2, 1, 0], [18, 1.5, 0.7, 0], [21, 2, 1, 0], [23, 2, 0.8, 2], [26, 2, 1, 2], [28, 3, 0.9, 1]],
+		// The rave stabs (`x_rave`): three stabs and a rest, and stabs in pairs.
+		[[0, 1.5, 1, 0], [3, 1.5, 1, 0], [6, 1.5, 1, 1], [12, 1.5, 0.6, 0], [16, 1.5, 1, 0], [19, 1.5, 1, 0], [22, 1.5, 1, 2], [28, 1.5, 0.6, 1], [30, 1.2, 0.5, 0]],
+		[[2, 1, 1, 0], [3, 1, 0.8, 0], [10, 1, 1, 1], [11, 1, 0.8, 1], [18, 1, 1, 0], [19, 1, 0.8, 0], [26, 1, 1, 2], [27, 1, 0.8, 2], [30, 1, 0.5, 1], [31, 1, 0.5, 1]]
 	];
-	var riffNames = ["a single stab", "long chords", "three-three-two", "offbeat stabs", "dotted", "piano riff"];
+	var riffNames = ["a single stab", "long chords", "three-three-two", "offbeat stabs", "dotted", "piano riff", "rave stabs", "stabs in pairs"];
+	// The pad's level at full: set by measurement against the skank.
+	var padLevel = 0.3;
 	var voxPats = [
 		[[3, 1.5, 0, 0], [6, 1, 0, 0], [19, 1.5, 0, 0], [22, 2, 2, 1]],
 		[[10, 1, 0, 0], [11, 1, 0, 2], [14, 2, 1, 0], [30, 1.5, 0, 1]],
@@ -621,7 +626,9 @@
 			var per = [8, 4, 2, 4 / 3][(((hr * 61.7) % 1) * 4).floor.asInteger.min(3)];
 			[\move, xReese, \shape, shape, \rate, 1 / (per * stepDur)];
 		} { [] };
-		var riffIx = ((xBusy * 4) + (hash.(riddim[\seed] ? 0, 0, 257) * 2)).floor.asInteger.clip(0, 5);
+		// (Rave stabs, `x_rave`: one of two riffs of their own, by the seed.)
+		var riffIx = if((get.(\x_rave) ? 0) > 0.5) { 6 + (hash.(riddim[\seed] ? 0, 0, 257) * 2).floor.asInteger.min(1) } {
+			((xBusy * 4) + (hash.(riddim[\seed] ? 0, 0, 257) * 2)).floor.asInteger.clip(0, 5) };
 		var lifeEnd = riddim[\bars] - (riddim[\airlock] ? 0);
 		var xPocket = get.(\x_pocket) ? 0, club = (riddim[\swing] == 0) and: { riddim[\lag] == 0 };
 		var pk = xPocket * 0.001;
@@ -1240,6 +1247,27 @@
 					\dur, e[2] * stepDur * 0.6 * if(club) { 1 } { 1 - (0.25 * xPocket) }, \freqs, voiced.(chordHz.(ext.(chord), 53, 3))] ++ chordTone);
 			};
 		};
+		// The pad (`x_pad`): the chord held on the organ's voice, with a slow
+		// front, from every fourth bar line or the chord's change to the
+		// next: one voice on each side, the right one an octave up and half
+		// as loud. The front is half a bar to two bars, the same for eight
+		// bars, and never over six tenths of the note. It plays where the
+		// plan has the chords sitting out (it is what is left then), and
+		// not in the airlock.
+		if(((get.(\x_pad) ? 0) > 0) and: { step == 0 } and: { inLock.not }) {
+			var xPad = get.(\x_pad), cbs = riddim[\chordBars], cb = { |b| cbs[b % cbs.size] };
+			if(((bar % 4) == 0) or: { cb.(bar) != cb.(bar - 1) }) {
+				var held = 1, hold, front, fr;
+				while { (held < 4) and: { ((bar + held) % 4) != 0 } and: { cb.(bar + held) == cb.(bar + held - 1) } } { held = held + 1 };
+				hold = held * 16 * stepDur;
+				front = ([8, 16, 24, 32][(hash.(seed, bar div: 8, 307) * 4).floor.asInteger.min(3)] * stepDur).min(hold * 0.6);
+				fr = chordHz.(ext.(chord), 53, 3);
+				[[-0.45, 1, 1], [0.45, 2, 0.5]].do { |v|
+					note.(\organ, t, [\amp, xPad * padLevel * v[2] * trim, \dur, hold - front, \attack, front, \rel, 8 * stepDur,
+						\pan, v[0], \freqs, fr * v[1]] ++ chordTone);
+				};
+			};
+		};
 		// Clicks and taps (`x_micro`): two small sounds on the hand drums'
 		// strip, each going round in a cycle of its own, five sixteenths
 		// and seven, against the sixteen of the bar. Which has which, and
@@ -1608,6 +1636,9 @@
 			[\x_break, \x_break_double, \x_break_kind, \x_break_chop, \x_break_swing, \x_break_grit].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			ctx[\deskAdd].(\x_break_pitch, -12, 12, 0, { });
 			ctx[\deskAdd].(\x_reese_move, 0, 1, 0, { });
+			// The pad and the rave stabs: see playStep.
+			ctx[\deskAdd].(\x_pad, 0, 1, 0, { });
+			ctx[\deskAdd].(\x_rave, 0, 1, 0, { });
 			// "Hook and answer now": the melodica and the horn together, the
 			// horn answering the hook the melodica plays. Not saved.
 			ctx[\deskAdd].(\visit_horn, 0, 1, 0, { |x|

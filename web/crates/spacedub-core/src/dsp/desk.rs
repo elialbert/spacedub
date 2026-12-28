@@ -1319,8 +1319,27 @@ pub struct MicPlay {
     hp2: Biquad,
     radio: Biquad,
     dark: Biquad,
+    // The stretch (`x_mic_stretch`): where the slice began, how fast it is
+    // gone through, a grain's length in samples, and where this one is.
+    pos0: f64,
+    speed: f64,
+    grain: usize,
+    gk: usize,
+    gj: usize,
 }
 impl MicPlay {
+    /// The old sampler's time stretch: the slice is played in grains at
+    /// its own pitch, each begun only `speed` of a grain after the one
+    /// before, so it goes by slower and some of every grain is heard
+    /// twice. A grain fades in and out over 3 ms. With `speed` 0 the slice
+    /// is played as it is.
+    pub fn stretch(&mut self, speed: f32, grain: f32, sr: f32) {
+        self.speed = if speed > 0.0 { clipf(speed, 0.25, 1.0) as f64 } else { 0.0 };
+        self.grain = ((clipf(grain, 0.02, 0.2) * sr) as usize).max(64);
+        self.pos0 = self.pos;
+        self.gk = 0;
+        self.gj = 0;
+    }
     #[allow(clippy::too_many_arguments)]
     pub fn start(&mut self, clip: usize, c: &Clip, start: f32, dur: f32, amp: f32, rate: f32, tone: f32, pan: f32, wait: usize, sr: f32) {
         self.on = true;
@@ -1348,9 +1367,22 @@ impl MicPlay {
             return;
         };
         let dry = (1.0 - self.t_pos - self.t_neg).max(0.0);
+        let fade = (0.003 * sr) as usize;
         for i in std::mem::take(&mut self.wait)..SUB {
-            let s = read_lin(&c.data, self.pos);
-            self.pos += self.inc;
+            let s = if self.speed > 0.0 {
+                let at = self.pos0 + (self.inc * ((self.gj * self.grain) as f64 * self.speed + self.gk as f64));
+                let win = (self.gk.min(self.grain - self.gk) as f32 / fade as f32).min(1.0);
+                self.gk += 1;
+                if self.gk >= self.grain {
+                    self.gk = 0;
+                    self.gj += 1;
+                }
+                read_lin(&c.data, at) * win
+            } else {
+                let s = read_lin(&c.data, self.pos);
+                self.pos += self.inc;
+                s
+            };
             let mut s = self.hp2.next(self.hp1.next(s));
             if self.t_pos > 0.0 || self.t_neg > 0.0 {
                 let r = self.radio.next(s) * 2.2;

@@ -517,11 +517,20 @@
 	// heard in the echo, not as a sample. `tone` shapes it (-1 dark
 	// underwater low-pass, 0 unchanged, +1 radio/megaphone bandpass);
 	// `pan` places it across the stereo without changing center level.
-	SynthDef(\sdMicPlay, { |out = 0, buf = 0, start = 0, dur = 2, amp = 1, rate = 1, tone = 0, pan = 0|
+	// `stretch` (`x_mic_stretch`) is the old sampler's time stretch: the
+	// slice is played in grains of `grain` seconds at its own pitch, each
+	// begun only `stretch` of a grain after the one before, so it goes by
+	// slower and some of every grain is heard twice. A grain fades in and
+	// out over 3 ms. At 0 the slice is played as it is.
+	SynthDef(\sdMicPlay, { |out = 0, buf = 0, start = 0, dur = 2, amp = 1, rate = 1, tone = 0, pan = 0, stretch = 0, grain = 0.06|
 		var att = Select.kr(dur < 0.6, [0.03, 0.015]);
 		var rel = Select.kr(dur < 0.6, [0.25, (dur * 0.35).clip(0.03, 0.25)]);
 		var env = EnvGen.ar(Env.linen(att, (dur - att - rel).max(0.03), rel, 1, \sine), doneAction: 2);
-		var sig = PlayBuf.ar(1, buf, BufRateScale.kr(buf) * rate, 1, start * BufSampleRate.kr(buf), 0);
+		var plain = PlayBuf.ar(1, buf, BufRateScale.kr(buf) * rate, 1, start * BufSampleRate.kr(buf), 0);
+		var gr = grain.clip(0.02, 0.2), secs = Sweep.ar(Impulse.ar(0), 1), gj = (secs / gr).floor, gin = secs - (gj * gr);
+		var grains = BufRd.ar(1, buf, (start + (rate * ((gj * gr * stretch.clip(0.25, 1)) + gin))) * BufSampleRate.kr(buf), 0, 2)
+			* (gin.min(gr - gin) / 0.003).clip(0, 1);
+		var sig = Select.ar(stretch > 0, [plain, grains]);
 		var radio, dark, tPos = tone.clip(0, 1), tNeg = tone.neg.clip(0, 1);
 		var gL = (1 - pan.max(0)).clip(0, 1), gR = (1 + pan.min(0)).clip(0, 1);
 		sig = HPF.ar(HPF.ar(sig, 140), 140);
@@ -838,6 +847,7 @@
 			add.(\x_news_ensemble, 0, 1, 0, { });
 			add.(\x_news_voices, 0, 1, 0, { });
 			add.(\x_mic_vary, 0, 1, 0, { });
+			add.(\x_mic_stretch, 0, 1, 0, { });
 			add.(\mic_on, 0, 1, 1, { });
 			add.(\news_on, 0, 1, 1, { });
 			add.(\room_on, 0, 1, 0, { |v| room.set(\on, v.round) }, false);
@@ -991,7 +1001,7 @@
 			// turns the station off.
 			stSkip = IdentitySet[\band_hand, \cond_auto, \tape_bpm, 'echo.time'];
 			stSnap = IdentitySet[\glue_on, \glue_sc_hpf, \x_causal, \x_news_drops, \x_mono_bass, \lean_on,
-				\mic_on, \news_on, \feel_bass, \x_four_floor, \x_dancehall, \x_house_bpm, \x_tempo_pin, \x_break_double];
+				\mic_on, \news_on, \feel_bass, \x_four_floor, \x_dancehall, \x_house_bpm, \x_tempo_pin, \x_break_double, \x_rave];
 			stFeel = (slow: \feel_slow, sparse: \feel_sparse, static: \feel_melodic, bass: \feel_bass,
 				restless: \feel_restless, phrygian: \x_phrygian, offbeat: \x_offbeat, phrase4: \x_phrase4, poly: \x_poly,
 				fourFloor: \x_four_floor, fast: \x_fast, dancehall: \x_dancehall, short: \feel_short, subject: \x_subject,
@@ -1184,6 +1194,7 @@
 					var h3 = ((b * 31.19) + (a * 7.43)) % 1;
 					var h4 = ((b * 41.03) + (a * 11.13)) % 1;
 					var stepDur = 60 / (values[\tape_bpm] ? 120).max(40) / 4;
+					var h5 = 0, stretch = 0, grain = 0.06;
 					if(mv > 0.001) {
 						if(h1 < (mv * 0.65)) {
 							rate = [0.5, 2 / 3, 0.75, 1.0, 4 / 3, 1.5, 2.0][(h1 * 10.76).floor.asInteger.clip(0, 6)];
@@ -1211,12 +1222,17 @@
 					start = ((b * 7.13) % 1) * (len - (dur * rate)).max(0);
 					// Backwards (`x_reverse`): the same slice from its end.
 					if(((b * 29.77) % 1) < (values[\x_reverse] ? 0)) { start = start + (dur * rate); rate = rate.neg };
+					// The stretch (`x_mic_stretch`): a share of the recordings go
+					// by at half to seven tenths of their speed, at their own
+					// pitch, in grains of 40 to 90 ms that repeat.
+					h5 = ((b * 47.57) + (a * 13.19)) % 1;
+					if(h5 < (values[\x_mic_stretch] ? 0)) { stretch = 0.5 + (0.2 * ((h5 * 17.9) % 1)); grain = 0.04 + (0.05 * ((h5 * 29.3) % 1)) };
 					reps.do { |k|
 						var p = if(reps > 1) { (pan + ((k - ((reps - 1) * 0.5)) * 0.25)).clip(-0.8, 0.8) } { pan };
 						var amp = 0.82 ** k;
 						s.sendBundle((when + (k * gap)).max(0.01), Synth.basicNew(\sdMicPlay, s).newMsg(srcGroup,
 							[\out, inBus[\mic].index, \buf, buf.bufnum, \start, start, \dur, dur, \amp, amp,
-								\rate, rate, \tone, tone, \pan, p],
+								\rate, rate, \tone, tone, \pan, p, \stretch, stretch, \grain, grain],
 							\addToHead));
 					};
 				};
@@ -1236,7 +1252,9 @@
 					var len = clipDur.(buf), start = 0, dur = len, rate = 1, breath = 0.3, pan = 0;
 					var fs = freqs.keep(4), bpm = values[\tape_bpm] ? 120, pHz = bpm / 30;
 					var nv = values[\x_news_vary] ? 0;
-					var dh = (values[\x_dancehall] ? 0) > 0.5;
+					// (The MC's fast cadence by itself, `x_mc_fast`: a share of
+					// the lines are toasted as the dembow has every one.)
+					var dh = ((values[\x_dancehall] ? 0) > 0.5) or: { (((sv * 91.73) + (a * 37.31)) % 1) < (values[\x_mc_fast] ? 0) };
 					var xf = values[\x_news_formant] ? 0, xe = values[\x_news_smear] ? 0;
 					var xc = values[\x_news_carrier] ? 0, xz = values[\x_news_freeze] ? 0;
 					var h5 = ((sv * 53.11) + (a * 19.37)) % 1;
@@ -1438,7 +1456,7 @@
 				{ k == "feel_bass" } { (r * 17).floor }
 				{ k.beginsWith("cond_") } { (r - 0.5) * 0.7 }
 				{ k == "x_bass_kind" } { (r * 3).floor * 0.5 }
-				{ ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops", "x_break_double"].includesEqual(k) } {
+				{ ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops", "x_break_double", "x_rave"].includesEqual(k) } {
 					if(r < 0.3) { 1 } { 0 } }
 				{ (k.beginsWith("x_") or: { k == "echo.head2" } or: { k == "duck_db" }) and: { base <= lo } } {
 					if(r < 0.45) { lo } { lo + ((0.15 + (0.85 * r2)) * (hi - lo)) } }

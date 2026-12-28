@@ -1013,8 +1013,12 @@ pub struct Organ {
 impl Organ {
     fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
         let dur = arg(p[np::DUR], 0.08).max(0.02);
-        self.h.start(born, wait, 0.004 + dur + 0.035, cx.sr);
-        self.env = Env::linen(0.004, dur, 0.035, 1.0, Curve::Sine);
+        // (`attack` and `rel` are the pad's, `x_pad`: a slow front and a
+        // long way out. As they rest the organ is the organ it was.)
+        let attack = arg(p[np::ATTACK], 0.004).max(0.001);
+        let rel = arg(p[np::REL], 0.035).max(0.005);
+        self.h.start(born, wait, attack + dur + rel, cx.sr);
+        self.env = Env::linen(attack, dur, rel, 1.0, Curve::Sine);
         let def = [220.0, 261.6, 329.6];
         for j in 0..3 {
             self.freqs[j] = arg(p[np::F0 + j], def[j]);
@@ -2324,7 +2328,8 @@ impl Band {
             hat: vec![Hat::default(); 10],
             stab: vec![Stab::default(); 4],
             skank: (0..4).map(|_| Skank::new(sr, rng)).collect(),
-            organ: vec![Organ::default(); 4],
+            // (Ten organs: the pad holds four at a chord's change.)
+            organ: vec![Organ::default(); 10],
             melodica: vec![Melodica::default(); 4],
             perc: vec![Perc::default(); 8],
             sigh: vec![Sigh::default(); 3],

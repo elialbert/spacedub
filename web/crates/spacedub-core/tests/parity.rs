@@ -69,6 +69,10 @@ const CASES: &[Case] = &[
     Case { n: 19, preset: "techstep", unix: 1798315200.0, sets: &[], station: None },
     Case { n: 20, preset: "dubstep", unix: 1798315200.0, sets: &[], station: None },
     Case { n: 21, preset: "techstep", unix: 1798315200.0, sets: &[("feel_bass", 14.0)], station: None },
+    // The MC's fast cadence by itself is in `ragga jungle`'s script (17);
+    // and the last two presets of the batch.
+    Case { n: 22, preset: "atmospheric", unix: 1798315200.0, sets: &[], station: None },
+    Case { n: 23, preset: "liquid", unix: 1798315200.0, sets: &[], station: None },
 ];
 
 fn dump(case: &Case) -> Vec<String> {
@@ -325,6 +329,10 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 25, preset: "dubstep", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
     // The sub roller, with the reese opening and closing over it.
     Passage { n: 26, preset: "techstep", unix: 1798315200.0, bar: 8, bars: 16, sets: &[("feel_bass", 14.0), ("x_reese_move", 1.0)] },
+    // The pad under a roller, and the rave stabs as a metal chord.
+    Passage { n: 27, preset: "atmospheric", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    Passage { n: 28, preset: "liquid", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    Passage { n: 29, preset: "tech house", unix: 1798315200.0, bar: 8, bars: 16, sets: &[("x_rave", 1.0), ("x_chord_fm", 0.8), ("x_pad", 1.0)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

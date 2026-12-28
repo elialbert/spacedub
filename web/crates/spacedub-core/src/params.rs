@@ -221,6 +221,7 @@ impl Desk {
         d.add("x_news_ensemble", 0.0, 1.0, 0.0, Func::None, true);
         d.add("x_news_voices", 0.0, 1.0, 0.0, Func::None, true);
         d.add("x_mic_vary", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("x_mic_stretch", 0.0, 1.0, 0.0, Func::None, true);
         d.add("mic_on", 0.0, 1.0, 1.0, Func::None, true);
         d.add("news_on", 0.0, 1.0, 1.0, Func::None, true);
         d.add("room_on", 0.0, 1.0, 0.0, Func::Ctl(ctl::R_ON, Conv::Round), false);
@@ -288,6 +289,9 @@ impl Desk {
         }
         d.add("x_break_pitch", -12.0, 12.0, 0.0, Func::None, true);
         d.add("x_reese_move", 0.0, 1.0, 0.0, Func::None, true);
+        // The pad and the rave stabs: see `play_step`.
+        d.add("x_pad", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("x_rave", 0.0, 1.0, 0.0, Func::None, true);
         d.add("visit_horn", 0.0, 1.0, 0.0, Func::VisitHorn, false);
         for (k, v) in [("visit_melodica", 9u8), ("visit_perc", 10), ("visit_sigh", 11), ("visit_siren", 12), ("visit_drone", 14)] {
             d.add(k, 0.0, 1.0, 0.0, Func::Visit(v), false);
@@ -306,6 +310,8 @@ impl Desk {
         for k in ["x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops"] {
             d.add(k, 0.0, 1.0, 0.0, Func::Regen, true);
         }
+        // The MC's fast cadence by itself (it was the dembow's alone).
+        d.add("x_mc_fast", 0.0, 1.0, 0.0, Func::Regen, true);
         // Builds and drops: how often the floor is taken away for a
         // breakdown, how far the filters and the room open through a build,
         // how long the breath before the drop is, and "Build & drop now".

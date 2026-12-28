@@ -309,7 +309,9 @@ pub enum Event {
     Duck { frame: u64 },
     /// Kick the spring tank.
     Strike { frame: u64 },
-    MicPlay { frame: u64, clip: u16, start: f32, dur: f32, amp: f32, rate: f32, tone: f32, pan: f32 },
+    /// (`stretch` is the speed the slice is gone through, 0 for as it is,
+    /// in grains of `grain` seconds that repeat: `x_mic_stretch`.)
+    MicPlay { frame: u64, clip: u16, start: f32, dur: f32, amp: f32, rate: f32, tone: f32, pan: f32, stretch: f32, grain: f32 },
     NewsPlay { frame: u64, clip: u16, start: f32, dur: f32, rate: f32, freqs: [f32; 4], breath: f32, pulse: f32, pulse_hz: f32, pan: f32, x: NewsExtra },
     TapeSeek { frame: u64, pos: f32 },
     /// A calibration tone: kind 0 sine, 1 sweep, 2 pink, 3 development
@@ -361,8 +363,8 @@ impl Event {
             }
             Event::Duck { frame } => put(2.0, *frame, &[]),
             Event::Strike { frame } => put(3.0, *frame, &[]),
-            Event::MicPlay { frame, clip, start, dur, amp, rate, tone, pan } => {
-                put(4.0, *frame, &[*clip as f64, *start as f64, *dur as f64, *amp as f64, *rate as f64, *tone as f64, *pan as f64])
+            Event::MicPlay { frame, clip, start, dur, amp, rate, tone, pan, stretch, grain } => {
+                put(4.0, *frame, &[*clip as f64, *start as f64, *dur as f64, *amp as f64, *rate as f64, *tone as f64, *pan as f64, *stretch as f64, *grain as f64])
             }
             Event::NewsPlay { frame, clip, start, dur, rate, freqs, breath, pulse, pulse_hz, pan, x } => put(
                 5.0,
@@ -412,7 +414,7 @@ impl Event {
             }
             2 => Event::Duck { frame },
             3 => Event::Strike { frame },
-            4 => Event::MicPlay { frame, clip: g(0) as u16, start: g(1), dur: g(2), amp: g(3), rate: g(4), tone: g(5), pan: g(6) },
+            4 => Event::MicPlay { frame, clip: g(0) as u16, start: g(1), dur: g(2), amp: g(3), rate: g(4), tone: g(5), pan: g(6), stretch: g(7), grain: g(8) },
             5 => Event::NewsPlay {
                 frame,
                 clip: g(0) as u16,

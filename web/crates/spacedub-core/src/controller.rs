@@ -161,7 +161,7 @@ pub struct Controller {
 }
 
 pub const ST_SKIP: [&str; 4] = ["band_hand", "cond_auto", "tape_bpm", "echo.time"];
-pub const ST_SNAP: [&str; 14] = ["x_tempo_pin", "x_break_double", "glue_on", "glue_sc_hpf", "x_causal", "x_news_drops", "x_mono_bass", "lean_on", "mic_on", "news_on", "feel_bass", "x_four_floor", "x_dancehall", "x_house_bpm"];
+pub const ST_SNAP: [&str; 15] = ["x_tempo_pin", "x_break_double", "x_rave", "glue_on", "glue_sc_hpf", "x_causal", "x_news_drops", "x_mono_bass", "lean_on", "mic_on", "news_on", "feel_bass", "x_four_floor", "x_dancehall", "x_house_bpm"];
 /// The strips the kick pumps (`x_pump`): the stab, the skank, the organ,
 /// the melodica, the sigh, the horn and the drone.
 pub const PUMPED: [usize; 7] = [6, 7, 8, 9, 11, 13, 14];
@@ -875,6 +875,11 @@ impl Controller {
             start += dur * rate;
             rate = -rate;
         }
+        // The stretch (`x_mic_stretch`): a share of the recordings go by at
+        // half to seven tenths of their speed, at their own pitch, in
+        // grains of 40 to 90 ms that repeat.
+        let h5 = ((b * 47.57) + (a * 13.19)) % 1.0;
+        let (stretch, grain) = if h5 < self.get("x_mic_stretch") { (0.5 + (0.2 * ((h5 * 17.9) % 1.0)), 0.04 + (0.05 * ((h5 * 29.3) % 1.0))) } else { (0.0, 0.06) };
         for k in 0..reps {
             let p = if reps > 1 { clip(pan + ((k as f64 - ((reps - 1) as f64 * 0.5)) * 0.25), -0.8, 0.8) } else { pan };
             let amp = 0.82f64.powi(k as i32);
@@ -888,6 +893,8 @@ impl Controller {
                 rate: rate as f32,
                 tone: tone as f32,
                 pan: p as f32,
+                stretch: stretch as f32,
+                grain: grain as f32,
             });
         }
     }
@@ -919,7 +926,9 @@ impl Controller {
         let bpm = self.get("tape_bpm");
         let mut p_hz = bpm / 30.0;
         let nv = self.get("x_news_vary");
-        let dh = self.get("x_dancehall") > 0.5;
+        // (The MC's fast cadence by itself, `x_mc_fast`: a share of the
+        // lines are toasted as the dembow has every one.)
+        let dh = self.get("x_dancehall") > 0.5 || (((sv * 91.73) + (a * 37.31)) % 1.0) < self.get("x_mc_fast");
         if nv > 0.001 || dh {
             let h1 = ((sv * 13.37) + (a * 5.11)) % 1.0;
             let h2 = ((sv * 23.19) + (a * 7.73)) % 1.0;
@@ -1530,7 +1539,7 @@ pub fn deal_dial(key: &str, lo: f64, hi: f64, base: f64, r: f64, r2: f64) -> f64
         (r - 0.5) * 0.7
     } else if key == "x_bass_kind" {
         (r * 3.0).floor() * 0.5
-    } else if ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops", "x_break_double"].contains(&key) {
+    } else if ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops", "x_break_double", "x_rave"].contains(&key) {
         if r < 0.3 { 1.0 } else { 0.0 }
     } else if (key.starts_with("x_") || key == "echo.head2" || key == "duck_db") && base <= lo {
         if r < 0.45 { lo } else { lo + ((0.15 + (0.85 * r2)) * (hi - lo)) }

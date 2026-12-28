@@ -165,7 +165,9 @@
 		// quantize subout drops to 4 or 8 bars so bass always returns on the
 		// phrase downbeat, with body + growl together (no 2-bar clearsub).
 		var xTight = ((get.(\x_tight_drops) ? 0) > 0.5) or: { (get.(\x_four_floor) ? 0) > 0.5 } or: { (get.(\x_dancehall) ? 0) > 0.5 };
-		var xDh = (get.(\x_dancehall) ? 0) > 0.5;
+		// (The MC's fast cadence by itself, `x_mc_fast`: from half way the
+		// lines come as close together as under the dembow.)
+		var xDh = ((get.(\x_dancehall) ? 0) > 0.5) or: { (get.(\x_mc_fast) ? 0) >= 0.5 };
 		// What is really played in a bar, as the sequencer will have it: a
 		// throw is aimed at a note that sounds. The plan has voices
 		// sitting blocks out, the bass plays its block's phrase and not
@@ -173,7 +175,8 @@
 		// play a third and two thirds of the way through each beat.
 		var xTrip = get.(\x_triplets) ? 0, nSeed0 = riddim[\seed] ? 0;
 		var xHC = get.(\x_house_chords) ? 0, xBusy = get.(\x_riff_busy) ? 0;
-		var riffIx = ((xBusy * 4) + (rngMake.((nSeed0 * 3.0) + (257 * 104729.0) + 31).value * 2)).floor.asInteger.clip(0, 5);
+		var riffIx = if((get.(\x_rave) ? 0) > 0.5) { 6 + (rngMake.((nSeed0 * 3.0) + (257 * 104729.0) + 31).value * 2).floor.asInteger.min(1) } {
+			((xBusy * 4) + (rngMake.((nSeed0 * 3.0) + (257 * 104729.0) + 31).value * 2)).floor.asInteger.clip(0, 5) };
 		var houseRiffs = ctx[\houseRiffs];
 		var inTrip = { |bar| (xTrip > 0) and: { (xTrip >= 0.99)
 			or: { rngMake.((nSeed0 * 3.0) + ((bar div: 4) * 7919.0) + (211 * 104729.0) + 31).value < (xTrip * 0.85) } } };
@@ -1054,7 +1057,7 @@
 			(get.(\feel_sparse) ? 0).round(0.05), riddim[\feel]]
 			++ [\x_bass_throw, \x_kick_throw, \x_strip_sweep, \x_recede, \x_causal, \x_news_drops,
 				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch, \x_mc, \x_mic_more, \x_tight_drops, \x_triplets, \x_house_chords, \x_riff_busy, \x_breakdown,
-				\x_break, \x_break_double, \x_break_kind, \x_break_chop].collect { |k| (get.(k) ? 0).round(0.02) };
+				\x_break, \x_break_double, \x_break_kind, \x_break_chop, \x_rave, \x_mc_fast].collect { |k| (get.(k) ? 0).round(0.02) };
 		if(key != scriptKey) {
 			// The lean is read here and held for the life of the script:
 			// it changes by the hour, and a script should not be rewritten
@@ -1328,6 +1331,8 @@
 			ctx[\deskAdd].(\x_mic_more, 0, 1, 0, regen);
 			// Crisp bass returns: quantize sub-out drops to 4/8-bar downbeats with full body + growl.
 			ctx[\deskAdd].(\x_tight_drops, 0, 1, 0, regen);
+			// The MC's fast cadence by itself (it was the dembow's alone).
+			ctx[\deskAdd].(\x_mc_fast, 0, 1, 0, regen);
 			// Builds and drops: how often the floor is taken away for a
 			// breakdown, how far the filters and the room open through a
 			// build, and how long the breath before the drop is.

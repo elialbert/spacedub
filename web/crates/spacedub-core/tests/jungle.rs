@@ -426,3 +426,130 @@ fn the_three_bass_styles_are_what_they_say() {
         assert!(low >= 36.7 * 0.995, "{}: a note at {:.2} Hz", name, low);
     }
 }
+
+// ---- atmosphere and voices (the third part) ------------------------------
+
+#[test]
+fn the_pad_is_a_held_chord_with_a_slow_front() {
+    let organ = solo("organ", &[]);
+    let pad = solo("organ", &[("x_pad", 1.0)]);
+    let skank = solo("skank", &[]);
+    let lv = |x: &(Vec<f32>, Vec<f32>)| (db(peak(&x.0).max(peak(&x.1))), db(rms(&mono(x))));
+    // How steady it is: the quietest third of a second against the loudest.
+    let steady = |x: &(Vec<f32>, Vec<f32>)| {
+        let v: Vec<f64> = mono(x).chunks(16384).filter(|c| c.len() == 16384).map(|c| db(rms(c))).collect();
+        v.iter().cloned().fold(f64::MIN, f64::max) - v.iter().cloned().fold(f64::MAX, f64::min)
+    };
+    println!(
+        "the organ's strip alone at 86: the bubble peak {:.1} rms {:.1}; with the pad at 100% peak {:.1} rms {:.1} (under 150 Hz {:.1}); the skank alone peak {:.1} rms {:.1}; the strip's level moves by {:.1} dB without the pad and {:.1} with it",
+        lv(&organ).0, lv(&organ).1, lv(&pad).0, lv(&pad).1, band(&pad, 20.0, 150.0), lv(&skank).0, lv(&skank).1, steady(&organ), steady(&pad)
+    );
+    assert!(lv(&pad).1 > lv(&organ).1 + 3.0, "the pad adds nothing to the organ's strip");
+    // It sits under the skank's peaks and is about as loud over time.
+    assert!(lv(&pad).0 <= lv(&skank).0 + 1.0, "the pad peaks {:.1} dB over the skank", lv(&pad).0 - lv(&skank).0);
+    assert!((lv(&pad).1 - lv(&skank).1).abs() <= 6.0, "the pad is {:.1} dB from the skank", lv(&pad).1 - lv(&skank).1);
+    assert!(band(&pad, 20.0, 150.0) < lv(&pad).1 - 20.0, "the pad has bass in it");
+    // The notes: two a chord (one on each side), four bars at the most,
+    // the front never over six tenths of the note.
+    let (notes, step) = perf("atmospheric", &[], 24, 16);
+    let pads: Vec<&(u8, f64, NoteArgs)> = notes.iter().filter(|n| n.0 == voice::ORGAN && !n.2[np::ATTACK].is_nan()).collect();
+    println!("sixteen bars of atmospheric: {} pad notes, fronts of {:?} bars", pads.len(), pads.iter().step_by(2).map(|n| ((n.2[np::ATTACK] as f64 / (16.0 * step)) * 100.0).round() / 100.0).collect::<Vec<_>>());
+    assert!(pads.len() >= 8 && pads.len() % 2 == 0);
+    for n in &pads {
+        let (front, hold) = (n.2[np::ATTACK] as f64, n.2[np::ATTACK] as f64 + n.2[np::DUR] as f64);
+        assert!(hold <= (64.0 * step) + 1e-6 && hold >= (16.0 * step) - 1e-6 && front <= (hold * 0.6) + 1e-6 && front >= (8.0 * step * 0.6) - 1e-6);
+        assert!(((n.1 / (16.0 * step)) - (n.1 / (16.0 * step)).round()).abs() < 1e-6, "a pad off the bar line");
+    }
+    // And a minute of it cuts no organ note short.
+    let mut m = repo("atmospheric");
+    m.p("cond_auto", 0.0);
+    let before = spacedub_core::dsp::band::cut_short();
+    m.cmd("band\tplay");
+    m.skip(60.0);
+    assert_eq!(spacedub_core::dsp::band::cut_short() - before, 0, "the pad takes the organ's notes");
+}
+
+#[test]
+fn a_stretched_recording_goes_by_slower_at_its_own_pitch() {
+    use spacedub_core::dsp::desk::{Clip, MicPlay, ZERO};
+    use spacedub_core::dsp::ugens::SUB;
+    let sr = SR as f32;
+    // Four seconds of a tone that climbs from 300 Hz to 2.4 kHz: where a
+    // player has got to in it is the pitch that comes out.
+    let n = (sr * 4.0) as usize;
+    let mut ph = 0.0f32;
+    let data: Vec<f32> = (0..n)
+        .map(|i| {
+            let f = 300.0 + (2100.0 * i as f32 / n as f32);
+            ph += f / sr;
+            (ph * std::f32::consts::TAU).sin() * 0.5
+        })
+        .collect();
+    let clips = vec![Clip { sr, data }];
+    let play = |speed: f32, grain: f32| -> Vec<f32> {
+        let mut v = MicPlay::default();
+        v.start(0, &clips[0], 0.0, 2.6, 1.0, 1.0, 0.0, 0.0, 0, sr);
+        v.stretch(speed, grain, sr);
+        let mut l = vec![];
+        for _ in 0..(3.0 * sr) as usize / SUB {
+            let mut out = ZERO;
+            if v.on {
+                v.render(&clips, &mut out, sr);
+            }
+            l.extend_from_slice(&out[0]);
+        }
+        assert!(!v.on && l.iter().all(|s| s.is_finite()));
+        l
+    };
+    // The pitch from 1.7 to 2.0 seconds in: the strongest band of forty.
+    let pitch = |x: &[f32]| {
+        let edges: Vec<(f64, f64)> = (0..40).map(|i| (250.0 + (i as f64 * 55.0), 250.0 + ((i + 1) as f64 * 55.0))).collect();
+        let e = band_rms(&x[(1.7 * SR) as usize..(1.7 * SR) as usize + 16384], SR, &edges);
+        let k = (0..40).max_by(|a, b| e[*a].partial_cmp(&e[*b]).unwrap()).unwrap();
+        (edges[k].0 + edges[k].1) / 2.0
+    };
+    let plain = play(0.0, 0.06);
+    let (pp, pl) = (pitch(&plain), db(rms(&plain)));
+    println!("a climbing tone, 1.7 s in: as it is, {:.0} Hz at {:.1} dB", pp, pl);
+    assert!((pp - 1280.0).abs() < 120.0);
+    for (speed, grain) in [(0.5, 0.04), (0.6, 0.065), (0.7, 0.09)] {
+        let s = play(speed, grain);
+        let (sp, sl) = (pitch(&s), db(rms(&s)));
+        let want = 300.0 + (2100.0 * 1.85 * speed as f64 / 4.0);
+        println!("  stretched to {:.0}% in grains of {:.0} ms: {:.0} Hz (a plain player at that speed would be at {:.0}, an octave down or so; this is the clip's own pitch there) at {:.1} dB", speed * 100.0, grain * 1000.0, sp, want, sl);
+        // It has got less far through the clip, by about its speed, and
+        // what it plays there is at the clip's own pitch, not lower.
+        assert!((sp - want).abs() < 170.0, "at {:.0}% it is at {:.0} Hz and not near {:.0}", speed * 100.0, sp, want);
+        assert!((sl - pl).abs() < 2.0, "a stretched slice is {:.1} dB from a plain one", sl - pl);
+    }
+}
+
+#[test]
+fn rave_stabs_and_fast_chat_change_what_they_say() {
+    // The stab's riff is one of the two rave riffs: three stabs and a
+    // rest, or stabs in pairs.
+    let (notes, step) = perf("tech house", &[("x_rave", 1.0), ("x_house_chords", 1.0), ("x_piano", 0.0), ("x_pocket", 0.0), ("x_shuffle", 0.0)], 8, 2);
+    let steps: Vec<i64> = notes.iter().filter(|n| n.0 == voice::STAB).map(|n| (n.1 / step).round() as i64).collect();
+    println!("tech house with Rave stabs on: the stab plays steps {:?} of two bars", steps);
+    assert!(steps == vec![0, 3, 6, 12, 16, 19, 22, 28, 30] || steps == vec![2, 3, 10, 11, 18, 19, 26, 27, 30, 31], "not a rave riff: {:?}", steps);
+    let (plain, _) = perf("tech house", &[("x_house_chords", 1.0), ("x_piano", 0.0), ("x_pocket", 0.0), ("x_shuffle", 0.0)], 8, 2);
+    let was: Vec<i64> = plain.iter().filter(|n| n.0 == voice::STAB).map(|n| (n.1 / step).round() as i64).collect();
+    assert_ne!(steps, was);
+    // Fast chat from half way: the MC's lines come closer together, as
+    // they do under the dembow.
+    let lines = |fast: f64| {
+        let mut cfg = Config::from_repo(&root(), SR, TZ);
+        cfg.preset_name = Some("mc session".into());
+        let mut c = Controller::new(cfg);
+        c.p("x_mc_fast", fast);
+        c.p("x_mc", 0.7);
+        c.begin(0.0, UNIX, 0.0);
+        c.send_band();
+        c.mono = 5.0;
+        let d = c.dump(c.seq_now());
+        d.iter().filter(|l| l.starts_with("DUMP gesture news mc")).count()
+    };
+    let (slow, fast) = (lines(0.0), lines(1.0));
+    println!("mc session's riddim at 14:00 with MC mode at 70%: {} spoken lines in the script; with Fast chat at 100%, {}", slow, fast);
+    assert!(fast as f64 > slow as f64 * 1.25, "fast chat brings no more lines");
+}

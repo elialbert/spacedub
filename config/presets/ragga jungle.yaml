@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # Ragga jungle: black ark's riddim at half time (84 BPM) under a break between the funk break and the tearout at double time, chopped hard, pitched up two semitones and gritty, with the MC, the siren and the congas up.
 # Written by an agent. Not heard.
+# Fast chat at 80% (the MC at a ragga pace without the dembow) and four recordings in ten stretched.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 0.5
@@ -245,8 +246,10 @@ x_horn: 0.55
 x_kick_throw: 0.45
 x_kick_ver: 0.7
 x_mc: 0.8
+x_mc_fast: 0.8
 x_melodica: 0.5
 x_mic_more: 0.75
+x_mic_stretch: 0.4
 x_mic_vary: 0.88
 x_micro: 0.0
 x_mono_bass: 1.0
