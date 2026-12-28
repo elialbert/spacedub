@@ -86,6 +86,11 @@
 	//   fast      tempo boost up to +25% (up to 145-180 BPM at Slower 0)
 	//   dancehall dembow 3-3-2 snare (3, 6, 11, 14), 4/4 kick, tight bounce
 	//   houseBpm  the tempo is drawn from 120 to 128 and not 116 to 144
+	// Two dials read the other way up from what the code calls them:
+	// Synth (`feel_synth`) is 1 less `organic`, and Melodic (`feel_melodic`)
+	// 1 less `static`. To four places, as a preset is written, so that a
+	// preset turned over plays exactly as it did.
+	ctx[\feelFlip] = { |x| ((1 - x) * 10000).round / 10000 };
 	ctx[\feelDefault] = (slow: 0.65, sparse: 0.65, static: 0.7, bass: 0, restless: 0.5,
 		phrygian: 0.2, offbeat: 0, phrase4: 0, poly: 0, fourFloor: 0, fast: 0, dancehall: 0, houseBpm: 0);
 
@@ -164,7 +169,7 @@
 		r[\seed] = seed;
 
 		// One or two chords, built in thirds on a degree of the scale.
-		// Less melodic: more riddims never leave the first chord.
+		// Melodic down: more riddims never leave the first chord.
 		chordOn = { |d| 4.collect { |i|
 			var idx = d + (i * 2);
 			scale[idx % 7] + (12 * (idx div: 7));
@@ -185,7 +190,7 @@
 		// Bass: one rhythm and one contour for the riddim, sung over
 		// whichever chord the bar has. Odd bars vary the ending. The
 		// contour is in chord tones: 0 root, 1 third, 2 fifth, 3 seventh,
-		// 4 the root an octave up. Less melodic: more of the notes are the
+		// 4 the root an octave up. Melodic down: more of the notes are the
 		// root or the fifth, the odd bars stop wandering and the line
 		// stays in its bottom octave.
 		rhythm = pick.(bassRhythms);
@@ -233,7 +238,7 @@
 		//   12 organ house    a tune of five or six notes round the kick,
 		//                     with the octave, the fifth and the seventh
 		//   13 deep sub       deep house: three or four long round notes
-		// Where a style leaves the root, Less melodic decides how far:
+		// Where a style leaves the root, Melodic decides how far:
 		// high, the fifth or the octave; low, thirds and sevenths.
 		// A style gives a phrase of two bars, and the planner below then
 		// changes that phrase a little at a time. The Bass buttons hold

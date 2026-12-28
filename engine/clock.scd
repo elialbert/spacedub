@@ -35,7 +35,8 @@
 		var get = ctx[\deskGet], def = ctx[\feelDefault];
 		(slow: (get.(\feel_slow) ? def[\slow]).round(0.05),
 			sparse: (get.(\feel_sparse) ? def[\sparse]).round(0.05),
-			static: (get.(\feel_static) ? def[\static]).round(0.05),
+			// (The dial is Melodic: the generator's `static` is its other end.)
+			static: ctx[\feelFlip].(get.(\feel_melodic) ? (1 - def[\static])).round(0.05),
 			bass: (get.(\feel_bass) ? 0).round,
 			restless: (get.(\feel_restless) ? def[\restless]).round(0.05),
 			phrygian: (get.(\x_phrygian) ? def[\phrygian]).round(0.05),
@@ -150,7 +151,7 @@
 			// the sound of every voice (band.scd, by way of seq.scd).
 			ctx[\deskAdd].(\feel_slow, 0, 1, ctx[\feelDefault][\slow], { });
 			ctx[\deskAdd].(\feel_sparse, 0, 1, ctx[\feelDefault][\sparse], { });
-			ctx[\deskAdd].(\feel_static, 0, 1, ctx[\feelDefault][\static], { });
+			ctx[\deskAdd].(\feel_melodic, 0, 1, 1 - ctx[\feelDefault][\static], { });
 			ctx[\deskAdd].(\feel_bass, 0, 13, 0, { });
 			ctx[\deskAdd].(\feel_restless, 0, 1, ctx[\feelDefault][\restless], { });
 			ctx[\deskAdd].(\feel_wander, 0, 1, 0.7, { });
@@ -158,7 +159,9 @@
 			ctx[\deskAdd].(\bass_presence, 0, 1, 0.7, { });
 			ctx[\deskAdd].(\feel_deep, 0, 1, 0.65, { });
 			ctx[\deskAdd].(\feel_crunch, 0, 1, 0.5, { });
-			ctx[\deskAdd].(\feel_organic, 0, 1, 0.7, { });
+			// Synth: at 0 the chord voices are struck and plucked (the voices'
+			// `organic` is 1 less this dial).
+			ctx[\deskAdd].(\feel_synth, 0, 1, 1 - 0.7, { });
 			// The experiments (see "Experiments" in spec.md). Four are the
 			// generator's (riddim.scd), the rest the sequencer's (seq.scd).
 			// Every one at its default is the music as it was before.

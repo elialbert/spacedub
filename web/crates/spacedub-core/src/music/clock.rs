@@ -9,7 +9,7 @@
 
 use crate::controller::Controller;
 use crate::music::riddim::{self, Feel, Riddim};
-use crate::prng::{round1, round_to, seed_mix, Rng};
+use crate::prng::{feel_flip, round1, round_to, seed_mix, Rng};
 use std::rc::Rc;
 
 #[derive(Clone)]
@@ -103,7 +103,8 @@ impl Controller {
         Feel {
             slow: round_to(self.get("feel_slow"), 0.05),
             sparse: round_to(self.get("feel_sparse"), 0.05),
-            static_: round_to(self.get("feel_static"), 0.05),
+            // (The dial is Melodic: the generator's `static` is its other end.)
+            static_: round_to(feel_flip(self.get("feel_melodic")), 0.05),
             bass: round1(self.get("feel_bass")),
             restless: round_to(self.get("feel_restless"), 0.05),
             phrygian: round_to(self.get("x_phrygian"), 0.05),

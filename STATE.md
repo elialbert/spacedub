@@ -5,6 +5,12 @@ short. History is in `git log`.
 
 ## Now
 
+**Two dials turned over: "Less synth" is now Synth (`feel_synth`) and "Less melodic" is now Melodic (`feel_melodic`)** (2026-12-28; Eli: no dial named for less of a thing, and the presets must come out identically). **The live SC engine needs a restart, and the panel page a reload: until then the two dials are missing from the page.**
+- Each is 1 less the old one, in both engines, both pages, all 32 presets and `config/desk.yaml`. Inside the engines the old senses stay (`organic`, `static`): the dial is turned over where it is read (`feelFlip` / `feel_flip`, to four places, so a preset's number comes back exactly).
+- A file that still names `feel_organic` or `feel_static` is read as the new dial (SC: `turned` in `desk.scd`, which covers `state/desk-last.yaml`, presets and the station; browser: `parse_tuning`, which covers presets and the last dials kept in the phone).
+- **Checked**: the browser engine renders the same samples as before, byte for byte, for all 32 presets at 14:00 and 02:00 (45 s each from bar 40, old build against new). All 68 Rust tests pass against the SC fixtures untouched. The dev SC engine posts the same lines as five dump fixtures (two with the station on) and six perf fixtures.
+- Looked at and left: Sparser, Slower and Shorter songs name a thing there is more of as the dial goes up, so they stay. Say if he wants those turned too (Busier, Faster is taken, Longer songs).
+
 **Fixed House, Shared pocket (`x_pocket`), and Bass subject (`x_subject`) bugs in both engines + upgraded House/Club presets (2026-12-28; Eli asked)** (`e1` untouched; **live desktop SC engine needs a restart**).
 - **Bugs fixed in both engines**:
   - `engine/clock.scd`: added missing `feel[\houseBpm]` to `cacheKey` so toggling House tempo alone re-deals the day on SC.

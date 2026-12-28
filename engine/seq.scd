@@ -393,9 +393,9 @@
 		// The character dials for the sound, read at every step so that
 		// they are heard on the next note.
 		var get = ctx[\deskGet], crunch = get.(\feel_crunch) ? 0, deep = get.(\feel_deep) ? 0;
-		var organic = get.(\feel_organic) ? 0;
+		var organic = ctx[\feelFlip].(get.(\feel_synth) ? 1);
 		var tone = [\crunch, crunch, \deep, deep], chordTone = tone ++ [\organic, organic];
-		// Less synth: the chord voices also sit further back, to -5 dB.
+		// Synth down: the chord voices also sit further back, to -5 dB.
 		var back = trim * (1 - (organic * 0.44));
 		// Wander: every voice's tone drifts slowly as the bars go by. Each
 		// drift is a function of the seed and the bar, so it is the same

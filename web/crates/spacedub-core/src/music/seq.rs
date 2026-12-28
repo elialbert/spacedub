@@ -620,8 +620,8 @@ impl Controller {
         // they are heard on the next note.
         let mut crunch = self.get("feel_crunch");
         let mut deep = self.get("feel_deep");
-        let mut organic = self.get("feel_organic");
-        // Less synth: the chord voices also sit further back, to -5 dB.
+        let mut organic = crate::prng::feel_flip(self.get("feel_synth"));
+        // Synth down: the chord voices also sit further back, to -5 dB.
         let back = trim * (1.0 - (organic * 0.44));
         // Wander: every voice's tone drifts slowly as the bars go by.
         let wander = self.get("feel_wander");

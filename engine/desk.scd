@@ -40,7 +40,7 @@
 	var presetDir = root +/+ "config/presets", instTag = ({ |i| if(i.isNil or: { i.isEmpty } or: { i == "live" }) { "" } { "-" ++ i } }
 		.("SPACEDUB_INSTANCE".getenv));
 	var presetNamePath = root +/+ "state/preset" ++ instTag ++ ".txt";
-	var presetName = "e1", presetDirty = false, cleanName, tuning, writeTuning, sendPreset, loadPreset, changes;
+	var presetName = "e1", presetDirty = false, cleanName, turned, tuning, writeTuning, sendPreset, loadPreset, changes;
 	// The station: two presets, one for the day and one for the night, and
 	// every dial somewhere between them by the clock. See "the station"
 	// below.
@@ -91,10 +91,23 @@
 	stripNames = bandNames ++ extraNames ++ tapeNames ++ [\room] ++ fxNames;
 
 	// ---- saved tuning --------------------------------------------------
+	// Two dials were turned over on 2026-12-28 ("Less synth" became Synth,
+	// "Less melodic" became Melodic): a file from before names the old
+	// ones. Every tuning file read goes through here, into a dictionary of
+	// our own (the parser's would not take a new key).
+	turned = { |y|
+		var out = Dictionary.new;
+		y.keysValuesDo { |k, v| out[k.asString] = v };
+		[["feel_organic", "feel_synth"], ["feel_static", "feel_melodic"]].do { |p|
+			var v = out.removeAt(p[0]);
+			if(v.notNil and: { out[p[1]].isNil }) { out[p[1]] = ((1 - v.asFloat) * 10000).round / 10000 };
+		};
+		out;
+	};
 	preset = Dictionary.new;
 	if(File.exists(presetPath)) {
 		var y = presetPath.parseYAMLFile;
-		if(y.isKindOf(Dictionary)) { preset = y };
+		if(y.isKindOf(Dictionary)) { preset = turned.(y) };
 	};
 	// The preset that was loaded when the engine last ran is the saved
 	// tuning, where its file is still there: Reset goes back to it, and
@@ -107,8 +120,7 @@
 			presetName = n;
 			if(File.exists(path)) { y = path.parseYAMLFile };
 			if(y.isKindOf(Dictionary)) {
-				preset = Dictionary.new;
-				y.keysValuesDo { |k, v| preset[k.asString] = v };
+				preset = turned.(y);
 			};
 		};
 	};
@@ -119,7 +131,7 @@
 		// Into a dictionary of our own: the parser's would not take a new
 		// key ("Index out of range"), so a dial moved for the first time
 		// was never remembered.
-		if(y.isKindOf(Dictionary)) { y.keysValuesDo { |k, v| last[k.asString] = v } };
+		if(y.isKindOf(Dictionary)) { last = turned.(y) };
 	};
 	writeLast = {
 		var f;
@@ -894,7 +906,7 @@
 				if(File.exists(path)) { y = path.parseYAMLFile };
 				if(y.isKindOf(Dictionary)) {
 					var out = Dictionary.new;
-					y.keysValuesDo { |k, v| out[k.asString] = v.asFloat };
+					turned.(y).keysValuesDo { |k, v| out[k] = v.asFloat };
 					order.do { |key|
 						if(noSave.includes(key).not) {
 							set.(key, out[key.asString] ? params[key][\def]);
@@ -939,7 +951,7 @@
 			stSkip = IdentitySet[\band_hand, \cond_auto, \tape_bpm, 'echo.time'];
 			stSnap = IdentitySet[\glue_on, \glue_sc_hpf, \x_causal, \x_news_drops, \x_mono_bass, \lean_on,
 				\mic_on, \news_on, \feel_bass, \x_four_floor, \x_dancehall, \x_house_bpm];
-			stFeel = (slow: \feel_slow, sparse: \feel_sparse, static: \feel_static, bass: \feel_bass,
+			stFeel = (slow: \feel_slow, sparse: \feel_sparse, static: \feel_melodic, bass: \feel_bass,
 				restless: \feel_restless, phrygian: \x_phrygian, offbeat: \x_offbeat, phrase4: \x_phrase4, poly: \x_poly,
 				fourFloor: \x_four_floor, fast: \x_fast, dancehall: \x_dancehall, short: \feel_short, subject: \x_subject,
 				houseBpm: \x_house_bpm);
@@ -948,7 +960,7 @@
 				if(name.notEmpty and: { File.exists(path) }) { y = path.parseYAMLFile };
 				if(y.isKindOf(Dictionary)) {
 					out = Dictionary.new;
-					y.keysValuesDo { |k, v| out[k.asString] = v.asFloat };
+					turned.(y).keysValuesDo { |k, v| out[k] = v.asFloat };
 				};
 				out;
 			};
@@ -1022,7 +1034,7 @@
 					var x = stNightAt.(t), out = ();
 					stFeel.keysValuesDo { |name, key|
 						out[name] = if(params[key].isNil) { ctx[\feelDefault][name] } {
-							stMix.(key, x).round(if([\bass, \fourFloor, \dancehall, \houseBpm].includes(name)) { 1 } { 0.05 }) };
+							(if(name == \static) { ctx[\feelFlip].(stMix.(key, x)) } { stMix.(key, x) }).round(if([\bass, \fourFloor, \dancehall, \houseBpm].includes(name)) { 1 } { 0.05 }) };
 					};
 					out;
 				} { nil };
@@ -1047,6 +1059,7 @@
 				var path = presetDir +/+ presetName ++ ".yaml", y;
 				var held = (ctx[\condHeld] !? { |fn| fn.value }) ? [];
 				if(File.exists(path)) { y = path.parseYAMLFile };
+				if(y.isKindOf(Dictionary)) { y = turned.(y) };
 				presetDirty = y.isKindOf(Dictionary).not or: {
 					order.any { |key|
 						var want = y[key.asString];

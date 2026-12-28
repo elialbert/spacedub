@@ -163,7 +163,7 @@ pub const PUMPED: [usize; 7] = [6, 7, 8, 9, 11, 13, 14];
 pub const ST_FEEL: [(&str, &str); 15] = [
     ("slow", "feel_slow"),
     ("sparse", "feel_sparse"),
-    ("static", "feel_static"),
+    ("static", "feel_melodic"),
     ("bass", "feel_bass"),
     ("restless", "feel_restless"),
     ("phrygian", "x_phrygian"),
@@ -753,7 +753,8 @@ impl Controller {
         let mut v = [0.0; 15];
         for (i, (name, key)) in ST_FEEL.iter().enumerate() {
             let id = self.desk.id(key);
-            v[i] = round_to(self.station_mix(id, x), if *name == "bass" || *name == "four_floor" || *name == "dancehall" || *name == "house_bpm" { 1.0 } else { 0.05 });
+            let mix = self.station_mix(id, x);
+            v[i] = round_to(if *name == "static" { crate::prng::feel_flip(mix) } else { mix }, if *name == "bass" || *name == "four_floor" || *name == "dancehall" || *name == "house_bpm" { 1.0 } else { 0.05 });
         }
         Some(crate::music::riddim::Feel { slow: v[0], sparse: v[1], static_: v[2], bass: v[3], restless: v[4], phrygian: v[5], offbeat: v[6], phrase4: v[7], poly: v[8], four_floor: v[9], fast: v[10], dancehall: v[11], short: v[12], subject: v[13], house_bpm: v[14] })
     }

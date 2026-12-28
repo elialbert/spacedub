@@ -452,7 +452,8 @@ the Lab tab is raised (see "New ideas" and "Newest ideas" below). Voice
 
 Six dials, each 0 to 1, named for what Eli asked for on first hearing the
 band (2026-12-26): "crunchier, sparser, a lot slower, deeper, less synth,
-less melodic". At 0 everything is as first built. They are on the Listen
+less melodic". At 0 everything is as first built (for Synth and Melodic,
+at 1: see below). They are on the Listen
 tab, are saved with the desk's tuning, and their defaults are the current
 guess at his sound.
 
@@ -460,14 +461,21 @@ guess at his sound.
 | --- | --- | --- | --- |
 | Crunchier | `feel_crunch` | 0.5 | Every voice is clipped, then played back at a low sample rate and few bits. The bass keeps a clean sine and gains a clipped layer above it. |
 | Deeper | `feel_deep` | 0.65 | Kick tuned down and longer, drums tuned down, every filter lower, bass rounder with a longer release. |
-| Less synth | `feel_organic` | 0.7 | Stab: saws become struck tines. Skank: pulses become damped plucked strings. Hat: squares become noise. Organ loses its upper drawbars. The chord voices drop by up to 5 dB. |
+| Synth | `feel_synth` | 0.3 | Down from 1, where it is as first built. Stab: saws become struck tines. Skank: pulses become damped plucked strings. Hat: squares become noise. Organ loses its upper drawbars. The chord voices drop by up to 5 dB at 0. |
 | Bass presence | `bass_presence` | 0.7 | Moves part of each bass note from the fundamental to its second and third harmonics (70 to 200 Hz). At 0 the body is the bare sine it was first built as. The peak level does not change. |
 | Slower | `feel_slow` | 0.65 | Tempo, down to 55% of the first range. The default gives a grid of 82 to 102 BPM, felt at 41 to 51. |
 | Sparser | `feel_sparse` | 0.65 | Fewer kicks, hats, chops, bubbles, fills and bass notes, and the conductor keeps more of the band out. |
-| Less melodic | `feel_static` | 0.7 | More one-chord riddims; the bass stays on the root and fifth, in its bottom octave, and stops varying its odd bars. |
+| Melodic | `feel_melodic` | 0.3 | Down from 1, where it is as first built: more one-chord riddims; the bass stays on the root and fifth, in its bottom octave, and stops varying its odd bars. |
 | Shorter songs | `feel_short` | 1 | How long a riddim lives: 10 to 20 minutes at 0, as first built, and 3 to 6 at 1, where it rests (Eli, 2026-12-27: "why are these songs so long? ... 3-6 minutes all"). A preset that does not name it gets 1. |
 
-Crunchier, Deeper, Less synth and Bass presence are read at every note. The last three, and Bass
+Synth and Melodic were "Less synth" (`feel_organic`) and "Less melodic"
+(`feel_static`) until 2026-12-28, when Eli asked for no dial to be named
+for less of a thing. Each is 1 less the old one, every preset was turned
+over with them and plays as it did (the browser engine renders the same
+samples), and a file that still names an old dial is read as the new one.
+Inside both engines the old senses remain (`organic`, `static`).
+
+Crunchier, Deeper, Synth and Bass presence are read at every note. The last three, and Bass
 and Restless below, are inputs to the generator, like the lean: the riddim
 playing is written again and heard at once. Slower and Shorter songs move the
 timetable, so they make the music jump to another place.
@@ -523,9 +531,9 @@ conductor plays.
 
 Also built that day, without controls of their own:
 
-- **Less melodic below 0.7** turns roots and octaves after a bar's first
+- **Melodic above 0.3** (then Less melodic below 0.7) turns roots and octaves after a bar's first
   note into thirds and sevenths, and the odds of a single chord fall to
-  none at 0. Before, the dial only moved the odds of a few choices, and on
+  none at 1. Before, the dial only moved the odds of a few choices, and on
   many riddims its whole range gave one bass line.
 
 ### New ideas: the second batch
@@ -850,7 +858,7 @@ strip's fader, sends, cuts and throws are its.
 | Congas | `x_congas` | 0 to 1. A two-bar loop on the hand drums' strip, one of four, another every sixteen bars: a low conga on the root two octaves up, a high one a fifth over it, a slap, and a tom. Below 50% only the hits at 0.7 or louder play; the dial is also the level. Sits out in triplet bars, on `x_pocket`'s bar-8 beat-4 breath, and when the conductor drops drums. |
 | House chords | `x_house_chords` | 0 to 1. The stab plays a two-bar riff in place of its one or two written hits, the same riff for the whole riddim, and conductor `stab` throws aim at its actual hits. Each hit has a weight and plays when the weight is at least 1 less the dial. Shifted hits are built diatonically in the riddim's scale when `x_piano > 0.4`, or parallel-planed from the tonic chord (`chords[0]`, never double-transposing on bar 2) on synth/deep stabs; which two moves the riff has is new every sixteen bars. Voicings, ninths, Less synth, Metal chords and `x_pocket` act on it. When the plan has the stab sitting out, the riff sits out. |
 | Which riff | `x_riff_busy` | 0 to 1. Six riffs from bare to busy: a single stab, long chords, three-three-two, offbeat stabs, dotted, piano riff. The dial picks a neighbouring pair and the riddim's seed one of the two. "Now playing" names it. |
-| Piano | `x_piano` | 0 to 1. How much of the chord stab (either the house riff or the written dub stab when `x_house_chords` is 0) the piano plays in place of the stab, at full `trim` (not attenuated by Less synth). |
+| Piano | `x_piano` | 0 to 1. How much of the chord stab (either the house riff or the written dub stab when `x_house_chords` is 0) the piano plays in place of the stab, at full `trim` (not attenuated by Synth turned down). |
 | Bass layer | `x_bass_layer` | 0 to 1. Every bass note also plays on the house bass, at this level against the body. Not in triplet bars. The body and the character under it are untouched (the growl has its own fader). |
 | Bass layer is | `x_bass_kind` | Organ under 25%, pluck to 75%, reese above. |
 | Pump | `x_pump` | 0 to 9 dB. The kick ducks the stab, skank, organ, melodica, sigh, horn and drone strips, with the same shape as it ducks the bass. |
@@ -1149,7 +1157,7 @@ it was.
   18:00 at 97 to 109, the one at 1:35 at 81 (the seed has a say in each).
   Dealt twice, the day is the same.
 - **The hand.** While it is on, the note-writing dials (Slower, Sparser,
-  Less melodic, Restless, the Bass buttons, Phrygian, Off the one,
+  Melodic, Restless, the Bass buttons, Phrygian, Off the one,
   Four-bar phrases, Odd cycles) are the station's and spring back. Any
   other dial a hand moves is the hand's until the next riddim starts.
   What the conductor is playing is left to it; a control it has borrowed

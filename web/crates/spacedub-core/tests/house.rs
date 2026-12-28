@@ -28,7 +28,7 @@ fn solo(strip: &str, sets: &[(&str, f64)]) -> (Vec<f32>, Vec<f32>) {
 /// The same from another bar of the riddim.
 fn solo_from(strip: &str, sets: &[(&str, f64)], bar: f64) -> (Vec<f32>, Vec<f32>) {
     let mut m = repo("plain");
-    for (k, v) in [("cond_auto", 0.0), ("x_four_floor", 1.0), ("feel_slow", 0.0), ("feel_sparse", 0.0), ("feel_deep", 0.3), ("feel_organic", 0.0), ("x_house_bpm", 1.0), ("feel_bass", 6.0)] {
+    for (k, v) in [("cond_auto", 0.0), ("x_four_floor", 1.0), ("feel_slow", 0.0), ("feel_sparse", 0.0), ("feel_deep", 0.3), ("feel_synth", 1.0), ("x_house_bpm", 1.0), ("feel_bass", 6.0)] {
         m.p(k, v);
     }
     for n in BAND.iter().chain(FX.iter()) {

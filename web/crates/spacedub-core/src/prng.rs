@@ -39,6 +39,14 @@ pub fn seed_mix(a: f64, b: f64) -> f64 {
 }
 
 /// sclang's `round(quant)`: floor(x / quant + 0.5) * quant.
+/// Two dials read the other way up from what the code calls them: Synth
+/// (`feel_synth`) is 1 less `organic`, and Melodic (`feel_melodic`) 1 less
+/// `static`. To four places, as a preset is written, so that a preset
+/// turned over plays exactly as it did.
+pub fn feel_flip(x: f64) -> f64 {
+    ((1.0 - x) * 10000.0).round() / 10000.0
+}
+
 pub fn round_to(x: f64, quant: f64) -> f64 {
     if quant == 0.0 {
         x

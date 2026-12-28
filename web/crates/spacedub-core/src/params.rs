@@ -225,14 +225,15 @@ impl Desk {
         d.add("band_hand", 0.0, 1.0, 0.0, Func::None, true);
         d.add("feel_slow", 0.0, 1.0, fd.slow, Func::None, true);
         d.add("feel_sparse", 0.0, 1.0, fd.sparse, Func::None, true);
-        d.add("feel_static", 0.0, 1.0, fd.static_, Func::None, true);
+        d.add("feel_melodic", 0.0, 1.0, 1.0 - fd.static_, Func::None, true);
         d.add("feel_bass", 0.0, 13.0, 0.0, Func::None, true);
         d.add("feel_restless", 0.0, 1.0, fd.restless, Func::None, true);
         d.add("feel_wander", 0.0, 1.0, 0.7, Func::None, true);
         d.add("bass_presence", 0.0, 1.0, 0.7, Func::None, true);
         d.add("feel_deep", 0.0, 1.0, 0.65, Func::None, true);
         d.add("feel_crunch", 0.0, 1.0, 0.5, Func::None, true);
-        d.add("feel_organic", 0.0, 1.0, 0.7, Func::None, true);
+        // Synth: the voices' `organic` is 1 less this dial.
+        d.add("feel_synth", 0.0, 1.0, 1.0 - 0.7, Func::None, true);
         d.add("x_phrygian", 0.0, 1.0, fd.phrygian, Func::None, true);
         d.add("x_offbeat", 0.0, 1.0, 0.0, Func::None, true);
         d.add("x_phrase4", 0.0, 1.0, 0.0, Func::None, true);
@@ -319,6 +320,13 @@ pub fn parse_tuning(text: &str) -> Tuning {
             }
         }
     }
+    // Two dials were turned over on 2026-12-28 ("Less synth" became Synth,
+    // "Less melodic" became Melodic): a file from before names the old ones.
+    for (old, new) in [("feel_organic", "feel_synth"), ("feel_static", "feel_melodic")] {
+        if let Some(v) = out.remove(old) {
+            out.entry(new.to_string()).or_insert(crate::prng::feel_flip(v));
+        }
+    }
     out
 }
 
@@ -347,4 +355,23 @@ fn yaml_num(x: f64) -> String {
 pub fn clean_name(n: &str) -> String {
     let s: String = n.to_lowercase().chars().filter(|c| c.is_ascii_alphanumeric() || "-_ ".contains(*c)).take(24).collect();
     s.trim().to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A file from before the two dials were turned over is read as the
+    /// new ones, and a file that names both keeps the new.
+    #[test]
+    fn old_dial_names_are_turned_over() {
+        let t = parse_tuning("feel_organic: 0.85\nfeel_static: 0.293\nfeel_slow: 0.4\n");
+        assert_eq!(t.get("feel_synth"), Some(&0.15));
+        assert_eq!(t.get("feel_melodic"), Some(&0.707));
+        assert!(!t.contains_key("feel_organic") && !t.contains_key("feel_static"));
+        let t = parse_tuning("feel_organic: 0.85\nfeel_synth: 0.6\n");
+        assert_eq!(t.get("feel_synth"), Some(&0.6));
+        // And back again it is the number the preset had.
+        assert_eq!(crate::prng::feel_flip(0.707), 0.293);
+    }
 }

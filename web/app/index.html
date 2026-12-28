@@ -260,7 +260,7 @@
     <div class="dim">A riddim has three thirds. The first always has the kick as written. The fader is the odds, for each of the other two, that the kick is played another way: a soft pickup, a hit before the drop, a one-drop that gains its downbeat, a steppers that halves. At 100% every riddim changes its kick twice. Heard on the next bar, if the riddim is past its first third: the line under "Now playing" says "Version 2 of 3".</div>
     <div id="mKick"></div>
     <h3>THE STATION</h3>
-    <div class="dim">Two presets and the clock. Every dial sits between the day preset and the night preset: all night at three in the morning, all day at three in the afternoon, half way at nine. The dials move only when a riddim starts, so nothing changes under a note. Turning it on or off deals the day again where the two differ in Slower: the music jumps to another riddim. While it is on, Slower, Sparser, Less melodic, Restless, the Bass buttons and the Lab's note-writing faders are the station's and spring back; any other dial you move is yours until the next riddim. Off, every dial goes back to where you left it. Loading a preset turns it off.</div>
+    <div class="dim">Two presets and the clock. Every dial sits between the day preset and the night preset: all night at three in the morning, all day at three in the afternoon, half way at nine. The dials move only when a riddim starts, so nothing changes under a note. Turning it on or off deals the day again where the two differ in Slower: the music jumps to another riddim. While it is on, Slower, Sparser, Melodic, Restless, the Bass buttons and the Lab's note-writing faders are the station's and spring back; any other dial you move is yours until the next riddim. Off, every dial goes back to where you left it. Loading a preset turns it off.</div>
     <div class="row"><label class="dim" style="flex:1">By day<br><select id="stDay"></select></label><label class="dim" style="flex:1">By night<br><select id="stNight"></select></label></div>
     <div class="row"><button id="stBtn" class="nowait">Station: off</button></div>
     <div class="status" id="stTxt"></div>
@@ -293,7 +293,7 @@
       <div class="row" id="hSw"></div>
     </details>
     <details><summary>Chords &amp; Bass</summary>
-      <div class="dim">House chords make the stab play a two-bar riff in place of its one or two hits: the same riff for the whole riddim, with some chords moved whole to another degree, as a sampled chord is when it is played up and down a keyboard. Which riff goes from a single stab, through long chords, three-three-two, offbeat stabs and dotted, to a busy piano riff. The piano is a bright hard 1990 house piano, and its dial is how much of the riff it takes from the stab. Less synth still turns the stab into an electric piano, and Metal chords into glass. The bass layer puts a keyboard over the bass, an octave up where the note is low, with no sub of its own: an organ, a pluck or a reese. The pump makes the kick duck the chords, by up to 9 dB.</div>
+      <div class="dim">House chords make the stab play a two-bar riff in place of its one or two hits: the same riff for the whole riddim, with some chords moved whole to another degree, as a sampled chord is when it is played up and down a keyboard. Which riff goes from a single stab, through long chords, three-three-two, offbeat stabs and dotted, to a busy piano riff. The piano is a bright hard 1990 house piano, and its dial is how much of the riff it takes from the stab. Synth turned down still turns the stab into an electric piano, and Metal chords into glass. The bass layer puts a keyboard over the bass, an octave up where the note is low, with no sub of its own: an organ, a pluck or a reese. The pump makes the kick duck the chords, by up to 9 dB.</div>
       <div id="hChords"></div>
     </details>
     <details><summary>Risers &amp; Voices</summary>
@@ -726,13 +726,13 @@ function build() {
   ctl('cBias', 'cond_tension', 'Tension: calmer, or more big gestures', 'bias');
   ctl('cFeel', 'feel_crunch', 'Crunchier', 'pct');
   ctl('cFeel', 'feel_deep', 'Deeper', 'pct');
-  ctl('cFeel', 'feel_organic', 'Less synth', 'pct');
+  ctl('cFeel', 'feel_synth', 'Synth: from struck tines and plucked strings to saws and pulses', 'pct');
   ctl('cFeel', 'bass_presence', 'Bass presence: from a bare sub tone to a bass you can hear', 'pct');
   ctl('cFeel', 'feel_wander', 'Wander: how far the bass roams between its characters', 'pct');
   ctl('cFeel2', 'feel_slow', 'Slower', 'pct');
   ctl('cFeel2', 'feel_short', 'Shorter songs: 3 to 6 minutes at 100%, 10 to 20 at 0', 'pct');
   ctl('cFeel2', 'feel_sparse', 'Sparser', 'pct');
-  ctl('cFeel2', 'feel_static', 'Less melodic', 'pct');
+  ctl('cFeel2', 'feel_melodic', 'Melodic: from one chord and a bass on its root to more chords and a bass that roams', 'pct');
   ctl('cFeel2', 'feel_restless', 'Restless: how often something changes', 'pct');
   // Experiments: see "Experiments" in spec.md.
   $('xBox').classList.toggle('hidden', !(st.spec || {}).x_offbeat);
@@ -882,7 +882,7 @@ function build() {
     reg('feel_bass', () => {
       const on = Math.round(dk.feel_bass || 0) === i;
       b.classList.toggle('on', on);
-      if (on) $('cBassTxt').textContent = BASS[i][1] + ' Less melodic sets how far it strays from the root.';
+      if (on) $('cBassTxt').textContent = BASS[i][1] + ' Melodic sets how far it strays from the root.';
     });
     $('cBass').appendChild(b);
   });
