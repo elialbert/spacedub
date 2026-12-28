@@ -6,7 +6,7 @@
 use super::faust;
 use super::spring::SpringTank;
 use super::ugens::*;
-use crate::events::ctl;
+use crate::events::{ctl, NewsExtra};
 use crate::prng::Xo;
 use std::f64::consts::PI;
 
@@ -1374,6 +1374,8 @@ const BANDS: usize = 18;
 /// closes eighteen bands of the carrier, which is the riddim's chord in
 /// saws with a little noise for the consonants, so what comes out is the
 /// chord talking. None of the speech itself reaches the output.
+/// `NewsExtra` says what each of the later arguments does; where they
+/// rest, the samples are the ones this made before it had them.
 #[derive(Clone)]
 pub struct News {
     pub on: bool,
@@ -1395,7 +1397,29 @@ pub struct News {
     pv: Ramp,
     g_l: f32,
     g_r: f32,
+    // The later arguments.
+    plain: bool,
+    voiced: f32,
+    hold: f32,
+    hold_inc: f64,
+    hold_ph: f64,
+    held: [f32; BANDS],
+    held_lag: [Lag; BANDS],
+    last: [f32; BANDS],
+    t: usize,
+    tail: bool,
+    tail_at: usize,
+    pre_at: usize,
+    whole: usize,
+    tail_mix: Lag,
+    ens: f32,
+    ens_buf: [f32; ENS_LEN],
+    ens_w: usize,
+    ens_lfo: [[Sine; 2]; 3],
+    /// Samples left after the envelope, for the ensemble's delays.
+    ring: usize,
 }
+const ENS_LEN: usize = 8192;
 impl News {
     pub fn new() -> News {
         News {
@@ -1418,26 +1442,49 @@ impl News {
             pv: Ramp::default(),
             g_l: 1.0,
             g_r: 1.0,
+            plain: true,
+            voiced: 1.0,
+            hold: 0.0,
+            hold_inc: 0.0,
+            hold_ph: 1.0,
+            held: [0.0; BANDS],
+            held_lag: [Lag::default(); BANDS],
+            last: [0.0; BANDS],
+            t: 0,
+            tail: false,
+            tail_at: 0,
+            pre_at: 0,
+            whole: 0,
+            tail_mix: Lag::default(),
+            ens: 0.0,
+            ens_buf: [0.0; ENS_LEN],
+            ens_w: 0,
+            ens_lfo: [[Sine::default(); 2]; 3],
+            ring: 0,
         }
     }
     #[allow(clippy::too_many_arguments)]
-    pub fn start(&mut self, clip: usize, c: &Clip, start: f32, dur: f32, rate: f32, freqs: [f32; 4], breath: f32, pulse: f32, pulse_hz: f32, pan: f32, wait: usize, sr: f32) {
+    pub fn start(&mut self, clip: usize, c: &Clip, start: f32, dur: f32, rate: f32, freqs: [f32; 4], breath: f32, pulse: f32, pulse_hz: f32, pan: f32, x: NewsExtra, wait: usize, sr: f32) {
         *self = News::new();
         self.on = true;
         self.wait = wait;
         self.clip = clip;
         self.pos = (start * c.sr) as f64;
         self.inc = (rate * c.sr / sr) as f64;
-        self.env = Env::linen(0.02, (dur - 0.1).max(0.05), 0.08, 1.0, Curve::Lin);
+        let tail = if x.tail > 0.0 { x.tail } else { 0.0 };
+        let whole = dur + tail;
+        self.env = Env::linen(0.02, (whole - 0.1).max(0.05), 0.08, 1.0, Curve::Lin);
         self.mod_hp = Biquad::new(hpf(90.0, sr));
         self.freqs = freqs;
+        let mouth = clipf(x.formant, 0.5, 1.6);
         let ratio = (7200.0f32 / 170.0).powf(1.0 / 17.0);
         let mut f = 170.0f32;
         for b in 0..BANDS {
             let co = bpf(f.min(sr * 0.45), 0.16, sr);
             self.ana[b] = Biquad::new(co);
-            self.syn[b] = Biquad::new(co);
-            self.amp[b] = Amplitude::new(0.004, 0.03, sr);
+            self.syn[b] = Biquad::new(if mouth == 1.0 { co } else { bpf((f * mouth).min(sr * 0.45), 0.16, sr) });
+            self.amp[b] = Amplitude::new(x.att, x.rel, sr);
+            self.held_lag[b] = Lag::new(0.006, sr);
             f *= ratio;
         }
         self.breath = clipf(breath, 0.0, 1.0);
@@ -1446,6 +1493,35 @@ impl News {
         self.pulse_osc = Sine::new(0.5 * std::f32::consts::PI);
         self.g_l = clipf(1.0 - pan.max(0.0), 0.0, 1.0);
         self.g_r = clipf(1.0 + pan.min(0.0), 0.0, 1.0);
+        self.voiced = clipf(x.voiced, 0.0, 1.0);
+        self.hold = clipf(x.hold, 0.0, 1.0);
+        self.hold_inc = (clipf(x.hold_hz, 0.5, 40.0) / sr) as f64;
+        self.tail = tail > 0.0;
+        let at = (dur - 0.2).max(0.05);
+        self.tail_at = (at * sr) as usize;
+        self.pre_at = ((at - 0.3).max(0.0) * sr) as usize;
+        self.whole = (whole * sr) as usize;
+        self.tail_mix = Lag::new(0.03, sr);
+        self.ens = clipf(x.ens, 0.0, 1.0);
+        let third = 2.0 * std::f32::consts::PI / 3.0;
+        for (k, l) in self.ens_lfo.iter_mut().enumerate() {
+            *l = [Sine::new(third * k as f32), Sine::new(third * k as f32 * 1.7)];
+        }
+        self.ring = if self.ens > 0.0 { (0.04 * sr) as usize } else { 0 };
+        self.plain = self.hold == 0.0 && !self.tail && self.ens == 0.0 && self.voiced == 1.0;
+    }
+    /// The ensemble's line, `d` samples back, as `DelayC` reads.
+    #[inline]
+    fn ens_tap(&self, d: f32) -> f32 {
+        let d = d.max(1.0);
+        let i = d as usize;
+        let f = d - i as f32;
+        let at = |k: usize| self.ens_buf[self.ens_w.wrapping_sub(k) & (ENS_LEN - 1)];
+        let (y0, y1, y2, y3) = (at(i - 1), at(i), at(i + 1), at(i + 2));
+        let c1 = 0.5 * (y2 - y0);
+        let c2 = y0 - 2.5 * y1 + 2.0 * y2 - 0.5 * y3;
+        let c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
+        ((c3 * f + c2) * f + c1) * f + y1
     }
     pub fn render(&mut self, clips: &[Clip], out: &mut Stereo, sr: f32, rng: &mut Xo) {
         let Some(c) = clips.get(self.clip) else {
@@ -1467,18 +1543,72 @@ impl News {
                     car += self.saws[j][k].next(f * m[k], isr) * a[k];
                 }
             }
-            car = (car * 0.1 + rng.bi() * self.breath * 0.2) * self.pv.next();
+            if self.plain {
+                // As first built, sample for sample.
+                car = (car * 0.1 + rng.bi() * self.breath * 0.2) * self.pv.next();
+                let mut sig = 0.0;
+                for b in 0..BANDS {
+                    let e = self.amp[b].next(self.ana[b].next(speech));
+                    sig += self.syn[b].next(car) * e;
+                }
+                let v = (sig * self.env.next(sr) * 24.0).tanh();
+                out[0][i] += v * self.g_l;
+                out[1][i] += v * self.g_r;
+                if self.env.done {
+                    self.on = false;
+                    break;
+                }
+                continue;
+            }
+            car = (car * 0.1 * self.voiced + rng.bi() * (self.breath * 0.2 + (1.0 - self.voiced) * WHISPER)) * self.pv.next();
+            // The clock of the held vowels, and where the held tail begins.
+            let in_tail = self.tail && self.t >= self.tail_at;
+            self.hold_ph += self.hold_inc;
+            let tick = self.hold_ph >= 1.0;
+            if tick {
+                self.hold_ph -= 1.0;
+            }
+            let pre = self.t == self.pre_at;
+            let tm = self.tail_mix.next(if in_tail { 1.0 } else { 0.0 });
             let mut sig = 0.0;
             for b in 0..BANDS {
                 let e = self.amp[b].next(self.ana[b].next(speech));
-                sig += self.syn[b].next(car) * e;
+                self.held[b] = if tick && !in_tail { e } else { self.held[b].max(e) };
+                let h = self.held_lag[b].next(self.held[b]);
+                let quiet = if in_tail { 0.0 } else { e };
+                self.last[b] = if pre { quiet } else { self.last[b].max(quiet) };
+                let g = ((e + (((h * 0.5) - e) * self.hold)) * (1.0 - tm)) + (self.last[b] * 0.5 * tm);
+                sig += self.syn[b].next(car) * g;
             }
-            let v = (sig * self.env.next(sr) * 24.0).tanh();
-            out[0][i] += v * self.g_l;
-            out[1][i] += v * self.g_r;
+            let fade = if in_tail {
+                1.0 - 0.7 * clipf((self.t - self.tail_at) as f32 / ((self.whole.saturating_sub(self.tail_at)) as f32).max(0.05 * sr), 0.0, 1.0)
+            } else {
+                1.0
+            };
+            self.t += 1;
+            let v = if self.env.done { 0.0 } else { (sig * self.env.next(sr) * fade * 24.0).tanh() };
+            if self.ens > 0.0 {
+                self.ens_w = (self.ens_w + 1) & (ENS_LEN - 1);
+                self.ens_buf[self.ens_w] = v;
+                let mut w = [0.0f32; 3];
+                for (k, l) in self.ens_lfo.iter_mut().enumerate() {
+                    let d = 0.012 + l[0].next(0.63, isr) * 0.0032 + l[1].next(5.9, isr) * 0.0006;
+                    w[k] = d;
+                }
+                let w = [self.ens_tap(w[0] * sr), self.ens_tap(w[1] * sr), self.ens_tap(w[2] * sr)];
+                let dry = v * (1.0 - self.ens * 0.4);
+                out[0][i] += (dry + (w[0] + w[1] * 0.5) * self.ens * 0.6) * self.g_l;
+                out[1][i] += (dry + (w[2] + w[1] * 0.5) * self.ens * 0.6) * self.g_r;
+            } else {
+                out[0][i] += v * self.g_l;
+                out[1][i] += v * self.g_r;
+            }
             if self.env.done {
-                self.on = false;
-                break;
+                if self.ring == 0 {
+                    self.on = false;
+                    break;
+                }
+                self.ring -= 1;
             }
         }
     }
@@ -1488,6 +1618,10 @@ impl Default for News {
         News::new()
     }
 }
+
+/// The noise of a whispered line (`voiced` 0), set so that it is as loud
+/// as the chord saying the same line.
+const WHISPER: f32 = 0.16;
 
 // ---- tape in ------------------------------------------------------------
 

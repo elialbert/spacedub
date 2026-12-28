@@ -1,5 +1,5 @@
 # A spacedub preset: every dial.
-# UK Garage / 2-Step Club Bounce: fast skippy swing, off-the-one answer bass, max ghost rim shuffles and 2-step turnaround rolls, lush m9 electric piano tines, shuffling hand drums + micro clicks, 2:3 skippy echo and punchy pump.
+# UK Garage / 2-Step Club Bounce: fast skippy swing, off-the-one answer bass, max ghost rim shuffles and 2-step turnaround rolls, lush m9 electric piano tines, shuffling hand drums + micro clicks, 2:3 skippy echo and punchy pump. Garage vocal chops from the headlines: small and big mouths, held vowels on the sixteenths, an ensemble, two speakers.
 # Tuned to showcase the Lab and Desk controls. Not heard.
 band_hand: 0.0
 band_trim: -8.0
@@ -242,9 +242,15 @@ x_mic_more: 0.68
 x_mic_vary: 0.85
 x_micro: 0.68
 x_mono_bass: 1.0
+x_news_carrier: 0.15
 x_news_drops: 1.0
+x_news_ensemble: 0.3
+x_news_formant: 0.75
+x_news_freeze: 0.55
 x_news_pulse: 0.95
+x_news_smear: 0.0
 x_news_vary: 0.78
+x_news_voices: 0.5
 x_octave: 0.55
 x_offbeat: 0.75
 x_perc: 0.75

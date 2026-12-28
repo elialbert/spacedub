@@ -211,6 +211,12 @@ impl Desk {
         d.add("x_reverse", 0.0, 1.0, 0.0, Func::None, true);
         d.add("x_news_pulse", 0.0, 1.0, 0.0, Func::None, true);
         d.add("x_news_vary", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("x_news_formant", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("x_news_smear", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("x_news_carrier", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("x_news_freeze", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("x_news_ensemble", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("x_news_voices", 0.0, 1.0, 0.0, Func::None, true);
         d.add("x_mic_vary", 0.0, 1.0, 0.0, Func::None, true);
         d.add("mic_on", 0.0, 1.0, 1.0, Func::None, true);
         d.add("news_on", 0.0, 1.0, 1.0, Func::None, true);

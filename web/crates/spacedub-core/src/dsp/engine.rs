@@ -177,11 +177,11 @@ impl Engine {
                     self.mic[i].start(clip as usize, c, start, dur, amp, rate, tone, pan, wait, self.sr);
                 }
             }
-            Event::NewsPlay { clip, start, dur, rate, freqs, breath, pulse, pulse_hz, pan, .. } => {
+            Event::NewsPlay { clip, start, dur, rate, freqs, breath, pulse, pulse_hz, pan, x, .. } => {
                 if let Some(c) = self.news_clips.get(clip as usize) {
                     self.born += 1;
                     let i = self.news.iter().position(|m| !m.on).unwrap_or((self.born % 3) as usize);
-                    self.news[i].start(clip as usize, c, start, dur, rate, freqs, breath, pulse, pulse_hz, pan, wait, self.sr);
+                    self.news[i].start(clip as usize, c, start, dur, rate, freqs, breath, pulse, pulse_hz, pan, x, wait, self.sr);
                 }
             }
             Event::TapeSeek { pos, .. } => self.tape.seek(pos),

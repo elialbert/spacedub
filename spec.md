@@ -1241,6 +1241,23 @@ of this document says "the Sound tab" or "the Lab", read "the Dials tab":
   station's switch. **Outside** has the recordings, headlines and the lean.
   Then Dub, Desk and Cal. Each is at `/#name`, and a reload comes back to
   the tab it was on.
+- **Totally random** (beside A / B; Eli, 2026-12-28: "a super random
+  selection from every single dial ... brand new genre"). One press deals
+  every saved dial afresh into a preset called `random` and loads it
+  (`/sd/preset/random`); another press deals it again, without asking. It
+  is a preset like any other from then on: A / B flips between it and the
+  one before, "What has changed" counts from the deal, and saving under a
+  name keeps it. Its file is this machine's (`.gitignore`), and the
+  browser keeps its own. What makes a mix a mix stays where
+  `config/desk.yaml` has it or near: the trims, the glue, the outside
+  sound's levels and switches, the tape's and the room's strips are kept;
+  faders move 5 dB down to 3 up; the bass strips keep their high-pass and
+  mostly their dry sends. Everything else is thrown across its range, and
+  each experiment that rests at 0 is shut 45 times in 100, so that a deal
+  is a different handful of them and not all of them at half. The rules
+  are over `deal_dial` in `controller.rs` (`dealDial` in `desk.scd`).
+  Twelve deals in the browser engine all stayed under the limiter's
+  ceiling and none was silent; `tests/random.rs` holds eight to that.
 - **Presets.** A preset is every saved dial, one file in
   `config/presets/<name>.yaml`. The engine saves and loads them
   (`/sd/preset/save name`, `/sd/preset/load name`), remembers which is
@@ -1516,6 +1533,34 @@ go to the engine. They lean the day; the clock still drives it.
   - `x_news_vary` (**Vocoder variety**): slices phrases from inside headlines, varies speech cadence (`0.75×` to `1.32×`, occasional reverse), shifts the carrier chord down/up an octave and varies breathiness (`0.15` to `0.85`), varies pulse subdivisions (`0.5×`, `1×`, `1.33×`, `2×`), and pans across stereo.
   - `x_mic_more` (**More of your voice**): weaves recording slices in down to every 4 bars, with `mic.throw_echo` / `mic.throw_spring` throws.
   - `x_mic_vary` (**Voice variety**): wide tape pitch ratios (`0.5×` to `2.0×`, including pitched-up fourths/fifths/octaves), short vocal chops (`0.35–1.2 s`), tempo-synced 2–4 hit rhythmic stutters, radio/megaphone bandpass (`1150 Hz`) or dark underwater low-pass (`850 Hz`) tone colour, and stereo panning.
+- **The vocoder's own colours** (Outside tab, built 2026-12-28; Eli: "a
+  little more variety"). `x_news_vary` changes what goes into the vocoder
+  and where it sits; these change the instrument. All six rest at 0, where
+  every line is as it was. The first four and the last are a share of the
+  lines, drawn for each line apart from the other dials' draws; the
+  ensemble is an amount.
+
+  | Control | Key | What it does |
+  |---|---|---|
+  | Mouth size | `x_news_formant` | That share of the lines are heard through bands moved against the ones the speech is read in: by up to 0.72 or 0.82 (a giant), 1.2 or 1.38 (a child) at 100%, less far below. |
+  | Smear or clip | `x_news_smear` | 85% of the dial: seven of those lines in ten have slow bands (12 ms up, 90 to 350 ms down: the words blur into a choir pad), three have fast ones (1 ms, 8 ms: clipped). As first built: 4 ms and 30 ms. |
+  | Monotone or whisper | `x_news_carrier` | Six of those lines in ten are said on the chord's lowest note alone, in octaves (the robot); four have no note at all, only noise. |
+  | Held vowels | `x_news_freeze` | 70% of the dial: each band keeps the loudest it has been since the last eighth (six in ten) or sixteenth, so the line moves in held vowels. And 60% of the dial, drawn apart: the line ends on a held chord, a beat or two long, the bands where the last 0.3 s of speech left them, falling to 30%. |
+  | Ensemble | `x_news_ensemble` | Three delays of 12 ms, each moving 3 ms at 0.63 Hz and a little at 5.9 Hz, a third of a turn apart, left and right: a string machine's chorus. The amount, on every line. |
+  | Other speakers | `x_news_voices` | That share of the lines are the same line by a second speaker. The panel has Kokoro say each line twice, the second time by one of eight voices in turn (`news_voices` in `config/local.yaml` names others); the browser has eSpeak say it again higher or lower, faster or slower. Takes effect at the next hourly batch after a panel restart. |
+
+  Measured in the browser engine (`tests/vocoder.rs`, a synthetic line):
+  against the plain line's -27.2 dB, a big mouth -27.1 and a small -28.7,
+  slow bands -23.1, fast -27.5, a whisper -28.1, held vowels -26.2, the
+  ensemble -28.0; the held chord is 2.6 dB over the line's own level in
+  its first half. The whisper's noise and the held levels were set by
+  these figures. On the dev SuperCollider engine the same line with
+  Mouth size, Smear, Monotone or whisper and Other speakers up came out
+  within 3.5 dB of plain, and the held chords ended when they should. Five presets use them:
+  `mc session` (all of them), `dark dancehall` (mouths, robots, two
+  speakers), `ghost room` (choir, whispers, held chords, ensemble),
+  `on-u live` (stutters, two speakers) and `ukg bounce` (mouths, held
+  sixteenths, ensemble).
 
 ### What these do to the clock
 

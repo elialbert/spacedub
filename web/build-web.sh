@@ -73,7 +73,7 @@ bundle = {
     "commit": commit,
     "built": stamp,
     "desk_yaml": (root / "config/desk.yaml").read_text(),
-    "presets": {p.stem: p.read_text() for p in sorted((root / "config/presets").glob("*.yaml"))},
+    "presets": {p.stem: p.read_text() for p in sorted((root / "config/presets").glob("*.yaml")) if p.stem != "random"},
 }
 (dist / "bundle.json").write_text(json.dumps(bundle))
 sw = (dist / "sw.js").read_text().replace("spacedub-BUILD", "spacedub-" + stamp)

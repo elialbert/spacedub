@@ -239,6 +239,18 @@ try {
   await js(`SD.send({ cmd: 'preset_load', name: 'from a file' }); return true;`);
   await until(`SD.st.preset.name === 'from a file' && SD.st.preset.dirty === false`, 5000, 'the file\'s preset again');
 
+  // Totally random: a deal is a preset, and a second press is another deal.
+  await js(`document.getElementById('pRandom').click(); return true;`);
+  await until(`SD.st.preset.name === 'random' && SD.st.preset.dirty === false && SD.st.presets.includes('random')`, 5000, 'the deal to load');
+  const deal1 = await js(`return JSON.stringify(SD.st.desk);`);
+  check(await js(`return document.getElementById('pRandom').textContent;`) === 'Random again', 'Totally random deals a preset called "random"', await js(`return document.getElementById('pNow').textContent;`));
+  await js(`document.getElementById('pRandom').click(); return true;`);
+  await until(`SD.st.preset.name === 'random' && JSON.stringify(SD.st.desk) !== ${JSON.stringify(deal1)}`, 5000, 'the second deal');
+  const moved = await js(`const a = ${deal1}, b = SD.st.desk; return Object.keys(a).filter(k => Math.abs(a[k] - b[k]) > 1e-6).length;`);
+  check(moved > 80 && await js(`return SD.st.desk.band_trim === ${JSON.parse(deal1).band_trim};`), 'pressed again it deals again, without asking', `${moved} dials differ`);
+  await js(`SD.send({ cmd: 'preset_load', name: 'from a file' }); return true;`);
+  await until(`SD.st.preset.name === 'from a file' && SD.st.preset.dirty === false`, 5000, 'the file\'s preset after the deals');
+
   // The list of what has changed since the preset was saved.
   const chg = await js(`return await new Promise(ok => { SD.on('changes', m => ok(m)); SD.send({ cmd: 'p', k: 'feel_deep', v: 0.5 }); SD.send({ cmd: 'preset_changes' }); setTimeout(() => ok(null), 3000); });`);
   check(chg && chg.preset === 'from a file' && chg.total === 1 && chg.changes[0][0] === 'feel_deep' && Math.abs(chg.changes[0][1] - 0.5) < 1e-6 && Math.abs(chg.changes[0][2] - 0.22) < 1e-6,
@@ -269,6 +281,20 @@ try {
     const nPk = await js(`return ${PEAK};`);
     check(await js(`return SDOut.ready().length === SD.st.outside.news && document.querySelectorAll('#newsGot div').length === SD.st.outside.news;`), 'the lines it holds are shown');
     check(nPk > 0.001, 'a line is spoken through the chord', `${await js(`return SD.st.outside.news;`)} lines, peak ${(20 * Math.log10(Math.max(nPk, 1e-9))).toFixed(1)} dBFS`);
+    // The second speaker of each line, and every colour of the vocoder at once.
+    const oth = await js(`return SDOut.others();`);
+    check(oth.length === await js(`return SD.st.outside.news;`) && oth.every(d => d > 0.3), 'each line is said again by another speaker', oth.map(d => d.toFixed(2) + ' s').join(', '));
+    await js(`for (const k of ['formant', 'smear', 'carrier', 'freeze', 'ensemble', 'voices']) SD.send({ cmd: 'p', k: 'x_news_' + k, v: 1 }); return true;`);
+    let cPk = 0;
+    for (let i = 0; i < 4; i++) {
+      await js(`window.__peak = 0; SD.send({ cmd: 'news_play' }); return true;`);
+      await sleep(2500);
+      const pk = await js(`return ${PEAK};`);
+      check(Number.isFinite(pk) && pk <= 1, 'a coloured line stays in bounds', `peak ${(20 * Math.log10(Math.max(pk, 1e-9))).toFixed(1)} dBFS`);
+      cPk = Math.max(cPk, pk);
+    }
+    check(cPk > 0.001, 'lines are spoken with every colour of the vocoder up');
+    await js(`for (const k of ['formant', 'smear', 'carrier', 'freeze', 'ensemble', 'voices']) SD.send({ cmd: 'p', k: 'x_news_' + k, v: 0 }); return true;`);
   } else console.log('      (no speech synthesizer in this build: headlines not tried)');
   check(errors.length === 0, 'no error so far', errors.join(' | '));
 

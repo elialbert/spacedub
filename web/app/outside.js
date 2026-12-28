@@ -165,6 +165,8 @@ window.SDOut = (() => {
   // The lines the vocoder holds now, and how many were found in all: for
   // the page to show, and nothing else.
   let ready = [], found = 0;
+  // How long the second speaker took over each line (0: there was none).
+  let others = [];
   function loadSpeech() {
     if (speech) return speech;
     speech = new Promise(ok => {
@@ -251,20 +253,36 @@ window.SDOut = (() => {
       }
       let lines = [...new Set(raw.map(tidyLine).filter(t => t.length >= 8))];
       found = lines.length;
-      if (!lines.length) { ready = []; SD.setClips('news', []); newsNote = ''; return; }
+      if (!lines.length) { ready = []; others = []; SD.setClips('news', []); newsNote = ''; return; }
       if (!(await loadSpeech())) { newsNote = 'This build has no speech synthesizer (web/build-web.sh fetches one when it can).'; return; }
       // A different handful each time.
       for (let i = lines.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [lines[i], lines[j]] = [lines[j], lines[i]]; }
-      const ctx = SD.context(), clips = [], said = [];
+      const ctx = SD.context(), clips = [], alt = [], said = [];
+      // The same line by another speaker, for "Other speakers": higher or
+      // lower, faster or slower, and another of the synthesizer's voices
+      // where it has them.
+      const hows = [
+        { pitch: 68, speed: 165, variant: 'f2' }, { pitch: 18, speed: 135, variant: 'm3' },
+        { pitch: 58, speed: 140, variant: 'f4' }, { pitch: 28, speed: 172, variant: 'm6' },
+      ];
+      const say = async opts => {
+        const wav = meSpeak.speak(opts.line, Object.assign({ rawdata: 'array', wordgap: 1 }, opts.how));
+        const buf = await ctx.decodeAudioData(new Uint8Array(wav).buffer);
+        return buf.duration > 0.3 ? { data: buf.getChannelData(0).slice(), sr: buf.sampleRate } : null;
+      };
       for (const line of lines.slice(0, LINES)) {
         try {
-          // A WAV file as a list of bytes.
-          const wav = meSpeak.speak(line, { rawdata: 'array', speed: 150, pitch: 40, wordgap: 1 });
-          const buf = await ctx.decodeAudioData(new Uint8Array(wav).buffer);
-          if (buf.duration > 0.3) { clips.push({ data: buf.getChannelData(0).slice(), sr: buf.sampleRate }); said.push(line); }
+          const one = await say({ line, how: { speed: 150, pitch: 40 } });
+          if (!one) continue;
+          const o = hows[clips.length % hows.length];
+          let two = null;
+          try { two = await say({ line, how: o }); } catch (e) {}
+          if (!two) { try { two = await say({ line, how: { speed: o.speed, pitch: o.pitch } }); } catch (e) {} }
+          clips.push(one); alt.push(two || one); said.push(line);
         } catch (e) {}
       }
-      SD.setClips('news', clips);
+      SD.setClips('news', clips, alt);
+      others = alt.map((c, i) => c === clips[i] ? 0 : c.data.length / c.sr);
       ready = said;
       newsNote = '';
     } finally { speaking = false; onchange(); }
@@ -286,7 +304,7 @@ window.SDOut = (() => {
     start, setUrls, urls, setLines, speak,
     leanNote: () => leanNote, newsNote: () => newsNote,
     lines: () => SD.LS.get('sd_headlines'), feed: feedField,
-    ready: () => ready.slice(), found: () => found,
+    ready: () => ready.slice(), found: () => found, others: () => others.slice(),
     onchange(f) { onchange = f; },
     // For the tests.
     _: { colourLean, seriesPlace, workOut, dayNumber, tidyLine, phrases, linesFrom, sourceUrl },

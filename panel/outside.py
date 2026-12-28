@@ -48,6 +48,11 @@ NEWS_EVERY_S = 3600
 
 lean: dict = {}          # what the page shows: numbers only
 news_files: list[str] = []
+# The same lines in the same order by other speakers ("Other speakers").
+news_alt_files: list[str] = []
+# Kokoro voices that take turns as the other speaker, unless config/local.yaml
+# names its own (`news_voices`).
+NEWS_OTHERS = ["af_bella", "am_michael", "bf_emma", "am_fenrir", "af_nicole", "bm_lewis", "af_heart", "am_puck"]
 
 
 def clamp(x: float, lo: float, hi: float) -> float:
@@ -299,22 +304,27 @@ def headlines(text: str) -> list[str]:
     return out
 
 
-async def speak(lines: list[str]) -> list[str]:
+async def speak(lines: list[str]) -> tuple[list[str], list[str]]:
     """Synthesize the lines in a child process, which goes away afterwards
-    and takes the model's memory with it."""
+    and takes the model's memory with it. The files, and the same lines by
+    other speakers."""
     RUNTIME.mkdir(mode=0o700, exist_ok=True)
     job = {
         "dir": str(RUNTIME), "tag": str(int(time.time())), "lines": lines,
         "kokoro_dir": str(Path(str(local["kokoro_dir"])).expanduser()),
         "voice": str(local.get("news_voice") or "bm_george"),
         "speed": float(local.get("news_speed") or 0.9),
+        "others": [str(v) for v in (local.get("news_voices") or NEWS_OTHERS)],
     }
     proc = await asyncio.create_subprocess_exec(
         "nice", "-n", "10", sys.executable, str(Path(__file__).with_name("news_tts.py")),
         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.DEVNULL)
     out, _ = await finish(proc, proc.communicate(json.dumps(job).encode()), 300)
-    return [str(p) for p in json.loads(out or b"[]")]
+    said = json.loads(out or b"{}") or {}
+    files = [str(p) for p in said.get("files", [])]
+    alt = [str(p) for p in said.get("alt", [])]
+    return files, alt if len(alt) == len(files) else []
 
 
 async def news_loop(send_files, paused=lambda: False) -> None:
@@ -336,9 +346,10 @@ async def news_loop(send_files, paused=lambda: False) -> None:
                 raise RuntimeError("library tool failed")
             titles = headlines(out.decode(errors="replace"))
             random.shuffle(titles)
-            new = await speak(titles[:NEWS_LINES]) if titles else []
-            old = [f for f in RUNTIME.glob("news-*.wav") if str(f) not in new] if RUNTIME.is_dir() else []
+            new, alt = await speak(titles[:NEWS_LINES]) if titles else ([], [])
+            old = [f for f in RUNTIME.glob("news-*.wav") if str(f) not in new and str(f) not in alt] if RUNTIME.is_dir() else []
             news_files[:] = new
+            news_alt_files[:] = alt
             send_files()
             log.info("news: %d lines spoken from %d titles", len(new), len(titles))
             await asyncio.sleep(30)  # the engine has let go of the old ones

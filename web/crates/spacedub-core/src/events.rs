@@ -256,6 +256,31 @@ pub fn note_args() -> NoteArgs {
     [f32::NAN; np::N]
 }
 
+/// The vocoder's later arguments. As first built where they rest
+/// (`NewsExtra::default()`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct NewsExtra {
+    /// The carrier's bands against the speech's: under 1 a bigger mouth.
+    pub formant: f32,
+    /// How fast a band follows the speech, seconds up and down.
+    pub att: f32,
+    pub rel: f32,
+    /// 0 leaves the noise alone: a whisper.
+    pub voiced: f32,
+    /// Each band keeps the loudest it has been since the last tick of `hold_hz`.
+    pub hold: f32,
+    pub hold_hz: f32,
+    /// Seconds added after the line, the bands held.
+    pub tail: f32,
+    /// Three slowly moving short delays mixed in.
+    pub ens: f32,
+}
+impl Default for NewsExtra {
+    fn default() -> Self {
+        NewsExtra { formant: 1.0, att: 0.004, rel: 0.03, voiced: 1.0, hold: 0.0, hold_hz: 4.0, tail: 0.0, ens: 0.0 }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub enum Event {
     /// Set one engine control.
@@ -267,7 +292,7 @@ pub enum Event {
     /// Kick the spring tank.
     Strike { frame: u64 },
     MicPlay { frame: u64, clip: u16, start: f32, dur: f32, amp: f32, rate: f32, tone: f32, pan: f32 },
-    NewsPlay { frame: u64, clip: u16, start: f32, dur: f32, rate: f32, freqs: [f32; 4], breath: f32, pulse: f32, pulse_hz: f32, pan: f32 },
+    NewsPlay { frame: u64, clip: u16, start: f32, dur: f32, rate: f32, freqs: [f32; 4], breath: f32, pulse: f32, pulse_hz: f32, pan: f32, x: NewsExtra },
     TapeSeek { frame: u64, pos: f32 },
     /// A calibration tone: kind 0 sine, 1 sweep, 2 pink, 3 development
     /// sine (uncapped, tests only). `a` is the frequency (the sweep's
@@ -321,13 +346,15 @@ impl Event {
             Event::MicPlay { frame, clip, start, dur, amp, rate, tone, pan } => {
                 put(4.0, *frame, &[*clip as f64, *start as f64, *dur as f64, *amp as f64, *rate as f64, *tone as f64, *pan as f64])
             }
-            Event::NewsPlay { frame, clip, start, dur, rate, freqs, breath, pulse, pulse_hz, pan } => put(
+            Event::NewsPlay { frame, clip, start, dur, rate, freqs, breath, pulse, pulse_hz, pan, x } => put(
                 5.0,
                 *frame,
                 &[
                     *clip as f64, *start as f64, *dur as f64, *rate as f64,
                     freqs[0] as f64, freqs[1] as f64, freqs[2] as f64, freqs[3] as f64,
                     *breath as f64, *pulse as f64, *pulse_hz as f64, *pan as f64,
+                    x.formant as f64, x.att as f64, x.rel as f64, x.voiced as f64,
+                    x.hold as f64, x.hold_hz as f64, x.tail as f64, x.ens as f64,
                 ],
             ),
             Event::TapeSeek { frame, pos } => put(6.0, *frame, &[*pos as f64]),
@@ -379,6 +406,11 @@ impl Event {
                 pulse: g(9),
                 pulse_hz: g(10),
                 pan: g(11),
+                x: if n >= 20 {
+                    NewsExtra { formant: g(12), att: g(13), rel: g(14), voiced: g(15), hold: g(16), hold_hz: g(17), tail: g(18), ens: g(19) }
+                } else {
+                    NewsExtra::default()
+                },
             },
             6 => Event::TapeSeek { frame, pos: g(0) },
             7 => Event::Tone { kind: g(0) as u8, a: g(1), b: g(2), level: g(3), bypass: g(4) > 0.5, dur: g(5) },

@@ -494,9 +494,12 @@ def handle_cmd(msg: dict) -> None:
             (PRESET_DIR / f"{name}.yaml").unlink(missing_ok=True)
             # If it was the one loaded, the engine says so no longer.
             engine.send_message("/sd/preset/gone", [name])
-            on_preset()
+            on_preset("/sd/preset")
         else:
             engine.send_message("/sd/preset/" + cmd[7:], [name])
+    elif cmd == "preset_random":
+        # The engine deals every dial into the preset "random" and loads it.
+        engine.send_message("/sd/preset/random", [])
     elif cmd == "preset_changes":
         engine.send_message("/sd/preset/changes", [])
     elif cmd == "desk_reset":
@@ -652,6 +655,7 @@ def send_clips() -> None:
     mic_files[:] = outside.recordings()
     engine.send_message("/sd/mic/set", mic_files)
     engine.send_message("/sd/news/set", list(outside.news_files))
+    engine.send_message("/sd/news/alt", list(outside.news_alt_files))
 
 
 async def post_record(request: web.Request) -> web.Response:

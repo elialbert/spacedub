@@ -40,7 +40,7 @@
 	var presetDir = root +/+ "config/presets", instTag = ({ |i| if(i.isNil or: { i.isEmpty } or: { i == "live" }) { "" } { "-" ++ i } }
 		.("SPACEDUB_INSTANCE".getenv));
 	var presetNamePath = root +/+ "state/preset" ++ instTag ++ ".txt";
-	var presetName = "e1", presetDirty = false, cleanName, turned, tuning, writeTuning, sendPreset, loadPreset, changes;
+	var presetName = "e1", presetDirty = false, cleanName, turned, tuning, writeTuning, sendPreset, loadPreset, changes, dealDial;
 	// The station: two presets, one for the day and one for the night, and
 	// every dial somewhere between them by the clock. See "the station"
 	// below.
@@ -56,7 +56,7 @@
 	// Two strips that are not the band's: the phone's microphone recordings
 	// and the spoken headlines. See "Outside sound" in spec.md.
 	var extraNames = [\mic, \news];
-	var clips = (mic: [], news: []), clipPaths = (mic: [], news: []), setClips, clipDur;
+	var clips = (mic: [], news: [], newsAlt: []), clipPaths = (mic: [], news: [], newsAlt: []), setClips, clipDur;
 	var stripDefs;
 	// The contemporary batch: a granular cloud beside the chamber, and a
 	// tunnel (a pair of damped combs) across the echo's and the chamber's
@@ -540,21 +540,51 @@
 	// line sits in the riddim's pocket. At 0 it is steady.
 	// `start`, `rate` and `pan` allow MC chops, cadence shifts and stereo
 	// placement; at 0, 1 and 0 it is identical to the original.
-	SynthDef(\sdNews, { |out = 0, buf = 0, start = 0, dur = 3, amp = 1, rate = 1, breath = 0.3, pulse = 0, pulseHz = 4, pan = 0|
+	// Six more, each as first built where it rests:
+	// `formant` moves the bands the carrier is heard through against the
+	// bands the speech is read in (under 1 a bigger mouth, over 1 a smaller).
+	// `att` and `rel` are how fast a band follows the speech: slow smears
+	// the words into a choir, fast clips them.
+	// `voiced` at 0 leaves the noise alone, so the line is a whisper.
+	// `hold` keeps each band at the loudest it has been since the last
+	// tick of `holdHz`, so the line moves in held vowels.
+	// `tail` seconds are added after the line, with the bands held where
+	// the last 0.3 s of speech left them: a sung chord for the echo.
+	// `ens` mixes in three slowly moving short delays, as a string machine has.
+	SynthDef(\sdNews, { |out = 0, buf = 0, start = 0, dur = 3, amp = 1, rate = 1, breath = 0.3, pulse = 0, pulseHz = 4, pan = 0,
+		formant = 1, att = 0.004, rel = 0.03, voiced = 1, hold = 0, holdHz = 4, tail = 0, ens = 0|
 		var freqs = \freqs.ir([110, 130.8, 164.8, 196]);
-		var env = EnvGen.ar(Env.linen(0.02, (dur - 0.1).max(0.05), 0.08), doneAction: 2);
+		var whole = dur + tail.max(0);
+		var env = EnvGen.ar(Env.linen(0.02, (whole - 0.1).max(0.05), 0.08));
 		var mod = HPF.ar(PlayBuf.ar(1, buf, BufRateScale.kr(buf) * rate, 1, start * BufSampleRate.kr(buf), 0), 90);
-		var car, sig, bands = Array.geom(18, 170, (7200 / 170) ** (1 / 17));
+		var car, sig, wet, bands = Array.geom(18, 170, (7200 / 170) ** (1 / 17));
 		var gL = (1 - pan.max(0)).clip(0, 1), gR = (1 + pan.min(0)).clip(0, 1);
-		car = Mix(freqs.collect { |f| Mix(Saw.ar(f * [0.5, 1.004, 2.003], [0.7, 1, 0.5])) }) * 0.1;
-		car = car + (WhiteNoise.ar * breath * 0.2);
+		var t = Sweep.ar(0, 1), tAt = (dur - 0.2).max(0.05);
+		var tailOn = (tail > 0) * (t >= tAt);
+		var tailMix = Lag.ar(tailOn, 0.03);
+		var tick = Impulse.ar(holdHz.clip(0.5, 40)) * (1 - tailOn);
+		var pre = t >= (tAt - 0.3);
+		var fade = 1 - (0.7 * tailOn * ((t - tAt) / (whole - tAt).max(0.05)).clip(0, 1));
+		var held = hold.clip(0, 1), mouth = formant.clip(0.5, 1.6);
+		var ensD = { |ph| DelayC.ar(sig, 0.03, 0.012 + (SinOsc.kr(0.63, ph) * 0.0032) + (SinOsc.kr(5.9, ph * 1.7) * 0.0006)) };
+		// The echo of the ensemble outlasts the envelope by its delay.
+		Line.kr(0, 0, whole.max(0.15) + 0.04, doneAction: 2);
+		car = Mix(freqs.collect { |f| Mix(Saw.ar(f * [0.5, 1.004, 2.003], [0.7, 1, 0.5])) }) * 0.1 * voiced.clip(0, 1);
+		car = car + (WhiteNoise.ar * ((breath * 0.2) + ((1 - voiced.clip(0, 1)) * 0.16)));
 		car = car * (1 - (pulse.clip(0, 1) * 0.85 * (0.5 - (SinOsc.kr(pulseHz.clip(0.5, 20), 0.5pi) * 0.5))));
 		sig = Mix(bands.collect { |f|
-			var a = Amplitude.ar(BPF.ar(mod, f, 0.16), 0.004, 0.03);
-			BPF.ar(car, f, 0.16) * a;
+			var a = Amplitude.ar(BPF.ar(mod, f, 0.16), att, rel);
+			var h = Lag.ar(RunningMax.ar(a, tick), 0.006);
+			var last = RunningMax.ar(a * (1 - tailOn), pre);
+			var g = ((a + (((h * 0.5) - a) * held)) * (1 - tailMix)) + (last * 0.5 * tailMix);
+			BPF.ar(car, f * mouth, 0.16) * g;
 		});
-		sig = (sig * env * amp * 24).tanh;
-		Out.ar(out, [sig * gL, sig * gR]);
+		sig = (sig * env * fade * amp * 24).tanh;
+		wet = [ensD.(0), ensD.(2pi / 3), ensD.(4pi / 3)];
+		Out.ar(out, [
+			((sig * (1 - (ens.clip(0, 1) * 0.4))) + ((wet[0] + (wet[1] * 0.5)) * ens.clip(0, 1) * 0.6)) * gL,
+			((sig * (1 - (ens.clip(0, 1) * 0.4))) + ((wet[2] + (wet[1] * 0.5)) * ens.clip(0, 1) * 0.6)) * gR
+		]);
 	}).add;
 
 	// Development only, speakers unlinked: a sine straight into a strip's
@@ -796,6 +826,16 @@
 			add.(\x_news_pulse, 0, 1, 0, { });
 			// Voice and MC variety: at 0 both sound exactly as before.
 			add.(\x_news_vary, 0, 1, 0, { });
+			// The vocoder's own colours, each a share of the lines: a bigger
+			// or smaller mouth, slow or fast bands, one note or a whisper
+			// for the chord, held vowels and a held last one, another
+			// speaker. And the ensemble, which is an amount.
+			add.(\x_news_formant, 0, 1, 0, { });
+			add.(\x_news_smear, 0, 1, 0, { });
+			add.(\x_news_carrier, 0, 1, 0, { });
+			add.(\x_news_freeze, 0, 1, 0, { });
+			add.(\x_news_ensemble, 0, 1, 0, { });
+			add.(\x_news_voices, 0, 1, 0, { });
 			add.(\x_mic_vary, 0, 1, 0, { });
 			add.(\mic_on, 0, 1, 1, { });
 			add.(\news_on, 0, 1, 1, { });
@@ -1179,12 +1219,24 @@
 			ctx[\newsPlay] = { |a, freqs, when = 0.05, b = -1|
 				var list = clips[\news];
 				if((list.size > 0) and: { values[\news_on] > 0.5 }) {
-					var buf = list[(a * list.size).floor.asInteger.clip(0, list.size - 1)];
+					var at = (a * list.size).floor.asInteger.clip(0, list.size - 1);
+					var sv = if(b >= 0) { b } { (a * 19.73) % 1 };
+					// Another speaker (`x_news_voices`): the same line as the
+					// panel had a second voice say it.
+					var alt = clips[\newsAlt];
+					var h9 = ((sv * 97.43) + (a * 37.19)) % 1;
+					var buf = if((h9 < (values[\x_news_voices] ? 0)) and: { alt.size == list.size }) { alt[at] } { list[at] };
 					var len = clipDur.(buf), start = 0, dur = len, rate = 1, breath = 0.3, pan = 0;
-					var fs = freqs.keep(4), pHz = (values[\tape_bpm] ? 120) / 30;
+					var fs = freqs.keep(4), bpm = values[\tape_bpm] ? 120, pHz = bpm / 30;
 					var nv = values[\x_news_vary] ? 0;
 					var dh = (values[\x_dancehall] ? 0) > 0.5;
-					var sv = if(b >= 0) { b } { (a * 19.73) % 1 };
+					var xf = values[\x_news_formant] ? 0, xe = values[\x_news_smear] ? 0;
+					var xc = values[\x_news_carrier] ? 0, xz = values[\x_news_freeze] ? 0;
+					var h5 = ((sv * 53.11) + (a * 19.37)) % 1;
+					var h6 = ((sv * 61.73) + (a * 23.71)) % 1;
+					var h7 = ((sv * 71.39) + (a * 29.53)) % 1;
+					var h8 = ((sv * 83.17) + (a * 31.91)) % 1;
+					var formant = 1, att = 0.004, rel = 0.03, voiced = 1, hold = 0, holdHz = bpm / 30, tail = 0;
 					var h1 = ((sv * 13.37) + (a * 5.11)) % 1;
 					var h2 = ((sv * 23.19) + (a * 7.73)) % 1;
 					var h3 = ((sv * 31.41) + (a * 11.17)) % 1;
@@ -1228,14 +1280,49 @@
 							pan = ((((h4 * 29.3) % 1) * 2) - 1) * 0.62 * nv;
 						};
 					};
+					// A bigger or a smaller mouth.
+					if(h5 < xf) {
+						formant = [0.72, 0.82, 1.2, 1.38][((h5 / xf) * 4).floor.asInteger.clip(0, 3)] ** (0.5 + (0.5 * xf));
+					};
+					// Slow bands (seven in ten) or fast ones.
+					if(h6 < (xe * 0.85)) {
+						var u = h6 / (xe * 0.85);
+						if(u < 0.7) {
+							att = 0.012; rel = 0.09 + ((u / 0.7) * 0.26 * (0.4 + (0.6 * xe)));
+						} {
+							att = 0.001; rel = 0.008;
+						};
+					};
+					// One note in octaves (six in ten) or no note at all.
+					if(h7 < xc) {
+						if((h7 / xc) < 0.6) {
+							var f0 = fs.minItem ? 110;
+							fs = [f0, f0 * 1.006, f0 * 2, f0 * 0.994];
+						} {
+							voiced = 0;
+						};
+					};
+					// Held vowels, on the eighths or the sixteenths, and a
+					// held last one, a beat or two long.
+					if(h8 < (xz * 0.7)) {
+						hold = 1;
+						if((h8 / (xz * 0.7)) >= 0.6) { holdHz = holdHz * 2 };
+					};
+					if(((h8 * 7.31) % 1) < (xz * 0.6)) {
+						tail = (60 / bpm.max(30)) * if(((h8 * 13.9) % 1) < 0.5) { 1 } { 2 };
+					};
 					s.sendBundle(when.max(0.01), Synth.basicNew(\sdNews, s).newMsg(srcGroup,
 						[\out, inBus[\news].index, \buf, buf.bufnum, \start, start, \dur, dur, \rate, rate,
-							\freqs, fs, \breath, breath, \pulse, values[\x_news_pulse] ? 0, \pulseHz, pHz, \pan, pan],
+							\freqs, fs, \breath, breath, \pulse, values[\x_news_pulse] ? 0, \pulseHz, pHz, \pan, pan,
+							\formant, formant, \att, att, \rel, rel, \voiced, voiced, \hold, hold, \holdHz, holdHz,
+							\tail, tail, \ens, values[\x_news_ensemble] ? 0],
 						\addToHead));
 				};
 			};
 			onDesk.('/sd/mic/set', { |msg| setClips.(\mic, msg.drop(1)) });
 			onDesk.('/sd/news/set', { |msg| setClips.(\news, msg.drop(1)) });
+			// The same lines in the same order, each by another speaker.
+			onDesk.('/sd/news/alt', { |msg| setClips.(\newsAlt, msg.drop(1)) });
 			// Play one now, for trying them from the panel.
 			// With an argument of 1 it is the newest recording (the first in the list).
 			onDesk.('/sd/mic/play', { |msg|
@@ -1307,6 +1394,73 @@
 			onDesk.('/sd/release', { release.() });
 			onDesk.('/sd/desk/save', { save.() });
 			onDesk.('/sd/desk/hello', { sendSpec.(); sendDesk.(); sendTape.(); sendPreset.(); sendStation.() });
+			// One dial of "Totally random" (`r` and `r2` are 0 to 1; `base` is
+			// where config/desk.yaml has it). What makes a mix a mix stays
+			// near `base`; what gives the music its character is thrown
+			// across its whole range. The rules, one by one, are written out
+			// over `deal_dial` in the browser engine's controller.rs: this
+			// is the same.
+			dealDial = { |key, lo, hi, base, r, r2|
+				var k = key.asString, dot = k.indexOf($.), v;
+				var strip = if(dot.notNil) { k.copyRange(0, dot - 1) } { "" };
+				var what = if(dot.notNil) { k.copyToEnd(dot + 1) } { k };
+				var low = ["bass", "growl", "mid", "kick"].includesEqual(strip);
+				var isFx = ["echo", "spring", "chamber"].includesEqual(strip);
+				v = case
+				{ ["band_hand", "cond_auto", "mic_on", "news_on", "lean_on", "feel_short", "band_trim", "tape_trim", "tape_bpm",
+						"bus_makeup", "dub_throw_db", "echo.run_fb"].includesEqual(k)
+					or: { k.beginsWith("glue_") } or: { k.beginsWith("room") }
+					or: { ["tdrums", "tbass", "tvocals", "tother"].includesEqual(strip) }
+					or: { what == "pre" }
+					or: { ["mic", "news"].includesEqual(strip) and: { (what == "fader") or: { what == "hpf" } } }
+					or: { low and: { what == "hpf" } } } { base }
+				{ what == "fader" } { if(isFx) { base + (r * 10) - 6 } { base + (r * 8) - 5 } }
+				{ what == "hpf" } { base * (2 ** ((r * 2) - 0.5)) }
+				{ what.beginsWith("send_") } {
+					if(isFx) {
+						if(what.copyToEnd(5) == strip) { base } { if(r < 0.7) { -60 } { -40 + (r2 * 16) } }
+					} {
+						if(low) { if(r < 0.8) { -60 } { -36 + (r2 * 18) } } { if(r < 0.5) { -60 } { -30 + (r2 * 24) } }
+					}
+				}
+				{ k == "echo.fb" } { 0.25 + (r * 0.6) }
+				{ k == "echo.time" } { 0.08 * ((0.7 / 0.08) ** r) }
+				{ k == "echo.shift_hz" } { if(r < 0.7) { 0 } { ((r2 * 2) - 1) * 25 } }
+				{ k == "bus_drive" } { 2 + (r * 10) }
+				{ k == "feel_bass" } { (r * 14).floor }
+				{ k.beginsWith("cond_") } { (r - 0.5) * 0.7 }
+				{ k == "x_bass_kind" } { (r * 3).floor * 0.5 }
+				{ ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops"].includesEqual(k) } {
+					if(r < 0.3) { 1 } { 0 } }
+				{ (k.beginsWith("x_") or: { k == "echo.head2" } or: { k == "duck_db" }) and: { base <= lo } } {
+					if(r < 0.45) { lo } { lo + ((0.15 + (0.85 * r2)) * (hi - lo)) } }
+				{ (lo > 0) and: { (hi / lo) >= 8 } } { lo * ((hi / lo) ** r) }
+				{ lo + (r * (hi - lo)) };
+				v.clip(lo, hi);
+			};
+			// /sd/preset/random: every dial dealt afresh into the preset
+			// "random", which is then loaded. Sent again, it is dealt again.
+			// It is a preset like any other from then on (its file is not in
+			// the repo: .gitignore), so A/B flips to and from it and saving
+			// under a name keeps it.
+			onDesk.('/sd/preset/random', {
+				var out = Dictionary.new, home = Dictionary.new;
+				if(File.exists(presetPath)) {
+					var y = presetPath.parseYAMLFile;
+					if(y.isKindOf(Dictionary)) { home = turned.(y) };
+				};
+				order.do { |key|
+					if(noSave.includes(key).not) {
+						var p = params[key];
+						var base = ((home[key.asString] !? _.asFloat) ? p[\def]).clip(p[\lo], p[\hi]);
+						out[key.asString] = dealDial.(key, p[\lo], p[\hi], base, 1.0.rand, 1.0.rand).asFloat;
+					};
+				};
+				File.mkdir(presetDir);
+				if(writeTuning.(presetDir +/+ "random.yaml", out, "# A spacedub preset: every dial, dealt at random.\n")) {
+					stOff.(); loadPreset.("random");
+				} { sendPreset.() };
+			});
 			// /sd/preset/save name, /sd/preset/load name
 			onDesk.('/sd/preset/save', { |msg|
 				var name = cleanName.(msg[1] ? "");

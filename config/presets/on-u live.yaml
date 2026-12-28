@@ -1,5 +1,5 @@
 # A spacedub preset: every dial.
-# Adrian Sherwood / African Head Charge / Seekersinternational: live console matrix with aux catch & hold, 32nd-note dub rolls, console redline, +15 Hz shifted 2-head echo, splashy spring, hand drums, sirens and tape brakes.
+# Adrian Sherwood / African Head Charge / Seekersinternational: live console matrix with aux catch & hold, 32nd-note dub rolls, console redline, +15 Hz shifted 2-head echo, splashy spring, hand drums, sirens and tape brakes. The MC's lines stutter in held vowels, two speakers trade them, and mouths change size.
 # Tuned to showcase the Lab and Desk controls. Not heard.
 band_hand: 0.0
 band_trim: -8.0
@@ -238,9 +238,15 @@ x_mic_more: 0.72
 x_mic_vary: 0.85
 x_micro: 0.58
 x_mono_bass: 1.0
+x_news_carrier: 0.25
 x_news_drops: 1.0
+x_news_ensemble: 0.15
+x_news_formant: 0.5
+x_news_freeze: 0.6
 x_news_pulse: 0.55
+x_news_smear: 0.2
 x_news_vary: 0.82
+x_news_voices: 0.7
 x_octave: 0.0
 x_offbeat: 0.0
 x_perc: 0.82

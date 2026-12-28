@@ -1,6 +1,6 @@
 # A spacedub preset: every dial.
 # Deep house: 117 to 125 BPM, four on the floor with the sixteenths shuffled, three or four long round bass notes (deep sub) under a reese, electric-piano chords as a two-bar riff with whole chords moved up and down the keyboard, ninths, a soft clap, a shaker, an open hat on the offbeats, a few congas, a long warm room, and the chords pumping under the kick.
-# Built on the Lab's House section. Not heard.
+# Built on the House dials. Melodic brought down by Eli from the panel, 2026-12-28.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -60,7 +60,7 @@ echo.wow: 0.08
 feel_bass: 13.0
 feel_crunch: 0.12
 feel_deep: 0.55
-feel_melodic: 0.55
+feel_melodic: 0.335
 feel_restless: 0.5
 feel_short: 1.0
 feel_slow: 0.05
@@ -188,7 +188,7 @@ stab.pre: 0.0
 stab.send_chamber: -12.0
 stab.send_echo: -14.0
 stab.send_spring: -60.0
-tape_bpm: 112.0
+tape_bpm: 122.0
 tape_trim: -6.0
 tbass.fader: 0.0
 tbass.hpf: 20.0

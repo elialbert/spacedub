@@ -7,7 +7,7 @@
 //! reached, and answers with `Event`s for the engine, each stamped with the
 //! frame it should happen at, and with JSON messages for the page.
 
-use crate::events::{ctl, strip_index, strip_names, Event, FX, NSTRIP, S_CHAMBER, S_ECHO, S_ROOM, S_SPRING};
+use crate::events::{ctl, strip_index, strip_names, Event, NewsExtra, FX, NSTRIP, S_CHAMBER, S_ECHO, S_ROOM, S_SPRING};
 use crate::music::clock::ClockState;
 use crate::music::conductor::CondState;
 use crate::music::seq::SeqState;
@@ -49,7 +49,8 @@ impl Config {
         if let Ok(dir) = std::fs::read_dir(root.join("config/presets")) {
             for f in dir.flatten() {
                 let p = f.path();
-                if p.extension().map(|e| e == "yaml").unwrap_or(false) {
+                // (What "Totally random" last dealt here is not the repo's.)
+                if p.extension().map(|e| e == "yaml").unwrap_or(false) && p.file_stem().map(|s| s != "random").unwrap_or(false) {
                     cfg.presets.insert(p.file_stem().unwrap().to_string_lossy().to_string(), read(&p));
                 }
             }
@@ -126,6 +127,11 @@ pub struct Controller {
     /// Durations of the recordings and the spoken lines the engine holds.
     pub mic_clips: Vec<f64>,
     pub news_clips: Vec<f64>,
+    /// The saved tuning the machine started from: where "Totally random"
+    /// leaves the dials it does not throw.
+    pub desk_yaml: Tuning,
+    /// The same lines by other speakers: the engine holds them after the first.
+    pub news_alt: Vec<f64>,
     pub rng: Xo,
     // ---- time ----
     /// The audio frame the engine has reached, as last heard.
@@ -210,6 +216,7 @@ impl Controller {
             tz: cfg.tz,
             lowest: clip(safety::LOWEST_HZ, safety::SUBSONIC_HZ, 80.0),
             desk: Desk::new(),
+            desk_yaml: cfg.desk_yaml.clone(),
             preset: cfg.desk_yaml.clone(),
             last: cfg.last.clone(),
             presets: cfg.presets,
@@ -236,6 +243,7 @@ impl Controller {
             tape: TapeState { files: 0, playing: false, pos: 0.0, dur: 0.0 },
             mic_clips: vec![],
             news_clips: vec![],
+            news_alt: vec![],
             rng: Xo::new(cfg.seed),
             frame: 0.0,
             wall: 0.0,
@@ -643,6 +651,28 @@ impl Controller {
         self.custom.insert(name);
     }
 
+    /// Totally random: every dial dealt afresh into the preset "random",
+    /// which is then loaded. Pressed again, it is dealt again. It is a
+    /// preset like any other from then on: A/B flips to and from it, and
+    /// saving under a name keeps it. `deal_dial` says how each is dealt.
+    pub fn preset_random(&mut self) {
+        let mut out = Tuning::new();
+        for i in 0..self.desk.params.len() {
+            let p = &self.desk.params[i];
+            if p.save {
+                let (key, lo, hi, def) = (p.key.clone(), p.lo, p.hi, p.def);
+                let base = clip(self.desk_yaml.get(&key).copied().unwrap_or(def), lo, hi);
+                let (r, r2) = (self.rng.f() as f64, self.rng.f() as f64);
+                out.insert(key.clone(), round_to(deal_dial(&key, lo, hi, base, r, r2), 0.0001));
+            }
+        }
+        let name = "random".to_string();
+        self.persist(&format!("preset:{}", name), Some(&write_tuning(&out, "# A spacedub preset: every dial, dealt at random.\n")));
+        self.presets.insert(name.clone(), out);
+        self.custom.insert(name.clone());
+        self.preset_load(&name);
+    }
+
     // ---- the station -----------------------------------------------------
     // Two presets and the clock: see desk.scd. Every dial a preset holds
     // sits between the day preset's value and the night preset's, and
@@ -851,7 +881,13 @@ impl Controller {
             return;
         }
         let i = ((a * n as f64).floor() as i64).clamp(0, n as i64 - 1) as usize;
-        let len = self.news_clips[i];
+        let sv = if b >= 0.0 { b } else { (a * 19.73) % 1.0 };
+        // Another speaker (`x_news_voices`): the same line as a second
+        // voice said it. The engine holds those after the first ones.
+        let h9 = ((sv * 97.43) + (a * 37.19)) % 1.0;
+        let other = h9 < self.get("x_news_voices") && self.news_alt.len() == n;
+        let len = if other { self.news_alt[i] } else { self.news_clips[i] };
+        let clip_at = if other { n + i } else { i };
         let mut f = [110.0f32, 130.8, 164.8, 196.0];
         for (k, x) in freqs.iter().take(4).enumerate() {
             f[k] = *x as f32;
@@ -861,11 +897,11 @@ impl Controller {
         let mut rate = 1.0;
         let mut breath = 0.3;
         let mut pan = 0.0;
-        let mut p_hz = self.get("tape_bpm") / 30.0;
+        let bpm = self.get("tape_bpm");
+        let mut p_hz = bpm / 30.0;
         let nv = self.get("x_news_vary");
         let dh = self.get("x_dancehall") > 0.5;
         if nv > 0.001 || dh {
-            let sv = if b >= 0.0 { b } else { (a * 19.73) % 1.0 };
             let h1 = ((sv * 13.37) + (a * 5.11)) % 1.0;
             let h2 = ((sv * 23.19) + (a * 7.73)) % 1.0;
             let h3 = ((sv * 31.41) + (a * 11.17)) % 1.0;
@@ -914,10 +950,53 @@ impl Controller {
                 pan = ((((h4 * 29.3) % 1.0) * 2.0) - 1.0) * 0.62 * nv;
             }
         }
+        // The vocoder's own colours, each a share of the lines.
+        let (xf, xe, xc, xz) = (self.get("x_news_formant"), self.get("x_news_smear"), self.get("x_news_carrier"), self.get("x_news_freeze"));
+        let h5 = ((sv * 53.11) + (a * 19.37)) % 1.0;
+        let h6 = ((sv * 61.73) + (a * 23.71)) % 1.0;
+        let h7 = ((sv * 71.39) + (a * 29.53)) % 1.0;
+        let h8 = ((sv * 83.17) + (a * 31.91)) % 1.0;
+        let mut x = NewsExtra { hold_hz: (bpm / 30.0) as f32, ens: self.get("x_news_ensemble") as f32, ..NewsExtra::default() };
+        // A bigger or a smaller mouth.
+        if h5 < xf {
+            let r: f64 = [0.72, 0.82, 1.2, 1.38][(((h5 / xf) * 4.0).floor() as usize).min(3)];
+            x.formant = r.powf(0.5 + (0.5 * xf)) as f32;
+        }
+        // Slow bands (seven in ten) or fast ones.
+        if h6 < (xe * 0.85) {
+            let u = h6 / (xe * 0.85);
+            if u < 0.7 {
+                x.att = 0.012;
+                x.rel = (0.09 + ((u / 0.7) * 0.26 * (0.4 + (0.6 * xe)))) as f32;
+            } else {
+                x.att = 0.001;
+                x.rel = 0.008;
+            }
+        }
+        // One note in octaves (six in ten) or no note at all.
+        if h7 < xc {
+            if (h7 / xc) < 0.6 {
+                let f0 = f.iter().cloned().fold(f32::INFINITY, f32::min);
+                f = [f0, f0 * 1.006, f0 * 2.0, f0 * 0.994];
+            } else {
+                x.voiced = 0.0;
+            }
+        }
+        // Held vowels, on the eighths or the sixteenths, and a held last
+        // one, a beat or two long.
+        if h8 < (xz * 0.7) {
+            x.hold = 1.0;
+            if (h8 / (xz * 0.7)) >= 0.6 {
+                x.hold_hz *= 2.0;
+            }
+        }
+        if ((h8 * 7.31) % 1.0) < (xz * 0.6) {
+            x.tail = ((60.0 / bpm.max(30.0)) * if ((h8 * 13.9) % 1.0) < 0.5 { 1.0 } else { 2.0 }) as f32;
+        }
         let frame = self.frame_in(when.max(0.01));
         self.events.push(Event::NewsPlay {
             frame,
-            clip: i as u16,
+            clip: clip_at as u16,
             start: start as f32,
             dur: dur as f32,
             rate: rate as f32,
@@ -926,6 +1005,7 @@ impl Controller {
             pulse: self.get("x_news_pulse") as f32,
             pulse_hz: p_hz as f32,
             pan: pan as f32,
+            x,
         });
     }
 
@@ -1330,6 +1410,7 @@ impl Controller {
             "preset_save" => self.preset_save(s(1)),
             "preset_delete" => self.preset_delete(s(1)),
             "preset_changes" => self.send_changes(),
+            "preset_random" => self.preset_random(),
             "preset_import" => self.preset_import(s(1), &s(2).replace("\\n", "\n")),
             "station" => self.station_set(num(1) > 0.5, s(2), s(3)),
             "mic_play" => self.mic_play_now(num(1) > 0.5),
@@ -1340,6 +1421,8 @@ impl Controller {
                 let list: Vec<f64> = a[2..].iter().filter_map(|x| x.parse::<f64>().ok()).collect();
                 if s(1) == "mic" {
                     self.mic_clips = list;
+                } else if s(1) == "news_alt" {
+                    self.news_alt = list;
                 } else {
                     self.news_clips = list;
                 }
@@ -1363,4 +1446,75 @@ impl Controller {
     pub fn is_return(name: &str) -> bool {
         FX.contains(&name)
     }
+}
+
+/// One dial of "Totally random" (`r` and `r2` are 0 to 1; `base` is where
+/// the saved tuning has it). The same in `engine/desk.scd` (`dealDial`).
+/// What makes a mix a mix stays near `base`, and everything that gives
+/// the music its character is thrown across its whole range:
+/// - Kept: the switches of the machine itself (the conductor, the hand,
+///   the outside sound, the lean), the trims, the glue, the tape's and the
+///   room's strips, the levels of the recordings and the headlines, every
+///   "sends before the fader", and the bass strips' high-pass.
+/// - Faders: within 5 dB under and 3 over (returns 6 and 4).
+/// - High-pass of the other strips: from half an octave under to an
+///   octave and a half over.
+/// - Sends: half are shut, the rest between -30 and -6 dB. The bass
+///   strips' are shut four times in five and quieter. A return into
+///   another return is shut seven times in ten and quiet; into itself, kept.
+/// - Experiments that rest at 0 (`x_`): shut 45 times in 100, so that each
+///   deal is a different handful of them, else from 15% up. Switches are
+///   on three times in ten.
+/// - The rest: anywhere in its range, by ratio where the range is wide.
+pub fn deal_dial(key: &str, lo: f64, hi: f64, base: f64, r: f64, r2: f64) -> f64 {
+    let (strip, what) = key.split_once('.').unwrap_or(("", key));
+    let low = ["bass", "growl", "mid", "kick"].contains(&strip);
+    let fx = FX.contains(&strip);
+    let v = if ["band_hand", "cond_auto", "mic_on", "news_on", "lean_on", "feel_short", "band_trim", "tape_trim", "tape_bpm", "bus_makeup", "dub_throw_db", "echo.run_fb"].contains(&key)
+        || key.starts_with("glue_")
+        || key.starts_with("room")
+        || ["tdrums", "tbass", "tvocals", "tother"].contains(&strip)
+        || what == "pre"
+        || (["mic", "news"].contains(&strip) && (what == "fader" || what == "hpf"))
+        || (low && what == "hpf")
+    {
+        base
+    } else if what == "fader" {
+        if fx { base + (r * 10.0) - 6.0 } else { base + (r * 8.0) - 5.0 }
+    } else if what == "hpf" {
+        base * 2f64.powf((r * 2.0) - 0.5)
+    } else if what.starts_with("send_") {
+        if fx {
+            if what[5..] == *strip { base } else if r < 0.7 { -60.0 } else { -40.0 + (r2 * 16.0) }
+        } else if low {
+            if r < 0.8 { -60.0 } else { -36.0 + (r2 * 18.0) }
+        } else if r < 0.5 {
+            -60.0
+        } else {
+            -30.0 + (r2 * 24.0)
+        }
+    } else if key == "echo.fb" {
+        0.25 + (r * 0.6)
+    } else if key == "echo.time" {
+        0.08 * (0.7f64 / 0.08).powf(r)
+    } else if key == "echo.shift_hz" {
+        if r < 0.7 { 0.0 } else { ((r2 * 2.0) - 1.0) * 25.0 }
+    } else if key == "bus_drive" {
+        2.0 + (r * 10.0)
+    } else if key == "feel_bass" {
+        (r * 14.0).floor()
+    } else if key.starts_with("cond_") {
+        (r - 0.5) * 0.7
+    } else if key == "x_bass_kind" {
+        (r * 3.0).floor() * 0.5
+    } else if ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops"].contains(&key) {
+        if r < 0.3 { 1.0 } else { 0.0 }
+    } else if (key.starts_with("x_") || key == "echo.head2" || key == "duck_db") && base <= lo {
+        if r < 0.45 { lo } else { lo + ((0.15 + (0.85 * r2)) * (hi - lo)) }
+    } else if lo > 0.0 && hi / lo >= 8.0 {
+        lo * (hi / lo).powf(r)
+    } else {
+        lo + (r * (hi - lo))
+    };
+    clip(v, lo, hi)
 }

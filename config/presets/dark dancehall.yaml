@@ -1,5 +1,5 @@
 # A spacedub preset: every dial.
-# Deep Dark Dancehall / Bashment Dub: heavy 95-117 BPM dembow bounce (x_dancehall 1.0: 4/4 kick + 3-3-2 snare on 3, 6, 11, 14), syncopated dancehall sub-bass (feel_bass 10), crisp on-the-beat bass drop returns (x_tight_drops 1.0), rapid-fire toasting MC (x_mc 0.92 + fast dancehall cadence), dubbed vocal chops, cavernous subtle kick rumble (x_rumble 0.35), driving hats (x_drive_hat 0.4), metallic FM stabs, wavefold grit, Phrygian b2 tension, dub sirens, splashy spring & dark downward-shifted stereo echo.
+# Deep Dark Dancehall / Bashment Dub: heavy 95-117 BPM dembow bounce (x_dancehall 1.0: 4/4 kick + 3-3-2 snare on 3, 6, 11, 14), syncopated dancehall sub-bass (feel_bass 10), crisp on-the-beat bass drop returns (x_tight_drops 1.0), rapid-fire toasting MC (x_mc 0.92 + fast dancehall cadence), dubbed vocal chops, cavernous subtle kick rumble (x_rumble 0.35), driving hats (x_drive_hat 0.4), metallic FM stabs, wavefold grit, Phrygian b2 tension, dub sirens, splashy spring & dark downward-shifted stereo echo. The toaster is a crew: giant and child mouths, a second speaker on six lines in ten, one-note robot lines.
 # Tuned to showcase the Lab and Desk controls. Not heard.
 band_hand: 0.0
 band_trim: -8.0
@@ -242,9 +242,15 @@ x_mic_more: 0.55
 x_mic_vary: 0.85
 x_micro: 0.45
 x_mono_bass: 1.0
+x_news_carrier: 0.4
 x_news_drops: 1.0
+x_news_ensemble: 0.0
+x_news_formant: 0.7
+x_news_freeze: 0.25
 x_news_pulse: 0.95
+x_news_smear: 0.0
 x_news_vary: 0.9
+x_news_voices: 0.6
 x_octave: 0.35
 x_offbeat: 0.0
 x_perc: 0.35

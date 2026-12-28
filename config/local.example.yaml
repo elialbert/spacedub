@@ -15,3 +15,6 @@ library_cmd: [python3, /path/to/library.py, now, --days, "1", --feed]
 kokoro_dir: ~/.cache/kokoro
 news_voice: bm_george
 news_speed: 0.9
+# The voices that take turns as the second speaker of each line (the
+# "Other speakers" dial). Leave it out for the panel's own eight.
+# news_voices: [af_bella, am_michael, bf_emma]

@@ -160,7 +160,8 @@
     <div class="status" id="pNow">–</div>
     <div class="pads" id="pList"></div>
     <div class="dim">A preset is every dial on every tab. Tap one to load it. Slower differs between them, so the music may jump to another riddim.</div>
-    <div class="row" style="margin-top:8px"><button id="abBtn" class="nowait" disabled>Load another preset first</button></div>
+    <div class="row" style="margin-top:8px"><button id="abBtn" class="nowait" disabled>Load another preset first</button><button id="pRandom" class="nowait">Totally random</button></div>
+    <div class="dim" id="pRandomTxt">Totally random deals every dial afresh into a preset called "random". Press it again for another deal. To keep one, save it under a name below.</div>
     <details id="pChg"><summary id="pChgSum">What has changed since it was saved</summary><div id="pChgList"></div></details>
     <details><summary>Save, delete, put back</summary>
     <div class="row"><button id="pSave" class="nowait">Save over this one</button><button id="pDel" class="nowait">Delete this one</button></div>
@@ -1023,6 +1024,12 @@ function build() {
   ctl('oNewsCtl', 'x_mc', 'MC mode: ride the riddim with vocoded headlines, doubles and echo throws', 'pct');
   ctl('oNewsCtl', 'x_news_vary', 'Vocoder variety: chops, cadence/reverse, carrier octave & breath, pulse and pan', 'pct');
   ctl('oNewsCtl', 'x_news_pulse', 'Pulse: headlines open and close in time with the riddim', 'pct');
+  ctl('oNewsCtl', 'x_news_formant', 'Mouth size: how many lines are said by a giant or a child', 'pct');
+  ctl('oNewsCtl', 'x_news_smear', 'Smear or clip: how many lines blur into a choir or snap like a robot', 'pct');
+  ctl('oNewsCtl', 'x_news_carrier', 'Monotone or whisper: how many lines are one note, or breath with no note', 'pct');
+  ctl('oNewsCtl', 'x_news_freeze', 'Held vowels: how many lines stutter in held vowels, or end on a sung chord', 'pct');
+  ctl('oNewsCtl', 'x_news_ensemble', 'Ensemble: a string-machine chorus on every line', 'pct');
+  ctl('oNewsCtl', 'x_news_voices', 'Other speakers: how many lines are said by a second voice', 'pct');
   toggle('oLeanSw', 'lean_on', 'Lean on the day: ', 'on', 'off', true);
   reg('room_on', renderOutside);
   // How many dials each group holds, and the search if one is typed.
@@ -1263,6 +1270,14 @@ function loadPreset(name) {
   send({ cmd: 'preset_load', name });
   if (wantAudio) { presetWait = { name, until: Date.now() + lag }; presetSig = ''; setTimeout(() => { presetSig = ''; renderPresets(); }, lag + 50); }
 }
+// Totally random: the engine deals every dial into the preset "random"
+// and loads it. A deal over another deal needs no asking.
+function randomPreset() {
+  const pr = st.preset || {};
+  if (pr.dirty && pr.name !== 'random' && !confirm('Deal every dial at random? The changes since "' + pr.name + '" are not saved.')) return;
+  send({ cmd: 'preset_random' });
+  if (wantAudio) { presetWait = { name: 'random', until: Date.now() + lag }; presetSig = ''; setTimeout(() => { presetSig = ''; renderPresets(); }, lag + 50); }
+}
 function renderPresets() {
   const pr = st.preset || {}, list = st.presets || [];
   const gone = pr.name && list.length && !list.includes(pr.name);
@@ -1280,6 +1295,8 @@ function renderPresets() {
   $('abBtn').disabled = !ab;
   $('abBtn').textContent = ab ? 'Flip to "' + ab + '"' : 'Load another preset first';
   $('abBtn').onclick = () => ab && loadPreset(ab);
+  $('pRandom').onclick = randomPreset;
+  $('pRandom').textContent = pr.name === 'random' ? 'Random again' : 'Totally random';
   // Only when something has changed: a rebuild under a finger loses the tap.
   const sig = JSON.stringify([pr.name, pr.dirty, list, presetWait.name, Date.now() < presetWait.until]);
   if (sig !== presetSig) {

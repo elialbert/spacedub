@@ -341,11 +341,15 @@ window.SD = (() => {
   }
 
   // ---- clips: recordings and spoken lines -----------------------------------
-  // `clips` is [{data: Float32Array, sr}], newest first.
-  function setClips(kind, clips) {
+  // `clips` is [{data: Float32Array, sr}], newest first. `alt` is the same
+  // spoken lines in the same order by other speakers: the engine holds
+  // them after the first ones, and the controller is told their lengths.
+  function setClips(kind, clips, alt) {
     const news = kind === 'news';
-    if (node) node.port.postMessage({ t: 'clips', news, clips: clips.map(c => ({ data: c.data, sr: c.sr })) });
+    alt = news && alt && alt.length === clips.length ? alt : [];
+    if (node) node.port.postMessage({ t: 'clips', news, clips: clips.concat(alt).map(c => ({ data: c.data, sr: c.sr })) });
     cmd('clips', kind, ...clips.map(c => (c.data.length / c.sr).toFixed(3)));
+    if (news) cmd('clips', 'news_alt', ...alt.map(c => (c.data.length / c.sr).toFixed(3)));
     st.outside[news ? 'news' : 'mic'] = clips.length;
     emitState();
   }
@@ -363,6 +367,7 @@ window.SD = (() => {
       case 'mic_play': resume(); cmd('mic_play', o.newest ? 1 : 0); break;
       case 'preset_load': case 'preset_save': case 'preset_delete': cmd(o.cmd, o.name); break;
       case 'preset_changes': cmd('preset_changes'); break;
+      case 'preset_random': cmd('preset_random'); break;
       case 'station': cmd('station', o.on ? 1 : 0, o.day, o.night); break;
       case 'unlock': cmd('unlock', o.on ? 1 : 0); break;
       case 'tone': resume(); cmd('tone', o.type, o.freq, o.db, o.bypass ? 1 : 0, o.dur || 90); break;

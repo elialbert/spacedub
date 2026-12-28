@@ -1,5 +1,5 @@
 # A spacedub preset: every dial.
-# Sound-System MC Session: vocoded headlines ride the riddim like a live dub toaster (x_mc 0.92, x_news_vary 0.85, pulsing & echo-thrown tails), woven with frequent varied voice recordings (chops, stutters, megaphone/dark tone, wide tape pitches), driving pulse bass, 2-head stereo echo, console push, splashy spring, hand drums, turnaround rolls and sirens.
+# Sound-System MC Session: vocoded headlines ride the riddim like a live dub toaster (x_mc 0.92, x_news_vary 0.85, pulsing & echo-thrown tails), woven with frequent varied voice recordings (chops, stutters, megaphone/dark tone, wide tape pitches), driving pulse bass, 2-head stereo echo, console push, splashy spring, hand drums, turnaround rolls and sirens. The vocoder takes every colour in turn: giants and children, a second speaker on half the lines, held vowels and sung last chords, one-note robots and whispers, a little choir smear and ensemble.
 # Tuned to showcase the Lab and Desk controls. Not heard.
 band_hand: 0.0
 band_trim: -8.0
@@ -240,9 +240,15 @@ x_mic_more: 0.75
 x_mic_vary: 0.82
 x_micro: 0.35
 x_mono_bass: 1.0
+x_news_carrier: 0.35
 x_news_drops: 1.0
+x_news_ensemble: 0.25
+x_news_formant: 0.6
+x_news_freeze: 0.45
 x_news_pulse: 0.72
+x_news_smear: 0.3
 x_news_vary: 0.85
+x_news_voices: 0.5
 x_octave: 0.35
 x_offbeat: 0.15
 x_perc: 0.55
