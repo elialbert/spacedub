@@ -1209,6 +1209,147 @@ Found on the way:
 - **A strip the conductor had pulled down stayed down when the conductor
   was switched off** (`BUGS.md`, 48): fixed in both.
 
+### Jungle and drum and bass: the eighth batch
+
+Built 2026-12-28 from `JUNGLE_DNB_PLAN.md` (Eli: "write the plan ... how
+the presets would work", then "keep going do it all! i'll listen later").
+The plan's one idea: **jungle is a dub riddim at half time with a break at
+double time over it.** So the generator learns no new skeleton. The riddim
+stays at 80 to 88 BPM, where the bass, the skank, the conductor and the
+builds work as they do in dub, and one new layer in the sequencer, **the
+break**, plays the drums at twice that. The same layer at the riddim's own
+tempo is two-step garage, breakbeat and dubstep. Every dial rests at 0,
+where every riddim, script, note and sample is what it was (see "What was
+measured"). None of it has been heard. Nothing in it is a sample: the
+break is the machine's own kick, snare and hat, played in a break's shape.
+
+| Name | Control | What it does |
+| --- | --- | --- |
+| Tempo pin | `x_tempo_pin` | 0 to 180 BPM; under 60 is off. Every riddim's tempo is within 3% of the pin (the same random draw that picked a tempo before, so nothing else about a riddim moves), and Slower, Faster and House tempo are left out. Under a double-time break it is the half-time tempo: 86 is a break at 172. An input to the generator, so the day is dealt again; it rides in House tempo's place in the generator's inputs (0 off, 1 House tempo, 60 or more a pin), so the day's key and the script's key did not change. Tempo & form on the Dials tab. |
+| Break | `x_break` | 0 to 1. Over 0 the break plays, and the written kick, snare, hats, ghost notes, the pocket's pickup and the rolls into the echo stand down. The dial is how much of it: every hit has a weight and plays when the weight is at least 1 less the dial, so the first kick and the backbeat are there from 1%, the other kicks by 30%, the hats or the ride by 50 to 60% and the last ghost note at 70%. |
+| Double time | `x_break_double` | Switch. Off, a slot of the break is a sixteenth and a cycle of it is two bars. On, a slot is a thirty-second and a cycle is one bar: the break at twice the riddim's tempo. Then every voice plays straight (the riddim's swing leans what are the break's off eighths, and its lag would drag the break; Shuffle still works), and the pages show twice the riddim's tempo. |
+| Which break | `x_break_kind` | 0 to 1. Six tables: halftime, two-step, roller, shuffle, funk break, tearout. A fifth of the dial apart they are one each; between two the riddim's seed picks. "Now playing" names it. |
+| Chop | `x_break_chop` | 0 to 1. How often a cycle of the break is re-cut, and how hard: the dial times 0.15 in an ordinary cycle, 0.5 in the fourth and 0.9 in the eighth, never in the first of four. One of seven cuts: the second half replays the first; the third and seventh beats change places; the last four beats in the order 8, 7, 6, 5; the last two beats are the first beat four times at half its length; the last beat is four snare hits, each a semitone lower (eight over 60%); the last two beats are silent; the last two beats one and three semitones down. Over 60% two cuts may share a cycle. "Now playing" says "chopped". |
+| Break pitch | `x_break_pitch` | -12 to 12 semitones. The kick's note, the snare's rim, body and noise and the hats' squares move together, and every decay is shorter or longer by the same ratio, as a sample's would be. (The band the hats are heard through moves by the square root, or an octave up would be above hearing.) The kick settles no lower than it ever did, whatever is asked. |
+| Break swing | `x_break_swing` | 0 to 1. The break's odd slots later, by up to a third of a slot (29 ms at 86). Nothing else moves. |
+| Break grit | `x_break_grit` | 0 to 1. The three drums' crunch up by half the dial and their decays down by a third, toward a twelve-bit sampler, each brought down by what the crunch adds (3.4, 1.9 and 1 dB at full) so that it peaks where it did. |
+
+The dials are a group of their own on the Dials tab, **The break**, under
+Drums & groove.
+
+How it is put together:
+
+- **Six tables of thirty-two slots** (`breaks` in `seq.scd`, `BREAKS` in
+  `seq.rs`), each hit a slot, a voice, a weight and a level. The voices
+  are the kick, the snare, a ghost (the snare, soft and dull), a closed
+  hat, the ride and an open hat. They are written from the shape of the
+  styles and from no record; Eli's ears decide what stays.
+
+  | Break | Kick | Snare | Ghost | Top |
+  | --- | --- | --- | --- | --- |
+  | Halftime | 0, 16; soft at 6, 19 | 8, 24 | 14, 30 | hats on the even slots, an open hat at 28 |
+  | Two-step | 0, 10, 16, 26 | 4, 12, 20, 28 | 15, 31 | hats on the even slots, louder off the beat |
+  | Roller | 0, 10, 16, 22, 26 | 4, 12, 20, 28 | 7, 14, 23, 30 | hats on every slot, accents on the even ones |
+  | Shuffle | 0, 10, 16, 19, 26 | 4, 12, 20, 28 | 13, 29 | hats on every slot, the off ones loud |
+  | Funk break | 0, 2, 10, 11, 16, 18, 26 | 4, 12, 20, 30 | 7, 9, 15, 23, 25, 28 | ride on the even slots, a crash on the one of every eighth cycle |
+  | Tearout | 0, 6, 10, 16, 22, 27 | 4, 12, 15, 20, 28, 31 | 7, 9, 23, 25 | ride on the even slots, open hats at 14 and 30, the same crash |
+
+  (The plan had the halftime's snare on slot 16 alone. That is the third
+  beat of a bar only at double time; at sixteenths, where dubstep lives,
+  it is the downbeat of the second bar. It is on 8 and 24: the third beat
+  of each bar at sixteenths, two and four of the riddim at double time.
+  And the plan's order had the funk break before the shuffle; they are
+  swapped so that "funk break to tearout" is one stretch of the dial.)
+- **One function gives a cycle of the break as it is played**, after the
+  chop (`breakBar`, `break_bar`): it depends on the seed, the cycle and
+  the dials and on nothing remembered. The sequencer plays it and the
+  conductor aims its throws by it (`realHit`, `real_hit`): with the break
+  on, a throw of the kick, the snare or the hat opens on the loudest hit
+  of that voice the break really has in that bar, not on a written drum
+  that no longer plays. The four dials that change the hits are in the
+  script's key.
+- **The hits go to the kick's, the snare's and the hat's own voices and
+  strips**, so mutes, throws, the duck, the pump, the clap, the phaser and
+  the builds act on the break without knowing it is there. Where the plan
+  has a drum sitting out, the break's is out; it is silent in the airlock
+  and in the breath; its snares stand down under the build's roll; a
+  kick of weight 0.75 or over ducks what the kick ducks; the kick on a
+  drop is Drop impact's. A breakdown cuts the kick's strip, so the break
+  plays on through it as snares and ride.
+- **The break's kick** is 60% as long as the riddim's and a fourth higher
+  (75 Hz against 56, before Deeper), because there are up to seven to a
+  bar where a one-drop has one. Its note is the kick's `freq`, which
+  SuperCollider's drum always had and the browser engine's now reads.
+- **The ride** is the hat with one new argument, `ring`: its six squares
+  spread apart, its band-pass opens downward and the note is 0.4 s long.
+  At 0 the hat is the hat it was. `tune` is the break's pitch. No new
+  voice and no new strip. The **crash** is the sweep's cymbal splash,
+  which the drops already had, on the sigh's strip.
+- **The builds know the break** (`breakMode`, `break_mode`): the cycle a
+  drop lands in and the one after it play clean and whole, whatever the
+  dials (the kick of a drop on a full table); over the last two bars of a
+  build the odds of a cut are the Chop dial itself; and the hole is not
+  drawn where a breath follows.
+- **The station and Totally random**: the pin and the double-time switch
+  jump at the half-way point and are not mixed (a tempo half way between
+  0 and 86 is not a tempo); a deal leaves the pin where it is and turns
+  double time on three times in ten.
+
+Presets (33 in all):
+
+| Preset | From | What it has |
+| --- | --- | --- |
+| `jungle dub` | `dub plate` | Pin 86, double time, Break 70%, the funk break, Chop 30%, swing 20%, grit 40%. Everything else is `dub plate`'s, the dub hand on the builds included: the pair to compare. |
+| `ukg bounce` | itself | Break 80%, two-step at sixteenths, swing 55%, Chop 20%, grit 15%, in place of its written drums (it had "no two-step kick to switch to" since it was written). Its clap takes the break's backbeat. Its tempo is the draw's. |
+
+What was measured (`tests/jungle.rs`, `tests/safety.rs`, the dev
+SuperCollider engine):
+
+- **At 0, nothing.** The older fixtures are untouched and all pass, and
+  the dev SuperCollider engine posts `sc_dump_1`, `sc_perf_3` and
+  `sc_perf_16` as they are.
+- **The two engines play the same notes**: sixteen bars of `jungle dub`
+  (974 notes), the same with the tearout, the chop, the swing and the grit
+  at full, the pitch five semitones down and the clap in (1,045 notes),
+  sixteen bars of `ukg bounce` (956), and `jungle dub`'s day and script
+  (`sc_perf_19` to `21`, `sc_dump_16`).
+- **And the same sound**, each strip alone over the same seconds on the
+  two engines: the kick within 0.2 dB in each band under 1 kHz, the snare
+  within 0.5, the hats and the ride within 0.9 (the break pitched and
+  gritty, and as it is).
+- **The tables**: at 30% the funk break is 7 kicks and 4 snares; at 60%
+  it has 4 of its ghosts and its 16 rides; at 100% all 33 hits.
+- **Sixteen bars of `dub plate` at 86** are 16 kicks, 31 snares and 416
+  hats; of `jungle dub`, 112 kicks, 160 snares and 512 hats. With Break at
+  0 `jungle dub` is `dub plate` at 86, note for note. The bass and the
+  chords are the same notes with the break on: only their swing and lag
+  are gone.
+- **Chop at 100%**, over 300 riddims: the first cycle of four is never
+  cut, the eighth 540 times in 600, the fourth 299 in 600, the others 388
+  in 2,400. At 0 and after a drop, never.
+- **Break pitch**, each strip alone: the kick's energy centres on 57, 123
+  and 305 Hz at -12, 0 and +12; the snare's on 263, 384 and 614; the
+  hats' on 5.6, 6.1 and 7.1 kHz. An octave down with Deeper at 100% the
+  kick has 12 dB less from 20 to 33 Hz than from 36 to 80.
+- **Levels**, each strip alone at 86: the break's kick peaks 1.5 dB over
+  the written one and is 5.5 dB up in level (seven hits for one); the
+  snare 1.9 dB over; the hats the same. Grit at full moves no peak by
+  more than 0.4 dB.
+- **The limits hold, and the sub sees no more**: 40 bars of `jungle dub`
+  and `ukg bounce` with the low shelf and the makeup at 6 dB, the drums'
+  faders up, the break at full, an octave down, Deeper, chopped and
+  gritty. Peak -1.00 dBFS. Under 160 Hz the whole passage is up to 1.1 dB
+  louder than with the written drums (-11.3 against -12.4), and its
+  loudest second is no louder (-9.2 to -9.7 against -9.2: the ceiling is
+  -9).
+- **No note is cut short** in the browser engine (which has pools of four
+  kicks, ten snares and ten hats where SuperCollider has none): a minute
+  of the tearout and of the roller at full with the shaker, the clap and
+  the chop, counted by a counter the pools now keep
+  (`dsp::band::cut_short`).
+- **The browser engine's load** with the tearout at full at double time
+  is 11.9% of real time against 9.8% without the break (`smoke.mjs`).
+
 ### The bass is the protagonist
 
 Built on 2026-12-26 from a note Eli passed on: "hypnotic without being
@@ -1490,9 +1631,9 @@ of this document says "the Sound tab" or "the Lab", read "the Dials tab":
 - **Four tabs**, which stay at the top as the page scrolls. **Listen**:
   the presets, once (with A / B, the list of changes, save and delete, and
   the station folded under them), the output, Mark, Levels. **Dials**:
-  every dial that shapes the music, in nine groups by what it is about and
+  every dial that shapes the music, in ten groups by what it is about and
   not by when it was built: Tone, Tempo & form, Bass, Chords & melody,
-  Drums & groove, Visitors, Echo & space, The conductor, Balance. A group
+  Drums & groove, The break, Visitors, Echo & space, The conductor, Balance. A group
   folds, says how many dials it holds, and remembers whether it was open;
   each has "What these do". A box at the top finds a dial by any word in
   its name. A dial shows its name, a line under it for what it does, and

@@ -59,6 +59,9 @@ const CASES: &[Case] = &[
     Case { n: 13, preset: "deep house", unix: 1798315200.0, sets: &[], station: None },
     Case { n: 14, preset: "tech house", unix: 1798315200.0, sets: &[], station: None },
     Case { n: 15, preset: "piano house", unix: 1798315200.0, sets: &[], station: None },
+    // The break and the tempo pin: the day at 86 BPM, and a script whose
+    // throws are aimed at the break's hits.
+    Case { n: 16, preset: "jungle dub", unix: 1798315200.0, sets: &[], station: None },
 ];
 
 fn dump(case: &Case) -> Vec<String> {
@@ -300,6 +303,13 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 16, preset: "dub plate", unix: 1798315200.0, bar: 72, bars: 6, sets: &[] },
     Passage { n: 17, preset: "on-u live", unix: 1798315200.0, bar: 57, bars: 6, sets: &[] },
     Passage { n: 18, preset: "pressure", unix: 1798315200.0, bar: 36, bars: 6, sets: &[] },
+    // The break ("Jungle and drum and bass"): sixteen bars of `jungle dub`
+    // at double time with cut bars among them, the same with the chop,
+    // the swing, the pitch and the grit at their most on the tearout, and
+    // sixteen of `ukg bounce`'s two-step at sixteenths.
+    Passage { n: 19, preset: "jungle dub", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    Passage { n: 20, preset: "jungle dub", unix: 1798315200.0, bar: 24, bars: 16, sets: &[("x_break", 1.0), ("x_break_kind", 1.0), ("x_break_chop", 1.0), ("x_break_swing", 1.0), ("x_break_pitch", -5.0), ("x_break_grit", 1.0), ("x_clap", 0.5)] },
+    Passage { n: 21, preset: "ukg bounce", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.
@@ -364,6 +374,9 @@ fn slot(voice: &str, name: &str) -> usize {
         "vowel" => if acid { np::ACID_VOWEL } else { np::VOWEL },
         "punch" => np::PUNCH,
         "kind" => np::KIND,
+        // The break: the ride and the break's pitch on the hat.
+        "ring" => np::RING,
+        "tune" => np::H_TUNE,
         "bright" => np::BRIGHT,
         "scoop" => np::SCOOP,
         _ => panic!("an argument this test does not know: {} {}", voice, name),

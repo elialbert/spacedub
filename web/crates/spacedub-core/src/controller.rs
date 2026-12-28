@@ -161,7 +161,7 @@ pub struct Controller {
 }
 
 pub const ST_SKIP: [&str; 4] = ["band_hand", "cond_auto", "tape_bpm", "echo.time"];
-pub const ST_SNAP: [&str; 12] = ["glue_on", "glue_sc_hpf", "x_causal", "x_news_drops", "x_mono_bass", "lean_on", "mic_on", "news_on", "feel_bass", "x_four_floor", "x_dancehall", "x_house_bpm"];
+pub const ST_SNAP: [&str; 14] = ["x_tempo_pin", "x_break_double", "glue_on", "glue_sc_hpf", "x_causal", "x_news_drops", "x_mono_bass", "lean_on", "mic_on", "news_on", "feel_bass", "x_four_floor", "x_dancehall", "x_house_bpm"];
 /// The strips the kick pumps (`x_pump`): the stab, the skank, the organ,
 /// the melodica, the sigh, the horn and the drone.
 pub const PUMPED: [usize; 7] = [6, 7, 8, 9, 11, 13, 14];
@@ -464,7 +464,7 @@ impl Controller {
     pub fn p(&mut self, key: &str, v: f64) {
         let Some(id) = self.desk.index.get(key).copied() else { return };
         // With the station on, the dials that write the notes are its own.
-        if self.station.on && ST_FEEL.iter().any(|(_, k)| *k == key) {
+        if self.station.on && (key == "x_tempo_pin" || ST_FEEL.iter().any(|(_, k)| *k == key)) {
             self.dirty.insert(id);
             return;
         }
@@ -792,6 +792,11 @@ impl Controller {
             let id = self.desk.id(key);
             let mix = self.station_mix(id, x);
             v[i] = round_to(if *name == "static" { crate::prng::feel_flip(mix) } else { mix }, if *name == "bass" || *name == "four_floor" || *name == "dancehall" || *name == "house_bpm" { 1.0 } else { 0.05 });
+        }
+        // (A tempo pin rides in House tempo's slot, as `feel_now` has it.)
+        let pin = self.station_mix(self.desk.id("x_tempo_pin"), x);
+        if pin >= 60.0 {
+            v[14] = crate::prng::round1(pin);
         }
         Some(crate::music::riddim::Feel { slow: v[0], sparse: v[1], static_: v[2], bass: v[3], restless: v[4], phrygian: v[5], offbeat: v[6], phrase4: v[7], poly: v[8], four_floor: v[9], fast: v[10], dancehall: v[11], short: v[12], subject: v[13], house_bpm: v[14] })
     }
@@ -1488,7 +1493,7 @@ pub fn deal_dial(key: &str, lo: f64, hi: f64, base: f64, r: f64, r2: f64) -> f64
     let (strip, what) = key.split_once('.').unwrap_or(("", key));
     let low = ["bass", "growl", "mid", "kick"].contains(&strip);
     let fx = FX.contains(&strip);
-    let v = if ["band_hand", "cond_auto", "mic_on", "news_on", "lean_on", "feel_short", "band_trim", "tape_trim", "tape_bpm", "bus_makeup", "dub_throw_db", "echo.run_fb"].contains(&key)
+    let v = if ["band_hand", "cond_auto", "mic_on", "news_on", "lean_on", "feel_short", "band_trim", "tape_trim", "tape_bpm", "bus_makeup", "dub_throw_db", "echo.run_fb", "x_tempo_pin"].contains(&key)
         || key.starts_with("glue_")
         || key.starts_with("room")
         || ["tdrums", "tbass", "tvocals", "tother"].contains(&strip)
@@ -1525,7 +1530,7 @@ pub fn deal_dial(key: &str, lo: f64, hi: f64, base: f64, r: f64, r2: f64) -> f64
         (r - 0.5) * 0.7
     } else if key == "x_bass_kind" {
         (r * 3.0).floor() * 0.5
-    } else if ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops"].contains(&key) {
+    } else if ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops", "x_break_double"].contains(&key) {
         if r < 0.3 { 1.0 } else { 0.0 }
     } else if (key.starts_with("x_") || key == "echo.head2" || key == "duck_db") && base <= lo {
         if r < 0.45 { lo } else { lo + ((0.15 + (0.85 * r2)) * (hi - lo)) }

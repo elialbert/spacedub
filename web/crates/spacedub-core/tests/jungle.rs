@@ -1,0 +1,298 @@
+//! The break ("Jungle and drum and bass" in `spec.md`), measured. Nobody
+//! can hear a test, so each control is held to a number: what it does when
+//! it is up. That it does nothing when it is down is `parity.rs`'s job:
+//! every older fixture there was posted with these dials at 0.
+
+use spacedub_core::analysis::{band_rms, db, peak, rms};
+use spacedub_core::controller::{Config, Controller};
+use spacedub_core::events::{np, voice, NoteArgs, BAND, FX};
+use spacedub_core::machine::Machine;
+use spacedub_core::music::seq::{break_bar, break_kind, BREAKS, BREAK_NAMES};
+use spacedub_core::prng::seed_mix;
+
+const SR: f64 = 48000.0;
+const TZ: f64 = -21600.0;
+const UNIX: f64 = 1798315200.0;
+
+fn root() -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
+}
+fn repo(preset: &str) -> Machine {
+    let mut cfg = Config::from_repo(&root(), SR, TZ);
+    cfg.preset_name = Some(preset.into());
+    Machine::new(cfg, UNIX)
+}
+/// The notes of a passage, as the sequencer plays them.
+fn perf(preset: &str, sets: &[(&str, f64)], bar: i64, bars: i64) -> (Vec<(u8, f64, NoteArgs)>, f64) {
+    let mut cfg = Config::from_repo(&root(), SR, TZ);
+    cfg.preset_name = Some(preset.into());
+    let mut c = Controller::new(cfg);
+    for (k, v) in sets {
+        c.p(k, *v);
+    }
+    c.begin(0.0, UNIX, 0.0);
+    c.send_band();
+    c.mono = 5.0;
+    let notes = c.perf(bar, bars);
+    (notes, c.seq.step_dur)
+}
+fn mono(x: &(Vec<f32>, Vec<f32>)) -> Vec<f32> {
+    x.0.iter().zip(x.1.iter()).map(|(a, b)| (a + b) * 0.5).collect()
+}
+fn band(x: &(Vec<f32>, Vec<f32>), lo: f64, hi: f64) -> f64 {
+    db(band_rms(&mono(x), SR, &[(lo, hi)])[0])
+}
+/// Where a sound's energy sits: the centre of twenty-four bands a third
+/// of an octave wide from 30 Hz up, by energy.
+fn centre(x: &(Vec<f32>, Vec<f32>)) -> f64 {
+    let edges: Vec<(f64, f64)> = (0..27).map(|i| (30.0 * 2f64.powf(i as f64 / 3.0), 30.0 * 2f64.powf((i + 1) as f64 / 3.0))).collect();
+    let e = band_rms(&mono(x), SR, &edges);
+    let total: f64 = e.iter().map(|v| v * v).sum();
+    let at: f64 = e.iter().zip(edges.iter()).map(|(v, (lo, hi))| v * v * (lo * hi).sqrt().ln()).sum();
+    (at / total.max(1e-30)).exp()
+}
+/// Twelve seconds of one strip alone, dry, on a riddim pinned at 86 with
+/// the conductor off and nobody sitting out of the drums' way.
+fn solo(strip: &str, sets: &[(&str, f64)]) -> (Vec<f32>, Vec<f32>) {
+    let mut m = repo("plain");
+    for (k, v) in [("cond_auto", 0.0), ("x_tempo_pin", 86.0), ("feel_sparse", 0.0), ("feel_deep", 0.3), ("feel_synth", 1.0), ("feel_crunch", 0.2)] {
+        m.p(k, v);
+    }
+    for n in BAND.iter().chain(FX.iter()) {
+        m.p(&format!("{}.fader", n), if *n == strip { 0.0 } else { -60.0 });
+    }
+    for (k, v) in sets {
+        m.p(k, *v);
+    }
+    m.c.goto_bar(8.0);
+    m.cmd("band\tplay");
+    m.skip(1.0);
+    m.capture(12.0)
+}
+
+#[test]
+fn the_tables_fill_in_from_the_backbeat_up() {
+    for (k, name) in BREAK_NAMES.iter().enumerate() {
+        let count = |x: f64, lo: f64, hi: f64| break_bar(1.0, 1, k, x, 0.0, 0).iter().filter(|e| e[1] >= lo && e[1] <= hi).count();
+        let all = |x: f64| [count(x, 0.0, 0.0), count(x, 1.0, 1.0), count(x, 2.0, 2.0), count(x, 3.0, 5.0)];
+        let (a, b, c) = (all(0.3), all(0.6), all(1.0));
+        println!("{:>10}: at 30% {} kicks {} snares {} ghosts {} tops; at 60% {} {} {} {}; at 100% {} {} {} {}", name, a[0], a[1], a[2], a[3], b[0], b[1], b[2], b[3], c[0], c[1], c[2], c[3]);
+        // The first kick and the backbeat are there from the start.
+        assert!(break_bar(1.0, 1, k, 0.01, 0.0, 0).iter().any(|e| e[0] == 0.0 && e[1] == 0.0));
+        assert!(count(0.01, 1.0, 1.0) >= 2, "{}: no backbeat at 1%", name);
+        // Every kick but the soft ones by 30%, the tops by 60%, all of it at full.
+        assert!(a[0] >= 2 && a[3] == 0 && a[2] == 0);
+        assert!(b[3] >= 8 && b[2] >= 1);
+        assert_eq!(c.iter().sum::<usize>(), BREAKS[k].len());
+        // No slot outside the cycle, and no hit under the dial's reach.
+        assert!(BREAKS[k].iter().all(|e| e[0] >= 0.0 && e[0] < 32.0 && e[2] >= 0.3 && e[2] <= 1.0));
+    }
+    // A fifth of the dial apart they are one table each, whatever the seed;
+    // between, the seed picks one of the two.
+    for i in 0..50 {
+        let seed = seed_mix(i as f64, 12.0);
+        for k in 0..6 {
+            assert_eq!(break_kind(seed, k as f64 * 0.2), k);
+        }
+        assert!([2, 3].contains(&break_kind(seed, 0.5)));
+    }
+    let n3 = (0..200).filter(|i| break_kind(seed_mix(*i as f64, 12.0), 0.5) == 3).count();
+    println!("at 50% of Which break, {} riddims of 200 play the shuffle and the rest the roller", n3);
+    assert!(n3 > 60 && n3 < 140);
+}
+
+#[test]
+fn the_chop_cuts_the_bars_it_says_and_no_others() {
+    let same = |a: &[[f64; 5]], b: &[[f64; 5]]| a == b;
+    let (mut first, mut fourth, mut eighth, mut other, mut n) = (0, 0, 0, 0, 0);
+    let mut kinds = [0usize; 2];
+    for i in 0..300 {
+        let seed = seed_mix(i as f64, 77.0);
+        for cycle in 0..16i64 {
+            let whole = break_bar(seed, cycle, 4, 1.0, 0.0, 0);
+            // At 0 nothing is cut, and after a drop nothing whatever the dial.
+            assert!(same(&whole, &break_bar(seed, cycle, 4, 1.0, 0.0, 2)));
+            assert!(same(&break_bar(seed, cycle, 4, 1.0, 1.0, 1), &whole));
+            let cut = break_bar(seed, cycle, 4, 1.0, 1.0, 0);
+            let is = !same(&whole, &cut);
+            match (cycle % 4, cycle % 8) {
+                (0, _) => first += is as usize,
+                (_, 7) => eighth += is as usize,
+                (3, _) => fourth += is as usize,
+                _ => other += is as usize,
+            }
+            // Every hit stays inside the cycle, however it is cut.
+            assert!(cut.iter().all(|e| e[0] >= 0.0 && e[0] < 32.0), "a hit outside the cycle: {:?}", cut);
+            // (A hole with a breath after it would be two silences.)
+            let nohole = break_bar(seed, cycle, 4, 1.0, 1.0, 3);
+            assert!(nohole.iter().any(|e| e[0] >= 24.0 && e[1] != 6.0), "a hole where a breath follows");
+            if is {
+                kinds[(cut.len() != whole.len()) as usize] += 1;
+            }
+        }
+        n += 1;
+    }
+    println!("Chop at 100%, of {} riddims: the first bar of four cut {} times, the eighth {} in {}, the fourth {} in {}, the others {} in {}", n, first, eighth, n * 2, fourth, n * 2, other, n * 8);
+    println!("(of the cut bars {} keep their number of hits and {} do not)", kinds[0], kinds[1]);
+    assert_eq!(first, 0);
+    let (e, f, o) = (eighth as f64 / (n * 2) as f64, fourth as f64 / (n * 2) as f64, other as f64 / (n * 8) as f64);
+    assert!(e > 0.8 && e <= 0.95, "the eighth bar is cut {:.2} of the time", e);
+    assert!(f > 0.4 && f < 0.6, "the fourth {:.2}", f);
+    assert!(o > 0.1 && o < 0.2, "the others {:.2}", o);
+    // The end of a build is cut by the dial's own odds.
+    let built = (0..300).filter(|i| break_bar(seed_mix(*i as f64, 77.0), 5, 4, 1.0, 0.5, 2) != break_bar(seed_mix(*i as f64, 77.0), 5, 4, 1.0, 0.0, 0)).count();
+    println!("at 50% the last bars of a build are cut {} times in 300", built);
+    assert!(built > 110 && built < 190);
+}
+
+/// The break's own notes in a passage: (voice, slot, the note).
+fn break_notes(notes: &[(u8, f64, NoteArgs)]) -> Vec<&(u8, f64, NoteArgs)> {
+    notes.iter().filter(|n| (n.0 == voice::KICK && !n.2[np::FREQ].is_nan()) || (n.0 == voice::SNARE && !n.2[np::PITCH].is_nan()) || (n.0 == voice::HAT && !n.2[np::H_TUNE].is_nan())).collect()
+}
+
+#[test]
+fn the_written_drums_stand_down_and_come_back() {
+    // `jungle dub` with the break at 0 is `dub plate` at 86, note for note.
+    let (plain, _) = perf("dub plate", &[("x_tempo_pin", 86.0)], 24, 16);
+    let (off, _) = perf("jungle dub", &[("x_break", 0.0)], 24, 16);
+    assert_eq!(plain.len(), off.len());
+    for (a, b) in plain.iter().zip(off.iter()) {
+        assert_eq!(a.0, b.0);
+        assert!((a.1 - b.1).abs() < 1e-9);
+        assert!(a.2.iter().zip(b.2.iter()).all(|(x, y)| (x.is_nan() && y.is_nan()) || x == y));
+    }
+    // With it up every kick is the break's, and so is every snare and hat
+    // but the shaker.
+    let (on, _) = perf("jungle dub", &[], 24, 16);
+    let brk = break_notes(&on);
+    let count = |list: &[(u8, f64, NoteArgs)], v: u8| list.iter().filter(|n| n.0 == v).count();
+    println!(
+        "sixteen bars of dub plate at 86: {} kicks, {} snares, {} hats; of jungle dub: {} kicks, {} snares, {} hats ({} of them the break's)",
+        count(&plain, voice::KICK), count(&plain, voice::SNARE), count(&plain, voice::HAT), count(&on, voice::KICK), count(&on, voice::SNARE), count(&on, voice::HAT), brk.len()
+    );
+    assert!(on.iter().filter(|n| n.0 == voice::KICK).all(|n| !n.2[np::FREQ].is_nan()));
+    assert!(on.iter().filter(|n| n.0 == voice::SNARE).all(|n| !n.2[np::PITCH].is_nan()));
+    assert!(on.iter().filter(|n| n.0 == voice::HAT).all(|n| !n.2[np::H_TUNE].is_nan() || n.2[np::ORGANIC] == 1.0));
+    assert!(count(&on, voice::KICK) > count(&plain, voice::KICK) * 2);
+    // The bass, the chords and the rest are the same notes: only their
+    // swing and lag are gone.
+    for v in [voice::BASS, voice::GROWL, voice::STAB, voice::SKANK, voice::ORGAN] {
+        assert_eq!(count(&on, v), count(&plain, v), "voice {}", v);
+    }
+}
+
+#[test]
+fn double_time_is_the_same_slots_at_half_the_spacing() {
+    let sets = [("x_break", 1.0), ("x_break_kind", 0.4), ("x_break_chop", 0.0), ("x_break_swing", 0.0), ("x_shuffle", 0.0)];
+    let mut dbl = sets.to_vec();
+    dbl.push(("x_break_double", 1.0));
+    let mut sgl = sets.to_vec();
+    sgl.push(("x_break_double", 0.0));
+    let (d, step) = perf("jungle dub", &dbl, 8, 1);
+    let (s, step2) = perf("jungle dub", &sgl, 8, 2);
+    assert_eq!(step, step2);
+    let slots = |list: &[(u8, f64, NoteArgs)], slot: f64, v: u8| -> Vec<i64> { list.iter().filter(|n| n.0 == v && !n.2[np::FREQ].is_nan()).map(|n| (n.1 / slot).round() as i64).collect() };
+    let (kd, ks) = (slots(&d, step / 2.0, voice::KICK), slots(&s, step, voice::KICK));
+    println!("the roller's kicks at double time fall on slots {:?} of one bar; at sixteenths on {:?} of two", kd, ks);
+    assert_eq!(kd, vec![0, 10, 16, 22, 26]);
+    assert_eq!(kd, ks);
+    // At double time the break and the bass do not lean: each is on a
+    // thirty-second. (The riddim at this hour has swing and lag.)
+    let grid = |n: &&(u8, f64, NoteArgs)| ((n.1 / (step / 2.0)) - (n.1 / (step / 2.0)).round()).abs() < 1e-6;
+    assert!(break_notes(&d).iter().all(grid) && d.iter().filter(|n| n.0 == voice::BASS).all(|n| grid(&n)), "a note off the grid at double time");
+}
+
+#[test]
+fn the_swing_moves_the_odd_slots_and_nothing_else() {
+    let (a, step) = perf("jungle dub", &[("x_break", 1.0), ("x_break_kind", 0.4), ("x_break_chop", 0.0), ("x_break_swing", 0.0)], 8, 4);
+    let (b, _) = perf("jungle dub", &[("x_break", 1.0), ("x_break_kind", 0.4), ("x_break_chop", 0.0), ("x_break_swing", 1.0)], 8, 4);
+    assert_eq!(a.len(), b.len());
+    let slot = step / 2.0;
+    let (mut moved, mut most) = (0, 0.0f64);
+    for (x, y) in a.iter().zip(b.iter()) {
+        assert_eq!(x.0, y.0);
+        let late = y.1 - x.1;
+        if late.abs() > 1e-9 {
+            moved += 1;
+            most = most.max(late);
+            assert!(((x.1 / slot).round() as i64) % 2 == 1, "a note on an even slot moved");
+            assert!(!x.2[np::FREQ].is_nan() || !x.2[np::PITCH].is_nan() || !x.2[np::H_TUNE].is_nan(), "a note that is not the break's moved");
+            assert!((late - (slot / 3.0)).abs() < 1e-9);
+        }
+    }
+    println!("Break swing at 100% on the roller: {} of {} notes in four bars are later, each by {:.1} ms (a third of a slot of {:.1} ms)", moved, a.len(), most * 1000.0, slot * 1000.0);
+    assert!(moved >= 60);
+}
+
+#[test]
+fn the_pitch_moves_the_three_drums_together() {
+    // (Crunch and Deeper at 0: each has a filter of its own over the hat.)
+    let base = [("x_break", 1.0), ("x_break_double", 1.0), ("x_break_kind", 0.8), ("x_shaker", 0.0), ("feel_crunch", 0.0), ("feel_deep", 0.0)];
+    let with = |pitch: f64, strip: &str| {
+        let mut s = base.to_vec();
+        s.push(("x_break_pitch", pitch));
+        solo(strip, &s)
+    };
+    for strip in ["kick", "snare", "hat"] {
+        let (lo, mid, hi) = (centre(&with(-12.0, strip)), centre(&with(0.0, strip)), centre(&with(12.0, strip)));
+        println!("the break's {} alone: its energy centres on {:.0} Hz an octave down, {:.0} Hz as it is, {:.0} Hz an octave up", strip, lo, mid, hi);
+        // (The hat's band moves by the square root of the pitch, and the
+        // ride with it: less than the drums, the same way.)
+        let need = if strip == "hat" { 0.08 } else { 0.15 };
+        assert!(lo < mid * (1.0 - need) && hi > mid * (1.0 + need), "{} does not follow the break's pitch", strip);
+    }
+    // An octave down and Deeper at full, the kick still settles no lower
+    // than the lowest note the sub is allowed.
+    let mut s = base.to_vec();
+    s.extend([("x_break_pitch", -12.0), ("feel_deep", 1.0)]);
+    let low = solo("kick", &s);
+    println!("the kick an octave down and Deeper at 100%: 20 to 33 Hz {:.1} dB, 36 to 80 Hz {:.1} dB", band(&low, 20.0, 33.0), band(&low, 36.0, 80.0));
+    assert!(band(&low, 20.0, 33.0) < band(&low, 36.0, 80.0) - 12.0);
+}
+
+#[test]
+fn the_break_is_no_louder_than_the_drums_it_replaces() {
+    let lv = |x: &(Vec<f32>, Vec<f32>)| (db(peak(&x.0).max(peak(&x.1))), db(rms(&mono(x))));
+    let mut out = Vec::new();
+    for strip in ["kick", "snare", "hat"] {
+        let written = solo(strip, &[]);
+        let brk = solo(strip, &[("x_break", 1.0), ("x_break_double", 1.0), ("x_break_kind", 0.8)]);
+        let gritty = solo(strip, &[("x_break", 1.0), ("x_break_double", 1.0), ("x_break_kind", 0.8), ("x_break_grit", 1.0)]);
+        println!(
+            "{} strip alone at 86: as written peak {:.1} rms {:.1} (35-160 Hz {:.1}); the funk break at full peak {:.1} rms {:.1} (35-160 Hz {:.1}); with grit at full peak {:.1} rms {:.1}",
+            strip, lv(&written).0, lv(&written).1, band(&written, 35.0, 160.0), lv(&brk).0, lv(&brk).1, band(&brk, 35.0, 160.0), lv(&gritty).0, lv(&gritty).1
+        );
+        out.push((strip, lv(&written), lv(&brk), lv(&gritty)));
+    }
+    for (strip, written, brk, gritty) in out {
+        // A hit of the break peaks where a written hit does, grit or none.
+        assert!(brk.0 <= written.0 + 2.0, "the break's {} peaks {:.1} dB over the written one", strip, brk.0 - written.0);
+        assert!(gritty.0 <= brk.0 + 1.0, "grit makes the {} {:.1} dB louder", strip, gritty.0 - brk.0);
+        assert!(brk.1 > -60.0, "the break's {} is silent", strip);
+    }
+}
+
+#[test]
+fn no_note_of_the_break_takes_anothers_place() {
+    // SuperCollider has no pools: a note cut short here is a difference
+    // nobody would see in the note lists. The busiest tables, at full,
+    // with the ride ringing and the chop and the clap on.
+    for (preset, sets) in [
+        ("jungle dub", vec![("x_break", 1.0), ("x_break_kind", 1.0), ("x_break_chop", 1.0), ("x_clap", 0.6), ("x_shaker", 1.0), ("x_break_pitch", -12.0)]),
+        ("jungle dub", vec![("x_break", 1.0), ("x_break_kind", 0.4), ("x_break_chop", 1.0), ("x_shaker", 1.0)]),
+        ("ukg bounce", vec![("x_break", 1.0), ("x_break_kind", 0.6), ("x_break_chop", 1.0)]),
+    ] {
+        let mut m = repo(preset);
+        for (k, v) in &sets {
+            m.p(k, *v);
+        }
+        m.p("cond_auto", 0.0);
+        m.c.goto_bar(8.0);
+        let before = spacedub_core::dsp::band::cut_short();
+        m.cmd("band\tplay");
+        m.skip(60.0);
+        let cut = spacedub_core::dsp::band::cut_short() - before;
+        println!("{} with {:?}: {} notes cut short by a full pool in a minute", preset, sets, cut);
+        assert_eq!(cut, 0, "{}: notes cut short", preset);
+    }
+}

@@ -52,6 +52,143 @@ const VOX_PATS: [&[[f64; 4]]; 4] = [
     &[[2.0, 1.0, 2.0, 0.0], [5.0, 1.0, 0.0, 0.0], [8.0, 2.0, 0.0, 1.0], [26.0, 1.0, 0.0, 0.0], [27.0, 1.0, 0.0, 2.0]],
     &[[7.0, 1.0, 0.0, 0.0], [15.0, 1.0, 0.0, 0.0], [23.0, 1.0, 0.0, 0.0], [30.0, 1.0, 2.0, 1.0], [31.0, 1.0, 0.0, 0.0]],
 ];
+// The break ("Jungle and drum and bass" in spec.md; see `play_step`).
+/// [slot of 32, voice, weight, level]: the six breaks, from the plainest to
+/// the busiest. A voice is 0 the kick, 1 the snare, 2 a ghost (the snare,
+/// soft and dull), 3 a closed hat, 4 the ride, 5 an open hat. A hit plays
+/// when its weight is at least 1 less the dial. Written from the shape of
+/// the styles and from no record.
+pub const BREAKS: [&[[f64; 4]]; 6] = [
+    // halftime
+    &[[0.0, 0.0, 1.0, 1.0], [0.0, 3.0, 0.6, 0.5], [2.0, 3.0, 0.5, 0.38], [4.0, 3.0, 0.6, 0.5], [6.0, 0.0, 0.6, 0.6], [6.0, 3.0, 0.5, 0.38], [8.0, 1.0, 1.0, 1.0], [8.0, 3.0, 0.6, 0.5], [10.0, 3.0, 0.5, 0.38], [12.0, 3.0, 0.6, 0.5], [14.0, 2.0, 0.5, 0.34], [14.0, 3.0, 0.5, 0.38], [16.0, 0.0, 1.0, 1.0], [16.0, 3.0, 0.6, 0.5], [18.0, 3.0, 0.5, 0.38], [19.0, 0.0, 0.6, 0.6], [20.0, 3.0, 0.6, 0.5], [22.0, 3.0, 0.5, 0.38], [24.0, 1.0, 1.0, 1.0], [24.0, 3.0, 0.6, 0.5], [26.0, 3.0, 0.5, 0.38], [28.0, 5.0, 0.5, 0.55], [30.0, 2.0, 0.4, 0.26], [30.0, 3.0, 0.5, 0.38]],
+    // two-step
+    &[[0.0, 0.0, 1.0, 1.0], [0.0, 3.0, 0.5, 0.34], [2.0, 3.0, 0.6, 0.58], [4.0, 1.0, 1.0, 1.0], [4.0, 3.0, 0.5, 0.34], [6.0, 3.0, 0.6, 0.58], [8.0, 3.0, 0.5, 0.34], [10.0, 0.0, 0.8, 0.85], [10.0, 3.0, 0.6, 0.58], [12.0, 1.0, 1.0, 1.0], [12.0, 3.0, 0.5, 0.34], [14.0, 3.0, 0.6, 0.58], [15.0, 2.0, 0.5, 0.34], [16.0, 0.0, 1.0, 1.0], [16.0, 3.0, 0.5, 0.34], [18.0, 3.0, 0.6, 0.58], [20.0, 1.0, 1.0, 1.0], [20.0, 3.0, 0.5, 0.34], [22.0, 3.0, 0.6, 0.58], [24.0, 3.0, 0.5, 0.34], [26.0, 0.0, 0.8, 0.85], [26.0, 3.0, 0.6, 0.58], [28.0, 1.0, 1.0, 1.0], [28.0, 3.0, 0.5, 0.34], [30.0, 3.0, 0.6, 0.58], [31.0, 2.0, 0.4, 0.26]],
+    // roller
+    &[[0.0, 0.0, 1.0, 1.0], [0.0, 3.0, 0.6, 0.5], [1.0, 3.0, 0.4, 0.26], [2.0, 3.0, 0.6, 0.5], [3.0, 3.0, 0.4, 0.26], [4.0, 1.0, 1.0, 1.0], [4.0, 3.0, 0.6, 0.5], [5.0, 3.0, 0.4, 0.26], [6.0, 3.0, 0.6, 0.5], [7.0, 2.0, 0.5, 0.34], [7.0, 3.0, 0.4, 0.26], [8.0, 3.0, 0.6, 0.5], [9.0, 3.0, 0.4, 0.26], [10.0, 0.0, 0.8, 0.85], [10.0, 3.0, 0.6, 0.5], [11.0, 3.0, 0.4, 0.26], [12.0, 1.0, 1.0, 1.0], [12.0, 3.0, 0.6, 0.5], [13.0, 3.0, 0.4, 0.26], [14.0, 2.0, 0.4, 0.26], [14.0, 3.0, 0.6, 0.5], [15.0, 3.0, 0.4, 0.26], [16.0, 0.0, 1.0, 1.0], [16.0, 3.0, 0.6, 0.5], [17.0, 3.0, 0.4, 0.26], [18.0, 3.0, 0.6, 0.5], [19.0, 3.0, 0.4, 0.26], [20.0, 1.0, 1.0, 1.0], [20.0, 3.0, 0.6, 0.5], [21.0, 3.0, 0.4, 0.26], [22.0, 0.0, 0.8, 0.85], [22.0, 3.0, 0.6, 0.5], [23.0, 2.0, 0.3, 0.3], [23.0, 3.0, 0.4, 0.26], [24.0, 3.0, 0.6, 0.5], [25.0, 3.0, 0.4, 0.26], [26.0, 0.0, 0.7, 0.85], [26.0, 3.0, 0.6, 0.5], [27.0, 3.0, 0.4, 0.26], [28.0, 1.0, 1.0, 1.0], [28.0, 3.0, 0.6, 0.5], [29.0, 3.0, 0.4, 0.26], [30.0, 2.0, 0.5, 0.34], [30.0, 3.0, 0.6, 0.5], [31.0, 3.0, 0.4, 0.26]],
+    // shuffle
+    &[[0.0, 0.0, 1.0, 1.0], [0.0, 3.0, 0.45, 0.26], [1.0, 3.0, 0.6, 0.5], [2.0, 3.0, 0.45, 0.26], [3.0, 3.0, 0.6, 0.5], [4.0, 1.0, 1.0, 1.0], [4.0, 3.0, 0.45, 0.26], [5.0, 3.0, 0.6, 0.5], [6.0, 3.0, 0.45, 0.26], [7.0, 3.0, 0.6, 0.5], [8.0, 3.0, 0.45, 0.26], [9.0, 3.0, 0.6, 0.5], [10.0, 0.0, 0.8, 0.85], [10.0, 3.0, 0.45, 0.26], [11.0, 3.0, 0.6, 0.5], [12.0, 1.0, 1.0, 1.0], [12.0, 3.0, 0.45, 0.26], [13.0, 2.0, 0.5, 0.34], [13.0, 3.0, 0.6, 0.5], [14.0, 3.0, 0.45, 0.26], [15.0, 3.0, 0.6, 0.5], [16.0, 0.0, 1.0, 1.0], [16.0, 3.0, 0.45, 0.26], [17.0, 3.0, 0.6, 0.5], [18.0, 3.0, 0.45, 0.26], [19.0, 0.0, 0.8, 0.85], [19.0, 3.0, 0.6, 0.5], [20.0, 1.0, 1.0, 1.0], [20.0, 3.0, 0.45, 0.26], [21.0, 3.0, 0.6, 0.5], [22.0, 3.0, 0.45, 0.26], [23.0, 3.0, 0.6, 0.5], [24.0, 3.0, 0.45, 0.26], [25.0, 3.0, 0.6, 0.5], [26.0, 0.0, 0.7, 0.85], [26.0, 3.0, 0.45, 0.26], [27.0, 3.0, 0.6, 0.5], [28.0, 1.0, 1.0, 1.0], [28.0, 3.0, 0.45, 0.26], [29.0, 2.0, 0.4, 0.26], [29.0, 3.0, 0.6, 0.5], [30.0, 3.0, 0.45, 0.26], [31.0, 3.0, 0.6, 0.5]],
+    // funk break
+    &[[0.0, 0.0, 1.0, 1.0], [0.0, 4.0, 0.6, 0.46], [2.0, 0.0, 0.8, 0.85], [2.0, 4.0, 0.5, 0.36], [4.0, 1.0, 1.0, 1.0], [4.0, 4.0, 0.6, 0.46], [6.0, 4.0, 0.5, 0.36], [7.0, 2.0, 0.5, 0.34], [8.0, 4.0, 0.6, 0.46], [9.0, 2.0, 0.4, 0.26], [10.0, 0.0, 0.7, 0.85], [10.0, 4.0, 0.5, 0.36], [11.0, 0.0, 0.8, 0.85], [12.0, 1.0, 1.0, 1.0], [12.0, 4.0, 0.6, 0.46], [14.0, 4.0, 0.5, 0.36], [15.0, 2.0, 0.3, 0.3], [16.0, 0.0, 1.0, 1.0], [16.0, 4.0, 0.6, 0.46], [18.0, 0.0, 0.8, 0.85], [18.0, 4.0, 0.5, 0.36], [20.0, 1.0, 1.0, 1.0], [20.0, 4.0, 0.6, 0.46], [22.0, 4.0, 0.5, 0.36], [23.0, 2.0, 0.5, 0.34], [24.0, 4.0, 0.6, 0.46], [25.0, 2.0, 0.4, 0.26], [26.0, 0.0, 0.7, 0.85], [26.0, 4.0, 0.5, 0.36], [28.0, 2.0, 0.3, 0.3], [28.0, 4.0, 0.6, 0.46], [30.0, 1.0, 1.0, 1.0], [30.0, 4.0, 0.5, 0.36]],
+    // tearout
+    &[[0.0, 0.0, 1.0, 1.0], [0.0, 4.0, 0.6, 0.46], [2.0, 4.0, 0.5, 0.36], [4.0, 1.0, 1.0, 1.0], [4.0, 4.0, 0.6, 0.46], [6.0, 0.0, 0.8, 0.85], [6.0, 4.0, 0.5, 0.36], [7.0, 2.0, 0.5, 0.34], [8.0, 4.0, 0.6, 0.46], [9.0, 2.0, 0.4, 0.26], [10.0, 0.0, 0.7, 0.85], [10.0, 4.0, 0.5, 0.36], [12.0, 1.0, 1.0, 1.0], [12.0, 4.0, 0.6, 0.46], [14.0, 5.0, 0.5, 0.55], [15.0, 1.0, 0.7, 0.8], [16.0, 0.0, 1.0, 1.0], [16.0, 4.0, 0.6, 0.46], [18.0, 4.0, 0.5, 0.36], [20.0, 1.0, 1.0, 1.0], [20.0, 4.0, 0.6, 0.46], [22.0, 0.0, 0.7, 0.85], [22.0, 4.0, 0.5, 0.36], [23.0, 2.0, 0.3, 0.3], [24.0, 4.0, 0.6, 0.46], [25.0, 2.0, 0.5, 0.34], [26.0, 4.0, 0.5, 0.36], [27.0, 0.0, 0.8, 0.85], [28.0, 1.0, 1.0, 1.0], [28.0, 4.0, 0.6, 0.46], [30.0, 5.0, 0.5, 0.55], [31.0, 1.0, 0.7, 0.8]],
+];
+pub const BREAK_NAMES: [&str; 6] = ["halftime", "two-step", "roller", "shuffle", "funk break", "tearout"];
+
+/// Which of the six breaks a riddim plays: the dial picks a neighbouring
+/// pair and the seed one of the two (a fifth of the dial apart they are
+/// one table each).
+pub fn break_kind(seed: f64, dial: f64) -> usize {
+    (((dial * 5.0) + 0.01 + (hash(seed, 0.0, 283.0) * 0.98)).floor() as i64).clamp(0, 5) as usize
+}
+
+/// One cycle of the break as it is played, after the chop: each hit is
+/// [slot (a half slot after a stutter or a rush), voice, level, weight,
+/// semitones]. Voice 6 is the crash. A cycle is thirty-two slots: one bar
+/// at double time, two otherwise. `mode` is the builds': 0 as the dials
+/// say, 1 clean and whole (after a drop), 2 cut by the dial's own odds
+/// (the end of a build), 3 the same with no hole (a breath follows).
+/// It depends on nothing but what it is given: the sequencer plays it and
+/// the conductor aims throws by it.
+pub fn break_bar(seed: f64, cycle: i64, kind: usize, x: f64, chop: f64, mode: u8) -> Vec<[f64; 5]> {
+    let least = if mode == 1 { 0.0 } else { 1.0 - x };
+    let mut hits: Vec<[f64; 5]> = BREAKS[kind.min(5)].iter().filter(|e| (e[2] + 0.001) >= least).map(|e| [e[0], e[1], e[3], e[2], 0.0]).collect();
+    // (The funk break and the tearout have a crash on the one of every
+    // eighth cycle.)
+    if kind >= 4 && cycle.rem_euclid(8) == 0 && (mode == 1 || x >= 0.4) {
+        hits.push([0.0, 6.0, 1.0, 0.6, 0.0]);
+    }
+    if chop <= 0.0 || mode == 1 {
+        return hits;
+    }
+    // One number a cycle says whether it is cut and how. Never the first
+    // of four; the fourth more often and the eighth nearly always.
+    let h = hash(seed, cycle as f64, 281.0);
+    let odds = if mode >= 2 {
+        chop
+    } else if cycle.rem_euclid(4) == 0 {
+        0.0
+    } else if cycle.rem_euclid(8) == 7 {
+        chop * 0.9
+    } else if cycle.rem_euclid(4) == 3 {
+        chop * 0.5
+    } else {
+        chop * 0.15
+    };
+    if h >= odds {
+        return hits;
+    }
+    let first = (((h * 61.7) % 1.0) * 7.0).floor().min(6.0) as i64;
+    let mut cuts = vec![first];
+    // (Over 60% of the dial two cuts may share a cycle.)
+    if chop > 0.6 && ((h * 113.9) % 1.0) < ((chop - 0.6) * 1.5) {
+        cuts.push((first + 1 + (((h * 271.3) % 1.0) * 6.0).floor().min(5.0) as i64) % 7);
+    }
+    for c in cuts {
+        match c {
+            // Echo: the second half replays the first.
+            0 => {
+                hits.retain(|e| e[1] == 6.0 || e[0] < 16.0);
+                let again: Vec<[f64; 5]> = hits.iter().filter(|e| e[1] != 6.0 && e[0] < 16.0).map(|e| [e[0] + 16.0, e[1], e[2], e[3], e[4]]).collect();
+                hits.extend(again);
+            }
+            // Turn: the third and the seventh beats change places.
+            1 => {
+                for e in hits.iter_mut().filter(|e| e[1] != 6.0) {
+                    if e[0] >= 8.0 && e[0] < 12.0 {
+                        e[0] += 16.0;
+                    } else if e[0] >= 24.0 && e[0] < 28.0 {
+                        e[0] -= 16.0;
+                    }
+                }
+            }
+            // Back: the last four beats in the order 8, 7, 6, 5.
+            2 => {
+                for e in hits.iter_mut().filter(|e| e[1] != 6.0 && e[0] >= 16.0) {
+                    let s = (e[0] / 4.0).floor();
+                    e[0] += (11.0 - (2.0 * s)) * 4.0;
+                }
+            }
+            // Stutter: the last two beats are the first, four times at
+            // half its length.
+            3 => {
+                hits.retain(|e| e[1] == 6.0 || e[0] < 24.0);
+                let src: Vec<[f64; 5]> = hits.iter().filter(|e| e[1] != 6.0 && e[0] < 4.0).copied().collect();
+                for k in 0..4 {
+                    for e in src.iter() {
+                        hits.push([24.0 + (2.0 * k as f64) + (e[0] * 0.5), e[1], e[2], e[3], e[4]]);
+                    }
+                }
+            }
+            // Rush: the last beat is four snare hits (eight over 60% of
+            // the dial), each a semitone lower than the one before.
+            4 => {
+                hits.retain(|e| !(e[0] >= 28.0 && e[1] < 3.0));
+                let nn = if chop > 0.6 { 8 } else { 4 };
+                for i in 0..nn {
+                    hits.push([28.0 + (i as f64 * 4.0 / nn as f64), 1.0, 0.55 + (0.45 * i as f64 / (nn - 1) as f64), 1.0, -(i as f64)]);
+                }
+            }
+            // Hole: the last two beats are silent.
+            5 => {
+                if mode != 3 {
+                    hits.retain(|e| e[1] == 6.0 || e[0] < 24.0);
+                }
+            }
+            // Dip: the last two beats one and three semitones down.
+            _ => {
+                for e in hits.iter_mut().filter(|e| e[1] != 6.0) {
+                    if e[0] >= 28.0 {
+                        e[4] -= 3.0;
+                    } else if e[0] >= 24.0 {
+                        e[4] -= 1.0;
+                    }
+                }
+            }
+        }
+    }
+    hits
+}
+
 const MICRO_TAP: f64 = 0.48;
 
 /// A reveal asked for by hand: a visitor, and how long it stays.
@@ -135,7 +272,7 @@ fn drift(seed: f64, chan: f64, bar: f64, period: f64) -> f64 {
 }
 
 /// A number from 0 to 1 that depends only on what it is given.
-pub(crate) fn hash(seed: f64, a: f64, b: f64) -> f64 {
+pub fn hash(seed: f64, a: f64, b: f64) -> f64 {
     prng::first((seed * 3.0) + (a * 7919.0) + (b * 104729.0) + 31.0)
 }
 
@@ -366,6 +503,23 @@ impl Controller {
                 let bar = (((self.seq_now() - self.seq.riddim_start) / (self.seq.step_dur * 16.0)).floor() as i64).max(0);
                 self.chord_hz(r, r.chord_at(bar), low_midi, count)
             }
+        }
+    }
+
+    /// How the builds have the break cut in the cycle `bar` is in (see
+    /// `break_bar`): clean around a drop, and by the dial's own odds over
+    /// the last two bars of a build.
+    pub(crate) fn break_mode(&self, r: &Riddim, bar: i64, double: bool) -> u8 {
+        let b0 = if double { bar } else { bar - bar.rem_euclid(2) };
+        let (.., ret_now, _, _, _) = self.drop_info(b0);
+        let (.., ret_near, _, _, _) = self.drop_info(if double { b0 - 1 } else { b0 + 1 });
+        let bi = self.build_info(r, b0 * 16);
+        if ret_now || ret_near || (bi.active && bi.in_peak && bi.since_drop < 32) {
+            1
+        } else if bi.active && bi.in_build && (bi.build_step.div_euclid(16) + 2) >= bi.build_bars {
+            if bi.gap_steps > 0 { 3 } else { 2 }
+        } else {
+            0
         }
     }
 
@@ -619,10 +773,18 @@ impl Controller {
         let chord = r.chord_at(bar).clone();
         // (`x_shuffle`: the odd sixteenths later still, by up to a fifth of
         // one, whatever the riddim's own swing.)
-        let swing = if step % 2 == 1 { (r.swing + (self.get("x_shuffle") * 0.2)) * step_dur } else { 0.0 };
+        // The break (`x_break`; "Jungle and drum and bass" in spec.md, and
+        // `engine/seq.scd` says what each dial does). At double time every
+        // voice plays straight: the riddim's swing leans what are the
+        // break's off eighths, and its lag would drag the break.
+        let x_break = self.get("x_break");
+        let brk = x_break > 0.0;
+        let brk_double = self.get("x_break_double") > 0.5;
+        let straight = brk && brk_double;
+        let swing = if step % 2 == 1 { ((if straight { 0.0 } else { r.swing }) + (self.get("x_shuffle") * 0.2)) * step_dur } else { 0.0 };
         let trim = dbamp(self.get("band_trim"));
         let t = when + swing;
-        let td = t + r.lag;
+        let td = t + if straight { 0.0 } else { r.lag };
         // The character dials for the sound, read at every step so that
         // they are heard on the next note.
         let mut crunch = self.get("feel_crunch");
@@ -867,6 +1029,13 @@ impl Controller {
                 }
                 if in_triplet {
                     doing.push("triplet bars".into());
+                }
+                if brk {
+                    let kind = break_kind(seed, self.get("x_break_kind"));
+                    let cyc = if brk_double { bar } else { bar.div_euclid(2) };
+                    let whole = break_bar(seed, cyc, kind, x_break, 0.0, 0);
+                    let cut = break_bar(seed, cyc, kind, x_break, self.get("x_break_chop"), self.break_mode(&r, bar, brk_double));
+                    doing.push(format!("break: {}{}", BREAK_NAMES[kind], if cut != whole { ", chopped" } else { "" }));
                 }
                 if x_ext > 0.0 {
                     let he = hash(seed, bar.div_euclid(4) as f64, 173.0);
@@ -1156,7 +1325,9 @@ impl Controller {
         let kick_own = pat("kick");
         let kick_ver = if kick_own.is_some() { self.kick_for(&r, bar) } else { None };
         let kick_pat: Option<&Pattern> = kick_ver.as_ref().or(kick_own);
-        for e in at(kick_pat, bar) {
+        // (Under the break the written kick, snare, ghost notes, pickup,
+        // rolls and hats stand down: the break is the drums.)
+        for e in at(if brk { None } else { kick_pat }, bar) {
             if e[0] != step as f64 {
                 continue;
             }
@@ -1187,7 +1358,7 @@ impl Controller {
         }
         let snare_pat = pat("snare");
         for e in at(snare_pat, bar) {
-            if e[0] != step as f64 || roll_on {
+            if e[0] != step as f64 || roll_on || brk {
                 continue;
             }
             // (The clap, `x_clap`: the written hits of the backbeat, not
@@ -1212,7 +1383,7 @@ impl Controller {
         // of four bars that changes every sixteen, and from the riddim's
         // second third a soft kick on the "and" of four going into every
         // fourth bar.
-        if x_ghost > 0.0 && !in_lock {
+        if x_ghost > 0.0 && !in_lock && !brk {
             let g = hash(seed, (bar.div_euclid(16) * 37 + bar.rem_euclid(4)) as f64, step as f64 + 40.0);
             if [3, 6, 7, 10, 11, 13, 15].contains(&step) && snare_pat.is_some() && !roll_on && g < (x_ghost * 0.3) && at(snare_pat, bar).iter().all(|e| e[0] != step as f64) {
                 let mut p = note_args();
@@ -1239,7 +1410,7 @@ impl Controller {
             }
         }
         // The pocket's soft pickup: one rim tap on the last sixteenth.
-        if turn == 1 && step == 15 && snare_pat.is_some() && !roll_on && at(snare_pat, bar).iter().all(|e| e[0] != 15.0) {
+        if turn == 1 && step == 15 && snare_pat.is_some() && !roll_on && !brk && at(snare_pat, bar).iter().all(|e| e[0] != 15.0) {
             let mut p = note_args();
             p[np::AMP] = (0.22 * trim) as f32;
             p[np::TONE] = 0.15;
@@ -1250,7 +1421,7 @@ impl Controller {
         // snare or rim hits that gets louder: four thirty-second notes from
         // the "and" of four, or five that close up from beat four. (The
         // conductor throws about half of them into the echo.)
-        if x_stut > 0.0 && !in_lock && bar.rem_euclid(4) == 3 && snare_pat.is_some() && !roll_on && hash(seed, bar as f64, 163.0) < (x_stut * 0.45) {
+        if x_stut > 0.0 && !in_lock && !brk && bar.rem_euclid(4) == 3 && snare_pat.is_some() && !roll_on && hash(seed, bar as f64, 163.0) < (x_stut * 0.45) {
             let hs = hash(seed, bar as f64, 163.0);
             let first = if ((hs * 37.3) % 1.0) < 0.5 { 12 } else { 14 };
             if step == first {
@@ -1321,13 +1492,123 @@ impl Controller {
                 }
             }
         }
+        let hat_pat = pat("hat");
+        // The break: thirty-two slots a cycle, two to a step at double
+        // time and one otherwise, on the kick's, the snare's and the hat's
+        // voices and strips, so mutes, throws, the duck and the builds act
+        // on it as on the written drums. Where the plan has a drum sitting
+        // out the break's is out too, and its snares stand down under the
+        // build's roll.
+        if brk {
+            let kind = break_kind(seed, self.get("x_break_kind"));
+            let b_pitch = 2f64.powf(self.get("x_break_pitch") / 12.0);
+            let b_swing = self.get("x_break_swing");
+            // (Grit: more crunch is more level, so each drum comes down by
+            // what was measured, and peaks where it did.)
+            let grit = self.get("x_break_grit");
+            let b_crunch = clip(crunch + (0.5 * grit), 0.0, 1.0);
+            let (cycle, base, span) = if brk_double { (bar, (step * 2) as f64, 2.0) } else { (bar.div_euclid(2), ((bar.rem_euclid(2) * 16) + step) as f64, 1.0) };
+            let slot_dur = step_dur / span;
+            let mode = self.break_mode(&r, bar, brk_double);
+            let ph_hz = (2200.0 * 2f64.powf(1.1 + (1.1 * (pos * std::f64::consts::TAU / 6.0).sin()))) as f32;
+            for h in break_bar(seed, cycle, kind, x_break, self.get("x_break_chop"), mode) {
+                if h[0] < base || h[0] >= (base + span) {
+                    continue;
+                }
+                // (An odd slot is later by the break's own swing, up to a
+                // third of a slot.)
+                let tb = td + ((h[0] - base) * slot_dur) + if (h[0].floor() as i64) % 2 == 1 { b_swing * slot_dur / 3.0 } else { 0.0 };
+                let pr = b_pitch * 2f64.powf(h[4] / 12.0);
+                let v = h[1] as i64;
+                if v == 0 {
+                    if kick_own.is_none() {
+                        continue;
+                    }
+                    // (Shorter and a fourth higher than the riddim's kick:
+                    // there are several to a bar. The voice keeps it over
+                    // the lowest note the sub is allowed.)
+                    let mut p = note_args();
+                    p[np::AMP] = (h[2] * trim * (1.0 - (0.32 * grit))) as f32;
+                    p[np::FREQ] = (56.0 * (4.0 / 3.0) * pr) as f32;
+                    p[np::DECAY] = (0.156 / pr * (1.0 - (0.3 * grit))) as f32;
+                    p[np::CRUNCH] = b_crunch as f32;
+                    p[np::DEEP] = deep as f32;
+                    if x_punch > 0.0 {
+                        p[np::PUNCH] = x_punch as f32;
+                    }
+                    if bi.drop_now && bi.xi > 0.15 && h[0] == base {
+                        p[np::DECAY] = (0.26 * (1.0 + (0.45 * bi.xi))) as f32;
+                        p[np::K_SWEEP] = (3.5 * (1.0 + (0.25 * bi.xi))) as f32;
+                        p[np::IMPACT] = bi.xi as f32;
+                    }
+                    self.note(voice::KICK, tb, p);
+                    if (self.get("duck_db") > 0.0 || self.get("x_space_duck") > 0.0 || self.get("x_rumble") > 0.0 || self.get("x_pump") > 0.0) && !self.muted_at("kick", n) && h[3] >= 0.75 {
+                        let frame = self.frame_in(tb.max(0.01));
+                        if self.seq.trace.is_none() {
+                            self.events.push(Event::Duck { frame });
+                        }
+                    }
+                } else if v <= 2 {
+                    if snare_pat.is_none() || roll_on {
+                        continue;
+                    }
+                    let ghost = v == 2;
+                    let clapped = x_clap > 0.0 && !ghost;
+                    let lv = h[2] * trim * (1.0 - (0.2 * grit));
+                    let mut p = note_args();
+                    p[np::AMP] = (lv * if clapped { 1.0 - (0.85 * x_clap) } else { 1.0 }) as f32;
+                    p[np::TONE] = if ghost { 0.2 } else { 0.85 };
+                    p[np::DECAY] = ((if ghost { 0.07 } else { 0.13 }) / pr * (1.0 - (0.35 * grit))) as f32;
+                    p[np::PITCH] = pr as f32;
+                    p[np::CRUNCH] = b_crunch as f32;
+                    p[np::DEEP] = deep as f32;
+                    self.note(voice::SNARE, tb, p);
+                    if clapped {
+                        let mut p = note_args();
+                        p[np::AMP] = (lv * x_clap) as f32;
+                        p[np::DECAY] = (0.15 / pr * (1.0 - (0.35 * grit))) as f32;
+                        p[np::PITCH] = pr as f32;
+                        p[np::CRUNCH] = b_crunch as f32;
+                        p[np::DEEP] = deep as f32;
+                        self.note(voice::CLAP, tb, p);
+                    }
+                } else if v <= 5 {
+                    if hat_pat.is_none() {
+                        continue;
+                    }
+                    let k = (v - 3) as usize;
+                    let mut p = note_args();
+                    p[np::AMP] = (h[2] * trim * (1.0 - (0.1 * grit))) as f32;
+                    p[np::DECAY] = ([0.03, 0.4, 0.16][k] / pr * (1.0 - (0.3 * grit))) as f32;
+                    p[np::PAN] = [0.25, -0.2, 0.32][k];
+                    p[np::RING] = [0.0, 0.85, 0.0][k];
+                    p[np::H_TUNE] = pr as f32;
+                    p[np::PHASER] = phaser as f32;
+                    p[np::PH_HZ] = ph_hz;
+                    p[np::CRUNCH] = b_crunch as f32;
+                    p[np::DEEP] = deep as f32;
+                    p[np::ORGANIC] = organic as f32;
+                    self.note(voice::HAT, tb, p);
+                } else if hat_pat.is_some() {
+                    // The crash: the sweep's cymbal splash, on the sigh's strip.
+                    let mut p = note_args();
+                    p[np::DUR] = (8.0 * step_dur) as f32;
+                    p[np::AMP] = (0.5 * trim) as f32;
+                    p[np::FALL] = 1.0;
+                    p[np::LO] = 500.0;
+                    p[np::HI] = 11000.0;
+                    p[np::IMPACT] = 0.6;
+                    self.note(voice::SWEEP, tb, p);
+                }
+            }
+        }
         // The hat's phaser: its notches move over six bars, against the
         // eight of everything else. With `x_drive_hat` up, offbeats become a
         // driving open hi-hat and a 16th-note top-loop fills the gaps.
         // On psytrance triplet bars (`x_triplets`), hats lock onto the 3-per-beat
         // triplet grid so 16ths and triplets never clash.
-        let hat_pat = pat("hat");
-        if in_triplet && hat_pat.is_some() {
+        let hat_play = if brk { None } else { hat_pat };
+        if in_triplet && hat_play.is_some() {
             if [0, 4, 8, 12].contains(&step) {
                 let ph_hz = (2200.0 * 2f64.powf(1.1 + (1.1 * (pos * std::f64::consts::TAU / 6.0).sin()))) as f32;
                 let h = hand(4.0);
@@ -1349,7 +1630,7 @@ impl Controller {
                 self.note(voice::HAT, td + (step_dur * 8.0 / 3.0) + h.1, p);
             }
         } else {
-        for e in at(hat_pat, bar) {
+        for e in at(hat_play, bar) {
             if e[0] != step as f64 || (x_drive_hat > 0.0 && [2, 6, 10, 14].contains(&step)) {
                 continue;
             }
@@ -1366,7 +1647,7 @@ impl Controller {
             tone(&mut p, true);
             self.note(voice::HAT, td + h.1 + pk_hat, p);
         }
-        if x_drive_hat > 0.0 && !in_lock && hat_pat.is_some() && !(turn == 0 && step >= 12) {
+        if x_drive_hat > 0.0 && !in_lock && hat_play.is_some() && !(turn == 0 && step >= 12) {
             let ph_hz = (2200.0 * 2f64.powf(1.1 + (1.1 * (pos * std::f64::consts::TAU / 6.0).sin()))) as f32;
             if [2, 6, 10, 14].contains(&step) {
                 let h = hand(4.0);

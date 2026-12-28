@@ -222,7 +222,7 @@
     <div id="dTone"></div>
   </details></section>
   <section class="card"><details class="grp" id="g_form"><summary>Tempo &amp; form<small></small></summary>
-    <details class="help"><summary>What these do</summary><div class="dim">Slower, Faster, Shorter songs and House tempo move the day's timetable, so the music jumps to another riddim. House tempo deals every riddim between 120 and 128 BPM (Slower and Faster still move it from there). Sparser and Restless write the playing riddim again in place. A riddim has three thirds: Versions is how different they are (tight, dubby, deep). Triplets are four-bar sections of eighth-note triplets inside the 4/4.</div></details>
+    <details class="help"><summary>What these do</summary><div class="dim">Slower, Faster, Shorter songs, House tempo and the Tempo pin move the day's timetable, so the music jumps to another riddim. House tempo deals every riddim between 120 and 128 BPM (Slower and Faster still move it from there). The Tempo pin deals every riddim within 3% of one tempo, and the other three then do nothing. Sparser and Restless write the playing riddim again in place. A riddim has three thirds: Versions is how different they are (tight, dubby, deep). Triplets are four-bar sections of eighth-note triplets inside the 4/4.</div></details>
     <div id="dForm"></div>
     <div class="sw" id="dFormSw"></div>
   </details></section>
@@ -240,6 +240,11 @@
   <section class="card"><details class="grp" id="g_drums"><summary>Drums &amp; groove<small></small></summary>
     <details class="help"><summary>What these do</summary><div class="dim">The drummer's hands are ghost notes on the rim, uneven hits and a late kick. The shared pocket gives the hat, rim, skank and organ the same small leans in every bar. The shuffle makes every second sixteenth late: at 50% that is about 12 ms, the swing of a drum machine at 55%. The punch makes the kick shorter and harder, with a knock on the front and no more sub than before. The kick by thirds: the first third of a riddim always has the kick as written, and the dial is the odds, for each of the other two, that it is played another way. The rumble is a cavernous low tail under the kick that ducks on every hit. The clap takes the snare's place on two and four. The shaker plays every sixteenth on the hat's strip. The congas are a two-bar loop of congas and toms on the hand drums' strip; below half only its main hits play. Rolls are a quick run of three to five snare or rim hits into the turn of every fourth bar. Clicks and taps go round in five or seven steps against the four of the bar, and play on through the drops.</div></details>
     <div id="dDrums"></div>
+  </details></section>
+  <section class="card"><details class="grp" id="g_break"><summary>The break<small></small></summary>
+    <details class="help"><summary>What these do</summary><div class="dim">A break in place of the written drums: the kick, the snare and the hats play one of six two-bar figures of thirty-two slots, on their own strips, so mutes, throws and builds act on them as before. Break is how much of it: the kicks and the backbeat come first, then the hats or the ride, then the ghost notes. Double time plays it twice as fast as the riddim, which is jungle and drum and bass: the bass, the skank and the conductor stay at half time (pin the tempo near 86 under Tempo &amp; form, and the pages show 172). Off, it is two-step garage, breakbeat or dubstep at the riddim's own tempo. Which break goes halftime, two-step, roller, shuffle, funk break, tearout; between two of them the riddim picks. Chop re-cuts some bars: a half repeated, beats swapped or turned round, a stutter, a rush of snares, a hole, a dip in pitch. Never the first bar of four, often the fourth, nearly always the eighth; a drop plays clean and the end of a build is cut hard. Pitch tunes the three drums together and makes them longer or shorter with it, as a sample would be. Grit is crunch up and decays down, toward an old sampler. "Now playing" names the break and says when a bar is chopped. Nothing here is a sample: it is the machine's own drums.</div></details>
+    <div id="dBreak"></div>
+    <div class="sw" id="dBreakSw"></div>
   </details></section>
   <section class="card"><details class="grp" id="g_visit"><summary>Visitors<small></small></summary>
     <details class="help"><summary>What these do</summary><div class="dim">Voices that are not in the band: a melodica with a short hook, a horn that answers it, hand drums, a wordless sigh, a siren, a drone of bowed glass, vocal chops and a riser. They sit low and mostly in the echo and the chamber. Each dial is how often the conductor lets that one in (it has to be on); "Now playing" names one while it is there. The buttons bring one in at the next bar line, for four bars, while the band plays. The horn only ever comes with the melodica, so the Melodica dial has to be up too. The riser is noise that climbs for four bars into every sixteenth bar, then a crash: it is on the Sigh's strip, so the Sigh's level is its level. The vocal chops are on the Melodica's strip.</div></details>
@@ -677,6 +682,8 @@ const UNIT = {
   bias: v => Math.abs(v) < 0.005 ? 'as written' : (v > 0 ? '+' : '') + Math.round(v * 100),
   pct: v => Math.round(v * 100) + '%',
   shift: v => Math.abs(v) < 0.05 ? 'off' : (v > 0 ? '+' : '') + v.toFixed(1) + ' Hz',
+  pin: v => v < 60 ? 'off' : Math.round(v) + ' BPM',
+  semi: v => Math.abs(v) < 0.05 ? 'as it is' : (v > 0 ? '+' : '') + v.toFixed(1) + ' semitones',
 };
 
 // A labelled slider for one parameter. Frequencies and times are on a log scale.
@@ -768,7 +775,7 @@ function build() {
   for (const k of Object.keys(ctls)) delete ctls[k];
   ['dMutes', 'dThrowE', 'dThrowS', 'dThrowC', 'dRide', 'dDiv', 'kStrips', 'kEcho', 'kSpring', 'kChamber', 'kBus', 'kRoom',
     'oMicSw', 'oNewsSw', 'oLeanSw', 'oMicCtl', 'oNewsCtl', 'cBias', 'cBass',
-    'dTone', 'dForm', 'dFormSw', 'dBass', 'dBassSw', 'dChords', 'dDrums', 'dVisitNow', 'dVisit', 'dVisitLv',
+    'dTone', 'dForm', 'dFormSw', 'dBass', 'dBassSw', 'dChords', 'dDrums', 'dBreak', 'dBreakSw', 'dVisitNow', 'dVisit', 'dVisitLv',
     'dSpace', 'dSpaceSw', 'dPhase', 'dCond', 'dCondSw', 'dMix', 'dMixSw']
     .forEach(id => $(id).textContent = '');
   if (!strips.length) return;
@@ -787,6 +794,7 @@ function build() {
   // Tempo and form
   ctl('dForm', 'feel_slow', 'Slower: tempo, down to 55% of the first range', 'pct');
   ctl('dForm', 'x_fast', 'Faster: tempo up by as much as a quarter (145 to 180 BPM at Slower 0)', 'pct');
+  ctl('dForm', 'x_tempo_pin', 'Tempo pin: every riddim within 3% of this tempo, with Slower, Faster and House tempo left out. Under 60 is off. Under a double-time break it is the half-time tempo: 86 is 172', 'pin');
   ctl('dForm', 'feel_short', 'Shorter songs: 3 to 6 minutes at 100%, 10 to 20 at 0', 'pct');
   ctl('dForm', 'feel_sparse', 'Sparser: fewer notes, and more of the band kept out', 'pct');
   ctl('dForm', 'feel_restless', 'Restless: how often something changes', 'pct');
@@ -858,6 +866,14 @@ function build() {
   ctl('dDrums', 'x_snare_build', 'Snare build: a roll that doubles and climbs through the build into a drop', 'pct');
   ctl('dDrums', 'x_drop_impact', 'Drop impact: a crash and a heavier kick on the drop, the congas and top hats held back until it', 'pct');
   ctl('dDrums', 'x_micro', 'Clicks and taps: a figure in five or seven against the bar', 'pct');
+  // The break
+  ctl('dBreak', 'x_break', 'Break: a break in place of the written drums, and how much of it', 'pct');
+  ctl('dBreak', 'x_break_kind', 'Which break: halftime, two-step, roller, shuffle, funk break, tearout', 'pct');
+  ctl('dBreak', 'x_break_chop', 'Chop: how often a bar of the break is re-cut, and how hard', 'pct');
+  ctl('dBreak', 'x_break_pitch', 'Break pitch: the three drums tuned together, and longer or shorter with it', 'semi');
+  ctl('dBreak', 'x_break_swing', 'Break swing: its off slots later, by up to a third of a slot', 'pct');
+  ctl('dBreak', 'x_break_grit', 'Break grit: crunch up and decays down, toward an old sampler', 'pct');
+  sw('dBreakSw', 'x_break_double', 'Double time (jungle, drum and bass): ');
   // Visitors
   [['melodica', 'Melodica', 'x_melodica'], ['horn', 'Hook and answer', 'x_horn'], ['perc', 'Hand drums', 'x_perc'], ['sigh', 'Sigh', 'x_sigh'],
     ['siren', 'Siren', 'x_siren'], ['drone', 'Drone', 'x_drone']].forEach(([v, name, need]) => {
@@ -1047,6 +1063,9 @@ function renderDesk(keys) {
 
 const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
+// The tempo as heard: under a double-time break the drums go at twice the
+// riddim's tempo, and that is the number a listener would give.
+const heardBpm = b => Math.round(b.bpm) * (dk.x_break > 0 && dk.x_break_double > 0.5 ? 2 : 1);
 // ---- more of what is going on, under "Now playing" ----
 // From what the page is already told (the band, the conductor, the desk)
 // and one line in the engine's own words about the bar in play.
@@ -1082,13 +1101,13 @@ function renderDockLine() {
   $('nowShort').textContent = b.name === undefined ? 'No band' : b.playing ? b.name : t.playing ? 'The tape is playing' : 'Stopped';
   $('nowShort').classList.toggle('live', !!b.playing);
   const bits = [stn.on ? 'station' : pr.name ? pr.name + (pr.dirty ? ' *' : '') : ''];
-  if (b.playing && b.bpm) bits.push(Math.round(b.bpm) + ' BPM', 'bar ' + (b.bar + 1) + ' of ' + b.bars);
+  if (b.playing && b.bpm) bits.push(heardBpm(b) + ' BPM', 'bar ' + (b.bar + 1) + ' of ' + b.bars);
   $('nowSub').textContent = bits.filter(Boolean).join(' · ');
 }
 function renderTape() {
   const t = st.tape || {}, b = st.band || {};
   $('bandTxt').textContent = b.name === undefined ? 'No band' : (b.playing ? 'PLAYING bar ' + (b.bar + 1) + ' of ' + b.bars : 'The band is stopped')
-    + ' · ' + b.name + ' · ' + Math.round(b.bpm) + ' BPM' + (b.seed && b.seed !== '0' ? ' · seed ' + b.seed : '');
+    + ' · ' + b.name + ' · ' + heardBpm(b) + ' BPM' + (b.seed && b.seed !== '0' ? ' · seed ' + b.seed : '');
   const hand = !!dk.band_hand, off = Math.abs(b.offset || 0) > 1;
   $('bHold').textContent = b.held ? 'Holding: let it go' : 'Hold this riddim'; $('bHold').classList.toggle('on', !!b.held);
   $('bHand').textContent = hand ? 'Playing the hand-written riddim' : 'Playing the broadcast'; $('bHand').classList.toggle('on', hand);

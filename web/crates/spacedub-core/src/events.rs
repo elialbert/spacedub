@@ -220,9 +220,11 @@ pub mod np {
     // the stab and the skank as a metal chord
     pub const FM: usize = 15;
     pub const FM_RATIO: usize = 16;
-    // hat
+    // hat (`ring` and `tune` are the break's: a ride, and the break's pitch)
     pub const PHASER: usize = 13;
     pub const PH_HZ: usize = 14;
+    pub const RING: usize = 7;
+    pub const H_TUNE: usize = 8;
     // perc
     pub const SLAP: usize = 15;
     pub const SHAKE: usize = 16;

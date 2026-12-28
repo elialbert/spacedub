@@ -187,9 +187,25 @@
 				if(evs.isEmpty) { nil } { evs[0][0].asInteger };
 			};
 		};
+		// (Under the break, `x_break`, the kick, the snare and the hat that
+		// sound are the break's: the loudest of that voice in the bar, as
+		// the sequencer's `breakBar` has it after the chop.)
+		var xBreak = get.(\x_break) ? 0, brkDouble = (get.(\x_break_double) ? 0) > 0.5;
+		var brkKind = ctx[\breakKind].(nSeed0, get.(\x_break_kind) ? 0), brkChop = get.(\x_break_chop) ? 0;
+		var breakHit = { |voice, bar|
+			var lo = switch(voice, \kick, { 0 }, \snare, { 1 }, { 3 }), hi = switch(voice, \kick, { 0 }, \snare, { 1 }, { 5 });
+			var cycle = if(brkDouble) { bar } { bar div: 2 }, from = if(brkDouble) { 0 } { (bar % 2) * 16 };
+			var to = if(brkDouble) { 32 } { from + 16 }, best = nil;
+			ctx[\breakBar].(nSeed0, cycle, brkKind, xBreak, brkChop, 0).do { |e|
+				if((e[1] >= lo) and: { e[1] <= hi } and: { e[0] >= from } and: { e[0] < to } and: { best.isNil or: { e[2] > best[2] } }) { best = e };
+			};
+			if(best.isNil) { nil } { if(brkDouble) { (best[0] / 2).floor.asInteger } { best[0].floor.asInteger % 16 } };
+		};
 		var realHit = { |voice, bar|
 			if(sitting.(voice, bar)) { nil } {
 				case
+				{ (xBreak > 0) and: { [\kick, \snare, \hat].includes(voice) } } {
+					if((riddim[\patterns][voice] ? []).notEmpty) { breakHit.(voice, bar) } { nil } }
 				{ (voice == \hat) and: { inTrip.(bar) } and: { (riddim[\patterns][\hat] ? []).notEmpty } } { 1 }
 				{ (voice == \stab) and: { xHC > 0 } and: { houseRiffs.notNil } } {
 					var evs = houseRiffs[riffIx].select { |e| ((e[0] div: 16) == (bar % 2)) and: { e[2] >= (1 - xHC) } };
@@ -1037,7 +1053,8 @@
 		var key = [riddim[\seed], riddim[\scriptSeed], riddim[\bars], start, get.(\cond_density), get.(\cond_wetness), get.(\cond_tension), get.(\lean_on),
 			(get.(\feel_sparse) ? 0).round(0.05), riddim[\feel]]
 			++ [\x_bass_throw, \x_kick_throw, \x_strip_sweep, \x_recede, \x_causal, \x_news_drops,
-				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch, \x_mc, \x_mic_more, \x_tight_drops, \x_triplets, \x_house_chords, \x_riff_busy, \x_breakdown].collect { |k| (get.(k) ? 0).round(0.02) };
+				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch, \x_mc, \x_mic_more, \x_tight_drops, \x_triplets, \x_house_chords, \x_riff_busy, \x_breakdown,
+				\x_break, \x_break_double, \x_break_kind, \x_break_chop].collect { |k| (get.(k) ? 0).round(0.02) };
 		if(key != scriptKey) {
 			// The lean is read here and held for the life of the script:
 			// it changes by the hour, and a script should not be rewritten

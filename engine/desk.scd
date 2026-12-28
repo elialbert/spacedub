@@ -991,7 +991,7 @@
 			// turns the station off.
 			stSkip = IdentitySet[\band_hand, \cond_auto, \tape_bpm, 'echo.time'];
 			stSnap = IdentitySet[\glue_on, \glue_sc_hpf, \x_causal, \x_news_drops, \x_mono_bass, \lean_on,
-				\mic_on, \news_on, \feel_bass, \x_four_floor, \x_dancehall, \x_house_bpm];
+				\mic_on, \news_on, \feel_bass, \x_four_floor, \x_dancehall, \x_house_bpm, \x_tempo_pin, \x_break_double];
 			stFeel = (slow: \feel_slow, sparse: \feel_sparse, static: \feel_melodic, bass: \feel_bass,
 				restless: \feel_restless, phrygian: \x_phrygian, offbeat: \x_offbeat, phrase4: \x_phrase4, poly: \x_poly,
 				fourFloor: \x_four_floor, fast: \x_fast, dancehall: \x_dancehall, short: \feel_short, subject: \x_subject,
@@ -1077,6 +1077,8 @@
 						out[name] = if(params[key].isNil) { ctx[\feelDefault][name] } {
 							(if(name == \static) { ctx[\feelFlip].(stMix.(key, x)) } { stMix.(key, x) }).round(if([\bass, \fourFloor, \dancehall, \houseBpm].includes(name)) { 1 } { 0.05 }) };
 					};
+					// (A tempo pin rides in House tempo's slot, as `feelNow` has it.)
+					if(params[\x_tempo_pin].notNil and: { stMix.(\x_tempo_pin, x) >= 60 }) { out[\houseBpm] = stMix.(\x_tempo_pin, x).round };
 					out;
 				} { nil };
 			};
@@ -1341,7 +1343,7 @@
 				var key = msg[1].asSymbol;
 				// With the station on, the dials that write the notes are
 				// its own: the clock has already laid the day out by them.
-				if(stOn and: { stFeel.includes(key) }) { sendDesk.([key]); key = nil };
+				if(stOn and: { stFeel.includes(key) or: { key == \x_tempo_pin } }) { sendDesk.([key]); key = nil };
 				if(params[key].notNil) {
 					set.(key, msg[2].asFloat);
 					sendDesk.([key]);
@@ -1414,7 +1416,7 @@
 				var isFx = ["echo", "spring", "chamber"].includesEqual(strip);
 				v = case
 				{ ["band_hand", "cond_auto", "mic_on", "news_on", "lean_on", "feel_short", "band_trim", "tape_trim", "tape_bpm",
-						"bus_makeup", "dub_throw_db", "echo.run_fb"].includesEqual(k)
+						"bus_makeup", "dub_throw_db", "echo.run_fb", "x_tempo_pin"].includesEqual(k)
 					or: { k.beginsWith("glue_") } or: { k.beginsWith("room") }
 					or: { ["tdrums", "tbass", "tvocals", "tother"].includesEqual(strip) }
 					or: { what == "pre" }
@@ -1436,7 +1438,7 @@
 				{ k == "feel_bass" } { (r * 14).floor }
 				{ k.beginsWith("cond_") } { (r - 0.5) * 0.7 }
 				{ k == "x_bass_kind" } { (r * 3).floor * 0.5 }
-				{ ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops"].includesEqual(k) } {
+				{ ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops", "x_break_double"].includesEqual(k) } {
 					if(r < 0.3) { 1 } { 0 } }
 				{ (k.beginsWith("x_") or: { k == "echo.head2" } or: { k == "duck_db" }) and: { base <= lo } } {
 					if(r < 0.45) { lo } { lo + ((0.15 + (0.85 * r2)) * (hi - lo)) } }

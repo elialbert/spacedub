@@ -472,7 +472,9 @@ impl Kick {
         // `punch`: the pitch starts higher and gets down sooner, the drum
         // is shorter, the click louder, and there is a knock under it.
         let pn = clipf(arg(p[np::PUNCH], 0.0), 0.0, 1.0);
-        let f = (56.0 * (1.0 - deep * 0.24)).max(cx.lowest * 1.08);
+        // (`freq` is the break's: its kick is tuned by the break's pitch.
+        // Whatever is asked, the drum settles no lower than it ever did.)
+        let f = (arg(p[np::FREQ], 56.0) * (1.0 - deep * 0.24)).max(cx.lowest * 1.08);
         // (`decay` and `sweep` are the sequencer's for the kick on a drop:
         // longer, and falling from higher. The note it settles on is the
         // same.)
@@ -616,6 +618,8 @@ pub struct Hat {
     organic: f32,
     phaser: f32,
     pan: (f32, f32),
+    // The six squares' pitches: the hat's, or spread to a ride's (`ring`).
+    f: [f32; 6],
 }
 impl Hat {
     fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
@@ -627,9 +631,22 @@ impl Hat {
         for s in self.sq.iter_mut() {
             *s = Pulse::default();
         }
-        self.bp = Biquad::new(bpf(9200.0, 0.7, cx.sr));
-        self.hp = Biquad::new(hpf(6500.0, cx.sr));
-        self.nhp = Biquad::new(hpf(8000.0, cx.sr));
+        // `ring` (the break's ride): the squares spread apart, the band
+        // opens downward and the note is as long as it is asked to be.
+        // `tune` is the break's pitch. At 0 and 1 the hat is as it was.
+        let ring = clipf(arg(p[np::RING], 0.0), 0.0, 1.0);
+        let tune = clipf(arg(p[np::H_TUNE], 1.0), 0.25, 4.0);
+        let spread = [0.0f32, 0.11, -0.06, 0.17, 0.29, -0.09];
+        for (j, f) in [205.3f32, 304.4, 369.6, 522.7, 540.0, 800.0].iter().enumerate() {
+            self.f[j] = f * 2.1 * tune * (1.0 + ring * spread[j]);
+        }
+        // (The squares follow the pitch; the band they are heard through
+        // follows by its square root, or an octave up would be all above
+        // hearing.)
+        let ts = tune.sqrt();
+        self.bp = Biquad::new(bpf((9200.0 * ts * (1.0 - 0.4 * ring)).min(cx.sr * 0.45), 0.7 + 0.5 * ring, cx.sr));
+        self.hp = Biquad::new(hpf((6500.0 * ts * (1.0 - 0.45 * ring)).min(cx.sr * 0.45), cx.sr));
+        self.nhp = Biquad::new(hpf(8000.0 * ts, cx.sr));
         self.shake = Biquad::new(bpf(5200.0, 0.6, cx.sr));
         self.lp = Biquad::new(lpf(linexp(arg(p[np::DEEP], 0.0), 0.0, 1.0, 16000.0, 3800.0), cx.sr));
         self.crunch = Crunch::new(arg(p[np::CRUNCH], 0.0), 5000.0, cx.sr);
@@ -645,13 +662,13 @@ impl Hat {
         self.pan = pan2(arg(p[np::PAN], 0.25));
     }
     fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
-        let f = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0];
+        let f = self.f;
         for i in std::mem::take(&mut self.h.wait)..SUB {
             let mut sig;
             if self.organic < 1.0 {
                 let mut sq = 0.0;
                 for j in 0..6 {
-                    sq += self.sq[j].next(f[j] * 2.1, 0.5, cx.isr);
+                    sq += self.sq[j].next(f[j], 0.5, cx.isr);
                 }
                 sig = self.hp.next(self.bp.next(sq / 6.0)) + self.nhp.next(cx.rng.bi()) * 0.12;
             } else {
@@ -2173,21 +2190,37 @@ impl Sweep {
 
 // ---- the pools ----------------------------------------------------------
 
+thread_local! {
+    /// How many notes have given way to a newer one because their pool was
+    /// full, on this thread. SuperCollider has no pools, so each of these
+    /// is a note the two engines play differently: the tests hold it at 0.
+    static CUT_SHORT: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+/// Notes cut short by a full pool so far, on this thread.
+pub fn cut_short() -> u64 {
+    CUT_SHORT.with(|c| c.get())
+}
+
 macro_rules! pool {
     ($name:ident, $t:ty) => {
         fn $name(list: &mut [$t]) -> &mut $t {
             // A free slot, or the oldest note.
             let mut best = 0;
             let mut age = u64::MAX;
+            let mut free = false;
             for (i, v) in list.iter().enumerate() {
                 if !v.h.on {
                     best = i;
+                    free = true;
                     break;
                 }
                 if v.h.born < age {
                     age = v.h.born;
                     best = i;
                 }
+            }
+            if !free {
+                CUT_SHORT.with(|c| c.set(c.get() + 1));
             }
             &mut list[best]
         }

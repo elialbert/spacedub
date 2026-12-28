@@ -35,6 +35,29 @@
 	// The visitors (see band.scd): reveals asked for by hand, and what
 	// each plays while it is let in.
 	var manual = List.new, visit, motifOf, hash, answerOf, kickVar, kickFor;
+	// The break ("Jungle and drum and bass" in spec.md; see playStep).
+	//   breaks  [slot of 32, voice, weight, level]: the six breaks, from the
+	//           plainest to the busiest. A voice is 0 the kick, 1 the snare,
+	//           2 a ghost (the snare, soft and dull), 3 a closed hat, 4 the
+	//           ride, 5 an open hat. A hit plays when its weight is at least
+	//           1 less the dial. Written from the shape of the styles and
+	//           from no record.
+	var breakKind, breakBar, breakMode;
+	var breakNames = ["halftime", "two-step", "roller", "shuffle", "funk break", "tearout"];
+	var breaks = [
+		// halftime
+		[[0, 0, 1, 1], [0, 3, 0.6, 0.5], [2, 3, 0.5, 0.38], [4, 3, 0.6, 0.5], [6, 0, 0.6, 0.6], [6, 3, 0.5, 0.38], [8, 1, 1, 1], [8, 3, 0.6, 0.5], [10, 3, 0.5, 0.38], [12, 3, 0.6, 0.5], [14, 2, 0.5, 0.34], [14, 3, 0.5, 0.38], [16, 0, 1, 1], [16, 3, 0.6, 0.5], [18, 3, 0.5, 0.38], [19, 0, 0.6, 0.6], [20, 3, 0.6, 0.5], [22, 3, 0.5, 0.38], [24, 1, 1, 1], [24, 3, 0.6, 0.5], [26, 3, 0.5, 0.38], [28, 5, 0.5, 0.55], [30, 2, 0.4, 0.26], [30, 3, 0.5, 0.38]],
+		// two-step
+		[[0, 0, 1, 1], [0, 3, 0.5, 0.34], [2, 3, 0.6, 0.58], [4, 1, 1, 1], [4, 3, 0.5, 0.34], [6, 3, 0.6, 0.58], [8, 3, 0.5, 0.34], [10, 0, 0.8, 0.85], [10, 3, 0.6, 0.58], [12, 1, 1, 1], [12, 3, 0.5, 0.34], [14, 3, 0.6, 0.58], [15, 2, 0.5, 0.34], [16, 0, 1, 1], [16, 3, 0.5, 0.34], [18, 3, 0.6, 0.58], [20, 1, 1, 1], [20, 3, 0.5, 0.34], [22, 3, 0.6, 0.58], [24, 3, 0.5, 0.34], [26, 0, 0.8, 0.85], [26, 3, 0.6, 0.58], [28, 1, 1, 1], [28, 3, 0.5, 0.34], [30, 3, 0.6, 0.58], [31, 2, 0.4, 0.26]],
+		// roller
+		[[0, 0, 1, 1], [0, 3, 0.6, 0.5], [1, 3, 0.4, 0.26], [2, 3, 0.6, 0.5], [3, 3, 0.4, 0.26], [4, 1, 1, 1], [4, 3, 0.6, 0.5], [5, 3, 0.4, 0.26], [6, 3, 0.6, 0.5], [7, 2, 0.5, 0.34], [7, 3, 0.4, 0.26], [8, 3, 0.6, 0.5], [9, 3, 0.4, 0.26], [10, 0, 0.8, 0.85], [10, 3, 0.6, 0.5], [11, 3, 0.4, 0.26], [12, 1, 1, 1], [12, 3, 0.6, 0.5], [13, 3, 0.4, 0.26], [14, 2, 0.4, 0.26], [14, 3, 0.6, 0.5], [15, 3, 0.4, 0.26], [16, 0, 1, 1], [16, 3, 0.6, 0.5], [17, 3, 0.4, 0.26], [18, 3, 0.6, 0.5], [19, 3, 0.4, 0.26], [20, 1, 1, 1], [20, 3, 0.6, 0.5], [21, 3, 0.4, 0.26], [22, 0, 0.8, 0.85], [22, 3, 0.6, 0.5], [23, 2, 0.3, 0.3], [23, 3, 0.4, 0.26], [24, 3, 0.6, 0.5], [25, 3, 0.4, 0.26], [26, 0, 0.7, 0.85], [26, 3, 0.6, 0.5], [27, 3, 0.4, 0.26], [28, 1, 1, 1], [28, 3, 0.6, 0.5], [29, 3, 0.4, 0.26], [30, 2, 0.5, 0.34], [30, 3, 0.6, 0.5], [31, 3, 0.4, 0.26]],
+		// shuffle
+		[[0, 0, 1, 1], [0, 3, 0.45, 0.26], [1, 3, 0.6, 0.5], [2, 3, 0.45, 0.26], [3, 3, 0.6, 0.5], [4, 1, 1, 1], [4, 3, 0.45, 0.26], [5, 3, 0.6, 0.5], [6, 3, 0.45, 0.26], [7, 3, 0.6, 0.5], [8, 3, 0.45, 0.26], [9, 3, 0.6, 0.5], [10, 0, 0.8, 0.85], [10, 3, 0.45, 0.26], [11, 3, 0.6, 0.5], [12, 1, 1, 1], [12, 3, 0.45, 0.26], [13, 2, 0.5, 0.34], [13, 3, 0.6, 0.5], [14, 3, 0.45, 0.26], [15, 3, 0.6, 0.5], [16, 0, 1, 1], [16, 3, 0.45, 0.26], [17, 3, 0.6, 0.5], [18, 3, 0.45, 0.26], [19, 0, 0.8, 0.85], [19, 3, 0.6, 0.5], [20, 1, 1, 1], [20, 3, 0.45, 0.26], [21, 3, 0.6, 0.5], [22, 3, 0.45, 0.26], [23, 3, 0.6, 0.5], [24, 3, 0.45, 0.26], [25, 3, 0.6, 0.5], [26, 0, 0.7, 0.85], [26, 3, 0.45, 0.26], [27, 3, 0.6, 0.5], [28, 1, 1, 1], [28, 3, 0.45, 0.26], [29, 2, 0.4, 0.26], [29, 3, 0.6, 0.5], [30, 3, 0.45, 0.26], [31, 3, 0.6, 0.5]],
+		// funk break
+		[[0, 0, 1, 1], [0, 4, 0.6, 0.46], [2, 0, 0.8, 0.85], [2, 4, 0.5, 0.36], [4, 1, 1, 1], [4, 4, 0.6, 0.46], [6, 4, 0.5, 0.36], [7, 2, 0.5, 0.34], [8, 4, 0.6, 0.46], [9, 2, 0.4, 0.26], [10, 0, 0.7, 0.85], [10, 4, 0.5, 0.36], [11, 0, 0.8, 0.85], [12, 1, 1, 1], [12, 4, 0.6, 0.46], [14, 4, 0.5, 0.36], [15, 2, 0.3, 0.3], [16, 0, 1, 1], [16, 4, 0.6, 0.46], [18, 0, 0.8, 0.85], [18, 4, 0.5, 0.36], [20, 1, 1, 1], [20, 4, 0.6, 0.46], [22, 4, 0.5, 0.36], [23, 2, 0.5, 0.34], [24, 4, 0.6, 0.46], [25, 2, 0.4, 0.26], [26, 0, 0.7, 0.85], [26, 4, 0.5, 0.36], [28, 2, 0.3, 0.3], [28, 4, 0.6, 0.46], [30, 1, 1, 1], [30, 4, 0.5, 0.36]],
+		// tearout
+		[[0, 0, 1, 1], [0, 4, 0.6, 0.46], [2, 4, 0.5, 0.36], [4, 1, 1, 1], [4, 4, 0.6, 0.46], [6, 0, 0.8, 0.85], [6, 4, 0.5, 0.36], [7, 2, 0.5, 0.34], [8, 4, 0.6, 0.46], [9, 2, 0.4, 0.26], [10, 0, 0.7, 0.85], [10, 4, 0.5, 0.36], [12, 1, 1, 1], [12, 4, 0.6, 0.46], [14, 5, 0.5, 0.55], [15, 1, 0.7, 0.8], [16, 0, 1, 1], [16, 4, 0.6, 0.46], [18, 4, 0.5, 0.36], [20, 1, 1, 1], [20, 4, 0.6, 0.46], [22, 0, 0.7, 0.85], [22, 4, 0.5, 0.36], [23, 2, 0.3, 0.3], [24, 4, 0.6, 0.46], [25, 2, 0.5, 0.34], [26, 4, 0.5, 0.36], [27, 0, 0.8, 0.85], [28, 1, 1, 1], [28, 4, 0.6, 0.46], [30, 5, 0.5, 0.55], [31, 1, 0.7, 0.8]]
+	];
 	// House (the Lab's House section; see playStep). Each table is of
 	// figures two bars long, the step counted 0 to 31.
 	//   congaPats   [step, drum, level]: 0 the low conga, 1 the high one,
@@ -137,6 +160,105 @@
 
 	// A number from 0 to 1 that depends only on what it is given.
 	hash = { |seed, a, b = 0| ctx[\rngMake].((seed * 3.0) + (a * 7919.0) + (b * 104729.0) + 31).value };
+
+	// Which of the six breaks a riddim plays: the dial picks a neighbouring
+	// pair and the seed one of the two (a fifth of the dial apart they are
+	// one table each).
+	breakKind = { |seed, dial| ((dial * 5) + 0.01 + (hash.(seed, 0, 283) * 0.98)).floor.asInteger.clip(0, 5) };
+	// One cycle of the break as it is played, after the chop: each hit is
+	// [slot (a half slot after a stutter or a rush), voice, level, weight,
+	// semitones]. Voice 6 is the crash. A cycle is thirty-two slots: one
+	// bar at double time, two otherwise. `mode` is the builds': 0 as the
+	// dials say, 1 clean and whole (after a drop), 2 cut by the dial's own
+	// odds (the end of a build), 3 the same with no hole (a breath
+	// follows). It depends on nothing but what it is given: the sequencer
+	// plays it and the conductor aims throws by it.
+	breakBar = { |seed, cycle, kind, x, chop, mode = 0|
+		var least = if(mode == 1) { 0 } { 1 - x };
+		var hits = breaks[kind.clip(0, 5)].select { |e| (e[2] + 0.001) >= least }.collect { |e| [e[0], e[1], e[3], e[2], 0] };
+		var h, odds, first, cuts, src, nn;
+		// (The funk break and the tearout have a crash on the one of every
+		// eighth cycle.)
+		if((kind >= 4) and: { (cycle % 8) == 0 } and: { (mode == 1) or: { x >= 0.4 } }) { hits = hits ++ [[0, 6, 1, 0.6, 0]] };
+		if((chop > 0) and: { mode != 1 }) {
+			// One number a cycle says whether it is cut and how. Never the
+			// first of four; the fourth more often and the eighth nearly
+			// always.
+			h = hash.(seed, cycle, 281);
+			odds = if(mode >= 2) { chop } {
+				if((cycle % 4) == 0) { 0 } { if((cycle % 8) == 7) { chop * 0.9 } { if((cycle % 4) == 3) { chop * 0.5 } { chop * 0.15 } } } };
+			if(h < odds) {
+				first = (((h * 61.7) % 1) * 7).floor.min(6).asInteger;
+				cuts = [first];
+				// (Over 60% of the dial two cuts may share a cycle.)
+				if((chop > 0.6) and: { ((h * 113.9) % 1) < ((chop - 0.6) * 1.5) }) {
+					cuts = cuts ++ [(first + 1 + (((h * 271.3) % 1) * 6).floor.min(5).asInteger) % 7];
+				};
+				cuts.do { |c|
+					switch(c,
+						// Echo: the second half replays the first.
+						0, {
+							hits = hits.select { |e| (e[1] == 6) or: { e[0] < 16 } };
+							hits = hits ++ hits.select { |e| (e[1] != 6) and: { e[0] < 16 } }.collect { |e| [e[0] + 16, e[1], e[2], e[3], e[4]] };
+						},
+						// Turn: the third and the seventh beats change places.
+						1, {
+							hits = hits.collect { |e|
+								if(e[1] == 6) { e } {
+									if((e[0] >= 8) and: { e[0] < 12 }) { [e[0] + 16, e[1], e[2], e[3], e[4]] } {
+										if((e[0] >= 24) and: { e[0] < 28 }) { [e[0] - 16, e[1], e[2], e[3], e[4]] } { e } } };
+							};
+						},
+						// Back: the last four beats in the order 8, 7, 6, 5.
+						2, {
+							hits = hits.collect { |e|
+								if((e[1] != 6) and: { e[0] >= 16 }) { [e[0] + ((11 - (2 * (e[0] / 4).floor)) * 4), e[1], e[2], e[3], e[4]] } { e };
+							};
+						},
+						// Stutter: the last two beats are the first, four
+						// times at half its length.
+						3, {
+							hits = hits.select { |e| (e[1] == 6) or: { e[0] < 24 } };
+							src = hits.select { |e| (e[1] != 6) and: { e[0] < 4 } };
+							4.do { |k| src.do { |e| hits = hits ++ [[24 + (2 * k) + (e[0] * 0.5), e[1], e[2], e[3], e[4]]] } };
+						},
+						// Rush: the last beat is four snare hits (eight over
+						// 60% of the dial), each a semitone lower than the
+						// one before.
+						4, {
+							hits = hits.reject { |e| (e[0] >= 28) and: { e[1] < 3 } };
+							nn = if(chop > 0.6) { 8 } { 4 };
+							nn.do { |i| hits = hits ++ [[28 + (i * 4 / nn), 1, 0.55 + (0.45 * i / (nn - 1)), 1, i.neg]] };
+						},
+						// Hole: the last two beats are silent.
+						5, { if(mode != 3) { hits = hits.select { |e| (e[1] == 6) or: { e[0] < 24 } } } },
+						// Dip: the last two beats one and three semitones down.
+						{
+							hits = hits.collect { |e|
+								if(e[1] == 6) { e } {
+									if(e[0] >= 28) { [e[0], e[1], e[2], e[3], e[4] - 3] } {
+										if(e[0] >= 24) { [e[0], e[1], e[2], e[3], e[4] - 1] } { e } } };
+							};
+						});
+				};
+			};
+		};
+		hits;
+	};
+	ctx[\breakKind] = breakKind;
+	ctx[\breakBar] = breakBar;
+	// How the builds have the break cut in the cycle `bar` is in (see
+	// breakBar): clean around a drop, and by the dial's own odds over the
+	// last two bars of a build.
+	breakMode = { |r, bar, double|
+		var b0 = if(double) { bar } { bar - (bar % 2) };
+		var ret = { |b| (ctx[\dropInfo] !? { |f| f.(b)[\retNow] }) ? false };
+		var bi = (ctx[\buildInfo] !? { |f| f.(r, b0 * 16) }) ? noBi;
+		if(ret.(b0) or: { ret.(if(double) { b0 - 1 } { b0 + 1 }) } or: { bi[\active] and: { bi[\inPeak] } and: { bi[\sinceDrop] < 32 } }) { 1 } {
+			if(bi[\active] and: { bi[\inBuild] } and: { ((bi[\buildStep] div: 16) + 2) >= bi[\buildBars] }) {
+				if(bi[\gapSteps] > 0) { 3 } { 2 } } { 0 };
+		};
+	};
 
 	// The melodica's hook for one reveal: two bars of [step 0 to 31,
 	// semitones above the key's root, length in steps, level]. Three to
@@ -395,9 +517,25 @@
 		// (`x_shuffle`: the odd sixteenths later still, by up to a fifth of
 		// one, whatever the riddim's own swing: with four on the floor that
 		// is none.)
-		var swing = if(step.odd) { (riddim[\swing] + ((ctx[\deskGet].(\x_shuffle) ? 0) * 0.2)) * stepDur } { 0 };
+		// The break (`x_break`; "Jungle and drum and bass" in spec.md). At 0
+		// every note is as it was.
+		//   x_break         how much of the break plays, in place of the
+		//                   written kick, snare, hats, ghost notes and rolls
+		//   x_break_double  a slot is a thirty-second and not a sixteenth:
+		//                   the break at twice the riddim's tempo
+		//   x_break_kind    which of six breaks
+		//   x_break_chop    how often a cycle of it is re-cut, and how hard
+		//   x_break_pitch   the three drums tuned together, in semitones
+		//   x_break_swing   its odd slots later, up to a third of a slot
+		//   x_break_grit    crunch up and decays down, toward a sampler
+		// At double time every voice plays straight: the riddim's swing
+		// leans what are the break's off eighths, and its lag would drag
+		// the break.
+		var xBreak = ctx[\deskGet].(\x_break) ? 0, brk = xBreak > 0, brkDouble = (ctx[\deskGet].(\x_break_double) ? 0) > 0.5;
+		var straight = brk and: { brkDouble };
+		var swing = if(step.odd) { ((if(straight) { 0 } { riddim[\swing] }) + ((ctx[\deskGet].(\x_shuffle) ? 0) * 0.2)) * stepDur } { 0 };
 		var trim = ctx[\deskGet].(\band_trim).dbamp;
-		var t = when + swing, td = t + riddim[\lag];
+		var t = when + swing, td = t + if(straight) { 0 } { riddim[\lag] };
 		// The character dials for the sound, read at every step so that
 		// they are heard on the next note.
 		var get = ctx[\deskGet], crunch = get.(\feel_crunch) ? 0, deep = get.(\feel_deep) ? 0;
@@ -504,7 +642,7 @@
 		};
 		// The metal chord's colour is one of four, for sixteen bars at a time.
 		var fmArgs = if(xFm > 0) { [\fm, xFm, \fmRatio, [2.0, 3.0, 1.414, 2.76][(hash.(seed, bar div: 16, 113) * 4).floor.asInteger.min(3)]] } { [] };
-		var kickPat;
+		var kickPat, hatPlay;
 		var voiced = { |freqs|
 			if(xVoic <= 0) { freqs } {
 				var rv = ctx[\rngMake].((seed * 5.0) + ((bar div: 4) * 4409.0) + 71), a = rv.value, b = rv.value;
@@ -607,6 +745,12 @@
 			} {
 				if(off.notEmpty) { doing.add(off.collect(_.asString).join(" and ") ++ " sitting out") };
 				if(inTriplet) { doing.add("triplet bars") };
+				if(brk) {
+					var kind = breakKind.(seed, get.(\x_break_kind) ? 0), cyc = if(brkDouble) { bar } { bar div: 2 };
+					var whole = breakBar.(seed, cyc, kind, xBreak, 0, 0);
+					var cut = breakBar.(seed, cyc, kind, xBreak, get.(\x_break_chop) ? 0, breakMode.(riddim, bar, brkDouble));
+					doing.add("break: " ++ breakNames[kind] ++ if(cut != whole) { ", chopped" } { "" });
+				};
 				if(xExt > 0) {
 					var he = hash.(seed, bar div: 4, 173);
 					if(he < xExt) { doing.add(if(((he * 53.9) % 1) < 0.6) { "a ninth in the chord" } { "an eleventh in the chord" }) };
@@ -775,8 +919,10 @@
 		// (`x_kick_ver`).
 		kickPat = p[\kick];
 		if(kickPat.notNil) { kickFor.(riddim, bar) !? { |kv| kickPat = kv } };
+		// (Under the break the written kick, snare, ghost notes, pickup,
+		// rolls and hats stand down: the break is the drums.)
 		at.(kickPat, bar).do { |e|
-			if(e[0] == step) {
+			if((e[0] == step) and: { brk.not }) {
 				// (Drop impact, `x_drop_impact`: the kick on the drop itself is
 				// longer, falls from higher and has a thump in it. The same
 				// drum on the same note: see band.scd.)
@@ -795,7 +941,7 @@
 		// (The clap, `x_clap`: the written hits of the backbeat, not the
 		// fills, go over to a clap by as much as the dial says, and the
 		// drum under it is left at 15% when it is full.)
-		at.(p[\snare], bar).do { |e| if((e[0] == step) and: { rollOn.not }) {
+		at.(p[\snare], bar).do { |e| if((e[0] == step) and: { rollOn.not } and: { brk.not }) {
 			var h = hand.(2), clapped = (xClap > 0) and: { e[1] >= 0.75 };
 			var lv = e[1] * trim * h[0] * if(pkTurns and: { step >= 12 }) { 1 + (0.12 * xPocket) } { 1 };
 			note.(\snare, td + h[1] + pkSnare, [\amp, lv * if(clapped) { 1 - (0.85 * xClap) } { 1 },
@@ -807,7 +953,7 @@
 		// a pattern of four bars that changes every sixteen, and from the
 		// riddim's second third a soft kick on the "and" of four going
 		// into every fourth bar.
-		if((xGhost > 0) and: { inLock.not }) {
+		if((xGhost > 0) and: { inLock.not } and: { brk.not }) {
 			var g = hash.(seed, ((bar div: 16) * 37) + (bar % 4), step + 40);
 			if([3, 6, 7, 10, 11, 13, 15].includes(step) and: { p[\snare].notNil } and: { rollOn.not } and: { g < (xGhost * 0.3) }
 					and: { at.(p[\snare], bar).every { |e| e[0] != step } }) {
@@ -821,14 +967,14 @@
 			};
 		};
 		// The pocket's soft pickup: one rim tap on the last sixteenth.
-		if((turn == 1) and: { step == 15 } and: { p[\snare].notNil } and: { rollOn.not } and: { at.(p[\snare], bar).every { |e| e[0] != 15 } }) {
+		if((turn == 1) and: { step == 15 } and: { p[\snare].notNil } and: { rollOn.not } and: { brk.not } and: { at.(p[\snare], bar).every { |e| e[0] != 15 } }) {
 			note.(\snare, td + pkSnare, [\amp, 0.22 * trim, \tone, 0.15] ++ tone);
 		};
 		// Rolls (`x_stutter`): into the turn of some fourth bars, a run of
 		// snare or rim hits that gets louder: four thirty-second notes from
 		// the "and" of four, or five that close up from beat four. (The
 		// conductor throws about half of them into the echo.)
-		if((xStut > 0) and: { inLock.not } and: { (bar % 4) == 3 } and: { p[\snare].notNil } and: { rollOn.not }
+		if((xStut > 0) and: { inLock.not } and: { brk.not } and: { (bar % 4) == 3 } and: { p[\snare].notNil } and: { rollOn.not }
 				and: { hash.(seed, bar, 163) < (xStut * 0.45) }) {
 			var hs = hash.(seed, bar, 163), first = if(((hs * 37.3) % 1) < 0.5) { 12 } { 14 };
 			if(step == first) {
@@ -877,12 +1023,73 @@
 				};
 			};
 		};
+		// The break: thirty-two slots a cycle, two to a step at double time
+		// and one otherwise, on the kick's, the snare's and the hat's voices
+		// and strips, so mutes, throws, the duck and the builds act on it
+		// as on the written drums. Where the plan has a drum sitting out
+		// the break's is out too, and its snares stand down under the
+		// build's roll. The kick is shorter and a fourth higher than the
+		// riddim's (there are several to a bar; the voice keeps it over the
+		// lowest note the sub is allowed). The crash is the sweep's cymbal
+		// splash, on the sigh's strip. Grit is more crunch, which is more
+		// level, so each drum comes down by what was measured (3.4, 1.9 and
+		// 1 dB at full) and peaks where it did.
+		if(brk) {
+			var kind = breakKind.(seed, get.(\x_break_kind) ? 0), bPitch = 2 ** ((get.(\x_break_pitch) ? 0) / 12);
+			var bSwing = get.(\x_break_swing) ? 0, grit = get.(\x_break_grit) ? 0;
+			var bTone = [\crunch, (crunch + (0.5 * grit)).clip(0, 1), \deep, deep];
+			var cycle = if(brkDouble) { bar } { bar div: 2 }, base = if(brkDouble) { step * 2 } { ((bar % 2) * 16) + step };
+			var span = if(brkDouble) { 2 } { 1 }, slotDur = stepDur / span;
+			var phHz = 2200 * (2 ** (1.1 + (1.1 * (pos * 2pi / 6).sin)));
+			breakBar.(seed, cycle, kind, xBreak, get.(\x_break_chop) ? 0, breakMode.(riddim, bar, brkDouble)).do { |h|
+				if((h[0] >= base) and: { h[0] < (base + span) }) {
+					// (An odd slot is later by the break's own swing, up to
+					// a third of a slot.)
+					var tb = td + ((h[0] - base) * slotDur) + if(h[0].floor.asInteger.odd) { bSwing * slotDur / 3 } { 0 };
+					var pr = bPitch * (2 ** (h[4] / 12)), v = h[1].asInteger;
+					case
+					{ v == 0 } {
+						if(p[\kick].notNil) {
+							note.(\kick, tb, [\amp, h[2] * trim * (1 - (0.32 * grit)), \freq, 56 * (4 / 3) * pr] ++ bTone ++ punch
+								++ if(bi[\dropNow] and: { bi[\xi] > 0.15 } and: { h[0] == base }) {
+									[\decay, 0.26 * (1 + (0.45 * bi[\xi])), \sweep, 3.5 * (1 + (0.25 * bi[\xi])), \impact, bi[\xi]] } {
+									[\decay, 0.156 / pr * (1 - (0.3 * grit))] });
+							if((((get.(\duck_db) ? 0) > 0) or: { (get.(\x_space_duck) ? 0) > 0 } or: { (get.(\x_rumble) ? 0) > 0 } or: { (get.(\x_pump) ? 0) > 0 })
+									and: { ctx[\mutedAt].(\kick, n).not } and: { h[3] >= 0.75 } and: { tracing.not }) { ctx[\duck].(tb) };
+						};
+					}
+					{ v <= 2 } {
+						if(p[\snare].notNil and: { rollOn.not }) {
+							var ghost = v == 2, clapped = (xClap > 0) and: { ghost.not }, lv = h[2] * trim * (1 - (0.2 * grit));
+							note.(\snare, tb, [\amp, lv * if(clapped) { 1 - (0.85 * xClap) } { 1 }, \tone, if(ghost) { 0.2 } { 0.85 },
+								\decay, if(ghost) { 0.07 } { 0.13 } / pr * (1 - (0.35 * grit)), \pitch, pr] ++ bTone);
+							if(clapped) {
+								note.(\clap, tb, [\amp, lv * xClap, \decay, 0.15 / pr * (1 - (0.35 * grit)), \pitch, pr] ++ bTone);
+							};
+						};
+					}
+					{ v <= 5 } {
+						if(p[\hat].notNil) {
+							note.(\hat, tb, [\amp, h[2] * trim * (1 - (0.1 * grit)), \decay, [0.03, 0.4, 0.16][v - 3] / pr * (1 - (0.3 * grit)),
+								\pan, [0.25, -0.2, 0.32][v - 3], \ring, [0, 0.85, 0][v - 3], \tune, pr,
+								\phaser, phaser, \phHz, phHz] ++ bTone ++ [\organic, organic]);
+						};
+					}
+					{
+						if(p[\hat].notNil) {
+							note.(\sweep, tb, [\dur, 8 * stepDur, \amp, 0.5 * trim, \fall, 1, \lo, 500, \hi, 11000, \impact, 0.6]);
+						};
+					};
+				};
+			};
+		};
 		// The hat's phaser (`x_phaser`): its notches move over six bars,
 		// against the eight of everything else. With `x_drive_hat` up, offbeats
 		// become a driving open hi-hat and a 16th-note top-loop fills the gaps.
 		// On psytrance triplet bars (`x_triplets`), hats lock onto the 3-per-beat
 		// triplet grid so 16ths and triplets never clash.
-		if(inTriplet and: { p[\hat].notNil }) {
+		hatPlay = if(brk) { nil } { p[\hat] };
+		if(inTriplet and: { hatPlay.notNil }) {
 			if([0, 4, 8, 12].includes(step)) {
 				var phHz = 2200 * (2 ** (1.1 + (1.1 * (pos * 2pi / 6).sin)));
 				var h = hand.(4);
@@ -897,7 +1104,7 @@
 				] ++ chordTone);
 			};
 		} {
-		at.(p[\hat], bar).do { |e|
+		at.(hatPlay, bar).do { |e|
 			if((e[0] == step) and: { (xDriveHat <= 0) or: { [2, 6, 10, 14].includes(step).not } }
 					// (The pocket's breath, or in the club pocket its missed hit.)
 					and: { ((turn == 0) and: { step >= 12 }).not } and: { ((turn == 2) and: { club } and: { step == 14 }).not }) {
@@ -907,7 +1114,7 @@
 					\phaser, phaser, \phHz, 2200 * (2 ** (1.1 + (1.1 * (pos * 2pi / 6).sin)))] ++ chordTone);
 			};
 		};
-		if((xDriveHat > 0) and: { inLock.not } and: { p[\hat].notNil } and: { ((turn == 0) and: { step >= 12 }).not }) {
+		if((xDriveHat > 0) and: { inLock.not } and: { hatPlay.notNil } and: { ((turn == 0) and: { step >= 12 }).not }) {
 			var phHz = 2200 * (2 ** (1.1 + (1.1 * (pos * 2pi / 6).sin)));
 			if([2, 6, 10, 14].includes(step)) {
 				var h = hand.(4);
@@ -1384,6 +1591,9 @@
 			// Builds and drops: see playStep. (The other three are the
 			// conductor's.)
 			[\x_snare_build, \x_pitch_riser, \x_drop_impact].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
+			// The break: see playStep.
+			[\x_break, \x_break_double, \x_break_kind, \x_break_chop, \x_break_swing, \x_break_grit].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
+			ctx[\deskAdd].(\x_break_pitch, -12, 12, 0, { });
 			// "Hook and answer now": the melodica and the horn together, the
 			// horn answering the hook the melodica plays. Not saved.
 			ctx[\deskAdd].(\visit_horn, 0, 1, 0, { |x|

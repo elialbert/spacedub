@@ -257,6 +257,8 @@ impl Desk {
         d.add("feel_short", 0.0, 1.0, 1.0, Func::None, true);
         d.add("x_subject", 0.0, 1.0, 0.0, Func::None, true);
         d.add("x_house_bpm", 0.0, 1.0, 0.0, Func::None, true);
+        // The frame's tempo, pinned (riddim.rs): off under 60.
+        d.add("x_tempo_pin", 0.0, 180.0, 0.0, Func::None, true);
         d.add("lean_on", 0.0, 1.0, 1.0, Func::None, true);
         d.add("lean_warm", -1.0, 1.0, -1.0, Func::None, false);
         d.add("lean_light", -1.0, 1.0, -1.0, Func::None, false);
@@ -280,6 +282,11 @@ impl Desk {
         for k in ["x_snare_build", "x_pitch_riser", "x_drop_impact"] {
             d.add(k, 0.0, 1.0, 0.0, Func::None, true);
         }
+        // The break ("Jungle and drum and bass" in spec.md): see `play_step`.
+        for k in ["x_break", "x_break_double", "x_break_kind", "x_break_chop", "x_break_swing", "x_break_grit"] {
+            d.add(k, 0.0, 1.0, 0.0, Func::None, true);
+        }
+        d.add("x_break_pitch", -12.0, 12.0, 0.0, Func::None, true);
         d.add("visit_horn", 0.0, 1.0, 0.0, Func::VisitHorn, false);
         for (k, v) in [("visit_melodica", 9u8), ("visit_perc", 10), ("visit_sigh", 11), ("visit_siren", 12), ("visit_drone", 14)] {
             d.add(k, 0.0, 1.0, 0.0, Func::Visit(v), false);

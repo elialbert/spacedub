@@ -108,7 +108,7 @@
 		var cycle, barDur, minutes, lifeBars, rhythm, contour, bassBar, tones;
 		var stabSteps, hatBar, kickBar, snareBars, organBar, skankBar, low;
 		var u, bars2, vary, restOdd, top, fill, asked, choose, fit, ix, altOf, basePhrase, render;
-		var xPhryg, xOff, xFour, xPoly, xFourFloor, xFast, xDancehall, xShort, xSubj, xHouseBpm, offbeat;
+		var xPhryg, xOff, xFour, xPoly, xFourFloor, xFast, xDancehall, xShort, xSubj, xHouseBpm, offbeat, pin;
 		// The bass style's own random numbers.
 		var rb = rngMake.(ctx[\seedMix].(seed, 7270)), q = 8.collect { rb.value };
 
@@ -123,7 +123,11 @@
 		xShort = (feel[\short] ? 0).clip(0, 1);
 		xSubj = (feel[\subject] ? 0).clip(0, 1);
 		xDancehall = (feel[\dancehall] ? 0) > 0.5;
-		xHouseBpm = (feel[\houseBpm] ? 0) > 0.5;
+		// (A tempo pin, `x_tempo_pin`, rides in House tempo's slot: 60 or
+		// more is a tempo in BPM, and Slower, Faster and House tempo are
+		// then left out.)
+		pin = if((feel[\houseBpm] ? 0) >= 60) { feel[\houseBpm].round } { 0 };
+		xHouseBpm = (pin == 0) and: { (feel[\houseBpm] ? 0) > 0.5 };
 		pick = { |list| list[(rnd.value * list.size).floor.asInteger.min(list.size - 1)] };
 		chance = { |p| rnd.value < p };
 
@@ -154,8 +158,10 @@
 			\phrygian, { [0, 1, 3, 5, 7, 8, 10] },
 			{ [0, 2, 3, 5, 7, 8, 10] });
 		// (House tempo, `x_house_bpm`: the same draw gives 120 to 128.)
-		r[\bpm] = (if(xHouseBpm) { 120 + (rnd.value * 9).floor } { 116 + (rnd.value * 29).floor } * (1 - (0.45 * slow))
-			* if(xFast > 0) { 1 + (0.25 * xFast) } { 1 }).round;
+		r[\bpm] = rnd.value;
+		r[\bpm] = if(pin > 0) { (pin * (0.97 + (0.06 * r[\bpm]))).round } {
+			(if(xHouseBpm) { 120 + (r[\bpm] * 9).floor } { 116 + (r[\bpm] * 29).floor } * (1 - (0.45 * slow))
+				* if(xFast > 0) { 1 + (0.25 * xFast) } { 1 }).round };
 		r[\skeleton] = pick.([\onedrop, \onedrop, \rockers, \steppers]);
 		// Sparser: four kicks a bar become two, and two become one.
 		u = rf.value;
@@ -794,7 +800,7 @@
 		}.value;
 		// What the dials were, so the sequencer can tell a riddim that
 		// has been written again from the one it is playing.
-		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast, if(xDancehall) { 1 } { 0 }, xShort, xSubj, if(xHouseBpm) { 1 } { 0 }];
+		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast, if(xDancehall) { 1 } { 0 }, xShort, xSubj, if(pin > 0) { pin } { if(xHouseBpm) { 1 } { 0 } }];
 		r;
 	};
 

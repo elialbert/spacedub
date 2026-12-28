@@ -2,6 +2,7 @@
 # UK Garage / 2-Step Club Bounce: fast skippy swing, off-the-one answer bass, max ghost rim shuffles and 2-step turnaround rolls, lush m9 electric piano tines, shuffling hand drums + micro clicks, 2:3 skippy echo and punchy pump. Garage vocal chops from the headlines: small and big mouths, held vowels on the sixteenths, an ensemble, two speakers.
 # Tuned to showcase the Lab and Desk controls. Not heard.
 # Builds and drops (2026-12-28): about one short breakdown a riddim (Breakdowns 20%), a breath of a beat or two before the bass drops back. Not heard.
+# The break (2026-12-28): a two-step break at sixteenths in place of the written drums (Break 80%, with its own swing at 55%). The ghost notes and rolls stand down under it. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -220,6 +221,12 @@ x_bass_kind: 0.0
 x_bass_layer: 0.35
 x_bass_throw: 0.14
 x_brake: 0.0
+x_break: 0.8
+x_break_chop: 0.2
+x_break_double: 0.0
+x_break_grit: 0.15
+x_break_kind: 0.2
+x_break_swing: 0.55
 x_breakdown: 0.2
 x_build_filter: 0.4
 x_causal: 1.0

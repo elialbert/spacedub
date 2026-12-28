@@ -524,9 +524,13 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     };
     let x_fast = clip(feel.fast, 0.0, 1.0);
     // (House tempo, `x_house_bpm`: the same draw gives 120 to 128.)
-    let x_house_bpm = feel.house_bpm > 0.5;
+    // (A tempo pin, `x_tempo_pin`, rides in the same slot: 60 or more is
+    // a tempo in BPM, and the same draw gives it to within 3%. Slower,
+    // Faster and House tempo are then left out.)
+    let pin = if feel.house_bpm >= 60.0 { round1(feel.house_bpm) } else { 0.0 };
+    let x_house_bpm = pin == 0.0 && feel.house_bpm > 0.5;
     let tempo = rnd.next();
-    let bpm = round1((if x_house_bpm { 120.0 + (tempo * 9.0).floor() } else { 116.0 + (tempo * 29.0).floor() }) * (1.0 - (0.45 * slow)) * if x_fast > 0.0 { 1.0 + (0.25 * x_fast) } else { 1.0 });
+    let bpm = if pin > 0.0 { round1(pin * (0.97 + (0.06 * tempo))) } else { round1((if x_house_bpm { 120.0 + (tempo * 9.0).floor() } else { 116.0 + (tempo * 29.0).floor() }) * (1.0 - (0.45 * slow)) * if x_fast > 0.0 { 1.0 + (0.25 * x_fast) } else { 1.0 }) };
     let mut skeleton = [Skeleton::Onedrop, Skeleton::Onedrop, Skeleton::Rockers, Skeleton::Steppers][ix(rnd.next(), 4)];
     // Sparser: four kicks a bar become two, and two become one.
     let u = rf.next();
@@ -1157,7 +1161,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         plan,
         bass_phrases: phrases,
         mid_phrases: mids,
-        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }, x_short, x_subj, if x_house_bpm { 1.0 } else { 0.0 }]),
+        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }, x_short, x_subj, if pin > 0.0 { pin } else if x_house_bpm { 1.0 } else { 0.0 }]),
         hand: false,
     }
 }

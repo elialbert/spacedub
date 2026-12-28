@@ -448,6 +448,61 @@ fn the_dub_hand_at_its_most_stays_inside_the_limits() {
     builds_stay_inside_the_limits(&["dub plate", "on-u live", "space echo", "pressure"], DUB_BAND, 60);
 }
 
+/// The break at its most ("Jungle and drum and bass" in spec.md): the
+/// busiest tables at full, an octave down and Deeper, the chop and the grit
+/// at full, with the low shelf and the makeup at 6 dB and the drums' faders
+/// up. A funk break has seven kicks to a bar where a one-drop has one, so
+/// what is asked is more than that the limits hold: the loudest second
+/// under 160 Hz is no louder than the same riddim's without the break.
+#[test]
+fn the_break_at_its_most_stays_inside_the_limits() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let run = |preset: &str, dials: &[(&str, f64)]| -> (f64, f64, f64, f64) {
+        let mut cfg = Config::from_repo(&root, 48000.0, -21600.0);
+        cfg.preset_name = Some(preset.into());
+        let mut m = Machine::new(cfg, 1798315200.0);
+        m.p("bass_shelf_db", 6.0);
+        m.p("bus_makeup", 6.0);
+        for (k, v) in dials {
+            m.p(k, *v);
+        }
+        for f in ["kick.fader", "snare.fader", "hat.fader", "sigh.fader"] {
+            m.p(f, 6.0);
+        }
+        m.c.goto_bar(20.0);
+        m.cmd("show\tstart");
+        let bar = 240.0 / m.c.seq.riddim.clone().unwrap().bpm;
+        let (l, r) = m.capture(40.0 * bar);
+        assert!(l.iter().chain(r.iter()).all(|x| x.is_finite()));
+        let pk = db(peak(&l).max(peak(&r)));
+        let mono: Vec<f32> = l.iter().zip(r.iter()).map(|(a, b)| (a + b) * 0.5).collect();
+        let b = band_rms(&mono, 48000.0, &[(0.0, 160.0), (5.0, 25.0), (35.0, 160.0)]);
+        let worst = mono.chunks(48000).filter(|c| c.len() == 48000).map(|c| sub_rms(c, 48000.0)).fold(f64::MIN, f64::max);
+        assert!(pk <= LIM_DB + 0.01, "{}: the band peaks at {:.2}", preset, pk);
+        assert!(db(b[0]) <= SUB_RMS_CEILING_DB + 1.0, "{}: under 160 Hz at {:.1} dB", preset, db(b[0]));
+        assert!(worst <= SUB_RMS_CEILING_DB + 1.5, "{}: a second with {:.1} dB under 160 Hz", preset, worst);
+        assert!(db(b[1]) < db(b[2]) - 30.0, "{}: {:.1} dB below 25 Hz against {:.1} in the bass", preset, db(b[1]), db(b[2]));
+        m.cmd("show\tstop");
+        m.skip(45.0);
+        let (l, _) = m.capture(1.0);
+        assert!(db(peak(&l)) < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, db(peak(&l)));
+        (pk, db(b[0]), worst, db(b[1]))
+    };
+    let most: &[(&str, f64)] = &[("x_break", 1.0), ("x_break_chop", 1.0), ("x_break_grit", 1.0), ("x_break_pitch", -12.0), ("feel_deep", 1.0), ("x_kick_punch", 1.0)];
+    for (preset, kind, double) in [("jungle dub", 0.8, 1.0), ("jungle dub", 1.0, 1.0), ("jungle dub", 0.4, 0.0), ("ukg bounce", 0.2, 0.0)] {
+        let mut on = most.to_vec();
+        on.extend([("x_break_kind", kind), ("x_break_double", double)]);
+        let mut off = on.clone();
+        off[0] = ("x_break", 0.0);
+        let (a, b) = (run(preset, &off), run(preset, &on));
+        println!(
+            "{} with Which break at {:.0}%{}: without the break peak {:.2}, under 160 Hz {:.1} (its loudest second {:.1}); with it at its most peak {:.2}, under 160 Hz {:.1} (its loudest second {:.1}), 5 to 25 Hz {:.1}",
+            preset, kind * 100.0, if double > 0.5 { ", double time" } else { "" }, a.0, a.1, a.2, b.0, b.1, b.2, b.3
+        );
+        assert!(b.2 <= a.2 + 0.5, "{}: the break's loudest second under 160 Hz is {:.1} dB over the written drums'", preset, b.2 - a.2);
+    }
+}
+
 fn builds_stay_inside_the_limits(presets: &[&str], dials: &[(&str, f64)], from_bar: i64) {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     for preset in presets.iter().copied() {

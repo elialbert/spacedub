@@ -453,9 +453,34 @@ impl Controller {
             }
             pat[bar.rem_euclid(pat.len() as i64) as usize].first().map(|e| e[0] as i64)
         };
+        // (Under the break, `x_break`, the kick, the snare and the hat that
+        // sound are the break's: the loudest of that voice in the bar, as
+        // `break_bar` has it after the chop.)
+        let x_break = self.get("x_break");
+        let brk_double = self.get("x_break_double") > 0.5;
+        let brk_kind = crate::music::seq::break_kind(r.seed, self.get("x_break_kind"));
+        let brk_chop = self.get("x_break_chop");
+        let break_hit = |voice: &str, bar: i64| -> Option<i64> {
+            let (lo, hi) = match voice {
+                "kick" => (0.0, 0.0),
+                "snare" => (1.0, 1.0),
+                _ => (3.0, 5.0),
+            };
+            let (cycle, from) = if brk_double { (bar, 0.0) } else { (bar.div_euclid(2), (bar.rem_euclid(2) * 16) as f64) };
+            let to = if brk_double { 32.0 } else { from + 16.0 };
+            let mut best: Option<[f64; 5]> = None;
+            for e in crate::music::seq::break_bar(r.seed, cycle, brk_kind, x_break, brk_chop, 0) {
+                if e[1] >= lo && e[1] <= hi && e[0] >= from && e[0] < to && best.map(|b| e[2] > b[2]).unwrap_or(true) {
+                    best = Some(e);
+                }
+            }
+            best.map(|b| if brk_double { (b[0] / 2.0).floor() as i64 } else { (b[0].floor() as i64).rem_euclid(16) })
+        };
         let real_hit = |voice: &str, bar: i64| -> Option<i64> {
             if sitting(voice, bar) {
                 None
+            } else if x_break > 0.0 && ["kick", "snare", "hat"].contains(&voice) {
+                if r.pattern(voice).map(|p| !p.is_empty()).unwrap_or(false) { break_hit(voice, bar) } else { None }
             } else if voice == "hat" && in_trip(bar) && r.pattern("hat").map(|p| !p.is_empty()).unwrap_or(false) {
                 Some(1)
             } else if voice == "stab" && x_hc > 0.0 {
@@ -1617,7 +1642,7 @@ impl Controller {
             round_to(self.get("feel_sparse"), 0.05),
         ];
         key.extend(r.feel.unwrap_or([-1.0; 15]));
-        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy", "x_breakdown"] {
+        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy", "x_breakdown", "x_break", "x_break_double", "x_break_kind", "x_break_chop"] {
             key.push(round_to(self.get(k), 0.02));
         }
         if Some(&key) != self.cond.script_key.as_ref() {

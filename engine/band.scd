@@ -160,6 +160,8 @@
 	// of the clipper, so the drum's peak is what it always is. (The
 	// sequencer also makes that kick longer and its fall deeper, with
 	// `decay` and `sweep`; the note it settles on is the same.)
+	// (`freq` is the break's: its kick is tuned by the break's pitch.
+	// Whatever is asked, the drum settles no lower than it ever did.)
 	SynthDef(\sdKick, { |out = 0, amp = 1, freq = 56, sweep = 3.5, decay = 0.26, click = 0.4,
 			crunch = 0, deep = 0, punch = 0, impact = 0|
 		var pn = punch.clip(0, 1);
@@ -203,11 +205,19 @@
 	// stages mixed with the dry hat; `phHz` is where its notches sit for
 	// this note, and the sequencer moves that from note to note. At 0 the
 	// hat is as it was.
+	// `ring` (the break's ride, `x_break`): the squares spread apart, the
+	// band opens downward and the note is as long as it is asked to be.
+	// `tune` is the break's pitch. At 0 and 1 the hat is as it was.
 	SynthDef(\sdHat, { |out = 0, amp = 1, decay = 0.035, pan = 0.25, crunch = 0, deep = 0, organic = 0,
-			phaser = 0, phHz = 4000|
+			phaser = 0, phHz = 4000, ring = 0, tune = 1|
 		var env = EnvGen.ar(Env.perc(0.0008 + (organic * 0.004), decay, 1, -6), doneAction: 2);
-		var sq = Mix(Pulse.ar([205.3, 304.4, 369.6, 522.7, 540, 800] * 2.1, 0.5)) / 6;
-		var metal = HPF.ar(BPF.ar(sq, 9200, 0.7), 6500) + (HPF.ar(WhiteNoise.ar, 8000) * 0.12);
+		// (The squares follow the pitch; the band they are heard through
+		// follows by its square root, or an octave up would be all above
+		// hearing.)
+		var rg = ring.clip(0, 1), tn = tune.clip(0.25, 4), ts = tn.sqrt, top = SampleRate.ir * 0.45;
+		var sq = Mix(Pulse.ar([205.3, 304.4, 369.6, 522.7, 540, 800] * 2.1 * tn * (1 + (rg * [0, 0.11, -0.06, 0.17, 0.29, -0.09])), 0.5)) / 6;
+		var metal = HPF.ar(BPF.ar(sq, (9200 * ts * (1 - (0.4 * rg))).min(top), 0.7 + (0.5 * rg)), (6500 * ts * (1 - (0.45 * rg))).min(top))
+			+ (HPF.ar(WhiteNoise.ar, 8000 * ts) * 0.12);
 		var shake = BPF.ar(WhiteNoise.ar, 5200, 0.6) * 0.35;
 		var sig = metal + ((shake - metal) * organic);
 		sig = LPF.ar(sig, deep.linexp(0, 1, 16000, 3800));
