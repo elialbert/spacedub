@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
-# Tech house: 122 to 130 BPM, a short hard kick, a rolling bass of short notes between the kicks with a plucked layer, a clap, shuffled hats and shaker, a conga and tom loop, vocal chops into the echo, snare rolls, risers into every sixteenth bar and a crash on the one, a single metal stab for chords, a tight room.
+# Tech house: 122 to 130 BPM, a short hard kick, a rolling bass of short notes between the kicks with a plucked layer, a clap, shuffled hats and shaker, a conga and tom loop, vocal chops into the echo, snare rolls, risers into the drops and a crash on the one, a single metal stab for chords, a tight room.
 # Built on the Lab's House section. Not heard.
+# Builds and drops (2026-12-28): breakdowns at 80%, a hard snare and clap build, a pitched riser, a breath of up to two beats and a heavy drop. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -145,7 +146,7 @@ room_air: -40.0
 room_crackle: -80.0
 room_hiss: -70.0
 room_hum: -48.0
-sigh.fader: -8.0
+sigh.fader: -4.0
 sigh.hpf: 200.0
 sigh.pre: 0.0
 sigh.send_chamber: -10.0
@@ -220,6 +221,8 @@ x_bass_kind: 0.5
 x_bass_layer: 0.75
 x_bass_throw: 0.14
 x_brake: 0.2
+x_breakdown: 0.8
+x_build_filter: 0.65
 x_causal: 1.0
 x_chord_fm: 0.7
 x_clap: 1.0
@@ -231,6 +234,8 @@ x_dancehall: 0.0
 x_drift: 0.85
 x_drive_hat: 0.75
 x_drone: 0.0
+x_drop_gap: 0.85
+x_drop_impact: 0.8
 x_ext9: 0.4
 x_fast: 0.05
 x_fold: 0.15
@@ -266,6 +271,7 @@ x_phaser: 0.25
 x_phrase4: 0.0
 x_phrygian: 0.15
 x_piano: 0.0
+x_pitch_riser: 0.55
 x_pocket: 0.85
 x_poly: 0.0
 x_pump: 4.0
@@ -279,6 +285,7 @@ x_shaker: 0.5
 x_shuffle: 0.6
 x_sigh: 0.0
 x_siren: 0.0
+x_snare_build: 0.8
 x_space_duck: 8.0
 x_squelch: 0.0
 x_strip_sweep: 0.8

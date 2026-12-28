@@ -10,7 +10,7 @@
 //! A control touched by hand belongs to the hand until it is given back.
 
 use crate::controller::{jnum, jstr, Action, Controller};
-use crate::events::BAND;
+use crate::events::{BAND, FX};
 use crate::music::riddim::{width, Pattern, Riddim};
 use crate::prng::{self, clip, ix, lerp, round_to, sc_float, Rng};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -38,6 +38,8 @@ pub enum GType {
     News,
     Wash,
     Airlock,
+    Breakdown,
+    Peak,
 }
 impl GType {
     pub fn name(self) -> &'static str {
@@ -62,6 +64,8 @@ impl GType {
             GType::News => "news",
             GType::Wash => "wash",
             GType::Airlock => "airlock",
+            GType::Breakdown => "breakdown",
+            GType::Peak => "peak",
         }
     }
 }
@@ -83,10 +87,13 @@ pub struct Gesture {
     pub depth: f64,
     pub a: Option<f64>,
     pub b: Option<f64>,
+    /// A breakdown's: where its build begins, and which of the three it is.
+    pub build_from: Option<i64>,
+    pub flavor: usize,
 }
 
 fn gesture(typ: GType, name: &str, from: i64, to: i64) -> Gesture {
-    Gesture { id: 0, typ, name: name.to_string(), key: None, voice: None, voices: vec![], from, to, val: 0.0, factor: None, top: None, bend: None, depth: 0.0, a: None, b: None }
+    Gesture { id: 0, typ, name: name.to_string(), key: None, voice: None, voices: vec![], from, to, val: 0.0, factor: None, top: None, bend: None, depth: 0.0, a: None, b: None, build_from: None, flavor: 0 }
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -116,6 +123,107 @@ pub struct CondState {
     pub lean_snap: (f64, f64, f64),
     /// Lose the gestures the SuperCollider conductor loses (`make_script`).
     pub sc_array_quirk: bool,
+    /// The builds asked for by hand ("Build & drop now").
+    pub manual_builds: Vec<ManualBuild>,
+}
+
+/// A build asked for by hand: four bars from a bar line. `demo` is that
+/// every build dial was at rest when it was asked for.
+#[derive(Clone, Copy, Debug)]
+pub struct ManualBuild {
+    pub from: i64,
+    pub to: i64,
+    pub demo: bool,
+}
+
+/// Where a step stands in a build: see `build_info`.
+#[derive(Clone, Debug, Default)]
+pub struct BuildInfo {
+    pub active: bool,
+    pub in_break: bool,
+    pub in_build: bool,
+    pub in_gap: bool,
+    pub in_peak: bool,
+    pub break_prog: f64,
+    pub build_prog: f64,
+    pub build_bars: i64,
+    pub build_step: i64,
+    pub gap_steps: i64,
+    pub gap_step: i64,
+    /// 0 none, 1 a vocal chop, 2 a clap, 3 a chord, 4 a spoken line or a
+    /// recording.
+    pub cue_kind: u8,
+    pub drop_now: bool,
+    /// 4 or 8 on the step a riser of that many bars begins, else 0.
+    pub riser_start: i64,
+    /// A breakdown or a build asked for by hand: it has the band to itself.
+    pub is_floor: bool,
+    pub manual: bool,
+    pub voices: Vec<&'static str>,
+    pub flavor: usize,
+    pub since_drop: i64,
+    /// The target's one number, of which its choices are made.
+    pub hb: f64,
+    /// The build dials as this build plays them: snare build, filter
+    /// build, pitched riser, the breath, drop impact.
+    pub xs: f64,
+    pub xf: f64,
+    pub xp: f64,
+    pub xg: f64,
+    pub xi: f64,
+}
+impl BuildInfo {
+    /// The strip of the one sound in the breath.
+    pub fn cue_strip(&self) -> Option<&'static str> {
+        match self.cue_kind {
+            1 => Some("melodica"),
+            2 => Some("snare"),
+            3 => Some("stab"),
+            _ => None,
+        }
+    }
+    /// What the build says of a strip's cut at this step: true, false, or
+    /// None where it has nothing to say and the script decides. In the
+    /// breath everything is cut but the strip of the one sound in it. In
+    /// the build the snare is open, for the roll. And a breakdown or a
+    /// build asked for by hand has the whole band to itself: its floor is
+    /// cut and nothing else is.
+    pub fn mute(&self, vc: &str) -> Option<bool> {
+        if self.in_gap {
+            Some(Some(vc) != self.cue_strip())
+        } else if self.in_build && vc == "snare" && (self.xs > 0.0 || self.is_floor) {
+            Some(false)
+        } else if self.in_break && self.is_floor {
+            Some(self.voices.iter().any(|v| *v == vc))
+        } else if self.in_peak && self.manual {
+            // (The eight bars after a drop asked for by hand are at full:
+            // a dub drop of the script's that falls there is not played.)
+            Some(false)
+        } else {
+            None
+        }
+    }
+}
+
+struct Target {
+    from: i64,
+    to: i64,
+    build_from: i64,
+    peak_to: i64,
+    is_floor: bool,
+    manual: bool,
+    demo: bool,
+    voices: Vec<&'static str>,
+    flavor: usize,
+}
+
+const FLOOR: [&str; 4] = ["kick", "bass", "growl", "mid"];
+
+/// Where a riddim's wash begins, in sixteenths: nothing of a build happens
+/// from there on.
+pub fn life_end(r: &Riddim) -> i64 {
+    let total = r.bars - r.airlock;
+    (total - 8.min(total.div_euclid(4))) * 16
 }
 impl Default for CondState {
     fn default() -> Self {
@@ -132,6 +240,7 @@ impl Default for CondState {
             restoring: BTreeMap::new(),
             lean_snap: (0.0, 0.0, 0.0),
             sc_array_quirk: SC_ARRAY_QUIRK,
+            manual_builds: vec![],
         }
     }
 }
@@ -946,6 +1055,70 @@ impl Controller {
 
         out.extend(vis);
 
+        // Breakdowns (`x_breakdown`): the floor goes (the kick, the bass,
+        // its character and the second bass) for four to sixteen bars
+        // while the chords and the visitors stay, and the band comes back
+        // on a sixteen-bar line into sixteen bars at full (the peak). A
+        // pass of its own at the end, with a generator of its own: at 0
+        // nothing is drawn and the script is what it was. Three numbers
+        // for every sixteen-bar line, and two more after them. A breakdown
+        // has the script to itself from four bars before it to the end of
+        // its peak: every drop, strike, sweep, runaway, brake, freeze,
+        // catch, smear and receding that falls there is taken out.
+        {
+            let x_bd = self.get("x_breakdown");
+            if x_bd > 0.0 {
+                let mut r_drop = Rng::new((s_seed * 67.0) + 4519.0);
+                let min_groove = (crate::prng::round1((48.0 - (32.0 * x_bd)) / 16.0) as i64).max(1) * 16;
+                let odds = 0.25 + (0.65 * x_bd);
+                let lens: &[i64] = if x_bd < 0.35 { &[4, 8] } else if x_bd <= 0.75 { &[8, 8, 12, 16] } else { &[8, 12, 16, 16] };
+                // (the bar of the return, the length, the build, the flavour)
+                let mut bds: Vec<(i64, i64, i64, usize)> = Vec::new();
+                let put = |bds: &mut Vec<(i64, i64, i64, usize)>, bar: i64, len: i64, z: f64| {
+                    let build = if x_bd < 0.35 { len.min(4) } else if len >= 12 { 8 } else { 4 };
+                    bds.push((bar, len, build, if z < 0.5 { 0 } else if z < 0.85 { 1 } else { 2 }));
+                };
+                let mut last = 0i64;
+                let mut b = 16i64;
+                while (b + 16) <= wash_start {
+                    let z = [r_drop.next(), r_drop.next(), r_drop.next()];
+                    let len = lens[ix(z[1], lens.len())].min(b - 8);
+                    if z[0] < odds && (b - len - last) >= min_groove {
+                        put(&mut bds, b, len, z[2]);
+                        last = b;
+                    }
+                    b += 16;
+                }
+                // A riddim of 64 bars or more has one at least, from 40% up.
+                let zl = r_drop.next();
+                let zf = r_drop.next();
+                if bds.is_empty() && x_bd >= 0.4 && total >= 64 {
+                    let b = ((wash_start as f64 * 0.55) / 16.0).floor() as i64 * 16;
+                    if b >= 16 {
+                        put(&mut bds, b, lens[ix(zl, lens.len())].min(b - 8), zf);
+                    }
+                }
+                for (bar, len, build, flavor) in bds {
+                    let (from, to) = (stp(bar - len, 0), stp(bar, 0));
+                    out.retain(|g| {
+                        !((matches!(g.typ, GType::Mute | GType::Strike | GType::Sweep | GType::Runaway | GType::Brake | GType::Freeze | GType::AuxCatch | GType::CatchCut | GType::Smear | GType::Recede)
+                            || g.name == "feed"
+                            || g.name == "brake feed")
+                            && g.from < (to + 256)
+                            && g.to > (from - 64))
+                    });
+                    // Flavour 0 leaves the hats, 1 takes them too, 2 takes
+                    // the snare as well until the build begins.
+                    let mut g = gesture(GType::Breakdown, "breakdown", from, to);
+                    g.build_from = Some(to - (build * 16));
+                    g.flavor = flavor;
+                    g.voices = [&FLOOR[..], [&[][..], &["hat"][..], &["hat", "snare"][..]][flavor]].concat();
+                    out.push(g);
+                    out.push(gesture(GType::Peak, "drop peak", to, (to + 256).min(stp(wash_start, 0))));
+                }
+            }
+        }
+
         // Wash out, then the airlock: the band is gone and the echo is left
         // turning until the next riddim comes in under it.
         out.push(gesture(GType::Wash, "washout", stp(wash_start, 0), stp(total, 0)));
@@ -958,6 +1131,149 @@ impl Controller {
             }
         }
         out
+    }
+
+    /// Where step n stands in a build, for the conductor and the sequencer
+    /// both. It is a function of the script, the builds asked for by hand,
+    /// the dials and the step, and of nothing remembered: joining in the
+    /// middle of a build lands on the same roll, the same filter and the
+    /// same breath.
+    ///
+    /// A build leads out of a target: a build asked for by hand, a
+    /// breakdown of the script, or (with any of the five build dials up) a
+    /// dub drop of four bars or more that took the bass or the drums away
+    /// (`bassdrop`, `bassroom`, `drumsonly`), its last four bars. A target
+    /// is [from, to): the band is back on `to`. Inside it the build is
+    /// [build_from, to) and the breath the last `gap_steps` of that; after
+    /// it the peak runs to `peak_to`.
+    ///
+    /// Each target has one number of its own, `hb`, from the step of its
+    /// return, and the choices that go together are made out of that one.
+    pub fn build_info(&self, r: &Riddim, n: i64) -> BuildInfo {
+        let raw = [self.get("x_snare_build"), self.get("x_build_filter"), self.get("x_pitch_riser"), self.get("x_drop_gap"), self.get("x_drop_impact")];
+        let any = raw.iter().any(|x| *x > 0.0);
+        let auto = self.auto();
+        let has_bd = || self.cond.script.iter().any(|g| g.typ == GType::Breakdown);
+        if self.cond.manual_builds.is_empty() && (!auto || (!any && !has_bd())) {
+            return BuildInfo::default();
+        }
+        let life = life_end(r);
+        let mut cands: Vec<Target> = Vec::new();
+        if n < life {
+            for m in &self.cond.manual_builds {
+                cands.push(Target { from: m.from, to: m.to, build_from: m.from, peak_to: (m.to + 128).min(life), is_floor: true, manual: true, demo: m.demo, voices: FLOOR.to_vec(), flavor: 0 });
+            }
+            if auto {
+                let bds: Vec<&Gesture> = self.cond.script.iter().filter(|g| g.typ == GType::Breakdown).collect();
+                for g in &bds {
+                    cands.push(Target { from: g.from, to: g.to, build_from: g.build_from.unwrap_or(g.from), peak_to: (g.to + 256).min(life), is_floor: true, manual: false, demo: false, voices: g.voices.clone(), flavor: g.flavor });
+                }
+                if any {
+                    for g in self.cond.script.iter().filter(|g| g.typ == GType::Mute && ["bassdrop", "bassroom", "drumsonly"].contains(&g.name.as_str()) && (g.to - g.from) >= 64) {
+                        // (Not within sixteen bars of a breakdown.)
+                        if g.to < life && bds.iter().all(|b| g.to <= (b.from - 256) || g.from >= (b.to + 256)) {
+                            cands.push(Target { from: g.from, to: g.to, build_from: g.to - 64, peak_to: if raw[4] > 0.0 { (g.to + 128).min(life) } else { g.to }, is_floor: false, manual: false, demo: false, voices: vec![], flavor: 0 });
+                        }
+                    }
+                }
+            }
+        }
+        let t = cands.iter().find(|c| n >= c.from && n < c.to).or_else(|| cands.iter().find(|c| n >= c.to && n < c.peak_to));
+        let t_drop = cands.iter().find(|c| c.to == n);
+        let Some(c) = t.or(t_drop) else { return BuildInfo::default() };
+        // A build asked for by hand with every build dial at rest is a
+        // build all the same: these are what it plays.
+        let xs = if c.demo { 0.6 } else { raw[0] };
+        let xf = if c.demo { 0.6 } else { raw[1] };
+        let xg = if c.demo { 0.5 } else { raw[3] };
+        let xi = if c.demo && raw[4] <= 0.0 { 0.6 } else { raw[4] };
+        let hb = prng::first((r.script_seed() * 71.0) + 4817.0 + (c.to as f64 * 7919.0));
+        let len_bars = (c.to - c.from).div_euclid(16);
+        let build_bars = (c.to - c.build_from).div_euclid(16);
+        // The breath: half a beat, a beat, or at the top of the dial two
+        // beats before the return of a long one.
+        let gap: i64 = if xg <= 0.0 {
+            0
+        } else if xg < 0.35 {
+            2
+        } else if xg < 0.75 {
+            4
+        } else if len_bars >= 8 && ((hb * 61.7) % 1.0) < 0.6 {
+            8
+        } else {
+            4
+        };
+        let in_break = t.is_some() && n >= c.from && n < c.to;
+        let in_gap = in_break && n >= (c.to - gap);
+        // One sound alone in the breath, of those the dials have playing.
+        let mut cue = 0u8;
+        if gap >= 4 && ((hb * 37.3) % 1.0) < (0.25 + (0.65 * xg)) {
+            let mut kinds: Vec<u8> = Vec::new();
+            if self.get("x_vox") > 0.1 {
+                kinds.push(1);
+            }
+            if self.get("x_clap") > 0.3 {
+                kinds.push(2);
+            }
+            if self.get("x_piano") > 0.3 || self.get("x_house_chords") > 0.3 {
+                kinds.push(3);
+            }
+            if (self.get("x_mc") > 0.3 && self.clip_count("news") > 0) || (self.get("x_mic_more") > 0.3 && self.clip_count("mic") > 0) {
+                kinds.push(4);
+            }
+            if !kinds.is_empty() {
+                cue = kinds[ix((hb * 113.9) % 1.0, kinds.len())];
+            }
+        }
+        BuildInfo {
+            active: true,
+            in_break,
+            in_gap,
+            in_build: in_break && n >= c.build_from && !in_gap,
+            in_peak: t.is_some() && !in_break,
+            break_prog: if in_break { (n - c.from) as f64 / (c.to - c.from) as f64 } else { 0.0 },
+            build_prog: if in_break && n >= c.build_from { (n - c.build_from) as f64 / (c.to - c.build_from) as f64 } else { 0.0 },
+            build_bars,
+            build_step: (n - c.build_from).max(0),
+            gap_steps: gap,
+            gap_step: (n - (c.to - gap)).max(0),
+            cue_kind: cue,
+            drop_now: t_drop.is_some(),
+            riser_start: if in_break && n == c.build_from { build_bars } else { 0 },
+            is_floor: c.is_floor,
+            manual: c.manual,
+            voices: c.voices.clone(),
+            flavor: c.flavor,
+            since_drop: n - c.to,
+            hb,
+            xs,
+            xf,
+            xp: raw[2],
+            xg,
+            xi,
+        }
+    }
+
+    /// Asked once a step by the sequencer: a build asked for by hand is
+    /// forgotten here when its peak is over.
+    pub fn build_step(&mut self, r: &Riddim, n: i64) -> BuildInfo {
+        self.cond.manual_builds.retain(|m| n < (m.to + 128));
+        self.build_info(r, n)
+    }
+
+    /// "Build & drop now": four bars of breakdown and build from the next
+    /// bar line, the breath, the drop, and eight bars of peak. With every
+    /// build dial at rest it plays a build of its own (see `build_info`).
+    /// Not where one is already going, nor into the wash.
+    pub fn cond_build_now(&mut self, x: f64) {
+        if x > 0.5 && self.seq.running {
+            let Some(r) = self.seq.riddim.clone() else { return };
+            let from = ((self.seq.next_step + 1) as f64 / 16.0).ceil() as i64 * 16;
+            if (from + 64) <= life_end(&r) && self.cond.manual_builds.iter().all(|m| from >= (m.to + 128)) {
+                let demo = ["x_snare_build", "x_build_filter", "x_pitch_riser", "x_riser", "x_drop_gap"].iter().all(|k| self.get(k) <= 0.0);
+                self.cond.manual_builds.push(ManualBuild { from, to: from + 64, demo });
+            }
+        }
     }
 
     /// Borrow a control: remember where the hand had it.
@@ -990,6 +1306,10 @@ impl Controller {
         for vc in BAND {
             out.insert(id(self, &format!("{}.mute", vc)), 0.0);
             out.insert(id(self, &format!("{}.ride", vc)), 0.0);
+        }
+        // The effects' returns are choked in the breath before a drop (below).
+        for f in FX {
+            out.insert(id(self, &format!("{}.ride", f)), 0.0);
         }
         // The effects' colour: darker at night, brighter with tension,
         // each with a slow wander of its own, around wherever the hand
@@ -1174,6 +1494,56 @@ impl Controller {
                 _ => {}
             }
         }
+        // Builds and drops: what the build at this step does to the desk.
+        let bi = self.build_info(r, n);
+        if bi.active {
+            if bi.manual && bi.in_break {
+                active.push("build & drop".into());
+            }
+            for vc in BAND {
+                if let Some(m) = bi.mute(vc) {
+                    out.insert(id(self, &format!("{}.mute", vc)), if m { 1.0 } else { 0.0 });
+                }
+            }
+            // Filter build (`x_build_filter`): through the build the mix's
+            // high-pass climbs (to 1680 Hz at full), the snare, the stab
+            // and the melodica go further into the chamber and the chamber
+            // brightens by up to an octave, and the echo's feedback opens
+            // toward 0.78: all let go on the drop, or at the breath.
+            let bf = bi.xf;
+            if bi.in_build && bf > 0.0 {
+                let x2 = bi.build_prog * bi.build_prog;
+                let top = clip(60.0 * 28f64.powf(bf), 60.0, 1800.0);
+                out.insert(sweep, round_to(60.0 * (top / 60.0).powf(bi.build_prog.powf(1.35)), 1.0));
+                let sc = id(self, "stab.send_chamber");
+                let cur = out[&sc];
+                out.insert(sc, round_to(lerp(cur, cur.max(-4.0), x2 * bf), 0.5));
+                for k in ["snare.send_chamber", "melodica.send_chamber"] {
+                    let b = self.lend(k);
+                    out.insert(id(self, k), round_to(lerp(b, b.max(-4.0), x2 * bf), 0.5));
+                }
+                let lp = id(self, "chamber.lpf");
+                let cur = match out.get(&lp) {
+                    Some(v) => *v,
+                    None => self.lend("chamber.lpf"),
+                };
+                out.insert(lp, round_to(clip(cur * 2f64.powf(0.85 * bf * x2), 500.0, 10000.0), 50.0));
+                let cur = out[&fb];
+                out.insert(fb, round_to(lerp(cur, cur.max(0.78), x2 * bf * 0.7), 0.02));
+            }
+            // The breath (`x_drop_gap`): the three returns are pulled down
+            // (48 dB at full; the strips' `ride`, which costs nothing), and
+            // for its last two steps the echo is all but emptied, so that
+            // the build does not ring on over the drop.
+            if bi.in_gap {
+                for f in FX {
+                    out.insert(id(self, &format!("{}.ride", f)), round_to(-48.0 * bi.xg, 0.5));
+                }
+                if bi.gap_step >= (bi.gap_steps - 2) {
+                    out.insert(fb, 0.15);
+                }
+            }
+        }
         self.cond.last_active = active;
         out
     }
@@ -1191,7 +1561,7 @@ impl Controller {
             round_to(self.get("feel_sparse"), 0.05),
         ];
         key.extend(r.feel.unwrap_or([-1.0; 15]));
-        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy"] {
+        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy", "x_breakdown"] {
             key.push(round_to(self.get(k), 0.02));
         }
         if Some(&key) != self.cond.script_key.as_ref() {
@@ -1229,8 +1599,8 @@ impl Controller {
         }
     }
 
-    fn rides_home(&mut self) {
-        for vc in BAND {
+    pub(crate) fn rides_home(&mut self) {
+        for vc in BAND.iter().chain(FX.iter()) {
             self.set_key(&format!("{}.ride", vc), 0.0);
         }
     }
@@ -1258,6 +1628,7 @@ impl Controller {
                     self.set_key("echo.fb", 0.72);
                 }
                 self.rides_home();
+                self.cond.manual_builds.clear();
                 // What was on its way back goes back now.
                 let rest: Vec<(usize, f64)> = self.cond.restoring.iter().map(|(k, v)| (*k, *v)).collect();
                 for (k, v) in rest {
@@ -1294,7 +1665,13 @@ impl Controller {
                     let script = self.cond.script.clone();
                     for g in script.iter().filter(|g| g.from == n) {
                         match g.typ {
-                            GType::Strike => self.sched(when, Action::Strike { epoch }),
+                            // (Not on a drop that has its own crash: `x_drop_impact`.)
+                            GType::Strike => {
+                                let bi = self.build_info(r, n);
+                                if !(bi.drop_now && bi.xi > 0.3) {
+                                    self.sched(when, Action::Strike { epoch });
+                                }
+                            }
                             GType::Mic => self.mic_play(g.a.unwrap_or(0.0), g.b.unwrap_or(0.0), when),
                             GType::News => {
                                 let chord = r.chord_at(n.div_euclid(16)).clone();
@@ -1345,6 +1722,11 @@ impl Controller {
         if !self.auto() || self.cond.overrides.contains(&id) {
             return self.desk.values[id] > 0.5;
         }
+        if let Some(r) = self.seq.riddim.clone() {
+            if let Some(m) = self.build_info(&r, n).mute(voice) {
+                return m;
+            }
+        }
         self.cond.script.iter().any(|g| {
             if !(n >= g.from && n < g.to) {
                 return false;
@@ -1369,7 +1751,19 @@ impl Controller {
 
     /// True in the first beat after a bass drop ends, for "Now playing".
     pub fn is_bass_return(&self, n: i64) -> bool {
-        self.auto() && self.cond.script.iter().any(|g| g.typ == GType::Mute && g.name != "clearsub" && g.voices.contains(&"bass") && n >= g.to && n < g.to + 4)
+        if !self.auto() {
+            return false;
+        }
+        if self.cond.script.iter().any(|g| g.typ == GType::Mute && g.name != "clearsub" && g.voices.contains(&"bass") && n >= g.to && n < g.to + 4) {
+            return true;
+        }
+        match self.seq.riddim.clone() {
+            Some(r) => {
+                let bi = self.build_info(&r, n);
+                bi.in_peak && bi.is_floor && bi.since_drop < 4
+            }
+            None => false,
+        }
     }
 
     /// The reveals in the script at step n, for the sequencer, which plays
@@ -1433,6 +1827,7 @@ impl Controller {
     /// runaway, the sweep) with nothing to put it back. So they are
     /// cancelled, and the next step sets everything.
     pub fn cond_jump(&mut self) {
+        self.cond.manual_builds.clear();
         self.cond.epoch += 1;
         let rest: Vec<(usize, f64)> = self.cond.restoring.iter().map(|(k, v)| (*k, *v)).collect();
         for (k, v) in rest {
@@ -1450,6 +1845,7 @@ impl Controller {
         self.cond.restoring.clear();
         self.cond.epoch += 1;
         self.rides_home();
+        self.cond.manual_builds.clear();
         self.set_key("cloud.freeze", 0.0);
         self.set_key("cloud_freeze_now", 0.0);
     }
@@ -1540,10 +1936,12 @@ impl Controller {
         let mut sorted: Vec<&Gesture> = sc.iter().collect();
         sorted.sort_by(|a, b| a.from.cmp(&b.from).then_with(|| a.name.cmp(&b.name)).then_with(|| a.to.cmp(&b.to)));
         for g in sorted {
-            let voices = if g.typ == GType::Mute || g.typ == GType::Recede { list(&g.voices.iter().map(|s| s.to_string()).collect::<Vec<_>>()) } else { String::new() };
+            let voices = if g.typ == GType::Mute || g.typ == GType::Recede || g.typ == GType::Breakdown { list(&g.voices.iter().map(|s| s.to_string()).collect::<Vec<_>>()) } else { String::new() };
             let num = g.factor.or(g.top).or(g.bend).map(sc_float).unwrap_or_default();
+            // (A breakdown's build and flavour: nothing more on any other line.)
+            let more = g.build_from.map(|b| format!(" build {} flavor {}", b, g.flavor)).unwrap_or_default();
             out.push(format!(
-                "DUMP gesture {} {} {} {}-{} {} {} {} {}",
+                "DUMP gesture {} {} {} {}-{} {} {} {} {}{}",
                 g.typ.name(),
                 g.name,
                 g.key.clone().unwrap_or_default(),
@@ -1552,7 +1950,8 @@ impl Controller {
                 voices,
                 num,
                 g.a.map(sc_float).unwrap_or_default(),
-                g.b.map(sc_float).unwrap_or_default()
+                g.b.map(sc_float).unwrap_or_default(),
+                more
             ));
         }
         out.push("DUMP end".into());

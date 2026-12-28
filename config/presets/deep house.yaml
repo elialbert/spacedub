@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # Deep house: 117 to 125 BPM, four on the floor with the sixteenths shuffled, three or four long round bass notes (deep sub) under a reese, electric-piano chords as a two-bar riff with whole chords moved up and down the keyboard, ninths, a soft clap, a shaker, an open hat on the offbeats, a few congas, a long warm room, and the chords pumping under the kick.
 # Built on the House dials. Melodic brought down by Eli from the panel, 2026-12-28.
+# Builds and drops (2026-12-28): breakdowns at 55% that are mostly filter and room, a quiet roll, a breath of a beat and a soft drop. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -145,7 +146,7 @@ room_air: -40.0
 room_crackle: -80.0
 room_hiss: -70.0
 room_hum: -48.0
-sigh.fader: -10.0
+sigh.fader: -6.0
 sigh.hpf: 200.0
 sigh.pre: 0.0
 sigh.send_chamber: -8.0
@@ -220,6 +221,8 @@ x_bass_kind: 1.0
 x_bass_layer: 0.4
 x_bass_throw: 0.14
 x_brake: 0.1
+x_breakdown: 0.55
+x_build_filter: 0.7
 x_causal: 1.0
 x_chord_fm: 0.15
 x_clap: 0.8
@@ -231,6 +234,8 @@ x_dancehall: 0.0
 x_drift: 0.8
 x_drive_hat: 0.45
 x_drone: 0.2
+x_drop_gap: 0.35
+x_drop_impact: 0.45
 x_ext9: 0.9
 x_fast: 0.0
 x_fold: 0.0
@@ -266,6 +271,7 @@ x_phaser: 0.2
 x_phrase4: 0.0
 x_phrygian: 0.15
 x_piano: 0.0
+x_pitch_riser: 0.25
 x_pocket: 0.75
 x_poly: 0.0
 x_pump: 5.0
@@ -279,6 +285,7 @@ x_shaker: 0.5
 x_shuffle: 0.45
 x_sigh: 0.3
 x_siren: 0.0
+x_snare_build: 0.15
 x_space_duck: 6.0
 x_squelch: 0.0
 x_strip_sweep: 0.7

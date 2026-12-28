@@ -50,6 +50,8 @@ pub enum Func {
     /// "Play one now": a visitor comes in at the next bar line.
     Visit(u8),
     VisitHorn,
+    /// "Build & drop now": a build from the next bar line.
+    BuildNow,
 }
 
 #[derive(Clone, Debug)]
@@ -128,8 +130,9 @@ impl Desk {
                 let id = d.index[&t];
                 d.momentary.push(id);
             }
-            // The conductor's own gain on the dry signal, in dB.
-            if BAND.contains(n) {
+            // The conductor's own gain on the dry signal, in dB. (On the
+            // effects' returns it is the breath before a drop, `x_drop_gap`.)
+            if BAND.contains(n) || is_ret {
                 d.add(&k("ride"), -60.0, 0.0, 0.0, Func::Ctl(ctl::strip(i, ctl::S_RIDE), Conv::DbOff), false);
             }
         }
@@ -272,6 +275,11 @@ impl Desk {
         for k in ["x_shuffle", "x_kick_punch", "x_clap", "x_shaker", "x_congas", "x_house_chords", "x_riff_busy", "x_piano", "x_bass_layer", "x_bass_kind", "x_riser", "x_vox"] {
             d.add(k, 0.0, 1.0, 0.0, Func::None, true);
         }
+        // Builds and drops: see `play_step`. (The other three are the
+        // conductor's.)
+        for k in ["x_snare_build", "x_pitch_riser", "x_drop_impact"] {
+            d.add(k, 0.0, 1.0, 0.0, Func::None, true);
+        }
         d.add("visit_horn", 0.0, 1.0, 0.0, Func::VisitHorn, false);
         for (k, v) in [("visit_melodica", 9u8), ("visit_perc", 10), ("visit_sigh", 11), ("visit_siren", 12), ("visit_drone", 14)] {
             d.add(k, 0.0, 1.0, 0.0, Func::Visit(v), false);
@@ -290,6 +298,13 @@ impl Desk {
         for k in ["x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops"] {
             d.add(k, 0.0, 1.0, 0.0, Func::Regen, true);
         }
+        // Builds and drops: how often the floor is taken away for a
+        // breakdown, how far the filters and the room open through a build,
+        // how long the breath before the drop is, and "Build & drop now".
+        d.add("x_breakdown", 0.0, 1.0, 0.0, Func::Regen, true);
+        d.add("x_build_filter", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("x_drop_gap", 0.0, 1.0, 0.0, Func::None, true);
+        d.add("build_now", 0.0, 1.0, 0.0, Func::BuildNow, false);
         for k in ["lean_density", "lean_wetness", "lean_tension"] {
             d.add(k, -0.25, 0.25, 0.0, Func::None, false);
         }

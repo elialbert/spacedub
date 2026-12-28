@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # Piano house: 120 to 128 BPM, the bright hard piano playing a busy two-bar riff with its chords moved whole, an organ bass with a tune in it, the organ bubbling on the offbeats, a clap, open hats, a shaker, a few vocal chops and risers, a little sampler crunch.
 # Built on the Lab's House section. Not heard.
+# Builds and drops (2026-12-28): breakdowns at 75% with the piano opening up, a snare build, a tall pitched riser, a breath of a beat and a drop with its crash. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -145,7 +146,7 @@ room_air: -40.0
 room_crackle: -80.0
 room_hiss: -70.0
 room_hum: -48.0
-sigh.fader: -10.0
+sigh.fader: -5.0
 sigh.hpf: 200.0
 sigh.pre: 0.0
 sigh.send_chamber: -8.0
@@ -220,6 +221,8 @@ x_bass_kind: 0.0
 x_bass_layer: 0.85
 x_bass_throw: 0.14
 x_brake: 0.1
+x_breakdown: 0.75
+x_build_filter: 0.75
 x_causal: 1.0
 x_chord_fm: 0.0
 x_clap: 0.9
@@ -231,6 +234,8 @@ x_dancehall: 0.0
 x_drift: 0.7
 x_drive_hat: 0.6
 x_drone: 0.0
+x_drop_gap: 0.6
+x_drop_impact: 0.75
 x_ext9: 0.5
 x_fast: 0.0
 x_fold: 0.0
@@ -266,6 +271,7 @@ x_phaser: 0.1
 x_phrase4: 0.0
 x_phrygian: 0.15
 x_piano: 0.9
+x_pitch_riser: 0.7
 x_pocket: 0.7
 x_poly: 0.0
 x_pump: 3.0
@@ -279,6 +285,7 @@ x_shaker: 0.35
 x_shuffle: 0.3
 x_sigh: 0.2
 x_siren: 0.0
+x_snare_build: 0.65
 x_space_duck: 6.0
 x_squelch: 0.0
 x_strip_sweep: 0.6

@@ -155,8 +155,13 @@
 	// is added under the click. The note it settles on is the same, so
 	// there is no more in the sub, and less of it for less long. At 0 the
 	// kick is as it was.
+	// `impact` (`x_drop_impact`) is for the one kick on a drop: a thump in
+	// the chest, a tone that falls from 180 to 65 Hz in 90 ms, added ahead
+	// of the clipper, so the drum's peak is what it always is. (The
+	// sequencer also makes that kick longer and its fall deeper, with
+	// `decay` and `sweep`; the note it settles on is the same.)
 	SynthDef(\sdKick, { |out = 0, amp = 1, freq = 56, sweep = 3.5, decay = 0.26, click = 0.4,
-			crunch = 0, deep = 0, punch = 0|
+			crunch = 0, deep = 0, punch = 0, impact = 0|
 		var pn = punch.clip(0, 1);
 		var f = (freq * (1 - (deep * 0.24))).max(lowest * 1.08);
 		var fenv = EnvGen.ar(Env([f * sweep * (1 + (pn * 0.9)), f * 1.4, f], [0.016 * (1 - (pn * 0.35)), 0.07 * (1 - (pn * 0.3))], \exp));
@@ -165,6 +170,7 @@
 		sig = sig + (HPF.ar(WhiteNoise.ar, 1800) * EnvGen.ar(Env.perc(0.0005, 0.007)) * click * 0.4
 			* (1 - (deep * 0.6)) * (1 + (pn * 2.5)));
 		sig = sig + (SinOsc.ar(XLine.ar(330, 150, 0.03)) * EnvGen.ar(Env.perc(0.0005, 0.035)) * 0.5 * pn);
+		sig = sig + (HPF.ar(SinOsc.ar(XLine.ar(180, 65, 0.09)) * EnvGen.ar(Env.perc(0.001, 0.09)), 60) * 0.5 * impact.clip(0, 1));
 		sig = (sig * (1.4 + (crunch * 5))).tanh * 0.5;
 		sig = crunchFn.(sig, crunch * 0.6, 5000);
 		Out.ar(out, (sig * amp) ! 2);
@@ -173,13 +179,16 @@
 	// Snare / rim. tone 0 is a rimshot (tuned resonators, almost no
 	// noise), tone 1 a snare (body and noise). The one-drop uses the rim.
 	// `deep` tunes the whole drum down and darkens the noise.
-	SynthDef(\sdSnare, { |out = 0, amp = 1, tone = 0, decay = 0.13, crunch = 0, deep = 0|
-		var tune = 1 - (deep * 0.3);
+	// `pitch` (the build roll, `x_snare_build`) tunes the rim and the body
+	// by that much, 1 for as it is, and the noise by its square root.
+	SynthDef(\sdSnare, { |out = 0, amp = 1, tone = 0, decay = 0.13, crunch = 0, deep = 0, pitch = 1|
+		var pt = pitch.clip(0.5, 2.5);
+		var tune = (1 - (deep * 0.3)) * pt;
 		var hit = EnvGen.ar(Env.perc(0.0003, 0.004));
 		var rim = Mix(Ringz.ar(hit * WhiteNoise.ar, [437, 911, 1733, 2690] * tune, [0.035, 0.028, 0.018, 0.01],
 			[0.5, 0.35, 0.25, 0.12])) * 0.25;
 		var body = SinOsc.ar(XLine.ar(235, 178, 0.05) * tune) * EnvGen.ar(Env.perc(0.001, 0.09)) * 0.5;
-		var noise = BPF.ar(WhiteNoise.ar, 3600 * (1 - (deep * 0.45)), 0.9)
+		var noise = BPF.ar(WhiteNoise.ar, 3600 * (1 - (deep * 0.45)) * pt.sqrt, 0.9)
 			* EnvGen.ar(Env.perc(0.001, decay * (1 + (deep * 0.6)), 1, -5)) * 0.7;
 		var sig = (rim * (1 - (tone * 0.6))) + ((body + noise) * tone);
 		DetectSilence.ar(sig + EnvGen.ar(Env.perc(0, 0.4)) , 0.0001, 0.05, 2);
@@ -458,8 +467,9 @@
 	// short bursts of band-passed noise 8 ms apart with slight stereo
 	// spread, as several pairs of hands not quite together, and then the
 	// stereo room tail that dies away over `decay`. Nothing under 400 Hz.
-	SynthDef(\sdClap, { |out = 0, amp = 1, decay = 0.15, pan = 0, crunch = 0, deep = 0|
-		var dark = 1 - (deep * 0.3), d = decay.max(0.03);
+	// `pitch` (the build roll) moves both bands by that much.
+	SynthDef(\sdClap, { |out = 0, amp = 1, decay = 0.15, pan = 0, crunch = 0, deep = 0, pitch = 1|
+		var dark = (1 - (deep * 0.3)) * pitch.clip(0.5, 2.5), d = decay.max(0.03);
 		var nL = WhiteNoise.ar, nR = WhiteNoise.ar;
 		var b1 = EnvGen.ar(Env.perc(0.0005, 0.008));
 		var b2 = EnvGen.ar(Env([0, 0, 1, 0], [0.008, 0.0005, 0.008], [0, 0, -4]));
@@ -472,7 +482,10 @@
 		var sig = HPF.ar([sigL, sigR], 400);
 		EnvGen.kr(Env.linen(0, 0.035 + d, 0.01), doneAction: 2);
 		sig = crunchFn.((sig * amp * 0.9).tanh, crunch, 4200);
-		Out.ar(out, Balance2.ar(sig[0], sig[1], pan));
+		// (`Balance2` is equal power: in the middle each side is 3 dB down.
+		// The level puts that back, so that a clap in the middle is as loud
+		// as it was built to be, and as the browser engine plays it.)
+		Out.ar(out, Balance2.ar(sig[0], sig[1], pan, 2.sqrt));
 	}).add;
 
 	// House bass (`x_bass_layer`), on the second bass's strip: a layer
@@ -556,13 +569,34 @@
 	// louder, the riser that leads into a return; or with `fall` the other
 	// way round, loud and bright at once and then sinking, the crash on the
 	// one. The two sides have noise of their own. Nothing under 250 Hz.
-	SynthDef(\sdSweep, { |out = 0, amp = 1, dur = 4, fall = 0, lo = 500, hi = 9000|
+	//
+	// The pitched riser (`x_pitch_riser`) is a second layer, `pitchMix` of
+	// it against `noiseMix` of the noise: two saws a little apart (0.6% at
+	// the start, 1.4% at the end) and a sine an octave over them, climbing
+	// `octaves` octaves from `rootHz`, faster toward the end, with a
+	// vibrato that speeds up from 2 to 10 Hz, through a low-pass that
+	// opens from 1.6 to 5 times the note. Nothing under 240 Hz.
+	//
+	// `impact` (`x_drop_impact`, with `fall`) puts a splash of cymbal on
+	// the front of the crash: noise over 4.5 kHz that dies away in a third
+	// of a second.
+	//
+	// With those three at rest it is the sweep it was.
+	SynthDef(\sdSweep, { |out = 0, amp = 1, dur = 4, fall = 0, lo = 500, hi = 9000,
+			pitchMix = 0, rootHz = 220, octaves = 1, noiseMix = 1, impact = 0|
 		var hold = dur.max(0.2), prog = Line.kr(0, 1, hold), down = fall > 0.5;
 		var cut = Select.kr(down, [prog.linexp(0, 1, lo, hi), prog.linexp(0, 1, hi, lo)]).clip(200, 12000);
 		var lvl = Select.kr(down, [prog.squared, (1 - prog).squared]);
 		var env = EnvGen.ar(Env.linen(0.005, hold, 0.03), doneAction: 2);
 		var sig = HPF.ar(BPF.ar(WhiteNoise.ar(1 ! 2), cut, 0.38), 250);
-		Out.ar(out, sig * lvl * env * amp * 0.6);
+		var f = rootHz.clip(120, 880) * (2 ** (octaves.clip(0.5, 2) * (prog ** 1.25)))
+			* (1 + (SinOsc.kr(2 + (8 * prog)) * 0.006 * prog));
+		var det = 0.006 + (0.008 * prog);
+		var top = SinOsc.ar(f * 2) * 0.4;
+		var tone = RLPF.ar([Saw.ar(f * (1 - det)) + top, Saw.ar(f * (1 + det)) + top], (f * (1.6 + (3.4 * prog))).clip(200, 9000), 0.45);
+		var splash = HPF.ar(WhiteNoise.ar(1 ! 2), 4500) * EnvGen.ar(Env.perc(0.001, 0.35, 1, -4)) * impact.clip(0, 1) * down * 0.5;
+		tone = HPF.ar(HPF.ar(tone, 240), 240);
+		Out.ar(out, (((sig * noiseMix) + (tone * pitchMix * 0.55)) * lvl * env * amp * 0.6) + (splash * amp));
 	}).add;
 
 	(

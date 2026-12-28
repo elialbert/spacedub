@@ -266,6 +266,9 @@
     </div>
     <h3>PUSH THE CONDUCTOR</h3>
     <div id="cBias"></div>
+    <h3>BUILDS AND DROPS</h3>
+    <div class="pads nofind" id="dBuildNow"></div>
+    <div id="dBuild"></div>
     <h3>WHAT IT DOES, AND HOW OFTEN</h3>
     <div id="dCond"></div>
     <div class="sw" id="dCondSw"></div>
@@ -343,6 +346,7 @@
     <div class="pads tall">
       <button id="dStrike" class="nowait">Strike the spring</button>
       <button id="dRunaway">Runaway: hold</button>
+      <button id="dBuildDrop" class="nowait">Build &amp; drop</button>
     </div>
   </section>
   <section>
@@ -851,6 +855,8 @@ function build() {
   ctl('dDrums', 'x_shaker', 'Shaker: every sixteenth, on the hat\'s strip', 'pct');
   ctl('dDrums', 'x_congas', 'Congas: a two-bar loop of congas and toms', 'pct');
   ctl('dDrums', 'x_stutter', 'Rolls: a quick run of hits into every fourth bar\'s turn', 'pct');
+  ctl('dDrums', 'x_snare_build', 'Snare build: a roll that doubles and climbs through the build into a drop', 'pct');
+  ctl('dDrums', 'x_drop_impact', 'Drop impact: a crash and a heavier kick on the drop, the congas and top hats held back until it', 'pct');
   ctl('dDrums', 'x_micro', 'Clicks and taps: a figure in five or seven against the bar', 'pct');
   // Visitors
   [['melodica', 'Melodica', 'x_melodica'], ['horn', 'Hook and answer', 'x_horn'], ['perc', 'Hand drums', 'x_perc'], ['sigh', 'Sigh', 'x_sigh'],
@@ -867,7 +873,8 @@ function build() {
   ctl('dVisit', 'x_siren', 'Siren: through the last bar before the band comes back', 'pct');
   ctl('dVisit', 'x_drone', 'Drone: how often bowed glass swells in a drop or the last third', 'pct');
   ctl('dVisit', 'x_vox', 'Vocal chops: a two-bar figure of short syllables', 'pct');
-  ctl('dVisit', 'x_riser', 'Riser: noise that climbs into every sixteenth bar, and a crash', 'pct');
+  ctl('dVisit', 'x_riser', 'Riser: noise that climbs into the band\'s returns, and a crash (with Breakdowns up, only into the drops that have a build)', 'pct');
+  ctl('dVisit', 'x_pitch_riser', 'Pitched riser: a tone in key that climbs an octave or two into the drop', 'pct');
   if (has('x_melodica')) {
     ctl('dVisitLv', 'melodica.fader', 'Melodica, and the vocal chops', 'db');
     ctl('dVisitLv', 'horn.fader', 'Horn', 'db');
@@ -899,6 +906,15 @@ function build() {
   ctl('cBias', 'cond_density', 'Density: less of the band, or more', 'bias');
   ctl('cBias', 'cond_wetness', 'Wetness: drier, or more into the effects', 'bias');
   ctl('cBias', 'cond_tension', 'Tension: calmer, or more big gestures', 'bias');
+  // Builds and drops
+  if (has('build_now')) {
+    const b = document.createElement('button'); b.textContent = 'Build & drop now';
+    b.onclick = () => send({ cmd: 'p', k: 'build_now', v: 1 });
+    $('dBuildNow').appendChild(b);
+  }
+  ctl('dBuild', 'x_breakdown', 'Breakdowns: the kick and the bass leave for 4 to 16 bars, and the band drops back in on a sixteen-bar line', 'pct');
+  ctl('dBuild', 'x_build_filter', 'Filter build: through a breakdown the chords open from dark to bright, and the room swells into the drop', 'pct');
+  ctl('dBuild', 'x_drop_gap', 'Pre-drop breath: silence for half a beat to two beats before the drop, sometimes with one sound alone in it', 'pct');
   ctl('dCond', 'x_fx_colour', 'Effects change colour: darker at night, brighter with tension', 'pct');
   ctl('dCond', 'x_strip_sweep', 'Strip sweeps: one voice\'s high-pass sweeps up by itself', 'pct');
   ctl('dCond', 'x_recede', 'Voices recede: the dry sound drops and the echoes stay', 'pct');
@@ -1400,6 +1416,8 @@ $('tRew').onclick = () => send({ cmd: 'tape', op: 'seek', pos: 0 });
 $('tSeek').addEventListener('input', () => dragging.tSeek = true);
 $('tSeek').addEventListener('change', () => { send({ cmd: 'tape', op: 'seek', pos: parseFloat($('tSeek').value) }); setTimeout(() => dragging.tSeek = false, 800); });
 $('dStrike').addEventListener('pointerdown', e => { e.preventDefault(); send({ cmd: 'strike' }); });
+// Four bars of breakdown and build from the next bar line, then the drop.
+$('dBuildDrop').addEventListener('pointerdown', e => { e.preventDefault(); send({ cmd: 'p', k: 'build_now', v: 1 }); });
 hold($('dRunaway'), () => P('echo.runaway', 1), () => P('echo.runaway', 0));
 $('kRoomOn').onclick = () => { P('room_on', dk.room_on ? 0 : 1); draw('room_on'); };
 ['kReset', 'cReset'].forEach(id => $(id).onclick = async () => {

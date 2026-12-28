@@ -15,6 +15,14 @@
 	var lookahead = 0.15, noteNames = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 	var hooks = List.new, json, sendRiddim, sentKey = nil, drift, blockAt, character, persons, personKeys, lastMid = nil;
 	var sentNow = nil;
+	// Every note of the band goes through `note`. In the breath before a
+	// drop (`x_drop_gap`) nothing is played but the one sound that has it
+	// to itself: a note begun there on a cut strip would ring on over the
+	// drop when the strip opened.
+	var hush = false, note = { |voice, when, args| if(hush.not) { band.note(voice, when, args) } };
+	var noBi = (active: false, inBreak: false, inBuild: false, inGap: false, inPeak: false, breakProg: 0, buildProg: 0,
+		buildBars: 4, buildStep: 0, gapSteps: 0, gapStep: 0, cueKind: 0, dropNow: false, riserStart: 0, isFloor: false,
+		manual: false, voices: [], flavor: 0, sinceDrop: 0, hb: 0, xs: 0, xf: 0, xp: 0, xg: 0, xi: 0);
 	// How many steps in a row the bass has been out (cut, in the airlock,
 	// or with an empty bar), and whether its next note is a return.
 	var bassQuiet = 0, bassArmed = true;
@@ -230,7 +238,7 @@
 					// The last time round, only its first two notes: it trails off.
 					var lastLap = (vz[\to] - n) <= 32;
 					if((e[0] == (rel % 32)) and: { lastLap.not or: { e[0] < 14 } }) {
-						band.note(\melodica, when, [\freq, (r[\root] + 36 + e[1]).midicps, \dur, e[2] * stepDur,
+						note.(\melodica, when, [\freq, (r[\root] + 36 + e[1]).midicps, \dur, e[2] * stepDur,
 							\amp, e[3] * trim] ++ tone);
 					};
 				};
@@ -241,20 +249,20 @@
 				// shaker on the offbeats.
 				var low = (r[\root] + 24).midicps, h = hash.(seed, (a * 1000).floor + (bar % 2), step);
 				[[0, 1], [2, 0.6], [8, 0.9], [10, 0.55]].do { |e|
-					if(e[0] == step) { band.note(\perc, when, [\freq, low, \amp, e[1] * trim, \decay, 0.2, \slap, 0.1, \pan, -0.2] ++ tone) };
+					if(e[0] == step) { note.(\perc, when, [\freq, low, \amp, e[1] * trim, \decay, 0.2, \slap, 0.1, \pan, -0.2] ++ tone) };
 				};
 				if([3, 5, 6, 7, 11, 13, 14, 15].includes(step) and: { h < 0.35 }) {
-					band.note(\perc, when, [\freq, (r[\root] + 36 + [0, 3, 7, 5][(h * 11.43).floor.asInteger.min(3)]).midicps,
+					note.(\perc, when, [\freq, (r[\root] + 36 + [0, 3, 7, 5][(h * 11.43).floor.asInteger.min(3)]).midicps,
 						\amp, (0.5 + (h * 0.8)) * trim, \decay, 0.1, \slap, 0.35, \pan, 0.3] ++ tone);
 				};
 				if([2, 6, 10, 14].includes(step)) {
-					band.note(\perc, when, [\amp, 0.3 * trim, \shake, 1, \pan, 0.1] ++ tone);
+					note.(\perc, when, [\amp, 0.3 * trim, \shake, 1, \pan, 0.1] ++ tone);
 				};
 			},
 			\sigh, {
 				if(((rel % 32) == 0) and: { (vz[\to] - n) >= 16 }) {
 					var hz = chordHz.(chord, 60, 4);
-					band.note(\sigh, when, [\freqs, [hz[0], hz[2 % hz.size]], \dur, (vz[\to] - n).min(32) * stepDur * 0.9,
+					note.(\sigh, when, [\freqs, [hz[0], hz[2 % hz.size]], \dur, (vz[\to] - n).min(32) * stepDur * 0.9,
 						\amp, trim, \deep, tone[3]]);
 				};
 			},
@@ -266,7 +274,7 @@
 				vz[\answer].do { |e, i|
 					var final = i == (vz[\answer].size - 1);
 					if((e[0] == (rel % 32)) and: { lastLap.not or: { final } }) {
-						band.note(\horn, when, [\freq, (r[\root] + 24 + e[1]).midicps,
+						note.(\horn, when, [\freq, (r[\root] + 24 + e[1]).midicps,
 							\dur, e[2] * stepDur * if(lastLap) { 1.4 } { 1 }, \amp, e[3] * trim,
 							\fall, if(lastLap) { 1 } { 0 }] ++ tone);
 					};
@@ -277,14 +285,14 @@
 				// its fifth, and the ninth (the flat second in Phrygian).
 				if(rel == 0) {
 					var hz = r[\root].midicps * 4;
-					band.note(\drone, when, [\freqs, [hz, hz * 1.5, hz * if(r[\mode] == \phrygian) { 16 / 15 } { 9 / 8 }],
+					note.(\drone, when, [\freqs, [hz, hz * 1.5, hz * if(r[\mode] == \phrygian) { 16 / 15 } { 9 / 8 }],
 						\dur, (vz[\to] - vz[\from]) * stepDur, \amp, trim, \deep, tone[3]]);
 				};
 			},
 			\siren, {
 				if(rel == 0) {
 					var lo = 450 + (a * 250);
-					band.note(\siren, when, [\dur, (vz[\to] - vz[\from]) * stepDur, \lo, lo, \hi, lo * (1.6 + (((a * 7) % 1) * 0.8)),
+					note.(\siren, when, [\dur, (vz[\to] - vz[\from]) * stepDur, \lo, lo, \hi, lo * (1.6 + (((a * 7) % 1) * 0.8)),
 						\rate, [0.5, 1, 1, 2][(((a * 17) % 1) * 4).floor.asInteger.min(3)] / (stepDur * 4),
 						\shape, (((a * 13) % 1) * 3).floor.min(2), \fall, if(((a * 29) % 1) < 0.4) { 1 } { 0 }, \amp, trim]);
 				};
@@ -518,13 +526,26 @@
 		var bassRet = false, bassOut = false, retBar = false, dInfo;
 		var blk = blockAt.(riddim, bar), off = [], bassPat = p[\bass], midPat = nil, dyn = 1;
 		var ch = character.(riddim, pos, if(blk.notNil) { blk[\lean] } { -1 }, wander, crunch, deep);
+		// Builds and drops ("Builds and drops" in spec.md; the conductor's
+		// `buildAt` says where a step stands in a build). Each at 0 leaves
+		// every note as it was.
+		//   x_breakdown     (the conductor's) the floor goes for a breakdown
+		//   x_snare_build   a roll of snare and clap through the build, from
+		//                   quarter notes to thirty-seconds, climbing
+		//   x_build_filter  the chords open from dark to bright through a
+		//                   breakdown (and the conductor opens the room)
+		//   x_pitch_riser   a tone that climbs an octave or two into the drop
+		//   x_drop_gap      a breath of silence before the drop, and one
+		//                   sound alone in it
+		//   x_drop_impact   a crash and a heavier kick on the drop, and the
+		//                   congas and the top hats held back until it
+		var bi = noBi, rollOn = false, holdBack = false, peakVox = 0, cutMul = 1, brightAdd = 0, acidMul = 1, acidRes = 0;
+		var riserNew = ((get.(\x_breakdown) ? 0) > 0) or: { (get.(\x_pitch_riser) ? 0) > 0 };
 		if(blk.notNil) {
 			off = blk[\off];
 			dyn = blk[\dyn];
 			bassPat = riddim[\bassPhrases][blk[\bass]];
 			if(blk[\mid] > 0) { midPat = riddim[\midPhrases][blk[\bass]] };
-			// Instruments the plan has sitting this block out.
-			if(off.notEmpty) { p = p.copy; off.do { |v| p.removeAt(v) } };
 		};
 		crunch = (crunch + dr.(7, 21, 0.25)).clip(0, 1);
 		deep = (deep + dr.(8, 31, 0.2)).clip(0, 1);
@@ -533,6 +554,41 @@
 		chordTone = tone ++ [\organic, organic];
 
 		if(tracing) { ctx[\condEnsure].(riddim, riddimStart) } { hooks.do { |h| h.(riddim, n, when) } };
+		bi = (ctx[\buildInfo] !? { |f| f.(riddim, n) }) ? noBi;
+		hush = false;
+		if(bi[\active] and: { inLock.not }) {
+			hush = bi[\inGap];
+			rollOn = bi[\inBuild] and: { bi[\xs] > 0 };
+			holdBack = bi[\inBreak] and: { bi[\xi] > 0.25 };
+			riserNew = riserNew or: { bi[\manual] };
+			// A breakdown is the chords' moment: where the plan has the stab
+			// sitting this block out, it plays all the same.
+			if(bi[\inBreak] and: { bi[\isFloor] }) { off = off.reject { |v| v == \stab } };
+			// The peak after a drop: nobody sits out, nothing is played
+			// under full weight, and the vocal chops come more often.
+			if(bi[\inPeak]) {
+				off = [];
+				dyn = dyn.max(if(bi[\xi] > 0.5) { 1.04 } { 1 });
+				peakVox = 0.2 * bi[\xi];
+			};
+			// Filter build: the stab's filter, the piano's brightness and
+			// the acid line's filter start a breakdown closed and are wide
+			// open at its end (at full the stab goes from a third of its
+			// cutoff to twice it), and stay a little open through the peak.
+			if(bi[\xf] > 0) {
+				var bf = bi[\xf], pr = bi[\breakProg], oc = pr * pr * (3 - (2 * pr));
+				if(bi[\inBreak]) {
+					cutMul = (1 - (0.68 * bf)) + (1.83 * bf * oc);
+					brightAdd = (0.9 * bf * oc) - (0.45 * bf);
+					acidMul = (1 - (0.55 * bf)) + (1.65 * bf * oc);
+					acidRes = 0.18 * bf * oc;
+				} {
+					if(bi[\inPeak]) { cutMul = 1 + (0.2 * bf); brightAdd = 0.1 * bf; acidMul = cutMul };
+				};
+			};
+		};
+		// Instruments the plan has sitting this block out.
+		if(off.notEmpty) { p = p.copy; off.do { |v| p.removeAt(v) } };
 		// A return is the first bass note that sounds after the bass has
 		// been out for half a bar or more: cut by the conductor or by a
 		// hand, in the airlock, or through a bar its phrase leaves empty.
@@ -560,17 +616,25 @@
 				};
 				if((xSquelch > 0) and: { hash.(seed, bar div: 2, 197) < (0.25 + (0.65 * xSquelch)) }) { doing.add("squelch burst") };
 				if(retBar) { doing.add("the bass returns") };
+				if(bi[\inPeak]) { doing.add("drop peak") };
+				if(bi[\inBuild]) { doing.add("build") } { if(bi[\inBreak]) { doing.add("breakdown") } };
 				if((xHC > 0) and: { off.includes(\stab).not }) { doing.add("chords: " ++ riffNames[riffIx]) };
-				if((xVox > 0) and: { ctx[\mutedAt].(\stab, n).not } and: { hash.(seed, bar div: 4, 271) < (0.25 + (0.6 * xVox)) }) { doing.add("vocal chops") };
+				if((xVox > 0) and: { ctx[\mutedAt].(\stab, n).not } and: { hash.(seed, bar div: 4, 271) < (0.25 + (0.6 * xVox) + peakVox) }) { doing.add("vocal chops") };
+				if(riserNew) {
+					if(bi[\inBuild] and: { (xRiser > 0) or: { bi[\xp] > 0 } }) { doing.add("riser") };
+				} {
 				if((xRiser > 0) and: {
 					dInfo[\inRiser] or: {
 						dInfo[\auto].not and: { ((bar % 16) >= 12) or: { ((bar % 16).inclusivelyBetween(6, 7)) and: { hash.(seed, bar div: 16, 263) < xRiser } } }
 					}
 				}) { doing.add("riser") };
+				};
 			};
 			doing = doing.asArray.join(", ");
 			if(doing != sentNow) { sentNow = doing; panelAddr.sendMsg('/sd/now', doing) };
 		};
+		// (The breath begins inside a bar.)
+		if(hush and: { bi[\gapStep] == 0 }) { sentNow = "pre-drop breath"; panelAddr.sendMsg('/sd/now', sentNow) };
 
 		// The last bars of a riddim are the airlock: the band is silent.
 		if(bar >= (riddim[\bars] - (riddim[\airlock] ? 0))) { p = (); bassPat = nil; midPat = nil };
@@ -595,10 +659,10 @@
 					var tt = t + (stepDur * 4 * ti / 3), durT = stepDur * 1.15;
 					var lv = if(ti == 2) { 0.98 } { if(ret) { 1 } { 0.9 } } * trim * if(ret) { dyn.max(1) } { dyn };
 					bassArmed = bassArmed and: { bassOut };
-					band.note(\bass, tt, [\freq, hz, \from, from, \slide, slide, \dur, durT, \amp, lv,
+					note.(\bass, tt, [\freq, hz, \from, from, \slide, slide, \dur, durT, \amp, lv,
 						\deep, deep, \attack, 0.004, \pres, get.(\bass_presence) ? 0,
 						\tone, 0.2 + (ch[\shape] * 0.5), \shape, ch[\shape] * 0.5, \rel, 0.03, \tail, 0]);
-					band.note(\growl, tt, [\freq, hz, \from, from, \slide, slide, \dur, durT, \tail, 0,
+					note.(\growl, tt, [\freq, hz, \from, from, \slide, slide, \dur, durT, \tail, 0,
 						\amp, lv * ch[\level], \attack, 0.004, \pulseHz, 1 / stepDur, \ghost, 0]
 						++ ch[\args] ++ if(ret) { [\swell, 0] } { [] } ++ if(xFold > 0) { [\fold, xFold] } { [] });
 					lastBass = hz;
@@ -650,11 +714,11 @@
 				// character alone, and gets its body the block after, when
 				// it has grown — never withholding the body on a bass return.)
 				if(((xSubj > 0) and: { e[3] < 0.5 } and: { bassRet.not }).not) {
-					band.note(\bass, t, [\freq, hz, \from, from, \slide, slide, \dur, bodyDur, \amp, effLv * trim * effDyn,
+					note.(\bass, t, [\freq, hz, \from, from, \slide, slide, \dur, bodyDur, \amp, effLv * trim * effDyn,
 						\deep, deep, \attack, attack, \pres, get.(\bass_presence) ? 0, \tone, 0.2 + (ch[\shape] * 0.5), \shape, ch[\shape] * 0.5,
 						\rel, rel, \tail, tail]);
 				};
-				band.note(\growl, t, [\freq, hz, \from, from, \slide, slide, \dur, dur, \tail, tail,
+				note.(\growl, t, [\freq, hz, \from, from, \slide, slide, \dur, dur, \tail, tail,
 					\amp, effLv * trim * effDyn * ch[\level], \attack, attack, \pulseHz, 1 / stepDur,
 					// A ghost is left behind by about one note in three.
 					\ghost, if(rn.value < 0.35) { ch[\ghost] } { 0 }] ++ ch[\args]
@@ -665,7 +729,7 @@
 				// glide and tail with the sub.
 				if(xLayer > 0) {
 					var mult = if(riddim[\root].midicps < 72) { 2 } { 1 };
-					band.note(\houseBass, t, [\freq, hz * mult, \from, from * mult, \slide, slide, \dur, bodyDur,
+					note.(\houseBass, t, [\freq, hz * mult, \from, from * mult, \slide, slide, \dur, bodyDur,
 						\amp, effLv * trim * effDyn * xLayer, \kind, xKind, \attack, attack.min(0.02), \tail, tail] ++ tone);
 				};
 				lastBass = hz;
@@ -678,7 +742,7 @@
 		at.(midPat, bar).do { |e|
 			if(e[0] == step) {
 				var hz = (riddim[\root] + e[1]).midicps;
-				band.note(\mid, t, [\freq, hz, \from, if((e[4] > 0) and: { lastMid.notNil }) { lastMid } { hz },
+				note.(\mid, t, [\freq, hz, \from, if((e[4] > 0) and: { lastMid.notNil }) { lastMid } { hz },
 					\slide, (e[4] * stepDur * 0.6).max(0.03), \dur, e[2] * stepDur,
 					\amp, e[3] * trim * 0.6 * (0.5 + (ch[\level] * 0.5)), \attack, 0.006, \pulseHz, 1 / stepDur,
 					\fund, 0.6, \ghost, 0] ++ ch[\args]);
@@ -691,7 +755,12 @@
 		if(kickPat.notNil) { kickFor.(riddim, bar) !? { |kv| kickPat = kv } };
 		at.(kickPat, bar).do { |e|
 			if(e[0] == step) {
-				band.note(\kick, td, [\amp, e[1] * trim * hand.(1)[0]] ++ tone ++ punch);
+				// (Drop impact, `x_drop_impact`: the kick on the drop itself is
+				// longer, falls from higher and has a thump in it. The same
+				// drum on the same note: see band.scd.)
+				note.(\kick, td, [\amp, e[1] * trim * hand.(1)[0]] ++ tone ++ punch
+					++ if(bi[\dropNow] and: { bi[\xi] > 0.15 }) {
+						[\decay, 0.26 * (1 + (0.45 * bi[\xi])), \sweep, 3.5 * (1 + (0.25 * bi[\xi])), \impact, bi[\xi]] } { [] });
 				// The kick ducks the bass (`duck_db`), the space
 				// (`x_space_duck`), the chords (`x_pump`) and the kick rumble
 				// (`x_rumble`), unless it
@@ -704,13 +773,13 @@
 		// (The clap, `x_clap`: the written hits of the backbeat, not the
 		// fills, go over to a clap by as much as the dial says, and the
 		// drum under it is left at 15% when it is full.)
-		at.(p[\snare], bar).do { |e| if(e[0] == step) {
+		at.(p[\snare], bar).do { |e| if((e[0] == step) and: { rollOn.not }) {
 			var h = hand.(2), clapped = (xClap > 0) and: { e[1] >= 0.75 };
 			var lv = e[1] * trim * h[0] * if(pkTurns and: { step >= 12 }) { 1 + (0.12 * xPocket) } { 1 };
-			band.note(\snare, td + h[1] + pkSnare, [\amp, lv * if(clapped) { 1 - (0.85 * xClap) } { 1 },
+			note.(\snare, td + h[1] + pkSnare, [\amp, lv * if(clapped) { 1 - (0.85 * xClap) } { 1 },
 				\tone, (e[2] + dr2.(13, 29, 0.3)).clip(0, 1)] ++ tone);
 			if(clapped) {
-				band.note(\clap, td + h[1] + pkSnare, [\amp, lv * xClap, \decay, 0.15 * (1 + dr2.(14, 27, 0.3))] ++ tone);
+				note.(\clap, td + h[1] + pkSnare, [\amp, lv * xClap, \decay, 0.15 * (1 + dr2.(14, 27, 0.3))] ++ tone);
 			} } };
 		// Ghost notes (`x_ghosts`): quiet rim taps on the sixteenths between,
 		// a pattern of four bars that changes every sixteen, and from the
@@ -718,33 +787,67 @@
 		// into every fourth bar.
 		if((xGhost > 0) and: { inLock.not }) {
 			var g = hash.(seed, ((bar div: 16) * 37) + (bar % 4), step + 40);
-			if([3, 6, 7, 10, 11, 13, 15].includes(step) and: { p[\snare].notNil } and: { g < (xGhost * 0.3) }
+			if([3, 6, 7, 10, 11, 13, 15].includes(step) and: { p[\snare].notNil } and: { rollOn.not } and: { g < (xGhost * 0.3) }
 					and: { at.(p[\snare], bar).every { |e| e[0] != step } }) {
-				band.note(\snare, td + hand.(3)[1] + pkSnare, [\amp, (0.1 + (g * 0.5)) * trim, \tone, 0.15] ++ tone);
+				note.(\snare, td + hand.(3)[1] + pkSnare, [\amp, (0.1 + (g * 0.5)) * trim, \tone, 0.15] ++ tone);
 			};
 			if((step == 14) and: { (bar % 4) == 3 } and: { p[\kick].notNil } and: { (bar * 3) >= riddim[\bars] }
 					and: { hash.(seed, bar div: 16, 77) < (xGhost * 0.7) }
 					// (Not on top of a hit this version's kick has there.)
 					and: { at.(kickPat, bar).every { |e| e[0] != 14 } }) {
-				band.note(\kick, td, [\amp, 0.45 * trim] ++ tone ++ punch);
+				note.(\kick, td, [\amp, 0.45 * trim] ++ tone ++ punch);
 			};
 		};
 		// The pocket's soft pickup: one rim tap on the last sixteenth.
-		if((turn == 1) and: { step == 15 } and: { p[\snare].notNil } and: { at.(p[\snare], bar).every { |e| e[0] != 15 } }) {
-			band.note(\snare, td + pkSnare, [\amp, 0.22 * trim, \tone, 0.15] ++ tone);
+		if((turn == 1) and: { step == 15 } and: { p[\snare].notNil } and: { rollOn.not } and: { at.(p[\snare], bar).every { |e| e[0] != 15 } }) {
+			note.(\snare, td + pkSnare, [\amp, 0.22 * trim, \tone, 0.15] ++ tone);
 		};
 		// Rolls (`x_stutter`): into the turn of some fourth bars, a run of
 		// snare or rim hits that gets louder: four thirty-second notes from
 		// the "and" of four, or five that close up from beat four. (The
 		// conductor throws about half of them into the echo.)
-		if((xStut > 0) and: { inLock.not } and: { (bar % 4) == 3 } and: { p[\snare].notNil }
+		if((xStut > 0) and: { inLock.not } and: { (bar % 4) == 3 } and: { p[\snare].notNil } and: { rollOn.not }
 				and: { hash.(seed, bar, 163) < (xStut * 0.45) }) {
 			var hs = hash.(seed, bar, 163), first = if(((hs * 37.3) % 1) < 0.5) { 12 } { 14 };
 			if(step == first) {
 				var offs = if(first == 12) { [0, 1.25, 2.25, 3, 3.5] } { [0, 0.5, 1, 1.5] };
 				var tn = if(((hs * 113.9) % 1) < 0.5) { 0.15 } { 0.8 };
 				offs.do { |o, i|
-					band.note(\snare, td + (o * stepDur), [\amp, (0.35 + (0.5 * i / (offs.size - 1))) * trim, \tone, tn] ++ tone);
+					note.(\snare, td + (o * stepDur), [\amp, (0.35 + (0.5 * i / (offs.size - 1))) * trim, \tone, tn] ++ tone);
+				};
+			};
+		};
+		// The build roll (`x_snare_build`): through a build the snare, and
+		// the clap with it by as much as `x_clap` says, play a roll that
+		// doubles: over four bars a bar each of quarter notes, eighths and
+		// sixteenths, and a last bar of sixteenths whose second half is
+		// thirty-seconds from 45% of the dial up; over eight bars two of
+		// half notes, two of quarters, two of eighths and then the same two.
+		// From 70% up three builds in ten end in triplets, three to a beat,
+		// over the last two beats. Each hit is louder, shorter, brighter
+		// and higher than the one before (up to 75% higher: a major sixth).
+		// The written snare, the ghost notes and the rolls into the echo
+		// stand down while it plays, and it stops at the breath.
+		if(rollOn) {
+			var bLen = bi[\buildBars], k = bi[\buildStep], st = k % 16, span = bLen * 16, xs = bi[\xs];
+			var last = (k div: 16) == (bLen - 1);
+			var rates = if(bLen >= 8) { [8, 8, 4, 4, 2, 2, 1, 1] } { [4, 2, 1, 1] };
+			var every = rates[(k div: 16).min(rates.size - 1)];
+			var trip = last and: { xs >= 0.7 } and: { ((bi[\hb] * 53.9) % 1) < 0.3 };
+			var offs = if(last and: { st >= 8 }) {
+				if(trip) { if((st % 4) == 0) { [0, 4 / 3, 8 / 3] } { [] } } { if(xs >= 0.45) { [0, 0.5] } { [0] } };
+			} { if((st % every) == 0) { [0] } { [] } };
+			offs.do { |o|
+				if((k + o) < (span - bi[\gapSteps])) {
+					var pr = (k + o) / span;
+					var vel = (0.3 + (0.7 * (pr ** 1.35))) * (0.45 + (0.55 * xs)) * trim * if((o == 0) and: { (st % 4) == 0 }) { 1.12 } { 1 };
+					var pitch = 1 + (pr * pr * 0.75 * xs);
+					note.(\snare, td + (o * stepDur), [\amp, vel * if(xClap > 0) { 1 - (0.75 * xClap) } { 1 }, \tone, 0.45 + (0.5 * pr),
+						\decay, 0.14 - (0.095 * pr), \pitch, pitch] ++ tone);
+					if(xClap > 0) {
+						note.(\clap, td + (o * stepDur), [\amp, vel * xClap, \decay, 0.15 - (0.09 * pr), \pitch, pitch,
+							\pan, 0.12 * pr * if((k + if(o > 0) { 1 } { 0 }).odd) { 1 } { -1 }] ++ tone);
+					};
 				};
 			};
 		};
@@ -757,12 +860,12 @@
 			if([0, 4, 8, 12].includes(step)) {
 				var phHz = 2200 * (2 ** (1.1 + (1.1 * (pos * 2pi / 6).sin)));
 				var h = hand.(4);
-				band.note(\hat, td + (stepDur * 4 / 3) + h[1], [
+				note.(\hat, td + (stepDur * 4 / 3) + h[1], [
 					\amp, (0.68 + (0.25 * xDriveHat)) * trim * h[0],
 					\decay, (0.075 + (0.04 * xDriveHat)) * (1 + dr2.(12, 23, 0.3)),
 					\pan, -0.22, \phaser, phaser, \phHz, phHz
 				] ++ chordTone);
-				band.note(\hat, td + (stepDur * 8 / 3) + h[1], [
+				note.(\hat, td + (stepDur * 8 / 3) + h[1], [
 					\amp, (0.48 + (0.2 * xDriveHat)) * trim * h[0],
 					\decay, 0.025, \pan, 0.26, \phaser, phaser, \phHz, phHz
 				] ++ chordTone);
@@ -773,7 +876,7 @@
 					// (The pocket's breath, or in the club pocket its missed hit.)
 					and: { ((turn == 0) and: { step >= 12 }).not } and: { ((turn == 2) and: { club } and: { step == 14 }).not }) {
 				var h = hand.(4);
-				band.note(\hat, td + h[1] + pkHat, [\amp, e[1] * trim * h[0],
+				note.(\hat, td + h[1] + pkHat, [\amp, e[1] * trim * h[0],
 					\decay, e[2] * (1 + dr2.(12, 23, 0.5)) * if(pkTurns and: { step == 14 }) { 1 - (0.4 * xPocket) } { 1 },
 					\phaser, phaser, \phHz, 2200 * (2 ** (1.1 + (1.1 * (pos * 2pi / 6).sin)))] ++ chordTone);
 			};
@@ -782,16 +885,17 @@
 			var phHz = 2200 * (2 ** (1.1 + (1.1 * (pos * 2pi / 6).sin)));
 			if([2, 6, 10, 14].includes(step)) {
 				var h = hand.(4);
-				if(((turn == 2) and: { club } and: { step == 14 }).not) { band.note(\hat, td + h[1] + pkHat, [
+				if(((turn == 2) and: { club } and: { step == 14 }).not) { note.(\hat, td + h[1] + pkHat, [
 					\amp, (0.78 + (0.34 * xDriveHat)) * trim * h[0],
 					\decay, (0.10 + (0.09 * xDriveHat)) * (1 + dr2.(12, 23, 0.35)) * if(pkTurns and: { step == 14 }) { 1 - (0.4 * xPocket) } { 1 },
 					\pan, [-0.18, 0.22, -0.14, 0.26][(step - 2) div: 4],
 					\phaser, phaser, \phHz, phHz
 				] ++ chordTone) };
 			};
-			if(step.odd and: { xDriveHat > 0.25 } and: { at.(p[\hat], bar).every { |e| e[0] != step } }) {
+			// (Held back through a breakdown when `x_drop_impact` is up.)
+			if(step.odd and: { xDriveHat > 0.25 } and: { holdBack.not } and: { at.(p[\hat], bar).every { |e| e[0] != step } }) {
 				var h = hand.(4), lv16 = ((xDriveHat - 0.25) / 0.75).clip(0, 1);
-				band.note(\hat, td + h[1] + pkHat, [
+				note.(\hat, td + h[1] + pkHat, [
 					\amp, [0.28, 0.46, 0.32, 0.52][(step div: 2) % 4] * lv16 * trim * h[0],
 					\decay, 0.018 + if((step % 4) == 3) { 0.01 } { 0.0 },
 					\pan, if((step div: 2).odd) { -0.32 } { 0.32 },
@@ -806,7 +910,7 @@
 		if((xShaker > 0) and: { inLock.not } and: { inTriplet.not } and: { p[\hat].notNil }
 				and: { ((turn == 0) and: { step >= 12 }).not } and: { ((turn == 2) and: { club } and: { step == 14 }).not }) {
 			var h = hand.(5);
-			band.note(\hat, td + h[1] + pkHat, [\amp, [0.34, 0.2, 0.42, 0.24][step % 4] * xShaker * trim * h[0],
+			note.(\hat, td + h[1] + pkHat, [\amp, [0.34, 0.2, 0.42, 0.24][step % 4] * xShaker * trim * h[0],
 				\decay, if((step % 4) == 2) { 0.05 } { 0.03 }, \pan, -0.38] ++ tone ++ [\organic, 1]);
 		};
 		// Congas (`x_congas`): a loop of two bars on the hand drums' strip,
@@ -814,12 +918,12 @@
 		// the main hits play. Sits out when the conductor drops drums, in
 		// triplet bars, and on the pocket's bar-8 beat-4 breath.
 		if((xCongas > 0) and: { inLock.not } and: { inTriplet.not } and: { ctx[\mutedAt].(\snare, n).not }
-				and: { ((turn == 0) and: { step >= 12 }).not }) {
+				and: { ((turn == 0) and: { step >= 12 }).not } and: { holdBack.not }) {
 			var pat = congaPats[(hash.(seed, bar div: 16, 241) * 4).floor.asInteger.min(3)], rel = ((bar % 2) * 16) + step;
 			pat.do { |e|
 				if((e[0] == rel) and: { (e[2] >= 0.7) or: { xCongas > 0.5 } }) {
 					var k = e[1], h = hand.(6);
-					band.note(\perc, t + h[1], [\freq, (riddim[\root] + [24, 31, 31, 19][k]).midicps,
+					note.(\perc, t + h[1], [\freq, (riddim[\root] + [24, 31, 31, 19][k]).midicps,
 						\amp, e[2] * (0.3 + (0.35 * xCongas)) * trim * h[0], \decay, [0.2, 0.14, 0.06, 0.3][k],
 						\slap, [0.08, 0.15, 0.7, 0.03][k], \pan, [-0.3, 0.3, 0.45, 0][k]] ++ tone);
 				};
@@ -853,12 +957,12 @@
 						};
 						var wt = 0.7 + (0.3 * e[2]);
 						if(xPiano < 1) {
-							band.note(\stab, t + pkSkank, [\amp, wt * back * (1 - xPiano), \decay, e[1] * stepDur * 1.2, \freqs, fr,
-								\cutoff, 1300 * (2 ** dr2.(11, 32, 1.1))] ++ chordTone ++ fmArgs);
+							note.(\stab, t + pkSkank, [\amp, wt * back * (1 - xPiano), \decay, e[1] * stepDur * 1.2, \freqs, fr,
+								\cutoff, 1300 * (2 ** dr2.(11, 32, 1.1)) * cutMul] ++ chordTone ++ fmArgs);
 						};
 						if(xPiano > 0) {
-							band.note(\piano, t + pkSkank, [\amp, wt * trim * xPiano, \decay, (e[1] * stepDur * 1.6) + 0.12, \freqs, fr,
-								\bright, (0.5 + dr2.(15, 26, 0.4)).clip(0, 1)] ++ tone);
+							note.(\piano, t + pkSkank, [\amp, wt * trim * xPiano, \decay, (e[1] * stepDur * 1.6) + 0.12, \freqs, fr,
+								\bright, (0.5 + dr2.(15, 26, 0.4) + brightAdd).clip(0, 1)] ++ tone);
 						};
 					};
 				};
@@ -869,12 +973,12 @@
 				var fr = voiced.(chordHz.(ext.(chord), 55, 4));
 				// The stab's filter opens and closes over some thirty bars.
 				if(xPiano < 1) {
-					band.note(\stab, t, [\amp, e[1] * back * (1 - xPiano), \decay, e[2] * stepDur * 1.2, \freqs, fr,
-						\cutoff, 1300 * (2 ** dr2.(11, 32, 1.1))] ++ chordTone ++ fmArgs);
+					note.(\stab, t, [\amp, e[1] * back * (1 - xPiano), \decay, e[2] * stepDur * 1.2, \freqs, fr,
+						\cutoff, 1300 * (2 ** dr2.(11, 32, 1.1)) * cutMul] ++ chordTone ++ fmArgs);
 				};
 				if(xPiano > 0) {
-					band.note(\piano, t, [\amp, e[1] * trim * xPiano, \decay, (e[2] * stepDur * 1.6) + 0.12, \freqs, fr,
-						\bright, (0.5 + dr2.(15, 26, 0.4)).clip(0, 1)] ++ tone);
+					note.(\piano, t, [\amp, e[1] * trim * xPiano, \decay, (e[2] * stepDur * 1.6) + 0.12, \freqs, fr,
+						\bright, (0.5 + dr2.(15, 26, 0.4) + brightAdd).clip(0, 1)] ++ tone);
 				};
 			};
 		};
@@ -882,11 +986,11 @@
 		at.(p[\skank], bar).do { |e|
 			// (The dub pocket's missed hit: the skank's last chop.)
 			if((e[0] == step) and: { ((turn == 2) and: { club.not } and: { step >= 12 }).not }) {
-				band.note(\skank, t + pkSkank, [\amp, e[1] * back, \freqs, voiced.(chordHz.(ext.(chord), 60, 4))] ++ chordTone ++ fmArgs) };
+				note.(\skank, t + pkSkank, [\amp, e[1] * back, \freqs, voiced.(chordHz.(ext.(chord), 60, 4))] ++ chordTone ++ fmArgs) };
 		};
 		at.(p[\organ], bar).do { |e|
 			if(e[0] == step) {
-				band.note(\organ, t, [\amp, e[1] * back * if(club.not and: { step.odd }) { 1 - (0.12 * xPocket) } { 1 },
+				note.(\organ, t, [\amp, e[1] * back * if(club.not and: { step.odd }) { 1 - (0.12 * xPocket) } { 1 },
 					\dur, e[2] * stepDur * 0.6 * if(club) { 1 } { 1 - (0.25 * xPocket) }, \freqs, voiced.(chordHz.(ext.(chord), 53, 3))] ++ chordTone);
 			};
 		};
@@ -909,12 +1013,12 @@
 				var h2 = (hp * 71.3) % 1;
 				var hz = (riddim[\root] + 48 + penta[(h2 * 5).floor.asInteger.min(4)] + if(kp.odd) { 12 } { 0 }).midicps;
 				while { hz < 800 } { hz = hz * 2 };
-				band.note(\perc, t + (hp * 0.012), [\mode, 1, \freq, hz, \decay, 0.018 + (h2 * 0.037),
+				note.(\perc, t + (hp * 0.012), [\mode, 1, \freq, hz, \decay, 0.018 + (h2 * 0.037),
 					\amp, (0.63 + (h2 * 0.37)) * trim * 0.48, \pan, 0.45 + (h2 * 0.4)]);
 			};
 			if((hq < (0.06 + (0.2 * xMicro))) or: { (kq == 0) and: { xMicro > 0.3 } }) {
 				var h3 = hash.(seed, sec, 152.5);
-				band.note(\perc, t, [\mode, 2, \freq, 520 * (2 ** (h3 * 0.8)), \decay, 0.025 + (hq * 0.035),
+				note.(\perc, t, [\mode, 2, \freq, 520 * (2 ** (h3 * 0.8)), \decay, 0.025 + (hq * 0.035),
 					\amp, (if(kq == 0) { 1 } { 0.6 }) * trim * 0.48, \pan, -0.6]);
 			};
 		};
@@ -939,10 +1043,10 @@
 				var acc = if((posC == 0) or: { ((h * 59.3) % 1) < 0.3 }) { 0.85 } { 0.25 };
 				var fmR = [2.0, 2.76, 1.414, 3.5][(hash.(seed, sec, 194) * 4).floor.asInteger.min(3)];
 				while { hz < 200 } { hz = hz * 2 };
-				band.note(\acidStab, t, [
+				note.(\acidStab, t, [
 					\freq, hz, \amp, (0.55 + (0.35 * acc)) * trim * (0.45 + (0.55 * xSeq)),
 					\dur, stepDur * (0.7 + (acc * 0.65)), \pan, if(posC.odd) { 0.34 } { -0.34 },
-					\cutoff, cut, \res, 0.45 + (0.35 * acc), \accent, acc,
+					\cutoff, cut * acidMul, \res, 0.45 + (0.35 * acc) + acidRes, \accent, acc,
 					\squelch, xSquelch * 0.75, \fmRatio, fmR, \chirpHz, 16 + (h2 * 30),
 					\vowel, (h + drift.(seed, 33, pos, 19)) % 1
 				] ++ tone);
@@ -965,7 +1069,7 @@
 					var hz = (riddim[\root] + oct + penta[(hs * 5).floor.asInteger.min(4)]).midicps;
 					var fmR = [1.414, 2.0, 2.76, 3.5, 5.13][(((hs * 41.9) % 1) * 5).floor.asInteger.min(4)];
 					while { hz < 220 } { hz = hz * 2 };
-					band.note(\acidPerc, t, [
+					note.(\acidPerc, t, [
 						\freq, hz, \amp, (0.88 + (0.42 * ((hs * 17.3) % 1))) * trim * (0.45 + (0.55 * xSquelch)),
 						\dur, stepDur * (0.65 + (((hs * 23.1) % 1) * 0.9)), \pan, side * 0.72,
 						\cutoff, if(side > 0) { 1800 } { 750 }, \res, 0.72, \accent, 0.85,
@@ -980,32 +1084,65 @@
 		// crashes on the return downbeat; with the conductor off, or on long
 		// stretches with no nearby drop, falls back to 16-bar phrase boundaries
 		// without ever building straight into a drop.
+		// With breakdowns or the pitched riser on (`x_breakdown`,
+		// `x_pitch_riser`), or in a build asked for by hand, risers lead
+		// only into the drops that have a build (the conductor's `buildAt`):
+		// one sweep from the start of the build to the breath, the noise by
+		// as much as `x_riser` says and the climbing tone by `x_pitch_riser`,
+		// which starts on the riddim's root (220 to 440 Hz) and goes up one
+		// octave over a four-bar build and two over an eight-bar one.
+		if(riserNew) {
+			if((bi[\riserStart] > 0) and: { inLock.not } and: { (xRiser > 0) or: { bi[\xp] > 0 } }) {
+				var hz = (riddim[\root] + 36).midicps;
+				while { hz < 220 } { hz = hz * 2 };
+				while { hz >= 440 } { hz = hz / 2 };
+				note.(\sweep, t, [\dur, ((bi[\riserStart] * 16) - bi[\gapSteps]).max(8) * stepDur, \amp, trim, \fall, 0, \lo, 500, \hi, 9000,
+					\noiseMix, if(xRiser > 0) { 0.4 + (0.6 * xRiser) } { 0 }, \pitchMix, if(bi[\xp] > 0) { 0.4 + (0.6 * bi[\xp]) } { 0 },
+					\rootHz, hz, \octaves, if(bi[\riserStart] >= 8) { 2 } { 1 }]);
+			};
+		} {
 		if((xRiser > 0) and: { step == 0 } and: { inLock.not }) {
 			var lvR = (0.4 + (0.6 * xRiser)) * trim, b16 = bar % 16;
 			if(dInfo[\auto]) {
 				if(dInfo[\retIn4] and: { (bar + 4) <= lifeEnd }) {
-					band.note(\sweep, t, [\dur, 64 * stepDur, \amp, lvR, \fall, 0, \lo, 500, \hi, 9000]);
+					note.(\sweep, t, [\dur, 64 * stepDur, \amp, lvR, \fall, 0, \lo, 500, \hi, 9000]);
 				} {
 					if(dInfo[\retIn2] and: { (bar + 2) <= lifeEnd }) {
-						band.note(\sweep, t, [\dur, 32 * stepDur, \amp, lvR * 0.75, \fall, 0, \lo, 700, \hi, 7500]);
+						note.(\sweep, t, [\dur, 32 * stepDur, \amp, lvR * 0.75, \fall, 0, \lo, 700, \hi, 7500]);
 					} {
 						if((b16 == 12) and: { dInfo[\nearDrop].not } and: { (bar + 4) <= lifeEnd } and: { hash.(seed, bar div: 16, 263) < xRiser }) {
-							band.note(\sweep, t, [\dur, 64 * stepDur, \amp, lvR * 0.85, \fall, 0, \lo, 500, \hi, 9000]);
+							note.(\sweep, t, [\dur, 64 * stepDur, \amp, lvR * 0.85, \fall, 0, \lo, 500, \hi, 9000]);
 						};
 					};
 				};
-				if(dInfo[\retNow] and: { bar > 0 }) {
-					band.note(\sweep, t, [\dur, 16 * stepDur, \amp, lvR * 0.85, \fall, 1, \lo, 600, \hi, 10000]);
+				// (Not under the crash of a drop impact, below.)
+				if(dInfo[\retNow] and: { bar > 0 } and: { (bi[\dropNow] and: { bi[\xi] > 0 }).not }) {
+					note.(\sweep, t, [\dur, 16 * stepDur, \amp, lvR * 0.85, \fall, 1, \lo, 600, \hi, 10000]);
 				};
 			} {
 				if((b16 == 12) and: { (bar + 4) <= lifeEnd }) {
-					band.note(\sweep, t, [\dur, 64 * stepDur, \amp, lvR, \fall, 0, \lo, 500, \hi, 9000]);
+					note.(\sweep, t, [\dur, 64 * stepDur, \amp, lvR, \fall, 0, \lo, 500, \hi, 9000]);
 				};
 				if((b16 == 6) and: { hash.(seed, bar div: 16, 263) < xRiser }) {
-					band.note(\sweep, t, [\dur, 32 * stepDur, \amp, lvR * 0.7, \fall, 0, \lo, 700, \hi, 7000]);
+					note.(\sweep, t, [\dur, 32 * stepDur, \amp, lvR * 0.7, \fall, 0, \lo, 700, \hi, 7000]);
 				};
 				if((b16 == 0) and: { bar > 0 }) {
-					band.note(\sweep, t, [\dur, 16 * stepDur, \amp, lvR * 0.8, \fall, 1, \lo, 600, \hi, 10000]);
+					note.(\sweep, t, [\dur, 16 * stepDur, \amp, lvR * 0.8, \fall, 1, \lo, 600, \hi, 10000]);
+				};
+			};
+		};
+		};
+		// The crash on a drop. Drop impact (`x_drop_impact`): a downward
+		// sweep with a splash of cymbal on its front, a bar long, or a bar
+		// and a half over half the dial. Without it, where risers lead into
+		// builds, the riser's own crash as it was.
+		if(bi[\dropNow] and: { inLock.not } and: { bar > 0 }) {
+			if(bi[\xi] > 0) {
+				note.(\sweep, t, [\dur, (if(bi[\xi] > 0.5) { 24 } { 16 }) * stepDur, \amp, (0.55 + (0.45 * bi[\xi])) * trim,
+					\fall, 1, \lo, 500, \hi, 11000, \impact, bi[\xi]]);
+			} {
+				if(riserNew and: { xRiser > 0 }) {
+					note.(\sweep, t, [\dur, 16 * stepDur, \amp, (0.4 + (0.6 * xRiser)) * trim * 0.85, \fall, 1, \lo, 600, \hi, 10000]);
 				};
 			};
 		};
@@ -1014,7 +1151,7 @@
 		// vowels moved round, kept in vocal register (200 to 400 Hz) so
 		// fundamentals sit below every vowel's F1, and silent when chords are
 		// dropped by the conductor.
-		if((xVox > 0) and: { inLock.not } and: { ctx[\mutedAt].(\stab, n).not } and: { hash.(seed, bar div: 4, 271) < (0.25 + (0.6 * xVox)) }) {
+		if((xVox > 0) and: { inLock.not } and: { ctx[\mutedAt].(\stab, n).not } and: { hash.(seed, bar div: 4, 271) < (0.25 + (0.6 * xVox) + peakVox) }) {
 			var hv = hash.(seed, bar div: 16, 269), rel = ((bar % 2) * 16) + step;
 			var penta = if(riddim[\mode] == \phrygian) { [0, 1, 5, 7, 10] } { [0, 3, 5, 7, 10] };
 			voxPats[(hv * 4).floor.asInteger.min(3)].do { |e, i|
@@ -1022,11 +1159,50 @@
 					var h2 = (hv * 61.7) % 1;
 					var fVox = (riddim[\root] + 24 + penta[(e[2] + (h2 * 5).floor.asInteger) % 5]).midicps;
 					while { fVox < 200 } { fVox = fVox * 2 };
-					band.note(\vox, t, [\freq, fVox,
+					note.(\vox, t, [\freq, fVox,
 						\dur, e[1] * stepDur, \amp, (0.5 + (0.5 * xVox)) * trim, \vowel, (e[3] + (h2 * 3).floor.asInteger) % 3,
 						\pan, if(i.odd) { 0.3 } { -0.3 }, \scoop, 0.2 + (((hv * 31.3) % 1) * 0.6)] ++ tone);
 				};
 			};
+		};
+		// The one sound in the breath before a drop (`x_drop_gap`; the
+		// conductor's `buildAt` says which, and leaves its strip open): a
+		// vocal chop on the root (two of them, a vowel apart, in a breath of
+		// two beats), a clap, the tonic chord with its filter open, or a
+		// spoken line or a recording. It falls on the breath's first step.
+		if(hush and: { bi[\cueKind] > 0 }) {
+			var gs = bi[\gapStep], hb = bi[\hb];
+			hush = false;
+			switch(bi[\cueKind],
+				1, {
+					if((gs == 0) or: { (gs == 2) and: { bi[\gapSteps] >= 8 } }) {
+						var fVox = (riddim[\root] + 24).midicps;
+						while { fVox < 200 } { fVox = fVox * 2 };
+						note.(\vox, t, [\freq, fVox, \dur, 1.5 * stepDur, \amp, (0.6 + (0.4 * xVox)) * trim,
+							\vowel, ((((hb * 29.3) % 1) * 3).floor.asInteger.min(2) + (gs div: 2)) % 3, \pan, 0, \scoop, 0.3] ++ tone);
+					};
+				},
+				2, { if(gs == 0) { note.(\clap, td, [\amp, trim, \decay, 0.15] ++ tone) } },
+				3, {
+					if(gs == 0) {
+						var fr = chordHz.(riddim[\chords][0], 55, 4);
+						if(xPiano < 1) {
+							note.(\stab, t, [\amp, back * (1 - xPiano), \decay, 2 * stepDur * 1.2, \freqs, fr, \cutoff, 2800] ++ chordTone ++ fmArgs);
+						};
+						if(xPiano > 0) {
+							note.(\piano, t, [\amp, trim * xPiano, \decay, (2 * stepDur * 1.6) + 0.12, \freqs, fr, \bright, 0.9] ++ tone);
+						};
+					};
+				},
+				4, {
+					if((gs == 0) and: { tracing.not }) {
+						if(((get.(\x_mc) ? 0) > 0.3) and: { ctx[\clipCount].(\news) > 0 }) {
+							ctx[\newsPlay].((hb * 71.3) % 1, chordHz.(chord, 55, 4), t, (hb * 43.1) % 1);
+						} { ctx[\micPlay].((hb * 71.3) % 1, (hb * 43.1) % 1, t) };
+					};
+				}
+			);
+			hush = true;
 		};
 		// The visitors: whoever the conductor's script has let in at this
 		// step, and whoever a hand has asked for.
@@ -1150,6 +1326,8 @@
 		now: { wallNow.() },
 		// When the riddim in play began, as the sequencer has it.
 		riddimStart: { riddimStart },
+		// The next step to be played, for what is asked for "at the next bar line".
+		nextStep: { nextStep },
 		// A hook is called for every step as hook.(riddim, n, when), with
 		// n nil when the band starts, \stop when it stops, and \jump when
 		// another riddim takes over (a new one, or the clock was moved).
@@ -1171,6 +1349,9 @@
 			// House: see playStep.
 			[\x_shuffle, \x_kick_punch, \x_clap, \x_shaker, \x_congas, \x_house_chords, \x_riff_busy, \x_piano, \x_bass_layer,
 				\x_bass_kind, \x_riser, \x_vox].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
+			// Builds and drops: see playStep. (The other three are the
+			// conductor's.)
+			[\x_snare_build, \x_pitch_riser, \x_drop_impact].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			// "Hook and answer now": the melodica and the horn together, the
 			// horn answering the hook the melodica plays. Not saved.
 			ctx[\deskAdd].(\visit_horn, 0, 1, 0, { |x|

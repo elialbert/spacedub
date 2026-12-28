@@ -87,6 +87,10 @@ pub struct SeqState {
     /// their time in seconds, and not sent (see `perf`).
     pub trace: Option<Vec<(u8, f64, NoteArgs)>>,
     sent_key: Option<(f64, Option<[f64; 15]>, i64, i64)>,
+    /// In the breath before a drop (`x_drop_gap`) nothing is played but
+    /// the one sound that has it to itself: a note begun there on a cut
+    /// strip would ring on over the drop when the strip opened.
+    hush: bool,
 }
 
 //          level shape open  res   grit  pulse pluck string inharm tremor swell bloom ghost attack glide
@@ -366,6 +370,9 @@ impl Controller {
     }
 
     fn note(&mut self, v: u8, when: f64, p: NoteArgs) {
+        if self.seq.hush {
+            return;
+        }
         if let Some(t) = self.seq.trace.as_mut() {
             t.push((v, when, p));
             return;
@@ -783,6 +790,55 @@ impl Controller {
         } else {
             self.cond_hook(&r, Hook::Step(n), when);
         }
+        // Builds and drops ("Builds and drops" in spec.md; the conductor's
+        // `build_info` says where a step stands in a build): what each
+        // dial does is said in `engine/seq.scd`. Each at 0 leaves every
+        // note as it was.
+        let bi = self.build_step(&r, n);
+        self.seq.hush = false;
+        let (mut roll_on, mut hold_back, mut peak_vox) = (false, false, 0.0);
+        let (mut cut_mul, mut bright_add, mut acid_mul, mut acid_res) = (1.0, 0.0, 1.0, 0.0);
+        let mut riser_new = self.get("x_breakdown") > 0.0 || self.get("x_pitch_riser") > 0.0;
+        let mut off: Vec<&str> = off.to_vec();
+        let mut dyn_ = dyn_;
+        if bi.active && !in_lock {
+            // A breakdown is the chords' moment: where the plan has the
+            // stab sitting this block out, it plays all the same.
+            if bi.in_break && bi.is_floor {
+                off.retain(|v| *v != "stab");
+            }
+            self.seq.hush = bi.in_gap;
+            roll_on = bi.in_build && bi.xs > 0.0;
+            hold_back = bi.in_break && bi.xi > 0.25;
+            riser_new = riser_new || bi.manual;
+            // The peak after a drop: nobody sits out, nothing is played
+            // under full weight, and the vocal chops come more often.
+            if bi.in_peak {
+                off.clear();
+                dyn_ = dyn_.max(if bi.xi > 0.5 { 1.04 } else { 1.0 });
+                peak_vox = 0.2 * bi.xi;
+            }
+            // Filter build: the stab's filter, the piano's brightness and
+            // the acid line's filter start a breakdown closed and are wide
+            // open at its end, and stay a little open through the peak.
+            if bi.xf > 0.0 {
+                let bf = bi.xf;
+                let pr = bi.break_prog;
+                let oc = pr * pr * (3.0 - (2.0 * pr));
+                if bi.in_break {
+                    cut_mul = (1.0 - (0.68 * bf)) + (1.83 * bf * oc);
+                    bright_add = (0.9 * bf * oc) - (0.45 * bf);
+                    acid_mul = (1.0 - (0.55 * bf)) + (1.65 * bf * oc);
+                    acid_res = 0.18 * bf * oc;
+                } else if bi.in_peak {
+                    cut_mul = 1.0 + (0.2 * bf);
+                    bright_add = 0.1 * bf;
+                    acid_mul = cut_mul;
+                }
+            }
+        }
+        let off: &[&str] = &off;
+        let hush = self.seq.hush;
         // A return is the first bass note that sounds after the bass has
         // been out for half a bar or more: cut by the conductor or by a
         // hand, in the airlock, or through a bar its phrase leaves empty.
@@ -828,18 +884,34 @@ impl Controller {
                 if ret_bar {
                     doing.push("the bass returns".into());
                 }
+                if bi.in_peak {
+                    doing.push("drop peak".into());
+                }
+                if bi.in_build {
+                    doing.push("build".into());
+                } else if bi.in_break {
+                    doing.push("breakdown".into());
+                }
                 if x_hc > 0.0 && !off.iter().any(|o| *o == "stab") {
                     doing.push(format!("chords: {}", RIFF_NAMES[riff_ix]));
                 }
-                if x_vox > 0.0 && !self.muted_at("stab", n) && hash(seed, bar.div_euclid(4) as f64, 271.0) < (0.25 + (0.6 * x_vox)) {
+                if x_vox > 0.0 && !self.muted_at("stab", n) && hash(seed, bar.div_euclid(4) as f64, 271.0) < (0.25 + (0.6 * x_vox) + peak_vox) {
                     doing.push("vocal chops".into());
                 }
                 let b16 = bar.rem_euclid(16);
-                if x_riser > 0.0 && (d_in_riser || (!d_auto && (b16 >= 12 || ((6..=7).contains(&b16) && hash(seed, bar.div_euclid(16) as f64, 263.0) < x_riser)))) {
+                if riser_new {
+                    if bi.in_build && (x_riser > 0.0 || bi.xp > 0.0) {
+                        doing.push("riser".into());
+                    }
+                } else if x_riser > 0.0 && (d_in_riser || (!d_auto && (b16 >= 12 || ((6..=7).contains(&b16) && hash(seed, bar.div_euclid(16) as f64, 263.0) < x_riser)))) {
                     doing.push("riser".into());
                 }
             }
             self.push_now(doing.join(", "));
+        }
+        // (The breath begins inside a bar.)
+        if hush && bi.gap_step == 0 {
+            self.push_now("pre-drop breath".into());
         }
 
         // The last bars of a riddim are the airlock: the band is silent.
@@ -1068,6 +1140,13 @@ impl Controller {
             if x_punch > 0.0 {
                 p[np::PUNCH] = x_punch as f32;
             }
+            // (Drop impact, `x_drop_impact`: the kick on the drop itself
+            // is longer, falls from higher and has a thump in it.)
+            if bi.drop_now && bi.xi > 0.15 {
+                p[np::DECAY] = (0.26 * (1.0 + (0.45 * bi.xi))) as f32;
+                p[np::K_SWEEP] = (3.5 * (1.0 + (0.25 * bi.xi))) as f32;
+                p[np::IMPACT] = bi.xi as f32;
+            }
             self.note(voice::KICK, td, p);
             // The kick ducks the bass, the space, the chords (`x_pump`) and
             // the kick rumble, unless
@@ -1082,7 +1161,7 @@ impl Controller {
         }
         let snare_pat = pat("snare");
         for e in at(snare_pat, bar) {
-            if e[0] != step as f64 {
+            if e[0] != step as f64 || roll_on {
                 continue;
             }
             // (The clap, `x_clap`: the written hits of the backbeat, not
@@ -1109,7 +1188,7 @@ impl Controller {
         // fourth bar.
         if x_ghost > 0.0 && !in_lock {
             let g = hash(seed, (bar.div_euclid(16) * 37 + bar.rem_euclid(4)) as f64, step as f64 + 40.0);
-            if [3, 6, 7, 10, 11, 13, 15].contains(&step) && snare_pat.is_some() && g < (x_ghost * 0.3) && at(snare_pat, bar).iter().all(|e| e[0] != step as f64) {
+            if [3, 6, 7, 10, 11, 13, 15].contains(&step) && snare_pat.is_some() && !roll_on && g < (x_ghost * 0.3) && at(snare_pat, bar).iter().all(|e| e[0] != step as f64) {
                 let mut p = note_args();
                 p[np::AMP] = ((0.1 + (g * 0.5)) * trim) as f32;
                 p[np::TONE] = 0.15;
@@ -1134,7 +1213,7 @@ impl Controller {
             }
         }
         // The pocket's soft pickup: one rim tap on the last sixteenth.
-        if turn == 1 && step == 15 && snare_pat.is_some() && at(snare_pat, bar).iter().all(|e| e[0] != 15.0) {
+        if turn == 1 && step == 15 && snare_pat.is_some() && !roll_on && at(snare_pat, bar).iter().all(|e| e[0] != 15.0) {
             let mut p = note_args();
             p[np::AMP] = (0.22 * trim) as f32;
             p[np::TONE] = 0.15;
@@ -1145,7 +1224,7 @@ impl Controller {
         // snare or rim hits that gets louder: four thirty-second notes from
         // the "and" of four, or five that close up from beat four. (The
         // conductor throws about half of them into the echo.)
-        if x_stut > 0.0 && !in_lock && bar.rem_euclid(4) == 3 && snare_pat.is_some() && hash(seed, bar as f64, 163.0) < (x_stut * 0.45) {
+        if x_stut > 0.0 && !in_lock && bar.rem_euclid(4) == 3 && snare_pat.is_some() && !roll_on && hash(seed, bar as f64, 163.0) < (x_stut * 0.45) {
             let hs = hash(seed, bar as f64, 163.0);
             let first = if ((hs * 37.3) % 1.0) < 0.5 { 12 } else { 14 };
             if step == first {
@@ -1157,6 +1236,58 @@ impl Controller {
                     p[np::TONE] = tn;
                     tone(&mut p, false);
                     self.note(voice::SNARE, td + (o * step_dur), p);
+                }
+            }
+        }
+        // The build roll (`x_snare_build`): through a build the snare, and
+        // the clap with it by as much as `x_clap` says, play a roll that
+        // doubles, each hit louder, shorter, brighter and higher than the
+        // one before. The written snare, the ghost notes and the rolls
+        // into the echo stand down while it plays, and it stops at the
+        // breath. (`engine/seq.scd` has the figures.)
+        if roll_on {
+            let (b_len, k, xs) = (bi.build_bars, bi.build_step, bi.xs);
+            let st = k.rem_euclid(16);
+            let span = b_len * 16;
+            let last = k.div_euclid(16) == (b_len - 1);
+            let rates: &[i64] = if b_len >= 8 { &[8, 8, 4, 4, 2, 2, 1, 1] } else { &[4, 2, 1, 1] };
+            let every = rates[(k.div_euclid(16) as usize).min(rates.len() - 1)];
+            let trip = last && xs >= 0.7 && ((bi.hb * 53.9) % 1.0) < 0.3;
+            let offs: &[f64] = if last && st >= 8 {
+                if trip {
+                    if st % 4 == 0 { &[0.0, 4.0 / 3.0, 8.0 / 3.0] } else { &[] }
+                } else if xs >= 0.45 {
+                    &[0.0, 0.5]
+                } else {
+                    &[0.0]
+                }
+            } else if st % every == 0 {
+                &[0.0]
+            } else {
+                &[]
+            };
+            for &o in offs {
+                if (k as f64 + o) >= (span - bi.gap_steps) as f64 {
+                    continue;
+                }
+                let pr = (k as f64 + o) / span as f64;
+                let vel = (0.3 + (0.7 * pr.powf(1.35))) * (0.45 + (0.55 * xs)) * trim * if o == 0.0 && st % 4 == 0 { 1.12 } else { 1.0 };
+                let pitch = 1.0 + (pr * pr * 0.75 * xs);
+                let mut p = note_args();
+                p[np::AMP] = (vel * if x_clap > 0.0 { 1.0 - (0.75 * x_clap) } else { 1.0 }) as f32;
+                p[np::TONE] = (0.45 + (0.5 * pr)) as f32;
+                p[np::DECAY] = (0.14 - (0.095 * pr)) as f32;
+                p[np::PITCH] = pitch as f32;
+                tone(&mut p, false);
+                self.note(voice::SNARE, td + (o * step_dur), p);
+                if x_clap > 0.0 {
+                    let mut p = note_args();
+                    p[np::AMP] = (vel * x_clap) as f32;
+                    p[np::DECAY] = (0.15 - (0.09 * pr)) as f32;
+                    p[np::PITCH] = pitch as f32;
+                    p[np::PAN] = (0.12 * pr * if (k + if o > 0.0 { 1 } else { 0 }) % 2 == 1 { 1.0 } else { -1.0 }) as f32;
+                    tone(&mut p, false);
+                    self.note(voice::CLAP, td + (o * step_dur), p);
                 }
             }
         }
@@ -1220,7 +1351,8 @@ impl Controller {
                     self.note(voice::HAT, td + h.1 + pk_hat, p);
                 }
             }
-            if step % 2 == 1 && x_drive_hat > 0.25 && at(hat_pat, bar).iter().all(|e| e[0] != step as f64) {
+            // (Held back through a breakdown when `x_drop_impact` is up.)
+            if step % 2 == 1 && x_drive_hat > 0.25 && !hold_back && at(hat_pat, bar).iter().all(|e| e[0] != step as f64) {
                 let h = hand(4.0);
                 let lv16 = clip((x_drive_hat - 0.25) / 0.75, 0.0, 1.0);
                 let mut p = note_args();
@@ -1256,7 +1388,7 @@ impl Controller {
         // one of four, another every sixteen bars. Below half the dial only
         // the main hits play. Sits out when the conductor drops drums, in
         // triplet bars, and on the pocket's bar-8 beat-4 breath.
-        if x_congas > 0.0 && !in_lock && !in_triplet && !self.muted_at("snare", n) && !(turn == 0 && step >= 12) {
+        if x_congas > 0.0 && !in_lock && !in_triplet && !self.muted_at("snare", n) && !(turn == 0 && step >= 12) && !hold_back {
             let pat_c = CONGA_PATS[((hash(seed, bar.div_euclid(16) as f64, 241.0) * 4.0).floor() as usize).min(3)];
             let rel = (bar.rem_euclid(2) * 16 + step) as f64;
             for e in pat_c {
@@ -1320,7 +1452,7 @@ impl Controller {
                         p[np::AMP] = (wt * back * (1.0 - x_piano)) as f32;
                         p[np::DECAY] = (e[1] * step_dur * 1.2) as f32;
                         freqs(&mut p, &fr);
-                        p[np::CUTOFF] = (1300.0 * 2f64.powf(dr2(11.0, 32.0, 1.1))) as f32;
+                        p[np::CUTOFF] = (1300.0 * 2f64.powf(dr2(11.0, 32.0, 1.1)) * cut_mul) as f32;
                         tone(&mut p, true);
                         metal(&mut p);
                         self.note(voice::STAB, t + pk_skank, p);
@@ -1330,7 +1462,7 @@ impl Controller {
                         p[np::AMP] = (wt * trim * x_piano) as f32;
                         p[np::DECAY] = ((e[1] * step_dur * 1.6) + 0.12) as f32;
                         freqs(&mut p, &fr);
-                        p[np::BRIGHT] = clip(0.5 + dr2(15.0, 26.0, 0.4), 0.0, 1.0) as f32;
+                        p[np::BRIGHT] = clip(0.5 + dr2(15.0, 26.0, 0.4) + bright_add, 0.0, 1.0) as f32;
                         tone(&mut p, false);
                         self.note(voice::PIANO, t + pk_skank, p);
                     }
@@ -1348,7 +1480,7 @@ impl Controller {
                 p[np::AMP] = (e[1] * back * (1.0 - x_piano)) as f32;
                 p[np::DECAY] = (e[2] * step_dur * 1.2) as f32;
                 freqs(&mut p, &fr);
-                p[np::CUTOFF] = (1300.0 * 2f64.powf(dr2(11.0, 32.0, 1.1))) as f32;
+                p[np::CUTOFF] = (1300.0 * 2f64.powf(dr2(11.0, 32.0, 1.1)) * cut_mul) as f32;
                 tone(&mut p, true);
                 metal(&mut p);
                 self.note(voice::STAB, t, p);
@@ -1358,7 +1490,7 @@ impl Controller {
                 p[np::AMP] = (e[1] * trim * x_piano) as f32;
                 p[np::DECAY] = ((e[2] * step_dur * 1.6) + 0.12) as f32;
                 freqs(&mut p, &fr);
-                p[np::BRIGHT] = clip(0.5 + dr2(15.0, 26.0, 0.4), 0.0, 1.0) as f32;
+                p[np::BRIGHT] = clip(0.5 + dr2(15.0, 26.0, 0.4) + bright_add, 0.0, 1.0) as f32;
                 tone(&mut p, false);
                 self.note(voice::PIANO, t, p);
             }
@@ -1460,8 +1592,8 @@ impl Controller {
                 p[np::AMP] = ((0.55 + (0.35 * acc)) * trim * (0.45 + (0.55 * x_seq))) as f32;
                 p[np::DUR] = (step_dur * (0.7 + (acc * 0.65))) as f32;
                 p[np::PAN] = if pos_c % 2 == 1 { 0.34 } else { -0.34 };
-                p[np::CUTOFF] = cut as f32;
-                p[np::ACID_RES] = (0.45 + (0.35 * acc)) as f32;
+                p[np::CUTOFF] = (cut * acid_mul) as f32;
+                p[np::ACID_RES] = (0.45 + (0.35 * acc) + acid_res) as f32;
                 p[np::ACID_ACCENT] = acc as f32;
                 p[np::ACID_SQUELCH] = (x_squelch * 0.75) as f32;
                 p[np::ACID_FM_RATIO] = fm_r as f32;
@@ -1514,7 +1646,35 @@ impl Controller {
         // crashes on the return downbeat; with the conductor off, or on long
         // stretches with no nearby drop, falls back to 16-bar phrase boundaries
         // without ever building straight into a drop.
-        if x_riser > 0.0 && step == 0 && !in_lock {
+        // With breakdowns or the pitched riser on (`x_breakdown`,
+        // `x_pitch_riser`), or in a build asked for by hand, risers lead
+        // only into the drops that have a build: one sweep from the start
+        // of the build to the breath, the noise by as much as `x_riser`
+        // says and the climbing tone by `x_pitch_riser`, which starts on
+        // the riddim's root (220 to 440 Hz) and goes up one octave over a
+        // four-bar build and two over an eight-bar one.
+        if riser_new {
+            if bi.riser_start > 0 && !in_lock && (x_riser > 0.0 || bi.xp > 0.0) {
+                let mut hz = midicps(r.root as f64 + 36.0);
+                while hz < 220.0 {
+                    hz *= 2.0;
+                }
+                while hz >= 440.0 {
+                    hz /= 2.0;
+                }
+                let mut p = note_args();
+                p[np::DUR] = ((((bi.riser_start * 16) - bi.gap_steps).max(8)) as f64 * step_dur) as f32;
+                p[np::AMP] = trim as f32;
+                p[np::FALL] = 0.0;
+                p[np::LO] = 500.0;
+                p[np::HI] = 9000.0;
+                p[np::NOISE_MIX] = if x_riser > 0.0 { (0.4 + (0.6 * x_riser)) as f32 } else { 0.0 };
+                p[np::PITCH_MIX] = if bi.xp > 0.0 { (0.4 + (0.6 * bi.xp)) as f32 } else { 0.0 };
+                p[np::ROOT_HZ] = hz as f32;
+                p[np::OCTAVES] = if bi.riser_start >= 8 { 2.0 } else { 1.0 };
+                self.note(voice::SWEEP, t, p);
+            }
+        } else if x_riser > 0.0 && step == 0 && !in_lock {
             let lv_r = (0.4 + (0.6 * x_riser)) * trim;
             let b16 = bar.rem_euclid(16);
             let sweep = |me: &mut Self, steps: f64, amp: f64, fall: f32, lo: f32, hi: f32| {
@@ -1534,7 +1694,8 @@ impl Controller {
                 } else if b16 == 12 && !d_near_drop && (bar + 4) <= life_end && hash(seed, bar.div_euclid(16) as f64, 263.0) < x_riser {
                     sweep(self, 64.0, lv_r * 0.85, 0.0, 500.0, 9000.0);
                 }
-                if d_ret_now && bar > 0 {
+                // (Not under the crash of a drop impact, below.)
+                if d_ret_now && bar > 0 && !(bi.drop_now && bi.xi > 0.0) {
                     sweep(self, 16.0, lv_r * 0.85, 1.0, 600.0, 10000.0);
                 }
             } else {
@@ -1549,12 +1710,36 @@ impl Controller {
                 }
             }
         }
+        // The crash on a drop. Drop impact (`x_drop_impact`): a downward
+        // sweep with a splash of cymbal on its front, a bar long, or a bar
+        // and a half over half the dial. Without it, where risers lead
+        // into builds, the riser's own crash as it was.
+        if bi.drop_now && !in_lock && bar > 0 {
+            if bi.xi > 0.0 {
+                let mut p = note_args();
+                p[np::DUR] = (if bi.xi > 0.5 { 24.0 } else { 16.0 } * step_dur) as f32;
+                p[np::AMP] = ((0.55 + (0.45 * bi.xi)) * trim) as f32;
+                p[np::FALL] = 1.0;
+                p[np::LO] = 500.0;
+                p[np::HI] = 11000.0;
+                p[np::IMPACT] = bi.xi as f32;
+                self.note(voice::SWEEP, t, p);
+            } else if riser_new && x_riser > 0.0 {
+                let mut p = note_args();
+                p[np::DUR] = (16.0 * step_dur) as f32;
+                p[np::AMP] = ((0.4 + (0.6 * x_riser)) * trim * 0.85) as f32;
+                p[np::FALL] = 1.0;
+                p[np::LO] = 600.0;
+                p[np::HI] = 10000.0;
+                self.note(voice::SWEEP, t, p);
+            }
+        }
         // Vocal chops (`x_vox`), on the melodica's strip: a figure of two
         // bars, one of four, another every sixteen bars with its notes and
         // vowels moved round, kept in vocal register (200 to 400 Hz) so
         // fundamentals sit below every vowel's F1, and silent when chords are
         // dropped by the conductor.
-        if x_vox > 0.0 && !in_lock && !self.muted_at("stab", n) && hash(seed, bar.div_euclid(4) as f64, 271.0) < (0.25 + (0.6 * x_vox)) {
+        if x_vox > 0.0 && !in_lock && !self.muted_at("stab", n) && hash(seed, bar.div_euclid(4) as f64, 271.0) < (0.25 + (0.6 * x_vox) + peak_vox) {
             let hv = hash(seed, bar.div_euclid(16) as f64, 269.0);
             let rel = (bar.rem_euclid(2) * 16 + step) as f64;
             let penta: [f64; 5] = if r.mode == Mode::Phrygian { [0.0, 1.0, 5.0, 7.0, 10.0] } else { [0.0, 3.0, 5.0, 7.0, 10.0] };
@@ -1577,6 +1762,79 @@ impl Controller {
                 tone(&mut p, false);
                 self.note(voice::VOX, t, p);
             }
+        }
+        // The one sound in the breath before a drop (`x_drop_gap`; the
+        // conductor's `build_info` says which, and leaves its strip open):
+        // a vocal chop on the root (two of them, a vowel apart, in a breath
+        // of two beats), a clap, the tonic chord with its filter open, or
+        // a spoken line or a recording. It falls on the breath's first step.
+        if hush && bi.cue_kind > 0 {
+            let (gs, hb) = (bi.gap_step, bi.hb);
+            self.seq.hush = false;
+            match bi.cue_kind {
+                1 => {
+                    if gs == 0 || (gs == 2 && bi.gap_steps >= 8) {
+                        let mut f_vox = midicps(r.root as f64 + 24.0);
+                        while f_vox < 200.0 {
+                            f_vox *= 2.0;
+                        }
+                        let mut p = note_args();
+                        p[np::FREQ] = f_vox as f32;
+                        p[np::DUR] = (1.5 * step_dur) as f32;
+                        p[np::AMP] = ((0.6 + (0.4 * x_vox)) * trim) as f32;
+                        p[np::VOWEL] = (((((hb * 29.3) % 1.0) * 3.0).floor() as i64).min(2) + gs.div_euclid(2)).rem_euclid(3) as f32;
+                        p[np::PAN] = 0.0;
+                        p[np::SCOOP] = 0.3;
+                        tone(&mut p, false);
+                        self.note(voice::VOX, t, p);
+                    }
+                }
+                2 => {
+                    if gs == 0 {
+                        let mut p = note_args();
+                        p[np::AMP] = trim as f32;
+                        p[np::DECAY] = 0.15;
+                        tone(&mut p, false);
+                        self.note(voice::CLAP, td, p);
+                    }
+                }
+                3 => {
+                    if gs == 0 {
+                        let fr = self.chord_hz(&r, &r.chords[0], 55, 4);
+                        if x_piano < 1.0 {
+                            let mut p = note_args();
+                            p[np::AMP] = (back * (1.0 - x_piano)) as f32;
+                            p[np::DECAY] = (2.0 * step_dur * 1.2) as f32;
+                            freqs(&mut p, &fr);
+                            p[np::CUTOFF] = 2800.0;
+                            tone(&mut p, true);
+                            metal(&mut p);
+                            self.note(voice::STAB, t, p);
+                        }
+                        if x_piano > 0.0 {
+                            let mut p = note_args();
+                            p[np::AMP] = (trim * x_piano) as f32;
+                            p[np::DECAY] = ((2.0 * step_dur * 1.6) + 0.12) as f32;
+                            freqs(&mut p, &fr);
+                            p[np::BRIGHT] = 0.9;
+                            tone(&mut p, false);
+                            self.note(voice::PIANO, t, p);
+                        }
+                    }
+                }
+                _ => {
+                    if gs == 0 && self.seq.trace.is_none() {
+                        let (a, b) = ((hb * 71.3) % 1.0, (hb * 43.1) % 1.0);
+                        if self.get("x_mc") > 0.3 && self.clip_count("news") > 0 {
+                            let hz = self.chord_hz(&r, &chord, 55, 4);
+                            self.news_play(a, &hz, t, b);
+                        } else {
+                            self.mic_play(a, b, t);
+                        }
+                    }
+                }
+            }
+            self.seq.hush = true;
         }
         // The visitors: whoever the conductor's script has let in at this
         // step, and whoever a hand has asked for.

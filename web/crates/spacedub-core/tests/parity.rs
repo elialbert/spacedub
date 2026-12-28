@@ -3,7 +3,8 @@
 //! `fixtures/sc_dump_N.txt` are what the SuperCollider engine posted for
 //! `/sd/dev/day` and `/sd/dev/dump` on 2026-12-26 (with conductor.scd's lost
 //! gestures fixed), at
-//! eleven moments and settings (and two more from 2026-12-27): every riddim of the day, and for the one
+//! eleven moments and settings (and two more from 2026-12-27, and three with
+//! breakdowns in them from 2026-12-28): every riddim of the day, and for the one
 //! playing its record, every block of its plan with the bass phrases in
 //! full, and every gesture of the conductor's script. This engine must
 //! post the same. Two dumps that match are the same music.
@@ -52,6 +53,11 @@ const CASES: &[Case] = &[
     // The bass's subject, on a restless riddim and on Eli's (2026-12-27).
     Case { n: 11, preset: "e1", unix: 1798315200.0, sets: &[("x_subject", 1.0), ("feel_short", 0.0)], station: None },
     Case { n: 12, preset: "melodic", unix: 1798322400.0, sets: &[("x_subject", 0.5), ("feel_restless", 1.0)], station: None },
+    // Builds and drops: the house presets' scripts, with their breakdowns
+    // and peaks (2026-12-28).
+    Case { n: 13, preset: "deep house", unix: 1798315200.0, sets: &[], station: None },
+    Case { n: 14, preset: "tech house", unix: 1798315200.0, sets: &[], station: None },
+    Case { n: 15, preset: "piano house", unix: 1798315200.0, sets: &[], station: None },
 ];
 
 fn dump(case: &Case) -> Vec<String> {
@@ -278,6 +284,13 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 10, preset: "deep house", unix: 1798315200.0, bar: 8, bars: 16, sets: &[] },
     Passage { n: 11, preset: "tech house", unix: 1798315200.0, bar: 8, bars: 16, sets: &[] },
     Passage { n: 12, preset: "piano house", unix: 1798315200.0, bar: 8, bars: 16, sets: &[] },
+    // Builds and drops: two bars of groove, a breakdown with its build and
+    // its breath, the drop and the first bars of the peak. Eight bars of
+    // breakdown with a four-bar build (the second with the snare out until
+    // the build), and twelve with an eight-bar build.
+    Passage { n: 13, preset: "deep house", unix: 1798315200.0, bar: 38, bars: 16, sets: &[] },
+    Passage { n: 14, preset: "tech house", unix: 1798315200.0, bar: 22, bars: 16, sets: &[] },
+    Passage { n: 15, preset: "piano house", unix: 1798315200.0, bar: 82, bars: 20, sets: &[] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.
@@ -285,6 +298,14 @@ fn slot(voice: &str, name: &str) -> usize {
     use spacedub_core::events::np;
     let acid = voice.starts_with("acid");
     match name {
+        // Builds and drops: the kick's fall, and the sweep's pitched layer.
+        "sweep" => np::K_SWEEP,
+        "impact" => np::IMPACT,
+        "pitch" => np::PITCH,
+        "pitchMix" => np::PITCH_MIX,
+        "rootHz" => np::ROOT_HZ,
+        "octaves" => np::OCTAVES,
+        "noiseMix" => np::NOISE_MIX,
         "amp" => np::AMP,
         "freq" => np::FREQ,
         "dur" => np::DUR,

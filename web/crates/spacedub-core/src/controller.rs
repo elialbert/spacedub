@@ -441,9 +441,16 @@ impl Controller {
                 if v < 0.5 && self.desk.try_get("cloud.freeze").unwrap_or(0.0) != 0.0 {
                     self.set_key("cloud.freeze", 0.0);
                 }
+                // Nor a strip the conductor had pulled down: `ride` has no
+                // fader on the page, and a ghost throw or the breath before
+                // a drop would leave a voice or a return silent for good.
+                if v < 0.5 {
+                    self.rides_home();
+                }
             }
             Func::Visit(voice) => self.seq_visit(voice, v),
             Func::VisitHorn => self.seq_visit_horn(v),
+            Func::BuildNow => self.cond_build_now(v),
         }
     }
 

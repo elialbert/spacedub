@@ -700,8 +700,9 @@
 					momentary.add(k.("throw_" ++ f[0]));
 				};
 				// The conductor's own gain on the dry signal, in dB. Not a
-				// tuning: it rests at 0.
-				if(bandNames.includes(n)) {
+				// tuning: it rests at 0. (On the effects' returns it is the
+				// breath before a drop, `x_drop_gap`: the room pulled dry.)
+				if(bandNames.includes(n) or: { isRet }) {
 					add.(k.("ride"), -60, 0, 0, { |v| st.set(\ride, dbAmp.(v)) }, false);
 				};
 			};

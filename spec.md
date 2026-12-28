@@ -862,7 +862,7 @@ strip's fader, sends, cuts and throws are its.
 | Bass layer | `x_bass_layer` | 0 to 1. Every bass note also plays on the house bass, at this level against the body. Not in triplet bars. The body and the character under it are untouched (the growl has its own fader). |
 | Bass layer is | `x_bass_kind` | Organ under 25%, pluck to 75%, reese above. |
 | Pump | `x_pump` | 0 to 9 dB. The kick ducks the stab, skank, organ, melodica, sigh, horn and drone strips, with the same shape as it ducks the bass. |
-| Riser | `x_riser` | 0 to 1. On the sigh's strip: with the conductor on, climbs for four bars into long drop returns (two bars into 2-bar drops) and crashes on the return downbeat, falling back to 16-bar phrase boundaries only when no drop is nearby and never building into a drop; with the conductor off, climbs into every sixteenth bar and crashes on the one. The dial is also the level (40% of full at its least). |
+| Riser | `x_riser` | 0 to 1. (With Breakdowns or Pitched riser up it leads only into drops that have a build: see "Builds and drops".) On the sigh's strip: with the conductor on, climbs for four bars into long drop returns (two bars into 2-bar drops) and crashes on the return downbeat, falling back to 16-bar phrase boundaries only when no drop is nearby and never building into a drop; with the conductor off, climbs into every sixteenth bar and crashes on the one. The dial is also the level (40% of full at its least). |
 | Vocal chops | `x_vox` | 0 to 1. On the melodica's strip: a two-bar figure of four or five chops, one of four, another every sixteen bars with its notes (the riddim's pentatonic in vocal register, 200 to 400 Hz, below every vowel's F1) and vowels moved round. It plays in 25% to 85% of four-bar stretches by the dial, which is also the level, and sits out when the conductor drops chords. |
 
 Three Bass buttons (`feel_bass` 11 to 13), locked like styles 6 to 10:
@@ -935,6 +935,158 @@ Found on the way: the pluck's filter at first opened in a jump a
 millisecond into the note, which rang (the strip peaked 15 dB over the
 other two layers in the browser engine). Its envelope now starts at the
 top, in both engines.
+
+### Builds and drops: the seventh batch
+
+Built 2026-12-28 from `BUILDS_AND_DROPS_SPEC.md` (Eli: "we'll be building
+out house music drops support ... go to town"). The House batch gave the
+band its voices and its groove; the conductor was still a dub engineer,
+whose drops are short and leave the kick or the bass in. This batch is
+the arc a house record has: the floor goes for a **breakdown**, a
+**build** leads out of it, there is a **breath** of silence, the band
+**drops** back in, and for sixteen bars nothing is held back (the
+**peak**). Six dials and a button, in both engines. Every dial rests at
+0, where every script, every note and every sample is what it was (see
+"What was measured"). None of it has been heard.
+
+| Name | Control | What it does |
+| --- | --- | --- |
+| Breakdowns | `x_breakdown` | 0 to 1. The conductor writes breakdowns into the script: the kick, the bass, its character and the second bass are cut for 4 to 16 bars while the chords, the chops and the visitors stay, and the band is back on a sixteen-bar line, into a peak of sixteen bars. The dial is how often (the odds at each sixteen-bar line are 25% + 65% of it), how long (4 or 8 bars under 35%; 8, 8, 12 or 16 to 75%; 8, 12, 16 or 16 above) and how much groove there must be between two (48 bars at the bottom of the dial, 32 in the middle, 16 at the top). From 40% a riddim of 64 bars or more has one at least. Half of them leave the hats, 35% take the hats too, and 15% take the snare as well until the build begins. |
+| Snare build | `x_snare_build` | 0 to 1. Through the build the snare, and the clap with it by as much as Clap says, play a roll that doubles: over four bars a bar each of quarter notes, eighths and sixteenths and a last bar of sixteenths; over eight bars two of half notes, two of quarters, two of eighths and then the same two. From 45% the second half of the last bar is thirty-second notes, and from 70% three builds in ten end in triplets instead. Each hit is louder (from 30% of the roll's level to all of it), shorter (the noise from 140 ms to 45), brighter and higher (by up to 75% at full: a major sixth) than the one before. The dial is the roll's level, from 45% to all of it, and how far it climbs. The written snare, the ghost notes and the rolls into the echo stand down while it plays, and it stops at the breath. |
+| Filter build | `x_build_filter` | 0 to 1. Through a breakdown the stab's filter goes from 32% of its cutoff to 215% (at full), the piano from dull to bright and the acid line's filter from 45% to 210% with more resonance, all along an eased curve; through the peak they stay a little open. And through the build the conductor rides the mix's high-pass up (from 60 Hz to 1680 at full), sends the snare, the stab and the melodica further into the chamber (toward -4 dB), brightens the chamber by up to 0.85 of an octave and opens the echo's feedback toward 0.78: all let go on the drop, or at the breath. |
+| Pitched riser | `x_pitch_riser` | 0 to 1. A second layer of the riser, on the sigh's strip: two saws a little apart and a sine an octave over them, starting on the riddim's root (220 to 440 Hz) and climbing one octave over a four-bar build and two over an eight-bar one, faster toward the end, with a vibrato that speeds up, through a low-pass that opens. Nothing under 240 Hz. It plays with Riser at 0. |
+| Pre-drop breath | `x_drop_gap` | 0 to 1. The last steps before the drop are silent: half a beat under 35%, a beat to 75%, and above that two beats before the return of a breakdown of eight bars or more six times in ten. Every voice is cut, the three returns are pulled down by 48 dB times the dial (their strips' `ride`, which was already there: no new processing), the mix's high-pass is let go, and for the breath's last two steps the echo's feedback is 0.15, so the build does not ring on over the drop. In a breath of a beat or more, with odds of 25% + 65% of the dial, one sound has it to itself, of whichever of these the dials have playing: a vocal chop on the root (two, a vowel apart, in a breath of two beats), a clap, the tonic chord with its filter open, or a spoken line or a recording. |
+| Drop impact | `x_drop_impact` | 0 to 1. On the drop: a downward sweep with a splash of cymbal on its front (a bar long, a bar and a half over 50%), and from 15% a heavier kick: the one kick on the drop is up to 45% longer, falls from up to 25% higher and has a thump in it (180 to 65 Hz in 90 ms). It is the same drum on the same note, ahead of the same clipper, so its peak and its lowest note are what they always are. Over 25% the congas and the sixteenths of the driving hats are held back through the breakdown, and come in on the drop. In the peak the vocal chops come more often (by 20% of the dial), over 50% nothing is played under 104% of its weight, and over 30% the spring is not struck on a drop that has this crash. |
+| Build & drop now | `build_now` | A button (the conductor's group on the Dials tab, and beside Strike on the Dub pads). Four bars of breakdown and build from the next bar line, the breath, the drop and eight bars of peak, played with the dials as they stand. With every build dial and the riser at 0 it plays a build of its own (snare build and filter build at 60%, the breath at 50%, drop impact at 60%), so that it does something on any preset. It needs the band playing, does not start over one that is going, and does not go into the wash. With the conductor off only the notes of it are played (the roll, the riser, the crash): the cuts and the rides are the conductor's. Not saved. |
+
+How it is put together:
+
+- **One function says where a step stands in a build**
+  (`buildAt` in `conductor.scd`, `build_info` in `conductor.rs`): in a
+  breakdown, in its build, in the breath or in the peak, how far through
+  each, and what this build's dials are. The conductor asks it for the
+  desk and the sequencer for the notes. It is a function of the script,
+  the builds asked for by hand, the dials and the step, and of nothing
+  remembered, so joining a riddim in the middle of a build lands on the
+  same roll, the same filter and the same breath.
+- **A build leads out of a target.** A breakdown is one, and so is a build
+  asked for by hand. With any of the five dials other than Breakdowns up,
+  so is a dub drop of four bars or more that took the bass or the drums
+  away (`bassdrop`, `bassroom`, `drumsonly`), over its last four bars:
+  that is how one dial alone works on a dub preset. A drop that left the
+  kick and the bass in (`chordsout`, `subout`, `drumsbass`) never is.
+- **Breakdowns are a pass of their own at the end of the script**, with a
+  generator of their own (three numbers for every sixteen-bar line and two
+  more), so at 0 nothing is drawn. A breakdown has the script to itself
+  from four bars before it to the end of its peak: every drop, strike,
+  sweep, runaway, brake, freeze, catch, smear and receding that falls
+  there is taken out. (The spec had the peak's second half open to them;
+  a sweep into a return that was no longer there was the first thing the
+  first dump showed.)
+- **Each target has one number of its own**, from the step of its return,
+  and the breath's length, the sound in it and the roll's ending are made
+  out of that one. So they are the same on every hearing, they do not
+  move when another dial does, and a build asked for by hand has them too.
+- **In a breakdown the chords play** even where the riddim's plan has the
+  stab sitting that block out, and in the peak nobody sits out. (The
+  first passages posted had breakdowns with no chords in them at all: the
+  plan had benched the stab for those eight bars.)
+- **In the breath the sequencer plays nothing** but the one sound: a note
+  begun there on a cut strip would ring on over the drop when the strip
+  opened.
+- **With Breakdowns or Pitched riser up, risers lead only into drops that
+  have a build**: one sweep from the start of the build to the breath.
+  The risers into every sixteenth bar, and into drops that left the kick
+  in, are not played then. With both at 0 the riser is as it was.
+- **Rides go home.** The returns' `ride` is set to 0 at every step outside
+  a breath, on Stop, on a jump, on Reset, and when the conductor is
+  switched off (which it was not, for any ride: see `BUGS.md`, 48).
+
+Four presets use it. Each has the sigh's fader up (the riser and the
+crash play on it): `tech house` from -8 to -4 dB, `piano house` from -10
+to -5, `deep house` from -10 to -6, `club 128` from -12 to -6.
+
+| Preset | Breakdowns | Snare build | Filter build | Pitched riser | Breath | Drop impact |
+| --- | --- | --- | --- | --- | --- | --- |
+| `tech house` | 80% | 80% | 65% | 55% | 85% | 80% |
+| `piano house` | 75% | 65% | 75% | 70% | 60% | 75% |
+| `deep house` | 55% | 15% | 70% | 25% | 35% | 45% |
+| `club 128` | 65% | 55% | 70% | 40% | 65% | 65% |
+
+What was measured (`tests/drops.rs`, `tests/safety.rs`, and the private
+SuperCollider engine against the browser engine):
+
+- **At 0 nothing changes.** The SuperCollider engine posts the dumps and
+  passages it posted before (checked on six of them after the last
+  change), and all thirteen older dumps and thirteen older passages of
+  `tests/parity.rs` pass untouched but two: `sc_perf_11` and `12` each
+  lose the one riser into a sixteenth bar that the two presets no longer
+  play. The browser engine renders `e1`, `plain`, `dub tech`, `acid
+  warehouse` and the four house presets with the dials at 0 (45 s each
+  from bar 40) to the same samples as before, with the pools of voices at
+  their old sizes. With the pools at their new sizes five of the eight
+  differ: see "Found on the way".
+- **The two engines play the same builds**: the whole script of each of
+  the three house presets, breakdowns and peaks in it (`sc_dump_13` to
+  `15`), and three passages through a breakdown, its build, its breath,
+  the drop and the first bars of the peak, some 3,900 notes with every
+  new argument in them (`sc_perf_13` to `15`).
+- **And at the same levels**, each strip alone over a build and a drop of
+  `tech house`: the riser with its pitched layer and the crash within
+  0.7 dB in every band; the kick on the drop within 0.1 dB up to 1.6 kHz
+  (2 dB in the band of its click, on one hit); the roll with its claps
+  within 0.4 dB; the roll on the snare alone within 0.3 dB in all, with
+  the rim's band (400 Hz to 1.6 kHz) 2 to 3 dB lower in SuperCollider.
+- **Where breakdowns fall** (8,000 of them, six presets at six settings
+  of the dial): the return on a sixteen-bar line, 4 to 16 bars long, a
+  peak after each, the groove the dial asks for between two, and none of
+  the script's own gestures from four bars before to the end of the peak.
+- **The floor goes** (`tech house`, the riddim at 14:00): 35 to 100 Hz
+  falls from -18.3 dB to -47.4 in the breakdown, and 250 Hz to 4 kHz is
+  still there (-30.2 to -44.5). **The breath is quiet**: its second half
+  is at -46.5 dB against -23.7 for the build before it, and with the dial
+  at 0 the same stretch is at -19.8. **The band lands**: 35 to 100 Hz in
+  the three bars after the drop is at -18.4.
+- **The roll** over eight bars at 80%: 2, 2, 4, 4, 8, 8, 16 and 24 hits a
+  bar, the pitch from 1.00 to 1.60, the level three times up.
+- **Filter build** at full: the stab's cutoff from 420 Hz to 2,784
+  through an eight-bar breakdown, and the chord strip's top (1.5 to
+  8 kHz against 150 to 700 Hz) 12 dB up from its first two bars to its
+  last two.
+- **The pitched riser** alone at full: -36.9 dB in its second quarter and
+  -24.8 in its last on its strip, with -81.7 under 200 Hz.
+- **One dial alone on a dub preset**: `e1` with the breath at 50% has a
+  breath before three of its drops' returns; 16 of 4,308 notes fall in
+  them and are not played, and no other note moves.
+- **A build asked for by hand** on `e1`, in both engines: the floor is cut
+  on the next bar line, the high-pass climbs, the returns are pulled down
+  for the breath, and on the drop everything is where it was. Stopped,
+  switched off, reset or swapped for another preset in the middle of a
+  breath, no ride is left down.
+- **The limits hold** with all six dials, the riser, the clap and the
+  kick punch at their most, the low shelf and the makeup at 6 dB and five
+  faders up 6 dB, over forty bars of `tech house`, `piano house`, `deep
+  house` and `acid warehouse` with a drop in them: the peak at -1.00
+  dBFS, under 160 Hz at -14.3 dB or less and -9.9 in its loudest second
+  (the ceiling is -9), and under 25 Hz at -46.2 dB or less. The
+  SuperCollider engine over a breakdown and a drop of `tech house` and
+  `piano house` at the same settings: -1.00, -10.5 in the loudest second,
+  and -44.3 under 25 Hz.
+- **The browser engine's load** is 9.9% of real time (`smoke.mjs`).
+
+Found on the way:
+
+- **The browser engine ran out of snares.** It had six, and a roll into
+  the echo over ghost notes and a backbeat is more than six at once: the
+  oldest was cut short. This batch needed more for the build's roll
+  (ten, eight claps, four sweeps), and with them five of eight presets
+  render differently from before with every new dial at 0. With the old
+  pool sizes all eight are the same to the sample: the difference is the
+  notes that are no longer cut. SuperCollider never had the limit.
+- **The clap was 3 dB quieter in SuperCollider than in the browser**
+  (`BUGS.md`, 49): fixed there.
+- **A strip the conductor had pulled down stayed down when the conductor
+  was switched off** (`BUGS.md`, 48): fixed in both.
 
 ### The bass is the protagonist
 

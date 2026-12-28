@@ -458,6 +458,12 @@ pub struct Kick {
     knock: Sine,
     knock_f: Line,
     knock_env: Env,
+    // The thump of the kick on a drop (`x_drop_impact`).
+    impact: f32,
+    thump: Sine,
+    thump_f: Line,
+    thump_env: Env,
+    thump_hp: Biquad,
 }
 impl Kick {
     fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
@@ -467,10 +473,22 @@ impl Kick {
         // is shorter, the click louder, and there is a knock under it.
         let pn = clipf(arg(p[np::PUNCH], 0.0), 0.0, 1.0);
         let f = (56.0 * (1.0 - deep * 0.24)).max(cx.lowest * 1.08);
-        let decay = 0.26 * (1.0 + deep * 1.1) * (1.0 - pn * 0.3);
+        // (`decay` and `sweep` are the sequencer's for the kick on a drop:
+        // longer, and falling from higher. The note it settles on is the
+        // same.)
+        let decay = arg(p[np::DECAY], 0.26) * (1.0 + deep * 1.1) * (1.0 - pn * 0.3);
         self.h.start(born, wait, 0.001 + decay, cx.sr);
-        self.fenv = Env::new(&[f * 3.5 * (1.0 + pn * 0.9), f * 1.4, f], &[0.016 * (1.0 - pn * 0.35), 0.07 * (1.0 - pn * 0.3)], &[Curve::Exp]);
+        self.fenv = Env::new(&[f * arg(p[np::K_SWEEP], 3.5) * (1.0 + pn * 0.9), f * 1.4, f], &[0.016 * (1.0 - pn * 0.35), 0.07 * (1.0 - pn * 0.3)], &[Curve::Exp]);
         self.punch = pn;
+        // `impact`: a tone that falls from 180 to 65 Hz in 90 ms, added
+        // ahead of the clipper, so the drum's peak is what it always is.
+        self.impact = clipf(arg(p[np::IMPACT], 0.0), 0.0, 1.0);
+        if self.impact > 0.0 {
+            self.thump = Sine::new(0.0);
+            self.thump_f = Line::exp(180.0, 65.0, 0.09, cx.sr);
+            self.thump_env = Env::perc(0.001, 0.09, 1.0, -4.0);
+            self.thump_hp = Biquad::new(hpf(60.0, cx.sr));
+        }
         if pn > 0.0 {
             self.knock = Sine::new(0.0);
             self.knock_f = Line::exp(330.0, 150.0, 0.03, cx.sr);
@@ -494,6 +512,9 @@ impl Kick {
             }
             if self.punch > 0.0 && !self.knock_env.done {
                 sig += self.knock.next(self.knock_f.next(), cx.isr) * self.knock_env.next(cx.sr) * 0.5 * self.punch;
+            }
+            if self.impact > 0.0 && !self.thump_env.done {
+                sig += self.thump_hp.next(self.thump.next(self.thump_f.next(), cx.isr) * self.thump_env.next(cx.sr)) * 0.5 * self.impact;
             }
             sig = (sig * self.drive).tanh() * 0.5;
             sig = self.crunch.next(sig) * self.amp;
@@ -528,7 +549,10 @@ pub struct Snare {
 impl Snare {
     fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
         let deep = arg(p[np::DEEP], 0.0);
-        self.tune = 1.0 - deep * 0.3;
+        // `pitch` (the build roll, `x_snare_build`) tunes the rim and the
+        // body by that much, and the noise by its square root.
+        let pt = clipf(arg(p[np::PITCH], 1.0), 0.5, 2.5);
+        self.tune = (1.0 - deep * 0.3) * pt;
         // The longest part is a 0.4 s envelope, and 50 ms of silence.
         self.h.start(born, wait, 0.46, cx.sr);
         self.hit = Env::perc(0.0003, 0.004, 1.0, -4.0);
@@ -540,8 +564,8 @@ impl Snare {
         self.body = Sine::new(0.0);
         self.body_f = Line::exp(235.0, 178.0, 0.05, cx.sr);
         self.body_env = Env::perc(0.001, 0.09, 1.0, -4.0);
-        self.bp = Biquad::new(bpf(3600.0 * (1.0 - deep * 0.45), 0.9, cx.sr));
-        self.noise_env = Env::perc(0.001, 0.13 * (1.0 + deep * 0.6), 1.0, -5.0);
+        self.bp = Biquad::new(bpf(3600.0 * (1.0 - deep * 0.45) * pt.sqrt(), 0.9, cx.sr));
+        self.noise_env = Env::perc(0.001, arg(p[np::DECAY], 0.13) * (1.0 + deep * 0.6), 1.0, -5.0);
         self.crunch = Crunch::new(arg(p[np::CRUNCH], 0.0), 3600.0, cx.sr);
         self.amp = arg(p[np::AMP], 1.0);
         self.tone = arg(p[np::TONE], 0.0);
@@ -1662,7 +1686,8 @@ pub struct Clap {
 }
 impl Clap {
     fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
-        let dark = 1.0 - arg(p[np::DEEP], 0.0) * 0.3;
+        // (`pitch`, the build roll's, moves both bands by that much.)
+        let dark = (1.0 - arg(p[np::DEEP], 0.0) * 0.3) * clipf(arg(p[np::PITCH], 1.0), 0.5, 2.5);
         let d = arg(p[np::DECAY], 0.15).max(0.03);
         let crunch = arg(p[np::CRUNCH], 0.0);
         self.h.start(born, wait, 0.045 + d, cx.sr);
@@ -1685,8 +1710,10 @@ impl Clap {
         self.cl = Crunch::new(crunch, 4200.0, cx.sr);
         self.cr = Crunch::new(crunch, 4200.0, cx.sr);
         self.amp = arg(p[np::AMP], 1.0);
+        // (`Balance2`, equal power, at a level of the square root of two:
+        // in the middle each side is as it came.)
         let pan = clipf(arg(p[np::PAN], 0.0), -1.0, 1.0);
-        self.pan = (((1.0 - pan) * 0.5).sqrt(), ((1.0 + pan) * 0.5).sqrt());
+        self.pan = if pan == 0.0 { (0.5f32.sqrt(), 0.5f32.sqrt()) } else { pan2(pan) };
     }
     fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
         for i in std::mem::take(&mut self.h.wait)..SUB {
@@ -2002,6 +2029,14 @@ impl Vox {
 
 /// Sweep (`x_riser`), on the sigh's strip: noise through a resonant band-pass
 /// that climbs as it gets louder, or with `fall` sinks from a crash.
+///
+/// The pitched riser (`x_pitch_riser`) is a second layer, `pitch_mix` of it
+/// against `noise_mix` of the noise: two saws a little apart and a sine an
+/// octave over them, climbing `octaves` octaves from `root`, with a vibrato
+/// that speeds up, through a low-pass that opens. And `impact`
+/// (`x_drop_impact`, with `fall`) puts a splash of cymbal on the front of
+/// the crash. With those three at rest it is the sweep it was, sample for
+/// sample. (`engine/band.scd` has the figures.)
 #[derive(Clone, Default)]
 pub struct Sweep {
     h: Hdr,
@@ -2016,6 +2051,25 @@ pub struct Sweep {
     hi: f32,
     down: bool,
     lvl: f32,
+    noise_mix: f32,
+    // The pitched layer.
+    pitch_mix: f32,
+    root: f32,
+    octaves: f32,
+    vib: Sine,
+    saw_l: Saw,
+    saw_r: Saw,
+    top: Sine,
+    lp_l: Biquad,
+    lp_r: Biquad,
+    hp: [Biquad; 4],
+    f_now: f32,
+    det: f32,
+    // The splash.
+    impact: f32,
+    splash: Env,
+    sl: Biquad,
+    sr: Biquad,
 }
 impl Sweep {
     fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
@@ -2033,8 +2087,31 @@ impl Sweep {
         self.hr = Biquad::new(h);
         self.amp = arg(p[np::AMP], 1.0);
         self.lvl = 0.0;
+        self.noise_mix = arg(p[np::NOISE_MIX], 1.0);
+        self.pitch_mix = arg(p[np::PITCH_MIX], 0.0);
+        if self.pitch_mix > 0.001 {
+            self.root = clipf(arg(p[np::ROOT_HZ], 220.0), 120.0, 880.0);
+            self.octaves = clipf(arg(p[np::OCTAVES], 1.0), 0.5, 2.0);
+            self.vib = Sine::new(0.0);
+            self.saw_l = Saw::default();
+            self.saw_r = Saw::default();
+            self.top = Sine::new(0.0);
+            self.lp_l = Biquad::default();
+            self.lp_r = Biquad::default();
+            self.hp = [Biquad::new(hpf(240.0, cx.sr)); 4];
+            self.f_now = self.root;
+            self.det = 0.006;
+        }
+        self.impact = if self.down { clipf(arg(p[np::IMPACT], 0.0), 0.0, 1.0) } else { 0.0 };
+        if self.impact > 0.0 {
+            self.splash = Env::perc(0.001, 0.35, 1.0, -4.0);
+            let h = hpf(4500.0, cx.sr);
+            self.sl = Biquad::new(h);
+            self.sr = Biquad::new(h);
+        }
     }
     fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
+        let tonal = self.pitch_mix > 0.001;
         for i in std::mem::take(&mut self.h.wait)..SUB {
             if self.h.k % SUB as u64 == 0 {
                 let x = self.prog.next();
@@ -2049,10 +2126,42 @@ impl Sweep {
                     self.br.target(c);
                 }
                 self.lvl = if self.down { (1.0 - x) * (1.0 - x) } else { x * x };
+                if tonal {
+                    let kisr = SUB as f32 * cx.isr;
+                    self.f_now = self.root * 2f32.powf(self.octaves * x.powf(1.25)) * (1.0 + self.vib.next(2.0 + 8.0 * x, kisr) * 0.006 * x);
+                    self.det = 0.006 + 0.008 * x;
+                    let c = rlpf(clipf(self.f_now * (1.6 + 3.4 * x), 200.0, 9000.0), 0.45, cx.sr);
+                    if self.h.k == 0 {
+                        self.lp_l = Biquad::new(c);
+                        self.lp_r = Biquad::new(c);
+                    } else {
+                        self.lp_l.target(c);
+                        self.lp_r.target(c);
+                    }
+                }
             }
             let g = self.lvl * self.env.next(cx.sr) * self.amp * 0.6;
-            l[i] += self.hl.next(self.bl.next(cx.rng.bi())) * g;
-            r[i] += self.hr.next(self.br.next(cx.rng.bi())) * g;
+            if self.noise_mix > 0.0 {
+                let gn = g * self.noise_mix;
+                l[i] += self.hl.next(self.bl.next(cx.rng.bi())) * gn;
+                r[i] += self.hr.next(self.br.next(cx.rng.bi())) * gn;
+            }
+            if tonal {
+                let f = self.f_now;
+                let top = self.top.next(f * 2.0, cx.isr) * 0.4;
+                let tl = self.lp_l.next(self.saw_l.next(f * (1.0 - self.det), cx.isr) + top);
+                let tr = self.lp_r.next(self.saw_r.next(f * (1.0 + self.det), cx.isr) + top);
+                let gp = g * self.pitch_mix * 0.55;
+                let tl = self.hp[0].next(tl);
+                let tr = self.hp[2].next(tr);
+                l[i] += self.hp[1].next(tl) * gp;
+                r[i] += self.hp[3].next(tr) * gp;
+            }
+            if self.impact > 0.0 && !self.splash.done {
+                let gs = self.splash.next(cx.sr) * self.impact * 0.5 * self.amp;
+                l[i] += self.sl.next(cx.rng.bi()) * gs;
+                r[i] += self.sr.next(cx.rng.bi()) * gs;
+            }
             self.h.k += 1;
             if self.h.k >= self.h.end {
                 self.h.on = false;
@@ -2139,7 +2248,9 @@ impl Band {
             growl: (0..8).map(|_| Growl::new(sr, rng)).collect(),
             mid: (0..4).map(|_| Growl::new(sr, rng)).collect(),
             kick: vec![Kick::default(); 4],
-            snare: vec![Snare::default(); 6],
+            // (Ten snares and eight claps: a build's roll ends in thirty-second
+            // notes, and no hit of it may take another's place.)
+            snare: vec![Snare::default(); 10],
             hat: vec![Hat::default(); 10],
             stab: vec![Stab::default(); 4],
             skank: (0..4).map(|_| Skank::new(sr, rng)).collect(),
@@ -2152,11 +2263,11 @@ impl Band {
             drone: vec![Drone::default(); 2],
             acid_stab: vec![Acid::default(); 6],
             acid_perc: vec![Acid::default(); 6],
-            clap: vec![Clap::default(); 3],
+            clap: vec![Clap::default(); 8],
             house_bass: vec![HouseBass::default(); 4],
             piano: vec![Piano::default(); 6],
             vox: vec![Vox::default(); 4],
-            sweep: vec![Sweep::default(); 3],
+            sweep: vec![Sweep::default(); 4],
             born: 0,
         }
     }

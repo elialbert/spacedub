@@ -36,6 +36,11 @@
 	var baseOf = { |key| base[key] ? (restoring[key] ? get.(key)) };
 	// The lean from outside, as it stood when the script was written.
 	var leanSnap = (d: 0, w: 0, t: 0);
+	// Builds and drops ("Builds and drops" in spec.md): the riddim the
+	// script was written for, its breakdowns and the dub drops a build may
+	// lead out of, and the builds asked for by hand ("Build & drop now").
+	var scriptRiddim = nil, bdList = [], secList = [], manualBuilds = [];
+	var lifeEnd, buildAt, targetMute, noBuild, fxNames = [\echo, \spring, \chamber], floorVoices = [\kick, \bass, \growl, \mid];
 
 	// A random generator that depends on nothing outside itself: the
 	// Park-Miller sequence, in floats, which are exact at this size.
@@ -661,11 +666,172 @@
 
 		out.addAll(vis);
 
+		// Breakdowns (`x_breakdown`): the floor goes (the kick, the bass, its
+		// character and the second bass) for four to sixteen bars while the
+		// chords and the visitors stay, and the band comes back on a
+		// sixteen-bar line into sixteen bars at full (the peak). A pass of
+		// its own at the end, with a generator of its own: at 0 nothing is
+		// drawn and the script is what it was. Three numbers for every
+		// sixteen-bar line, and two more after them. A breakdown has the
+		// script to itself from four bars before it to the end of its
+		// peak: every drop, strike, sweep, runaway, brake, freeze, catch,
+		// smear and receding that falls there is taken out.
+		{
+			var xBd = get.(\x_breakdown) ? 0;
+			if(xBd > 0) {
+				var rDrop = rngMake.((sSeed * 67.0) + 4519);
+				var minGroove = ((48 - (32 * xBd)) / 16).round.asInteger.max(1) * 16, odds = 0.25 + (0.65 * xBd);
+				var lens = if(xBd < 0.35) { [4, 8] } { if(xBd <= 0.75) { [8, 8, 12, 16] } { [8, 12, 16, 16] } };
+				var bds = List.new, last = 0, b = 16, zl, zf;
+				var theirs = [\mute, \strike, \sweep, \runaway, \brake, \freeze, \auxcatch, \catchcut, \smear, \recede];
+				var put = { |bar, len, z|
+					var build = if(xBd < 0.35) { len.min(4) } { if(len >= 12) { 8 } { 4 } };
+					bds.add((bar: bar, len: len, build: build, flavor: if(z < 0.5) { 0 } { if(z < 0.85) { 1 } { 2 } }));
+				};
+				while { (b + 16) <= washStart } {
+					var z = 3.collect { rDrop.value }, len = lens[ix.(z[1], lens.size)].min(b - 8);
+					if((z[0] < odds) and: { (b - len - last) >= minGroove }) { put.(b, len, z[2]); last = b };
+					b = b + 16;
+				};
+				// A riddim of 64 bars or more has one at least, from 40% up.
+				zl = rDrop.value; zf = rDrop.value;
+				if(bds.isEmpty and: { xBd >= 0.4 } and: { total >= 64 }) {
+					b = ((washStart * 0.55) / 16).floor.asInteger * 16;
+					if(b >= 16) { put.(b, lens[ix.(zl, lens.size)].min(b - 8), zf) };
+				};
+				bds.do { |d|
+					var from = stp.(d[\bar] - d[\len], 0), to = stp.(d[\bar], 0);
+					// (`reject` answers an Array: a List again, as above.)
+					out = out.reject { |g| (theirs.includes(g[\type]) or: { [\feed, 'brake feed'].includes(g[\name]) })
+						and: { g[\from] < (to + 256) } and: { g[\to] > (from - 64) } }.asList;
+					// Flavour 0 leaves the hats, 1 takes them too, 2 takes
+					// the snare as well until the build begins.
+					out.add((type: \breakdown, name: \breakdown, from: from, to: to, buildFrom: to - (d[\build] * 16),
+						flavor: d[\flavor], voices: floorVoices ++ [[], [\hat], [\hat, \snare]][d[\flavor]]));
+					out.add((type: \peak, name: 'drop peak', from: to, to: (to + 256).min(stp.(washStart, 0))));
+				};
+			};
+		}.value;
+
 		// Wash out, then the airlock: the band is gone and the echo is left
 		// turning until the next riddim comes in under it.
 		out.add((type: \wash, name: \washout, from: stp.(washStart, 0), to: stp.(total, 0)));
 		out.add((type: \airlock, name: \airlock, from: stp.(total, 0), to: stp.(riddim[\bars], 0)));
 		out.asArray;
+	};
+
+	// Where a riddim's wash begins, in sixteenths: nothing of a build
+	// happens from there on.
+	lifeEnd = { |riddim|
+		var total = riddim[\bars] - (riddim[\airlock] ? 0);
+		(total - 8.min(total div: 4)) * 16;
+	};
+	noBuild = (active: false, inBreak: false, inBuild: false, inGap: false, inPeak: false, breakProg: 0, buildProg: 0,
+		buildBars: 4, buildStep: 0, gapSteps: 0, gapStep: 0, cueKind: 0, dropNow: false, riserStart: 0, isFloor: false,
+		manual: false, voices: [], flavor: 0, sinceDrop: 0, hb: 0, xs: 0, xf: 0, xp: 0, xg: 0, xi: 0);
+	// Where step n stands in a build, for the conductor and the sequencer
+	// both. It is a function of the script, the builds asked for by hand,
+	// the dials and the step, and of nothing remembered: joining in the
+	// middle of a build lands on the same roll, the same filter and the
+	// same breath.
+	//
+	// A build leads out of a target: a build asked for by hand, a
+	// breakdown of the script, or (with any of the five build dials up) a
+	// dub drop of four bars or more that took the bass or the drums away
+	// (`bassdrop`, `bassroom`, `drumsonly`), its last four bars. A target
+	// is [from, to): the band is back on `to`. Inside it the build is
+	// [buildFrom, to) and the breath the last `gapSteps` of that; after
+	// it the peak runs to `peakTo`.
+	//
+	// Each target has one number of its own, `hb`, from the step of its
+	// return, and the choices that go together are made out of that one
+	// (see "Known gotchas" in STATE.md).
+	buildAt = { |riddim, n|
+		var raw = [\x_snare_build, \x_build_filter, \x_pitch_riser, \x_drop_gap, \x_drop_impact].collect { |k| get.(k) ? 0 };
+		var any = raw.any { |x| x > 0 }, auto = isAuto.(), life, cands, t, tDrop;
+		if(riddim.isNil or: { manualBuilds.isEmpty and: { auto.not or: { bdList.isEmpty and: { any.not } } } }) { noBuild } {
+			life = lifeEnd.(riddim);
+			cands = List.new;
+			if(n < life) {
+				manualBuilds.do { |m|
+					cands.add((from: m[\from], to: m[\to], buildFrom: m[\from], peakTo: (m[\to] + 128).min(life), isFloor: true,
+						manual: true, demo: m[\demo], voices: floorVoices, flavor: 0));
+				};
+				if(auto) {
+					bdList.do { |g|
+						cands.add((from: g[\from], to: g[\to], buildFrom: g[\buildFrom], peakTo: (g[\to] + 256).min(life), isFloor: true,
+							manual: false, demo: false, voices: g[\voices], flavor: g[\flavor]));
+					};
+					if(any) {
+						secList.do { |g|
+							// (Not within sixteen bars of a breakdown.)
+							if((g[\to] < life) and: { bdList.every { |b| (g[\to] <= (b[\from] - 256)) or: { g[\from] >= (b[\to] + 256) } } }) {
+								cands.add((from: g[\from], to: g[\to], buildFrom: g[\to] - 64,
+									peakTo: if(raw[4] > 0) { (g[\to] + 128).min(life) } { g[\to] }, isFloor: false,
+									manual: false, demo: false, voices: [], flavor: 0));
+							};
+						};
+					};
+				};
+			};
+			t = cands.detect { |c| (n >= c[\from]) and: { n < c[\to] } };
+			if(t.isNil) { t = cands.detect { |c| (n >= c[\to]) and: { n < c[\peakTo] } } };
+			tDrop = cands.detect { |c| c[\to] == n };
+			if(t.isNil and: { tDrop.isNil }) { noBuild } {
+				var c = t ? tDrop, demo = c[\demo];
+				// A build asked for by hand with every build dial at rest
+				// is a build all the same: these are what it plays.
+				var xs = if(demo) { 0.6 } { raw[0] }, xf = if(demo) { 0.6 } { raw[1] }, xg = if(demo) { 0.5 } { raw[3] };
+				var xi = if(demo and: { raw[4] <= 0 }) { 0.6 } { raw[4] };
+				var hb = rngMake.(((riddim[\scriptSeed] ? riddim[\seed]) * 71.0) + 4817 + (c[\to] * 7919.0)).value;
+				var lenBars = (c[\to] - c[\from]) div: 16, buildBars = (c[\to] - c[\buildFrom]) div: 16;
+				// The breath: half a beat, a beat, or at the top of the dial
+				// two beats before the return of a long one.
+				var gap = case { xg <= 0 } { 0 } { xg < 0.35 } { 2 } { xg < 0.75 } { 4 }
+					{ if((lenBars >= 8) and: { ((hb * 61.7) % 1) < 0.6 }) { 8 } { 4 } };
+				var inBreak = t.notNil and: { n >= c[\from] } and: { n < c[\to] };
+				var inGap = inBreak and: { n >= (c[\to] - gap) };
+				var cue = 0;
+				// One sound alone in the breath, of those the dials have
+				// playing: 1 a vocal chop, 2 a clap, 3 a chord, 4 a spoken
+				// line or a recording.
+				if((gap >= 4) and: { ((hb * 37.3) % 1) < (0.25 + (0.65 * xg)) }) {
+					var kinds = List.new;
+					if((get.(\x_vox) ? 0) > 0.1) { kinds.add(1) };
+					if((get.(\x_clap) ? 0) > 0.3) { kinds.add(2) };
+					if(((get.(\x_piano) ? 0) > 0.3) or: { (get.(\x_house_chords) ? 0) > 0.3 }) { kinds.add(3) };
+					if((((get.(\x_mc) ? 0) > 0.3) and: { ctx[\clipCount].(\news) > 0 })
+						or: { ((get.(\x_mic_more) ? 0) > 0.3) and: { ctx[\clipCount].(\mic) > 0 } }) { kinds.add(4) };
+					if(kinds.notEmpty) { cue = kinds[(((hb * 113.9) % 1) * kinds.size).floor.asInteger.min(kinds.size - 1)] };
+				};
+				(active: true, inBreak: inBreak, inGap: inGap,
+					inBuild: (inBreak and: { n >= c[\buildFrom] } and: { inGap.not }),
+					inPeak: (t.notNil and: { inBreak.not }),
+					breakProg: if(inBreak) { (n - c[\from]) / (c[\to] - c[\from]) } { 0 },
+					buildProg: if(inBreak and: { n >= c[\buildFrom] }) { (n - c[\buildFrom]) / (c[\to] - c[\buildFrom]) } { 0 },
+					buildBars: buildBars, buildStep: (n - c[\buildFrom]).max(0), gapSteps: gap, gapStep: (n - (c[\to] - gap)).max(0),
+					cueKind: cue, cueStrip: [nil, \melodica, \snare, \stab, nil][cue], dropNow: tDrop.notNil,
+					riserStart: if(inBreak and: { n == c[\buildFrom] }) { buildBars } { 0 },
+					isFloor: c[\isFloor], manual: c[\manual], voices: c[\voices], flavor: c[\flavor], sinceDrop: n - c[\to],
+					hb: hb, xs: xs, xf: xf, xp: raw[2], xg: xg, xi: xi);
+			};
+		};
+	};
+	// What a build says of a strip's cut at this step: true, false, or
+	// nil where it has nothing to say and the script decides. In the
+	// breath everything is cut but the strip of the one sound in it. In
+	// the build the snare is open, for the roll. And a breakdown or a
+	// build asked for by hand has the whole band to itself: its floor is
+	// cut and nothing else is.
+	targetMute = { |bi, vc|
+		case
+		{ bi[\inGap] } { vc != bi[\cueStrip] }
+		{ bi[\inBuild] and: { vc == \snare } and: { (bi[\xs] > 0) or: { bi[\isFloor] } } } { false }
+		{ bi[\inBreak] and: { bi[\isFloor] } } { bi[\voices].includes(vc) }
+		// (And the eight bars after a drop asked for by hand are at full:
+		// a dub drop of the script's that falls there is not played.)
+		{ bi[\inPeak] and: { bi[\manual] } } { false }
+		{ nil };
 	};
 
 	sendKeys = [
@@ -686,6 +852,8 @@
 		var colour = get.(\x_fx_colour) ? 0;
 		lastVars = v;
 		voices.do { |vc| out[(vc ++ ".mute").asSymbol] = 0; out[(vc ++ ".ride").asSymbol] = 0 };
+		// The effects' returns are choked in the breath before a drop (below).
+		fxNames.do { |f| out[(f ++ ".ride").asSymbol] = 0 };
 		// The effects' colour (`x_fx_colour`): darker at night, brighter
 		// with tension, each with a slow wander of its own, around
 		// wherever the hand left them. At 0 they are the hand's alone.
@@ -791,6 +959,42 @@
 				);
 			};
 		};
+		// Builds and drops: what the build at this step does to the desk.
+		{
+			var bi = buildAt.(riddim, n), bf = bi[\xf];
+			if(bi[\active]) {
+				if(bi[\manual] and: { bi[\inBreak] }) { active.add('build & drop') };
+				voices.do { |vc|
+					var m = targetMute.(bi, vc);
+					if(m.notNil) { out[(vc ++ ".mute").asSymbol] = if(m) { 1 } { 0 } };
+				};
+				// Filter build (`x_build_filter`): through the build the mix's
+				// high-pass climbs (to 1680 Hz at full), the snare, the stab
+				// and the melodica go further into the chamber and the
+				// chamber brightens by up to an octave, and the echo's
+				// feedback opens toward 0.78: all let go on the drop, or
+				// at the breath.
+				if(bi[\inBuild] and: { bf > 0 }) {
+					var x2 = bi[\buildProg].squared, top = (60 * (28 ** bf)).clip(60, 1800);
+					out[\bus_sweep] = (60 * ((top / 60) ** (bi[\buildProg] ** 1.35))).round(1);
+					out['stab.send_chamber'] = lerp.(out['stab.send_chamber'], out['stab.send_chamber'].max(-4), x2 * bf).round(0.5);
+					['snare.send_chamber', 'melodica.send_chamber'].do { |k|
+						var b = lend.(k);
+						out[k] = lerp.(b, b.max(-4), x2 * bf).round(0.5);
+					};
+					out['chamber.lpf'] = ((out['chamber.lpf'] ?? { lend.('chamber.lpf') }) * (2 ** (0.85 * bf * x2))).clip(500, 10000).round(50);
+					out['echo.fb'] = lerp.(out['echo.fb'], out['echo.fb'].max(0.78), x2 * bf * 0.7).round(0.02);
+				};
+				// The breath (`x_drop_gap`): the three returns are pulled
+				// down (48 dB at full; the strips' `ride`, which costs
+				// nothing), and for its last two steps the echo is all but
+				// emptied, so that the build does not ring on over the drop.
+				if(bi[\inGap]) {
+					fxNames.do { |f| out[(f ++ ".ride").asSymbol] = (-48 * bi[\xg]).round(0.5) };
+					if(bi[\gapStep] >= (bi[\gapSteps] - 2)) { out['echo.fb'] = 0.15 };
+				};
+			};
+		}.value;
 		lastActive = active.asArray;
 		out;
 	};
@@ -799,7 +1003,7 @@
 		var key = [riddim[\seed], riddim[\scriptSeed], riddim[\bars], start, get.(\cond_density), get.(\cond_wetness), get.(\cond_tension), get.(\lean_on),
 			(get.(\feel_sparse) ? 0).round(0.05), riddim[\feel]]
 			++ [\x_bass_throw, \x_kick_throw, \x_strip_sweep, \x_recede, \x_causal, \x_news_drops,
-				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch, \x_mc, \x_mic_more, \x_tight_drops, \x_triplets, \x_house_chords, \x_riff_busy].collect { |k| (get.(k) ? 0).round(0.02) };
+				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch, \x_mc, \x_mic_more, \x_tight_drops, \x_triplets, \x_house_chords, \x_riff_busy, \x_breakdown].collect { |k| (get.(k) ? 0).round(0.02) };
 		if(key != scriptKey) {
 			// The lean is read here and held for the life of the script:
 			// it changes by the hour, and a script should not be rewritten
@@ -809,7 +1013,11 @@
 			} { (d: 0, w: 0, t: 0) };
 			script = makeScript.(riddim, start);
 			scriptKey = key;
+			bdList = script.select { |g| g[\type] == \breakdown };
+			secList = script.select { |g| (g[\type] == \mute) and: { [\bassdrop, \bassroom, \drumsonly].includes(g[\name]) }
+				and: { (g[\to] - g[\from]) >= 64 } };
 		};
+		scriptRiddim = riddim;
 	};
 
 	isAuto = { get.(\cond_auto) > 0.5 };
@@ -886,7 +1094,8 @@
 			// back at 0.92 and over and would turn for minutes: down to
 			// the most it has in the body of a riddim.
 			if((get.('echo.fb') ? 0) > 0.72) { set.('echo.fb', 0.72) };
-			voices.do { |vc| set.((vc ++ ".ride").asSymbol, 0) };
+			(voices ++ fxNames).do { |vc| set.((vc ++ ".ride").asSymbol, 0) };
+			manualBuilds = [];
 			// What was on its way back goes back now: the epoch above has
 			// cancelled its callback.
 			restoring.keysValuesDo { |key, val| set.(key, val) };
@@ -904,6 +1113,7 @@
 		// it (a freeze, a runaway, the sweep) with nothing to put it
 		// back. So they are cancelled, and the next step sets everything.
 		{ n == \jump } {
+			manualBuilds = [];
 			epoch = epoch + 1;
 			restoring.keysValuesDo { |key, val| set.(key, val) };
 			restoring = IdentityDictionary.new;
@@ -918,7 +1128,13 @@
 			script.do { |g|
 				if(g[\from] == n) {
 					switch(g[\type],
-						\strike, { SystemClock.sched(when, { if(e == epoch) { ctx[\strike].value }; nil }) },
+						// (Not on a drop that has its own crash: `x_drop_impact`.)
+						\strike, {
+							var bi = buildAt.(riddim, n);
+							if((bi[\dropNow] and: { bi[\xi] > 0.3 }).not) {
+								SystemClock.sched(when, { if(e == epoch) { ctx[\strike].value }; nil });
+							};
+						},
 						\mic, { ctx[\micPlay].(g[\a], g[\b], when) },
 						\news, {
 							var chord = riddim[\chords][riddim[\chordBars][(n div: 16) % riddim[\chordBars].size]];
@@ -933,7 +1149,7 @@
 			restoring.keysValuesDo { |key, val| set.(key, val) };
 			restoring = IdentityDictionary.new;
 			giveBack.(nil);
-			voices.do { |vc| set.((vc ++ ".ride").asSymbol, 0) };
+			(voices ++ fxNames).do { |vc| set.((vc ++ ".ride").asSymbol, 0) };
 		};
 	};
 
@@ -952,7 +1168,13 @@
 			ctx[\deskAdd].(\cond_auto, 0, 1, 1, { |v|
 				applied = IdentityDictionary.new; epoch = epoch + 1;
 				// Switched off over a frozen cloud: nothing else would let it go.
-				if(v < 0.5) { set.('cloud.freeze', 0) };
+				// Nor a strip the conductor had pulled down: `ride` has no
+				// fader on the panel, and a ghost throw or the breath before a
+				// drop would leave a voice or a return silent for good.
+				if(v < 0.5) {
+					set.('cloud.freeze', 0);
+					(voices ++ fxNames).do { |vc| set.((vc ++ ".ride").asSymbol, 0) };
+				};
 			});
 			// The reveals in the script at step n, for the sequencer, which
 			// plays the visitors' notes. None with the conductor off.
@@ -993,7 +1215,8 @@
 			ctx[\mutedAt] = { |voice, n|
 				var key = (voice ++ ".mute").asSymbol;
 				if(isAuto.().not or: { overrides.includes(key) }) { (get.(key) ? 0) > 0.5 } {
-					script.any { |g|
+					var bi = buildAt.(scriptRiddim, n), m = if(bi[\active]) { targetMute.(bi, voice) } { nil };
+					if(m.notNil) { m } { script.any { |g|
 						(n >= g[\from]) and: { n < g[\to] } and: {
 							var x = (n - g[\from]) / (g[\to] - g[\from]).max(1);
 							switch(g[\type],
@@ -1002,15 +1225,23 @@
 								\airlock, { true },
 								{ false });
 						};
-					};
+					} };
 				};
+			};
+			// Where step n of this riddim stands in a build: see `buildAt`.
+			// (Asked once a step by the sequencer: a build asked for by hand
+			// is forgotten here when its peak is over.)
+			ctx[\buildInfo] = { |riddim, n|
+				if(manualBuilds.notEmpty) { manualBuilds = manualBuilds.reject { |m| n >= (m[\to] + 128) } };
+				buildAt.(riddim, n);
 			};
 			// The script for the riddim in play, without playing the desk.
 			ctx[\condEnsure] = { |riddim, start| if(isAuto.()) { ensure.(riddim, start) } };
 			// True in the first beat after a bass drop ends, for "Now playing".
 			ctx[\isBassReturn] = { |n|
 				isAuto.() and: { script.any { |g| (g[\type] == \mute) and: { g[\name] != \clearsub }
-					and: { g[\voices].includes(\bass) } and: { n >= g[\to] } and: { n < (g[\to] + 4) } } };
+					and: { g[\voices].includes(\bass) } and: { n >= g[\to] } and: { n < (g[\to] + 4) } }
+					or: { var bi = buildAt.(scriptRiddim, n); bi[\inPeak] and: { bi[\isFloor] } and: { bi[\sinceDrop] < 4 } } };
 			};
 			ctx[\deskAdd].(\cond_density, -0.5, 0.5, 0, regen);
 			ctx[\deskAdd].(\cond_wetness, -0.5, 0.5, 0, regen);
@@ -1042,6 +1273,26 @@
 			ctx[\deskAdd].(\x_mic_more, 0, 1, 0, regen);
 			// Crisp bass returns: quantize sub-out drops to 4/8-bar downbeats with full body + growl.
 			ctx[\deskAdd].(\x_tight_drops, 0, 1, 0, regen);
+			// Builds and drops: how often the floor is taken away for a
+			// breakdown, how far the filters and the room open through a
+			// build, and how long the breath before the drop is.
+			ctx[\deskAdd].(\x_breakdown, 0, 1, 0, regen);
+			ctx[\deskAdd].(\x_build_filter, 0, 1, 0, { });
+			ctx[\deskAdd].(\x_drop_gap, 0, 1, 0, { });
+			// "Build & drop now": four bars of breakdown and build from the
+			// next bar line, the breath, the drop, and eight bars of peak.
+			// With every build dial at rest it plays a build of its own
+			// (see `buildAt`). Not where one is already going, nor into the
+			// wash. Not saved.
+			ctx[\deskAdd].(\build_now, 0, 1, 0, { |x|
+				if((x > 0.5) and: { seq.running }) {
+					var r = seq.riddim, from = ((seq.nextStep + 1) / 16).ceil.asInteger * 16;
+					if(r.notNil and: { (from + 64) <= lifeEnd.(r) } and: { manualBuilds.every { |m| from >= (m[\to] + 128) } }) {
+						var demo = [\x_snare_build, \x_build_filter, \x_pitch_riser, \x_riser, \x_drop_gap].every { |k| (get.(k) ? 0) <= 0 };
+						manualBuilds = manualBuilds.add((from: from, to: from + 64, demo: demo));
+					};
+				};
+			}, false);
 			// Outside inputs (the panel sends these): small pushes on the
 			// same three variables. Not saved, and zero until they arrive.
 			[\lean_density, \lean_wetness, \lean_tension].do { |k|
@@ -1095,7 +1346,8 @@
 				base = IdentityDictionary.new;
 				restoring = IdentityDictionary.new;
 				epoch = epoch + 1;
-				voices.do { |vc| set.((vc ++ ".ride").asSymbol, 0) };
+				(voices ++ fxNames).do { |vc| set.((vc ++ ".ride").asSymbol, 0) };
+				manualBuilds = [];
 				set.('cloud.freeze', 0);
 				set.(\cloud_freeze_now, 0);
 			};
@@ -1144,7 +1396,9 @@
 					}.do { |g|
 						"DUMP gesture % % % %-% %".format(g[\type], g[\name], g[\key] ? "", g[\from], g[\to],
 							(g[\voices] ? "").asString ++ " " ++ (((g[\factor] ? g[\top]) ? g[\bend]) ? "").asString
-							++ " " ++ (g[\a] ? "").asString ++ " " ++ (g[\b] ? "").asString).postln;
+							++ " " ++ (g[\a] ? "").asString ++ " " ++ (g[\b] ? "").asString
+							// (A breakdown's build and flavour: nothing more on any other line.)
+							++ if(g[\buildFrom].notNil) { " build " ++ g[\buildFrom] ++ " flavor " ++ g[\flavor] } { "" }).postln;
 					};
 					"DUMP end".postln;
 				});
@@ -1155,7 +1409,7 @@
 					sc.do { |g| counts[g[\name]] = (counts[g[\name]] ? 0) + 1 };
 					"SCRIPT seed % bars % gestures %".format(r[\seed], r[\bars], sc.size).postln;
 					counts.keys.asArray.sort.do { |k| "SCRIPT   % x %".format(counts[k], k).postln };
-					sc.select { |g| g[\type] == \mute }.do { |g|
+					sc.select { |g| [\mute, \breakdown].includes(g[\type]) }.do { |g|
 						"SCRIPT   bars %-% % %".format(g[\from] div: 16, g[\to] div: 16, g[\name], g[\voices]).postln;
 					};
 				});

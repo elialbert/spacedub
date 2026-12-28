@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # Deep House / Detroit Dub-Techno club mode: full 116-144 BPM drive, locked four-on-the-floor kick with the clap on 2 and 4 (x_four_floor), offbeat pump bass between the kicks (feel_bass 8), max sidechain pump on bass and space, gleaming FM m9 house stabs, crisp hats, tight club room and DJ filter sweeps.
 # Tuned to showcase the Lab and Desk controls. Not heard.
+# Builds and drops (2026-12-28): breakdowns at 65%, a snare build, a breath of a beat and a drop with its crash. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -144,7 +145,7 @@ room_air: -40.0
 room_crackle: -80.0
 room_hiss: -70.0
 room_hum: -48.0
-sigh.fader: -12.0
+sigh.fader: -6.0
 sigh.hpf: 200.0
 sigh.pre: 0.0
 sigh.send_chamber: -6.0
@@ -217,6 +218,8 @@ x_aux_catch: 0.0
 x_b2_bass: 0.0
 x_bass_throw: 0.14
 x_brake: 0.15
+x_breakdown: 0.65
+x_build_filter: 0.7
 x_causal: 1.0
 x_chord_fm: 0.65
 x_clap: 0.85
@@ -225,6 +228,8 @@ x_cloud_pitch: 0.5
 x_console: 0.0
 x_drift: 0.75
 x_drone: 0.0
+x_drop_gap: 0.65
+x_drop_impact: 0.65
 x_ext9: 0.9
 x_fold: 0.0
 x_four_floor: 1.0
@@ -257,6 +262,7 @@ x_phase_rate: 0.65
 x_phaser: 0.0
 x_phrase4: 0.0
 x_phrygian: 0.0
+x_pitch_riser: 0.4
 x_pocket: 0.8
 x_poly: 0.0
 x_pump: 4.5
@@ -267,6 +273,7 @@ x_shaker: 0.35
 x_shuffle: 0.35
 x_sigh: 0.0
 x_siren: 0.25
+x_snare_build: 0.55
 x_space_duck: 8.5
 x_strip_sweep: 0.7
 x_stutter: 0.75

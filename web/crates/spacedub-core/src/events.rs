@@ -249,6 +249,16 @@ pub mod np {
     pub const BRIGHT: usize = 13;
     pub const VOWEL: usize = 7;
     pub const SCOOP: usize = 8;
+    // builds and drops: the snare's and the clap's `pitch` (the snare also
+    // takes DECAY), the kick's `sweep` and `impact` (and DECAY), and the
+    // sweep's pitched layer and its crash's `impact`
+    pub const PITCH: usize = 14;
+    pub const IMPACT: usize = 13;
+    pub const K_SWEEP: usize = 8;
+    pub const PITCH_MIX: usize = 9;
+    pub const ROOT_HZ: usize = 1;
+    pub const OCTAVES: usize = 10;
+    pub const NOISE_MIX: usize = 15;
 }
 
 pub type NoteArgs = [f32; np::N];

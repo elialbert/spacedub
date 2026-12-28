@@ -523,3 +523,43 @@ the same desktop and hardware knobs:
       scripts either way: `SC_ARRAY_QUIRK` in
       `web/crates/spacedub-core/src/music/conductor.rs` writes them the
       old way, for reading an old mark.
+
+### Found while building builds and drops (2026-12-28)
+
+48. **FIXED. A strip the conductor had pulled down stayed down when the conductor was switched off** (`engine/conductor.scd`, `cond_auto`; `controller.rs`, `Func::CondAuto`)
+    - The conductor's own gain on a strip (`ride`: a ghost throw takes a
+      voice's dry sound out, a receding pulls it back) was put back to 0
+      on Stop and on Reset, and when the conductor was switched off only
+      if it had also borrowed a control. Switched off in the middle of a
+      ghost throw with nothing borrowed, the voice stayed 60 dB down, and
+      `ride` has no fader on the panel to bring it back with.
+    - The breath before a drop (`x_drop_gap`) uses the same control on the
+      three returns, where it would have left the echo, the spring and
+      the chamber silent. Found by asking what would happen there.
+    - Fix: switching the conductor off sets every ride to 0, in both
+      engines. `tests/drops.rs` switches it off in the middle of a breath.
+
+49. **FIXED. The clap was 3 dB quieter in SuperCollider than in the browser** (`engine/band.scd`, `sdClap`)
+    - `Balance2` is equal power: with the clap in the middle each side is
+      3 dB down. The browser engine's port had the middle at full level,
+      and that is the level `tests/house.rs` set the clap against the
+      snare by.
+    - Found by comparing the build's roll on the two engines, each on the
+      snare's strip alone: every band the clap is in was 2.3 to 3.0 dB
+      lower in SuperCollider, in the roll and in the plain backbeat after
+      it. With the clap off the two agreed.
+    - Fix: `Balance2` at a level of the square root of two, and the
+      browser engine's clap now pans by the same law (it only ever played
+      in the middle before). Measured again: within 0.4 dB in every band.
+    - Every preset with a clap is 3 dB louder on it in SuperCollider than
+      it was. Not heard.
+
+50. **FIXED. The browser engine cut snare notes short** (`dsp/band.rs`, the pools)
+    - It had six snare voices, and when all were sounding a new note took
+      the oldest one's place. A roll into the echo (`x_stutter`) over
+      ghost notes and a backbeat is more than six.
+    - Found because five of eight presets rendered differently once the
+      pool was made larger for the build's roll, with every new dial at
+      0, and to the same samples again with it at six.
+    - Fix: ten snares, eight claps, four sweeps.
+
