@@ -93,6 +93,48 @@
   .mark span { flex: 1; font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mark button { min-height: 40px; padding: 8px 10px; font-size: 13px; }
   h3 { font-size: 12px; color: var(--dim); margin: 12px 0 6px; font-weight: 600; letter-spacing: 0.06em; }
+
+  /* ---- the layout of 2026-12-28: four tabs, every dial on one of them, and
+     what is playing in a bar that floats at the bottom of every tab ---- */
+  body { padding-bottom: calc(env(safe-area-inset-bottom) + 104px); }
+  header { padding: 10px 0 4px; }
+  nav { position: sticky; top: 0; z-index: 10; background: var(--bg); gap: 6px; margin: 0 -12px 8px; padding: calc(env(safe-area-inset-top) * 0 + 6px) 12px; }
+  nav button { padding: 11px 0; font-size: 14px; min-height: 44px; }
+  .sub { display: flex; gap: 6px; margin-bottom: 10px; }
+  .sub button { flex: 1; min-height: 44px; padding: 10px 4px; font-size: 14px; }
+  .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 0 8px calc(env(safe-area-inset-bottom) + 8px); pointer-events: none; }
+  .dock > div {
+    pointer-events: auto; max-width: 560px; margin: 0 auto; padding: 8px; border-radius: 16px;
+    background: rgba(22, 29, 26, 0.94); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    border: 1px solid #34423b; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+  }
+  .dockTop { display: flex; gap: 8px; align-items: stretch; }
+  .dock button.show { width: 92px; flex: none; min-height: 54px; font-size: 15px; padding: 6px 4px; letter-spacing: 0.04em; }
+  .dock button.show:not(.on) { background: var(--go); border-color: var(--go); color: #06120c; }
+  .dock button.show:disabled { background: #1f2925; border-color: var(--line); color: var(--text); }
+  .dockLine { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; cursor: pointer; }
+  .dockLine b, .dockLine span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dockLine b { font-size: 14px; }
+  .dockLine b.live { color: var(--go); }
+  .dockLine span { font-size: 12px; color: var(--dim); }
+  #dockBtn { flex: none; width: 48px; min-height: 54px; padding: 0; font-size: 18px; }
+  #dockBody { max-height: 60vh; overflow-y: auto; margin-top: 8px; -webkit-overflow-scrolling: touch; }
+  #dockBody .status { margin-bottom: 8px; }
+  /* A group of dials: a card that folds. */
+  section.card { padding: 4px 14px; }
+  details.grp > summary { padding: 12px 0; font-size: 16px; display: flex; align-items: baseline; }
+  details.grp > summary small { margin-left: auto; padding-left: 8px; font-size: 12px; }
+  details.grp[open] { padding-bottom: 12px; }
+  details.help { border: 0; padding: 0; }
+  details.help > summary { padding: 2px 0 6px; font-size: 12px; font-weight: 400; color: var(--dim); text-decoration: underline; text-underline-offset: 3px; }
+  .finding details.help, .finding h3, .finding .nofind { display: none; }
+  /* A dial: its name, what it does under the name, its value on the right. */
+  .ctl .kv { align-items: flex-start; }
+  .ctl .kv span:first-child { font-weight: 600; }
+  .ctl .kv span i { display: block; font-style: normal; font-weight: 400; font-size: 12px; line-height: 1.3; color: var(--dim); }
+  .sw { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin: 10px 0 2px; }
+  .sw button { font-size: 14px; padding: 10px 8px; }
+  #dFind { margin-bottom: 10px; min-height: 46px; }
 </style>
 </head>
 <body>
@@ -102,29 +144,37 @@
 </header>
 <nav>
   <button id="tabListen" class="on">Listen</button>
-  <button id="tabSound">Sound</button>
-  <button id="tabLab">Lab</button>
+  <button id="tabDials">Dials</button>
   <button id="tabOutside">Outside</button>
-  <button id="tabDub">Dub</button>
-  <button id="tabDesk">Desk</button>
-  <button id="tabCal">Cal</button>
+  <button id="tabMore">More</button>
 </nav>
 
 <div id="listen">
   <div id="bootErr" class="warnbox hidden"></div>
   <section>
-    <button id="show" class="show">START</button>
-    <div class="dim" id="showTxt" style="margin-top:8px"></div>
-  </section>
-  <section>
-    <h2>Now playing</h2>
-    <div class="status" id="nowTxt">The band is stopped</div>
-    <div class="dim" id="nowMore" style="white-space:pre-line;margin:-2px 2px 8px"></div>
-    <div class="row"><button id="bHold">Hold this riddim</button><button id="bSkip">Skip to the next</button></div>
-    <h3>PRESET</h3>
+    <h2>Presets</h2>
     <div class="status" id="pNow">–</div>
-    <div class="pads" id="pQuick"></div>
-    <div class="dim">Tap one to load it: every dial moves. Save and delete are on the Sound tab.</div>
+    <div class="pads" id="pList"></div>
+    <div class="dim">A preset is every dial on every tab. Tap one to load it. Slower differs between them, so the music may jump to another riddim.</div>
+    <div class="row" style="margin-top:8px"><button id="abBtn" class="nowait" disabled>Load another preset first</button></div>
+    <details id="pChg"><summary id="pChgSum">What has changed since it was saved</summary><div id="pChgList"></div></details>
+    <details><summary>Save, delete, put back</summary>
+    <div class="row"><button id="pSave" class="nowait">Save over this one</button><button id="pDel" class="nowait">Delete this one</button></div>
+    <div class="row"><button id="pExport" class="nowait">Save this one as a file</button><button id="pImport" class="nowait">Bring in a file</button></div>
+    <input id="pFile" type="file" accept=".yaml,.yml,.txt,text/plain" class="hidden">
+    <label class="f">Save what is playing as a new preset</label>
+    <div class="row"><input id="pName" type="text" maxlength="24" placeholder="name" autocapitalize="none" autocomplete="off"><button id="pSaveAs" class="nowait" style="flex:0 0 90px">Save</button></div>
+    <div class="dim" id="pTxt"></div>
+    <div class="dim">Presets you save are kept in this browser. A file is how one gets into the repository (config/presets) or onto another device.</div>
+    <div class="row" style="margin-top:12px"><button id="cReset" class="nowait">Back to the preset as saved</button></div>
+    <div class="dim">Your settings are remembered in this browser. This puts every dial, on every tab, back to where the loaded preset has it.</div>
+    </details>
+    <details><summary>Station: two presets and the clock<small id="stSum"></small></summary>
+    <div class="dim">Two presets and the clock. Every dial sits between the day preset and the night preset: all night at three in the morning, all day at three in the afternoon, half way at nine. The dials move only when a riddim starts, so nothing changes under a note. Turning it on or off deals the day again where the two differ in Slower: the music jumps to another riddim. While it is on, Slower, Sparser, Melodic, Restless, the Bass buttons and the other dials that write the notes are the station's and spring back; any other dial you move is yours until the next riddim. Off, every dial goes back to where you left it. Loading a preset turns it off.</div>
+    <div class="row" style="margin-top:8px"><label class="dim" style="flex:1">By day<br><select id="stDay"></select></label><label class="dim" style="flex:1">By night<br><select id="stNight"></select></label></div>
+    <div class="row"><button id="stBtn" class="nowait">Station: off</button></div>
+    <div class="status" id="stTxt"></div>
+    </details>
   </section>
   <section>
     <h2>Sound</h2>
@@ -156,7 +206,7 @@
     <div class="meter"><div class="lbl"><span>Sub ceiling gain reduction</span><span id="mGrT"></span></div><div class="bar"><i id="mGr" class="gr"></i></div></div>
     <div class="kv dim"><span>Watchdog gate</span><b id="mGate">–</b></div>
     </details>
-    <details><summary>More</summary>
+    <details><summary>The band and the broadcast</summary>
     <div class="row"><button id="bPlay2">Start the band</button></div>
     <div class="row"><button id="bHand">Riddim: hand-written</button><button id="bCast">Back to the broadcast</button></div>
     <div class="dim" id="castTxt"></div>
@@ -164,147 +214,66 @@
   </section>
 </div>
 
-<div id="sound" class="hidden">
-  <section>
-    <h2>Presets</h2>
-    <div class="status" id="pNow2">–</div>
-    <div class="dim">A preset is every dial on every tab: Character, Lab, the pushes on the conductor and the Desk. Tap one to load it. Slower differs between them, so the music may jump to another riddim.</div>
-    <div class="pads" id="pList"></div>
-    <div class="row"><button id="pSave" class="nowait">Save over this one</button><button id="pDel" class="nowait">Delete this one</button></div>
-    <label class="f">Save what is playing as a new preset</label>
-    <div class="row"><input id="pName" type="text" maxlength="24" placeholder="name" autocapitalize="none" autocomplete="off"><button id="pSaveAs" class="nowait" style="flex:0 0 90px">Save</button></div>
-    <div class="row"><button id="pExport" class="nowait">Save this one as a file</button><button id="pImport" class="nowait">Bring in a file</button></div>
-    <input id="pFile" type="file" accept=".yaml,.yml,.txt,text/plain" class="hidden">
-    <div class="dim" id="pTxt"></div>
-    <details id="pChg"><summary id="pChgSum">What has changed since it was saved</summary><div id="pChgList"></div></details>
-    <div class="dim">Presets you save are kept in this browser. A file is how one gets into the repository (config/presets) or onto another device.</div>
-  </section>
-  <section>
-    <h2>Character</h2>
-    <div class="dim">How it sounds, whatever is playing. 0% is the first version of the band. A preset keeps them.</div>
-    <div id="cFeel"></div>
-    <div class="dim" style="margin-top:8px">These change the notes of the riddim that is playing. Slower also moves the day's timetable, so the music jumps.</div>
-    <div id="cFeel2"></div>
-    <h3>BASS</h3>
-    <div class="pads" id="cBass"></div>
-    <div class="dim" id="cBassTxt"></div>
-    <div class="row" style="margin-top:12px"><button id="cReset" class="nowait">Back to the preset as saved</button></div>
-    <div class="dim">Your settings are remembered in this browser. This puts every dial, on every tab, back to where the loaded preset has it.</div>
-  </section>
-  <section>
-    <h2>The conductor</h2>
-    <div class="dim" id="condTxt"></div>
+<div id="dials" class="hidden">
+  <input id="dFind" type="text" placeholder="Find a dial: echo, kick, phaser…" autocapitalize="none" autocomplete="off" spellcheck="false">
+  <section class="card"><details class="grp" id="g_tone" data-open="1" open><summary>Tone<small></small></summary>
+    <details class="help"><summary>What these do</summary><div class="dim">How every voice sounds, whatever is playing: heard on the next note. Crunchier clips each voice and plays it back at a low sample rate. Deeper tunes the kick and the drums down and lowers every filter. Synth at 100% is saws, pulses and square hats; turned down, the stab becomes struck tines, the skank plucked strings and the hat noise. Metal chords turn the stab (and a little of the skank) into a struck, glassy tone with a puff of noise on the front, made to burst in the echo. The console is the whole mix into a preamp that is being pushed: a little second harmonic, more middle, less top, at the same level.</div></details>
+    <div id="dTone"></div>
+  </details></section>
+  <section class="card"><details class="grp" id="g_form"><summary>Tempo &amp; form<small></small></summary>
+    <details class="help"><summary>What these do</summary><div class="dim">Slower, Faster, Shorter songs and House tempo move the day's timetable, so the music jumps to another riddim. House tempo deals every riddim between 120 and 128 BPM (Slower and Faster still move it from there). Sparser and Restless write the playing riddim again in place. A riddim has three thirds: Versions is how different they are (tight, dubby, deep). Triplets are four-bar sections of eighth-note triplets inside the 4/4.</div></details>
+    <div id="dForm"></div>
+    <div class="sw" id="dFormSw"></div>
+  </details></section>
+  <section class="card"><details class="grp" id="g_bass"><summary>Bass<small></small></summary>
+    <details class="help"><summary>What these do</summary><div class="dim">The buttons hold one style of bass line; Changing moves between the first five. The dials under them write the playing riddim again, in place: "Now playing" says when a phrase is off the one, in four bars, in threes or in five beats. The subject keeps a phrase's first, last and longest notes while the rest changes one note at a time. The fold bends the bass's character back on itself, which makes hollow, nasal overtones: only the character, never the sub under it. The octave drop and the tails put a little more into the sub: nothing goes below the lowest note it is allowed. The bass layer puts a keyboard over the bass, an octave up where the note is low, with no sub of its own: an organ, a pluck or a reese.</div></details>
+    <div class="pads nofind" id="cBass"></div>
+    <div class="dim nofind" id="cBassTxt"></div>
+    <div id="dBass"></div>
+    <div class="sw" id="dBassSw"></div>
+  </details></section>
+  <section class="card"><details class="grp" id="g_chords"><summary>Chords &amp; melody<small></small></summary>
+    <details class="help"><summary>What these do</summary><div class="dim">Melodic at 0 is one chord and a bass on its root and fifth; turned up there are more chords and the bass strays further. Voicings spread the chord another way four bars at a time, and ninths and elevenths swap one of its notes for a suspended one. House chords make the stab play a two-bar riff in place of its one or two hits, with some chords moved whole to another degree, as a sampled chord is when it is played up and down a keyboard. Which riff goes from a single stab, through long chords, three-three-two, offbeat stabs and dotted, to a busy piano riff. The piano is a bright hard 1990 house piano, and its dial is how much of the riff it takes from the stab. The pump makes the kick duck the chords, by up to 9 dB. The hypnotic sequence is a dark acid line of 7, 9, 11 or 13 steps going round against the bar.</div></details>
+    <div id="dChords"></div>
+  </details></section>
+  <section class="card"><details class="grp" id="g_drums"><summary>Drums &amp; groove<small></small></summary>
+    <details class="help"><summary>What these do</summary><div class="dim">The drummer's hands are ghost notes on the rim, uneven hits and a late kick. The shared pocket gives the hat, rim, skank and organ the same small leans in every bar. The shuffle makes every second sixteenth late: at 50% that is about 12 ms, the swing of a drum machine at 55%. The punch makes the kick shorter and harder, with a knock on the front and no more sub than before. The kick by thirds: the first third of a riddim always has the kick as written, and the dial is the odds, for each of the other two, that it is played another way. The rumble is a cavernous low tail under the kick that ducks on every hit. The clap takes the snare's place on two and four. The shaker plays every sixteenth on the hat's strip. The congas are a two-bar loop of congas and toms on the hand drums' strip; below half only its main hits play. Rolls are a quick run of three to five snare or rim hits into the turn of every fourth bar. Clicks and taps go round in five or seven steps against the four of the bar, and play on through the drops.</div></details>
+    <div id="dDrums"></div>
+  </details></section>
+  <section class="card"><details class="grp" id="g_visit"><summary>Visitors<small></small></summary>
+    <details class="help"><summary>What these do</summary><div class="dim">Voices that are not in the band: a melodica with a short hook, a horn that answers it, hand drums, a wordless sigh, a siren, a drone of bowed glass, vocal chops and a riser. They sit low and mostly in the echo and the chamber. Each dial is how often the conductor lets that one in (it has to be on); "Now playing" names one while it is there. The buttons bring one in at the next bar line, for four bars, while the band plays. The horn only ever comes with the melodica, so the Melodica dial has to be up too. The riser is noise that climbs for four bars into every sixteenth bar, then a crash: it is on the Sigh's strip, so the Sigh's level is its level. The vocal chops are on the Melodica's strip.</div></details>
+    <div class="pads nofind" id="dVisitNow"></div>
+    <div id="dVisit"></div>
+    <h3>THEIR LEVELS</h3>
+    <div id="dVisitLv"></div>
+  </details></section>
+  <section class="card"><details class="grp" id="g_space"><summary>Echo &amp; space<small></small></summary>
+    <details class="help"><summary>What these do</summary><div class="dim">A second head on the tape echo plays the same repeats at another time, on the right, while the first leans left: best on headphones. The shifter is in the echo's loop: every repeat comes back that many Hertz higher or lower than the last, so 1 to 4 is a slow drift and 10 and over a spiral of tones. The kick can duck the echo, the spring, the chamber and the room tone as it ducks the bass, so the tails breathe. The tunnel rings on the echo and the chamber like a pipe: its size goes from large to small up to half way, and past that it is tuned to the riddim's key. The cloud is beside the chamber and hears what the chamber is sent: four grains at a time of the last two seconds. Freezing it stops it listening, so what it last heard hangs there; the cloud has to be up for that to be heard. The phasers are slow sweeps on a whole strip, and their feedback makes the humps between the notches ring. Every other dial of the echo, the spring and the chamber is under More, Desk.</div></details>
+    <div id="dSpace"></div>
+    <div class="sw" id="dSpaceSw"></div>
+    <h3>PHASERS</h3>
+    <div id="dPhase"></div>
+  </details></section>
+  <section class="card"><details class="grp" id="g_cond"><summary>The conductor<small></small></summary>
+    <details class="help"><summary>What these do</summary><div class="dim">The conductor plays the desk: it cuts and throws voices, rides the echo and sweeps the mix. The three bars are where it has the band now. The pushes move it one way or the other; the dials under them write its script again, as how often it does each thing, and "Now playing" names what it is doing. Catch and hold is the engineer grabbing the desk before the band comes back: the echo and the spring are fed into each other for two to four bars, then cut dead on the one.</div></details>
+    <div class="dim nofind" id="condTxt"></div>
+    <div class="nofind">
     <div class="meter"><div class="lbl"><span>Density</span><span id="cDT"></span></div><div class="bar"><i id="cD"></i></div></div>
     <div class="meter"><div class="lbl"><span>Wetness</span><span id="cWT"></span></div><div class="bar"><i id="cW"></i></div></div>
     <div class="meter"><div class="lbl"><span>Tension</span><span id="cTT"></span></div><div class="bar"><i id="cT"></i></div></div>
     <div class="row" style="margin-top:10px"><button id="cAuto">Conductor: on</button><button id="cGive">Give the desk back</button></div>
+    </div>
     <h3>PUSH THE CONDUCTOR</h3>
     <div id="cBias"></div>
-  </section>
-</div>
-
-<div id="lab" class="hidden">
-  <section id="xBox" class="hidden">
-    <h2>Experiments</h2>
-    <div class="dim">Each of these is one idea, off or at the amount it was built with until you move it. Turn one up and listen. "Back to the preset as saved", on the Sound tab, puts them all back.</div>
-    <h3>THE BASS LINE</h3>
-    <div class="dim">These write the playing riddim again, in place. "Now playing" says when a phrase is off the one, in four bars, in threes or in five beats.</div>
-    <div id="xNotes"></div>
-    <div class="row" id="xNotesSw"></div>
-    <h3>THE SOUND OF THE VOICES</h3>
-    <div class="dim">Heard on the next note.</div>
-    <div id="xVoices"></div>
-    <h3>THE CONDUCTOR</h3>
-    <div class="dim">These write the conductor's script again: how often it does each thing. "Now playing" names what it is doing.</div>
-    <div id="xCond"></div>
-    <div class="row" id="xCondSw"></div>
-    <h3>BALANCE</h3>
-    <div class="dim">Level and weight. The low shelf and the makeup put more into the sub: the limiter and the sub ceiling still hold, but come up slowly.</div>
-    <div id="xBal"></div>
-    <div class="row" id="xBalSw"></div>
-  </section>
-  <section id="nBox" class="hidden">
-    <h2>New ideas</h2>
-    <div class="dim">The second batch, none of it heard yet. Everything here is off until you move it, and off is the music exactly as it was. A preset keeps them.</div>
-    <h3>VISITORS</h3>
-    <div class="dim">Four voices that are not in the band: a melodica with a short hook, hand drums, a wordless sigh and a siren. They sit low and mostly in the echo and the chamber. The first four faders are how often the conductor lets each one in (it has to be on); "Now playing" names one while it is there. The buttons bring one in at the next bar line, for four bars, while the band plays.</div>
-    <div class="pads" id="nVisitNow"></div>
-    <div id="nVisit"></div>
-    <details><summary>Their levels</summary><div id="nVisitLv"></div></details>
-    <h3>THE ECHO AND A PHASER</h3>
-    <div class="dim">A second head on the tape echo plays the same repeats at another time, on the right, while the first leans left: best on headphones. The phaser is a slow sweep on a whole strip, not on single notes.</div>
-    <div id="nFx"></div>
-    <h3>THE PLAYERS</h3>
-    <div class="dim">Heard on the next note. The octave drop and the tails put a little more into the sub: nothing goes below the lowest note it is allowed.</div>
-    <div id="nHands"></div>
-    <h3>THE CONDUCTOR</h3>
-    <div class="dim">These write the conductor's script again.</div>
-    <div id="nCond"></div>
-    <h3>FROM OUTSIDE</h3>
-    <div id="nOut"></div>
-    <h3>A / B</h3>
-    <div class="row"><button id="abBtn" class="nowait" disabled>Load another preset first</button></div>
-    <div class="dim">Flips between this preset and the one you had before it, as often as you like. Where their Slower differs, the music jumps to another riddim.</div>
-  </section>
-  <section id="mBox" class="hidden">
-    <h2>Newest ideas</h2>
-    <div class="dim">The third batch, none of it heard yet. Off until you move it, and off is the music exactly as it was.</div>
-    <h3>THE HORN</h3>
-    <div class="dim">A fifth visitor, and it only ever comes with the melodica: it answers the hook, an octave under it, starting as the hook lands on its last note. One to three notes that climb where the hook fell, ending on the fifth if the hook ended on the root and on the root if not. The last time round it plays one held note that falls off. The fader is how many of the melodica's visits get the answer, so the Melodica fader above has to be up too. The button brings both in at the next bar line, for four bars.</div>
-    <div class="pads" id="mHornNow"></div>
-    <div id="mHorn"></div>
-    <h3>THE PHASER</h3>
-    <div class="dim">Feedback for the strip phaser above (hat, chords, echo return: one of those has to be up). The humps between the notches become peaks that ring as they sweep. At full the peaks are 8 dB over the dry strip, against 3 with none; the overall level stays the same.</div>
-    <div id="mFx"></div>
-    <h3>THE KICK</h3>
-    <div class="dim">A riddim has three thirds. The first always has the kick as written. The fader is the odds, for each of the other two, that the kick is played another way: a soft pickup, a hit before the drop, a one-drop that gains its downbeat, a steppers that halves. At 100% every riddim changes its kick twice. Heard on the next bar, if the riddim is past its first third: the line under "Now playing" says "Version 2 of 3".</div>
-    <div id="mKick"></div>
-    <h3>THE STATION</h3>
-    <div class="dim">Two presets and the clock. Every dial sits between the day preset and the night preset: all night at three in the morning, all day at three in the afternoon, half way at nine. The dials move only when a riddim starts, so nothing changes under a note. Turning it on or off deals the day again where the two differ in Slower: the music jumps to another riddim. While it is on, Slower, Sparser, Melodic, Restless, the Bass buttons and the Lab's note-writing faders are the station's and spring back; any other dial you move is yours until the next riddim. Off, every dial goes back to where you left it. Loading a preset turns it off.</div>
-    <div class="row"><label class="dim" style="flex:1">By day<br><select id="stDay"></select></label><label class="dim" style="flex:1">By night<br><select id="stNight"></select></label></div>
-    <div class="row"><button id="stBtn" class="nowait">Station: off</button></div>
-    <div class="status" id="stTxt"></div>
-  </section>
-  <section id="qBox" class="hidden">
-    <h2>Contemporary dub</h2>
-    <div class="dim">The fourth batch, from CONTEMPORARY_SOUNDS.md: what dub has learned since the seventies, in Berlin, Bristol and London. None of it heard yet. Everything here is off until you move it, and off is the music exactly as it was. Five presets turn on a few of these each: berlin chord, tunnel dread, broken pole, biokinetics, on-u live.</div>
-    <details><summary>Space &amp; Echo</summary>
-      <div class="dim">The shifter is in the echo's loop: every repeat comes back that many Hertz higher or lower than the last, so 1 to 4 is a slow drift and 10 and over a spiral of tones. The kick can duck the echo, the spring, the chamber and the room tone as it ducks the bass, so the tails breathe. The tunnel rings on the echo and the chamber like a pipe: its size goes from large to small up to half way, and past that it is tuned to the riddim's key (with the fifth on the right above three quarters). The cloud is beside the chamber and hears what the chamber is sent: four grains at a time of the last two seconds, and its pitch dial goes from an octave down, through as it was with some grains backwards, to an octave up. Freezing it stops it listening, so what it last heard hangs there: the fader is how many drops of four bars or more the conductor freezes it over, and the button does it by hand until you press it again. The cloud has to be up for either to be heard.</div>
-      <div id="qSpace"></div>
-      <div class="row" id="qSpaceSw"></div>
-    </details>
-    <details id="qGritBox" class="hidden"><summary>Timbre &amp; Grit</summary>
-      <div class="dim">Metal chords turn the stab (and a little of the skank) from saws into a struck, glassy two-operator tone with a puff of noise on the front, the kind made to burst in the echo and the chamber; every sixteen bars it is woodier or more of a clang. The fold bends the bass's character back on itself, which makes hollow, nasal overtones that move as each note dies: only the character, never the sub under it. The console is the whole mix into a preamp that is being pushed: a little second harmonic, more middle, less top, at the same level. The drone is a sixth visitor, bowed glass on the root, the fifth and the ninth (the flat second where the riddim is Phrygian), which swells for eight bars in a drop or in the riddim's last third; the button brings it in at the next bar line.</div>
-      <div class="pads" id="qGritNow"></div>
-      <div id="qGrit"></div>
-    </details>
-    <details id="qFormBox" class="hidden"><summary>Micro-rhythm &amp; Form</summary>
-      <div class="dim">Clicks and taps are two small sounds on the hand drums' strip that go round in five or seven steps against the four of the bar, a new figure every sixteen bars: a ping like a filter being flicked, in the riddim's key, and a dry wooden tap. They play on through the drops. Rolls are a quick run of three to five snare or rim hits into the turn of every fourth bar, some of them thrown into the echo. Ninths and elevenths swap one note of the chord for a suspended one, four bars at a time. The flat second is for Phrygian riddims: the bass's last note before a new phrase moves up to it and slides down into the root. Catch and hold is the engineer grabbing the desk before the band comes back: the echo and the spring are fed into each other and the feedback pushed for two to four bars, then cut dead on the one.</div>
-      <div id="qForm"></div>
-      <div class="row" id="qFormSw"></div>
-    </details>
-  </section>
-  <section id="hBox" class="hidden">
-    <h2>House</h2>
-    <div class="dim">House music without a sample in it: every sound here is synthesized. None of it heard yet. Everything is off until you move it, and off is the music exactly as it was. Three presets are built on it: deep house, tech house, piano house. All of them want Four on the floor (above, under Micro-rhythm &amp; Form), and the three house bass styles are with the Bass buttons on the Sound tab.</div>
-    <details><summary>Drums &amp; Groove</summary>
-      <div class="dim">House tempo deals the day again with every riddim between 120 and 128 BPM (Slower and Faster still move it from there). The shuffle makes every second sixteenth late, by up to a fifth of a step: at 50% that is about 12 ms, the swing of a drum machine at 55%. The punch makes the kick shorter and harder, with a knock on the front and no more sub than before. The clap takes the snare's place on two and four. The shaker plays every sixteenth on the hat's strip and goes when the hats go. The congas are a two-bar loop of congas and toms on the hand drums' strip, another every sixteen bars; below half only its main hits play.</div>
-      <div id="hDrums"></div>
-      <div class="row" id="hSw"></div>
-    </details>
-    <details><summary>Chords &amp; Bass</summary>
-      <div class="dim">House chords make the stab play a two-bar riff in place of its one or two hits: the same riff for the whole riddim, with some chords moved whole to another degree, as a sampled chord is when it is played up and down a keyboard. Which riff goes from a single stab, through long chords, three-three-two, offbeat stabs and dotted, to a busy piano riff. The piano is a bright hard 1990 house piano, and its dial is how much of the riff it takes from the stab. Synth turned down still turns the stab into an electric piano, and Metal chords into glass. The bass layer puts a keyboard over the bass, an octave up where the note is low, with no sub of its own: an organ, a pluck or a reese. The pump makes the kick duck the chords, by up to 9 dB.</div>
-      <div id="hChords"></div>
-    </details>
-    <details><summary>Risers &amp; Voices</summary>
-      <div class="dim">The riser is noise that climbs for four bars into every sixteenth bar, and for two into some eighth bars, then a crash that sinks for a bar: it is on the Sigh's strip, so the Sigh's fader is its level. Vocal chops are short syllables ("ah", "eh", "oh") in a two-bar figure, another every sixteen bars, on the Melodica's strip.</div>
-      <div id="hForm"></div>
-    </details>
-  </section>
-  <div class="dim" id="labNone">Loading…</div>
-  <div class="dim hidden" id="labOld"></div>
-  <div class="dim hidden" id="labOld3"></div>
-  <div class="dim hidden" id="labOld4"></div>
+    <h3>WHAT IT DOES, AND HOW OFTEN</h3>
+    <div id="dCond"></div>
+    <div class="sw" id="dCondSw"></div>
+  </details></section>
+  <section class="card"><details class="grp" id="g_mix"><summary>Balance<small></small></summary>
+    <details class="help"><summary>What these do</summary><div class="dim">Level and weight. The low shelf and the makeup put more into the sub: the limiter and the sub ceiling still hold, but come up slowly. Every strip's fader, high-pass and sends are under More, Desk.</div></details>
+    <div id="dMix"></div>
+    <div class="sw" id="dMixSw"></div>
+  </details></section>
 </div>
 
 <div id="outside" class="hidden">
@@ -344,7 +313,9 @@
   </section>
 </div>
 
-<div id="dub" class="hidden">
+<div id="more" class="hidden">
+<div class="sub"><button id="subDub" class="nowait">Dub pads</button><button id="subDesk" class="nowait">Desk</button><button id="subCal" class="nowait">Calibrate</button></div>
+<div id="dub">
   <section>
     <h2>Band</h2>
     <div class="status" id="bandTxt">The band is stopped</div>
@@ -393,7 +364,7 @@
   <section>
     <h2>Tuning</h2>
     <div class="row"><button id="kSave">Save tuning</button><button id="kReset" class="nowait">Back to the preset as saved</button></div>
-    <div class="dim" id="kSaveTxt">Keeps every dial as the tuning this browser starts from. For everyday keeping, use a preset on the Sound tab. Mutes, throws and the sweep are not saved.</div>
+    <div class="dim" id="kSaveTxt">Keeps every dial as the tuning this browser starts from. For everyday keeping, use a preset on the Listen tab. Mutes, throws and the sweep are not saved.</div>
     <div class="dim" id="kResetTxt" style="margin-top:6px">The page also remembers where you last left every dial and comes back there. This button puts them all back to where the loaded preset has them.</div>
   </section>
 </div>
@@ -460,6 +431,22 @@
     <section><button id="relock" style="width:100%">Lock</button></section>
   </div>
 </div>
+
+</div>
+
+<div class="dock"><div>
+  <div class="dockTop">
+    <button id="show" class="show">START</button>
+    <div class="dockLine" id="dockLine"><b id="nowShort">The band is stopped</b><span id="nowSub"></span></div>
+    <button id="dockBtn" class="nowait" aria-label="More about what is playing">&#9650;</button>
+  </div>
+  <div id="dockBody" class="hidden">
+    <div class="status" id="nowTxt">The band is stopped</div>
+    <div class="dim" id="nowMore" style="white-space:pre-line;margin:-2px 2px 8px"></div>
+    <div class="row"><button id="bHold">Hold this riddim</button><button id="bSkip">Skip to the next</button></div>
+    <div class="dim" id="showTxt"></div>
+  </div>
+</div></div>
 
 <script src="wav.js"></script>
 <script src="bridge.js"></script>
@@ -594,18 +581,76 @@ slider('lvl', v => { lvl = v; $('lvlTxt').textContent = v.toFixed(1) + ' dB'; se
 document.addEventListener('touchstart', () => {}, { passive: true });
 
 // ---- tabs ----
-const TABS = { listen: 'tabListen', sound: 'tabSound', lab: 'tabLab', outside: 'tabOutside', dub: 'tabDub', desk: 'tabDesk', cal: 'tabCal' };
+// Four tabs. The Dub pads, the Desk and Calibrate are three panes of the
+// last one, More. The old names still work (a saved link to /#dub).
+const TABS = { listen: 'tabListen', dials: 'tabDials', outside: 'tabOutside', more: 'tabMore' };
+const SUBS = { dub: 'subDub', desk: 'subDesk', cal: 'subCal' };
+const OLD_TABS = { sound: 'dials', lab: 'dials' };
+let subNow = 'dub';
+try { if (SUBS[localStorage.getItem('sd_sub')]) subNow = localStorage.getItem('sd_sub'); } catch (e) {}
 function tab(name) {
+  name = OLD_TABS[name] || name;
+  if (SUBS[name]) { subNow = name; try { localStorage.setItem('sd_sub', name); } catch (e) {} name = 'more'; }
+  if (!TABS[name]) name = 'listen';
   for (const [id, btn] of Object.entries(TABS)) {
     $(id).classList.toggle('hidden', id !== name);
     $(btn).classList.toggle('on', id === name);
   }
+  for (const [id, btn] of Object.entries(SUBS)) {
+    if ($(id)) $(id).classList.toggle('hidden', id !== subNow);
+    if ($(btn)) $(btn).classList.toggle('on', id === subNow);
+  }
   // A reload comes back to the same tab.
-  try { history.replaceState(null, '', '#' + name); } catch (e) {}
+  try { history.replaceState(null, '', '#' + (name === 'more' ? subNow : name)); } catch (e) {}
   window.scrollTo(0, 0);
   send({ cmd: 'release' });
 }
 for (const [id, btn] of Object.entries(TABS)) $(btn).onclick = () => tab(id);
+for (const [id, btn] of Object.entries(SUBS)) if ($(btn)) $(btn).onclick = () => tab(id);
+
+// ---- the bar at the bottom: what is playing, and start and stop ----
+// It folds: the arrow, or a tap on the line, opens the rest.
+let dockOpen = false;
+try { dockOpen = localStorage.getItem('sd_dock') === '1'; } catch (e) {}
+function renderDock() {
+  $('dockBody').classList.toggle('hidden', !dockOpen);
+  $('dockBtn').innerHTML = dockOpen ? '&#9660;' : '&#9650;';
+  $('dockBtn').classList.toggle('on', dockOpen);
+}
+$('dockBtn').onclick = $('dockLine').onclick = () => {
+  dockOpen = !dockOpen;
+  try { localStorage.setItem('sd_dock', dockOpen ? '1' : '0'); } catch (e) {}
+  renderDock();
+};
+renderDock();
+
+// ---- the groups of dials: which are open is remembered, and a search ----
+let grpOpen = {};
+try { grpOpen = JSON.parse(localStorage.getItem('sd_groups') || '{}') || {}; } catch (e) {}
+const grpWant = g => grpOpen[g.id] !== undefined ? !!grpOpen[g.id] : g.dataset.open === '1';
+function applyFind() {
+  const q = $('dFind').value.trim().toLowerCase();
+  $('dials').classList.toggle('finding', !!q);
+  document.querySelectorAll('#dials details.grp').forEach(g => {
+    let n = 0;
+    g.querySelectorAll('.dial').forEach(d => {
+      const hit = !q || d.textContent.toLowerCase().includes(q);
+      d.classList.toggle('hidden', !hit);
+      if (hit) n++;
+    });
+    g.closest('section').classList.toggle('hidden', !n);
+    g.open = q ? true : grpWant(g);
+  });
+}
+document.querySelectorAll('#dials details.grp').forEach(g => {
+  g.open = grpWant(g);
+  g.addEventListener('toggle', () => {
+    if ($('dFind').value.trim()) return;  // opened by the search, not by a hand
+    grpOpen[g.id] = g.open ? 1 : 0;
+    try { localStorage.setItem('sd_groups', JSON.stringify(grpOpen)); } catch (e) {}
+  });
+});
+$('dFind').addEventListener('input', applyFind);
 
 // ---- Dub and Desk ----
 // Every control is one engine parameter. The engine sends each one's range
@@ -635,9 +680,12 @@ function ctl(parent, key, label, unit, log) {
   if (!sp) return;
   NAMES[key] = { label, unit };
   const [lo, hi] = sp;
-  const box = document.createElement('div'); box.className = 'ctl';
+  const box = document.createElement('div'); box.className = 'ctl dial';
   box.innerHTML = '<div class="kv"><span></span><b></b></div><input type="range" min="0" max="1000" step="1">';
-  box.querySelector('span').textContent = label;
+  // "Name: what it does" is shown as the name with the rest under it.
+  const cut = label.indexOf(': '), nameEl = box.querySelector('span');
+  nameEl.textContent = cut > 0 ? label.slice(0, cut) : label;
+  if (cut > 0) { const hint = document.createElement('i'); hint.textContent = label.slice(cut + 2); nameEl.appendChild(hint); }
   const txt = box.querySelector('b'), el = box.querySelector('input');
   const toV = x => log ? lo * Math.pow(hi / lo, x / 1000) : lo + (hi - lo) * x / 1000;
   const toX = v => 1000 * (log ? Math.log(v / lo) / Math.log(hi / lo) : (v - lo) / (hi - lo));
@@ -683,7 +731,7 @@ function hold(btn, down, up) {
 
 function toggle(parent, key, label, onTxt, offTxt, lit) {
   NAMES[key] = { label, on: onTxt, off: offTxt };
-  const b = document.createElement('button');
+  const b = document.createElement('button'); b.className = 'dial';
   b.onclick = () => { P(key, dk[key] ? 0 : 1); draw(key); };
   reg(key, () => {
     const on = !!dk[key];
@@ -714,156 +762,35 @@ function build() {
   builtFor = sig;
   for (const k of Object.keys(ctls)) delete ctls[k];
   ['dMutes', 'dThrowE', 'dThrowS', 'dThrowC', 'dRide', 'dDiv', 'kStrips', 'kEcho', 'kSpring', 'kChamber', 'kBus', 'kRoom',
-    'oMicSw', 'oNewsSw', 'oLeanSw', 'cFeel', 'cFeel2', 'cBass',
-    'xNotes', 'xNotesSw', 'xVoices', 'xCond', 'xCondSw', 'xBal', 'xBalSw',
-    'nVisit', 'nVisitNow', 'nVisitLv', 'nFx', 'nHands', 'nCond', 'nOut', 'mHornNow', 'mHorn', 'mFx', 'mKick',
-    'qSpace', 'qSpaceSw', 'qGrit', 'qGritNow', 'qForm', 'qFormSw', 'hDrums', 'hSw', 'hChords', 'hForm']
+    'oMicSw', 'oNewsSw', 'oLeanSw', 'oMicCtl', 'oNewsCtl', 'cBias', 'cBass',
+    'dTone', 'dForm', 'dFormSw', 'dBass', 'dBassSw', 'dChords', 'dDrums', 'dVisitNow', 'dVisit', 'dVisitLv',
+    'dSpace', 'dSpaceSw', 'dPhase', 'dCond', 'dCondSw', 'dMix', 'dMixSw']
     .forEach(id => $(id).textContent = '');
-  $('cBias').textContent = '';
   if (!strips.length) return;
-  ctl('cBias', 'cond_density', 'Density: less of the band, or more', 'bias');
-  ctl('cBias', 'cond_wetness', 'Wetness: drier, or more into the effects', 'bias');
-  ctl('cBias', 'cond_tension', 'Tension: calmer, or more big gestures', 'bias');
-  ctl('cFeel', 'feel_crunch', 'Crunchier', 'pct');
-  ctl('cFeel', 'feel_deep', 'Deeper', 'pct');
-  ctl('cFeel', 'feel_synth', 'Synth: from struck tines and plucked strings to saws and pulses', 'pct');
-  ctl('cFeel', 'bass_presence', 'Bass presence: from a bare sub tone to a bass you can hear', 'pct');
-  ctl('cFeel', 'feel_wander', 'Wander: how far the bass roams between its characters', 'pct');
-  ctl('cFeel2', 'feel_slow', 'Slower', 'pct');
-  ctl('cFeel2', 'feel_short', 'Shorter songs: 3 to 6 minutes at 100%, 10 to 20 at 0', 'pct');
-  ctl('cFeel2', 'feel_sparse', 'Sparser', 'pct');
-  ctl('cFeel2', 'feel_melodic', 'Melodic: from one chord and a bass on its root to more chords and a bass that roams', 'pct');
-  ctl('cFeel2', 'feel_restless', 'Restless: how often something changes', 'pct');
-  // Experiments: see "Experiments" in spec.md.
-  $('xBox').classList.toggle('hidden', !(st.spec || {}).x_offbeat);
-  $('labNone').classList.toggle('hidden', !!(st.spec || {}).x_offbeat);
-  if ((st.spec || {}).x_offbeat) {
-  ctl('xNotes', 'x_offbeat', 'Off the one: how many bass phrases start late, on the "and" or on beat two', 'pct');
-  ctl('xNotes', 'x_phrase4', 'Four-bar phrases: how many leave their fourth bar empty', 'pct');
-  ctl('xNotes', 'x_poly', 'Odd cycles: how many phrases go round in three bars or five beats', 'pct');
-  ctl('xNotes', 'x_phrygian', 'Phrygian: how many minor riddims take the flat second (was 20%)', 'pct');
-  toggle('xNotesSw', 'x_mono_bass', 'One bass note at a time: ', 'on', 'off', true);
-  ctl('xVoices', 'x_persona', 'Bass personalities: from a blend of all five to one at a time (was 67%)', 'pct');
-  ctl('xVoices', 'x_drift', 'Drift: the stab\'s filter, the hat\'s length and the snare\'s tone wander (was 70%)', 'pct');
-  ctl('xVoices', 'x_phaser', 'Phaser on the hat', 'pct');
-  ctl('xVoices', 'x_varispeed', 'Your voice at tape speed: how many slices play slow (was 45%)', 'pct');
-  ctl('xCond', 'x_fx_colour', 'Effects change colour: darker at night, brighter with tension', 'pct');
-  ctl('xCond', 'x_strip_sweep', 'One voice\'s high-pass sweeps up by itself', 'pct');
-  ctl('xCond', 'x_recede', 'Voices recede: the dry sound drops and the echoes stay', 'pct');
-  ctl('xCond', 'x_bass_throw', 'Throws of the bass\'s character (was 14%)', 'pct');
-  ctl('xCond', 'x_kick_throw', 'Throws of a thinned kick, and of the second bass', 'pct');
-  toggle('xCondSw', 'x_causal', 'Gestures cause each other: ', 'on', 'off', true);
-  toggle('xCondSw', 'x_news_drops', 'Headlines wait for a drop: ', 'on', 'off', true);
-  ctl('xBal', 'duck_db', 'The kick ducks the bass', 'db');
-  ctl('xBal', 'bass_shelf_db', 'Low shelf on the bass, 80 Hz and under (more into the sub)', 'db');
-  ctl('xBal', 'bus_makeup', 'Makeup after the bus drive (the whole mix louder)', 'db');
-  toggle('xBalSw', 'glue_sc_hpf', 'The glue compressor ignores the bass: ', 'on', 'off', true);
-  }
-  // The second batch ("New ideas"): see "Experiments" in spec.md.
-  const hasNew = !!(st.spec || {}).x_melodica;
-  $('nBox').classList.toggle('hidden', !hasNew);
-  $('labOld').classList.toggle('hidden', hasNew || !(st.spec || {}).x_offbeat);
-  if (hasNew) {
-    [['melodica', 'Melodica'], ['perc', 'Hand drums'], ['sigh', 'Sigh'], ['siren', 'Siren']].forEach(([v, name]) => {
-      const b = document.createElement('button'); b.textContent = name + ' now';
-      b.onclick = () => send({ cmd: 'p', k: 'visit_' + v, v: 1 });
-      $('nVisitNow').appendChild(b);
-      ctl('nVisitLv', v + '.fader', name, 'db');
-    });
-    ctl('nVisit', 'x_melodica', 'Melodica: a reed hook of three to five notes, for four or eight bars', 'pct');
-    ctl('nVisit', 'x_perc', 'Hand drums: a heartbeat and a talking drum, in the bass rooms and for eight bars elsewhere', 'pct');
-    ctl('nVisit', 'x_sigh', 'Sigh: a voice without words, "ah" to "oo", on the chord', 'pct');
-    ctl('nVisit', 'x_siren', 'Siren: through the last bar before the band comes back', 'pct');
-    ctl('nFx', 'echo.head2', 'Second echo head: how loud', 'pct');
-    ctl('nFx', 'echo.head2_ratio', 'Second head: its time, as a multiple of the first (1.33 is a quarter note)', 'x');
-    ctl('nFx', 'x_phase_hat', 'Phaser on the hat', 'pct');
-    ctl('nFx', 'x_phase_chords', 'Phaser on the stab, the skank and the organ', 'pct');
-    ctl('nFx', 'x_phase_echo', 'Phaser on the echo\'s return', 'pct');
-    ctl('nFx', 'x_phase_rate', 'Phaser speed', 'rate', true);
-    ctl('nHands', 'x_voicing', 'Chord voicings: how many four-bar stretches spread the chord another way', 'pct');
-    ctl('nHands', 'x_ghosts', 'The drummer\'s hands: ghost notes on the rim, uneven hits, a late kick', 'pct');
-    ctl('nHands', 'x_octave', 'Octave drops: how many phrases take their downbeat an octave down, where the key has room', 'pct');
-    ctl('nHands', 'x_tail', 'Tails: long bass notes sink at the end, up to a semitone', 'pct');
-    ctl('nCond', 'x_versions', 'Versions: how different the riddim\'s three thirds are (tight, dubby, deep)', 'pct');
-    ctl('nCond', 'x_brake', 'Tape brake: the echo sinks in pitch into the band\'s return', 'pct');
-    ctl('nOut', 'x_reverse', 'Your voice backwards: how many slices', 'pct');
-    ctl('nOut', 'x_news_pulse', 'Headlines pulse in time with the riddim', 'pct');
-  }
-  // The third batch ("Newest ideas").
-  const hasThird = !!(st.spec || {}).x_horn;
-  $('mBox').classList.toggle('hidden', !hasThird);
-  $('labOld3').classList.toggle('hidden', hasThird || !hasNew);
-  if (hasThird) {
-    const b = document.createElement('button'); b.textContent = 'Hook and answer now';
-    b.onclick = () => send({ cmd: 'p', k: 'visit_horn', v: 1 });
-    $('mHornNow').appendChild(b);
-    ctl('mHorn', 'x_horn', 'Horn: how many of the melodica\'s hooks it answers', 'pct');
-    ctl('mHorn', 'horn.fader', 'Horn: its level', 'db');
-    ctl('mFx', 'x_phase_fb', 'Phaser feedback', 'pct');
-    ctl('mKick', 'x_kick_ver', 'The kick changes in the second and last thirds', 'pct');
-  }
-  // The fourth batch ("Contemporary dub"): see CONTEMPORARY_SOUNDS.md.
-  const hasCont = !!(st.spec || {}).x_tunnel;
-  $('qBox').classList.toggle('hidden', !hasCont);
-  $('labOld4').classList.toggle('hidden', hasCont || !hasThird);
-  $('qGritBox').classList.toggle('hidden', !(st.spec || {}).x_chord_fm);
-  $('qFormBox').classList.toggle('hidden', !(st.spec || {}).x_stutter);
-  if (hasCont) {
-    ctl('qSpace', 'echo.shift_hz', 'Echo shifter: each repeat comes back this much higher or lower', 'shift');
-    ctl('qSpace', 'x_space_duck', 'The kick ducks the space: echo, spring, chamber and room', 'db');
-    ctl('qSpace', 'x_tunnel', 'Tunnel: a ringing pipe on the echo and the chamber', 'pct');
-    ctl('qSpace', 'x_tunnel_tune', 'Tunnel size: large to small, then (from 50%) tuned to the key', 'pct');
-    ctl('qSpace', 'x_cloud', 'Cloud: grains of what the chamber is sent', 'pct');
-    ctl('qSpace', 'x_cloud_pitch', 'Cloud pitch: an octave down, as it was, an octave up', 'pct');
-    ctl('qSpace', 'x_freeze', 'Freeze: how many long drops the conductor freezes the cloud over', 'pct');
-    ctl('qSpace', 'x_rumble', 'Kick rumble: cavernous sidechained low-end techno rumble under the kick', 'pct');
-    toggle('qSpaceSw', 'cloud_freeze_now', 'Freeze the cloud: ', 'frozen', 'off', true);
-    if ((st.spec || {}).x_drone) {
-      const b = document.createElement('button'); b.textContent = 'Drone now';
-      b.onclick = () => send({ cmd: 'p', k: 'visit_drone', v: 1 });
-      $('qGritNow').appendChild(b);
-    }
-    ctl('qGrit', 'x_chord_fm', 'Metal chords: the stab struck like glass, with a puff of noise', 'pct');
-    ctl('qGrit', 'x_squelch', 'FM / formant squelch: darkpsy creature chirps, vowel sweeps & acid snarl', 'pct');
-    ctl('qGrit', 'x_fold', 'Fold: the bass\'s character bent back on itself', 'pct');
-    ctl('qGrit', 'x_console', 'Console: the whole mix into a preamp pushed hard', 'pct');
-    ctl('qGrit', 'x_drone', 'Drone: how often bowed glass swells in a drop or the last third', 'pct');
-    ctl('qGrit', 'drone.fader', 'Drone: its level', 'db');
-    ctl('qForm', 'x_micro', 'Clicks and taps: a figure in five or seven against the bar', 'pct');
-    ctl('qForm', 'x_stutter', 'Rolls: a quick run of hits into every fourth bar\'s turn', 'pct');
-    ctl('qForm', 'x_ext9', 'Ninths and elevenths: how many four-bar stretches suspend the chord', 'pct');
-    ctl('qForm', 'x_b2_bass', 'Flat second in the bass, on Phrygian riddims', 'pct');
-    ctl('qForm', 'x_aux_catch', 'Catch and hold: echo and spring fed into each other before a return', 'pct');
-    ctl('qForm', 'x_drive_hat', 'Driving hats: offbeat open hi-hat and rolling 16th-note top-loop', 'pct');
-    ctl('qForm', 'x_seq', 'Hypnotic seq: polymetric 7/9/11/13-step dark acid/modular sequence', 'pct');
-    ctl('qForm', 'x_triplets', 'Psytrance triplets: 4-bar K-T-T triplet sections inside 4/4', 'pct');
-    ctl('qForm', 'x_subject', 'Bass subject: a phrase keeps its first, last and longest notes for 2 to 6 blocks while the rest changes one note at a time', 'pct');
-    ctl('qForm', 'x_pocket', 'Shared pocket: hat, rim, skank and organ keep the same small leans in every bar (2 to 5 ms at 100%), and turn together at some eighth bars', 'pct');
-    ctl('qForm', 'x_fast', 'Faster: tempo boost up to +25% (145–180 BPM at Slower 0)', 'pct');
-    toggle('qFormSw', 'x_four_floor', 'Four on the floor: ', 'on', 'off', true);
-    toggle('qFormSw', 'x_dancehall', 'Dancehall dembow: ', 'on', 'off', true);
-    toggle('qFormSw', 'x_tight_drops', 'Crisp bass returns: ', 'on', 'off', true);
-  }
-  // House: see "House" in spec.md.
-  $('hBox').classList.toggle('hidden', !(st.spec || {}).x_house_chords);
-  if ((st.spec || {}).x_house_chords) {
-    toggle('hSw', 'x_house_bpm', 'House tempo, 120 to 128: ', 'on', 'off', true);
-    ctl('hDrums', 'x_shuffle', 'Shuffle: every second sixteenth late, by up to a fifth of a step', 'pct');
-    ctl('hDrums', 'x_kick_punch', 'Kick punch: shorter and harder, with a knock on the front', 'pct');
-    ctl('hDrums', 'x_clap', 'Clap: in place of the snare on two and four', 'pct');
-    ctl('hDrums', 'x_shaker', 'Shaker: every sixteenth, on the hat\'s strip', 'pct');
-    ctl('hDrums', 'x_congas', 'Congas: a two-bar loop of congas and toms', 'pct');
-    ctl('hChords', 'x_house_chords', 'House chords: the stab plays a two-bar riff, some chords moved whole', 'pct');
-    ctl('hChords', 'x_riff_busy', 'Which riff: from a single stab to a busy piano riff', 'pct');
-    ctl('hChords', 'x_piano', 'Piano: how much of the riff the house piano plays', 'pct');
-    ctl('hChords', 'x_pump', 'Pump: the kick ducks the chords', 'db');
-    ctl('hChords', 'x_bass_layer', 'Bass layer: a keyboard over the bass, with no sub of its own', 'pct');
-    ctl('hChords', 'x_bass_kind', 'Bass layer is: organ, pluck (from 25%), reese (from 75%)', 'pct');
-    ctl('hForm', 'x_riser', 'Riser: noise that climbs into every sixteenth bar, and a crash', 'pct');
-    ctl('hForm', 'sigh.fader', 'Riser (and Sigh): its level', 'db');
-    ctl('hForm', 'x_vox', 'Vocal chops: a two-bar figure of short syllables', 'pct');
-    ctl('hForm', 'melodica.fader', 'Vocal chops (and Melodica): their level', 'db');
-  }
+  // Every dial that shapes the music, by what it is about (the Dials
+  // tab). A dial the running engine does not have is left out.
+  const has = k => !!(st.spec || {})[k];
+  const sw = (parent, key, label) => { if (has(key)) toggle(parent, key, label, 'on', 'off', true); };
+  // Tone
+  ctl('dTone', 'feel_crunch', 'Crunchier: every voice clipped and played back at a low sample rate', 'pct');
+  ctl('dTone', 'feel_deep', 'Deeper: drums tuned down, every filter lower, a rounder bass', 'pct');
+  ctl('dTone', 'feel_synth', 'Synth: from struck tines and plucked strings to saws and pulses', 'pct');
+  ctl('dTone', 'x_drift', 'Drift: the stab\'s filter, the hat\'s length and the snare\'s tone wander', 'pct');
+  ctl('dTone', 'x_chord_fm', 'Metal chords: the stab struck like glass, with a puff of noise', 'pct');
+  ctl('dTone', 'x_squelch', 'Squelch: FM chirps, vowel sweeps and acid snarl', 'pct');
+  ctl('dTone', 'x_console', 'Console: the whole mix into a preamp pushed hard', 'pct');
+  // Tempo and form
+  ctl('dForm', 'feel_slow', 'Slower: tempo, down to 55% of the first range', 'pct');
+  ctl('dForm', 'x_fast', 'Faster: tempo up by as much as a quarter (145 to 180 BPM at Slower 0)', 'pct');
+  ctl('dForm', 'feel_short', 'Shorter songs: 3 to 6 minutes at 100%, 10 to 20 at 0', 'pct');
+  ctl('dForm', 'feel_sparse', 'Sparser: fewer notes, and more of the band kept out', 'pct');
+  ctl('dForm', 'feel_restless', 'Restless: how often something changes', 'pct');
+  ctl('dForm', 'x_versions', 'Versions: how different the riddim\'s three thirds are (tight, dubby, deep)', 'pct');
+  ctl('dForm', 'x_triplets', 'Triplets: four-bar triplet sections inside 4/4', 'pct');
+  sw('dFormSw', 'x_four_floor', 'Four on the floor: ');
+  sw('dFormSw', 'x_house_bpm', 'House tempo, 120 to 128: ');
+  sw('dFormSw', 'x_dancehall', 'Dancehall dembow: ');
+  // Bass
   const BASS = [['Changing', 'A new style every few minutes; in between, the phrase changes a note at a time. Now playing says where it is.'],
     ['Drone', 'One long root a bar.'], ['Answer', 'A long root, then a short figure back in the next bar.'],
     ['Pulse', 'Short hits on the root: a rhythm more than a line.'], ['Slide', 'Long notes that glide into each other.'],
@@ -876,25 +803,135 @@ function build() {
     ['House roll', 'Tech house: short notes between the kicks, one of them an octave up.'],
     ['Organ house', 'A tune of five or six notes round the kick, with the octave, the fifth and the seventh.'],
     ['Deep sub', 'Deep house: three or four long round notes a bar.']];
-  if ((st.spec || {}).feel_bass) BASS.forEach(([name], i) => {
+  if (has('feel_bass')) BASS.forEach(([name], i) => {
     const b = document.createElement('button'); b.textContent = name;
     b.onclick = () => { P('feel_bass', i); draw('feel_bass'); };
     reg('feel_bass', () => {
       const on = Math.round(dk.feel_bass || 0) === i;
       b.classList.toggle('on', on);
-      if (on) $('cBassTxt').textContent = BASS[i][1] + ' Melodic sets how far it strays from the root.';
+      if (on) $('cBassTxt').textContent = BASS[i][1] + ' Melodic, under Chords & melody, sets how far it strays from the root.';
     });
     $('cBass').appendChild(b);
   });
+  ctl('dBass', 'bass_presence', 'Bass presence: from a bare sub tone to a bass you can hear', 'pct');
+  ctl('dBass', 'feel_wander', 'Wander: how far the bass roams between its characters', 'pct');
+  ctl('dBass', 'x_persona', 'Personalities: from a blend of all five to one at a time', 'pct');
+  ctl('dBass', 'x_fold', 'Fold: the bass\'s character bent back on itself', 'pct');
+  ctl('dBass', 'x_offbeat', 'Off the one: how many phrases start late, on the "and" or on beat two', 'pct');
+  ctl('dBass', 'x_phrase4', 'Four-bar phrases: how many leave their fourth bar empty', 'pct');
+  ctl('dBass', 'x_poly', 'Odd cycles: how many phrases go round in three bars or five beats', 'pct');
+  ctl('dBass', 'x_subject', 'Subject: a phrase keeps its first, last and longest notes while the rest changes one note at a time', 'pct');
+  ctl('dBass', 'x_octave', 'Octave drops: how many phrases take their downbeat an octave down', 'pct');
+  ctl('dBass', 'x_tail', 'Tails: long notes sink at the end, up to a semitone', 'pct');
+  ctl('dBass', 'x_b2_bass', 'Flat second: the last note before a new phrase, on Phrygian riddims', 'pct');
+  ctl('dBass', 'x_bass_layer', 'Bass layer: a keyboard over the bass, with no sub of its own', 'pct');
+  ctl('dBass', 'x_bass_kind', 'Bass layer is: organ, pluck (from 25%), reese (from 75%)', 'pct');
+  sw('dBassSw', 'x_mono_bass', 'One note at a time: ');
+  sw('dBassSw', 'x_tight_drops', 'Crisp returns: ');
+  // Chords and melody
+  ctl('dChords', 'feel_melodic', 'Melodic: from one chord and a bass on its root to more chords and a bass that roams', 'pct');
+  ctl('dChords', 'x_phrygian', 'Phrygian: how many minor riddims take the flat second', 'pct');
+  ctl('dChords', 'x_voicing', 'Voicings: how many four-bar stretches spread the chord another way', 'pct');
+  ctl('dChords', 'x_ext9', 'Ninths and elevenths: how many four-bar stretches suspend the chord', 'pct');
+  ctl('dChords', 'x_house_chords', 'House chords: the stab plays a two-bar riff, some chords moved whole', 'pct');
+  ctl('dChords', 'x_riff_busy', 'Which riff: from a single stab to a busy piano riff', 'pct');
+  ctl('dChords', 'x_piano', 'Piano: how much of the riff the house piano plays', 'pct');
+  ctl('dChords', 'x_pump', 'Pump: the kick ducks the chords', 'db');
+  ctl('dChords', 'x_seq', 'Hypnotic sequence: a dark acid line of 7, 9, 11 or 13 steps against the bar', 'pct');
+  // Drums and groove
+  ctl('dDrums', 'x_ghosts', 'The drummer\'s hands: ghost notes on the rim, uneven hits, a late kick', 'pct');
+  ctl('dDrums', 'x_pocket', 'Shared pocket: hat, rim, skank and organ lean the same way in every bar, and turn together', 'pct');
+  ctl('dDrums', 'x_shuffle', 'Shuffle: every second sixteenth late, by up to a fifth of a step', 'pct');
+  ctl('dDrums', 'x_kick_punch', 'Kick punch: shorter and harder, with a knock on the front', 'pct');
+  ctl('dDrums', 'x_kick_ver', 'Kick by thirds: it changes in the riddim\'s second and last thirds', 'pct');
+  ctl('dDrums', 'x_rumble', 'Kick rumble: a cavernous low tail under the kick', 'pct');
+  ctl('dDrums', 'x_clap', 'Clap: in place of the snare on two and four', 'pct');
+  ctl('dDrums', 'x_drive_hat', 'Driving hats: an open hat on the offbeats and rolling sixteenths', 'pct');
+  ctl('dDrums', 'x_shaker', 'Shaker: every sixteenth, on the hat\'s strip', 'pct');
+  ctl('dDrums', 'x_congas', 'Congas: a two-bar loop of congas and toms', 'pct');
+  ctl('dDrums', 'x_stutter', 'Rolls: a quick run of hits into every fourth bar\'s turn', 'pct');
+  ctl('dDrums', 'x_micro', 'Clicks and taps: a figure in five or seven against the bar', 'pct');
+  // Visitors
+  [['melodica', 'Melodica', 'x_melodica'], ['horn', 'Hook and answer', 'x_horn'], ['perc', 'Hand drums', 'x_perc'], ['sigh', 'Sigh', 'x_sigh'],
+    ['siren', 'Siren', 'x_siren'], ['drone', 'Drone', 'x_drone']].forEach(([v, name, need]) => {
+    if (!has(need)) return;
+    const b = document.createElement('button'); b.textContent = name + ' now';
+    b.onclick = () => send({ cmd: 'p', k: 'visit_' + v, v: 1 });
+    $('dVisitNow').appendChild(b);
+  });
+  ctl('dVisit', 'x_melodica', 'Melodica: a reed hook of three to five notes, for four or eight bars', 'pct');
+  ctl('dVisit', 'x_horn', 'Horn: how many of the melodica\'s hooks it answers', 'pct');
+  ctl('dVisit', 'x_perc', 'Hand drums: a heartbeat and a talking drum', 'pct');
+  ctl('dVisit', 'x_sigh', 'Sigh: a voice without words, "ah" to "oo", on the chord', 'pct');
+  ctl('dVisit', 'x_siren', 'Siren: through the last bar before the band comes back', 'pct');
+  ctl('dVisit', 'x_drone', 'Drone: how often bowed glass swells in a drop or the last third', 'pct');
+  ctl('dVisit', 'x_vox', 'Vocal chops: a two-bar figure of short syllables', 'pct');
+  ctl('dVisit', 'x_riser', 'Riser: noise that climbs into every sixteenth bar, and a crash', 'pct');
+  if (has('x_melodica')) {
+    ctl('dVisitLv', 'melodica.fader', 'Melodica, and the vocal chops', 'db');
+    ctl('dVisitLv', 'horn.fader', 'Horn', 'db');
+    ctl('dVisitLv', 'perc.fader', 'Hand drums, and the congas', 'db');
+    ctl('dVisitLv', 'sigh.fader', 'Sigh, and the riser', 'db');
+    ctl('dVisitLv', 'siren.fader', 'Siren', 'db');
+    ctl('dVisitLv', 'drone.fader', 'Drone', 'db');
+  }
+  // Echo and space
+  if (has('x_melodica')) {
+    ctl('dSpace', 'echo.head2', 'Second echo head: how loud', 'pct');
+    ctl('dSpace', 'echo.head2_ratio', 'Second head\'s time: a multiple of the first (1.33 is a quarter note)', 'x');
+  }
+  ctl('dSpace', 'echo.shift_hz', 'Echo shifter: each repeat comes back this much higher or lower', 'shift');
+  ctl('dSpace', 'x_space_duck', 'The kick ducks the space: echo, spring, chamber and room', 'db');
+  ctl('dSpace', 'x_tunnel', 'Tunnel: a ringing pipe on the echo and the chamber', 'pct');
+  ctl('dSpace', 'x_tunnel_tune', 'Tunnel size: large to small, then (from 50%) tuned to the key', 'pct');
+  ctl('dSpace', 'x_cloud', 'Cloud: grains of what the chamber is sent', 'pct');
+  ctl('dSpace', 'x_cloud_pitch', 'Cloud pitch: an octave down, as it was, an octave up', 'pct');
+  ctl('dSpace', 'x_freeze', 'Freeze: how many long drops the conductor freezes the cloud over', 'pct');
+  if (has('x_cloud')) toggle('dSpaceSw', 'cloud_freeze_now', 'Freeze the cloud: ', 'frozen', 'off', true);
+  ctl('dPhase', 'x_phase_hat', 'Phaser on the hat: a slow sweep on the whole strip', 'pct');
+  ctl('dPhase', 'x_phaser', 'Phaser on the hat\'s notes: the notches move from note to note', 'pct');
+  ctl('dPhase', 'x_phase_chords', 'Phaser on the chords: the stab, the skank and the organ', 'pct');
+  ctl('dPhase', 'x_phase_echo', 'Phaser on the echo\'s return', 'pct');
+  ctl('dPhase', 'x_phase_rate', 'Phaser speed', 'rate', true);
+  ctl('dPhase', 'x_phase_fb', 'Phaser feedback: the peaks ring as they sweep', 'pct');
+  // The conductor
+  ctl('cBias', 'cond_density', 'Density: less of the band, or more', 'bias');
+  ctl('cBias', 'cond_wetness', 'Wetness: drier, or more into the effects', 'bias');
+  ctl('cBias', 'cond_tension', 'Tension: calmer, or more big gestures', 'bias');
+  ctl('dCond', 'x_fx_colour', 'Effects change colour: darker at night, brighter with tension', 'pct');
+  ctl('dCond', 'x_strip_sweep', 'Strip sweeps: one voice\'s high-pass sweeps up by itself', 'pct');
+  ctl('dCond', 'x_recede', 'Voices recede: the dry sound drops and the echoes stay', 'pct');
+  ctl('dCond', 'x_bass_throw', 'Bass throws: the bass\'s character into the echo', 'pct');
+  ctl('dCond', 'x_kick_throw', 'Kick throws: a thinned kick, and the second bass', 'pct');
+  ctl('dCond', 'x_brake', 'Tape brake: the echo sinks in pitch into the band\'s return', 'pct');
+  ctl('dCond', 'x_aux_catch', 'Catch and hold: echo and spring fed into each other before a return', 'pct');
+  sw('dCondSw', 'x_causal', 'Gestures cause each other: ');
+  sw('dCondSw', 'x_news_drops', 'Headlines wait for a drop: ');
+  // Balance
+  ctl('dMix', 'duck_db', 'The kick ducks the bass', 'db');
+  ctl('dMix', 'bass_shelf_db', 'Low shelf on the bass: 80 Hz and under (more into the sub)', 'db');
+  ctl('dMix', 'bus_makeup', 'Makeup after the bus drive: the whole mix louder', 'db');
+  sw('dMixSw', 'glue_sc_hpf', 'The glue compressor ignores the bass: ');
   reg('cond_auto', renderTape);
+  // From outside
   toggle('oMicSw', 'mic_on', 'The conductor plays them: ', 'yes', 'no', true);
   ctl('oMicCtl', 'x_mic_more', 'More of your voice: weave slices in often, with dub throws', 'pct');
   ctl('oMicCtl', 'x_mic_vary', 'Voice variety: wide pitches, chops, rhythmic stutters, radio/dark tone and pan', 'pct');
+  ctl('oMicCtl', 'x_varispeed', 'At tape speed: how many slices play slow', 'pct');
+  ctl('oMicCtl', 'x_reverse', 'Backwards: how many slices', 'pct');
   toggle('oNewsSw', 'news_on', 'The conductor says them: ', 'yes', 'no', true);
   ctl('oNewsCtl', 'x_mc', 'MC mode: ride the riddim with vocoded headlines, doubles and echo throws', 'pct');
   ctl('oNewsCtl', 'x_news_vary', 'Vocoder variety: chops, cadence/reverse, carrier octave & breath, pulse and pan', 'pct');
+  ctl('oNewsCtl', 'x_news_pulse', 'Pulse: headlines open and close in time with the riddim', 'pct');
   toggle('oLeanSw', 'lean_on', 'Lean on the day: ', 'on', 'off', true);
   reg('room_on', renderOutside);
+  // How many dials each group holds, and the search if one is typed.
+  document.querySelectorAll('#dials details.grp').forEach(g => {
+    const n = g.querySelectorAll('.dial').length;
+    g.querySelector('summary small').textContent = n + (n === 1 ? ' dial' : ' dials');
+    g.closest('section').classList.toggle('hidden', !n);
+  });
+  applyFind();
   const sources = strips.filter(n => !FX.includes(n) && n !== 'room' && TAPE.includes(n) === showTape);
 
   // Dub
@@ -1014,6 +1051,16 @@ function renderNow() {
   }
   $('nowMore').textContent = lines.join('\n');
 }
+// The folded bar's two lines: what is playing, then the preset, the
+// tempo and the bar.
+function renderDockLine() {
+  const t = st.tape || {}, b = st.band || {}, pr = st.preset || {}, stn = st.station || {};
+  $('nowShort').textContent = b.name === undefined ? 'No band' : b.playing ? b.name : t.playing ? 'The tape is playing' : 'Stopped';
+  $('nowShort').classList.toggle('live', !!b.playing);
+  const bits = [stn.on ? 'station' : pr.name ? pr.name + (pr.dirty ? ' *' : '') : ''];
+  if (b.playing && b.bpm) bits.push(Math.round(b.bpm) + ' BPM', 'bar ' + (b.bar + 1) + ' of ' + b.bars);
+  $('nowSub').textContent = bits.filter(Boolean).join(' · ');
+}
 function renderTape() {
   const t = st.tape || {}, b = st.band || {};
   $('bandTxt').textContent = b.name === undefined ? 'No band' : (b.playing ? 'PLAYING bar ' + (b.bar + 1) + ' of ' + b.bars : 'The band is stopped')
@@ -1032,6 +1079,7 @@ function renderTape() {
   $('bPlay').disabled = b.name === undefined;
   const c = st.cond || {}, auto = !!dk.cond_auto;
   $('nowTxt').textContent = $('bandTxt').textContent;
+  renderDockLine();
   $('nowTxt').classList.toggle('live', !!b.playing);
   renderNow();
   $('bPlay2').textContent = $('bPlay').textContent; $('bPlay2').classList.toggle('on', !!b.playing);
@@ -1133,7 +1181,8 @@ function renderPresets() {
     : 'Preset: ' + pr.name + (gone ? ' (deleted: the dials are as it left them)' : pr.dirty ? ', with changes since' : '');
   const stn = st.station || {};
   const shown = stn.on ? 'Station: "' + stn.day + '" by day, "' + stn.night + '" by night (' + Math.round((stn.mix || 0) * 100) + '% night)' : txt;
-  $('pNow').textContent = shown; $('pNow2').textContent = shown;
+  $('pNow').textContent = shown;
+  renderDockLine();
   if (pr.name && pr.name !== abNow) {
     if (abNow) { abPrev = abNow; try { localStorage.setItem('sd_ab', abPrev); } catch (e) {} }
     abNow = pr.name;
@@ -1146,7 +1195,7 @@ function renderPresets() {
   const sig = JSON.stringify([pr.name, pr.dirty, list, presetWait.name, Date.now() < presetWait.until]);
   if (sig !== presetSig) {
     presetSig = sig;
-    ['pQuick', 'pList'].forEach(id => {
+    ['pList'].forEach(id => {
       const box = $(id); box.textContent = '';
       list.forEach(name => {
         const b = document.createElement('button');
@@ -1236,6 +1285,7 @@ function renderStation() {
     });
   }
   $('stBtn').textContent = 'Station: ' + (s.on ? 'on' : 'off');
+  $('stSum').textContent = s.on ? 'on' : 'off';
   $('stBtn').classList.toggle('on', !!s.on);
   const night = Math.round((s.mix || 0) * 100);
   $('stTxt').textContent = s.on
@@ -1304,7 +1354,7 @@ $('tLoad').onclick = () => $('tFile').click();
 $('tFile').onchange = async () => {
   $('tLoadTxt').textContent = 'Reading…';
   const err = await SD.loadTape($('tFile').files);
-  $('tLoadTxt').textContent = err || 'Loaded. The tape\'s strips are on the Desk tab, and its pads under "Pads: tape".';
+  $('tLoadTxt').textContent = err || 'Loaded. The tape\'s strips are under More, Desk, and its pads under "Pads: tape".';
   $('tFile').value = '';
 };
 
@@ -1453,7 +1503,7 @@ SD.on('ready', () => {
 });
 // A held throw or runaway must not stay open when the page goes away.
 window.addEventListener('pagehide', () => send({ cmd: 'release' }));
-if (TABS[location.hash.slice(1)]) tab(location.hash.slice(1));  // e.g. #dub
+{ const h = location.hash.slice(1); if (TABS[h] || SUBS[h] || OLD_TABS[h]) tab(h); }  // e.g. #dub
 // Offline, and on the home screen: the page keeps a copy of itself.
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>

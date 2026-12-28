@@ -5,6 +5,13 @@ short. History is in `git log`.
 
 ## Now
 
+**The panel laid out again, in both pages** (2026-12-28; Eli: mobile friendly, a floating bar at the bottom with Now playing and Start/Stop, no Lab, lots of well organized dials, Dub/Desk/Cal out of the way). `spec.md` section 10 has it. **Reload the panel page to see it** (the page is served from the working tree; nothing in the engines changed for this).
+- **A bar at the bottom of every tab**: Start/Stop, the riddim, the preset, tempo and bar. The arrow unfolds the full Now playing, Hold and Skip.
+- **Four tabs**: Listen (presets once, with A/B, changes, save/delete and the station folded under them; output; Mark), Dials, Outside, More (Dub pads / Desk / Calibrate as three panes).
+- **Dials**: nine folding groups by subject (Tone, Tempo & form, Bass, Chords & melody, Drums & groove, Visitors, Echo & space, The conductor, Balance), a search box, and each dial as a name with a line under it. The Lab and its batches are gone; no dial was added or removed, and "(was 67%)" and "none of it heard yet" went with them.
+- **Checked**: the browser page through `web/test/browser.mjs` (all ok; `--shots FOLDER` now also takes the Dials tab and the opened bar), and the panel page in muted headless Chrome against the dev engine and a dev panel. **Not checked on a real phone**: thumb reach, the bar over the iPhone's home indicator, and whether the opened bar is too tall. **Ask him** whether the groups are the right ones and which should start open (only Tone does).
+- The panel page still uses the browser's own `confirm()` boxes.
+
 **Two dials turned over: "Less synth" is now Synth (`feel_synth`) and "Less melodic" is now Melodic (`feel_melodic`)** (2026-12-28; Eli: no dial named for less of a thing, and the presets must come out identically). **The live SC engine needs a restart, and the panel page a reload: until then the two dials are missing from the page.**
 - Each is 1 less the old one, in both engines, both pages, all 32 presets and `config/desk.yaml`. Inside the engines the old senses stay (`organic`, `static`): the dial is turned over where it is read (`feelFlip` / `feel_flip`, to four places, so a preset's number comes back exactly).
 - A file that still names `feel_organic` or `feel_static` is read as the new dial (SC: `turned` in `desk.scd`, which covers `state/desk-last.yaml`, presets and the station; browser: `parse_tuning`, which covers presets and the last dials kept in the phone).

@@ -1203,7 +1203,36 @@ when the phone disconnects or changes tab.
    behind a safety unlock so an accidental tap cannot fire low-frequency test
    tones.
 
-**As built on 2026-12-26, at Eli's asking:**
+**As built on 2026-12-28, at Eli's asking** ("a big UI pass ... mobile
+friendly with a floating collapsible bottom bar that shows the now playing
+info and the start stop ... get rid of 'labs' altogether, we just want
+lots and lots of well organized dials ... collapse dub desk and cal tabs
+behind something"). This is the layout now, in both pages; where the rest
+of this document says "the Sound tab" or "the Lab", read "the Dials tab":
+
+- **A bar that floats at the bottom of every tab.** Start and Stop, and
+  two lines: the riddim, then the preset, the tempo and the bar. The arrow
+  (or a tap on the lines) unfolds the rest: the full "Now playing", Hold
+  and Skip. Whether it is open is remembered on the phone.
+- **Four tabs**, which stay at the top as the page scrolls. **Listen**:
+  the presets, once (with A / B, the list of changes, save and delete, and
+  the station folded under them), the output, Mark, Levels. **Dials**:
+  every dial that shapes the music, in nine groups by what it is about and
+  not by when it was built: Tone, Tempo & form, Bass, Chords & melody,
+  Drums & groove, Visitors, Echo & space, The conductor, Balance. A group
+  folds, says how many dials it holds, and remembers whether it was open;
+  each has "What these do". A box at the top finds a dial by any word in
+  its name. A dial shows its name, a line under it for what it does, and
+  its value. **Outside**: the recordings, the headlines and the lean, with
+  the three dials for them that were in the Lab. **More**: the Dub pads,
+  the Desk and Calibrate, as three panes of one tab.
+- There is no Lab, and nothing says which batch a dial came from or that
+  it has not been heard. Every dial is where it was in the engine: only
+  the page changed. `/#dub`, `/#desk`, `/#cal`, `/#sound` and `/#lab`
+  still open the right place.
+
+**As built on 2026-12-26, at Eli's asking** (the tabs are as above since
+2026-12-28):
 
 - **Seven tabs.** Listen was split: **Listen** keeps Start, Now playing,
   the presets to tap, the output, Mark, and Levels folded away. **Sound**

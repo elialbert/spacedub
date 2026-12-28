@@ -113,7 +113,7 @@ try {
   const info = await js(`return { strips: SD.st.strips.length, params: Object.keys(SD.st.spec).length, presets: SD.st.presets, preset: SD.st.preset.name, sr: SD.st.audio.sr, state: SD.st.audio.state };`);
   check(info.strips === 26 && info.params > 250, 'the desk is laid out', `${info.strips} strips, ${info.params} controls`);
   check(info.presets.length >= 10 && info.preset === 'e1', 'the presets came with the page', `${info.presets.length}, "${info.preset}" loaded`);
-  check(await js(`return document.getElementById('kStrips').children.length === 26 && document.getElementById('pQuick').children.length >= 10;`), 'the page built its controls');
+  check(await js(`return document.getElementById('kStrips').children.length === 26 && document.getElementById('pList').children.length >= 10;`), 'the page built its controls');
 
   // START
   await js(`document.getElementById('show').click(); return true;`);
@@ -133,14 +133,19 @@ try {
   const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : '';
   if (shots) {
     fs.mkdirSync(shots, { recursive: true });
-    await cdp('Emulation.setDeviceMetricsOverride', { width: 430, height: 1500, deviceScaleFactor: 1, mobile: true });
-    for (const name of ['listen', 'sound', 'lab', 'outside', 'dub', 'desk']) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 430, height: 900, deviceScaleFactor: 1, mobile: true });
+    for (const name of ['listen', 'dials', 'outside', 'dub', 'desk']) {
       await js(`tab('${name}'); return true;`);
       await sleep(400);
       const shot = await cdp('Page.captureScreenshot', { format: 'png' });
       fs.writeFileSync(path.join(shots, name + '.png'), Buffer.from(shot.result.data, 'base64'));
     }
-    await js(`tab('listen'); return true;`);
+    // And the bar at the bottom, opened.
+    await js(`tab('listen'); document.getElementById('dockBtn').click(); return true;`);
+    await sleep(400);
+    const open = await cdp('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(shots, 'dock.png'), Buffer.from(open.result.data, 'base64'));
+    await js(`document.getElementById('dockBtn').click(); return true;`);
     await cdp('Emulation.clearDeviceMetricsOverride');
   }
 
