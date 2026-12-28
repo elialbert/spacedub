@@ -391,6 +391,79 @@ and the fixtures in the same commit as the code.
    `atmospheric`, `liquid`.
 6. **Batch 4**: form.
 
+## 8a. Notes from the first reading of the code (2026-12-28, evening)
+
+Eli has since said: **"keep going do it all! i'll listen later"**. So the
+stop after batch 1b in section 8 is lifted: build every batch, and keep
+`STATE.md`'s list of what to listen to in order. No code of this plan is
+written yet; these are the decisions reached while reading for batch 1,
+so the builder need not reach them again.
+
+- **The pin needs no new generator input.** Carry it in the House tempo
+  slot of `Feel` (`house_bpm`): 0 is off, 1 is House tempo, 60 or more is
+  a pin in BPM. Then the fifteen-number `feel` array, the day's cache key,
+  the script's key and the station's rounding (that slot already rounds to
+  1) are untouched. Only where the slot is filled changes: `feel_now` in
+  `music/clock.rs` and `clock.scd` line 51, and `station_feel` in
+  `controller.rs` with its twin in `desk.scd` near line 1078. In the
+  generator: `pinned = house_bpm >= 60`, and the tempo is the pin times
+  (0.97 + 0.06 times the same tempo draw), rounded as the line there
+  rounds. A pin under 60 is off.
+- **The station and Totally random**: `x_tempo_pin` joins `ST_SNAP` (a mix
+  of 0 and 86 is not a tempo) and the list of dials a deal keeps where
+  they are; `x_break_double` joins the deal's list of switches
+  (`controller.rs` near lines 164 and 1490, `desk.scd` near 994 and 1439).
+- **Note arguments.** A note has 29 slots, shared by voice (`events.rs`,
+  `np`). The kick's tune: SuperCollider's `sdKick` already has `freq`
+  (56); the browser's `Kick` has 56 written in, so read `np::FREQ` there
+  with 56 as the default. The hat has slots 7 and 8 free: `RING` and
+  `H_TUNE` (SuperCollider `ring = 0`, `tune = 1`). The snare needs
+  nothing new: `tone`, `decay` and `pitch` are there. Each new name goes
+  in `slot()` in `tests/parity.rs`, or the passages panic.
+- **The ride**, the same in both engines so that 0 and 1 are exactly the
+  hat as it is: the six squares at `f * 2.1 * tune * (1 + ring * s)` with
+  `s` = 0, 0.11, -0.06, 0.17, 0.29, -0.09; the band-pass at
+  `9200 * tune * (1 - 0.4 * ring)` with `rq` 0.7 + 0.5 * ring; the
+  high-pass at `6500 * tune * (1 - 0.45 * ring)`. The browser's `Hat`
+  keeps its partials in a constant in `render`: they move to the voice.
+- **What stands down under the break** in `play_step`: the written kick
+  loop, the written snare loop, the ghost notes (both the rim taps and
+  the soft kick), the pocket's pickup, the `x_stutter` roll, and the whole
+  hat section (its triplet branch, the pattern and the driving hats). The
+  shaker and the congas stay. `pat("kick")`, `pat("snare")` and
+  `pat("hat")` still say whether the plan has that drum sitting out, and
+  the break obeys them.
+- **Silence in the breath is free**: `note()` drops everything while
+  `seq.hush` is set. The roll is `roll_on`: the break's snares and ghosts
+  check it.
+- **One pure function**, `break_bar(seed, cycle, dials, mode)`, returns
+  the bar's hits after the chop: (slot as a float, voice, level, weight,
+  semitones). The sequencer and the conductor both call it. A cycle is one
+  bar of the frame at double time and two bars otherwise, so the chop's
+  odds are said once, in cycles: none where `cycle mod 4` is 0, the dial
+  times 0.9 where `cycle mod 8` is 7, times 0.5 where `cycle mod 4` is 3,
+  times 0.15 elsewhere. `mode` is for the builds (clean after a drop, the
+  dial's own odds in the last two bars of a build, no Hole before a
+  breath); the conductor asks without it, which is near enough for aiming
+  a throw at so dense a part.
+- **Slots to time.** Double: step `floor(q / 2)`, and
+  `(q - 2 * step) * step_dur / 2` after it. Otherwise: bar
+  `floor(q / 16)` of the pair, step `floor(q) mod 16`. Stutter and Rush
+  make half slots, so `q` is a float. The swing is on slots whose floor is
+  odd, a third of a slot at full.
+- **Straight time at double time** is two lines at the top of `play_step`:
+  the riddim's swing and its lag are left out of `swing` and `td` (the
+  Shuffle dial's term stays).
+- **Grit is the notes only** (crunch up, decays down): the plan's "a few
+  dB further into the chamber" would be a send the conductor borrows, and
+  is left for the break bus of section 4.5.
+- **The crash** in the funk break and the tearout: the sweep voice on the
+  sigh's strip, falling, with `impact`, on slot 0 of every eighth cycle.
+- **Measured today, to design against**: the snare's body is 235 to
+  178 Hz and its rim 437 Hz and up; the kick settles at
+  `56 * (1 - 0.24 * deep)` Hz and never under 1.08 times the lowest note;
+  the pools are four kicks, ten snares, ten hats.
+
 ## 9. For Eli to decide
 
 None of these blocks batch 1; each has the default the plan assumes.

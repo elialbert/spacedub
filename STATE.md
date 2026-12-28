@@ -7,7 +7,8 @@ short. History is in `git log`.
 
 **Next: jungle and drum and bass. The plan is written, nothing of it is built** (2026-12-28; Eli: "write the plan, do a deep dive into what techniques we're missing ... how the presets would work, and then prepare for handoff"). [`JUNGLE_DNB_PLAN.md`](JUNGLE_DNB_PLAN.md) is the whole of it.
 - **Its one idea**: jungle is a dub riddim at half time with a break at double time over it. The riddim stays at 80 to 88 BPM, where the bass, the skank, the conductor and the builds already work, and a new layer in the sequencer (the break: tables of thirty-two slots, chopped bar by bar) plays the drums at 160 to 176. The same layer at sixteenths gives two-step garage, breakbeat and dubstep.
-- **Where to begin**: section 8 of the plan. Batch 1a is a tempo pin (`x_tempo_pin`, a generator input like House tempo); 1b is the break itself and two presets (`jungle dub` from `dub plate`, and `ukg bounce` with real two-step drums). **The plan says to stop after 1b and have Eli listen** to `dub plate` against `jungle dub` before building the rest.
+- **Where to begin**: section 8 of the plan, then 8a, which has what was already worked out in the code for batch 1 (no code of it is written). Batch 1a is a tempo pin (`x_tempo_pin`); 1b is the break itself and two presets (`jungle dub` from `dub plate`, and `ukg bounce` with real two-step drums).
+- **Eli's word since (2026-12-28, evening): "keep going do it all! i'll listen later."** Build every batch; do not wait for him after 1b. Keep the order he should listen in here: `dub plate` first (its builds are unheard too), then `jungle dub` against it.
 - **What can go wrong** is in its section 6: throws aimed at drums that no longer play, the browser engine's pools of ten snares and ten hats, the pin missing from the day's cache key.
 - **Ask him** the five things in its section 9; none blocks batch 1.
 
