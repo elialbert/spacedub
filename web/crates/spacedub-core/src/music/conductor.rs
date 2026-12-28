@@ -1606,11 +1606,32 @@ impl Controller {
             // (`x_dub_build`) leaves the returns up by as much as it says,
             // and from half way does not empty the echo: the band is cut
             // and its tail hangs in the silence.
-            if bi.in_gap {
-                for f in FX {
-                    out.insert(id(self, &format!("{}.ride", f)), round_to(-48.0 * bi.xg * (1.0 - bi.xd), 0.5));
+            // The rewind (`x_rewind`), on a share of the builds: the tape
+            // brake over the build's last bar and through the breath. The
+            // echo's time stretches to 2.6 times, faster and faster, so
+            // what is in the loop sinks; the snare and the stab are thrown
+            // in for the first half of the bar so that something is; the
+            // returns stay up through the breath and the echo is not
+            // emptied; and on the drop the time is let go, which is the
+            // tape catching up. The clock does not move.
+            let x_rw = self.get("x_rewind");
+            let rw = x_rw > 0.0 && ((bi.hb * 71.3) % 1.0) < x_rw;
+            if rw && (bi.in_gap || (bi.in_build && bi.build_step >= (bi.build_bars - 1) * 16)) {
+                active.push("rewind".into());
+                let x = if bi.in_gap { 1.0 } else { (((bi.build_step - ((bi.build_bars - 1) * 16)) as f64 + 1.0) / ((16 - bi.gap_steps).max(1)) as f64).min(1.0) };
+                out.insert(time, round_to(step_dur * 3.0 * (1.0 + (1.6 * x * x)), 0.004));
+                if !bi.in_gap && x < 0.5 {
+                    for k in ["snare.throw_echo", "stab.throw_echo"] {
+                        out.insert(id(self, k), 1.0);
+                    }
                 }
-                if bi.gap_step >= (bi.gap_steps - 2) && bi.xd < 0.5 {
+            }
+            if bi.in_gap {
+                let keep = if rw { 1.0 } else { bi.xd };
+                for f in FX {
+                    out.insert(id(self, &format!("{}.ride", f)), round_to(-48.0 * bi.xg * (1.0 - keep), 0.5));
+                }
+                if bi.gap_step >= (bi.gap_steps - 2) && bi.xd < 0.5 && !rw {
                     out.insert(fb, 0.15);
                 }
             }

@@ -2,6 +2,7 @@
 # Ragga jungle: black ark's riddim at half time (84 BPM) under a break between the funk break and the tearout at double time, chopped hard, pitched up two semitones and gritty, with the MC, the siren and the congas up.
 # Written by an agent. Not heard.
 # Fast chat at 80% (the MC at a ragga pace without the dembow) and four recordings in ten stretched.
+# Rewind on half the builds.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 0.5
@@ -275,6 +276,7 @@ x_pocket: 0.7
 x_poly: 0.414
 x_recede: 0.55
 x_reverse: 0.85
+x_rewind: 0.5
 x_shaker: 0.45
 x_sigh: 0.45
 x_siren: 0.85

@@ -333,6 +333,10 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 27, preset: "atmospheric", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
     Passage { n: 28, preset: "liquid", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
     Passage { n: 29, preset: "tech house", unix: 1798315200.0, bar: 8, bars: 16, sets: &[("x_rave", 1.0), ("x_chord_fm", 0.8), ("x_pad", 1.0)] },
+    // A build of `jungle dub`'s at double time: the roll a step faster and
+    // tuned with the break, the break cut hard into the drop and clean
+    // after it.
+    Passage { n: 30, preset: "jungle dub", unix: 1798315200.0, bar: 58, bars: 10, sets: &[("x_snare_build", 0.8), ("x_break_pitch", 3.0), ("x_break_chop", 0.8)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

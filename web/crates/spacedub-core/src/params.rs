@@ -321,6 +321,8 @@ impl Desk {
         // The dub hand on the builds: the breath keeps its echo, the last
         // beat is thrown into it, the crash goes and the spring is struck.
         d.add("x_dub_build", 0.0, 1.0, 0.0, Func::None, true);
+        // The rewind: the tape brake over a build's last bar and its breath.
+        d.add("x_rewind", 0.0, 1.0, 0.0, Func::None, true);
         d.add("build_now", 0.0, 1.0, 0.0, Func::BuildNow, false);
         for k in ["lean_density", "lean_wetness", "lean_tension"] {
             d.add(k, -0.25, 0.25, 0.0, Func::None, false);

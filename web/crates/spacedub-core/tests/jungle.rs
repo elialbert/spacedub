@@ -553,3 +553,44 @@ fn rave_stabs_and_fast_chat_change_what_they_say() {
     println!("mc session's riddim at 14:00 with MC mode at 70%: {} spoken lines in the script; with Fast chat at 100%, {}", slow, fast);
     assert!(fast as f64 > slow as f64 * 1.25, "fast chat brings no more lines");
 }
+
+// ---- form at the break's pace (the fourth part) ---------------------------
+
+#[test]
+fn the_builds_roll_is_a_step_faster_at_double_time() {
+    // A build of `jungle dub`'s own, with the snare build up and the dub
+    // hand off so that the roll climbs.
+    let sets = |double: f64| vec![("x_snare_build", 0.8), ("x_dub_build", 0.0), ("x_drop_gap", 0.0), ("x_break_double", double), ("x_break_pitch", 7.0), ("x_clap", 0.0)];
+    let find = |double: f64| {
+        let mut cfg = Config::from_repo(&root(), SR, TZ);
+        cfg.preset_name = Some("jungle dub".into());
+        let mut c = Controller::new(cfg);
+        for (k, v) in sets(double) {
+            c.p(k, v);
+        }
+        c.begin(0.0, UNIX, 0.0);
+        c.send_band();
+        c.mono = 5.0;
+        c.perf(0, 1);
+        let r = c.seq.riddim.clone().unwrap();
+        let first = (0..(r.bars * 16)).find(|n| c.build_info(&r, *n).in_build).expect("no build in this riddim");
+        let bi = c.build_info(&r, first);
+        (first / 16, bi.build_bars)
+    };
+    let (b0, len) = find(1.0);
+    assert_eq!((b0, len), find(0.0), "the build moved with Double time");
+    let roll = |double: f64| {
+        let (n, step) = perf("jungle dub", &sets(double), b0, len);
+        let hits: Vec<(f64, f32)> = n.iter().filter(|x| x.0 == voice::SNARE).map(|x| (x.1, x.2[np::PITCH])).collect();
+        let per: Vec<usize> = (0..len).map(|b| hits.iter().filter(|h| ((h.0 + 0.001) / (16.0 * step)).floor() as i64 == b).count()).collect();
+        (per, hits.first().map(|h| h.1).unwrap_or(0.0), hits.len())
+    };
+    let (sgl, p0, _) = roll(0.0);
+    let (dbl, p1, _) = roll(1.0);
+    println!("a build of {} bars from bar {} of jungle dub: the roll's hits a bar are {:?} at sixteenths and {:?} at double time; its first hit is at {:.2} of its pitch and {:.2} (the break is seven semitones up)", len, b0, sgl, dbl, p0, p1);
+    for b in 0..(len as usize - 1) {
+        assert_eq!(dbl[b], sgl[b] * 2, "bar {} of the roll", b + 1);
+    }
+    assert!(dbl[len as usize - 1] >= sgl[len as usize - 1] && dbl[len as usize - 1] <= 32);
+    assert!((p1 / p0 - 2f32.powf(7.0 / 12.0)).abs() < 0.02, "the roll is not tuned with the break");
+}

@@ -340,7 +340,7 @@ fn desk_driven_hard_44k() {
 fn the_band_stays_inside_the_limits() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     // (And the five presets of the contemporary batch.)
-    for preset in ["e1", "pressure", "berlin chord", "tunnel dread", "broken pole", "biokinetics", "on-u live", "club 128", "acid warehouse", "ukg bounce", "dub tech", "darkpsy", "mc session", "dark rumble", "forest psy", "dark dancehall", "deep house", "tech house", "piano house", "jungle dub", "ragga jungle", "halftime", "techstep", "dubstep"] {
+    for preset in ["e1", "pressure", "berlin chord", "tunnel dread", "broken pole", "biokinetics", "on-u live", "club 128", "acid warehouse", "ukg bounce", "dub tech", "darkpsy", "mc session", "dark rumble", "forest psy", "dark dancehall", "deep house", "tech house", "piano house", "jungle dub", "ragga jungle", "halftime", "techstep", "dubstep", "atmospheric", "liquid"] {
         let mut cfg = Config::from_repo(&root, 48000.0, -21600.0);
         cfg.preset_name = Some(preset.into());
         let mut m = Machine::new(cfg, 1798315200.0);

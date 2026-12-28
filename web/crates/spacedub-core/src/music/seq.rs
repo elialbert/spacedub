@@ -1476,7 +1476,18 @@ impl Controller {
             let st = k.rem_euclid(16);
             let span = b_len * 16;
             let last = k.div_euclid(16) == (b_len - 1);
-            let rates: &[i64] = if b_len >= 8 { &[8, 8, 4, 4, 2, 2, 1, 1] } else { &[4, 2, 1, 1] };
+            // (Under a break at double time the roll is one step faster,
+            // eighths to thirty-seconds of the riddim, which are the
+            // break's quarters to sixteenths; and it is tuned with the
+            // break. A rate of 0 is two hits a step.)
+            let rates: &[i64] = if straight {
+                if b_len >= 8 { &[4, 4, 2, 2, 1, 1, 0, 0] } else { &[2, 1, 0, 0] }
+            } else if b_len >= 8 {
+                &[8, 8, 4, 4, 2, 2, 1, 1]
+            } else {
+                &[4, 2, 1, 1]
+            };
+            let roll_tune = if straight { 2f64.powf(self.get("x_break_pitch") / 12.0) } else { 1.0 };
             let every = rates[(k.div_euclid(16) as usize).min(rates.len() - 1)];
             // (The dub hand, `x_dub_build`: from half way the roll ends in
             // triplets six times in ten and never in thirty-seconds, and
@@ -1486,11 +1497,13 @@ impl Controller {
             let offs: &[f64] = if last && st >= 8 {
                 if trip {
                     if st % 4 == 0 { &[0.0, 4.0 / 3.0, 8.0 / 3.0] } else { &[] }
-                } else if xs >= 0.45 && bi.xd < 0.5 {
+                } else if (xs >= 0.45 && bi.xd < 0.5) || straight {
                     &[0.0, 0.5]
                 } else {
                     &[0.0]
                 }
+            } else if every == 0 {
+                &[0.0, 0.5]
             } else if st % every == 0 {
                 &[0.0]
             } else {
@@ -1502,7 +1515,7 @@ impl Controller {
                 }
                 let pr = (k as f64 + o) / span as f64;
                 let vel = (0.3 + (0.7 * pr.powf(1.35))) * (0.45 + (0.55 * xs)) * trim * if o == 0.0 && st % 4 == 0 { 1.12 } else { 1.0 };
-                let pitch = 1.0 + (pr * pr * 0.75 * xs * (1.0 - bi.xd));
+                let pitch = (1.0 + (pr * pr * 0.75 * xs * (1.0 - bi.xd))) * roll_tune;
                 let mut p = note_args();
                 p[np::AMP] = (vel * if x_clap > 0.0 { 1.0 - (0.75 * x_clap) } else { 1.0 }) as f32;
                 p[np::TONE] = (0.45 + (0.5 * pr)) as f32;

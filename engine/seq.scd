@@ -1019,7 +1019,12 @@
 		if(rollOn) {
 			var bLen = bi[\buildBars], k = bi[\buildStep], st = k % 16, span = bLen * 16, xs = bi[\xs];
 			var last = (k div: 16) == (bLen - 1);
-			var rates = if(bLen >= 8) { [8, 8, 4, 4, 2, 2, 1, 1] } { [4, 2, 1, 1] };
+			// (Under a break at double time the roll is one step faster,
+			// eighths to thirty-seconds of the riddim, which are the
+			// break's quarters to sixteenths; and it is tuned with the
+			// break. A rate of 0 is two hits a step.)
+			var rates = if(straight) { if(bLen >= 8) { [4, 4, 2, 2, 1, 1, 0, 0] } { [2, 1, 0, 0] } } { if(bLen >= 8) { [8, 8, 4, 4, 2, 2, 1, 1] } { [4, 2, 1, 1] } };
+			var rollTune = if(straight) { 2 ** ((get.(\x_break_pitch) ? 0) / 12) } { 1 };
 			var every = rates[(k div: 16).min(rates.size - 1)];
 			// (The dub hand, `x_dub_build`: from half way the roll ends in
 			// triplets six times in ten and never in thirty-seconds, and
@@ -1027,13 +1032,13 @@
 			var xd = bi[\xd] ? 0, ht = (bi[\hb] * 53.9) % 1;
 			var trip = last and: { ((xs >= 0.7) and: { ht < 0.3 }) or: { (xd >= 0.5) and: { ht < 0.6 } } };
 			var offs = if(last and: { st >= 8 }) {
-				if(trip) { if((st % 4) == 0) { [0, 4 / 3, 8 / 3] } { [] } } { if((xs >= 0.45) and: { xd < 0.5 }) { [0, 0.5] } { [0] } };
-			} { if((st % every) == 0) { [0] } { [] } };
+				if(trip) { if((st % 4) == 0) { [0, 4 / 3, 8 / 3] } { [] } } { if(((xs >= 0.45) and: { xd < 0.5 }) or: { straight }) { [0, 0.5] } { [0] } };
+			} { if(every == 0) { [0, 0.5] } { if((st % every) == 0) { [0] } { [] } } };
 			offs.do { |o|
 				if((k + o) < (span - bi[\gapSteps])) {
 					var pr = (k + o) / span;
 					var vel = (0.3 + (0.7 * (pr ** 1.35))) * (0.45 + (0.55 * xs)) * trim * if((o == 0) and: { (st % 4) == 0 }) { 1.12 } { 1 };
-					var pitch = 1 + (pr * pr * 0.75 * xs * (1 - xd));
+					var pitch = (1 + (pr * pr * 0.75 * xs * (1 - xd))) * rollTune;
 					note.(\snare, td + (o * stepDur), [\amp, vel * if(xClap > 0) { 1 - (0.75 * xClap) } { 1 }, \tone, 0.45 + (0.5 * pr),
 						\decay, 0.14 - (0.095 * pr), \pitch, pitch] ++ tone);
 					if(xClap > 0) {

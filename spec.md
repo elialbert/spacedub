@@ -1240,6 +1240,7 @@ break is the machine's own kick, snare and hat, played in a break's shape.
 | Rave stabs | `x_rave` | Switch. With House chords up, the stab's riff is one of two of its own, by the riddim's seed, whatever Which riff says: three stabs and a rest (steps 0, 3, 6 and 16, 19, 22, with pickups), or stabs in pairs (2, 3; 10, 11; 18, 19; 26, 27). With Metal chords up they are the metal chord moved whole up and down, which is the sound of a sampled chord. No new voice. |
 | Stretched | `x_mic_stretch` | 0 to 1, a share of the recordings. The old sampler's time stretch: the slice is played in grains of 40 to 90 ms at its own pitch, each begun only half to seven tenths of a grain after the one before, so it goes by that much slower and some of every grain is heard twice. A grain fades in and out over 3 ms, which is the buzz. On the Outside tab. |
 | Fast chat | `x_mc_fast` | 0 to 1. The MC's ragga pace without the dembow: a share of the spoken lines equal to the dial are said at 1.32 to 1.72 times their speed, in the short phrases Dancehall dembow gives every line; and from 50% the conductor writes the lines as close together as it does under the dembow (with MC mode up). On the Outside tab. |
+| Rewind | `x_rewind` | 0 to 1, a share of the builds. The tape brake over the build's last bar and through the breath: the echo's time stretches to 2.6 times, faster and faster, so everything in the loop sinks; the snare and the stab are thrown into the echo for the first half of the bar so that something is in it; the returns stay up through the breath and the echo is not emptied; and on the drop the time is let go, which is the tape catching up. It is the brake and the breath the conductor already had, aimed at a build. The clock does not move: a riddim's bar is a function of the time of day. "Now playing" says "rewind". It needs a build (one of the build dials up, or Build & drop now). In the conductor's group. |
 
 The break's dials are a group of their own on the Dials tab, **The
 break**, under Drums & groove.
@@ -1296,7 +1297,10 @@ How it is put together:
   drop lands in and the one after it play clean and whole, whatever the
   dials (the kick of a drop on a full table); over the last two bars of a
   build the odds of a cut are the Chop dial itself; and the hole is not
-  drawn where a breath follows.
+  drawn where a breath follows. Under a break at double time the build's
+  roll (`x_snare_build`) is one step faster, eighths to thirty-seconds of
+  the riddim where it was quarters to sixteenths, and is tuned with the
+  break.
 - **The bass layer was taking level from the bass** (`BUGS.md`, 51): two
   high-passes at 85 Hz put its lowest octave in opposition to the body's
   second harmonic. It is turned over, in both engines. The plan asked for
@@ -1317,19 +1321,27 @@ Presets (39 in all):
 | --- | --- | --- |
 | `jungle dub` | `dub plate` | Pin 86, double time, Break 70%, the funk break, Chop 30%, swing 20%, grit 40%. Everything else is `dub plate`'s, the dub hand on the builds included: the pair to compare. |
 | `ukg bounce` | itself | Break 80%, two-step at sixteenths, swing 55%, Chop 20%, grit 15%, in place of its written drums (it had "no two-step kick to switch to" since it was written). Its clap takes the break's backbeat. Its tempo is the draw's. |
-| `ragga jungle` | `black ark` | Pin 84, double time, Break 85%, between the funk break and the tearout (the seed picks), Chop 65%, two semitones up, grit 60%, with the MC at 80%, Fast chat at 80% and the siren at 85%; four recordings in ten stretched; the congas kept. |
+| `ragga jungle` | `black ark` | Pin 84, double time, Break 85%, between the funk break and the tearout (the seed picks), Chop 65%, two semitones up, grit 60%, with the MC at 80%, Fast chat at 80% and the siren at 85%; four recordings in ten stretched; Rewind on half the builds; the congas kept. |
 | `halftime` | `deep night` | Pin 85, double time, Break 55%, the halftime break (a backbeat on two and four of the riddim, hats at twice its pace), Chop 10%, grit 20%; the kick's rumble kept. |
 | `techstep` | `tunnel dread` | Pin 86, double time, Break 80%, the two-step, two semitones down, grit 70%, Chop 25%; Reese steps under a reese layer at 80% moving 60%; Phrygian and the drone as its parent has them. |
 | `atmospheric` | `zion orbit` | Pin 82, double time, Break 75%, the roller, Chop 15%; Pad 70% with the organ's strip sent to the chamber; the sub roller bass; Breakdowns 40%; six recordings in ten stretched; the cloud and the ninths as its parent has them. |
 | `liquid` | `melodic` | Pin 87, double time, Break 80%, the roller, Chop 20%; Pad 40%; its parent's piano and vocal chops; three recordings in ten stretched. |
 | `dubstep` | `pressure` | Pin 140, the halftime break at sixteenths (the snare on three), Break 75%; the Wobble bass under a reese at 80% that wobbles at 85%; Drop impact 80%. |
 
-What was measured (`tests/jungle.rs`, `tests/safety.rs`, the dev
-SuperCollider engine):
+Not built, from the plan's "later, and only if he asks": footwork (it
+needs tables in triplets), a bus for the break (the kick's, the snare's
+and the hat's strips through one drive and one compressor: the only thing
+in the plan that would touch the signal path), and a hoover. Grit's "a few
+dB further into the chamber" waits for that bus too.
+
+What was measured (`tests/jungle.rs`, `tests/drops.rs`, `tests/safety.rs`,
+the dev SuperCollider engine):
 
 - **At 0, nothing.** The older fixtures are untouched and all pass, and
-  the dev SuperCollider engine posts `sc_dump_1`, `sc_perf_3` and
-  `sc_perf_16` as they are.
+  after each of the four batches the dev SuperCollider engine posted a
+  few of them as they are (`sc_dump_1`, `8` and `14`, `sc_perf_2`, `3`,
+  `12`, `14` and `16` among them). `scripts/dev-post.py` posts a fixture
+  from the dev engine.
 - **The two engines play the same notes**: sixteen bars of `jungle dub`
   (974 notes), the same with the tearout, the chop, the swing and the grit
   at full, the pitch five semitones down and the clap in (1,045 notes),
@@ -1414,6 +1426,20 @@ SuperCollider engine):
   `sc_perf_27`, `28`), and sixteen bars of `tech house` with the rave
   stabs as a metal chord and the pad at full (`sc_perf_29`). `ragga
   jungle`'s were posted again with Fast chat in its script.
+- **The roll at double time**: a four-bar build of `jungle dub` has 4, 8,
+  16 and 24 hits a bar at sixteenths and 8, 16, 32 and 32 at double
+  time, and with the break seven semitones up its first hit is at 1.50
+  of its pitch. A passage through that build on the two engines, with
+  the break cut hard into the drop and clean after it (`sc_perf_30`).
+- **The rewind**, on a build asked for by hand (`tests/drops.rs`): the
+  echo's time reaches 2.60 times its own with the echo's return at 0 dB,
+  is back within a bar of the drop, and nothing is left behind after the
+  peak; at 0 it does not move. On the dev SuperCollider engine the same
+  build takes it from 0.437 s to 1.136 s (2.60 times) and back, with the
+  returns up and "rewind" said.
+- **The break through a breakdown** was not rendered apart: a breakdown
+  mutes the kick's strip and leaves the snare's and the hat's, and the
+  break's notes are on those strips.
 - **The browser engine's load** with the tearout at full at double time
   is 11.9% of real time against 9.8% without the break (`smoke.mjs`).
 

@@ -648,3 +648,48 @@ fn the_dub_hand_gives_the_subs_return_a_build() {
     println!("the roll's highest hit: {:.2} with the dub hand at 0.5, {:.2} at full", top(0.5), top(1.0));
     assert!(top(0.5) > 1.15 && top(1.0) <= 1.0);
 }
+
+/// The rewind (`x_rewind`; "Jungle and drum and bass" in spec.md): over
+/// the last bar of a build the echo's time stretches to 2.6 times, it
+/// stays there through the breath with the returns left up, and on the
+/// drop it is let go. At 0 a build does none of it.
+#[test]
+fn the_rewind_brakes_the_tape_into_the_drop() {
+    let mut most = [0.0f64; 2];
+    for (i, rw) in [0.0, 1.0].into_iter().enumerate() {
+        let mut s = Sim::new("e1", &[("x_fx_colour", 0.0), ("x_versions", 0.0), ("x_rewind", rw), ("x_brake", 0.0)]);
+        s.c.goto_bar(40.0);
+        s.cmd("show\tstart");
+        s.run(1.0);
+        s.cmd("p\tbuild_now\t1");
+        let bar = 240.0 / s.c.seq.riddim.clone().unwrap().bpm;
+        let echo = bar / 16.0 * 3.0;
+        // Through the build and the breath, to the drop.
+        let (mut top, mut ride_at_top, mut said) = (0.0f64, 0.0f64, false);
+        for _ in 0..((bar * 5.2 * SR / 1024.0) as usize) {
+            s.tick();
+            let x = s.c.get("echo.time") / echo;
+            if x > top {
+                top = x;
+                ride_at_top = s.c.get("echo.ride");
+            }
+            said = said || s.c.cond.last_active.iter().any(|a| a == "rewind");
+        }
+        most[i] = top;
+        if rw > 0.0 {
+            println!("Rewind at 100% on a build asked for by hand: the echo's time reaches {:.2} times its own, with the echo's return at {:.1} dB; \"Now playing\" said rewind: {}", top, ride_at_top, said);
+            assert!(top > 2.4 && top < 2.7, "the tape braked to {:.2} times", top);
+            assert!(ride_at_top > -1.0, "the echo was pulled down under the rewind");
+            assert!(said);
+            // On the drop it is let go, and nothing is left behind.
+            assert!(s.until(bar * 2.0, |c| (c.get("echo.time") / echo - 1.0).abs() < 0.05), "the tape did not catch up");
+            s.run(bar * 9.0);
+            assert!(s.rides_home());
+            assert!(s.c.get("snare.throw_echo") == 0.0 && s.c.get("stab.throw_echo") == 0.0);
+        } else {
+            assert!(!said);
+        }
+    }
+    println!("(without it the echo's time got no further than {:.2} times)", most[0]);
+    assert!(most[0] < 1.6);
+}

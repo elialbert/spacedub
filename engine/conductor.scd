@@ -1004,6 +1004,7 @@
 		// Builds and drops: what the build at this step does to the desk.
 		{
 			var bi = buildAt.(riddim, n), bf = bi[\xf];
+			var xRw = get.(\x_rewind) ? 0, rw = (xRw > 0) and: { (((bi[\hb] ? 0) * 71.3) % 1) < xRw };
 			if(bi[\active]) {
 				if(bi[\manual] and: { bi[\inBreak] }) { active.add('build & drop') };
 				voices.do { |vc|
@@ -1034,9 +1035,23 @@
 				// The dub hand (`x_dub_build`) leaves the returns up by as
 				// much as it says, and from half way does not empty the
 				// echo: the band is cut and its tail hangs in the silence.
+				// The rewind (`x_rewind`), on a share of the builds: the tape
+				// brake over the build's last bar and through the breath.
+				// The echo's time stretches to 2.6 times, faster and faster,
+				// so what is in the loop sinks; the snare and the stab are
+				// thrown in for the first half of the bar so that something
+				// is; the returns stay up through the breath and the echo is
+				// not emptied; and on the drop the time is let go, which is
+				// the tape catching up. The clock does not move.
+				if(rw and: { bi[\inGap] or: { bi[\inBuild] and: { bi[\buildStep] >= ((bi[\buildBars] - 1) * 16) } } }) {
+					var x = if(bi[\inGap]) { 1 } { ((bi[\buildStep] - ((bi[\buildBars] - 1) * 16) + 1) / (16 - bi[\gapSteps]).max(1)).min(1) };
+					active.add(\rewind);
+					out['echo.time'] = (stepDur * 3 * (1 + (1.6 * x * x))).round(0.004);
+					if(bi[\inGap].not and: { x < 0.5 }) { ['snare.throw_echo', 'stab.throw_echo'].do { |key| out[key] = 1 } };
+				};
 				if(bi[\inGap]) {
-					fxNames.do { |f| out[(f ++ ".ride").asSymbol] = (-48 * bi[\xg] * (1 - bi[\xd])).round(0.5) };
-					if((bi[\gapStep] >= (bi[\gapSteps] - 2)) and: { bi[\xd] < 0.5 }) { out['echo.fb'] = 0.15 };
+					fxNames.do { |f| out[(f ++ ".ride").asSymbol] = (-48 * bi[\xg] * (1 - if(rw) { 1 } { bi[\xd] })).round(0.5) };
+					if((bi[\gapStep] >= (bi[\gapSteps] - 2)) and: { bi[\xd] < 0.5 } and: { rw.not }) { out['echo.fb'] = 0.15 };
 				};
 				// And the dub hand's throw: the snare, the stab and the
 				// skank of the last beat before it go into the echo (three
@@ -1343,6 +1358,8 @@
 			// last beat is thrown into it, the crash goes and the spring
 			// is struck.
 			ctx[\deskAdd].(\x_dub_build, 0, 1, 0, { });
+			// The rewind: the tape brake over a build's last bar and its breath.
+			ctx[\deskAdd].(\x_rewind, 0, 1, 0, { });
 			// "Build & drop now": four bars of breakdown and build from the
 			// next bar line, the breath, the drop, and eight bars of peak.
 			// With every build dial at rest it plays a build of its own

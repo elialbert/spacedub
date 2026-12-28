@@ -3,7 +3,20 @@
 Written 2026-12-28, after the dub presets got their builds (`spec.md`,
 "The builds on the dub presets"). Eli asked for a plan to add jungle, drum
 and bass and some related styles: what is missing, what could be added,
-how the presets would work, and a handoff. Nothing here is built.
+how the presets would work, and a handoff.
+
+**Built the same day, all four batches** (Eli: "keep going do it all! i'll
+listen later"). What was built, every figure, and where the build left
+this plan is in `spec.md`, "Jungle and drum and bass: the eighth batch".
+The departures, in short: the halftime break's snare is on slots 8 and 24
+(not 16); the funk break and the shuffle changed places in the dial's
+order; the bass layer was fixed by turning it over, not by moving its
+corner; the reese's wobble has four rates, not three; the stretch is the
+recordings' only; the rave stabs are a switch and two riffs of their own
+(the plan's first was a riff that existed); grit's extra chamber send, the
+break bus, footwork and the hoover are not built (section 4.5). This
+document is kept as the reasoning. "Nothing here is built" below was true
+when it was written.
 
 Read `AGENTS.md` first. Everything below keeps its rules: two engines kept
 the same by hand, every new thing behind a dial that rests at 0 where every
