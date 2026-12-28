@@ -574,6 +574,14 @@
 			// one dial leaves what the others chose alone.
 			var rx = rngMake.(ctx[\seedMix].(seed, 9490)), form = 0, offOne = false;
 			var layers = [\hat, \skank, \organ, \stab];
+			// Switch-up (`x_switch`): every chapter gets a second phrase,
+			// which the bass may come back from a drop with. A generator
+			// of its own, twenty-eight numbers a chapter whatever is made
+			// of them, so the plan is what it was.
+			var rs = rngMake.(ctx[\seedMix].(seed, 9900)), switches = List.new;
+			var topTone = r[\chords].collect(_.size).minItem;
+			var sameNotes = { |a, b| (a.size == b.size) and: { a.every { |x, i| (x.size == b[i].size)
+				and: { x.every { |e, j| (e[0] == b[i][j][0]) and: { e[1] == b[i][j][1] } } } } } };
 			// The bass's subject (`x_subject`). A phrase has two or three
 			// landmarks: its first note, its last (the late answer), and
 			// its longest. For the first blocks of a chapter (two at the
@@ -716,7 +724,7 @@
 				var label, n = 0, applied = 0, ranked;
 				if(left <= 0) {
 					// A new chapter: another style, and a phrase from it.
-					var was = style, q8;
+					var was = style, q8, zOff = 0;
 					style = if(asked > 0) { asked } { choose.(u.()) };
 					if((asked == 0) and: { style == was }) { style = choose.(u.()) };
 					q8 = 8.collect { u.() };
@@ -736,6 +744,7 @@
 							offOne = false;
 						};
 						if(offOne) { phrase = offbeat.(phrase, z[4], (z[4] * 7.3) % 1) };
+						zOff = z[4];
 					}.value;
 					[\pitch, \place, \dur].do { |d| stale[d] = 0 };
 					marks = []; age = 0; kept = false;
@@ -764,6 +773,59 @@
 						phrase[1][s1][3] = (phrase[1][s1][3] * (1 - (0.20 * xSubj))).max(0.55).round(0.01);
 						phrase[1][s1][2] = (phrase[1][s1][2] * (1 - (0.15 * xSubj))).max(loD).round(0.1);
 					};
+					// The chapter's second phrase. A free style gets a fresh
+					// phrase of the same style (the first of three that
+					// differs), with each bar's first note where this phrase
+					// has it, so that the drop lands where the drop lands. A
+					// locked style is its grid: the phrase keeps its onsets
+					// and one thing on them changes. One of three: the last
+					// beat of the second bar answers on another note of the
+					// chord; every fourth note that is on the root goes up an
+					// octave; or the last beat of the second bar is left
+					// empty. One that would change nothing gives way to the
+					// first.
+					{
+						var zs = 28.collect { rs.value }, sw = nil, j = 0, alt, answer, c;
+						if(style < 6) {
+							while { sw.isNil and: { j < 3 } } {
+								var cnd = copy.(basePhrase.(style, zs.copyRange(j * 8, (j * 8) + 7)));
+								if(offOne) { cnd = copy.(offbeat.(cnd, zOff, (zOff * 7.3) % 1)) };
+								2.do { |b|
+									if(phrase[b].notEmpty and: { cnd[b].notEmpty }
+											and: { cnd[b].drop(1).every { |e| e[0] > phrase[b][0][0] } }) {
+										cnd[b][0][0] = phrase[b][0][0];
+									};
+								};
+								if(sameNotes.(cnd, phrase).not) { sw = cnd };
+								j = j + 1;
+							};
+						};
+						if(sw.isNil) {
+							alt = altOf.(zs[25], zs[26]);
+							answer = { |ph|
+								var a = copy.(ph), to = { |cur| if(alt != cur) { alt } { if(cur == 0) { 2 } { 0 } } };
+								case
+								{ a[1].any { |e| e[0] >= 12 } } { a[1].do { |e| if(e[0] >= 12) { e[1] = to.(e[1]) } } }
+								{ a[1].notEmpty and: { a[1].last[0] > 0 } } { a[1].last[1] = to.(a[1].last[1]) }
+								{ style < 6 } { a[1] = a[1] ++ [[12, alt, 2, 0.9, 0]] };
+								a;
+							};
+							c = copy.(phrase);
+							switch(ix.(zs[24], 3),
+								1, {
+									var i = 0;
+									c.do { |bar| bar.do { |e|
+										if((i % 4) == 3) { if(e[1] == 0) { e[1] = topTone } { if(e[1] == topTone) { e[1] = 0 } } };
+										i = i + 1;
+									} };
+								},
+								2, { if(c[1].any { |e| e[0] < 12 }) { c[1] = c[1].select { |e| e[0] < 12 } } }
+							);
+							if(sameNotes.(c, phrase)) { c = answer.(phrase) };
+							sw = c;
+						};
+						switches.add(render.(sw, 0, form));
+					}.value;
 				} {
 					age = age + 1;
 					kept = (xSubj > 0) and: { age <= (2 + (4 * xSubj)).round.asInteger };
@@ -817,7 +879,7 @@
 					phrases.add(render.(phrase, 0, form));
 				};
 				mids.add(midPh);
-				(bass: k, mid: if(midPh.notNil) { 1 } { 0 }, off: off, lean: lean, dyn: dyn, style: style,
+				(bass: k, mid: if(midPh.notNil) { 1 } { 0 }, off: off, lean: lean, dyn: dyn, style: style, chap: (switches.size - 1).max(0),
 					label: ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths", "offbeat pump", "dark gallop", "dancehall", "house roll", "organ house", "deep sub", "sub roller", "reese steps", "wobble"][style - 1] ++ " bass"
 						++ if(midPh.notNil) { ", two basses" } { "" } ++ if(label.notNil) { ", " ++ label } { "" }
 						++ ["", "", "", ", in threes", ", four bars", ", in five beats"][form]
@@ -825,6 +887,7 @@
 			};
 			r[\bassPhrases] = phrases.asArray;
 			r[\midPhrases] = mids.asArray;
+			r[\switches] = switches.asArray;
 		}.value;
 		// What the dials were, so the sequencer can tell a riddim that
 		// has been written again from the one it is playing.

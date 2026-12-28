@@ -47,6 +47,9 @@ impl Sim {
 fn names() -> Vec<String> {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../config/presets");
     let mut v: Vec<String> = std::fs::read_dir(root).unwrap().filter_map(|e| e.ok()).filter_map(|e| e.file_name().to_str().and_then(|s| s.strip_suffix(".yaml")).map(String::from)).collect();
+    // (Not "random": it is dealt by the page's button, kept out of the
+    // repo, and the machine does not start with it: `Config::from_repo`.)
+    v.retain(|n| n != "random");
     v.sort();
     v
 }

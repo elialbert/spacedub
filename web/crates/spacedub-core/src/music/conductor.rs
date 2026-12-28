@@ -180,6 +180,27 @@ pub struct BuildInfo {
     /// into the echo; and whether the snare goes to the spring as well.
     pub in_throw: bool,
     pub throw_spring: bool,
+    /// The track's main drop (`track_form`), or one asked for by hand.
+    pub main: bool,
+    /// A lesser build made a small one (`x_once`).
+    pub small: bool,
+}
+
+/// Where a bar stands in the track's story (the Story dials): see
+/// `story_at`.
+#[derive(Clone, Debug, Default)]
+pub struct Story {
+    /// Any Story dial is up.
+    pub on: bool,
+    /// The step the band is back on at the main drop.
+    pub main_to: Option<i64>,
+    /// Switch-up: the chapter whose second phrase the bass plays here.
+    pub switch: Option<usize>,
+    /// Triplet drop: this bar is in triplets, and it is the drop's own bar.
+    pub trip: bool,
+    pub trip_first: bool,
+    pub intro: bool,
+    pub outro: bool,
 }
 impl BuildInfo {
     /// The strip of the one sound in the breath.
@@ -224,6 +245,59 @@ struct Target {
     demo: bool,
     voices: Vec<&'static str>,
     flavor: usize,
+    intro: bool,
+}
+
+/// The track's main drop, of its targets: the step the band is back on.
+/// With breakdowns it is the last one that still has 24 bars of track
+/// after it, or the last. Without, the longest dub drop a build leads out
+/// of, and of equals the one nearest three fifths of the way through. The
+/// intro is never it.
+fn main_of(ts: &[Target], life: i64) -> Option<i64> {
+    let bds: Vec<&Target> = ts.iter().filter(|c| c.is_floor && !c.manual).collect();
+    if !bds.is_empty() {
+        let mut tos: Vec<i64> = bds.iter().map(|c| c.to).collect();
+        tos.sort();
+        return tos.iter().rev().find(|to| (**to + 384) <= life).or(tos.last()).copied();
+    }
+    let aim = (life as f64 * 0.6).floor() as i64;
+    let mut best: Option<&Target> = None;
+    for c in ts.iter().filter(|c| !c.manual && !c.intro) {
+        let better = match best {
+            None => true,
+            Some(b) => {
+                let (lc, lb) = (c.to - c.from, b.to - b.from);
+                lc > lb || (lc == lb && ((c.to - aim).abs() < (b.to - aim).abs() || ((c.to - aim).abs() == (b.to - aim).abs() && c.to < b.to)))
+            }
+        };
+        if better {
+            best = Some(c);
+        }
+    }
+    best.map(|c| c.to)
+}
+
+/// Remove the drops (`mute` gestures) that `pred` picks, and what the
+/// script hung on each: the clean return of a sub, the strike on its
+/// return, the siren, the brake and its feed, the catch, the freeze, the
+/// drone and the hand drums over it, and a sweep or a runaway moved onto
+/// its return.
+fn remove_drops(out: &mut Vec<Gesture>, pred: &dyn Fn(&Gesture) -> bool) {
+    let gone: Vec<(i64, i64)> = out.iter().filter(|g| g.typ == GType::Mute && g.name != "clearsub" && pred(g)).map(|g| (g.from, g.to)).collect();
+    if gone.is_empty() {
+        return;
+    }
+    out.retain(|g| {
+        !gone.iter().any(|&(from, to)| match g.typ {
+            GType::Mute => (g.from == from && g.to == to && g.name != "clearsub") || (g.name == "clearsub" && g.from == to),
+            GType::Strike | GType::CatchCut => g.from == to,
+            GType::Brake | GType::AuxCatch | GType::Freeze => g.to == to,
+            GType::Sweep | GType::Runaway => g.to == to && g.name.ends_with("into the return"),
+            GType::Throw => g.name == "brake feed" && g.to == (to - 12),
+            GType::Reveal => (g.name == "siren" && g.to == to) || ((g.name == "drone" || g.name == "hand drums") && g.from == from && g.to <= to),
+            _ => false,
+        })
+    });
 }
 
 const FLOOR: [&str; 4] = ["kick", "bass", "growl", "mid"];
@@ -359,6 +433,21 @@ impl Controller {
         // How far apart the riddim's three thirds are.
         let vx = 1.0 + (1.5 * self.get("x_versions"));
         let (ld, lw, lt) = self.cond.lean_snap;
+        // Arc (`x_arc`): the tension climbs over the bars before the place
+        // the main drop is put (three fifths of the way through), and is
+        // let go after it.
+        let x_arc = self.get("x_arc");
+        let arc_t = if x_arc > 0.0 {
+            let ws = total - 8.min(total.div_euclid(4));
+            let q = crate::prng::round1((ws as f64 * 0.6) / 16.0) as i64 * 16;
+            if bar < q {
+                0.3 * x_arc * clip((bar - (q - 32)) as f64 / 24.0, 0.0, 1.0)
+            } else {
+                -0.2 * x_arc * (1.0 - clip((bar - q) as f64 / 16.0, 0.0, 1.0))
+            }
+        } else {
+            0.0
+        };
         Vars {
             night,
             // The Sparser dial also keeps more of the band out.
@@ -368,7 +457,7 @@ impl Controller {
                 1.0,
             ),
             w: clip(lerp(0.4, 0.55, night) + ([0.0, 0.08, 0.18][version] * vx) + ((noise(seed, 2.0, bar) - 0.5) * 0.4) + self.get("cond_wetness") + lw, 0.0, 1.0),
-            t: clip(0.4 + ([0.0, 0.05, 0.12][version] * vx) + ((noise(seed, 3.0, bar) - 0.5) * 0.6) + self.get("cond_tension") + lt, 0.0, 1.0),
+            t: clip(0.4 + ([0.0, 0.05, 0.12][version] * vx) + ((noise(seed, 3.0, bar) - 0.5) * 0.6) + self.get("cond_tension") + lt + arc_t, 0.0, 1.0),
             version,
         }
     }
@@ -1134,6 +1223,47 @@ impl Controller {
                         put(&mut bds, b, lens[ix(zl, lens.len())].min(b - 8), zf);
                     }
                 }
+                // Arc (`x_arc`): the breakdowns are placed. The last one
+                // drawn is the main one and moves toward the sixteen-bar
+                // line nearest three fifths of the way through; the first
+                // of two or more toward a third of the way. From half the
+                // dial the main one is the longest the dial allows and the
+                // first the shortest. One that no longer has room (the
+                // other's breakdown and peak) is left out.
+                let x_arc = self.get("x_arc");
+                if x_arc > 0.0 && !bds.is_empty() {
+                    let top = (((wash_start - 16).div_euclid(16)) * 16).max(16);
+                    let line = |f: f64| (crate::prng::round1((wash_start as f64 * f) / 16.0) as i64 * 16).clamp(16, top);
+                    let mv = |p: i64, q: i64| p + (crate::prng::round1(((q - p) as f64 * x_arc) / 16.0) as i64 * 16);
+                    let n = bds.len();
+                    let build_of = |len: i64| if x_bd < 0.35 { len.min(4) } else if len >= 12 { 8 } else { 4 };
+                    let mut main = bds[n - 1];
+                    main.0 = mv(main.0, line(0.6)).clamp(16, top);
+                    if x_arc >= 0.5 {
+                        main.1 = *lens.iter().max().unwrap();
+                    }
+                    main.1 = main.1.min(main.0 - 8);
+                    main.2 = build_of(main.1);
+                    let mut kept: Vec<(i64, i64, i64, usize)> = Vec::new();
+                    for (i, b) in bds.iter().enumerate().take(n - 1) {
+                        let mut b = *b;
+                        if i == 0 {
+                            b.0 = mv(b.0, line(0.33)).clamp(16, top);
+                            if x_arc >= 0.5 {
+                                b.1 = *lens.iter().min().unwrap();
+                            }
+                        }
+                        b.1 = b.1.min(b.0 - 8);
+                        b.2 = build_of(b.1);
+                        let clear = |o: &(i64, i64, i64, usize)| (b.0 + 16) <= (o.0 - o.1) || (b.0 - b.1) >= (o.0 + 16);
+                        if b.1 >= 4 && clear(&main) && kept.iter().all(clear) {
+                            kept.push(b);
+                        }
+                    }
+                    kept.push(main);
+                    kept.sort_by_key(|b| b.0);
+                    bds = kept;
+                }
                 for (bar, len, build, flavor) in bds {
                     let (from, to) = (stp(bar - len, 0), stp(bar, 0));
                     out.retain(|g| {
@@ -1177,6 +1307,190 @@ impl Controller {
             }
         }
 
+        // The Story dials: passes of their own at the end, each with
+        // nothing drawn at 0.
+        let four = self.get("x_four_floor") > 0.5;
+        let clears = |g: &Gesture| matches!(g.typ, GType::Strike | GType::Sweep | GType::Runaway | GType::Brake | GType::Freeze | GType::AuxCatch | GType::CatchCut | GType::Smear | GType::Recede | GType::StripSweep) || g.name == "feed" || g.name == "brake feed";
+        // Arc (`x_arc`) where there are no breakdowns: from half the dial
+        // the dub drop nearest three fifths of the way through is made
+        // eight bars long where the four bars before it are free, and no
+        // other drop falls in the sixteen bars before it begins.
+        {
+            let x_arc = self.get("x_arc");
+            if x_arc >= 0.5 && !out.iter().any(|g| g.typ == GType::Breakdown) {
+                let ts = self.targets(&out, r, false);
+                let aim = (life_end(r) as f64 * 0.6).floor() as i64;
+                let mut best: Option<(i64, i64)> = None;
+                for c in ts.iter() {
+                    if best.map(|b| (c.to - aim).abs() < (b.1 - aim).abs()).unwrap_or(true) {
+                        best = Some((c.from, c.to));
+                    }
+                }
+                if let Some((from, to)) = best {
+                    let mut from2 = from;
+                    if (to - from) < 128 && (to - 128) >= 64 && !out.iter().any(|g| g.typ == GType::Mute && !(g.from == from && g.to == to) && g.from < from && g.to > (to - 128)) {
+                        from2 = to - 128;
+                        for g in out.iter_mut().filter(|g| g.typ == GType::Mute && g.name != "clearsub" && g.from == from && g.to == to) {
+                            g.from = from2;
+                        }
+                    }
+                    remove_drops(&mut out, &|g| !(g.from == from2 && g.to == to) && g.to > (from2 - 256) && g.from < from2);
+                }
+            }
+        }
+        // Intro (`x_intro`): the band comes in a voice at a time, and the
+        // bass's entrance is the track's first build (a `mute` named
+        // "intro" is a target: see `targets`). 4 bars under 35%, 8 to 75%,
+        // 16 above where the track has 96; halved until no breakdown
+        // begins within eight bars of its end. The script's own drops and
+        // desk moves of those bars, and the drops that begin in the eight
+        // bars after, are taken out.
+        {
+            let x_in = self.get("x_intro");
+            if x_in > 0.0 && total >= 48 {
+                let mut len: i64 = if x_in < 0.35 { 4 } else if x_in < 0.75 || total < 96 { 8 } else { 16 };
+                let first_bd = out.iter().filter(|g| g.typ == GType::Breakdown).map(|g| g.from).min();
+                while len >= 4 && first_bd.map(|f| f < stp(len + 8, 0)).unwrap_or(false) {
+                    len /= 2;
+                }
+                if len >= 4 {
+                    let to = stp(len, 0);
+                    remove_drops(&mut out, &|g| g.from < (to + 128));
+                    out.retain(|g| !(clears(g) && g.from < to));
+                    let mut g = gesture(GType::Mute, "intro", 0, to);
+                    g.voices = if four { [&BASSES[..], &["snare"][..]].concat() } else { BASSES.to_vec() };
+                    out.push(g);
+                    let mut g = gesture(GType::Mute, "intro layers", 0, to / 2);
+                    g.voices = if four {
+                        CHORDS.to_vec()
+                    } else if x_break > 0.0 {
+                        vec!["kick"]
+                    } else {
+                        vec!["organ", "stab"]
+                    };
+                    out.push(g);
+                }
+            }
+        }
+        // Outro (`x_outro`): eight bars before the wash (sixteen from 75%
+        // where the track has 96), the band leaves: on a dub preset the
+        // chords, on the others the bass and then the rest. Not over a
+        // breakdown or its peak.
+        {
+            let x_out = self.get("x_outro");
+            if x_out > 0.0 && total >= 64 {
+                let mut len: i64 = if x_out >= 0.75 && total >= 96 { 16 } else { 8 };
+                let busy = |out: &[Gesture], len: i64| out.iter().any(|g| (g.typ == GType::Breakdown || g.typ == GType::Peak) && g.to > stp(wash_start - len, 0));
+                if len == 16 && busy(&out, len) {
+                    len = 8;
+                }
+                if !busy(&out, len) {
+                    let (from, to) = (stp(wash_start - len, 0), stp(wash_start, 0));
+                    remove_drops(&mut out, &|g| g.to > from);
+                    out.retain(|g| !(clears(g) && g.to > from));
+                    let dub = !four && x_break <= 0.0;
+                    let mut g = gesture(GType::Mute, "outro", from, to);
+                    g.voices = if dub { CHORDS.to_vec() } else { BASSES.to_vec() };
+                    out.push(g);
+                    if !dub {
+                        let mut g = gesture(GType::Mute, "outro layers", from + ((to - from) / 2), to);
+                        g.voices = if four { [&CHORDS[..], &["snare"][..]].concat() } else { vec!["kick"] };
+                        out.push(g);
+                    }
+                }
+            }
+        }
+        // Signature move (`x_motif`): one figure of two bars belongs to
+        // the track. A throw of one voice into one effect in the same
+        // fourth bar of every sixteen, and after it nothing, the spring
+        // struck on the next downbeat, or a sweep through the bar; in the
+        // last third the throw goes to another effect. Four numbers for
+        // the figure and one for every sixteen bars. The script's own
+        // throws of those two bars stand down.
+        {
+            let x_mo = self.get("x_motif");
+            if x_mo > 0.0 {
+                let mut rm = Rng::new((s_seed * 73.0) + 5119.0);
+                let z = [rm.next(), rm.next(), rm.next(), rm.next()];
+                let voice: &'static str = ["snare", "stab", "skank"][ix(z[0], 3)];
+                let fxs = ["echo", "spring", "chamber"];
+                let fx0 = [0usize, 0, 1, 2][ix(z[1], 4)];
+                let tail = ix(z[3], 3);
+                let mut b = [3i64, 7, 11, 15][ix(z[2], 4)];
+                while (b + 2) <= wash_start {
+                    let zo = rm.next();
+                    let hit = real_hit(voice, b);
+                    if let (true, Some(h)) = (zo < x_mo, hit) {
+                        let at = stp(b, h);
+                        let cut = out.iter().any(|g| (g.typ == GType::Mute || g.typ == GType::Breakdown) && g.voices.contains(&voice) && at >= g.from && at < g.to);
+                        if !cut {
+                            let fx = fxs[(fx0 + if self.vars_at(r, start, b).version == 2 { 1 } else { 0 }) % 3];
+                            out.retain(|g| !((g.typ == GType::Ghost || (g.typ == GType::Throw && !["feed", "brake feed", "roll to echo", "mc to echo"].contains(&g.name.as_str()) && !g.name.starts_with("mic to"))) && g.from >= stp(b, 0) - 1 && g.from < stp(b + 2, 0)));
+                            out.retain(|g| !(g.name == "kick thinned" && g.from >= stp(b, 0) - 1 && g.from < stp(b + 2, 0)));
+                            let mut g = gesture(GType::Throw, &format!("signature: {} to {}", voice, fx), at - 1, at + 2);
+                            g.key = Some(format!("{}.throw_{}", voice, fx));
+                            g.voice = Some(voice);
+                            out.push(g);
+                            let floor = out.iter().any(|g| (g.typ == GType::Breakdown || g.typ == GType::Peak) && stp(b + 1, 0) >= (g.from - 16) && stp(b, 0) < g.to);
+                            if tail == 1 && !floor {
+                                out.push(gesture(GType::Strike, "strike", stp(b + 1, 0), stp(b + 1, 1)));
+                            } else if tail == 2 && !floor && !out.iter().any(|g| g.typ == GType::Sweep && g.from < stp(b + 1, 0) && g.to > stp(b, 0)) {
+                                let mut g = gesture(GType::Sweep, "sweep", stp(b, 0), stp(b + 1, 0));
+                                g.top = Some(1400.0);
+                                out.push(g);
+                            }
+                        }
+                    }
+                    b += 16;
+                }
+            }
+        }
+        // Switch-up (`x_switch`) under a break: where the bass has come
+        // back with its second phrase the break is the next of the six, so
+        // the throws of the drums there are aimed at that one's hits.
+        if self.get("x_switch") > 0.0 && x_break > 0.0 {
+            let ts = self.targets(&out, r, false);
+            let kind2 = (brk_kind + 1) % 6;
+            let hit2 = |voice: &str, bar: i64| -> Option<i64> {
+                let (lo, hi) = match voice {
+                    "kick" => (0.0, 0.0),
+                    "snare" => (1.0, 1.0),
+                    _ => (3.0, 5.0),
+                };
+                let (cycle, from) = if brk_double { (bar, 0.0) } else { (bar.div_euclid(2), (bar.rem_euclid(2) * 16) as f64) };
+                let to = if brk_double { 32.0 } else { from + 16.0 };
+                let mut best: Option<[f64; 5]> = None;
+                for e in crate::music::seq::break_bar(r.seed, cycle, kind2, x_break, brk_chop, 0) {
+                    if e[1] >= lo && e[1] <= hi && e[0] >= from && e[0] < to && best.map(|b| e[2] > b[2]).unwrap_or(true) {
+                        best = Some(e);
+                    }
+                }
+                best.map(|b| if brk_double { (b[0] / 2.0).floor() as i64 } else { (b[0].floor() as i64).rem_euclid(16) })
+            };
+            for i in 0..out.len() {
+                let g = &out[i];
+                let Some(v) = g.voice else { continue };
+                if g.typ != GType::Throw || !["kick", "snare", "hat"].contains(&v) || g.name == "roll to echo" || (g.to - g.from) != 3 {
+                    continue;
+                }
+                let bar = (g.from + 1).div_euclid(16);
+                if self.story_of(&ts, r, bar).switch.is_none() || sitting(v, bar) {
+                    continue;
+                }
+                if let Some(h) = hit2(v, bar) {
+                    let (old, at) = (g.from, stp(bar, h));
+                    out[i].from = at - 1;
+                    out[i].to = at + 2;
+                    if v == "kick" {
+                        for k in out.iter_mut().filter(|k| k.name == "kick thinned" && k.from == old) {
+                            k.from = at - 1;
+                            k.to = at + 5;
+                        }
+                    }
+                }
+            }
+        }
+
         // Wash out, then the airlock: the band is gone and the echo is left
         // turning until the next riddim comes in under it.
         out.push(gesture(GType::Wash, "washout", stp(wash_start, 0), stp(total, 0)));
@@ -1211,47 +1525,36 @@ impl Controller {
         let raw = [self.get("x_snare_build"), self.get("x_build_filter"), self.get("x_pitch_riser"), self.get("x_drop_gap"), self.get("x_drop_impact")];
         let any = raw.iter().any(|x| *x > 0.0);
         let auto = self.auto();
-        // The dub hand (`x_dub_build`): from half way up, the return of
-        // the sub alone (`subout`) is a target too.
         let xd = self.get("x_dub_build");
-        let secs: &[&str] = if xd >= 0.5 { &["bassdrop", "bassroom", "drumsonly", "subout"] } else { &["bassdrop", "bassroom", "drumsonly"] };
         let has_bd = || self.cond.script.iter().any(|g| g.typ == GType::Breakdown);
         if self.cond.manual_builds.is_empty() && (!auto || (!any && !has_bd())) {
             return BuildInfo::default();
         }
         let life = life_end(r);
-        let mut cands: Vec<Target> = Vec::new();
-        if n < life {
-            for m in &self.cond.manual_builds {
-                cands.push(Target { from: m.from, to: m.to, build_from: m.from, peak_to: (m.to + 128).min(life), is_floor: true, manual: true, demo: m.demo, voices: FLOOR.to_vec(), flavor: 0 });
-            }
-            if auto {
-                let bds: Vec<&Gesture> = self.cond.script.iter().filter(|g| g.typ == GType::Breakdown).collect();
-                for g in &bds {
-                    cands.push(Target { from: g.from, to: g.to, build_from: g.build_from.unwrap_or(g.from), peak_to: (g.to + 256).min(life), is_floor: true, manual: false, demo: false, voices: g.voices.clone(), flavor: g.flavor });
-                }
-                if any {
-                    for g in self.cond.script.iter().filter(|g| g.typ == GType::Mute && secs.contains(&g.name.as_str()) && (g.to - g.from) >= 64) {
-                        // (Not within sixteen bars of a breakdown.)
-                        if g.to < life && bds.iter().all(|b| g.to <= (b.from - 256) || g.from >= (b.to + 256)) {
-                            cands.push(Target { from: g.from, to: g.to, build_from: g.to - 64, peak_to: if raw[4] > 0.0 { (g.to + 128).min(life) } else { g.to }, is_floor: false, manual: false, demo: false, voices: vec![], flavor: 0 });
-                        }
-                    }
-                }
-            }
-        }
+        let cands: Vec<Target> = if n < life { self.targets(&self.cond.script, r, true) } else { vec![] };
         let t = cands.iter().find(|c| n >= c.from && n < c.to).or_else(|| cands.iter().find(|c| n >= c.to && n < c.peak_to));
         let t_drop = cands.iter().find(|c| c.to == n);
         let Some(c) = t.or(t_drop) else { return BuildInfo::default() };
         // A build asked for by hand with every build dial at rest is a
         // build all the same: these are what it plays.
         let xs = if c.demo { 0.6 } else { raw[0] };
-        let xf = if c.demo { 0.6 } else { raw[1] };
+        let mut xf = if c.demo { 0.6 } else { raw[1] };
         let xg = if c.demo { 0.5 } else { raw[3] };
         let xi = if c.demo && raw[4] <= 0.0 { 0.6 } else { raw[4] };
         let hb = prng::first((r.script_seed() * 71.0) + 4817.0 + (c.to as f64 * 7919.0));
         let len_bars = (c.to - c.from).div_euclid(16);
         let build_bars = (c.to - c.build_from).div_euclid(16);
+        // Once a track (`x_once`): a build that is not the main drop's is,
+        // on a share of them equal to the dial, a small one: the filter
+        // build at half its depth, no climbing tone, a breath of half a
+        // beat with nothing alone in it; and in the sequencer the roll
+        // without its ending, the noise riser and the crash down.
+        let main = c.manual || (!c.intro && main_of(&cands, life) == Some(c.to));
+        let x_once = self.get("x_once");
+        let small = !main && x_once > 0.0 && ((hb * 47.9) % 1.0) < x_once;
+        if small {
+            xf *= 0.5;
+        }
         // The breath: half a beat, a beat, or at the top of the dial two
         // beats before the return of a long one.
         let gap: i64 = if xg <= 0.0 {
@@ -1265,6 +1568,7 @@ impl Controller {
         } else {
             4
         };
+        let gap = if small { gap.min(2) } else { gap };
         let in_break = t.is_some() && n >= c.from && n < c.to;
         let in_gap = in_break && n >= (c.to - gap);
         // One sound alone in the breath, of those the dials have playing.
@@ -1313,13 +1617,104 @@ impl Controller {
             hb,
             xs,
             xf,
-            xp: raw[2],
+            xp: if small { 0.0 } else { raw[2] },
             xg,
             xi,
             xd,
             in_throw,
             throw_spring: ((hb * 91.7) % 1.0) < 0.3,
+            main,
+            small,
         }
+    }
+
+    /// The targets of a script: what a build leads out of. A breakdown is
+    /// one; so, with any of the five build dials up, is a dub drop of four
+    /// bars or more that took the bass or the drums away (and the sub's
+    /// own return from half the dub hand, and the intro); and with
+    /// `with_manual` the builds asked for by hand.
+    fn targets(&self, script: &[Gesture], r: &Riddim, with_manual: bool) -> Vec<Target> {
+        let raw = [self.get("x_snare_build"), self.get("x_build_filter"), self.get("x_pitch_riser"), self.get("x_drop_gap"), self.get("x_drop_impact")];
+        let any = raw.iter().any(|x| *x > 0.0);
+        // The dub hand (`x_dub_build`): from half way up, the return of
+        // the sub alone (`subout`) is a target too.
+        let xd = self.get("x_dub_build");
+        let secs: &[&str] = if xd >= 0.5 { &["bassdrop", "bassroom", "drumsonly", "intro", "subout"] } else { &["bassdrop", "bassroom", "drumsonly", "intro"] };
+        let life = life_end(r);
+        let mut cands: Vec<Target> = Vec::new();
+        if with_manual {
+            for m in &self.cond.manual_builds {
+                cands.push(Target { from: m.from, to: m.to, build_from: m.from, peak_to: (m.to + 128).min(life), is_floor: true, manual: true, demo: m.demo, voices: FLOOR.to_vec(), flavor: 0, intro: false });
+            }
+        }
+        if self.auto() {
+            let bds: Vec<&Gesture> = script.iter().filter(|g| g.typ == GType::Breakdown).collect();
+            for g in &bds {
+                cands.push(Target { from: g.from, to: g.to, build_from: g.build_from.unwrap_or(g.from), peak_to: (g.to + 256).min(life), is_floor: true, manual: false, demo: false, voices: g.voices.clone(), flavor: g.flavor, intro: false });
+            }
+            if any {
+                for g in script.iter().filter(|g| g.typ == GType::Mute && secs.contains(&g.name.as_str()) && (g.to - g.from) >= 64) {
+                    // (Not within sixteen bars of a breakdown.)
+                    if g.to < life && bds.iter().all(|b| g.to <= (b.from - 256) || g.from >= (b.to + 256)) {
+                        cands.push(Target { from: g.from, to: g.to, build_from: g.to - 64, peak_to: if raw[4] > 0.0 { (g.to + 128).min(life) } else { g.to }, is_floor: false, manual: false, demo: false, voices: vec![], flavor: 0, intro: g.name == "intro" });
+                    }
+                }
+            }
+        }
+        cands
+    }
+
+    /// Where a bar stands in the track's story, of a list of targets.
+    /// Each target makes its choices out of its one number, as a build
+    /// does. Switch-up and Triplet drop are the share of drops that get
+    /// the thing, and the main drop gets it first: its odds are twice the
+    /// dial, a lesser drop's twice the dial less one. The second phrase
+    /// stays for the peak (sixteen bars after a floor is cut, eight after
+    /// a dub drop) and from there until the plan's chapter ends. The
+    /// triplets are four bars after the main drop and two after another.
+    fn story_of(&self, ts: &[Target], r: &Riddim, bar: i64) -> Story {
+        let (x_sw, x_tr) = (self.get("x_switch"), self.get("x_drop_trip"));
+        let life = life_end(r);
+        let main_to = main_of(ts, life);
+        let mut st = Story { on: true, main_to, ..Story::default() };
+        if x_sw <= 0.0 && x_tr <= 0.0 {
+            return st;
+        }
+        let chap = |b: i64| r.block_at(b).map(|k| k.chap);
+        let mut best: Option<i64> = None;
+        for c in ts.iter().filter(|c| !c.intro) {
+            let tb = c.to.div_euclid(16);
+            if bar < tb || c.to >= life {
+                continue;
+            }
+            let main = c.manual || main_to == Some(c.to);
+            let hb = prng::first((r.script_seed() * 71.0) + 4817.0 + (c.to as f64 * 7919.0));
+            let odds = |x: f64| if main { (2.0 * x).min(1.0) } else { ((2.0 * x) - 1.0).max(0.0) };
+            if x_tr > 0.0 && ((hb * 67.3) % 1.0) < odds(x_tr) && bar < (tb + if main { 4 } else { 2 }) {
+                st.trip = true;
+                st.trip_first = st.trip_first || bar == tb;
+            }
+            let hold = if c.manual { 8 } else if c.is_floor { 16 } else { 8 };
+            if x_sw > 0.0 && ((hb * 83.1) % 1.0) < odds(x_sw) && chap(tb).is_some() && (bar < (tb + hold) || (!c.manual && chap(bar) == chap(tb))) && best.map(|b| tb > b).unwrap_or(true) {
+                best = Some(tb);
+            }
+        }
+        st.switch = best.and_then(chap).filter(|k| *k < r.switches.len());
+        st
+    }
+
+    /// Where a bar of the riddim in play stands in its story. With every
+    /// Story dial at rest, nothing.
+    pub fn story_at(&self, r: &Riddim, bar: i64) -> Story {
+        if !self.auto() || !["x_once", "x_switch", "x_drop_trip", "x_intro", "x_arc", "x_saved", "x_outro", "x_motif"].iter().any(|k| self.get(k) > 0.0) {
+            return Story::default();
+        }
+        let ts = self.targets(&self.cond.script, r, true);
+        let mut st = self.story_of(&ts, r, bar);
+        let n = bar * 16;
+        st.intro = self.cond.script.iter().any(|g| g.typ == GType::Mute && g.name == "intro" && n >= g.from && n < g.to);
+        st.outro = self.cond.script.iter().any(|g| g.typ == GType::Mute && g.name == "outro" && n >= g.from && n < g.to);
+        st
     }
 
     /// Asked once a step by the sequencer: a build asked for by hand is
@@ -1615,7 +2010,7 @@ impl Controller {
             // emptied; and on the drop the time is let go, which is the
             // tape catching up. The clock does not move.
             let x_rw = self.get("x_rewind");
-            let rw = x_rw > 0.0 && ((bi.hb * 71.3) % 1.0) < x_rw;
+            let rw = x_rw > 0.0 && ((bi.hb * 71.3) % 1.0) < x_rw && !bi.small;
             if rw && (bi.in_gap || (bi.in_build && bi.build_step >= (bi.build_bars - 1) * 16)) {
                 active.push("rewind".into());
                 let x = if bi.in_gap { 1.0 } else { (((bi.build_step - ((bi.build_bars - 1) * 16)) as f64 + 1.0) / ((16 - bi.gap_steps).max(1)) as f64).min(1.0) };
@@ -1668,6 +2063,15 @@ impl Controller {
         for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy", "x_breakdown", "x_break", "x_break_double", "x_break_kind", "x_break_chop", "x_rave", "x_mc_fast"] {
             key.push(round_to(self.get(k), 0.02));
         }
+        // The Story dials that write the script; and, where a pass reads
+        // the script's targets, what makes a drop a target.
+        for k in ["x_intro", "x_arc", "x_outro", "x_motif", "x_switch"] {
+            key.push(round_to(self.get(k), 0.02));
+        }
+        let reads = self.get("x_arc") > 0.0 || self.get("x_switch") > 0.0;
+        key.push(if reads && ["x_snare_build", "x_build_filter", "x_pitch_riser", "x_drop_gap", "x_drop_impact"].iter().any(|k| self.get(k) > 0.0) { 1.0 } else { 0.0 });
+        key.push(if reads && self.get("x_dub_build") >= 0.5 { 1.0 } else { 0.0 });
+        key.push(if reads { round_to(self.get("x_drop_trip"), 0.02) } else { 0.0 });
         if Some(&key) != self.cond.script_key.as_ref() {
             // The lean is read here and held for the life of the script.
             self.cond.lean_snap = if self.get("lean_on") > 0.5 { (self.get("lean_density"), self.get("lean_wetness"), self.get("lean_tension")) } else { (0.0, 0.0, 0.0) };
@@ -1807,7 +2211,7 @@ impl Controller {
             return (false, false, false, false, false, false);
         }
         let b16 = bar * 16;
-        let is_drop = |g: &&Gesture| g.typ == GType::Mute && g.name != "clearsub" && (g.to - g.from) >= 32;
+        let is_drop = |g: &&Gesture| g.typ == GType::Mute && g.name != "clearsub" && !g.name.starts_with("outro") && (g.to - g.from) >= 32;
         let ret_in_4 = self.cond.script.iter().filter(is_drop).any(|g| (g.to - g.from) >= 64 && g.to == b16 + 64);
         let ret_in_2 = self.cond.script.iter().filter(is_drop).any(|g| (g.to - g.from) < 64 && g.to == b16 + 32);
         let ret_now = self.cond.script.iter().filter(is_drop).any(|g| g.to == b16);
@@ -2038,6 +2442,13 @@ impl Controller {
                 fmt(r.bass_phrases.get(b.bass), 5),
                 fmt(r.mid_phrases.get(b.bass).and_then(|m| m.as_ref()), 5)
             ));
+        }
+        // (Switch-up, `x_switch`: every chapter's second phrase. Nothing
+        // is posted with the dial at rest.)
+        if self.get("x_switch") > 0.0 {
+            for (k, p) in r.switches.iter().enumerate() {
+                out.push(format!("DUMP switch {} | {}", k, fmt(Some(p), 5)));
+            }
         }
         let mut sorted: Vec<&Gesture> = sc.iter().collect();
         sorted.sort_by(|a, b| a.from.cmp(&b.from).then_with(|| a.name.cmp(&b.name)).then_with(|| a.to.cmp(&b.to)));

@@ -821,8 +821,8 @@ impl Controller {
         let x_stut = self.get("x_stutter");
         let x_ext = self.get("x_ext9");
         let x_b2 = self.get("x_b2_bass");
-        let x_drive_hat = self.get("x_drive_hat");
-        let x_seq = self.get("x_seq");
+        let mut x_drive_hat = self.get("x_drive_hat");
+        let mut x_seq = self.get("x_seq");
         let x_squelch = self.get("x_squelch");
         let x_trip = self.get("x_triplets");
         // The shared pocket (`x_pocket`): the upper parts keep a few fixed
@@ -844,15 +844,37 @@ impl Controller {
         // `engine/seq.scd`. Each at 0 leaves every note as it was.
         let x_punch = self.get("x_kick_punch");
         let x_clap = self.get("x_clap");
-        let x_shaker = self.get("x_shaker");
-        let x_congas = self.get("x_congas");
+        let mut x_shaker = self.get("x_shaker");
+        let mut x_congas = self.get("x_congas");
         let x_hc = self.get("x_house_chords");
         let x_busy = self.get("x_riff_busy");
-        let x_piano = self.get("x_piano");
-        let x_layer = self.get("x_bass_layer");
+        let mut x_piano = self.get("x_piano");
+        let mut x_layer = self.get("x_bass_layer");
         let x_kind = (self.get("x_bass_kind") * 2.0).round();
         let x_riser = self.get("x_riser");
-        let x_vox = self.get("x_vox");
+        let mut x_vox = self.get("x_vox");
+        // The Story dials (`STORY_PLAN.md`; the conductor's `story_at` says
+        // where a bar stands in the track): each at 0 leaves every note
+        // as it was.
+        self.cond_ensure(&r);
+        let story = self.story_at(&r, bar);
+        // Saved for the drop (`x_saved`): on a share of the tracks equal
+        // to the dial, one voice of those the preset has up is kept out
+        // until the main drop, and plays from there on.
+        let mut x_pad = self.get("x_pad");
+        let mut saved: Option<usize> = None;
+        {
+            let x_saved = self.get("x_saved");
+            let hs = hash(r.seed, 0.0, 307.0);
+            if let (true, Some(mt)) = (x_saved > 0.0 && hs < x_saved, story.main_to) {
+                let up: Vec<usize> = [x_congas, x_shaker, x_piano, x_vox, x_pad, x_layer, x_seq, x_drive_hat].iter().enumerate().filter(|(_, v)| **v > 0.05).map(|(i, _)| i).collect();
+                if !up.is_empty() && n < mt {
+                    let which = up[prng::ix((hs * 61.7) % 1.0, up.len())];
+                    saved = Some(which);
+                    *[&mut x_congas, &mut x_shaker, &mut x_piano, &mut x_vox, &mut x_pad, &mut x_layer, &mut x_seq, &mut x_drive_hat][which] = 0.0;
+                }
+            }
+        }
         // The reese as it moves (`x_reese_move`): with the bass layer a
         // reese, its filter rides over each note on one of four shapes,
         // another every eight bars: opening, closing, one swell, or a wobble
@@ -877,7 +899,15 @@ impl Controller {
         let pk_hat = if step % 4 == 2 { pk_open } else { pk_closed };
         let pk_turns = club && bar.rem_euclid(2) == 1;
         let in_lock = bar >= (r.bars - r.airlock);
-        let in_triplet = x_trip > 0.0 && !in_lock && (x_trip >= 0.99 || hash(seed, bar.div_euclid(4) as f64, 211.0) < (x_trip * 0.85));
+        // Triplet drop (`x_drop_trip`): the bars after a drop are in
+        // triplets, but for the first beat of the drop's own bar, which is
+        // the phrase's. Where the kick is four on the floor it is the
+        // gallop of the psytrance triplets, on the phrase's notes; else
+        // six notes to the bar (below).
+        let drop_trip = story.trip && !in_lock && !(story.trip_first && step < 4);
+        let trip_four = self.get("x_four_floor") > 0.5;
+        let trip_gallop = drop_trip && trip_four;
+        let in_triplet = trip_gallop || (x_trip > 0.0 && !in_lock && (x_trip >= 0.99 || hash(seed, bar.div_euclid(4) as f64, 211.0) < (x_trip * 0.85)));
         // (One number for the block, and the kind made out of one for the
         // sixteen bars: see `ext`. Triplet bars are left alone.)
         let turn: i64 = if x_pocket > 0.0 && !in_triplet && bar.rem_euclid(8) == 7 && hash(seed, bar.div_euclid(8) as f64, 227.0) < x_pocket { ((hash(seed, bar.div_euclid(16) as f64, 229.0) * 3.0).floor() as i64).min(2) } else { -1 };
@@ -955,6 +985,11 @@ impl Controller {
             if b.mid {
                 mid_pat = r.mid_phrases[b.bass].as_ref();
             }
+        }
+        // Switch-up (`x_switch`): the bass has come back from a drop with
+        // its chapter's second phrase.
+        if let Some(k) = story.switch {
+            bass_pat = r.switches.get(k);
         }
         crunch = clip(crunch + dr(7.0, 21.0, 0.25), 0.0, 1.0);
         deep = clip(deep + dr(8.0, 31.0, 0.2), 0.0, 1.0);
@@ -1047,11 +1082,33 @@ impl Controller {
                 if !off.is_empty() {
                     doing.push(format!("{} sitting out", off.join(" and ")));
                 }
-                if in_triplet {
+                if drop_trip {
+                    doing.push("triplet drop".into());
+                } else if in_triplet {
                     doing.push("triplet bars".into());
                 }
+                if story.on {
+                    if story.intro {
+                        doing.push("intro".into());
+                    } else if story.outro {
+                        doing.push("outro".into());
+                    } else if let Some(mt) = story.main_to {
+                        let left = (mt - n).div_euclid(16);
+                        if left > 0 && left <= 16 {
+                            doing.push(format!("main drop in {} bar{}", left, if left == 1 { "" } else { "s" }));
+                        } else if left <= 0 {
+                            doing.push("after the main drop".into());
+                        }
+                    }
+                    if story.switch.is_some() {
+                        doing.push("new bass".into());
+                    }
+                    if let Some(w) = saved {
+                        doing.push(format!("{} saved for the drop", ["congas", "shaker", "piano", "vocal chops", "pad", "bass layer", "acid sequence", "driving hats"][w]));
+                    }
+                }
                 if brk {
-                    let kind = break_kind(seed, self.get("x_break_kind"));
+                    let kind = (break_kind(seed, self.get("x_break_kind")) + if story.switch.is_some() { 1 } else { 0 }) % 6;
                     let cyc = if brk_double { bar } else { bar.div_euclid(2) };
                     let whole = break_bar(seed, cyc, kind, x_break, 0.0, 0);
                     let cut = break_bar(seed, cyc, kind, x_break, self.get("x_break_chop"), self.break_mode(&r, bar, brk_double));
@@ -1137,7 +1194,16 @@ impl Controller {
                     self.seq.bass_armed = self.seq.bass_armed && bass_out;
                     let b2 = x_b2 > 0.0 && r.mode == Mode::Phrygian && bar.rem_euclid(2) == 1 && step == 12 && ti == 2 && hash(seed, bar.div_euclid(2) as f64, 179.0) < (x_b2 * 0.5);
                     let semi = if b2 { (root_semi - root_semi.rem_euclid(12)) + 1 } else { root_semi };
-                    let hz = self.safe_hz(midicps(r.root as f64 + semi as f64));
+                    // (A triplet drop is on the note the phrase would be
+                    // holding there.)
+                    let held = if trip_gallop {
+                        let evs = at(bass_pat, bar);
+                        let st = step as f64 + (ti as f64 * 4.0 / 3.0);
+                        evs.iter().filter(|e| e[0] <= st).last().or(evs.first()).map(|e| e[1])
+                    } else {
+                        None
+                    };
+                    let hz = self.safe_hz(midicps(r.root as f64 + held.unwrap_or(semi as f64)));
                     let slide_next = self.seq.slide_next;
                     let from = match self.seq.last_bass {
                         Some(l) if slide_next => l,
@@ -1191,15 +1257,33 @@ impl Controller {
         // phrase had before its third step. It is the first note after the
         // drop, so it is the one made heavier below.
         let mut bass_evs: Vec<[f64; 5]> = at(bass_pat, bar).to_vec();
+        // Triplet drop, the broad kind: six notes to the bar, each on the
+        // note the phrase would be holding there. In the drop's own bar
+        // the first beat is the phrase's.
+        if story.trip && !in_lock && !trip_four && !bass_evs.is_empty() {
+            let src = bass_evs.clone();
+            bass_evs = if story.trip_first { src.iter().filter(|e| e[0] < 4.0).cloned().collect() } else { vec![] };
+            for k in 0..6 {
+                let st = k as f64 * 16.0 / 6.0;
+                if story.trip_first && st < 4.0 {
+                    continue;
+                }
+                let semi = src.iter().filter(|e| e[0] <= st).last().or(src.first()).map(|e| e[1]).unwrap_or(0.0);
+                bass_evs.push([st, semi, 2.2, 0.95, 0.0]);
+            }
+        }
         if bi.in_peak && bi.since_drop < 16 && bi.xi > 0.0 && !bass_evs.is_empty() && bass_evs.iter().all(|x| x[0] != 0.0) {
             let low = bass_evs.iter().map(|x| x[1]).fold(f64::INFINITY, f64::min);
             bass_evs.retain(|x| x[0] >= 3.0);
             bass_evs.insert(0, [0.0, low, 2.5, 1.0, 0.0]);
         }
         for e in bass_evs.iter() {
-            if e[0] != step as f64 {
+            if e[0].floor() != step as f64 {
                 continue;
             }
+            // (A note between two sixteenths, of the broad triplets: on
+            // its own moment, without the swing.)
+            let t = if e[0] > e[0].floor() { when + ((e[0] - e[0].floor()) * step_dur) } else { t };
             let bass_ret = !bass_out && self.seq.bass_armed;
             self.seq.bass_armed = self.seq.bass_armed && bass_out;
             // The flat second (`x_b2_bass`): the last note of a bar, where
@@ -1493,11 +1577,12 @@ impl Controller {
             // triplets six times in ten and never in thirty-seconds, and
             // it climbs in pitch by so much less.)
             let ht = (bi.hb * 53.9) % 1.0;
-            let trip = last && ((xs >= 0.7 && ht < 0.3) || (bi.xd >= 0.5 && ht < 0.6));
+            // (A small build, `x_once`: no ending, and half the climb.)
+            let trip = last && !bi.small && ((xs >= 0.7 && ht < 0.3) || (bi.xd >= 0.5 && ht < 0.6));
             let offs: &[f64] = if last && st >= 8 {
                 if trip {
                     if st % 4 == 0 { &[0.0, 4.0 / 3.0, 8.0 / 3.0] } else { &[] }
-                } else if (xs >= 0.45 && bi.xd < 0.5) || straight {
+                } else if (xs >= 0.45 && bi.xd < 0.5 && !bi.small) || straight {
                     &[0.0, 0.5]
                 } else {
                     &[0.0]
@@ -1515,7 +1600,7 @@ impl Controller {
                 }
                 let pr = (k as f64 + o) / span as f64;
                 let vel = (0.3 + (0.7 * pr.powf(1.35))) * (0.45 + (0.55 * xs)) * trim * if o == 0.0 && st % 4 == 0 { 1.12 } else { 1.0 };
-                let pitch = (1.0 + (pr * pr * 0.75 * xs * (1.0 - bi.xd))) * roll_tune;
+                let pitch = (1.0 + (pr * pr * 0.75 * xs * (1.0 - bi.xd) * if bi.small { 0.5 } else { 1.0 })) * roll_tune;
                 let mut p = note_args();
                 p[np::AMP] = (vel * if x_clap > 0.0 { 1.0 - (0.75 * x_clap) } else { 1.0 }) as f32;
                 p[np::TONE] = (0.45 + (0.5 * pr)) as f32;
@@ -1542,7 +1627,8 @@ impl Controller {
         // out the break's is out too, and its snares stand down under the
         // build's roll.
         if brk {
-            let kind = break_kind(seed, self.get("x_break_kind"));
+            // (Switch-up: the next of the six while the second phrase plays.)
+            let kind = (break_kind(seed, self.get("x_break_kind")) + if story.switch.is_some() { 1 } else { 0 }) % 6;
             let b_pitch = 2f64.powf(self.get("x_break_pitch") / 12.0);
             let b_swing = self.get("x_break_swing");
             // (Grit: more crunch is more level, so each drum comes down by
@@ -1887,7 +1973,6 @@ impl Controller {
         // eight bars, and never over six tenths of the note. It plays where
         // the plan has the chords sitting out (it is what is left then),
         // and not in the airlock.
-        let x_pad = self.get("x_pad");
         if x_pad > 0.0 && step == 0 && !in_lock {
             let cb = |b: i64| r.chord_bars[b.rem_euclid(r.chord_bars.len() as i64) as usize];
             if bar.rem_euclid(4) == 0 || cb(bar) != cb(bar - 1) {
@@ -2061,7 +2146,7 @@ impl Controller {
                 p[np::FALL] = 0.0;
                 p[np::LO] = 500.0;
                 p[np::HI] = 9000.0;
-                p[np::NOISE_MIX] = if x_riser > 0.0 { (0.4 + (0.6 * x_riser)) as f32 } else { 0.0 };
+                p[np::NOISE_MIX] = if x_riser > 0.0 { ((0.4 + (0.6 * x_riser)) * if bi.small { 0.6 } else { 1.0 }) as f32 } else { 0.0 };
                 p[np::PITCH_MIX] = if bi.xp > 0.0 { (0.4 + (0.6 * bi.xp)) as f32 } else { 0.0 };
                 p[np::ROOT_HZ] = hz as f32;
                 p[np::OCTAVES] = if bi.riser_start >= 8 { 2.0 } else { 1.0 };
@@ -2114,7 +2199,7 @@ impl Controller {
                 if bi.xd < 1.0 {
                     let mut p = note_args();
                     p[np::DUR] = (if bi.xi > 0.5 { 24.0 } else { 16.0 } * step_dur) as f32;
-                    p[np::AMP] = ((0.55 + (0.45 * bi.xi)) * (1.0 - bi.xd) * trim) as f32;
+                    p[np::AMP] = ((0.55 + (0.45 * bi.xi)) * (1.0 - bi.xd) * trim * if bi.small { 0.5 } else { 1.0 }) as f32;
                     p[np::FALL] = 1.0;
                     p[np::LO] = 500.0;
                     p[np::HI] = 11000.0;

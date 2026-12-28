@@ -20,7 +20,8 @@
 	// to itself: a note begun there on a cut strip would ring on over the
 	// drop when the strip opened.
 	var hush = false, note = { |voice, when, args| if(hush.not) { band.note(voice, when, args) } };
-	var noBi = (active: false, xd: 0, inThrow: false, throwSpring: false, inBreak: false, inBuild: false, inGap: false, inPeak: false, breakProg: 0, buildProg: 0,
+	var noStory = (on: false, trip: false, tripFirst: false, intro: false, outro: false);
+	var noBi = (main: false, small: false, active: false, xd: 0, inThrow: false, throwSpring: false, inBreak: false, inBuild: false, inGap: false, inPeak: false, breakProg: 0, buildProg: 0,
 		buildBars: 4, buildStep: 0, gapSteps: 0, gapStep: 0, cueKind: 0, dropNow: false, riserStart: 0, isFloor: false,
 		manual: false, voices: [], flavor: 0, sinceDrop: 0, hb: 0, xs: 0, xf: 0, xp: 0, xg: 0, xi: 0);
 	// How many steps in a row the bass has been out (cut, in the airlock,
@@ -541,7 +542,7 @@
 		var straight = brk and: { brkDouble };
 		var swing = if(step.odd) { ((if(straight) { 0 } { riddim[\swing] }) + ((ctx[\deskGet].(\x_shuffle) ? 0) * 0.2)) * stepDur } { 0 };
 		var trim = ctx[\deskGet].(\band_trim).dbamp;
-		var t = when + swing, td = t + if(straight) { 0 } { riddim[\lag] };
+		var t = when + swing, td = t + if(straight) { 0 } { riddim[\lag] }, tOuter = t;
 		// The character dials for the sound, read at every step so that
 		// they are heard on the next note.
 		var get = ctx[\deskGet], crunch = get.(\feel_crunch) ? 0, deep = get.(\feel_deep) ? 0;
@@ -614,6 +615,34 @@
 		var xPunch = get.(\x_kick_punch) ? 0, xClap = get.(\x_clap) ? 0, xShaker = get.(\x_shaker) ? 0, xCongas = get.(\x_congas) ? 0;
 		var xHC = get.(\x_house_chords) ? 0, xBusy = get.(\x_riff_busy) ? 0, xPiano = get.(\x_piano) ? 0;
 		var xLayer = get.(\x_bass_layer) ? 0, xKind = ((get.(\x_bass_kind) ? 0) * 2).round, xRiser = get.(\x_riser) ? 0, xVox = get.(\x_vox) ? 0;
+		// The Story dials (`STORY_PLAN.md`; the conductor's `storyAt` says
+		// where a bar stands in the track): each at 0 leaves every note as
+		// it was.
+		//   x_once       a build that is not the main drop's is a small one
+		//   x_switch     the bass comes back from a drop with its chapter's
+		//                second phrase, and under a break the next break
+		//   x_drop_trip  the bars after a drop are in triplets
+		//   x_saved      one voice is kept out until the main drop
+		var story = {
+			ctx[\condEnsure] !? { |f| f.(riddim, riddimStart) };
+			(ctx[\storyAt] !? { |f| f.(riddim, bar) }) ? noStory;
+		}.value;
+		// Saved for the drop (`x_saved`): on a share of the tracks equal to
+		// the dial, one voice of those the preset has up is kept out until
+		// the main drop, and plays from there on.
+		var xPadS = get.(\x_pad) ? 0;
+		var saved = {
+			var xSaved = get.(\x_saved) ? 0, hs = hash.(riddim[\seed] ? 0, 0, 307), mt = story[\mainTo], which = nil;
+			if((xSaved > 0) and: { hs < xSaved } and: { mt.notNil }) {
+				var up = [xCongas, xShaker, xPiano, xVox, xPadS, xLayer, xSeq, xDriveHat].collect { |v, i| if(v > 0.05) { i } { nil } }.reject(_.isNil);
+				if(up.notEmpty and: { n < mt }) {
+					which = up[(((hs * 61.7) % 1) * up.size).floor.asInteger.min(up.size - 1)];
+					switch(which, 0, { xCongas = 0 }, 1, { xShaker = 0 }, 2, { xPiano = 0 }, 3, { xVox = 0 },
+						4, { xPadS = 0 }, 5, { xLayer = 0 }, 6, { xSeq = 0 }, 7, { xDriveHat = 0 });
+				};
+			};
+			which;
+		}.value;
 		var punch = if(xPunch > 0) { [\punch, xPunch] } { [] };
 		// The reese as it moves (`x_reese_move`): with the bass layer a
 		// reese, its filter rides over each note on one of four shapes,
@@ -638,7 +667,14 @@
 		var pkHat = if((step % 4) == 2) { if(club) { 3 * pk } { 2 * pk } } { if(club) { -3 * pk } { 0 } };
 		var pkTurns = club and: { bar.odd };
 		var inLock = bar >= (riddim[\bars] - (riddim[\airlock] ? 0));
-		var inTriplet = (xTrip > 0) and: { inLock.not } and: { (xTrip >= 0.99) or: { hash.(seed, bar div: 4, 211) < (xTrip * 0.85) } };
+		// Triplet drop (`x_drop_trip`): the bars after a drop are in
+		// triplets, but for the first beat of the drop's own bar, which is
+		// the phrase's. Where the kick is four on the floor it is the
+		// gallop of the psytrance triplets, on the phrase's notes; else six
+		// notes to the bar (below).
+		var dropTrip = story[\trip] and: { inLock.not } and: { (story[\tripFirst] and: { step < 4 }).not };
+		var tripFour = (get.(\x_four_floor) ? 0) > 0.5, tripGallop = dropTrip and: { tripFour };
+		var inTriplet = tripGallop or: { (xTrip > 0) and: { inLock.not } and: { (xTrip >= 0.99) or: { hash.(seed, bar div: 4, 211) < (xTrip * 0.85) } } };
 		// (One number for the block, and the kind made out of one for the
 		// sixteen bars. Triplet bars are left alone.)
 		var turn = if((xPocket > 0) and: { inTriplet.not } and: { (bar % 8) == 7 } and: { hash.(seed, bar div: 8, 227) < xPocket }) {
@@ -705,6 +741,9 @@
 			bassPat = riddim[\bassPhrases][blk[\bass]];
 			if(blk[\mid] > 0) { midPat = riddim[\midPhrases][blk[\bass]] };
 		};
+		// Switch-up (`x_switch`): the bass has come back from a drop with
+		// its chapter's second phrase.
+		if(story[\sw].notNil) { bassPat = riddim[\switches][story[\sw]] };
 		crunch = (crunch + dr.(7, 21, 0.25)).clip(0, 1);
 		deep = (deep + dr.(8, 31, 0.2)).clip(0, 1);
 		organic = (organic + dr.(9, 27, 0.3)).clip(0, 1);
@@ -764,9 +803,24 @@
 				doing.add("airlock: the band is out and the echo carries it");
 			} {
 				if(off.notEmpty) { doing.add(off.collect(_.asString).join(" and ") ++ " sitting out") };
-				if(inTriplet) { doing.add("triplet bars") };
+				if(dropTrip) { doing.add("triplet drop") } { if(inTriplet) { doing.add("triplet bars") } };
+				if(story[\on]) {
+					case
+					{ story[\intro] } { doing.add("intro") }
+					{ story[\outro] } { doing.add("outro") }
+					{ story[\mainTo].notNil } {
+						var left = (story[\mainTo] - n) div: 16;
+						if((left > 0) and: { left <= 16 }) { doing.add("main drop in " ++ left ++ " bar" ++ if(left == 1) { "" } { "s" }) } {
+							if(left <= 0) { doing.add("after the main drop") };
+						};
+					};
+					if(story[\sw].notNil) { doing.add("new bass") };
+					if(saved.notNil) {
+						doing.add(["congas", "shaker", "piano", "vocal chops", "pad", "bass layer", "acid sequence", "driving hats"][saved] ++ " saved for the drop");
+					};
+				};
 				if(brk) {
-					var kind = breakKind.(seed, get.(\x_break_kind) ? 0), cyc = if(brkDouble) { bar } { bar div: 2 };
+					var kind = (breakKind.(seed, get.(\x_break_kind) ? 0) + if(story[\sw].notNil) { 1 } { 0 }) % 6, cyc = if(brkDouble) { bar } { bar div: 2 };
 					var whole = breakBar.(seed, cyc, kind, xBreak, 0, 0);
 					var cut = breakBar.(seed, cyc, kind, xBreak, get.(\x_break_chop) ? 0, breakMode.(riddim, bar, brkDouble));
 					doing.add("break: " ++ breakNames[kind] ++ if(cut != whole) { ", chopped" } { "" });
@@ -818,7 +872,13 @@
 					var ret = bassOut.not and: { bassArmed };
 					var b2 = (xB2 > 0) and: { riddim[\mode] == \phrygian } and: { bar.odd } and: { step == 12 } and: { ti == 2 }
 						and: { hash.(seed, bar div: 2, 179) < (xB2 * 0.5) };
-					var hz = band.safeHz((riddim[\root] + if(b2) { (rootSemi - (rootSemi % 12)) + 1 } { rootSemi }).midicps);
+					// (A triplet drop is on the note the phrase would be
+					// holding there.)
+					var held = if(tripGallop) {
+						var evs = at.(bassPat, bar), st = step + (ti * 4 / 3), sel = evs.select { |e| e[0] <= st };
+						if(sel.notEmpty) { sel.last[1] } { if(evs.notEmpty) { evs.first[1] } { nil } };
+					} { nil };
+					var hz = band.safeHz((riddim[\root] + (held ? if(b2) { (rootSemi - (rootSemi % 12)) + 1 } { rootSemi })).midicps);
 					var from = if(slideNext and: { lastBass.notNil }) { lastBass } { hz };
 					var slide = if(slideNext) { stepDur * 0.6 } { 0.02 };
 					var tt = t + (stepDur * 4 * ti / 3), durT = stepDur * 1.15;
@@ -842,11 +902,27 @@
 		// phrase had before its third step. It is the first note after the
 		// drop, so it is the one made heavier below.
 		bassEvs = at.(bassPat, bar);
+		// Triplet drop, the broad kind: six notes to the bar, each on the
+		// note the phrase would be holding there. In the drop's own bar
+		// the first beat is the phrase's.
+		if(story[\trip] and: { inLock.not } and: { tripFour.not } and: { bassEvs.notEmpty }) {
+			var src = bassEvs, first = story[\tripFirst];
+			bassEvs = if(first) { src.select { |e| e[0] < 4 } } { [] };
+			6.do { |k|
+				var st = k * 16 / 6, sel = src.select { |e| e[0] <= st };
+				if((first and: { st < 4 }).not) {
+					bassEvs = bassEvs ++ [[st, if(sel.notEmpty) { sel.last[1] } { src.first[1] }, 2.2, 0.95, 0]];
+				};
+			};
+		};
 		if(bi[\inPeak] and: { bi[\sinceDrop] < 16 } and: { bi[\xi] > 0 } and: { bassEvs.notEmpty } and: { bassEvs.every { |x| x[0] != 0 } }) {
 			bassEvs = [[0, bassEvs.collect { |x| x[1] }.minItem, 2.5, 1, 0]] ++ bassEvs.select { |x| x[0] >= 3 };
 		};
 		bassEvs.do { |e|
-			if(e[0] == step) {
+			if(e[0].floor == step) {
+				// (A note between two sixteenths, of the broad triplets: on
+				// its own moment, without the swing.)
+				var t = if(e[0] > e[0].floor) { when + ((e[0] - e[0].floor) * stepDur) } { tOuter };
 				// The flat second (`x_b2_bass`): the last note of a bar, where
 				// it is late in the bar, in the octave it was in.
 				var b2 = (xB2 > 0) and: { riddim[\mode] == \phrygian } and: { e[0] >= 10 }
@@ -1031,15 +1107,17 @@
 			// triplets six times in ten and never in thirty-seconds, and
 			// it climbs in pitch by so much less.)
 			var xd = bi[\xd] ? 0, ht = (bi[\hb] * 53.9) % 1;
-			var trip = last and: { ((xs >= 0.7) and: { ht < 0.3 }) or: { (xd >= 0.5) and: { ht < 0.6 } } };
+			// (A small build, `x_once`: no ending, and half the climb.)
+			var small = bi[\small] ? false;
+			var trip = last and: { small.not } and: { ((xs >= 0.7) and: { ht < 0.3 }) or: { (xd >= 0.5) and: { ht < 0.6 } } };
 			var offs = if(last and: { st >= 8 }) {
-				if(trip) { if((st % 4) == 0) { [0, 4 / 3, 8 / 3] } { [] } } { if(((xs >= 0.45) and: { xd < 0.5 }) or: { straight }) { [0, 0.5] } { [0] } };
+				if(trip) { if((st % 4) == 0) { [0, 4 / 3, 8 / 3] } { [] } } { if(((xs >= 0.45) and: { xd < 0.5 } and: { small.not }) or: { straight }) { [0, 0.5] } { [0] } };
 			} { if(every == 0) { [0, 0.5] } { if((st % every) == 0) { [0] } { [] } } };
 			offs.do { |o|
 				if((k + o) < (span - bi[\gapSteps])) {
 					var pr = (k + o) / span;
 					var vel = (0.3 + (0.7 * (pr ** 1.35))) * (0.45 + (0.55 * xs)) * trim * if((o == 0) and: { (st % 4) == 0 }) { 1.12 } { 1 };
-					var pitch = (1 + (pr * pr * 0.75 * xs * (1 - xd))) * rollTune;
+					var pitch = (1 + (pr * pr * 0.75 * xs * (1 - xd) * if(small) { 0.5 } { 1 })) * rollTune;
 					note.(\snare, td + (o * stepDur), [\amp, vel * if(xClap > 0) { 1 - (0.75 * xClap) } { 1 }, \tone, 0.45 + (0.5 * pr),
 						\decay, 0.14 - (0.095 * pr), \pitch, pitch] ++ tone);
 					if(xClap > 0) {
@@ -1061,7 +1139,8 @@
 		// level, so each drum comes down by what was measured (3.4, 1.9 and
 		// 1 dB at full) and peaks where it did.
 		if(brk) {
-			var kind = breakKind.(seed, get.(\x_break_kind) ? 0), bPitch = 2 ** ((get.(\x_break_pitch) ? 0) / 12);
+			// (Switch-up: the next of the six while the second phrase plays.)
+			var kind = (breakKind.(seed, get.(\x_break_kind) ? 0) + if(story[\sw].notNil) { 1 } { 0 }) % 6, bPitch = 2 ** ((get.(\x_break_pitch) ? 0) / 12);
 			var bSwing = get.(\x_break_swing) ? 0, grit = get.(\x_break_grit) ? 0;
 			var bTone = [\crunch, (crunch + (0.5 * grit)).clip(0, 1), \deep, deep];
 			// (Squash, `x_break_squash`: the quiet hits are lifted toward the
@@ -1269,7 +1348,7 @@
 		// plan has the chords sitting out (it is what is left then), and
 		// not in the airlock.
 		if(((get.(\x_pad) ? 0) > 0) and: { step == 0 } and: { inLock.not }) {
-			var xPad = get.(\x_pad), cbs = riddim[\chordBars], cb = { |b| cbs[b % cbs.size] };
+			var xPad = xPadS, cbs = riddim[\chordBars], cb = { |b| cbs[b % cbs.size] };
 			if(((bar % 4) == 0) or: { cb.(bar) != cb.(bar - 1) }) {
 				var held = 1, hold, front, fr;
 				while { (held < 4) and: { ((bar + held) % 4) != 0 } and: { cb.(bar + held) == cb.(bar + held - 1) } } { held = held + 1 };
@@ -1385,7 +1464,7 @@
 				while { hz < 220 } { hz = hz * 2 };
 				while { hz >= 440 } { hz = hz / 2 };
 				note.(\sweep, t, [\dur, ((bi[\riserStart] * 16) - bi[\gapSteps]).max(8) * stepDur, \amp, trim, \fall, 0, \lo, 500, \hi, 9000,
-					\noiseMix, if(xRiser > 0) { 0.4 + (0.6 * xRiser) } { 0 }, \pitchMix, if(bi[\xp] > 0) { 0.4 + (0.6 * bi[\xp]) } { 0 },
+					\noiseMix, if(xRiser > 0) { (0.4 + (0.6 * xRiser)) * if(bi[\small] ? false) { 0.6 } { 1 } } { 0 }, \pitchMix, if(bi[\xp] > 0) { 0.4 + (0.6 * bi[\xp]) } { 0 },
 					\rootHz, hz, \octaves, if(bi[\riserStart] >= 8) { 2 } { 1 }]);
 			};
 		} {
@@ -1429,7 +1508,7 @@
 		if(bi[\dropNow] and: { inLock.not } and: { bar > 0 }) {
 			if(bi[\xi] > 0) {
 				if((bi[\xd] ? 0) < 1) {
-					note.(\sweep, t, [\dur, (if(bi[\xi] > 0.5) { 24 } { 16 }) * stepDur, \amp, (0.55 + (0.45 * bi[\xi])) * (1 - (bi[\xd] ? 0)) * trim,
+					note.(\sweep, t, [\dur, (if(bi[\xi] > 0.5) { 24 } { 16 }) * stepDur, \amp, (0.55 + (0.45 * bi[\xi])) * (1 - (bi[\xd] ? 0)) * trim * if(bi[\small] ? false) { 0.5 } { 1 },
 						\fall, 1, \lo, 500, \hi, 11000, \impact, bi[\xi]]);
 				};
 			} {

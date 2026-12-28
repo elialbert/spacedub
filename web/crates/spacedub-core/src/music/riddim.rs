@@ -95,6 +95,9 @@ pub struct Block {
     pub dyn_: f64,
     pub style: i32,
     pub label: String,
+    /// Which chapter of the plan this block is in (`switches` has one
+    /// phrase a chapter).
+    pub chap: usize,
 }
 
 #[derive(Clone, Debug)]
@@ -122,6 +125,9 @@ pub struct Riddim {
     pub plan: Vec<Block>,
     pub bass_phrases: Vec<Pattern>,
     pub mid_phrases: Vec<Option<Pattern>>,
+    /// Switch-up (`x_switch`): for every chapter of the plan, another
+    /// phrase the bass may come back from a drop with.
+    pub switches: Vec<Pattern>,
     /// What the dials were, so the sequencer can tell a riddim that has
     /// been written again from the one it is playing. None for the hand's.
     pub feel: Option<[f64; 15]>,
@@ -794,6 +800,14 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     let mut age = 0i64;
     let layers = ["hat", "skank", "organ", "stab"];
     let mut plan: Vec<Block> = Vec::with_capacity(n_blocks);
+    // Switch-up (`x_switch`): every chapter gets a second phrase, which
+    // the bass may come back from a drop with. A generator of its own,
+    // twenty-eight numbers a chapter whatever is made of them, so the plan
+    // is what it was.
+    let mut rs = Rng::new(seed_mix(seed, 9900.0));
+    let mut switches: Vec<Pattern> = Vec::new();
+    let top_tone = g.chords.iter().map(|c| c.len()).min().unwrap_or(1) as f64;
+    let same_notes = |a: &Phrase, b: &Phrase| a.len() == b.len() && a.iter().zip(b.iter()).all(|(x, y)| x.len() == y.len() && x.iter().zip(y.iter()).all(|(e, f)| e[0] == f[0] && e[1] == f[1]));
 
     fn count(ph: &Phrase) -> usize {
         ph[0].len() + ph[1].len()
@@ -887,6 +901,92 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                 }
                 phrase[1][s1][3] = round_to((phrase[1][s1][3] * (1.0 - (0.20 * x_subj))).max(0.55), 0.01);
                 phrase[1][s1][2] = round_to((phrase[1][s1][2] * (1.0 - (0.15 * x_subj))).max(lo_d), 0.1);
+            }
+            // The chapter's second phrase. A free style gets a fresh
+            // phrase of the same style (the first of three that differs),
+            // with each bar's first note where this phrase has it, so that
+            // the drop lands where the drop lands. A locked style is its
+            // grid: the phrase keeps its onsets and one thing on them
+            // changes (below).
+            {
+                let mut zs = [0.0f64; 28];
+                for v in zs.iter_mut() {
+                    *v = rs.next();
+                }
+                let mut sw: Option<Phrase> = None;
+                if style < 6 {
+                    for j in 0..3 {
+                        let mut q = [0.0f64; 8];
+                        q.copy_from_slice(&zs[(j * 8)..((j * 8) + 8)]);
+                        let mut c = g.base_phrase(style, &q);
+                        if off_one {
+                            c = g.offbeat(&c, z[4], (z[4] * 7.3) % 1.0);
+                        }
+                        for b in 0..2 {
+                            if let Some(f0) = phrase[b].first().map(|e| e[0]) {
+                                if !c[b].is_empty() && c[b].iter().skip(1).all(|e| e[0] > f0) {
+                                    c[b][0][0] = f0;
+                                }
+                            }
+                        }
+                        if !same_notes(&c, &phrase) {
+                            sw = Some(c);
+                            break;
+                        }
+                    }
+                }
+                let sw = sw.unwrap_or_else(|| {
+                    // One of three: the last beat of the second bar
+                    // answers on another note of the chord; every fourth
+                    // note that is on the root goes up an octave; or the
+                    // last beat of the second bar is left empty. One that
+                    // would change nothing gives way to the first.
+                    let alt = g.alt_of(zs[25], zs[26]);
+                    let answer = |ph: &Phrase| -> Phrase {
+                        let mut c = ph.clone();
+                        let to = |cur: f64| if alt != cur { alt } else if cur == 0.0 { 2.0 } else { 0.0 };
+                        if c[1].iter().any(|e| e[0] >= 12.0) {
+                            for e in c[1].iter_mut().filter(|e| e[0] >= 12.0) {
+                                e[1] = to(e[1]);
+                            }
+                        } else if c[1].last().map(|e| e[0] > 0.0).unwrap_or(false) {
+                            let l = c[1].len() - 1;
+                            c[1][l][1] = to(c[1][l][1]);
+                        } else if style < 6 {
+                            c[1].push(ev(12.0, alt, 2.0, 0.9, 0.0));
+                        }
+                        c
+                    };
+                    let mut c = phrase.clone();
+                    match ix(zs[24], 3) {
+                        1 => {
+                            let mut i = 0;
+                            for bar in c.iter_mut() {
+                                for e in bar.iter_mut() {
+                                    if i % 4 == 3 {
+                                        if e[1] == 0.0 {
+                                            e[1] = top_tone;
+                                        } else if e[1] == top_tone {
+                                            e[1] = 0.0;
+                                        }
+                                    }
+                                    i += 1;
+                                }
+                            }
+                        }
+                        2 => {
+                            if c[1].iter().any(|e| e[0] < 12.0) {
+                                c[1].retain(|e| e[0] < 12.0);
+                            }
+                        }
+                        _ => {}
+                    }
+                    if same_notes(&c, &phrase) {
+                        c = answer(&phrase);
+                    }
+                    c
+                });
+                switches.push(g.render(&sw, 0, form));
             }
         } else {
             age += 1;
@@ -1170,7 +1270,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         if off_one {
             text.push_str(", off the one");
         }
-        plan.push(Block { bass: k, mid: has_mid, off: off.clone(), lean, dyn_, style, label: text });
+        plan.push(Block { bass: k, mid: has_mid, off: off.clone(), lean, dyn_, style, label: text, chap: switches.len().saturating_sub(1) });
     }
 
     Riddim {
@@ -1197,6 +1297,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         plan,
         bass_phrases: phrases,
         mid_phrases: mids,
+        switches,
         feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }, x_short, x_subj, if pin > 0.0 { pin } else if x_house_bpm { 1.0 } else { 0.0 }]),
         hand: false,
     }
@@ -1237,6 +1338,7 @@ pub fn hand() -> Riddim {
         plan: vec![],
         bass_phrases: vec![],
         mid_phrases: vec![],
+        switches: vec![],
         feel: None,
         hand: true,
     }

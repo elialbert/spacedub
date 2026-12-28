@@ -73,6 +73,16 @@ const CASES: &[Case] = &[
     // and the last two presets of the batch.
     Case { n: 22, preset: "atmo dnb", unix: 1798315200.0, sets: &[], station: None },
     Case { n: 23, preset: "liquid", unix: 1798315200.0, sets: &[], station: None },
+    // The Story dials (`STORY_PLAN.md`): the intro, the placed breakdowns
+    // and the main dub drop, the outro, the signature move, every
+    // chapter's second phrase (locked styles, free ones, and the forms),
+    // and under a break the throws aimed at the next break.
+    Case { n: 24, preset: "tech house", unix: 1798315200.0, sets: &[("x_arc", 1.0), ("x_intro", 0.8), ("x_outro", 0.8), ("x_motif", 1.0), ("x_switch", 1.0), ("x_once", 1.0)], station: None },
+    Case { n: 25, preset: "dub plate", unix: 1798315200.0, sets: &[("x_arc", 1.0), ("x_intro", 0.5), ("x_outro", 0.8), ("x_motif", 1.0), ("x_switch", 1.0)], station: None },
+    Case { n: 26, preset: "jungle dub", unix: 1798315200.0, sets: &[("x_arc", 1.0), ("x_intro", 0.9), ("x_outro", 0.6), ("x_motif", 0.6), ("x_switch", 1.0), ("x_drop_trip", 1.0)], station: None },
+    Case { n: 27, preset: "techno", unix: 1798315200.0, sets: &[("x_arc", 0.6), ("x_intro", 1.0), ("x_outro", 1.0), ("x_motif", 0.5), ("x_switch", 1.0)], station: None },
+    Case { n: 28, preset: "e1", unix: 1798315200.0, sets: &[("x_switch", 1.0), ("x_intro", 0.3), ("x_arc", 0.4), ("x_offbeat", 0.6), ("x_phrase4", 0.5), ("x_poly", 0.5), ("feel_restless", 1.0), ("x_drop_gap", 0.5)], station: None },
+    Case { n: 29, preset: "dubstep", unix: 1798322400.0, sets: &[("x_arc", 1.0), ("x_intro", 1.0), ("x_outro", 0.6), ("x_motif", 0.3), ("x_switch", 0.9)], station: None },
 ];
 
 fn dump(case: &Case) -> Vec<String> {
@@ -282,6 +292,9 @@ struct Passage {
     sets: &'static [(&'static str, f64)],
 }
 
+const STORY: &[(&str, f64)] = &[("x_arc", 1.0), ("x_switch", 1.0), ("x_drop_trip", 1.0), ("x_once", 1.0), ("x_saved", 1.0)];
+const STORY_INTRO: &[(&str, f64)] = &[("x_intro", 0.5), ("x_arc", 1.0), ("x_switch", 1.0), ("x_drop_trip", 1.0), ("x_once", 1.0), ("x_saved", 1.0)];
+
 const PASSAGES: &[Passage] = &[
     Passage { n: 0, preset: "techno", unix: 1798315200.0, bar: 38, bars: 8, sets: &[] },
     Passage { n: 1, preset: "forest psy", unix: 1798315200.0, bar: 38, bars: 8, sets: &[] },
@@ -337,6 +350,16 @@ const PASSAGES: &[Passage] = &[
     // tuned with the break, the break cut hard into the drop and clean
     // after it.
     Passage { n: 30, preset: "jungle dub", unix: 1798315200.0, bar: 58, bars: 10, sets: &[("x_snare_build", 0.8), ("x_break_pitch", 3.0), ("x_break_chop", 0.8)] },
+    // The Story dials: a small build and a lesser drop; the main drop
+    // with the gallop in triplets on the phrase's notes and the second
+    // phrase; an intro and its first build; the broad triplets; the next
+    // break under the second phrase; and a voice saved for the drop.
+    Passage { n: 31, preset: "tech house", unix: 1798315200.0, bar: 44, bars: 8, sets: STORY },
+    Passage { n: 32, preset: "tech house", unix: 1798315200.0, bar: 92, bars: 10, sets: STORY },
+    Passage { n: 33, preset: "dub plate", unix: 1798315200.0, bar: 0, bars: 12, sets: STORY_INTRO },
+    Passage { n: 34, preset: "dub plate", unix: 1798315200.0, bar: 84, bars: 10, sets: STORY_INTRO },
+    Passage { n: 35, preset: "jungle dub", unix: 1798315200.0, bar: 60, bars: 10, sets: &[("x_arc", 1.0), ("x_intro", 0.9), ("x_switch", 1.0), ("x_drop_trip", 1.0), ("x_once", 1.0)] },
+    Passage { n: 36, preset: "dubstep", unix: 1798322400.0, bar: 56, bars: 10, sets: &[("x_arc", 1.0), ("x_switch", 0.9), ("x_drop_trip", 1.0), ("x_saved", 1.0)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.
