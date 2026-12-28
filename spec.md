@@ -956,7 +956,7 @@ the arc a house record has: the floor goes for a **breakdown**, a
 | Filter build | `x_build_filter` | 0 to 1. Through a breakdown the stab's filter goes from 32% of its cutoff to 215% (at full), the piano from dull to bright and the acid line's filter from 45% to 210% with more resonance, all along an eased curve; through the peak they stay a little open. And through the build the conductor rides the mix's high-pass up (from 60 Hz to 1680 at full), sends the snare, the stab and the melodica further into the chamber (toward -4 dB), brightens the chamber by up to 0.85 of an octave and opens the echo's feedback toward 0.78: all let go on the drop, or at the breath. |
 | Pitched riser | `x_pitch_riser` | 0 to 1. A second layer of the riser, on the sigh's strip: two saws a little apart and a sine an octave over them, starting on the riddim's root (220 to 440 Hz) and climbing one octave over a four-bar build and two over an eight-bar one, faster toward the end, with a vibrato that speeds up, through a low-pass that opens. Nothing under 240 Hz. It plays with Riser at 0. |
 | Pre-drop breath | `x_drop_gap` | 0 to 1. The last steps before the drop are silent: half a beat under 35%, a beat to 75%, and above that two beats before the return of a breakdown of eight bars or more six times in ten. Every voice is cut, the three returns are pulled down by 48 dB times the dial (their strips' `ride`, which was already there: no new processing), the mix's high-pass is let go, and for the breath's last two steps the echo's feedback is 0.15, so the build does not ring on over the drop. In a breath of a beat or more, with odds of 25% + 65% of the dial, one sound has it to itself, of whichever of these the dials have playing: a vocal chop on the root (two, a vowel apart, in a breath of two beats), a clap, the tonic chord with its filter open, or a spoken line or a recording. |
-| Drop impact | `x_drop_impact` | 0 to 1. On the drop: a downward sweep with a splash of cymbal on its front (a bar long, a bar and a half over 50%), and from 15% a heavier kick: the one kick on the drop is up to 45% longer, falls from up to 25% higher and has a thump in it (180 to 65 Hz in 90 ms). It is the same drum on the same note, ahead of the same clipper, so its peak and its lowest note are what they always are. Over 25% the congas and the sixteenths of the driving hats are held back through the breakdown, and come in on the drop. In the peak the vocal chops come more often (by 20% of the dial), over 50% nothing is played under 104% of its weight, and over 30% the spring is not struck on a drop that has this crash. |
+| Drop impact | `x_drop_impact` | 0 to 1. On the drop: a downward sweep with a splash of cymbal on its front (a bar long, a bar and a half over 50%), and from 15% a heavier kick: the one kick on the drop is up to 45% longer, falls from up to 25% higher and has a thump in it (180 to 65 Hz in 90 ms). It is the same drum on the same note, ahead of the same clipper, so its peak and its lowest note are what they always are. Over 25% the congas and the sixteenths of the driving hats are held back through the breakdown, and come in on the drop. And the first bass note after the drop is up to half as loud again (the body, the character and the layer), its body deeper with more of its harmonics on the front, and from 50% an octave down where the sub is allowed the note (Eli, hearing it: "extra attack extra deep and loud"). In the peak the vocal chops come more often (by 20% of the dial), over 50% nothing is played under 104% of its weight, and over 30% the spring is not struck on a drop that has this crash. |
 | Build & drop now | `build_now` | A button (the conductor's group on the Dials tab, and beside Strike on the Dub pads). Four bars of breakdown and build from the next bar line, the breath, the drop and eight bars of peak, played with the dials as they stand. With every build dial and the riser at 0 it plays a build of its own (snare build and filter build at 60%, the breath at 50%, drop impact at 60%), so that it does something on any preset. It needs the band playing, does not start over one that is going, and does not go into the wash. With the conductor off only the notes of it are played (the roll, the riser, the crash): the cuts and the rides are the conductor's. Not saved. |
 
 How it is put together:
@@ -1002,16 +1002,32 @@ How it is put together:
   a breath, on Stop, on a jump, on Reset, and when the conductor is
   switched off (which it was not, for any ride: see `BUGS.md`, 48).
 
-Four presets use it. Each has the sigh's fader up (the riser and the
+Ten presets use it. The four house presets have the sigh's fader up (the riser and the
 crash play on it): `tech house` from -8 to -4 dB, `piano house` from -10
 to -5, `deep house` from -10 to -6, `club 128` from -12 to -6.
 
 | Preset | Breakdowns | Snare build | Filter build | Pitched riser | Breath | Drop impact |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech house` | 80% | 80% | 65% | 55% | 85% | 80% |
-| `piano house` | 75% | 65% | 75% | 70% | 60% | 75% |
-| `deep house` | 55% | 15% | 70% | 25% | 35% | 45% |
-| `club 128` | 65% | 55% | 70% | 40% | 65% | 65% |
+| `tech house` | 50% | 80% | 65% | 55% | 85% | 80% |
+| `piano house` | 50% | 65% | 75% | 70% | 60% | 75% |
+| `deep house` | 40% | 15% | 70% | 25% | 35% | 45% |
+| `club 128` | 45% | 55% | 70% | 40% | 65% | 65% |
+| `dub tech` | 70% | 0 | 75% | 0 | 45% | 40% |
+| `dark rumble` | 70% | 25% | 80% | 0 | 65% | 65% |
+| `acid warehouse` | 20% | 50% | 85% | 30% | 70% | 70% |
+| `ukg bounce` | 20% | 35% | 40% | 20% | 75% | 55% |
+| `forest psy` | 50% | 60% | 80% | 50% | 70% | 75% |
+| `darkpsy` | 45% | 45% | 85% | 30% | 70% | 80% |
+
+Breakdowns was first 55% to 80% on the house presets, which Eli heard as
+too many drops (at 80% a riddim was four breakdowns back to back). How
+many a riddim has, over two days' riddims of about 154 bars: at 20%, one
+in two of three riddims, none in one of six and two in one of six; at
+40% to 50%, one or two about equally and never none; at 70%, one in a
+third, two in half and three in a sixth. The second six presets (Eli:
+"a couple drops per track" for `dub tech`, one for `acid warehouse`, two
+for `dark rumble`, one for `ukg bounce`, and the two psy presets) have
+the sigh's fader at -6 dB.
 
 What was measured (`tests/drops.rs`, `tests/safety.rs`, and the private
 SuperCollider engine against the browser engine):

@@ -289,7 +289,7 @@ const PASSAGES: &[Passage] = &[
     // breakdown with a four-bar build (the second with the snare out until
     // the build), and twelve with an eight-bar build.
     Passage { n: 13, preset: "deep house", unix: 1798315200.0, bar: 38, bars: 16, sets: &[] },
-    Passage { n: 14, preset: "tech house", unix: 1798315200.0, bar: 22, bars: 16, sets: &[] },
+    Passage { n: 14, preset: "tech house", unix: 1798315200.0, bar: 38, bars: 16, sets: &[] },
     Passage { n: 15, preset: "piano house", unix: 1798315200.0, bar: 82, bars: 20, sets: &[] },
 ];
 

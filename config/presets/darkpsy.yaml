@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # Darkpsy / Forest Psytrance: fast 140-170 BPM (x_fast 0.72), machine-tight 4/4 laser-click kick & 2&4 snare (x_four_floor), K-B-B-B rolling 16th-note bass (feel_bass 7) with wavefold snarl and Phrygian b2 slides, clangorous FM zaps, frenetic 5/7 forest clicks, -16 Hz spiraling inharmonic 2-head stereo echo, high metallic alien tunnel, crystalline granular swarm + freezes, screaming fast resonant phasers, laser sirens, horror drones and 32nd-note buildup rolls.
 # Tuned to showcase the Lab and Desk controls. Not heard.
+# Builds and drops (2026-12-28): one or two breakdowns a riddim (Breakdowns 45%), dark filter swells, a snare build, a breath of a beat and a heavy drop. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -144,7 +145,7 @@ room_air: -40.0
 room_crackle: -80.0
 room_hiss: -70.0
 room_hum: -48.0
-sigh.fader: -11.0
+sigh.fader: -6.0
 sigh.hpf: 200.0
 sigh.pre: 0.0
 sigh.send_chamber: -5.0
@@ -217,6 +218,8 @@ x_aux_catch: 0.63
 x_b2_bass: 0.85
 x_bass_throw: 0.35
 x_brake: 0.6
+x_breakdown: 0.45
+x_build_filter: 0.85
 x_causal: 1.0
 x_chord_fm: 0.95
 x_cloud: 0.55
@@ -224,6 +227,8 @@ x_cloud_pitch: 0.88
 x_console: 0.45
 x_drift: 1.0
 x_drone: 0.72
+x_drop_gap: 0.7
+x_drop_impact: 0.8
 x_ext9: 0.47
 x_fast: 0.72
 x_fold: 0.82
@@ -255,11 +260,13 @@ x_phase_rate: 0.95
 x_phaser: 0.65
 x_phrase4: 0.0
 x_phrygian: 1.0
+x_pitch_riser: 0.3
 x_poly: 0.0
 x_recede: 0.5
 x_reverse: 0.85
 x_sigh: 0.45
 x_siren: 0.75
+x_snare_build: 0.45
 x_space_duck: 8.5
 x_squelch: 0.46
 x_strip_sweep: 0.85

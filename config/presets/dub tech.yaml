@@ -1,4 +1,5 @@
 # A spacedub preset: every dial, saved from the panel.
+# Builds and drops (2026-12-28): a breakdown or two a riddim (Breakdowns 70%), all filter and room, no roll and no riser, a breath of a beat and a soft drop. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -142,7 +143,7 @@ room_air: -40.0
 room_crackle: -80.0
 room_hiss: -70.0
 room_hum: -48.0
-sigh.fader: -12.0
+sigh.fader: -6.0
 sigh.hpf: 200.0
 sigh.pre: 0.0
 sigh.send_chamber: -6.0
@@ -215,6 +216,8 @@ x_aux_catch: 0.39
 x_b2_bass: 0.48
 x_bass_throw: 0.22
 x_brake: 0.35
+x_breakdown: 0.7
+x_build_filter: 0.75
 x_causal: 1.0
 x_chord_fm: 0.72
 x_cloud: 0.55
@@ -223,6 +226,8 @@ x_console: 0.35
 x_drift: 0.972
 x_drive_hat: 0.13
 x_drone: 0.645
+x_drop_gap: 0.45
+x_drop_impact: 0.4
 x_ext9: 0.82
 x_fast: 0.08
 x_fold: 0.35
@@ -254,6 +259,7 @@ x_phase_rate: 0.2233
 x_phaser: 0.36
 x_phrase4: 0.07
 x_phrygian: 0.65
+x_pitch_riser: 0.0
 x_pocket: 0.75
 x_poly: 0.0
 x_recede: 0.48
@@ -261,6 +267,7 @@ x_reverse: 0.4
 x_rumble: 0.25
 x_sigh: 0.306
 x_siren: 0.083
+x_snare_build: 0.0
 x_space_duck: 9.0
 x_squelch: 0.12
 x_strip_sweep: 0.72

@@ -1,7 +1,7 @@
 # A spacedub preset: every dial.
 # Tech house: 122 to 130 BPM, a short hard kick, a rolling bass of short notes between the kicks with a plucked layer, a clap, shuffled hats and shaker, a conga and tom loop, vocal chops into the echo, snare rolls, risers into the drops and a crash on the one, a single metal stab for chords, a tight room.
 # Built on the Lab's House section. Not heard.
-# Builds and drops (2026-12-28): breakdowns at 80%, a hard snare and clap build, a pitched riser, a breath of up to two beats and a heavy drop. Not heard.
+# Builds and drops (2026-12-28): breakdowns at 50%, a hard snare and clap build, a pitched riser, a breath of up to two beats and a heavy drop. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -221,7 +221,7 @@ x_bass_kind: 0.5
 x_bass_layer: 0.75
 x_bass_throw: 0.14
 x_brake: 0.2
-x_breakdown: 0.8
+x_breakdown: 0.5
 x_build_filter: 0.65
 x_causal: 1.0
 x_chord_fm: 0.7

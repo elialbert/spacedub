@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # Deep Dark Forest Psytrance: hypnotic ~148-158 BPM drive (x_fast 0.62), tight 4/4 kick with dark subterranean rumble (x_rumble 0.38), syncopated K-.-B-B double-16th gallop bass (feel_bass 9), driving offbeat open hi-hat & 16th top-loop (x_drive_hat 0.88), duelling stereo FM/formant creature squelches (x_squelch 0.92), polymetric dark forest sequence (x_seq 0.74), Phrygian b2 slides, wavefold snarl, -14.5 Hz spiraling stereo echo, high metallic tunnel, crystalline cloud + freezes, screaming phasers and horror drones.
 # Tuned to showcase the Lab and Desk controls. Not heard.
+# Builds and drops (2026-12-28): one or two breakdowns a riddim (Breakdowns 50%), the filters opening, a snare build and a pitched riser, a breath of a beat and a hard drop. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.5
@@ -144,7 +145,7 @@ room_air: -40.0
 room_crackle: -80.0
 room_hiss: -70.0
 room_hum: -48.0
-sigh.fader: -11.0
+sigh.fader: -6.0
 sigh.hpf: 200.0
 sigh.pre: 0.0
 sigh.send_chamber: -5.0
@@ -217,6 +218,8 @@ x_aux_catch: 0.65
 x_b2_bass: 0.88
 x_bass_throw: 0.35
 x_brake: 0.58
+x_breakdown: 0.5
+x_build_filter: 0.8
 x_causal: 1.0
 x_chord_fm: 0.9
 x_cloud: 0.52
@@ -225,6 +228,8 @@ x_console: 0.42
 x_drift: 1.0
 x_drive_hat: 0.88
 x_drone: 0.72
+x_drop_gap: 0.7
+x_drop_impact: 0.75
 x_ext9: 0.58
 x_fast: 0.62
 x_fold: 0.78
@@ -256,6 +261,7 @@ x_phase_rate: 1.5
 x_phaser: 0.39
 x_phrase4: 0.32
 x_phrygian: 1.0
+x_pitch_riser: 0.5
 x_poly: 0.05
 x_recede: 0.5
 x_reverse: 0.8
@@ -263,6 +269,7 @@ x_rumble: 0.38
 x_seq: 0.46
 x_sigh: 0.42
 x_siren: 0.68
+x_snare_build: 0.6
 x_space_duck: 8.5
 x_squelch: 0.92
 x_strip_sweep: 0.85

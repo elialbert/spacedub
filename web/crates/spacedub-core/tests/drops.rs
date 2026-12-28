@@ -307,9 +307,11 @@ fn the_riser_leads_into_the_drop_and_stops_at_the_breath() {
     for s in BAND.iter().chain(FX.iter()) {
         m.p(&format!("{}.fader", s), if *s == "sigh" { 0.0 } else { -60.0 });
     }
-    m.c.goto_bar(build as f64);
+    // (From a bar before: the riser begins on the build's first step.)
+    m.c.goto_bar((build - 1) as f64);
     m.cmd("show\tstart");
     let bar = 240.0 / m.c.seq.riddim.clone().unwrap().bpm;
+    m.skip(bar);
     let x = mono(&m.capture((to - build) as f64 * bar));
     let len = (to - build) as f64 * bar;
     let (early, late) = (cut(&x, len * 0.25, len * 0.5), cut(&x, len * 0.75, len));
@@ -426,7 +428,10 @@ fn nothing_sticks_when_a_build_is_cut_short() {
         s.run(3.0);
         assert!(s.rides_home(), "{}: a ride was left down", how);
         assert!(s.c.cond.manual_builds.is_empty() || how == "p\tcond_auto\t0", "{}: a build was left waiting", how);
-        assert_eq!(s.c.get("bus_sweep"), 20.0, "{}: the high-pass was left up", how);
+        // (Where the band plays on, the script may be in a build of its own.)
+        if how.ends_with("stop") {
+            assert_eq!(s.c.get("bus_sweep"), 20.0, "{}: the high-pass was left up", how);
+        }
         if how.starts_with("preset_load") {
             // And the desk is where a machine started on that preset has it.
             let name = how.split('\t').nth(1).unwrap();

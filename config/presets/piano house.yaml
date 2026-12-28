@@ -1,7 +1,7 @@
 # A spacedub preset: every dial.
 # Piano house: 120 to 128 BPM, the bright hard piano playing a busy two-bar riff with its chords moved whole, an organ bass with a tune in it, the organ bubbling on the offbeats, a clap, open hats, a shaker, a few vocal chops and risers, a little sampler crunch.
 # Built on the Lab's House section. Not heard.
-# Builds and drops (2026-12-28): breakdowns at 75% with the piano opening up, a snare build, a tall pitched riser, a breath of a beat and a drop with its crash. Not heard.
+# Builds and drops (2026-12-28): breakdowns at 50% with the piano opening up, a snare build, a tall pitched riser, a breath of a beat and a drop with its crash. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -221,7 +221,7 @@ x_bass_kind: 0.0
 x_bass_layer: 0.85
 x_bass_throw: 0.14
 x_brake: 0.1
-x_breakdown: 0.75
+x_breakdown: 0.5
 x_build_filter: 0.75
 x_causal: 1.0
 x_chord_fm: 0.0

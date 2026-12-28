@@ -1,7 +1,7 @@
 # A spacedub preset: every dial.
 # Deep house: 117 to 125 BPM, four on the floor with the sixteenths shuffled, three or four long round bass notes (deep sub) under a reese, electric-piano chords as a two-bar riff with whole chords moved up and down the keyboard, ninths, a soft clap, a shaker, an open hat on the offbeats, a few congas, a long warm room, and the chords pumping under the kick.
 # Built on the House dials. Melodic brought down by Eli from the panel, 2026-12-28.
-# Builds and drops (2026-12-28): breakdowns at 55% that are mostly filter and room, a quiet roll, a breath of a beat and a soft drop. Not heard.
+# Builds and drops (2026-12-28): breakdowns at 40% that are mostly filter and room, a quiet roll, a breath of a beat and a soft drop. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -221,7 +221,7 @@ x_bass_kind: 1.0
 x_bass_layer: 0.4
 x_bass_throw: 0.14
 x_brake: 0.1
-x_breakdown: 0.55
+x_breakdown: 0.4
 x_build_filter: 0.7
 x_causal: 1.0
 x_chord_fm: 0.15

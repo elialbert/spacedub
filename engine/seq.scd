@@ -688,13 +688,24 @@
 				var from = if(((e[4] > 0) or: { slideNext }) and: { lastBass.notNil }) { lastBass } { hz };
 				var slide = (e[4] * stepDur * 0.45 * (0.4 + (ch[\glide] * 2.2))).max(if(slideNext) { stepDur * 0.8 } { 0.03 });
 				var dur = e[2] * stepDur, bodyDur = dur, rel = -1;
-				var effDyn, effLv;
+				var effDyn, effLv, slam = 0, hzS = hz;
 				bassRet = bassOut.not and: { bassArmed };
 				bassArmed = bassArmed and: { bassOut };
 				effDyn = if(bassRet) { dyn.max(1) } { dyn };
 				effLv = if(bassRet) { e[3].max(1) } { e[3] };
 				// Sub-step rolling/gallop bass notes and drop returns keep a crisp 4 ms attack.
 				if((e[2] < 1) or: { bassRet }) { attack = 0.004 };
+				// The first bass note after a drop (`x_drop_impact`), by as
+				// much as the dial says: up to half as loud again, on the
+				// body, the character and the layer; the body deeper, with
+				// more of its harmonics on the front, and from half the dial
+				// an octave down where the sub is allowed the note.
+				if(bassRet and: { bi[\inPeak] } and: { bi[\sinceDrop] < 16 } and: { bi[\xi] > 0 }) {
+					slam = bi[\xi];
+					effLv = effLv * (1 + (0.5 * slam));
+					attack = 0.003;
+					if((slam >= 0.5) and: { (hz / 2) >= (band[\lowest] * 0.995) }) { hzS = hz / 2 };
+				};
 				// One bass note at a time (`x_mono_bass`): a note that would
 				// still be sounding when the next begins, its release
 				// included, is cut to end there instead.
@@ -714,8 +725,9 @@
 				// character alone, and gets its body the block after, when
 				// it has grown — never withholding the body on a bass return.)
 				if(((xSubj > 0) and: { e[3] < 0.5 } and: { bassRet.not }).not) {
-					note.(\bass, t, [\freq, hz, \from, from, \slide, slide, \dur, bodyDur, \amp, effLv * trim * effDyn,
-						\deep, deep, \attack, attack, \pres, get.(\bass_presence) ? 0, \tone, 0.2 + (ch[\shape] * 0.5), \shape, ch[\shape] * 0.5,
+					note.(\bass, t, [\freq, hzS, \from, if(from == hz) { hzS } { from }, \slide, slide, \dur, bodyDur, \amp, effLv * trim * effDyn,
+						\deep, (deep + (0.35 * slam)).min(1), \attack, attack, \pres, ((get.(\bass_presence) ? 0) + (0.4 * slam)).min(1),
+						\tone, 0.2 + (ch[\shape] * 0.5) + (0.3 * slam), \shape, ch[\shape] * 0.5,
 						\rel, rel, \tail, tail]);
 				};
 				note.(\growl, t, [\freq, hz, \from, from, \slide, slide, \dur, dur, \tail, tail,

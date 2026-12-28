@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # Peak-hour Warehouse Techno / Acid Rave: locked 4/4 kick & 2&4 snare (x_four_floor), pounding on-the-beat bass (feel_bass 6) with crisp drop returns (x_tight_drops), cavernous kick rumble (x_rumble 0.55), driving offbeat open hats & 16th top-loop (x_drive_hat 0.85), screaming 7/9/11/13-step polymetric acid sequence (x_seq 0.92) with FM/formant snarl (x_squelch 0.65), max wavefolder snarl, Phrygian b2 slides, fast resonant phasers, 32nd-note buildup rolls, metallic FM stabs, tunnel pipe and rave sirens.
 # Tuned to showcase the Lab and Desk controls. Not heard.
+# Builds and drops (2026-12-28): about one short breakdown a riddim (Breakdowns 20%), the acid line opening wide into it, a snare build, a breath of a beat and a hard drop. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.0
@@ -144,7 +145,7 @@ room_air: -40.0
 room_crackle: -80.0
 room_hiss: -70.0
 room_hum: -48.0
-sigh.fader: -12.0
+sigh.fader: -6.0
 sigh.hpf: 200.0
 sigh.pre: 0.0
 sigh.send_chamber: -6.0
@@ -217,6 +218,8 @@ x_aux_catch: 0.55
 x_b2_bass: 0.85
 x_bass_throw: 0.45
 x_brake: 0.51
+x_breakdown: 0.2
+x_build_filter: 0.85
 x_causal: 1.0
 x_chord_fm: 0.85
 x_cloud: 0.0
@@ -225,6 +228,8 @@ x_console: 0.55
 x_drift: 0.9
 x_drive_hat: 0.7
 x_drone: 0.24
+x_drop_gap: 0.7
+x_drop_impact: 0.7
 x_ext9: 0.34
 x_fast: 0.15
 x_fold: 0.95
@@ -256,6 +261,7 @@ x_phase_rate: 1.1
 x_phaser: 0.55
 x_phrase4: 0.1
 x_phrygian: 0.75
+x_pitch_riser: 0.3
 x_pocket: 0.65
 x_poly: 0.0
 x_recede: 0.2
@@ -264,6 +270,7 @@ x_rumble: 0.55
 x_seq: 0.8
 x_sigh: 0.05
 x_siren: 0.65
+x_snare_build: 0.5
 x_space_duck: 8.0
 x_squelch: 0.65
 x_strip_sweep: 0.85

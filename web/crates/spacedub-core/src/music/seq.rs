@@ -1014,7 +1014,21 @@ impl Controller {
                 attack = 0.004;
             }
             let eff_dyn = if bass_ret { dyn_.max(1.0) } else { dyn_ };
-            let eff_lv = if bass_ret { e[3].max(1.0) } else { e[3] };
+            let mut eff_lv = if bass_ret { e[3].max(1.0) } else { e[3] };
+            // The first bass note after a drop (`x_drop_impact`), by as
+            // much as the dial says: up to half as loud again, on the
+            // body, the character and the layer; the body deeper, with
+            // more of its harmonics on the front, and from half the dial
+            // an octave down where the sub is allowed the note.
+            let (mut slam, mut hz_s) = (0.0, hz);
+            if bass_ret && bi.in_peak && bi.since_drop < 16 && bi.xi > 0.0 {
+                slam = bi.xi;
+                eff_lv *= 1.0 + (0.5 * slam);
+                attack = 0.003;
+                if slam >= 0.5 && (hz / 2.0) >= (self.lowest * 0.995) {
+                    hz_s = hz / 2.0;
+                }
+            }
             // (The note after a flat second slides down from it.)
             let slide_next = self.seq.slide_next;
             let from = match self.seq.last_bass {
@@ -1044,15 +1058,15 @@ impl Controller {
                 }
             }
             let mut p = note_args();
-            p[np::FREQ] = hz as f32;
-            p[np::FROM] = from as f32;
+            p[np::FREQ] = hz_s as f32;
+            p[np::FROM] = (if from == hz { hz_s } else { from }) as f32;
             p[np::SLIDE] = slide as f32;
             p[np::DUR] = body_dur as f32;
             p[np::AMP] = (eff_lv * trim * eff_dyn) as f32;
-            p[np::DEEP] = deep as f32;
+            p[np::DEEP] = (deep + (0.35 * slam)).min(1.0) as f32;
             p[np::ATTACK] = attack as f32;
-            p[np::PRES] = self.get("bass_presence") as f32;
-            p[np::TONE] = (0.2 + (ch.shape * 0.5)) as f32;
+            p[np::PRES] = (self.get("bass_presence") + (0.4 * slam)).min(1.0) as f32;
+            p[np::TONE] = (0.2 + (ch.shape * 0.5) + (0.3 * slam)) as f32;
             p[np::SHAPE] = (ch.shape * 0.5) as f32;
             p[np::REL] = rel as f32;
             p[np::TAIL] = tail as f32;

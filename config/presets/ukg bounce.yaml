@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # UK Garage / 2-Step Club Bounce: fast skippy swing, off-the-one answer bass, max ghost rim shuffles and 2-step turnaround rolls, lush m9 electric piano tines, shuffling hand drums + micro clicks, 2:3 skippy echo and punchy pump. Garage vocal chops from the headlines: small and big mouths, held vowels on the sixteenths, an ensemble, two speakers.
 # Tuned to showcase the Lab and Desk controls. Not heard.
+# Builds and drops (2026-12-28): about one short breakdown a riddim (Breakdowns 20%), a breath of a beat or two before the bass drops back. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -144,7 +145,7 @@ room_air: -40.0
 room_crackle: -80.0
 room_hiss: -70.0
 room_hum: -48.0
-sigh.fader: -12.0
+sigh.fader: -6.0
 sigh.hpf: 200.0
 sigh.pre: 0.0
 sigh.send_chamber: -6.0
@@ -219,6 +220,8 @@ x_bass_kind: 0.0
 x_bass_layer: 0.35
 x_bass_throw: 0.14
 x_brake: 0.0
+x_breakdown: 0.2
+x_build_filter: 0.4
 x_causal: 1.0
 x_chord_fm: 0.28
 x_clap: 0.75
@@ -227,6 +230,8 @@ x_cloud_pitch: 0.5
 x_console: 0.0
 x_drift: 0.75
 x_drone: 0.0
+x_drop_gap: 0.75
+x_drop_impact: 0.55
 x_ext9: 0.95
 x_fold: 0.0
 x_freeze: 0.0
@@ -263,6 +268,7 @@ x_phase_rate: 0.55
 x_phaser: 0.0
 x_phrase4: 0.0
 x_phrygian: 0.0
+x_pitch_riser: 0.2
 x_pocket: 0.8
 x_poly: 0.25
 x_pump: 2.5
@@ -271,6 +277,7 @@ x_reverse: 0.45
 x_shaker: 0.4
 x_sigh: 0.35
 x_siren: 0.0
+x_snare_build: 0.35
 x_space_duck: 6.5
 x_strip_sweep: 0.55
 x_stutter: 0.82
