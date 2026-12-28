@@ -90,10 +90,12 @@ pub struct Gesture {
     /// A breakdown's: where its build begins, and which of the three it is.
     pub build_from: Option<i64>,
     pub flavor: usize,
+    /// A spoken line that was moved into a breakdown.
+    pub in_break: bool,
 }
 
 fn gesture(typ: GType, name: &str, from: i64, to: i64) -> Gesture {
-    Gesture { id: 0, typ, name: name.to_string(), key: None, voice: None, voices: vec![], from, to, val: 0.0, factor: None, top: None, bend: None, depth: 0.0, a: None, b: None, build_from: None, flavor: 0 }
+    Gesture { id: 0, typ, name: name.to_string(), key: None, voice: None, voices: vec![], from, to, val: 0.0, factor: None, top: None, bend: None, depth: 0.0, a: None, b: None, build_from: None, flavor: 0, in_break: false }
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -1115,6 +1117,28 @@ impl Controller {
                     g.voices = [&FLOOR[..], [&[][..], &["hat"][..], &["hat", "snare"][..]][flavor]].concat();
                     out.push(g);
                     out.push(gesture(GType::Peak, "drop peak", to, (to + 256).min(stp(wash_start, 0))));
+                    // The outside voices. No recording or spoken line falls
+                    // in the last two bars before the drop: those are the
+                    // roll's and the riser's (the breath may still have its
+                    // one voice).
+                    out.retain(|g| !((g.typ == GType::Mic || g.typ == GType::News) && g.from < to && g.to > (to - 32)));
+                    // And with "Headlines wait for a drop" on, a breakdown
+                    // is a place they wait for: the nearest spoken line
+                    // within 24 bars is moved to its first bar, over the
+                    // floating chords.
+                    if x_news {
+                        let mut best: Option<usize> = None;
+                        for (i, g) in out.iter().enumerate() {
+                            if g.typ == GType::News && !g.in_break && (g.from - from).abs() <= 384 && best.map(|b| (g.from - from).abs() < (out[b].from - from).abs()).unwrap_or(true) {
+                                best = Some(i);
+                            }
+                        }
+                        if let Some(i) = best {
+                            out[i].from = from + 8;
+                            out[i].to = (from + 56).min(to - 32);
+                            out[i].in_break = true;
+                        }
+                    }
                 }
             }
         }
@@ -1672,11 +1696,11 @@ impl Controller {
                                     self.sched(when, Action::Strike { epoch });
                                 }
                             }
-                            GType::Mic => self.mic_play(g.a.unwrap_or(0.0), g.b.unwrap_or(0.0), when),
+                            GType::Mic => self.mic_play(g.a.unwrap_or(0.0), g.b.unwrap_or(0.0), when, None),
                             GType::News => {
                                 let chord = r.chord_at(n.div_euclid(16)).clone();
                                 let hz = self.chord_hz(r, &chord, 55, 4);
-                                self.news_play(g.a.unwrap_or(0.0), &hz, when, g.b.unwrap_or(-1.0));
+                                self.news_play(g.a.unwrap_or(0.0), &hz, when, g.b.unwrap_or(-1.0), None);
                             }
                             _ => {}
                         }

@@ -1167,7 +1167,9 @@
 			};
 			ctx[\clipCount] = { |which| clips[which].size };
 			// A slice of one recording: `a` picks which, `b` where and how long.
-			ctx[\micPlay] = { |a, b, when = 0.05|
+			// (`maxDur`: no longer than this, and once only. For the voice in
+			// the breath before a drop, which stops at the drop.)
+			ctx[\micPlay] = { |a, b, when = 0.05, maxDur = nil|
 				var list = clips[\mic];
 				if((list.size > 0) and: { values[\mic_on] > 0.5 }) {
 					var buf = list[(a * list.size).floor.asInteger.clip(0, list.size - 1)];
@@ -1203,6 +1205,7 @@
 						// that is played.)
 						dur = dur.min(gap * 0.95).max(0.18).min(len / rate);
 					};
+					if(maxDur.notNil) { reps = 1; dur = dur.min(maxDur) };
 					start = ((b * 7.13) % 1) * (len - (dur * rate)).max(0);
 					// Backwards (`x_reverse`): the same slice from its end.
 					if(((b * 29.77) % 1) < (values[\x_reverse] ? 0)) { start = start + (dur * rate); rate = rate.neg };
@@ -1217,7 +1220,8 @@
 				};
 			};
 			// One spoken line (or chopped/varied MC phrase), on the chord given.
-			ctx[\newsPlay] = { |a, freqs, when = 0.05, b = -1|
+			// (`maxDur`: no longer than this, and no held last vowel.)
+			ctx[\newsPlay] = { |a, freqs, when = 0.05, b = -1, maxDur = nil|
 				var list = clips[\news];
 				if((list.size > 0) and: { values[\news_on] > 0.5 }) {
 					var at = (a * list.size).floor.asInteger.clip(0, list.size - 1);
@@ -1312,6 +1316,7 @@
 					if(((h8 * 7.31) % 1) < (xz * 0.6)) {
 						tail = (60 / bpm.max(30)) * if(((h8 * 13.9) % 1) < 0.5) { 1 } { 2 };
 					};
+					if(maxDur.notNil) { dur = dur.min(maxDur); tail = 0 };
 					s.sendBundle(when.max(0.01), Synth.basicNew(\sdNews, s).newMsg(srcGroup,
 						[\out, inBus[\news].index, \buf, buf.bufnum, \start, start, \dur, dur, \rate, rate,
 							\freqs, fs, \breath, breath, \pulse, values[\x_news_pulse] ? 0, \pulseHz, pHz, \pan, pan,

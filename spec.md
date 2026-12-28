@@ -998,6 +998,18 @@ How it is put together:
   have a build**: one sweep from the start of the build to the breath.
   The risers into every sixteenth bar, and into drops that left the kick
   in, are not played then. With both at 0 the riser is as it was.
+- **The outside voices and a breakdown** (Eli, after hearing it: all
+  three of these). No recording or spoken line of the script falls in the
+  last two bars before a breakdown's drop: those are the roll's and the
+  riser's. With "Headlines wait for a drop" on, a breakdown is a place
+  they wait for: the nearest spoken line (a headline or an MC line)
+  within 24 bars is moved to the breakdown's first bar, over the floating
+  chords; over two presets' days about half of all breakdowns get one.
+  And the voice that has the breath to itself (a spoken line or a
+  recording) stops at the drop, without its held last vowel. Elsewhere
+  the voices are as they were: their strips are not cut by a breakdown
+  or a breath, so a line that is already being spoken is heard through
+  it, dry.
 - **Rides go home.** The returns' `ride` is set to 0 at every step outside
   a breath, on Stop, on a jump, on Reset, and when the conductor is
   switched off (which it was not, for any ride: see `BUGS.md`, 48).

@@ -709,6 +709,22 @@
 					out.add((type: \breakdown, name: \breakdown, from: from, to: to, buildFrom: to - (d[\build] * 16),
 						flavor: d[\flavor], voices: floorVoices ++ [[], [\hat], [\hat, \snare]][d[\flavor]]));
 					out.add((type: \peak, name: 'drop peak', from: to, to: (to + 256).min(stp.(washStart, 0))));
+					// The outside voices. No recording or spoken line falls in
+					// the last two bars before the drop: those are the roll's
+					// and the riser's (the breath may still have its one voice).
+					out = out.reject { |g| [\mic, \news].includes(g[\type]) and: { g[\from] < to } and: { g[\to] > (to - 32) } }.asList;
+					// And with "Headlines wait for a drop" on, a breakdown is a
+					// place they wait for: the nearest spoken line within 24
+					// bars is moved to its first bar, over the floating chords.
+					if(xNews) {
+						var near = out.select { |g| (g[\type] == \news) and: { g[\inBreak] != true } and: { (g[\from] - from).abs <= 384 } };
+						if(near.notEmpty) {
+							var g = near.inject(near[0], { |best, x| if((x[\from] - from).abs < (best[\from] - from).abs) { x } { best } });
+							g[\from] = from + 8;
+							g[\to] = (from + 56).min(to - 32);
+							g[\inBreak] = true;
+						};
+					};
 				};
 			};
 		}.value;

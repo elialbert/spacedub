@@ -807,7 +807,9 @@ impl Controller {
     }
 
     /// A slice of one recording: `a` picks which, `b` where and how long.
-    pub fn mic_play(&mut self, a: f64, b: f64, when: f64) {
+    /// (`max_dur`: no longer than this, and once only. For the voice in the
+    /// breath before a drop, which stops at the drop.)
+    pub fn mic_play(&mut self, a: f64, b: f64, when: f64, max_dur: Option<f64>) {
         let n = self.mic_clips.len();
         if n == 0 || self.get("mic_on") <= 0.5 {
             return;
@@ -859,6 +861,10 @@ impl Controller {
             // slice below are worked out from the length that is played.)
             dur = dur.min(gap * 0.95).max(0.18).min(len / rate);
         }
+        if let Some(m) = max_dur {
+            reps = 1;
+            dur = dur.min(m);
+        }
         let mut start = ((b * 7.13) % 1.0) * (len - (dur * rate)).max(0.0);
         if ((b * 29.77) % 1.0) < self.get("x_reverse") {
             start += dur * rate;
@@ -882,7 +888,8 @@ impl Controller {
     }
 
     /// One spoken line (or chopped/varied MC phrase), on the chord given.
-    pub fn news_play(&mut self, a: f64, freqs: &[f64], when: f64, b: f64) {
+    /// (`max_dur`: no longer than this, and no held last vowel.)
+    pub fn news_play(&mut self, a: f64, freqs: &[f64], when: f64, b: f64, max_dur: Option<f64>) {
         let n = self.news_clips.len();
         if n == 0 || self.get("news_on") <= 0.5 {
             return;
@@ -1000,6 +1007,10 @@ impl Controller {
         if ((h8 * 7.31) % 1.0) < (xz * 0.6) {
             x.tail = ((60.0 / bpm.max(30.0)) * if ((h8 * 13.9) % 1.0) < 0.5 { 1.0 } else { 2.0 }) as f32;
         }
+        if let Some(m) = max_dur {
+            dur = dur.min(m);
+            x.tail = 0.0;
+        }
         let frame = self.frame_in(when.max(0.01));
         self.events.push(Event::NewsPlay {
             frame,
@@ -1019,13 +1030,13 @@ impl Controller {
     pub fn mic_play_now(&mut self, newest: bool) {
         let a = if newest { 0.0 } else { self.rng.f() as f64 };
         let b = self.rng.f() as f64;
-        self.mic_play(a, b, 0.05);
+        self.mic_play(a, b, 0.05, None);
     }
     pub fn news_play_now(&mut self) {
         let a = self.rng.f() as f64;
         let b = self.rng.f() as f64;
         let chord = self.chord_now(55, 4);
-        self.news_play(a, &chord, 0.05, b);
+        self.news_play(a, &chord, 0.05, b, None);
     }
 
     pub fn strike(&mut self) {

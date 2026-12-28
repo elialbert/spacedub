@@ -141,7 +141,7 @@ fn lines(set: &[(&str, f64)]) -> Vec<Event> {
     m.c.take_events();
     for k in 0..400 {
         let (a, b) = ((k as f64 * 0.6180339) % 1.0, (k as f64 * 0.7548777) % 1.0);
-        m.c.news_play(a, &[110.0, 130.8, 164.8, 196.0], 0.05, b);
+        m.c.news_play(a, &[110.0, 130.8, 164.8, 196.0], 0.05, b, None);
     }
     m.c.take_events().into_iter().filter(|e| matches!(e, Event::NewsPlay { .. })).collect()
 }
@@ -181,7 +181,7 @@ fn the_dials_deal_the_colours_and_at_zero_none() {
     m.c.news_clips = vec![3.0; 8];
     m.c.news_alt = vec![3.0; 5];
     m.c.take_events();
-    m.c.news_play(0.3, &[110.0], 0.05, 0.4);
+    m.c.news_play(0.3, &[110.0], 0.05, 0.4, None);
     assert!(m.c.take_events().iter().all(|e| !matches!(e, Event::NewsPlay { clip, .. } if *clip >= 8)));
 }
 

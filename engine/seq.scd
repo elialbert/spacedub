@@ -1206,11 +1206,13 @@
 						};
 					};
 				},
+				// (The voice stops at the drop: the downbeat is the band's.)
 				4, {
 					if((gs == 0) and: { tracing.not }) {
+						var most = (bi[\gapSteps] * stepDur) - 0.03;
 						if(((get.(\x_mc) ? 0) > 0.3) and: { ctx[\clipCount].(\news) > 0 }) {
-							ctx[\newsPlay].((hb * 71.3) % 1, chordHz.(chord, 55, 4), t, (hb * 43.1) % 1);
-						} { ctx[\micPlay].((hb * 71.3) % 1, (hb * 43.1) % 1, t) };
+							ctx[\newsPlay].((hb * 71.3) % 1, chordHz.(chord, 55, 4), t, (hb * 43.1) % 1, most);
+						} { ctx[\micPlay].((hb * 71.3) % 1, (hb * 43.1) % 1, t, most) };
 					};
 				}
 			);

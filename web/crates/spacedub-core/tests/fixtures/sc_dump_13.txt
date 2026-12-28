@@ -357,12 +357,11 @@ DUMP gesture throw roll to echo snare.throw_echo 572-577
 DUMP gesture stripsweep snare sweep snare.hpf 576-640  2478.7800205505  
 DUMP gesture throw hat to echo hat.throw_echo 577-580    
 DUMP gesture breakdown breakdown  640-768 [ kick, bass, growl, mid ]    build 704 flavor 0
-DUMP gesture news mc  656-692   0.81027643047752 0.85357558021954
+DUMP gesture news mc  648-696   0.81027643047752 0.85357558021954
 DUMP gesture ghost stab ghost  658-663    
 DUMP gesture throw stab to chamber stab.throw_chamber 658-661    
 DUMP gesture ghost snare ghost  699-704    
 DUMP gesture throw snare to echo snare.throw_echo 699-702    
-DUMP gesture mic recording  716-740   0.77940335207591 0.57920805624649
 DUMP gesture peak drop peak  768-1024    
 DUMP gesture stripsweep stab sweep stab.hpf 768-832  2837.5436710929  
 DUMP gesture throw growl to echo growl.throw_echo 783-786    

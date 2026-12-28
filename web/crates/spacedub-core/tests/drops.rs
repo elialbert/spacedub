@@ -480,3 +480,32 @@ fn the_breath_alone_leaves_a_dub_riddim_as_it_was() {
 fn peak_db(x: &(Vec<f32>, Vec<f32>)) -> f64 {
     db(peak(&x.0).max(peak(&x.1)))
 }
+
+/// The outside voices and a breakdown. No recording or spoken line falls
+/// in the last two bars before a drop; and with "Headlines wait for a
+/// drop" on, where there was a spoken line within 24 bars of a breakdown,
+/// one is spoken in its first bar.
+#[test]
+fn the_voices_keep_clear_of_the_build_and_a_headline_waits_for_the_breakdown() {
+    let (mut bds, mut moved) = (0, 0);
+    for preset in ["tech house", "piano house", "dub tech", "forest psy"] {
+        for news in [0.0, 1.0] {
+            let sets = [("x_news_drops", news), ("x_mc", 0.6), ("x_mic_more", 0.6)];
+            let c = controller(preset, U0, &sets);
+            for e in c.day_list(U0).iter().take(80) {
+                let sc = c.make_script(&e.riddim, e.start);
+                for (from, to, _) in breakdowns(&sc) {
+                    bds += 1;
+                    for g in sc.iter().filter(|g| g.typ == GType::Mic || g.typ == GType::News) {
+                        assert!(!(g.from < to && g.to > to - 32), "{}: a voice at {}-{} in the last two bars before the drop at {}", preset, g.from, g.to, to);
+                    }
+                    let inside = sc.iter().filter(|g| g.typ == GType::News && g.in_break && g.from == from + 8).count();
+                    assert!(inside <= 1 && (news > 0.5 || inside == 0));
+                    moved += inside;
+                }
+            }
+        }
+    }
+    println!("{} breakdowns, {} with a spoken line moved into their first bar", bds, moved);
+    assert!(moved * 4 > bds);
+}

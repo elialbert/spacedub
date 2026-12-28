@@ -1838,12 +1838,14 @@ impl Controller {
                 }
                 _ => {
                     if gs == 0 && self.seq.trace.is_none() {
+                        // (The voice stops at the drop: the downbeat is the band's.)
                         let (a, b) = ((hb * 71.3) % 1.0, (hb * 43.1) % 1.0);
+                        let most = Some((bi.gap_steps as f64 * step_dur) - 0.03);
                         if self.get("x_mc") > 0.3 && self.clip_count("news") > 0 {
                             let hz = self.chord_hz(&r, &chord, 55, 4);
-                            self.news_play(a, &hz, t, b);
+                            self.news_play(a, &hz, t, b, most);
                         } else {
-                            self.mic_play(a, b, t);
+                            self.mic_play(a, b, t, most);
                         }
                     }
                 }
