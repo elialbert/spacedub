@@ -108,13 +108,15 @@ function nameText(k) {
 
 // The label by the hand: the name and the value of the control under the
 // pointer, and of the one being held, as it moves.
-let tip = null, tipAt = null;
+let tip = null, tipAt = null, tipsOn = true;
+try { tipsOn = localStorage.getItem('sd_board_tips') !== '0'; } catch (e) {}
+const OUTS = [['oSpeakers', 'Speakers'], ['oPhone', 'Phone only'], ['oBoth', 'Both'], ['oKitchen', 'Kitchen only'], ['oOff', 'Silence']];
 function tipShow(node, key, more, note) { tipAt = { node, key, more, note }; tipDraw(); }
 function tipHide(node) { if (tipAt && (!node || tipAt.node === node) && !tipAt.stay) { tipAt = null; tipDraw(); } }
 function tipDraw() {
   if (!tip) return;
-  tip.classList.toggle('on', !!tipAt && open);
-  if (!tipAt || !open) return;
+  tip.classList.toggle('on', !!tipAt && open && tipsOn);
+  if (!tipAt || !open || !tipsOn) return;
   const { node, key, more, note } = tipAt;
   if (!node.isConnected) { tipAt = null; tip.classList.remove('on'); return; }
   const val = note || valText(key);
@@ -349,9 +351,21 @@ function frame() {
   const brand = el('div', 'bd-plate bd-brand');
   brand.innerHTML = '<div class="bd-logo">SPACEDUB</div><div class="bd-sub">DUB MACHINE &middot; MODEL 1</div>';
   S.engine = el('div', 'bd-eng'); S.engine.appendChild(el('i', 'bd-led')); S.engineTxt = el('span'); S.engine.appendChild(S.engineTxt);
+  // The engine's lamp is the page's power button (Listen tab), where the page has one.
+  S.engine.onclick = () => { if (S.engine.classList.contains('can')) press('power')(); };
   brand.appendChild(S.engine);
-  const back = el('div', 'bd-back', '\u2190 PANEL  (ESC)'); back.onclick = () => show(false);
-  brand.appendChild(back);
+  // Where the sound goes: the page's own output buttons, as one selector.
+  S.outBox = el('label', 'bd-out'); S.outBox.appendChild(el('span', '', 'OUTPUT'));
+  S.out = el('select'); S.outBox.appendChild(S.out);
+  S.out.onchange = () => { press(S.out.value)(); S.out.blur(); };
+  brand.appendChild(S.outBox);
+  const foot = el('div', 'bd-foot');
+  S.tips = el('div', 'bd-back bd-tips'); S.tips.appendChild(el('i', 'bd-led')); S.tips.appendChild(el('span', '', 'TIPS'));
+  S.tips.onclick = () => { tipsOn = !tipsOn; try { localStorage.setItem('sd_board_tips', tipsOn ? '1' : '0'); } catch (e) {} tipDraw(); };
+  foot.appendChild(S.tips);
+  const back = el('div', 'bd-back', '\u2190 ESC'); back.title = 'Back to the panel'; back.onclick = () => show(false);
+  foot.appendChild(back);
+  brand.appendChild(foot);
   top.appendChild(brand);
 
   const tr = el('div', 'bd-plate bd-transport');
@@ -554,6 +568,21 @@ function drawPresets() {
   p.appendChild(cols);
   fitPresets();
 }
+// The largest type, from 11.5px down, at which all of a screen's text is inside it. Done again only when the text or the box changes.
+function fitLcd(n) {
+  const key = n.textContent + '|' + n.clientWidth + 'x' + n.clientHeight;
+  if (n._fit === key) return;
+  n._fit = key;
+  let f = 11.5;
+  n.style.fontSize = f + 'px';
+  // Measured by where the last line ends: scrollHeight does not count the padding under it.
+  const over = () => {
+    const r = n.getBoundingClientRect(), k = r.height / (n.offsetHeight || 1);
+    const floor = r.bottom - parseFloat(getComputedStyle(n).paddingBottom) * k;
+    return [...n.children].some(c => !c.classList.contains('bd-prog') && c.getBoundingClientRect().bottom > floor + 0.5);
+  };
+  while (f > 6 && over()) { f -= 0.5; n.style.fontSize = f + 'px'; }
+}
 const txt = id => { const e = $(id); return e ? e.textContent : ''; };
 const put = (node, t) => { if (node.textContent !== t) node.textContent = t; };
 function tick() {
@@ -568,8 +597,24 @@ function tick() {
   const t = st.tape || {};
   put(S.hands, (recent.length ? recent.map(r => r.txt || (nameText(r.key) + '  \u2192  ' + valText(r.key))).join('\n') : 'Nothing has moved yet.')
     + (t.files > 0 ? '\n' + txt('tapeTxt') : ''));
+  fitLcd(S.title.closest('.bd-lcd')); fitLcd(S.preset.closest('.bd-lcd'));
   S.engine.querySelector('.bd-led').className = 'bd-led on ' + (alive ? 'go' : 'red');
-  put(S.engineTxt, txt('pEngine').toUpperCase());
+  const pw = $('power'), pb = $('powerBox'), canPw = !!pw && !!pb && !pb.classList.contains('hidden') && !pw.disabled;
+  const busy = (st.power || {}).busy;
+  put(S.engineTxt, busy === 'starting' ? 'TURNING ON\u2026' : busy === 'stopping' ? 'TURNING OFF\u2026' : txt('pEngine').toUpperCase());
+  S.engine.classList.toggle('can', canPw);
+  S.engine.title = canPw ? (alive ? 'Turn the engine off' : 'Turn the engine on') : '';
+  // The outputs the page offers now, and the one that is lit there.
+  const outs = OUTS.filter(o => { const e = $(o[0]); return e && !e.classList.contains('hidden'); });
+  S.outBox.style.display = outs.length ? '' : 'none';
+  const sig = outs.map(o => o[0] + ($(o[0]).disabled ? '-' : '')).join();
+  if (S.out._sig !== sig) {
+    S.out._sig = sig; S.out.textContent = '';
+    const none = el('option', '', '\u2014'); none.value = ''; none.disabled = true; none.hidden = true; S.out.appendChild(none);
+    outs.forEach(o => { const e = el('option', '', o[1]); e.value = o[0]; e.disabled = $(o[0]).disabled; S.out.appendChild(e); });
+  }
+  if (document.activeElement !== S.out) { const lit = outs.find(o => $(o[0]).classList.contains('on')); S.out.value = lit ? lit[0] : ''; }
+  S.tips.firstChild.className = 'bd-led' + (tipsOn ? ' on go' : '');
   // The buttons say what the page's own say.
   const sh = $('show'), on = typeof showOn === 'function' && showOn();
   put(S.start.querySelector('span'), sh ? sh.textContent : 'START');
@@ -695,6 +740,13 @@ html.bd-open { overflow: hidden; }
 .bd-eng { display: flex; align-items: center; gap: 7px; margin-top: auto; font-size: 9.5px; letter-spacing: .14em; color: #a9a392; }
 .bd-back { font-size: 9.5px; letter-spacing: .12em; color: #a9a392; cursor: pointer; padding: 6px 8px; border-radius: 3px; background: #131514; box-shadow: inset 0 0 0 1px #000, 0 1px 0 #ffffff14; text-align: center; }
 .bd-back:hover { color: #fff; }
+.bd-eng.can { cursor: pointer; padding: 5px 8px; margin-left: -8px; margin-right: -8px; border-radius: 3px; background: #131514; box-shadow: inset 0 0 0 1px #000, 0 1px 0 #ffffff14; }
+.bd-eng.can:hover { color: #fff; }
+.bd-out { display: flex; align-items: center; gap: 6px; font-size: 8.5px; letter-spacing: .16em; color: #a9a392; margin: 0 -8px; }
+.bd-out select { flex: 1; min-width: 0; width: auto; height: 22px; min-height: 0; margin: 0; font: 600 10px "Helvetica Neue", Arial, sans-serif; color: #e9e2cd; background: #131514; border: 0; border-radius: 3px; padding: 4px 3px; box-shadow: inset 0 0 0 1px #000, 0 1px 0 #ffffff14; cursor: pointer; }
+.bd-foot { display: flex; gap: 5px; margin: 0 -8px; }
+.bd-foot .bd-back { flex: 1; padding: 5px 4px; white-space: nowrap; }
+.bd-tips { display: flex; align-items: center; justify-content: center; gap: 6px; }
 
 .bd-transport { padding: 16px 12px 12px; display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; }
 .bd-btn { position: relative; cursor: pointer; border-radius: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
@@ -719,11 +771,15 @@ html.bd-open { overflow: hidden; }
 .bd-lcdline { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bd-lcdcap { font-size: 8.5px; letter-spacing: .2em; color: #3f8a5e; margin-top: 2px; }
 .bd-lcd pre { margin: 3px 0 0; font: inherit; white-space: pre-wrap; color: #6fd596; overflow: hidden; }
-.bd-main pre { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; }
-.bd-side pre { white-space: pre; text-overflow: ellipsis; font-size: 11.5px; }
-.bd-side { padding-top: 9px; }
-.bd-side .bd-lcdline { font-size: 13.5px; color: #b6ffd2; margin-bottom: 2px; }
-.bd-side pre { height: 3.9em; margin-top: 1px; line-height: 1.3; }
+/* Nothing on a screen is cut: every line wraps, and fitLcd() shrinks the type until the whole text is in the glass. */
+.bd-main, .bd-side { font-size: 11.5px; line-height: 1.25; padding-top: 9px; }
+.bd-main { padding-bottom: 17px; }
+.bd-lcd .bd-lcdhead { white-space: normal; flex-wrap: wrap; gap: 0 14px; }
+.bd-lcd .bd-lcdhead b { font-size: 1.45em; line-height: 1.2; max-width: 100%; }
+.bd-lcd .bd-lcdhead b, .bd-lcd .bd-lcdhead span, .bd-lcd .bd-lcdline, .bd-lcd pre { white-space: pre-wrap; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.bd-lcd .bd-lcdhead span { flex: 1 1 auto; }
+.bd-side .bd-lcdline { font-size: 1.15em; color: #b6ffd2; margin-bottom: 2px; }
+.bd-side pre { margin-top: 1px; }
 .bd-side canvas { display: block; width: 100%; height: 40px; margin-top: 2px; }
 .bd-prog { position: absolute; left: 16px; right: 16px; bottom: 9px; height: 3px; background: #0f2a1b; }
 .bd-prog i { display: block; height: 100%; width: 0; background: #86f7b0; box-shadow: 0 0 6px #3cff8a; transition: width .4s linear; }
