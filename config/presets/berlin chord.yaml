@@ -2,6 +2,7 @@
 # Basic Channel / Rhythm & Sound / Deepchord: hypnotic pulse bass, snappy metallic FM m9 dub chords, subtle +2.8 Hz barber-pole echo shift, shimmer cloud, kick-pumped breathing space, zero visitor clutter.
 # Tuned to showcase the Lab and Desk controls. Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# Chorus at 20% (2026-12-29; New ground, batch 2): the dub techno chord is a chorused chord. x_chorus at 0 is the preset as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -222,6 +223,8 @@ x_brake: 0.0
 x_build_filter: 0.6
 x_causal: 1.0
 x_chord_fm: 0.78
+x_chorus: 0.2
+x_chorus_kind: 0.0
 x_cloud: 0.42
 x_cloud_pitch: 0.72
 x_console: 0.0

@@ -3,6 +3,7 @@
 # Built on the House dials. Melodic brought down by Eli from the panel, 2026-12-28.
 # Builds and drops (2026-12-28): breakdowns at 40% that are mostly filter and room, a quiet roll, a breath of a beat and a soft drop. Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# Chorus at 20% (2026-12-29; New ground, batch 2): on its electric-piano riff. x_chorus at 0 is the preset as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -227,6 +228,8 @@ x_breakdown: 0.4
 x_build_filter: 0.7
 x_causal: 1.0
 x_chord_fm: 0.15
+x_chorus: 0.2
+x_chorus_kind: 0.0
 x_clap: 0.8
 x_clap_ease: 0.7
 x_cloud: 0.25

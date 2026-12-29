@@ -1630,6 +1630,8 @@ most five presets a technique and two techniques a preset.
 | `piano house` | Key change | `x_key` 0.2, a tone | batch 1 |
 | `club 128` | Key change | `x_key` 0.2, a tone | batch 1 |
 | `liquid` | Key change | `x_key` 0.2, a tone or a minor third | batch 1 |
+| `berlin chord` | Chorus | `x_chorus` 0.2, the chorus | batch 2 |
+| `deep house` | Chorus | `x_chorus` 0.2, the chorus | batch 2 |
 
 #### Batch 0: presets from what was there
 
@@ -1859,6 +1861,175 @@ What was measured (`tests/ground1.rs`, `tests/parity.rs`,
   they did before): that is its bass layer, octave drops and Drop impact
   at full, not the key or the scale.
 
+#### Batch 2: chorus, ensemble and flanger
+
+Built 2026-12-29. One effect in three kinds, on the chord voices' strips.
+Two dials, at rest at 0, where every sample is what it was (the effect
+moves no note, so no fixture could move; six posted again from the dev
+SuperCollider engine are byte for byte the repo's, and the Rust engine
+with the kind dial anywhere and the amount at 0 is sample for sample
+itself). Nothing has been heard.
+
+| Control | Name | What it does |
+| --- | --- | --- |
+| Chorus | `x_chorus` | 0 to 1, in Chords & melody. How much of a delayed, wavering copy is mixed with the stab, the skank, the organ (which carries the pad) and the melodica, all four at once. The dial goes by its root: the copy is 15 dB under the dry sound at 5%, 9 under at 20%, 5 under at 45% and level with it at 100%. |
+| Chorus is | `x_chorus_kind` | 0 to 1, by thirds. **Chorus**: one delay line a side, 7 to 12 ms, swept at 0.3 Hz on the left and 0.5 on the right. **Ensemble** (from 33%): three lines a side a third of a turn apart, 6 ms moved at two rates at once (0.9 ms at 0.6 Hz, 0.08 ms at 6 Hz), the right side's a sixth of a turn from the left's: the string machine. **Flanger** (from 67%): one line a side, 1 to 5 ms and back over eight bars of the riddim, the right side a quarter turn behind, with feedback of 0.6 of the amount. |
+
+How it is put together:
+
+- **Where** (`sdChorus` in `desk.scd`, `Chorus` in `dsp/desk.rs`): one
+  synth a strip, in place on the strip's input bus ahead of the strip,
+  as the kick's rumble is, so the strip's fader, mute, high-pass, phaser
+  and sends have it too. It pauses itself at 0 (a second and a half
+  after its input is closed, so its lines are empty) and is started by
+  the dial. In the browser engine it does not run at 0, and with the
+  dial up it rests while its strip is silent.
+- **Only what is above 160 Hz goes through it.** The strip is split in
+  two at 160 Hz and put together again, as the tunnel does; the bottom
+  half is left alone and the top half is mixed with the delayed top by
+  the cosine and the sine of an angle, so that noise comes out as loud
+  as it went in. What goes into the lines is high-passed once more: a
+  tone at 100 Hz lost 1.5 dB to the ensemble without that, and 0.34
+  with it.
+- **The levels**: the ensemble's three lines are each brought down by
+  the root of three and the flanger's line by what its feedback adds.
+  The most a steady tone can gain, at 100%: 3 dB with the chorus, 5.7
+  with the ensemble, 6.5 with the flanger.
+- **The flanger's loop** is inside `CombC`, a sample at a time, with the
+  decay time that makes its gain what is wanted whatever the delay; in
+  the browser engine it is written out. So its shortest delay is not a
+  control block long, and neither of the plan's two ways round that was
+  needed. Its sweep's length comes from the sequencer when a riddim
+  starts (`ctx[\chorusBar]`, `ctl::CH_BAR`); it is not tied to the bar
+  line.
+- **The station and Totally random**: Chorus is mixed and dealt as any
+  `x_` dial that rests at 0. Chorus is jumps at the half-way point of a
+  station mix and is dealt as one of its three kinds, as the bass
+  layer's kind is.
+- **Read in the desk**: neither the generator's cache key nor the
+  script's knows of it.
+
+On in batch 1's two presets: `lovers rock` has the chorus at 45% and
+`dub disco` the ensemble at 35%.
+
+Two presets Eli asked for while the batch was built ("does trip hop or
+one of the new ones cover the chill beats to relax to vibe? let's add
+hip hop and chill hip hop too"), 46 in all, both from `trip hop`, under
+Downtempo and ambient, neither raising `bass_shelf_db`, `bus_makeup`,
+`bass.fader`, `glue_makeup` or `band_trim` above its parent's. They are
+out of dials that were there, and the chorus; the drums are still the
+funk break, and batch 4's boom bap break is for them.
+
+| Preset | From | What it has |
+| --- | --- | --- |
+| `hip hop` | `trip hop` | Pin 92; Break 80% on the funk break at its own pitch, swing 45%, grit 70%, squash 60%, Chop 15%; House chords 40% on the simplest riffs with Piano 50% and Ninths 50%, Vocal chops 55%, the skank and the organ out, no pad; the bass's style Changing; the MC 60%; the room 2.4 s with no cloud or tunnel and the conductor drier; the console 40%; Deeper 55%, Crunchier 70%; the sigh, the siren, the reverse and the receding down. |
+| `chill hip hop` | `trip hop` | Pin 76; Break 50%, swing 50%, grit 30%, squash 25%, three semitones down; House chords 60% as a two-bar riff on the electric piano (Synth 15%, Piano 25%) with Ninths 70% under the chorus at 55%, Major keys 35%, Melodic 80%, Pad 35%, the skank out; the Sub roller's long notes; the console (the cassette preamp) 60% and the echo's wow and flutter up; the room 3 s; no MC, no siren, no Drop impact, Tape brake 10%, Density up to 0.25 (fewer drops), Tension down. |
+
+The retrofit (its own commit; each file's header says so, and `x_chorus`
+at 0 in a file gives the preset as it was). The chorus at 20%, under
+half of `lovers rock`'s 45%: a copy 9 dB under the dry sound.
+
+| Preset | Why this one | What the dial did |
+| --- | --- | --- |
+| `berlin chord` | Its sound is one short metallic chord (the FM chord at 78%) into a long echo: the dub techno chord, which on the records is a chorused chord. | The chord strips alone over a minute from bar 8: the sides 2.0 dB up between 200 Hz and 8 kHz, the middle 0.4 dB down. No note moves. |
+| `deep house` | Its chords are a two-bar riff on the electric piano (Synth 15%) with the skank and the organ out: one voice, held long enough for a chorus to be heard on. It was left out of batch 1's retrofit as the first candidate for this one. | The same measure: the sides 0.8 dB up, the middle 0.3 down. |
+
+Weighed and left: `atmo dnb` (the ensemble at 15% under its phaser at
+85% moved the sides by 0.2 dB: a slot spent on nothing), `liquid` (it
+has one technique of its two, and batches 3 and 7 both name it), `zion
+orbit` (its chords are its phaser; batch 6 has it down for beatless) and
+`deep night` (the station's night preset, and the nearest thing to `e1`
+that is not `e1`).
+
+A fault found by a mark and fixed beside the batch, in both engines:
+**the whole mix's sweep let go on the one and took its front off**
+(section 8, the table of gestures). Eli's mark of 2026-12-29, "thin":
+"the bass went away, but came back off-beat so it sounded weak". It was
+`dark dancehall` on the station, bars 98 to 100, a two-bar sweep; in his
+clip the first sixteenth after it is 3 dB under the same sixteenth of
+the bars around it.
+
+What was measured (`tests/ground2.rs`, `tests/safety.rs`,
+`tests/drops.rs`, the dev SuperCollider engine):
+
+- **Noise comes out as loud as it went in**: white noise through each
+  kind at 25, 50 and 100% is within 0.6 dB of what went in (the half a
+  decibel lost at 100% is the top octave, which a delay line read
+  between its samples dulls), within 0.15 dB under 110 Hz and 0.04
+  under 80 Hz. The same noise on both sides comes out with its sides 6
+  dB under either side at 100%: it is no longer mono.
+- **A steady tone** at 400, 1000 and 2500 Hz, at 100%: with the chorus
+  it swells by 3.0 dB at the most and thins to nothing as the copy
+  comes into step and out; the ensemble 3.3 up and 9.7 down; the
+  flanger 6.5 up and 9.8 down. At 45% the chorus is 2.7 up and 8 down.
+  A tone at 100 Hz is never louder, and loses 0.7 dB at the most.
+- **The flanger's sweep** comes round every eight bars to within a
+  hundredth of a decibel, and half way round it is 6 dB away.
+- **It is on four strips and no others**: the bass, the kick, the snare,
+  the hat and the horn with the dial at full are sample for sample what
+  they were. The stab, the skank and the organ of `melodic` alone, at
+  100%: the level within 1.8 dB, the sides 5 to 9 dB up, under 110 Hz
+  within 0.5 dB. A tone on the melodica's strip swells and thins as on
+  the others.
+- **The two engines agree**: a tone at -30 dB on the stab's strip
+  through each kind at 50 and 100%, captured from the dev SuperCollider
+  engine and rendered by the Rust one. The loudest and the quietest
+  twentieth of a second over nineteen seconds:
+
+  | Kind, amount, tone | SuperCollider | Rust |
+  | --- | --- | --- |
+  | Chorus 50%, 1 kHz | +2.76, -8.80 dB | +2.76, -8.78 |
+  | Chorus 100%, 1 kHz | +2.99, -15.05 | +2.99, -15.04 |
+  | Chorus 100%, 400 Hz | +2.87, -21.98 | +2.87, -21.87 |
+  | Ensemble 50%, 1 kHz | +2.98, -5.00 | +2.98, -4.97 |
+  | Ensemble 100%, 1 kHz | +3.30, -8.31 | +3.30, -8.29 |
+  | Ensemble 100%, 400 Hz | +1.18, -9.71 | +1.18, -9.70 |
+  | Flanger 50%, 1 kHz | +3.87, -6.74 | +3.87, -6.74 |
+  | Flanger 100%, 1 kHz | +6.46, -9.20 | +6.46, -9.20 |
+  | Flanger 100%, 400 Hz | +6.10, -9.84 | +6.11, -9.84 |
+  | Ensemble 100%, 100 Hz | -0.34, -0.34 | -0.34, -0.34 |
+  | Flanger 100%, 100 Hz | -0.09, -0.22 | -0.09, -0.22 |
+
+- **The limits hold, and the sub sees no more**
+  (`the_chorus_stays_inside_the_limits`): forty bars of `lovers rock`
+  and of `dub disco` with each kind at 100%, the pad, House chords, the
+  octave drops and Drop impact at full, the skank and the organ up 6 dB
+  beside the stab and the melodica, the low shelf and the makeup at 6
+  dB. Under 160 Hz the passage is within 0.1 dB of the same with the
+  chorus at rest (-11.5 against -11.6; -11.1 against -11.2), and so is
+  its loudest second. The peak is -1.00 dBFS. `scripts/check-safety.py`
+  passes its 29 checks on the dev SuperCollider engine with the synths
+  in the desk.
+- **What it does to the presets** (the chord strips alone, a minute from
+  bar 8, between 200 Hz and 8 kHz): `lovers rock`'s sides are 6.0 dB up
+  and its middle 0.6 down; `chill hip hop`'s 3.6 up and 0.8 down; `dub
+  disco`'s sides do not move (0.05 dB) and its middle is 0.5 down: the
+  ensemble's three copies even out across the stereo, and what it does
+  is in time and not in width. In the whole mix none of it shows in the
+  levels (a tenth of a decibel), as with every effect here.
+- **`hip hop`**, bars 8 to 24 of the riddim at 14:00, at 93 BPM: 56
+  kicks, 79 snares, 127 hats and rides (40 of the snares and hats swung
+  late), 51 bass notes, 32 stabs of the riff, no pad. **`chill hip
+  hop`**, the same bars at 76 BPM: 56 kicks, 52 snares, 128 hats and
+  rides (19 swung late), 48 bass notes, 56 stabs of the riff, 32 held
+  chords of the pad. Every kick and snare is the break's. On that track
+  the planner takes the stab, and the riff with it, out from the fourth
+  block on: a question for Eli. A dump and sixteen bars of each from the
+  dev SuperCollider engine (`sc_dump_42`, `43`, `sc_perf_52`, `53`).
+  Forty bars of each from bar 20 and from bar 60 with the break whole,
+  gritty, squashed, chopped and an octave down, Deeper, the octave
+  drops, the tails, Drop impact, the pad, the console and the flanger
+  at full, the low shelf and the makeup at 6 dB: the peak -1.00 dBFS,
+  under 160 Hz -10.6 to -13.2 dB (the ceiling is -9), the loudest second
+  -8.9 to -9.6, under 25 Hz 43 dB or more under full scale.
+- **The sweep lets go before the one**
+  (`the_sweep_lets_go_before_the_one`): `dark dancehall`, a sweep into
+  the return at bar 84. Under 110 Hz the return's first sixteenth was 8
+  dB under the same sixteenth a bar later (-23.1 against -15.1 dB), and
+  its first 60 ms 32 dB under; it is now 0.7 dB under (-15.8). The
+  sixteenth before the return is still out. The same passage captured
+  from the dev SuperCollider engine with the fix: -13.9 against -13.6.
+
 ### The bass is the protagonist
 
 Built on 2026-12-26 from a note Eli passed on: "hypnotic without being
@@ -1975,7 +2146,7 @@ gesture is. The local hour sets their baseline: sparser and heavier at night.
 | Throw | Echo send opened for one hit |
 | Runaway | Echo feedback pushed past unity, then caught |
 | Time smear | Echo time moved while the loop is full |
-| Sweep | High-pass filter rides up a channel or the whole mix, then drops |
+| Sweep | High-pass filter rides up a channel or the whole mix, then drops. The whole mix's lets go 80 ms before the step it ends on (three quarters of a sixteenth at the most): the desk's filter takes that long to come down, and let go on the step it took the front off the one it was leading to (Eli's mark of 2026-12-29, "thin"). The same for the Filter build's. |
 | Strike | The spring is hit |
 | Reveal | A hidden voice (hook, voice, counter-line) let through for a phrase. The counter-line comes in with the hook, by its own odds |
 | Recording | A piece of something Eli recorded, into the echo (section 16) |

@@ -7,16 +7,34 @@ Eli has heard and what to ask him is in
 
 ## Now
 
-**The new-ground plan is being built; batches 0 and 1 of 8 are done.**
+**The new-ground plan is being built; batches 0 to 2 of 8 are done.**
 (2026-12-29.) [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md) opens
 with what is built and where each batch left the plan; `spec.md`, "New
 ground", has what was measured and the table of retrofits.
 
+- **Batch 2**: the chorus, the ensemble and the flanger on the stab, the
+  skank, the organ and the melodica (`x_chorus`, `x_chorus_kind`, Chords
+  & melody), in both engines; on in `lovers rock` (chorus 45%) and `dub
+  disco` (ensemble 35%); the retrofit on `berlin chord` and `deep house`
+  (chorus 20%). Not heard.
+- **`hip hop` and `chill hip hop`** (his ask while batch 2 was built:
+  "chill beats to relax to"), both from `trip hop`, under Downtempo and
+  ambient. 46 presets. Their drums are the funk break until batch 4's
+  boom bap break. Not heard.
+- **His mark of 2026-12-29, "thin"** (the bass came back off the beat):
+  the whole mix's sweep let go on the one and took its front off. It now
+  lets go 80 ms before, in both engines (`apply` in `conductor.scd`).
+  Not heard.
+- **The SC engine is off** (`state/off`; he switched it off at 08:01 on
+  2026-12-29, before the fix and the batch were finished). It loads the
+  new code when he switches it on. **Two dials were added in batch 2: if
+  the engine is ever found running code from before this batch, it has
+  to be restarted before he saves a preset, or the save loses them.**
 - **Batch 1**: key change at a drop (`x_key`, `x_key_move`, Story
   group) and major keys (`x_major`, Chords & melody), in both engines;
   `lovers rock` (from `melodic`) and `dub disco` (from `deep house`); and
-  Key change at 20% on `piano house`, `club 128` and `liquid`. 44
-  presets. Not heard.
+  Key change at 20% on `piano house`, `club 128` and `liquid`. Not
+  heard.
 - **Batch 0**: three presets from dials that were there, `trip hop`
   (from `ghost room`), `deep 140` (from `pressure`) and `minimal` (from
   `tech house`). `steppers` waits for batch 4: it needs a dial that
@@ -24,10 +42,6 @@ ground", has what was measured and the table of retrofits.
 - **Before it, nine batches** in both engines (the newest: Story, jungle
   and drum and bass, builds and drops), each with a section in
   `spec.md`, section 6. Most of it has not been heard.
-- **The SC engine is off** (`state/off`, as of 2026-12-29). It loads the
-  new code when Eli switches it on. **Three dials were added in batch 1:
-  if the engine is ever found running code from before `979ff5c`, it has
-  to be restarted before he saves a preset, or the save loses them.**
 - **Three things he asked for on the evening of 2026-12-28**, all in both
   engines: the preset lists by genre with `e1` off them; **Gap between
   tracks** (`feel_gap`, Form group, rests at 40%); **Lighter clap**
@@ -53,31 +67,46 @@ ground", has what was measured and the table of retrofits.
   it's awesome"; Break squash at 60% was the answer to his one note), and
   the house builds once on the web version ("too many drops": Breakdowns
   came down). `dubstep` is his own save from the panel: leave the file.
-- **135 Rust tests pass** (`cd web && cargo test --release`, about six
+- **148 Rust tests pass** (`cd web && cargo test --release`, about seven
   minutes), and `web/test/browser.mjs` passes. `scripts/check-safety.py`
-  last passed on the dev engine on 2026-12-28; nothing in the signal
-  path has changed since.
+  passed its 29 checks on the dev engine on 2026-12-29, with the chorus
+  synths in the desk.
 
 ## Next
 
-**Batch 2 of [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md)**:
-the chorus, ensemble and flanger on the chord voices' strips (`x_chorus`,
-`x_chorus_kind`), turned on in `lovers rock` and `dub disco`, then the
-retrofit. It touches the desk's signal path: run
-`scripts/check-safety.py` on the dev engine. Finish each batch (both
-engines, tests, `spec.md`, `LISTENING.md`, this file, commit and push)
-before the next. The plan's section 2, on keeping the character of what
-is there, is the part Eli called the key. How a batch is laid out:
+**Batch 3 of [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md)**:
+the supersaw (`x_super`, a voice on the stab's and the organ's strips)
+and the arpeggiator (`x_arp` and its three dials), then `psydub` and
+`melodic techno`, then the retrofit. Finish each batch (both engines,
+tests, `spec.md`, `LISTENING.md`, this file, commit and push) before the
+next. The plan's section 2, on keeping the character of what is there,
+is the part Eli called the key. How a batch is laid out:
 
 - Tests go in `tests/groundN.rs`; a new preset goes in `MADE_FROM`
   there, in `GENRES` on both pages, in `parity.rs` (a dump and a
   passage) and in a limits test in `safety.rs`.
 - Three commits a batch: the technique, the presets, the retrofit.
 - The retrofit budget so far is in `spec.md`, "Who has what": `piano
-  house`, `club 128` and `liquid` each have one technique of their two.
+  house`, `club 128`, `liquid`, `berlin chord` and `deep house` each have
+  one technique of their two.
 - `scripts/make-preset.py PARENT NAME "what it is" key=value...` writes
-  a preset from its parent's dials. A retrofit adds its dials and one
-  header line to the file by hand, keeping the lines sorted.
+  a preset from its parent's dials. `scripts/set-preset.py NAME "a line
+  for the header" key=value...` changes dials in one that is there (a
+  retrofit).
+- **Say what a dial does at the amounts the presets use**, not only at
+  100%. Batch 2's chorus was first in a straight line, and a retrofit's
+  20% was a copy 16 dB under the dry sound: nothing. And the levels of
+  the whole mix do not show an effect on the chords: measure the chord
+  strips alone (every other fader at -60).
+- **A sound effect on a strip is compared between the engines with a
+  tone**: `/sd/dev/in strip freq db` on the dev engine and `dev_in` in a
+  test (`tones_for_comparing_the_engines` in `tests/ground2.rs` writes
+  the Rust side's files), the loudest and the quietest twentieth of a
+  second of each.
+- **The planner thins the stab** on some riddims from a third of the way
+  in (`off [ stab ]` in a dump's plan lines), and a riff on the stab
+  goes with it: count a new preset's chords in bars 8 to 24, and look at
+  the plan before believing a part is missing.
 - To prove "at rest, nothing" on SuperCollider: restart the dev engine,
   post a few existing fixtures to a scratch folder with
   `scripts/dev-post.py` and `cmp` them with the repo's.

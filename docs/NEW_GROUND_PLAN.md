@@ -38,6 +38,25 @@ what was measured):
   is a tone at 0, a minor third at 50% and a fourth at 100%, each drop
   picking between two neighbours.
 
+- **Batch 2, 2026-12-29**: the chorus, the ensemble and the flanger
+  (`x_chorus`, `x_chorus_kind`) on the stab, the skank, the organ and
+  the melodica; on in `lovers rock` (chorus, 45%) and `dub disco`
+  (ensemble, 35%); the retrofit on `berlin chord` and `deep house`
+  (chorus, 20%). Where it left the plan: the dial goes by its root (in a
+  straight line a retrofit's 20% was a copy 16 dB under the dry sound,
+  which is nothing); the flanger's feedback follows the amount (0.6 of
+  it) and has no dial of its own; its loop is inside `CombC`, so neither
+  of the plan's two ways round the server's block was needed; what goes
+  into the lines is high-passed once more than the plan said (a tone at
+  100 Hz lost 1.5 dB to the ensemble without it); the retrofit is two
+  presets and not six (`atmo dnb` measured 0.2 dB of change under its
+  phaser; `liquid` keeps its second slot for batch 3 or 7; `zion orbit`
+  is its phaser; `deep night` is the station's night and close to `e1`).
+  **Two presets were added that the plan did not have**, by Eli's ask
+  while the batch was built: `hip hop` and `chill hip hop`, both from
+  `trip hop`, under Downtempo and ambient. Batch 4's boom bap break is
+  for them as well as for `trip hop`. 46 presets.
+
 ## 1. The short version
 
 Eight batches. Each is three steps, each step its own commit or commits:
@@ -59,7 +78,8 @@ Eight batches. Each is three steps, each step its own commit or commits:
 | 6 | Ring modulator; beatless | `ambient dub` | Low |
 | 7 | Half-time drops; tempo lift; slowing into the wash | (none) | High: the clock |
 
-Fifteen new presets, 54 in all. About thirty new dials.
+Fifteen new presets, 54 in all. (Seventeen and 56 since batch 2: Eli asked
+for `hip hop` and `chill hip hop`.) About thirty new dials.
 
 The order is by what Eli asked for first (key change), then by risk, with
 the two batches that touch the sub and the clock last so that everything
@@ -581,7 +601,7 @@ names in bold. Two new headings.
 | --- | --- |
 | Roots dub | the eleven there, **`steppers`**, **`digital dub`**, **`lovers rock`** |
 | Deep dub and dub techno | the nine there |
-| Downtempo and ambient (new) | **`trip hop`**, **`psydub`**, **`ambient dub`** |
+| Downtempo and ambient (new) | **`trip hop`**, **`hip hop`**, **`chill hip hop`**, **`psydub`**, **`ambient dub`** |
 | House and garage | the five there, **`minimal`**, **`dub disco`**, **`amapiano`** |
 | Techno | the three there, **`melodic techno`**, **`electro`** |
 | Psytrance | the two there |
