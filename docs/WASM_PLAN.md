@@ -156,18 +156,18 @@ spacedub/
 
 Port each file 1-to-1 with its current feature set (including all 1st, 2nd, and 3rd batch experiments currently on `main`):
 
-- **`riddim.rs`** (from [engine/riddim.scd](file:///home/eli/Projects/spacedub/engine/riddim.scd), 622 LOC):
+- **`riddim.rs`** (from [engine/riddim.scd](../engine/riddim.scd), 622 LOC):
   - `FeelParams { slow, sparse, static_, bass, restless, phrygian, offbeat, phrase4, poly }` with `FeelParams::default()` matching `ctx[\feelDefault]`.
   - `generate(seed, tint: Option<[f64; 2]>, feel, lowest_hz) -> Riddim`.
   - Include all 5 bass styles (`drone`, `answer`, `pulse`, `slide`, `walk`), `tune` melodic rewrite below `still = 0.7`, `offbeat` transform, `render` forms (`0`, `3`, `4`, `5`), 8-bar boredom planner (`pitch`, `place`, `dur`, `spectrum`, `dyn`, `density`), phrase `history` memory, 2-bass `duet`, and `hand()` riddim.
   - Note: Cache `hand()` instead of reallocating every tick (fixes BUGS #27).
-- **`clock.rs`** (from [engine/clock.scd](file:///home/eli/Projects/spacedub/engine/clock.scd), 180 LOC):
+- **`clock.rs`** (from [engine/clock.scd](../engine/clock.scd), 180 LOC):
   - `day_of(unix_s, tz_offset_s) = ((unix_s + tz_offset_s - 14400.0) / 86400.0).floor() as i64`.
   - `day_seed(day) = seed_mix(day as f64, 4242.0)`.
   - `layout(day, tz_offset_s, tint, feel, station_feel_fn)`: fills 4:00 → next 4:00, extending last riddim if `< 300 s` left.
   - Optimization: Support fast timetable layout (or cache per day + key) in the Worker; retain the `0.25 s` pending-key debounce so dragging `feel_slow` doesn't churn.
   - `tz_offset_s`: pass explicitly (from JS `-new Date().getTimezoneOffset() * 60` in browser, or CLI flag `--tz-offset` for deterministic parity tests against SC).
-- **`conductor.rs`** (from [engine/conductor.scd](file:///home/eli/Projects/spacedub/engine/conductor.scd), 854 LOC):
+- **`conductor.rs`** (from [engine/conductor.scd](../engine/conductor.scd), 854 LOC):
   - `vars_at(riddim, start, bar, ...)` including `x_versions` (`vx = 1 + 1.5 * x_versions`).
   - `make_script(riddim, start, ...)` preserving exact seed streams:
     - `rnd`: `sSeed * 7 + 101`
@@ -182,12 +182,12 @@ Port each file 1-to-1 with its current feature set (including all 1st, 2nd, and 
     - `rHorn`: `sSeed * 41 + 2713`
   - All gesture types: `arrive`, `mute` (`bassdrop`, `subout`, `clearsub`, `drumsonly`, `bassroom`, `chordsout`, `drumsbass`), `throw`, `set` (`kick thinned`), `strike`, `runaway`, `smear`, `sweep`, `stripsweep`, `recede`, `ghost`, `brake`, `reveal` (`melodica`, `horn`, `sigh`, `perc`, `siren`), `mic`, `news`, `wash`, `airlock`.
   - Full `desired()`, `lend()`, `give_back()`, `restoring`, `overrides`, `epoch`, `cond_held`, `cond_base`, `cond_rebase`, `cond_holds`, `on_manual`, `on_reset`, `giveback`.
-  - **Parity Dump:** Expose `format_dump(riddim, script, x_kick_ver)` matching [conductor.scd:812-842](file:///home/eli/Projects/spacedub/engine/conductor.scd#L812-L842) character-for-character.
-- **`seq.rs`** (from [engine/seq.scd](file:///home/eli/Projects/spacedub/engine/seq.scd), 726 LOC):
+  - **Parity Dump:** Expose `format_dump(riddim, script, x_kick_ver)` matching [conductor.scd:812-842](../engine/conductor.scd#L812-L842) character-for-character.
+- **`seq.rs`** (from [engine/seq.scd](../engine/seq.scd), 726 LOC):
   - 5 bass personalities matrix (`persons`), `person_weights` (`x_persona` power curve), `character()` blend + `crunch`/`deep` bias.
   - `drift()`, `hash()`, `motif_of()`, `answer_of()`, `kick_for()` (`x_kick_ver`), `visit()` (all 5 visitors + manual `visit_*` triggers), `voiced()` (`x_voicing`), `hand()` (`x_ghosts`), `x_octave`, `x_tail`, `x_mono_bass` (looking into next block), `x_phaser` (per-note hat phaser), `x_drift`, `duck` trigger on kick hits `>= 0.75` when `!kick.mute`.
   - Emits strongly-typed `AudioEvent` structs (`NoteOn { voice, sample_offset, params }`, `Duck { sample_offset }`, `Strike { sample_offset }`, `ParamSet { id, value, sample_offset }`, `MicPlay { ... }`, `NewsPlay { ... }`).
-- **`params.rs`** (from [engine/desk.scd](file:///home/eli/Projects/spacedub/engine/desk.scd), `clock.scd`, `seq.scd`, `conductor.scd`):
+- **`params.rs`** (from [engine/desk.scd](../engine/desk.scd), `clock.scd`, `seq.scd`, `conductor.scd`):
   - Assign every parameter a compact `u16` `ParamId` enum/index AND its exact string key (e.g., `"echo.time"`, `"bass.fader"`, `"x_horn"`).
   - Store `(lo, hi, default, save: bool, momentary: bool)` for every parameter (~240 total across 24 strips + effects + bus + room + character + experiments + conductor + outside).
   - Exact `stripDefs` initial values:
@@ -263,7 +263,7 @@ Implement these ~35 SuperCollider-equivalent building blocks cleanly in Rust. Ke
 
    process = re.jpverb(t60, damp, size, 0.707, 0.12, 0.7, 1.0, 0.9, 0.5, 400.0, 2500.0);
    ```
-   - Matches `JPverb.ar(in, time.clip(0.3, 30), damp.clip(0, 1), size.clip(0.5, 5), 0.707, 0.12, 0.7, 1, 0.9, 0.5, 400, 2500)` in [engine/desk.scd:259](file:///home/eli/Projects/spacedub/engine/desk.scd#L259) verbatim.
+   - Matches `JPverb.ar(in, time.clip(0.3, 30), damp.clip(0, 1), size.clip(0.5, 5), 0.707, 0.12, 0.7, 1, 0.9, 0.5, 400, 2500)` in [engine/desk.scd:259](../engine/desk.scd#L259) verbatim.
    - Compile with `faust -lang rust -rnlm -rnt -cn SdChamber dsp/SdChamber.dsp -o web/crates/spacedub-core/src/dsp/faust/sd_chamber.rs`.
    - Measure gain vs. SC's `JPverb` on a pink-noise impulse and verify wet gain matches within ±0.5 dB.
 
@@ -298,7 +298,7 @@ Pre-allocate fixed voice slots (zero allocation in `process()`):
 6. **Desk Out (`sdDeskOut`):**
    - `desk_bus` → 24 dB/oct sweep `BHiPass` → `(sig * drive).tanh / drive` → `* makeup` → `mix_bus`.
 
-#### Master Safety Bus (`master.rs`) — Exact Order from [engine/main.scd](file:///home/eli/Projects/spacedub/engine/main.scd)
+#### Master Safety Bus (`master.rs`) — Exact Order from [engine/main.scd](../engine/main.scd)
 Safety constants compiled in from `config/safety.yaml` (`subsonic_hz = 35.0`, `sub_rms_ceiling_db = -9.0`, `cal_cap_db = -10.0`, `cal_bypass_cap_db = -20.0`, `lim_amp = -1 dBFS`):
 1. `Sanitize` `mix_bus`.
 2. **Mono below 100 Hz:** 24 dB/oct Linkwitz-Riley (`LPF(LPF(sig, 100), 100)` summed to mono + `HPF(HPF(sig, 100), 100)`).
@@ -317,7 +317,7 @@ Safety constants compiled in from `config/safety.yaml` (`subsonic_hz = 35.0`, `s
 
 ### 4.6 Frontend, Storage & Outside Inputs (`web/app/`)
 
-1. **Reuse [panel/static/index.html](file:///home/eli/Projects/spacedub/panel/static/index.html) structure via `bridge.js`:**
+1. **Reuse [panel/static/index.html](../panel/static/index.html) structure via `bridge.js`:**
    - Keep the 7-tab mobile-first layout, CSS, knob/slider scaling (`UNIT`, log scales), hold-button iOS fixes (`pointerId` + `touchAction: 'none'` + non-passive `touchstart`), and message format (`{t: 'state' | 'desk' | 'band' | 'cond' | 'tape' | 'preset' | 'station' | 'meter' | 'marked'}`).
    - **Remove** desktop-only elements: PipeWire Yield toggle & "other apps", `Speakers / Phone only / Both / Silence`, `system_volume`, `<audio id="audio">` MP3 stream reconnect logic, and the phone-lag spinner (`busy()` / `showWait` / `presetWait`).
    - **Add** browser-specific controls:
@@ -337,7 +337,7 @@ Safety constants compiled in from `config/safety.yaml` (`subsonic_hz = 35.0`, `s
    - Run 2nd-order 120 Hz HPF + RMS loudness normalization (target `-18 dBFS`, peak cap `-3 dBFS`, reject clips `< 0.5 s`), save to `IndexedDB`, and transfer the `Float32Array` to the DSP `AudioWorklet`.
    - After stopping the mic on iOS Safari, explicitly call `audioCtx.resume()` after 300 ms so playback recovers cleanly.
 4. **Outside Inputs (`outside.js`):**
-   - **The Lean:** If the user enters `lean_data_url` / `lean_home_url` in Outside tab settings, fetch hourly and latch daily state at 4:00 AM in `localStorage` (exact port of `work_out`, `colour_lean`, `series_place` from [panel/outside.py](file:///home/eli/Projects/spacedub/panel/outside.py)). On CORS or network failure, show a clear status note and fall back silently to clock-only mode.
+   - **The Lean:** If the user enters `lean_data_url` / `lean_home_url` in Outside tab settings, fetch hourly and latch daily state at 4:00 AM in `localStorage` (exact port of `work_out`, `colour_lean`, `series_place` from [panel/outside.py](../panel/outside.py)). On CORS or network failure, show a clear status note and fall back silently to clock-only mode.
    - **Headlines / Vocoder (`news`):**
      - Phase 1: Support manual/pasted lines or a CORS-enabled feed URL + **WASM `espeak-ng`** (~2 MB) synthesizing mono PCM directly into the 18-band vocoder (`sdNews`). Because `sdNews` only extracts 18-band amplitude envelopes to modulate chord saws, `espeak-ng` is lightweight, fast, and mobile-safe.
      - Phase 2 (optional stretch, desktop only): Opt-in `kokoro-js` (`onnxruntime-web`, ~86 MB quantized model cached in Cache API) behind an explicit user toggle, disabled by default on mobile to prevent iOS Safari OOM crashes.
@@ -376,7 +376,7 @@ Each milestone ends with an automated, ear-independent gate that a frontier agen
 ### Milestone 2 — Desk, Effects & Master Safety Bus (`dsp/`)
 - **Build:**
   - Implement `ugens.rs`, `desk.rs`, `master.rs`, `engine.rs` (64-sample internal sub-blocks).
-  - Port every applicable check from [scripts/check-safety.py](file:///home/eli/Projects/spacedub/scripts/check-safety.py) into `cargo test --test safety` (offline deterministic runs):
+  - Port every applicable check from [scripts/check-safety.py](../scripts/check-safety.py) into `cargo test --test safety` (offline deterministic runs):
     - Idle silence (`< -100 dBFS`)
     - Locked cal tone refused; cal cap (`-10 dBFS`) & bypass cap (`-20 dBFS`) enforced
     - 6th-order Butterworth 35 Hz HPF transfer function at 60 Hz, D1 (36.71 Hz), 30 Hz, 20 Hz (within ±0.7 dB of `hp_db(f)`)
