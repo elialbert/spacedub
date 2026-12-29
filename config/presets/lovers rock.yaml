@@ -3,6 +3,7 @@
 # Made from melodic by an agent, 2026-12-29 (docs/NEW_GROUND_PLAN.md, batch 1: major keys). Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # Chorus at 45% (2026-12-29; New ground, batch 2): the chorus on the electric piano, the skank, the organ and the melodica. x_chorus at 0 is the preset as it was. Not heard.
+# Record crackle in the room tone at -30 dB (2026-12-29, Eli: bring the hiss and the crackle back in small amounts for certain presets). It was a fault at -14; -80 is without. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -143,7 +144,7 @@ room.send_chamber: -60.0
 room.send_echo: -60.0
 room.send_spring: -60.0
 room_air: -40.0
-room_crackle: -80.0
+room_crackle: -30.0
 room_hiss: -70.0
 room_hum: -48.0
 sigh.fader: -12.0

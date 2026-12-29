@@ -972,7 +972,12 @@ impl Controller {
         let mut x_mperc = self.get("x_machine_perc");
         let x_gate = self.get("x_gate");
         let mut x_layer = self.get("x_bass_layer");
-        let x_kind = (self.get("x_bass_kind") * 2.0).round();
+        // The 808 and the second kind of bass layer ("New ground", batch
+        // 5, in spec.md): what each dial does is said in `engine/seq.scd`.
+        // Each at 0 leaves every note as it was.
+        let (x_alt, x_808) = (self.get("x_bass_alt"), self.get("x_808"));
+        let mut eight_now = false;
+        let x_kind = if x_alt > 0.0 { if x_alt < 0.5 { 3.0 } else { 4.0 } } else { (self.get("x_bass_kind") * 2.0).round() };
         let x_riser = self.get("x_riser");
         let mut x_vox = self.get("x_vox");
         // The Story dials (`STORY_PLAN.md`; the conductor's `story_at` says
@@ -1427,6 +1432,43 @@ impl Controller {
             bass_evs.retain(|x| x[0] >= 3.0);
             bass_evs.insert(0, [0.0, low, 2.5, 1.0, 0.0]);
         }
+        // (The 808's share, `x_808`: the dial is the share of the notes of
+        // the phrase's four bars, the downbeats first. See
+        // `engine/seq.scd`.)
+        let eight_at = |st: f64| -> bool {
+            if x_808 <= 0.0 {
+                return false;
+            }
+            let b0 = bar - bar.rem_euclid(4);
+            let (mut all, mut downs) = (0.0, 0.0);
+            for k in 0..4 {
+                for e in at(bass_pat, b0 + k) {
+                    all += 1.0;
+                    if e[0].floor() == 0.0 {
+                        downs += 1.0;
+                    }
+                }
+            }
+            let d = downs / f64::max(all, 1.0);
+            let h = (hash(r.seed, (bar.rem_euclid(4) * 16) as f64 + st.floor(), 331.0) * 29.3) % 1.0;
+            x_808 >= 1.0 || if st.floor() == 0.0 { (h * d) < x_808 } else { (d + (h * (1.0 - d))) < x_808 }
+        };
+        // (Whether a kick is written on this step, the riddim's or the
+        // break's: an 808 that takes a kick's place has the kick's weight
+        // on its front. Under the boom bap the kick goes with the bass.)
+        let kick_here = x_808 > 0.0 && {
+            let own = pat("kick");
+            if own.is_none() {
+                false
+            } else if brk {
+                let kind = next_break(break_kind(seed, self.get("x_break_kind"), self.get("x_break_set") > 0.5), story.switch.is_some());
+                let (cycle, base, span) = if brk_double { (bar, (step * 2) as f64, 2.0) } else { (bar.div_euclid(2), ((bar.rem_euclid(2) * 16) + step) as f64, 1.0) };
+                kind == 6 || break_bar(seed, cycle, kind, x_break, self.get("x_break_chop"), self.break_mode(&r, bar, brk_double)).iter().any(|h| h[1] == 0.0 && h[0] >= base && h[0] < (base + span))
+            } else {
+                let ver = self.kick_for(&r, bar);
+                at(ver.as_ref().or(own), bar).iter().any(|e| e[0] == step as f64)
+            }
+        };
         for e in bass_evs.iter() {
             if e[0].floor() != step as f64 {
                 continue;
@@ -1512,7 +1554,16 @@ impl Controller {
             // character alone, and gets its body the block after, when it
             // has grown — never withholding the body on a bass return.)
             if !(x_subj > 0.0 && e[3] < 0.5 && !bass_ret) {
-                self.note(voice::BASS, t, p);
+                // (The 808 has this note in place of the body, and the
+                // kick stands down, unless the bass is cut here.)
+                let eight = eight_at(e[0]);
+                if eight && !self.muted_at("bass", n) {
+                    eight_now = true;
+                }
+                if eight {
+                    p[np::E_FRONT] = if kick_here { 1.0 } else { 0.0 };
+                }
+                self.note(if eight { voice::EIGHT } else { voice::BASS }, t, p);
             }
             let mut p = note_args();
             p[np::FREQ] = hz as f32;
@@ -1591,7 +1642,7 @@ impl Controller {
         // (Under the break the written kick, snare, ghost notes, pickup,
         // rolls and hats stand down: the break is the drums.)
         for e in at(if brk { None } else { kick_pat }, bar) {
-            if e[0] != step as f64 {
+            if e[0] != step as f64 || eight_now {
                 continue;
             }
             let mut p = note_args();
@@ -1676,6 +1727,7 @@ impl Controller {
                 && hash(seed, bar.div_euclid(16) as f64, 77.0) < (x_ghost * 0.7)
                 // (Not on top of a hit this version's kick has there.)
                 && at(kick_pat, bar).iter().all(|e| e[0] != 14.0)
+                && !eight_now
             {
                 let mut p = note_args();
                 p[np::AMP] = (0.45 * trim) as f32;
@@ -1845,7 +1897,7 @@ impl Controller {
                 // bass, and that is the sub's to carry.)
                 let h = [h[0], h[1], if v >= 1 { h[2].powf(squash) } else { h[2] }, h[3], h[4]];
                 if v == 0 {
-                    if kick_own.is_none() || (lock_kick && h[3] < 1.0) {
+                    if kick_own.is_none() || (lock_kick && h[3] < 1.0) || eight_now {
                         continue;
                     }
                     // (Shorter and a fourth higher than the riddim's kick:
@@ -1975,6 +2027,7 @@ impl Controller {
                 && bass_on(step)
                 && !bass_on(step - 1)
                 && !taken_at(step as f64)
+                && !eight_now
             {
                 let mut p = note_args();
                 p[np::AMP] = (0.85 * trim * (1.0 - (0.32 * grit))) as f32;

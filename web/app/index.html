@@ -835,7 +835,10 @@ function build() {
     ['Deep sub', 'Deep house: three or four long round notes a bar.'],
     ['Sub roller', 'Drum and bass: two or three long notes a bar, sliding into the next bar.'],
     ['Reese steps', 'Techstep: one note of a bar and a half, then two or three short ones a third or a fifth away.'],
-    ['Wobble', 'Dubstep: one held note a bar for the reese to wobble on, sometimes two.']];
+    ['Wobble', 'Dubstep: one held note a bar for the reese to wobble on, sometimes two.'],
+    ['Grime', 'Two or three short stabs of one note, then a bar of rest or one held note. A new figure every eight bars.'],
+    ['Log drum', 'Amapiano: short notes off the beat that answer each other across two bars, with the octave and the fifth.'],
+    ['Slides', 'Footwork and trap: one or two long notes a bar, each sliding into the next, up or down a fourth, a fifth or an octave.']];
   if (has('feel_bass')) BASS.forEach(([name], i) => {
     const b = document.createElement('button'); b.textContent = name;
     b.onclick = () => { P('feel_bass', i); draw('feel_bass'); };
@@ -859,6 +862,8 @@ function build() {
   ctl('dBass', 'x_b2_bass', 'Flat second: the last note before a new phrase, on Phrygian riddims', 'pct');
   ctl('dBass', 'x_bass_layer', 'Bass layer: a keyboard over the bass, with no sub of its own', 'pct');
   ctl('dBass', 'x_bass_kind', 'Bass layer is: organ, pluck (from 25%), reese (from 75%)', 'pct');
+  ctl('dBass', 'x_bass_alt', 'Bass layer, the second kind: off at 0, where the dial above decides. Up to 50% a square wave, hollow and hard-edged; above, a log drum, a struck tone that falls a fourth to its note with a knock on its front', 'pct');
+  ctl('dBass', 'x_808', '808: a share of the bass\'s notes are a kick whose tail is the note, in place of the bass\'s body: as many of them as the dial says, the downbeats first. The kick stands down where one plays. At 100% the bass and the kick are one instrument', 'pct');
   ctl('dBass', 'x_reese_move', 'Reese movement: the reese layer\'s filter rides over each note: opening, closing, a swell, or a wobble in time', 'pct');
   sw('dBassSw', 'x_mono_bass', 'One note at a time: ');
   sw('dBassSw', 'x_tight_drops', 'Crisp returns: ');
@@ -1279,14 +1284,14 @@ async function randomPreset() {
 // (a save of your own, "random") goes under Yours. The same list is in the
 // other page (panel/static/index.html, web/app/index.html).
 const GENRES = [
-  ['Roots dub', ['dub plate', 'black ark', 'nyabinghi', 'on-u live', 'mc session', 'call and answer', 'melodic', 'phrygian', 'odd time', 'plain', 'bare', 'lovers rock', 'steppers']],
+  ['Roots dub', ['dub plate', 'black ark', 'nyabinghi', 'on-u live', 'mc session', 'call and answer', 'melodic', 'phrygian', 'odd time', 'plain', 'bare', 'lovers rock', 'steppers', 'digital dub']],
   ['Deep dub and dub techno', ['deep night', 'ghost room', 'space echo', 'zion orbit', 'tunnel dread', 'pressure', 'berlin chord', 'broken pole', 'biokinetics']],
   ['Downtempo and ambient', ['trip hop', 'hip hop', 'chill hip hop', 'psydub']],
-  ['House and garage', ['deep house', 'piano house', 'tech house', 'club 128', 'ukg bounce', 'minimal', 'dub disco']],
+  ['House and garage', ['deep house', 'piano house', 'tech house', 'club 128', 'ukg bounce', 'minimal', 'dub disco', 'amapiano']],
   ['Techno', ['techno', 'dark rumble', 'acid warehouse', 'melodic techno', 'electro']],
   ['Psytrance', ['darkpsy', 'forest psy']],
-  ['Jungle and drum & bass', ['jungle dub', 'ragga jungle', 'atmo dnb', 'liquid', 'techstep', 'halftime']],
-  ['Dubstep and grime', ['dubstep', 'deep 140']],
+  ['Jungle and drum & bass', ['jungle dub', 'ragga jungle', 'atmo dnb', 'liquid', 'techstep', 'halftime', 'footwork']],
+  ['Dubstep and grime', ['dubstep', 'deep 140', 'grime']],
   ['Dancehall', ['dark dancehall', 'dancehall']],
 ];
 // `e1` is the tuning a fresh engine starts from (config/desk.yaml holds the
@@ -1367,7 +1372,7 @@ $('pFile').onchange = async () => {
 let chgTimer = 0;
 function askChanges() { if ($('pChg').open) send({ cmd: 'preset_changes' }); }
 function changesSoon() { if ($('pChg').open) { clearTimeout(chgTimer); chgTimer = setTimeout(askChanges, 400); } }
-const BASS_NAMES = ['Changing', 'Drone', 'Answer', 'Pulse', 'Slide', 'Walk', 'On the beat', 'Rolling 16ths', 'Offbeat pump', 'Dark gallop', 'Dancehall', 'House roll', 'Organ house', 'Deep sub', 'Sub roller', 'Reese steps', 'Wobble'];
+const BASS_NAMES = ['Changing', 'Drone', 'Answer', 'Pulse', 'Slide', 'Walk', 'On the beat', 'Rolling 16ths', 'Offbeat pump', 'Dark gallop', 'Dancehall', 'House roll', 'Organ house', 'Deep sub', 'Sub roller', 'Reese steps', 'Wobble', 'Grime', 'Log drum', 'Slides'];
 function dialName(k) {
   const n = NAMES[k], i = k.indexOf('.');
   const base = k === 'feel_bass' ? 'Bass' : n ? n.label.split(':')[0].trim() : (i > 0 ? k.slice(i + 1) : k).replace(/_/g, ' ');

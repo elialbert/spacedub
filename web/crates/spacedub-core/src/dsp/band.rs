@@ -147,8 +147,39 @@ pub struct Bass {
     deep: f32,
     shape: f32,
     pres: f32,
+    /// The 808 (`sdEight` in `engine/band.scd`): this voice with a kick's
+    /// front. The pitch falls to the note from two octaves over it in 20
+    /// ms, there is a click, over the body's level it has more that dies
+    /// away (a kick's weight where a kick stood down for it, a tick
+    /// where there was none), and it falls to three quarters by its end.
+    eight: bool,
+    front_amt: f32,
+    front: Env,
+    fall: Env,
+    click: Env,
+    click_hp: Biquad,
+    click_lvl: f32,
 }
 impl Bass {
+    fn start_eight(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
+        self.start(p, born, wait, cx);
+        let dur = arg(p[np::DUR], 0.3).max(0.02);
+        let deep = arg(p[np::DEEP], 0.0);
+        let rel0 = arg(p[np::REL], -1.0);
+        let rel = if rel0 < 0.0 { 0.08 + deep * 0.14 } else { rel0.max(0.01) };
+        self.h.start(born, wait, 0.002 + dur + rel, cx.sr);
+        self.env = Env::linen(0.002, dur, rel, 1.0, Curve::Sine);
+        self.eight = true;
+        // (`front`: 1 where a kick stood down for the note, the kick's
+        // weight; 0 a light front. See `sdEight`.)
+        let fr = clipf(arg(p[np::E_FRONT], 0.0), 0.0, 1.0);
+        self.front_amt = 0.5 + fr;
+        self.front = Env::new(&[1.0, 0.0], &[(0.08 + 0.18 * fr) * (1.0 + deep * 1.1 * fr)], &[Curve::Num(-5.0)]);
+        self.fall = Env::new(&[1.0, 0.0], &[dur + 0.1], &[Curve::Num(-2.0)]);
+        self.click = Env::perc(0.0005, 0.007, 1.0, -4.0);
+        self.click_hp = Biquad::new(hpf(1800.0, cx.sr));
+        self.click_lvl = 0.08 * (1.0 - deep * 0.6);
+    }
     fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
         let dur = arg(p[np::DUR], 0.3).max(0.02);
         let deep = arg(p[np::DEEP], 0.0);
@@ -156,6 +187,7 @@ impl Bass {
         let rel0 = arg(p[np::REL], -1.0);
         let rel = if rel0 < 0.0 { 0.08 + deep * 0.14 } else { rel0.max(0.01) };
         self.h.start(born, wait, att + dur + rel, cx.sr);
+        self.eight = false;
         self.pitch = BassPitch::new(p, cx);
         self.env = Env::linen(att, dur, rel, 1.0, Curve::Sine);
         self.s1 = Sine::new(0.0);
@@ -176,12 +208,20 @@ impl Bass {
             if self.h.k % SUB as u64 == 0 {
                 self.f = self.pitch.next(cx);
             }
-            let f = self.f;
-            let p = self.pres * explin(f, 60.0, 120.0, 1.0, 0.3);
+            let p = self.pres * explin(self.f, 60.0, 120.0, 1.0, 0.3);
+            // (The 808's front: two octaves down to the note in 20 ms.)
+            let t = self.h.k as f32 * cx.isr;
+            let f = if self.eight && t < 0.02 { self.f * 4f32.powf(1.0 - t / 0.02) } else { self.f };
             let two = self.s2.next(f * 2.0, cx.isr);
             let mut sig = self.s1.next(f, cx.isr) * (1.0 - p * 0.35) + two * 0.15 * tone * (1.0 - deep * 0.7) + two * 0.9 * p + self.s3.next(f * 3.0, cx.isr) * 0.45 * p;
             sig = (sig * drive).tanh() * norm;
             sig = self.lp.next(sig) * 0.32;
+            if self.eight {
+                sig *= (1.0 + self.front_amt * self.front.next(cx.sr)) * (0.75 + 0.25 * self.fall.next(cx.sr));
+                if !self.click.done {
+                    sig += self.click_hp.next(cx.rng.bi()) * self.click.next(cx.sr) * self.click_lvl;
+                }
+            }
             let out = sig * self.env.next(cx.sr) * self.amp;
             l[i] += out;
             r[i] += out;
@@ -541,6 +581,10 @@ impl Kick {
 /// make up when it leaves both out. The same numbers as band.scd's.
 const MACHINE_SNARE: f32 = 0.84;
 const MACHINE_HAT: [f32; 2] = [1.48, 6.13];
+/// The square and the log drum (`x_bass_alt`), set by measurement so that
+/// each peaks where the other three kinds do. The same numbers as band.scd's.
+const SQUARE_LEVEL: f32 = 0.8;
+const LOG_LEVEL: f32 = 0.6;
 
 #[derive(Clone, Default)]
 pub struct Snare {
@@ -1938,6 +1982,13 @@ pub struct HouseBass {
     rate: f32,
     hold: f32,
     gain: f32,
+    // The square and the log drum (`x_bass_alt`).
+    sq_fall: Env,
+    log_f: Env,
+    log_env: Env,
+    knock: Env,
+    knock_bp: Biquad,
+    tick: Env,
 }
 impl HouseBass {
     /// Where the reese's low-pass is now. At rest it follows the note, as
@@ -1975,7 +2026,7 @@ impl HouseBass {
         self.tail = clipf(arg(p[np::TAIL], 0.0), 0.0, 1.0);
         self.fnow = from;
         self.dark = 1.0 - arg(p[np::DEEP], 0.0) * 0.4;
-        self.kind = clipf(arg(p[np::KIND], 0.0).round(), 0.0, 2.0) as u8;
+        self.kind = clipf(arg(p[np::KIND], 0.0).round(), 0.0, 4.0) as u8;
         self.h.start(born, wait, attack + hold + 0.05, cx.sr);
         self.env = Env::linen(attack, hold, 0.05, 1.0, Curve::Sine);
         // (It starts at its top: a filter that is opened in a jump rings.)
@@ -1986,6 +2037,19 @@ impl HouseBass {
         self.click = Env::perc(0.0005, 0.008, 1.0, -4.0);
         self.saws = [Saw::default(); 3];
         self.pulse = Pulse::default();
+        // (The square falls in 50 ms to its held level; the log drum falls
+        // a fourth to its note in 40 ms and dies away, with a knock.)
+        if self.kind == 3 {
+            self.sq_fall = Env::new(&[1.0, 0.0], &[0.05], &[Curve::Num(-4.0)]);
+        }
+        if self.kind == 4 {
+            self.sines = [Sine::new(0.0), Sine::new(0.4), Sine::new(0.0), Sine::new(0.0)];
+            self.log_f = Env::new(&[1.0, 0.0], &[0.04], &[Curve::Num(-3.0)]);
+            self.log_env = Env::new(&[1.0, 0.0], &[clipf(hold + 0.12, 0.12, 0.45)], &[Curve::Num(-4.0)]);
+            self.knock = Env::perc(0.0005, 0.012, 1.0, -4.0);
+            self.knock_bp = Biquad::new(bpf(1100.0, 0.5, cx.sr));
+            self.tick = Env::perc(0.0005, 0.03, 1.0, -4.0);
+        }
         self.rl_l = Biquad::default();
         self.rl_r = Biquad::default();
         self.mv = clipf(arg(p[np::R_MOVE], 0.0), 0.0, 1.0);
@@ -2047,6 +2111,30 @@ impl HouseBass {
                     }
                     let src = self.saws[0].next(f, cx.isr) * 0.7 + self.pulse.next(f, 0.45, cx.isr) * 0.4;
                     let v = self.rl_l.next(src) * (0.35 + 0.65 * fall) * 0.9;
+                    (v, v)
+                }
+                3 => {
+                    if self.h.k % SUB as u64 == 0 {
+                        let c = rlpf(clipf(f * 14.0 * self.dark, 400.0, 6000.0), 0.7, cx.sr);
+                        if self.h.k == 0 {
+                            self.rl_l = Biquad::new(c);
+                        } else {
+                            self.rl_l.target(c);
+                        }
+                    }
+                    let v = self.rl_l.next(self.pulse.next(f, 0.5, cx.isr)) * (0.45 + 0.55 * self.sq_fall.next(cx.sr)) * SQUARE_LEVEL;
+                    (v, v)
+                }
+                4 => {
+                    let lf = f * (1.0 + 0.3348 * self.log_f.next(cx.sr));
+                    let mut v = ((self.sines[0].next(lf, cx.isr) + self.sines[1].next(lf * 2.0, cx.isr) * 0.55) * 1.6).tanh() * self.log_env.next(cx.sr);
+                    if !self.knock.done {
+                        v += self.knock_bp.next(cx.rng.bi()) * self.knock.next(cx.sr) * 0.6;
+                    }
+                    if !self.tick.done {
+                        v += self.sines[2].next(lf * 3.01, cx.isr) * self.tick.next(cx.sr) * 0.25;
+                    }
+                    let v = v * LOG_LEVEL;
                     (v, v)
                 }
                 _ => {
@@ -2567,6 +2655,7 @@ pub struct Band {
     sup: Vec<Super>,
     sup_pad: Vec<Super>,
     mperc: Vec<MPerc>,
+    eight: Vec<Bass>,
     born: u64,
 }
 
@@ -2604,6 +2693,7 @@ impl Band {
             sup: vec![Super::default(); 12],
             sup_pad: vec![Super::default(); 6],
             mperc: vec![MPerc::default(); 8],
+            eight: vec![Bass::default(); 4],
             born: 0,
         }
     }
@@ -2638,6 +2728,7 @@ impl Band {
             voice::SUPER => slot_super(&mut self.sup).start(p, b, wait, cx),
             voice::SUPER_PAD => slot_super(&mut self.sup_pad).start(p, b, wait, cx),
             voice::MPERC => slot_mperc(&mut self.mperc).start(p, b, wait, cx),
+            voice::EIGHT => slot_bass(&mut self.eight).start_eight(p, b, wait, cx),
             _ => {}
         }
     }
@@ -2657,6 +2748,7 @@ impl Band {
             };
         }
         run!(self.bass, 0);
+        run!(self.eight, 0);
         run!(self.growl, 1);
         run!(self.mid, 2);
         run!(self.house_bass, 2);
@@ -2688,6 +2780,6 @@ impl Band {
         macro_rules! off {
             ($($l:expr),*) => { $(for v in $l.iter_mut() { v.h.on = false; })* };
         }
-        off!(self.bass, self.growl, self.mid, self.kick, self.snare, self.hat, self.stab, self.skank, self.organ, self.melodica, self.perc, self.sigh, self.siren, self.horn, self.drone, self.acid_stab, self.acid_perc, self.clap, self.house_bass, self.piano, self.vox, self.sweep, self.sup, self.sup_pad, self.mperc);
+        off!(self.bass, self.growl, self.mid, self.kick, self.snare, self.hat, self.stab, self.skank, self.organ, self.melodica, self.perc, self.sigh, self.siren, self.horn, self.drone, self.acid_stab, self.acid_perc, self.clap, self.house_bass, self.piano, self.vox, self.sweep, self.sup, self.sup_pad, self.mperc, self.eight);
     }
 }

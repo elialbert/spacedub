@@ -1114,7 +1114,7 @@
 			stSkip = IdentitySet[\band_hand, \cond_auto, \tape_bpm, 'echo.time'];
 			stSnap = IdentitySet[\glue_on, \glue_sc_hpf, \x_causal, \x_news_drops, \x_mono_bass, \lean_on,
 				\mic_on, \news_on, \feel_bass, \x_four_floor, \x_dancehall, \x_house_bpm, \x_tempo_pin, \x_break_double, \x_rave, \x_chorus_kind,
-				\x_arp_rate, \x_arp_shape, \x_arp_span, \x_break_set];
+				\x_arp_rate, \x_arp_shape, \x_arp_span, \x_break_set, \x_bass_alt];
 			stFeel = (slow: \feel_slow, sparse: \feel_sparse, static: \feel_melodic, bass: \feel_bass,
 				restless: \feel_restless, phrygian: \x_phrygian, offbeat: \x_offbeat, phrase4: \x_phrase4, poly: \x_poly,
 				fourFloor: \x_four_floor, fast: \x_fast, dancehall: \x_dancehall, short: \feel_short, subject: \x_subject, gap: \feel_gap,
@@ -1582,7 +1582,7 @@
 				{ k == "echo.time" } { 0.08 * ((0.7 / 0.08) ** r) }
 				{ k == "echo.shift_hz" } { if(r < 0.7) { 0 } { ((r2 * 2) - 1) * 25 } }
 				{ k == "bus_drive" } { 2 + (r * 10) }
-				{ k == "feel_bass" } { (r * 17).floor }
+				{ k == "feel_bass" } { (r * 20).floor }
 				{ k.beginsWith("cond_") } { (r - 0.5) * 0.7 }
 				{ ["x_bass_kind", "x_chorus_kind", "x_arp_rate", "x_arp_span"].includesEqual(k) } { (r * 3).floor * 0.5 }
 				{ k == "x_arp_shape" } { (r * 4).floor * 0.3 }

@@ -23,10 +23,10 @@
 		melodica: \sdMelodica, perc: \sdPerc, sigh: \sdSigh, siren: \sdSiren, horn: \sdHorn, drone: \sdDrone,
 		acidStab: \sdAcid, acidPerc: \sdAcid,
 		clap: \sdClap, houseBass: \sdHouseBass, piano: \sdPiano, vox: \sdVox, sweep: \sdSweep,
-		super: \sdSuper, superPad: \sdSuper, mperc: \sdMPerc);
+		super: \sdSuper, superPad: \sdSuper, mperc: \sdMPerc, eight: \sdEight);
 	// Voices that have no strip of their own, and whose they play on.
 	var stripOf = (acidStab: \stab, acidPerc: \perc, clap: \snare, houseBass: \mid, piano: \stab, vox: \melodica,
-		sweep: \sigh, super: \stab, superPad: \organ, mperc: \perc);
+		sweep: \sigh, super: \stab, superPad: \organ, mperc: \perc, eight: \bass);
 	// The lowest note the sub is allowed: nothing is played below it.
 	var lowest = ctx[\lowestHz] ? 36.7;
 	var crunchFn;
@@ -37,6 +37,9 @@
 	// shaker noise (`organic`) is, which is what the machine's hat has to
 	// make up when it leaves both out.
 	var machineSnare = 0.84, machineHat = [1.48, 6.13];
+	// The square and the log drum (`x_bass_alt`), set by measurement so
+	// that each peaks where the other three kinds do.
+	var squareLevel = 0.8, logLevel = 0.6;
 
 	// The character dials (see "Character" in spec.md) reach every voice
 	// as three numbers from 0 to 1: `crunch`, `deep` and `organic`. At 0 a
@@ -84,6 +87,48 @@
 			+ (SinOsc.ar(f * 2, 0.6) * 0.9 * p) + (SinOsc.ar(f * 3, 1.3) * 0.45 * p);
 		sig = (sig * (1 + tone + (shape * 2))).tanh / (1 + (shape * 0.3));
 		sig = LPF.ar(sig, 260) * 0.32;
+		Out.ar(out, (sig * env * amp) ! 2);
+	}).add;
+
+	// The 808 (`x_808`; "New ground", batch 5, in spec.md), on the bass's
+	// strip: a kick whose tail is the bass note. The sequencer gives it a
+	// share of the bass's notes in place of the body, with the body's own
+	// arguments, and has the kick stand down where it plays. It is the
+	// body's tone, note for note (the same sines, drive, low-pass and
+	// level), with a kick's front: the pitch falls to the note from two
+	// octaves over it in 20 ms, the note starts at once (2 ms, whatever
+	// `attack` says), there is a click, and over the body's level it has
+	// more that dies away. How much is `front`, which the sequencer sets
+	// to 1 where a kick stood down for this note and 0 where there was
+	// none:
+	//   1  one and a half times the body's level again, dying away as the
+	//      kick does (0.26 s, longer with `deep`): the kick's weight on
+	//      the note's own pitch. In its first sixteenth it is 3 to 4 dB
+	//      over the body and 2 to 5 under the body and the kick together.
+	//   0  half as much again for 80 ms: a bass note with a tick. (This
+	//      was every 808 at first, and the one landed 3 dB lighter than
+	//      the kick and the note it took over from. And the heavy front
+	//      on every note gave the sub a kick where no kick had been.)
+	// From there it is held for the note's length and falls to three
+	// quarters of the body's level by its end: it is never above the body
+	// after the front. Nothing under the lowest note the sub is allowed:
+	// the fall is from above.
+	SynthDef(\sdEight, { |out = 0, freq = 49, from = 49, slide = 0.03, amp = 1, dur = 0.3, tone = 0.3,
+			deep = 0, shape = 0, attack = 0.008, pres = 0, rel = -1, tail = 0, front = 0|
+		var hold = dur.max(0.02), fr = front.clip(0, 1);
+		var f0 = (XLine.kr(from.max(lowest), freq.max(lowest), slide.max(0.001))
+			* (1 - (tail.clip(0, 1) * 0.06 * EnvGen.kr(Env([0, 0, 1], [hold * 0.55, (hold * 0.45) + 0.1], 2))))).max(lowest);
+		var f = f0 * (4 ** Line.ar(1, 0, 0.02));
+		var env = EnvGen.ar(Env.linen(0.002, hold,
+			Select.kr(rel < 0, [rel.max(0.01), 0.08 + (deep * 0.14)]), 1, \sine), doneAction: 2);
+		var bump = 1 + ((0.5 + fr) * EnvGen.ar(Env([1, 0], [(0.08 + (0.18 * fr)) * (1 + (deep * 1.1 * fr))], -5)));
+		var fall = 0.75 + (0.25 * EnvGen.ar(Env([1, 0], [hold + 0.1], -2)));
+		var p = pres.clip(0, 1) * f0.explin(60, 120, 1, 0.3);
+		var sig = (SinOsc.ar(f) * (1 - (p * 0.35))) + (SinOsc.ar(f * 2, 0.6) * 0.15 * tone * (1 - (deep * 0.7)))
+			+ (SinOsc.ar(f * 2, 0.6) * 0.9 * p) + (SinOsc.ar(f * 3, 1.3) * 0.45 * p);
+		sig = (sig * (1 + tone + (shape * 2))).tanh / (1 + (shape * 0.3));
+		sig = LPF.ar(sig, 260) * 0.32 * bump * fall;
+		sig = sig + (HPF.ar(WhiteNoise.ar, 1800) * EnvGen.ar(Env.perc(0.0005, 0.007)) * 0.08 * (1 - (deep * 0.6)));
 		Out.ar(out, (sig * env * amp) ! 2);
 	}).add;
 
@@ -544,6 +589,12 @@
 	//      snaps shut, the rubbery short bass of tech house
 	//   2  reese: three saws ±1.1% apart with subtle upper stereo width
 	//      under a low filter, audibly beating even on short notes
+	// And two more, which a dial of their own picks (`x_bass_alt`; "New
+	// ground", batch 5):
+	//   3  square: a square wave under a low-pass, hollow and hard-edged,
+	//      that falls in 50 ms to a held level
+	//   4  log drum: a struck tone that falls a fourth to its note in 40
+	//      ms and dies away, with a woody knock on its front
 	// High-passed twice at 85 Hz: the sub is the body's. (And turned
 	// over, so that what is left of it from 70 to 160 Hz adds to the body.)
 	// `move` (`x_reese_move`) is the reese's filter riding over the note,
@@ -575,7 +626,15 @@
 			RLPF.ar((sLo * 0.7) + (sMid * 0.5) + (sHi * 0.2), rCut, rRq),
 			RLPF.ar((sHi * 0.7) + (sMid * 0.5) + (sLo * 0.2), rCut, rRq)
 		] * 0.68 * (1 - (0.45 * mv * ride));
-		var sig = Select.ar(kind.round.clip(0, 2), [(organ * 0.5) ! 2, (pluck * 0.9) ! 2, reese]);
+		var square = RLPF.ar(Pulse.ar(f, 0.5), (f * 14 * dark).clip(400, 6000), 0.7)
+			* (0.45 + (0.55 * EnvGen.ar(Env([1, 0], [0.05], -4))));
+		var lf = f * (1 + (0.3348 * EnvGen.ar(Env([1, 0], [0.04], -3))));
+		var logDrum = (((SinOsc.ar(lf) + (SinOsc.ar(lf * 2, 0.4) * 0.55)) * 1.6).tanh
+				* EnvGen.ar(Env([1, 0], [(hold + 0.12).clip(0.12, 0.45)], -4)))
+			+ (BPF.ar(WhiteNoise.ar, 1100, 0.5) * EnvGen.ar(Env.perc(0.0005, 0.012)) * 0.6)
+			+ (SinOsc.ar(lf * 3.01) * EnvGen.ar(Env.perc(0.0005, 0.03)) * 0.25);
+		var sig = Select.ar(kind.round.clip(0, 4), [(organ * 0.5) ! 2, (pluck * 0.9) ! 2, reese,
+			(square * squareLevel) ! 2, (logDrum * logLevel) ! 2]);
 		sig = HPF.ar(HPF.ar(sig, 85), 85);
 		sig = crunchFn.((sig * env * amp * 0.5).tanh, crunch * 0.5, 4000);
 		// (Turned over: two high-passes at 85 Hz put the layer's lowest

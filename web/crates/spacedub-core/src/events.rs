@@ -188,6 +188,9 @@ pub mod voice {
     /// Machine percussion (`x_machine_perc`): the cowbell, the clave and
     /// the toms, on the hand drums' strip.
     pub const MPERC: u8 = 24;
+    /// The 808 (`x_808`): a kick whose tail is the bass note, on the
+    /// bass's strip, with the body's arguments.
+    pub const EIGHT: u8 = 25;
     pub fn of(name: &str) -> Option<u8> {
         super::BAND.iter().position(|n| *n == name).map(|i| i as u8)
     }
@@ -228,6 +231,8 @@ pub mod np {
     pub const GHOST: usize = 26;
     pub const FUND: usize = 27;
     pub const FOLD: usize = 28;
+    /// The 808's `front`: 1 where a kick stood down for the note.
+    pub const E_FRONT: usize = 15;
     // the chord voices, the sigh and the drone
     pub const F0: usize = 7; // .. F0 + 3
     pub const CUTOFF: usize = 11;

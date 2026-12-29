@@ -2,6 +2,7 @@
 # Trip hop: ghost room's haunted chamber at 88 BPM under a funk break at sixteenths (not double time), swung and gritty like a sampled break and hardly chopped, two semitones down; the sub roller bass, a pad on the organ's strip into the long room. Slow, heavy, dark.
 # Made from ghost room by an agent, 2026-12-29 (docs/NEW_GROUND_PLAN.md, batch 0: existing dials only). Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# Record crackle in the room tone at -26 dB and hiss at -58 (2026-12-29, Eli: bring the hiss and the crackle back in small amounts for certain presets). They were faults at -14 and -46; -80 and -70 are without. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -142,8 +143,8 @@ room.send_chamber: -60.0
 room.send_echo: -60.0
 room.send_spring: -60.0
 room_air: -40.0
-room_crackle: -80.0
-room_hiss: -70.0
+room_crackle: -26.0
+room_hiss: -58.0
 room_hum: -48.0
 sigh.fader: -10.0
 sigh.hpf: 200.0
