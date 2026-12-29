@@ -107,15 +107,17 @@ pub struct Feel {
     pub major: f64,
     /// Steppers (`x_steppers`): the odds a riddim has four kicks to the bar.
     pub steppers: f64,
+    /// Grime in eight-bar A and B (`x_grime_ab`): 1 on.
+    pub ab: f64,
 }
 impl Default for Feel {
     fn default() -> Feel {
-        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0 }
+        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0 }
     }
 }
 impl Feel {
-    pub fn key(&self) -> [f64; 18] {
-        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast, self.dancehall, self.short, self.subject, self.house_bpm, self.gap, self.major, self.steppers]
+    pub fn key(&self) -> [f64; 19] {
+        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast, self.dancehall, self.short, self.subject, self.house_bpm, self.gap, self.major, self.steppers, self.ab]
     }
 }
 
@@ -164,7 +166,7 @@ pub struct Riddim {
     pub switches: Vec<Pattern>,
     /// What the dials were, so the sequencer can tell a riddim that has
     /// been written again from the one it is playing. None for the hand's.
-    pub feel: Option<[f64; 18]>,
+    pub feel: Option<[f64; 19]>,
     pub hand: bool,
     /// Key change (`x_key`): the root of the riddim this is a copy of,
     /// where the sequencer is playing a step from a copy with its root
@@ -376,9 +378,21 @@ impl Gen {
                     // short notes that answer each other, with the octave
                     // and the fifth; slides, one or two long notes a bar,
                     // each sliding into the next.
-                    17..=19 => {
+                    // And one of MORE_BASS.md: deep space, one held
+                    // anchor, an answer after the halftime snare or on a
+                    // pickup, and the end of the second bar left empty.
+                    17..=20 => {
                         type P = &'static [(f64, f64, f64)];
                         let pat: P = match style {
+                            20 => {
+                                let figs: [[P; 2]; 4] = [
+                                    [&[(0.0, 7.0, 0.0), (10.0, 2.5, 2.0)], &[(0.0, 5.0, 0.0), (10.0, 2.0, 0.0)]],
+                                    [&[(0.0, 6.0, 0.0), (14.0, 1.5, 2.0)], &[(0.0, 7.0, 0.0)]],
+                                    [&[(0.0, 7.5, 0.0)], &[(2.0, 4.0, 0.0), (10.0, 2.5, 4.0)]],
+                                    [&[(0.0, 6.0, 0.0), (10.0, 2.0, 0.0), (13.0, 1.5, 2.0)], &[(0.0, 8.0, 0.0)]],
+                                ];
+                                figs[ix(q[5], 4)][bar]
+                            }
                             17 => {
                                 if !odd {
                                     let figs: [P; 6] = [
@@ -736,7 +750,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     let vary = rf.next() >= still;
     // Sparser: in some riddims every other bar is the downbeat alone.
     let rest_odd = rf.next() < (sparse * 0.4);
-    let asked = (round1(feel.bass) as i32).clamp(0, 19);
+    let asked = (round1(feel.bass) as i32).clamp(0, 20);
     let low = low_midi - root; // how far below the root the sub allows
     let mut top = low + round1(19.0 - (7.0 * still)) as i32;
     // House bass styles (`house roll`, `organ house`, `deep sub`) rely on
@@ -919,6 +933,14 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     let mut rs = Rng::new(seed_mix(seed, 9900.0));
     let mut rg = Rng::new(seed_mix(seed, 9960.0));
     let mut grime_fig = -1i32;
+    // Grime in eight-bar A and B (`x_grime_ab`; MORE_BASS.md): one figure
+    // for the chapter, A, in every other block, and between them B, which
+    // is A with one thing changed: its first stab two sixteenths late, an
+    // early cut to silence, or a slide up into its last note. The same
+    // eight numbers a block. See `engine/riddim.scd`.
+    let x_ab = feel.ab > 0.5;
+    let mut grime_a: Option<Phrase> = None;
+    let mut grime_n = 0i32;
     let mut switches: Vec<Pattern> = Vec::new();
     let top_tone = g.chords.iter().map(|c| c.len()).min().unwrap_or(1) as f64;
 
@@ -942,6 +964,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
             for v in q8.iter_mut() {
                 *v = rp.next();
             }
+            grime_a = None;
             phrase = g.base_phrase(style, &q8);
             left = 6 + ix(rp.next(), 7) as i32;
             let mut z = [0.0; 5];
@@ -1202,7 +1225,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                                 let last_idx = match style {
                                     7 => 11,
                                     9 => 7,
-                                    10..=19 => ph[1].len().saturating_sub(1),
+                                    10..=20 => ph[1].len().saturating_sub(1),
                                     _ => 3,
                                 };
                                 if !kept && rp.next() >= still && ph[1].len() > last_idx {
@@ -1369,7 +1392,54 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         // Grime (`feel_bass` 17) has a new figure every block: eight
         // numbers a block from a generator of its own, drawn only under
         // that style, and never the figure of the block before.
-        if style == 17 {
+        if style == 17 && x_ab {
+            let mut q = [0.0; 8];
+            for v in q.iter_mut() {
+                *v = rg.next();
+            }
+            let grime_b = |a: &Phrase, q7: f64| -> Phrase {
+                let k = ix(q7, 3);
+                for tries in 0..3 {
+                    let mut c = a.clone();
+                    match (k + tries) % 3 {
+                        0 => {
+                            if !c[0].is_empty() && c[0][0][0] == 0.0 && c[0].iter().skip(1).all(|e| e[0] >= 3.5) {
+                                c[0][0][0] = 2.0;
+                            }
+                        }
+                        1 => {
+                            c[0].retain(|e| e[0] < 6.0);
+                            c[1].clear();
+                        }
+                        _ => {
+                            if c[0].len() > 1 {
+                                let last = c[0].len() - 1;
+                                c[0][last][1] = top_tone;
+                                c[0][last][4] = 2.0;
+                            }
+                        }
+                    }
+                    if &c != a {
+                        return c;
+                    }
+                }
+                a.clone()
+            };
+            if grime_a.is_none() {
+                grime_a = Some(g.base_phrase(17, &q));
+                grime_n = 0;
+            }
+            grime_n += 1;
+            let a = grime_a.as_ref().unwrap();
+            phrase = if grime_n % 2 == 1 { a.clone() } else { grime_b(a, q[7]) };
+            // (Switch-up's phrase for the chapter is a B of this A: a drop
+            // and the plan make the same contrast.)
+            if grime_n == 1 {
+                if let Some(sw) = switches.last_mut() {
+                    *sw = g.render(&grime_b(a, 0.5), 0, form);
+                }
+            }
+        } else if style == 17 {
             let mut q = [0.0; 8];
             for v in q.iter_mut() {
                 *v = rg.next();
@@ -1410,7 +1480,10 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         }
         let has_mid = mid_ph.is_some();
         mids.push(mid_ph);
-        let mut text = format!("{} bass", ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths", "offbeat pump", "dark gallop", "dancehall", "house roll", "organ house", "deep sub", "sub roller", "reese steps", "wobble", "grime", "log drum", "slides"][(style - 1) as usize]);
+        let mut text = format!("{} bass", ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths", "offbeat pump", "dark gallop", "dancehall", "house roll", "organ house", "deep sub", "sub roller", "reese steps", "wobble", "grime", "log drum", "slides", "deep space"][(style - 1) as usize]);
+        if style == 17 && x_ab {
+            text.push_str(if grime_n % 2 == 1 { ", A" } else { ", B" });
+        }
         if has_mid {
             text.push_str(", two basses");
         }
@@ -1451,7 +1524,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         bass_phrases: phrases,
         mid_phrases: mids,
         switches,
-        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }, x_short, x_subj, if pin > 0.0 { pin } else if x_house_bpm { 1.0 } else { 0.0 }, clip(feel.gap, 0.0, 1.0), x_major, x_steppers]),
+        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }, x_short, x_subj, if pin > 0.0 { pin } else if x_house_bpm { 1.0 } else { 0.0 }, clip(feel.gap, 0.0, 1.0), x_major, x_steppers, if x_ab { 1.0 } else { 0.0 }]),
         hand: false,
     }
 }

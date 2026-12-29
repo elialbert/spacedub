@@ -898,3 +898,64 @@ fn the_808_and_the_bass_layers_stay_inside_the_limits() {
     let bad = bad.into_inner().unwrap();
     assert!(bad.is_empty(), "more for the sub than at rest:\n{}", bad.join("\n"));
 }
+
+/// More bass (`MORE_BASS.md`): the wobble's figure with its FM answer in
+/// every block, the square articulated, grime in A and B and the deep
+/// space bass, each with the layer, the octave drops, the tails, Deeper,
+/// Crunchier, Bass presence, Reese movement and Drop impact at full: the
+/// peak at the limiter or under, and under 160 Hz, in its loudest second
+/// no more than the same passage has with the new dials at rest; and
+/// under 25 Hz no more than a decibel over it, or under -50 dB (a sparser
+/// phrase starts and stops more often, and these passages have -55 to
+/// -60 dB down there, where `techstep` and `dark dancehall` have -46 as
+/// they are saved). And the three candidate presets as they are saved.
+#[test]
+fn more_bass_stays_inside_the_limits() {
+    let heavy = |more: &[(&'static str, f64)]| -> Vec<(&'static str, f64)> {
+        let mut v = vec![
+            ("x_bass_layer", 1.0), ("x_octave", 1.0), ("x_tail", 1.0), ("feel_deep", 1.0), ("feel_crunch", 1.0), ("bass_presence", 1.0), ("x_drop_impact", 1.0),
+        ];
+        v.extend_from_slice(more);
+        v
+    };
+    let cases: [(&str, &str, Vec<(&str, f64)>, Vec<(&str, f64)>, f64); 4] = [
+        ("dubstep", "the wobble's figure and its FM answer", heavy(&[("x_reese_move", 1.0), ("x_wobble", 1.0), ("x_wobble_fm", 1.0)]), heavy(&[("x_reese_move", 1.0)]), 0.5),
+        ("techstep", "the wobble's figure and its FM answer", heavy(&[("x_reese_move", 1.0), ("x_wobble", 1.0), ("x_wobble_fm", 1.0)]), heavy(&[("x_reese_move", 1.0)]), 0.5),
+        ("grime", "the square articulated, in A and B", heavy(&[("x_square_art", 1.0), ("x_grime_ab", 1.0)]), heavy(&[]), 1.0),
+        ("deep 140", "the deep space bass", heavy(&[("feel_bass", 20.0)]), heavy(&[]), 1.0),
+    ];
+    let lines = std::sync::Mutex::new(Vec::new());
+    let bad = std::sync::Mutex::new(Vec::new());
+    std::thread::scope(|sc| {
+        for (preset, what, on, off, slack) in cases.iter() {
+            for bar in [20, 60] {
+                let (lines, bad) = (&lines, &bad);
+                sc.spawn(move || {
+                    let rest = limits_all(preset, off, bar, 1798315200.0, false);
+                    let b = limits_all(preset, on, bar, 1798315200.0, false);
+                    let line = format!("{} from bar {} with {}: under 160 Hz {:.1} dB (loudest second {:.1}), under 25 Hz {:.1}; at rest {:.1} ({:.1}), {:.1}", preset, bar, what, b.0, b.1, b.2, rest.0, rest.1, rest.2);
+                    if !(b.0 <= rest.0 + slack && b.1 <= rest.1 + slack && b.2 <= (rest.2 + 1.0).max(-50.0)) {
+                        bad.lock().unwrap().push(line.clone());
+                    }
+                    lines.lock().unwrap().push(line);
+                });
+            }
+        }
+        for preset in ["dubstep wobble", "grime hook", "deep 140 space"] {
+            let lines = &lines;
+            sc.spawn(move || {
+                for bar in [20, 60] {
+                    let b = limits_all(preset, &[], bar, 1798315200.0, false);
+                    lines.lock().unwrap().push(format!("{} from bar {} as saved: under 160 Hz {:.1} dB (loudest second {:.1}), under 25 Hz {:.1}", preset, bar, b.0, b.1, b.2));
+                }
+            });
+        }
+    });
+    let mut lines = lines.into_inner().unwrap();
+    lines.sort();
+    for l in &lines {
+        println!("{}", l);
+    }
+    let bad = bad.into_inner().unwrap();
+    assert!(bad.is_empty(), "more for the sub than at rest:\n{}", bad.join("\n"));
+}

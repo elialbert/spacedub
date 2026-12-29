@@ -241,7 +241,7 @@ impl Desk {
         d.add("feel_slow", 0.0, 1.0, fd.slow, Func::None, true);
         d.add("feel_sparse", 0.0, 1.0, fd.sparse, Func::None, true);
         d.add("feel_melodic", 0.0, 1.0, 1.0 - fd.static_, Func::None, true);
-        d.add("feel_bass", 0.0, 19.0, 0.0, Func::None, true);
+        d.add("feel_bass", 0.0, 20.0, 0.0, Func::None, true);
         d.add("feel_restless", 0.0, 1.0, fd.restless, Func::None, true);
         d.add("feel_wander", 0.0, 1.0, 0.7, Func::None, true);
         d.add("bass_presence", 0.0, 1.0, 0.7, Func::None, true);
@@ -264,6 +264,8 @@ impl Desk {
         // Gap between tracks (riddim.rs, conductor.rs): as it was at 1.
         d.add("feel_gap", 0.0, 1.0, 0.4, Func::None, true);
         d.add("x_subject", 0.0, 1.0, 0.0, Func::None, true);
+        // Grime in eight-bar A and B (`music/riddim.rs`): off at 0.
+        d.add("x_grime_ab", 0.0, 1.0, 0.0, Func::None, true);
         d.add("x_house_bpm", 0.0, 1.0, 0.0, Func::None, true);
         // The frame's tempo, pinned (riddim.rs): off under 60.
         d.add("x_tempo_pin", 0.0, 180.0, 0.0, Func::None, true);
@@ -317,6 +319,11 @@ impl Desk {
         }
         // The 808 and the second kind of bass layer: see `play_step`.
         for k in ["x_808", "x_bass_alt"] {
+            d.add(k, 0.0, 1.0, 0.0, Func::None, true);
+        }
+        // More bass: the wobble's figure and its FM answer, and the
+        // square articulated: see `play_step`.
+        for k in ["x_wobble", "x_wobble_fm", "x_square_art"] {
             d.add(k, 0.0, 1.0, 0.0, Func::None, true);
         }
         d.add("visit_horn", 0.0, 1.0, 0.0, Func::VisitHorn, false);

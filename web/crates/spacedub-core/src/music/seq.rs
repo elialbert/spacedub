@@ -271,7 +271,7 @@ pub struct SeqState {
     /// For tests and for comparing the engines: notes are kept here, with
     /// their time in seconds, and not sent (see `perf`).
     pub trace: Option<Vec<(u8, f64, NoteArgs)>>,
-    sent_key: Option<(f64, Option<[f64; 18]>, i64, i64)>,
+    sent_key: Option<(f64, Option<[f64; 19]>, i64, i64)>,
     /// In the breath before a drop (`x_drop_gap`) nothing is played but
     /// the one sound that has it to itself: a note begun there on a cut
     /// strip would ring on over the drop when the strip opened.
@@ -1023,6 +1023,21 @@ impl Controller {
         } else {
             None
         };
+        // More bass (MORE_BASS.md): the wobble's figure (`x_wobble`), its
+        // FM answer (`x_wobble_fm`) and the square articulated
+        // (`x_square_art`), each in a share of the two-bar phrases (the
+        // answer: of the blocks of eight bars) equal to its dial. What
+        // each does is said in `engine/seq.scd`. Each at 0 leaves every
+        // note as it was.
+        let (x_wob, x_wob_fm, x_sq_art) = (self.get("x_wobble"), self.get("x_wobble_fm"), self.get("x_square_art"));
+        let share = |x: f64, per: i64, salt: f64| x > 0.0 && (x >= 1.0 || ((hash(r.seed, bar.div_euclid(per) as f64, salt) * 29.3) % 1.0) < x);
+        let wob_on = reese.is_some() && share(x_wob, 2, 337.0);
+        let wob_fm = wob_on && share(x_wob_fm, 8, 347.0);
+        let wob_fig = ((hash(r.seed, 0.0, 349.0) * 3.0).floor() as usize).min(2);
+        let sq_art = x_layer > 0.0 && x_kind == 3.0 && share(x_sq_art, 2, 353.0);
+        // (Deep space, `feel_bass` 20: the answers have more of their
+        // harmonics than the anchor.)
+        let space_bass = r.feel.map(|f| f[3] == 20.0).unwrap_or(false);
         // (Rave stabs, `x_rave`: one of two riffs of their own, by the seed.)
         let riff_ix = if self.get("x_rave") > 0.5 { 6 + ((hash(r.seed, 0.0, 257.0) * 2.0).floor() as usize).min(1) } else { (((x_busy * 4.0) + (hash(r.seed, 0.0, 257.0) * 2.0)).floor() as i64).clamp(0, 5) as usize };
         let life_end = r.bars - r.airlock;
@@ -1297,7 +1312,14 @@ impl Controller {
                     doing.push(format!("chords: {}", RIFF_NAMES[riff_ix]));
                 }
                 if let Some((shape, _)) = reese {
-                    doing.push(format!("reese {}", ["opening", "closing", "swelling", "wobbling"][shape]));
+                    if wob_on {
+                        doing.push(format!("reese wobble figure {}{}{}", wob_fig + 1, if bar.rem_euclid(8) >= 6 { ", turnaround" } else { "" }, if wob_fm { ", FM answer" } else { "" }));
+                    } else {
+                        doing.push(format!("reese {}", ["opening", "closing", "swelling", "wobbling"][shape]));
+                    }
+                }
+                if sq_art {
+                    doing.push("square articulated".into());
                 }
                 if x_vox > 0.0 && !self.muted_at("stab", n) && hash(seed, bar.div_euclid(4) as f64, 271.0) < (0.25 + (0.6 * x_vox) + peak_vox) {
                     doing.push("vocal chops".into());
@@ -1545,7 +1567,7 @@ impl Controller {
             p[np::AMP] = (eff_lv * trim * eff_dyn) as f32;
             p[np::DEEP] = (deep + (0.35 * slam)).min(1.0) as f32;
             p[np::ATTACK] = attack as f32;
-            p[np::PRES] = (self.get("bass_presence") + (0.4 * slam)).min(1.0) as f32;
+            p[np::PRES] = (self.get("bass_presence") + (0.4 * slam) + if space_bass && e[0] > 0.0 { 0.3 } else { 0.0 }).min(1.0) as f32;
             p[np::TONE] = (0.2 + (ch.shape * 0.5) + (0.3 * slam)) as f32;
             p[np::SHAPE] = (ch.shape * 0.5) as f32;
             p[np::REL] = rel as f32;
@@ -1553,7 +1575,9 @@ impl Controller {
             // (The subject: a passing note is first heard in the bass's
             // character alone, and gets its body the block after, when it
             // has grown — never withholding the body on a bass return.)
-            if !(x_subj > 0.0 && e[3] < 0.5 && !bass_ret) {
+            // (And under the articulated square a stab off the downbeat is
+            // the square's alone.)
+            if !(x_subj > 0.0 && e[3] < 0.5 && !bass_ret) && !(sq_art && e[0].floor() > 0.0 && e[2] < 3.0 && !bass_ret) {
                 // (The 808 has this note in place of the body, and the
                 // kick stands down, unless the bass is cut here.)
                 let eight = eight_at(e[0]);
@@ -1593,7 +1617,8 @@ impl Controller {
                 p[np::FREQ] = (hz * mult) as f32;
                 p[np::FROM] = (from * mult) as f32;
                 p[np::SLIDE] = slide as f32;
-                p[np::DUR] = body_dur as f32;
+                let stab = sq_art && e[2] < 3.0;
+                p[np::DUR] = if stab { (body_dur * 0.62).max(0.05) } else { body_dur } as f32;
                 p[np::AMP] = (eff_lv * trim * eff_dyn * x_layer) as f32;
                 p[np::KIND] = x_kind as f32;
                 p[np::ATTACK] = attack.min(0.02) as f32;
@@ -1604,6 +1629,16 @@ impl Controller {
                     p[np::R_MOVE] = x_reese as f32;
                     p[np::R_SHAPE] = shape as f32;
                     p[np::R_RATE] = rate as f32;
+                }
+                if wob_on {
+                    p[np::R_SHAPE] = 4.0;
+                    p[np::R_RATE] = (1.0 / step_dur) as f32;
+                    p[np::R_FIG] = wob_fig as f32;
+                    p[np::R_FM] = if wob_fm { 1.0 } else { 0.0 };
+                    p[np::R_POS] = ((bar.rem_euclid(8) * 16) as f64 + e[0]) as f32;
+                }
+                if sq_art {
+                    p[np::SQ_ART] = if stab { 1.0 } else { 2.0 };
                 }
                 self.note(voice::HOUSE_BASS, t, p);
             }

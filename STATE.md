@@ -7,6 +7,38 @@ Eli has heard and what to ask him is in
 
 ## Now
 
+**On the branch `more_bass` (the checkout `~/Projects/spacedub-more-bass`):
+the first step of [`MORE_BASS.md`](MORE_BASS.md).** (2026-12-29, his ask:
+a new checkout and a branch, not `main`.) The branch starts from `main`'s
+working tree as it stood at 12:42 (batch 5 and the hiss and crackle were
+uncommitted there; the branch's first commit is that tree, unchanged).
+
+- **Built, in both engines, each at rest at 0**: Wobble phrasing
+  (`x_wobble`) and Wobble answer (`x_wobble_fm`) on the reese layer,
+  Square articulation (`x_square_art`), Grime in A and B (`x_grime_ab`),
+  the Deep space bass (`feel_bass` 20), and three candidate presets
+  (`dubstep wobble`, `grime hook`, `deep 140 space`). `spec.md`, "More
+  bass", has what was measured; `docs/LISTENING.md` where to start him.
+  Not heard.
+- **The SuperCollider side is checked without the dev engine**: every
+  file compiles, the synths build, and `sdHouseBass` was rendered offline
+  (`scsynth -N`) and measured within 1 dB of the browser engine's. **No
+  parity fixture with a new dial on has been posted**: a dev engine from
+  `main`'s checkout was running (started 12:33 by another session) and
+  only one can run. To finish: stop that one, start the dev engine from
+  this checkout, post `sc_dump` and `sc_perf` fixtures for the three
+  candidates with `scripts/dev-post.py`, add them to `tests/parity.rs`.
+  Until then the two engines agree on the new notes by reading, not by
+  test.
+- **Not built** of the proposal: the square's own duck recovery, the
+  deep answer's echo throw, step 2 (the log drum and the 808 as owners
+  of the low note) and step 3 (the preset families).
+- **Merging**: `main` will commit batch 5 itself. The branch's first
+  commit is the same tree, so the merge should be clean where `main`
+  has not moved on; `engine/seq.scd`, `engine/riddim.scd`,
+  `music/seq.rs`, `music/riddim.rs`, `dsp/band.rs` and both panels are
+  where to look.
+
 **The new-ground plan is being built; batches 0 to 5 of 9 are done.**
 (2026-12-29.) [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md) opens
 with what is built and where each batch left the plan; `spec.md`, "New

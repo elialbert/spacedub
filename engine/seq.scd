@@ -853,6 +853,33 @@
 			var per = [8, 4, 2, 4 / 3][(((hr * 61.7) % 1) * 4).floor.asInteger.min(3)];
 			[\move, xReese, \shape, shape, \rate, 1 / (per * stepDur)];
 		} { [] };
+		// More bass (MORE_BASS.md). Each at 0 leaves every note as it was.
+		//   x_wobble      the reese's filter plays a written figure of two
+		//                 bars (band.scd) in place of a shape for the
+		//                 note, in a share of the two-bar phrases equal
+		//                 to the dial. One figure of three for the
+		//                 riddim, so that it is learned. Only where the
+		//                 reese moves (`x_reese_move`).
+		//   x_wobble_fm   in a share of the blocks of eight bars the
+		//                 figure's answers are a second, FM voice's
+		//   x_square_art  the square is articulated in a share of the
+		//                 two-bar phrases: a short note (under three
+		//                 sixteenths) is a stab, cut to 62% of its
+		//                 length, and a long one is held and cut hard.
+		//                 And the stabs that are not on a downbeat have
+		//                 no body under them: the square carries them.
+		var xWob = get.(\x_wobble) ? 0, xWobFm = get.(\x_wobble_fm) ? 0, xSqArt = get.(\x_square_art) ? 0;
+		var share = { |x, per, salt| (x > 0) and: { (x >= 1) or: { ((hash.(riddim[\seed] ? 0, bar div: per, salt) * 29.3) % 1) < x } } };
+		var wobOn = reese.notEmpty and: { share.(xWob, 2, 337) };
+		var wobFm = wobOn and: { share.(xWobFm, 8, 347) };
+		var wobArgs = if(wobOn) {
+			[\move, xReese, \shape, 4, \rate, 1 / stepDur, \fig, (hash.(riddim[\seed] ? 0, 0, 349) * 3).floor.asInteger.min(2),
+				\fm, if(wobFm) { 1 } { 0 }] } { reese };
+		var sqArt = (xLayer > 0) and: { xKind == 3 } and: { share.(xSqArt, 2, 353) };
+		// (Deep space, `feel_bass` 20: the answers have more of their
+		// harmonics than the anchor, so that their rhythm is heard on
+		// small speakers.)
+		var spaceBass = (riddim[\feel] ? [])[3] == 20;
 		// (Rave stabs, `x_rave`: one of two riffs of their own, by the seed.)
 		var riffIx = if((get.(\x_rave) ? 0) > 0.5) { 6 + (hash.(riddim[\seed] ? 0, 0, 257) * 2).floor.asInteger.min(1) } {
 			((xBusy * 4) + (hash.(riddim[\seed] ? 0, 0, 257) * 2)).floor.asInteger.clip(0, 5) };
@@ -1068,7 +1095,9 @@
 				if(bi[\inPeak]) { doing.add("drop peak") };
 				if(bi[\inBuild]) { doing.add("build") } { if(bi[\inBreak]) { doing.add("breakdown") } };
 				if((xHC > 0) and: { off.includes(\stab).not }) { doing.add("chords: " ++ riffNames[riffIx]) };
-				if(reese.notEmpty) { doing.add("reese " ++ ["opening", "closing", "swelling", "wobbling"][reese[3]]) };
+				if(reese.notEmpty) { doing.add("reese " ++ if(wobOn) { "wobble figure " ++ (wobArgs[7] + 1) ++ if(((bar % 8) >= 6)) { ", turnaround" } { "" }
+					++ if(wobFm) { ", FM answer" } { "" } } { ["opening", "closing", "swelling", "wobbling"][reese[3]] }) };
+				if(sqArt) { doing.add("square articulated") };
 				if((xVox > 0) and: { ctx[\mutedAt].(\stab, n).not } and: { hash.(seed, bar div: 4, 271) < (0.25 + (0.6 * xVox) + peakVox) }) { doing.add("vocal chops") };
 				if(riserNew) {
 					if(bi[\inBuild] and: { (xRiser > 0) or: { bi[\xp] > 0 } }) { doing.add("riser") };
@@ -1206,13 +1235,17 @@
 				// (The subject: a passing note is first heard in the bass's
 				// character alone, and gets its body the block after, when
 				// it has grown — never withholding the body on a bass return.)
-				if(((xSubj > 0) and: { e[3] < 0.5 } and: { bassRet.not }).not) {
+				// (And under the articulated square a stab off the downbeat
+				// is the square's alone.)
+				if(((xSubj > 0) and: { e[3] < 0.5 } and: { bassRet.not }).not
+						and: { (sqArt and: { e[0].floor > 0 } and: { e[2] < 3 } and: { bassRet.not }).not }) {
 					// (The 808 has this note in place of the body, and the
 					// kick stands down, unless the bass is cut here.)
 					var eight = eightAt.(e[0]);
 					if(eight and: { ctx[\mutedAt].(\bass, n).not }) { eightNow = true };
 					note.(if(eight) { \eight } { \bass }, t, [\freq, hzS, \from, if(from == hz) { hzS } { from }, \slide, slide, \dur, bodyDur, \amp, effLv * trim * effDyn,
-						\deep, (deep + (0.35 * slam)).min(1), \attack, attack, \pres, ((get.(\bass_presence) ? 0) + (0.4 * slam)).min(1),
+						\deep, (deep + (0.35 * slam)).min(1), \attack, attack,
+						\pres, ((get.(\bass_presence) ? 0) + (0.4 * slam) + if(spaceBass and: { e[0] > 0 }) { 0.3 } { 0 }).min(1),
 						\tone, 0.2 + (ch[\shape] * 0.5) + (0.3 * slam), \shape, ch[\shape] * 0.5,
 						\rel, rel, \tail, tail] ++ if(eight) { [\front, if(kickHere.value) { 1 } { 0 }] } { [] });
 				};
@@ -1227,8 +1260,11 @@
 				// glide and tail with the sub.
 				if(xLayer > 0) {
 					var mult = if(riddim[\root].midicps < 72) { 2 } { 1 };
-					note.(\houseBass, t, [\freq, hz * mult, \from, from * mult, \slide, slide, \dur, bodyDur,
-						\amp, effLv * trim * effDyn * xLayer, \kind, xKind, \attack, attack.min(0.02), \tail, tail] ++ tone ++ reese);
+					var stab = sqArt and: { e[2] < 3 };
+					note.(\houseBass, t, [\freq, hz * mult, \from, from * mult, \slide, slide,
+						\dur, if(stab) { (bodyDur * 0.62).max(0.05) } { bodyDur },
+						\amp, effLv * trim * effDyn * xLayer, \kind, xKind, \attack, attack.min(0.02), \tail, tail] ++ tone ++ wobArgs
+						++ if(wobOn) { [\pos, ((bar % 8) * 16) + e[0]] } { [] } ++ if(sqArt) { [\art, if(stab) { 1 } { 2 }] } { [] });
 				};
 				lastBass = hz;
 				slideNext = b2;
@@ -2118,6 +2154,9 @@
 			[\x_kit, \x_machine_perc, \x_break_set].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			// The 808 and the second kind of bass layer: see playStep.
 			[\x_808, \x_bass_alt].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
+			// More bass: the wobble's figure and its FM answer, and the
+			// square articulated: see playStep.
+			[\x_wobble, \x_wobble_fm, \x_square_art].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			// "Hook and answer now": the melodica and the horn together, the
 			// horn answering the hook the melodica plays. Not saved.
 			ctx[\deskAdd].(\visit_horn, 0, 1, 0, { |x|

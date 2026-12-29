@@ -110,7 +110,7 @@
 		var cycle, barDur, minutes, lifeBars, rhythm, contour, tones;
 		var stabSteps, hatBar, kickBar, snareBars, organBar, skankBar, low;
 		var u, bars2, vary, restOdd, top, fill, asked, choose, fit, ix, altOf, basePhrase, render;
-		var xPhryg, xOff, xFour, xPoly, xFourFloor, xFast, xDancehall, xShort, xSubj, xHouseBpm, offbeat, pin, xMajor, hm, xSteppers;
+		var xPhryg, xOff, xFour, xPoly, xFourFloor, xFast, xDancehall, xShort, xSubj, xHouseBpm, offbeat, pin, xMajor, hm, xSteppers, xAB;
 		// The bass style's own random numbers.
 		var rb = rngMake.(ctx[\seedMix].(seed, 7270)), q = 8.collect { rb.value };
 
@@ -124,6 +124,7 @@
 		xFast = (feel[\fast] ? 0).clip(0, 1);
 		xShort = (feel[\short] ? 0).clip(0, 1);
 		xSubj = (feel[\subject] ? 0).clip(0, 1);
+		xAB = (feel[\ab] ? 0) > 0.5;
 		xDancehall = (feel[\dancehall] ? 0) > 0.5;
 		xMajor = (feel[\major] ? 0).clip(0, 1);
 		xSteppers = (feel[\steppers] ? 0).clip(0, 1);
@@ -235,7 +236,7 @@
 		vary = rf.value >= still;
 		// Sparser: in some riddims every other bar is the downbeat alone.
 		restOdd = rf.value < (sparse * 0.4);
-		asked = (feel[\bass] ? 0).round.asInteger.clip(0, 19);
+		asked = (feel[\bass] ? 0).round.asInteger.clip(0, 20);
 		low = lowMidi - r[\root];  // how far below the root the sub allows
 		top = low + (19 - (7 * still)).round.asInteger;
 		// House bass styles (`house roll`, `organ house`, `deep sub`) rely on
@@ -377,7 +378,17 @@
 						// two bars of short notes that answer each other,
 						// with the octave and the fifth; 19 slides, one or
 						// two long notes a bar, each sliding into the next.
+						// And one of MORE_BASS.md: 20 deep space, one
+						// held anchor, an answer after the halftime snare
+						// or on a pickup, and the end of the second bar
+						// left empty.
 						var pat = switch(style,
+							20, { [
+								[[[0, 7.0, 0], [10, 2.5, 2]], [[0, 5.0, 0], [10, 2.0, 0]]],
+								[[[0, 6.0, 0], [14, 1.5, 2]], [[0, 7.0, 0]]],
+								[[[0, 7.5, 0]], [[2, 4.0, 0], [10, 2.5, 4]]],
+								[[[0, 6.0, 0], [10, 2.0, 0], [13, 1.5, 2]], [[0, 8.0, 0]]]
+							][ix.(q[5], 4)][bar] },
 							17, { if(odd.not) { [
 								[[0, 1.5, 0], [3, 1.5, 0], [6, 2.0, 0]],
 								[[0, 1.5, 0], [2, 1.5, 0], [8, 2.0, 0]],
@@ -659,6 +670,31 @@
 				grimeFig = i;
 				basePhrase.(17, q);
 			};
+			// Grime in eight-bar A and B (`x_grime_ab`; MORE_BASS.md): one
+			// figure for the chapter, A, in every other block, and between
+			// them B, which is A with one thing changed: its first stab two
+			// sixteenths late, an early cut to silence, or a slide up into
+			// its last note. The same eight numbers a block.
+			var grimeA, grimeN = 0;
+			var grimeB = { |q|
+				var k = ix.(q[7], 3), b, tries = 0;
+				while { b.isNil and: { tries < 3 } } {
+					var c = grimeA.collect { |bar| bar.collect { |e| e.copy } };
+					switch((k + tries) % 3,
+						0, { if(c[0].notEmpty and: { c[0][0][0] == 0 } and: { c[0].drop(1).every { |e| e[0] >= 3.5 } }) { c[0][0][0] = 2 } },
+						1, { c[0] = c[0].select { |e| e[0] < 6 }; c[1] = [] },
+						{ if(c[0].size > 1) { c[0].last[1] = topTone; c[0].last[4] = 2 } });
+					if(c != grimeA) { b = c };
+					tries = tries + 1;
+				};
+				b ? grimeA.collect { |bar| bar.collect { |e| e.copy } };
+			};
+			var grimeAB = {
+				var q = 8.collect { rg.value };
+				if(grimeA.isNil) { grimeA = basePhrase.(17, q); grimeN = 0 };
+				grimeN = grimeN + 1;
+				if(grimeN.odd) { grimeA.collect { |bar| bar.collect { |e| e.copy } } } { grimeB.(q) };
+			};
 			var isMark = { |bi, st| kept and: { marks.any { |m| (m[0] == bi) and: { m[1] == st } } } };
 			var copy = { |ph| ph.collect { |bar| bar.collect { |e| e.copy } } };
 			var count = { |ph| ph[0].size + ph[1].size };
@@ -796,6 +832,7 @@
 					style = if(asked > 0) { asked } { choose.(u.()) };
 					if((asked == 0) and: { style == was }) { style = choose.(u.()) };
 					q8 = 8.collect { u.() };
+					grimeA = nil;
 					phrase = basePhrase.(style, q8);
 					left = 6 + ix.(u.(), 7);
 					{
@@ -942,7 +979,15 @@
 					};
 				};
 				left = left - 1;
-				if(style == 17) { phrase = grime.value };
+				if(style == 17) {
+					if(xAB) {
+						phrase = grimeAB.value;
+						// (Switch-up's phrase for the chapter is a B of this
+						// A: a drop and the plan make the same contrast.)
+						if((grimeN == 1) and: { switches.notEmpty }) {
+							switches[switches.size - 1] = render.(grimeB.([0, 0, 0, 0, 0, 0, 0, 0.5]), 0, form) };
+					} { phrase = grime.value };
+				};
 				history.add(copy.(phrase));
 				// Two basses: the first holds a long fundamental while a
 				// second, an octave up and with no sub in it, takes the
@@ -963,7 +1008,8 @@
 				};
 				mids.add(midPh);
 				(bass: k, mid: if(midPh.notNil) { 1 } { 0 }, off: off, lean: lean, dyn: dyn, style: style, chap: (switches.size - 1).max(0),
-					label: ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths", "offbeat pump", "dark gallop", "dancehall", "house roll", "organ house", "deep sub", "sub roller", "reese steps", "wobble", "grime", "log drum", "slides"][style - 1] ++ " bass"
+					label: ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths", "offbeat pump", "dark gallop", "dancehall", "house roll", "organ house", "deep sub", "sub roller", "reese steps", "wobble", "grime", "log drum", "slides", "deep space"][style - 1] ++ " bass"
+						++ if((style == 17) and: { xAB }) { if(grimeN.odd) { ", A" } { ", B" } } { "" }
 						++ if(midPh.notNil) { ", two basses" } { "" } ++ if(label.notNil) { ", " ++ label } { "" }
 						++ ["", "", "", ", in threes", ", four bars", ", in five beats"][form]
 						++ if(offOne) { ", off the one" } { "" });
@@ -974,7 +1020,7 @@
 		}.value;
 		// What the dials were, so the sequencer can tell a riddim that
 		// has been written again from the one it is playing.
-		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast, if(xDancehall) { 1 } { 0 }, xShort, xSubj, if(pin > 0) { pin } { if(xHouseBpm) { 1 } { 0 } }, (feel[\gap] ? 1).clip(0, 1), xMajor, xSteppers];
+		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast, if(xDancehall) { 1 } { 0 }, xShort, xSubj, if(pin > 0) { pin } { if(xHouseBpm) { 1 } { 0 } }, (feel[\gap] ? 1).clip(0, 1), xMajor, xSteppers, if(xAB) { 1 } { 0 }];
 		r;
 	};
 

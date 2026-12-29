@@ -250,3 +250,21 @@ from a synthesis or mix change.
   SuperCollider and Rust passages and event dumps. Include at-rest
   fixtures and the actual values candidates will use. Keep all first
   listening passes offline for Eli. [Rust safety tests](web/crates/spacedub-core/tests/safety.rs) · [Offline rendering](web/README.md)
+
+## What is built (2026-12-29, branch `more_bass`)
+
+Step 1 of "Controls and implementation order", in both engines, each
+behind a dial that rests at 0. `spec.md`, "More bass", has the numbers
+and [LISTENING.md](docs/LISTENING.md) the questions.
+
+| Proposal | Built as |
+| --- | --- |
+| Dubstep 1, a two-bar modulation score | **Wobble phrasing** (`x_wobble`): three figures, beat-relative, a turnaround every fourth phrase, a share of the two-bar phrases |
+| Dubstep 2, closed and open distinct | In the same dial: a skewed gesture (three tenths open, seven closing), 190 Hz to 1.15 to 2.3 kHz, more resonance, the shut reese at three tenths, peak-matched to the steady wobble |
+| Dubstep 3, a new answer | **Wobble answer** (`x_wobble_fm`): an FM voice speaks the figure's answers in a share of the eight-bar blocks (not tied to the second drop) |
+| Grime 1, a dry front-loaded square | **Square articulation** (`x_square_art`): the stab, the held note, less crunch, and no body under the stabs off the downbeat |
+| Grime 2, attack and recovery | Not built: the kick's duck is the same on all three bass strips |
+| Grime 3, an eight-bar A/B | **Grime in A and B** (`x_grime_ab`), with Switch-up's phrase a B of the same A |
+| Deep 140 | The **Deep space** Bass button (`feel_bass` 20); the echo throw is not built |
+| Candidate presets | `dubstep wobble`, `grime hook`, `deep 140 space` |
+| Steps 2 and 3 | Not built |

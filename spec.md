@@ -2534,6 +2534,11 @@ anything was turned up and again at the end. Nothing has been heard.
 | --- | --- | --- |
 | 808 | `x_808` | 0 to 1, in Bass. A share of the bass's notes equal to the dial are played by a kick whose tail is the note, in place of the bass's body, the downbeats first. The kick, the written one or a break's, stands down on a step where one plays. At 100% the bass and the kick are one instrument. |
 | Bass layer, the second kind | `x_bass_alt` | 0 to 1, in Bass. At 0 it is off and Bass layer is (`x_bass_kind`) decides, so no preset that names that dial moves. Up to 50% the layer is a square; above, a log drum. Bass layer (`x_bass_layer`) is still how loud. |
+| Deep space | `feel_bass` 20 | A Bass button after Slides, locked like the house styles (MORE_BASS.md). One held anchor on the one, an answer after the halftime snare or on a pickup, and the end of the second bar left empty (its last note is over by the 13th sixteenth); 1.8 notes a bar. The notes off the one have 0.3 more of Presence than the anchor. |
+| Wobble phrasing | `x_wobble` | 0 to 1, in Bass. Where the bass layer is a reese that moves (`x_reese_move` over 0), in this share of the two-bar phrases its filter plays a written figure in place of a shape for the note: nine gestures over two bars, each opening in three tenths of its length and closing in seven, shut around the halftime snare, with a turnaround (triplets or eighths) in the last two bars of eight. One figure of three for the riddim. The rhythm is the bar's, not the note's: a note that starts under a gesture goes on with it. At 0 every note is as it was. |
+| Wobble answer | `x_wobble_fm` | 0 to 1, in Bass. In this share of the eight-bar blocks, the figure's answers (its last gestures) are spoken by a second voice in place of the reese: two sines bent by two more, driven, high-passed at 220 Hz after the drive, the same on both sides. |
+| Square articulation | `x_square_art` | 0 to 1, in Bass. Where the bass layer is the square, in this share of the two-bar phrases a note under three sixteenths is a stab (3 ms on, cut to 62% of its length, 25 ms off, its filter closing in 30 ms, a sixth of the crunch) and a longer one is held and cut as hard; and a stab off the downbeat has no bass body or 808 under it. At 0 every note is as it was. |
+| Grime in A and B | `x_grime_ab` | A switch, in Bass, for the Grime bass. On, a chapter of the plan has one figure in every other block of eight bars (A) and between them the same figure with one thing changed (B): its first stab two sixteenths late, an early cut to silence, or a slide up into its last note. Switch-up's phrase for the chapter is a B too, so a drop and the plan make the same contrast. It deals the day again, as the other plan dials do. Off, grime has a new figure every block, as it did. |
 | Grime, Log drum, Slides | `feel_bass` 17 to 19 | Three more Bass buttons, locked like the house styles (every onset kept). **Grime**: two or three short stabs of one note, then a bar of rest or one held note, and a new figure every block of eight bars. **Log drum**: four to six short notes a bar, three in four of them off the beat, that answer each other across two bars with the octave and the fifth. **Slides**: one or two long notes a bar, each sliding into the next, up or down a fourth, a fifth or an octave. |
 
 How it is put together:
@@ -2802,6 +2807,68 @@ at -26, -36 at -28 and -37.1 at -30, where they peaked at -23.5 as a
 fault and the hum alone peaks at -38.5. Nothing changes under 160 Hz
 (-46.7 dB, the hum), and the whole tone is more than 20 dB under the
 music. The dials at -70 and -80 in a file are the preset as it was.
+
+### More bass: the first pair and a control
+
+[`MORE_BASS.md`](MORE_BASS.md) is the proposal; this is what of it is
+built (on the branch `more_bass`, 2026-12-29), in both engines, every
+part behind a dial that rests at 0. Not heard.
+
+- **Wobble phrasing** (`x_wobble`) and **Wobble answer** (`x_wobble_fm`):
+  the score and the voice are in the bass layer's synth (`sdHouseBass`,
+  `shape` 4; `HouseBass` and `wobble_at` in `dsp/band.rs`), the table of
+  figures is in both, and the sequencer sends the figure, the sixteenth
+  of the eight bars the note starts on and sixteenths a second. Measured
+  on a bar-long note at 73, 98 and 147 Hz and Reese movement 60, 85 and
+  100%: the scored reese peaks 0.7 to 1.3 dB under the steady wobble it
+  replaces, has 2 to 5 dB less under 110 Hz, and from 500 Hz to 2 kHz its
+  open gestures are 32 to 35 dB over the shut filter around the snare
+  (the steady wobble has no gap). The FM answers peak within 1.5 dB of
+  the reese's own. In 32 bars of `dubstep` all 48 reese notes are on the
+  score at 100% and 24 at 50%, and no other note moves.
+- **Square articulation** (`x_square_art`): a stab peaks 0.8 to 3.8 dB
+  under the square it replaces (it is 1.4 times the square's level to
+  make up for its 3 ms front), at 73 and 98 Hz has 9 to 12 dB less
+  under 110 Hz, and
+  40 ms after its end there is nothing, where the plain square is still
+  at -12 to -17 dBFS. In 32 bars of `grime` at 100%: 40 stabs and 4 held
+  notes of 44, and 24 of the 44 bass bodies stand down.
+- **Grime in A and B** (`x_grime_ab`): over forty riddims every A comes
+  back the same after its B, and the Bs are a late first stab (145), a
+  cut to silence (444) and a slide up (419).
+- **Deep space** (`feel_bass` 20): four figures. In 16 bars of
+  `deep 140 space`, 16 anchors at Presence 20% and 8 answers at 50%.
+- **Three candidate presets**, each its parent with the new dials on,
+  for him to compare (under Dubstep and grime): `dubstep wobble`
+  (Wobble phrasing 100%, Wobble answer 50%, the Growl fader down 9 dB),
+  `grime hook` (Square articulation 100%, A and B on, Growl down 6 dB)
+  and `deep 140 space` (the Deep space bass). `dubstep`, `grime` and
+  `deep 140` are untouched. A minute of each from bar 24, the candidate
+  against its parent: 35 to 70 Hz -19.8 dB against -19.9, -26.0 against
+  -23.5 and -21.5 against -20.2; 70 to 160 Hz -23.0 against -22.2, -22.2
+  against -21.5 and -24.3 against -21.4. None has more for the sub.
+- **The limits** (`more_bass_stays_inside_the_limits` in
+  `tests/safety.rs`): each new dial at full with the layer, the octave
+  drops, the tails, Deeper, Crunchier, Presence, Reese movement and Drop
+  impact at full, on `dubstep`, `techstep`, `grime` and `deep 140`, and
+  the three candidates as saved. Under 160 Hz against the same passage
+  with the new dials at rest: `dubstep` -14.3 dB against -14.4 and its
+  loudest second -11.2 against -11.7 (the open gestures have more of
+  the reese's own fundamental than the steady wobble had: half a
+  decibel in the mix, and the most any case adds); `techstep` -11.2
+  against -11.1; `grime` -13.9 against -13.6; `deep 140` -13.6 against
+  -11.9. Under 25 Hz every case is at -54 to -60 dB (`techstep` -47,
+  as it is at rest). The peak is at the limiter or under in all.
+- **At 0, nothing**: every older fixture passes untouched (183 tests
+  before this batch's own).
+- **Not from the SuperCollider engine yet**: the new code compiles there,
+  its synth was rendered offline with `scsynth -N` and measured against
+  the browser engine's (the scored reese, the FM answers and the stab
+  each within 1 dB of it), but no parity fixture with a new dial on has
+  been posted from the dev engine. See `STATE.md`.
+- **Not built** of the proposal: the kick's shorter duck on the square's
+  strip, the echo throw from a deep answer, the percussive bass that
+  owns the low note (its step 2), and the preset families (step 3).
 
 ### The bass is the protagonist
 
