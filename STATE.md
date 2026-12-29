@@ -51,7 +51,15 @@ https://spacedub.elialbert.com.
 
 ## Next
 
-Eli listens, one thing at a time (`docs/LISTENING.md` says where to start
+**Build [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md)**
+(2026-12-29, Eli: "why don't we build it all"). Eight batches of missing
+techniques and the genres they unlock: fifteen new presets and about
+thirty dials. Each batch is the technique, then its new presets, then a
+light retrofit to a few existing ones. Nothing of it is built. Start at
+batch 0 and finish each batch before the next. Its section 2, on keeping
+the character of what is there, is the part he called the key.
+
+Meanwhile Eli listens, one thing at a time (`docs/LISTENING.md` says where to start
 him for each batch). Then, by what he says: raise a default, change a
 range, or take a thing out. Rules that stand:
 

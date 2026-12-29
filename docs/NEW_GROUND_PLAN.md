@@ -1,0 +1,631 @@
+# New ground: the missing genres and techniques, a plan for the builder
+
+Written 2026-12-29 for a builder who starts with no memory of the
+conversation it came from. Eli asked what genres and sound techniques
+were conspicuously missing from the 39 presets, liked the list, and said:
+
+> why don't we build it all, eh? the key is to not lose the essential
+> character of what we have so far. at each step we'll add the technique,
+> add the presets it unlocks, then carefully choose which preexisting
+> presets would be improved by the new technique and turn it on for them.
+> i can do plenty of listening and tuning down the road. i can definitely
+> see key change being awesome coming back from a drop.
+
+**Nothing here is built.** Read `AGENTS.md` and `STATE.md` first; every
+rule in them stands. This plan adds none and relaxes none.
+
+## 1. The short version
+
+Eight batches. Each is three steps, each step its own commit or commits:
+
+1. **The technique**, in both engines, behind dials that rest at 0, where
+   every note and sample is what it was.
+2. **The presets it unlocks**, each made from a named parent.
+3. **The retrofit**: a few existing presets get the technique turned on,
+   lightly, each choice written down with its reason.
+
+| Batch | Techniques | New presets | Risk |
+| --- | --- | --- | --- |
+| 0 | None: what the machine can already do | `trip hop`, `deep 140`, `steppers`, `minimal` | Low |
+| 1 | Key change at a drop; major keys | `lovers rock`, `dub disco` | Medium |
+| 2 | Chorus, ensemble, flanger on the chords | (none of its own; it finishes batch 1's two) | Low |
+| 3 | Supersaw; arpeggiator | `psydub`, `melodic techno` | Medium |
+| 4 | Machine drums; gated reverb; a second set of breaks | `electro`, `dancehall` | Medium |
+| 5 | The 808 (a kick that is the bass); square bass; log drum | `grime`, `amapiano`, `footwork`, `digital dub` | High: the sub |
+| 6 | Ring modulator; beatless | `ambient dub` | Low |
+| 7 | Half-time drops; tempo lift; slowing into the wash | (none) | High: the clock |
+
+Fifteen new presets, 54 in all. About thirty new dials.
+
+The order is by what Eli asked for first (key change), then by risk, with
+the two batches that touch the sub and the clock last so that everything
+before them is safe to listen to while they are being built. Batches are
+independent except where section 4 says one needs another. **Finish a
+batch, with its tests and its notes, before starting the next.**
+
+## 2. Keeping the character
+
+This is the part Eli named as the key. The rules, in order of weight:
+
+1. **At rest, nothing.** Every new dial rests at 0 (a switch at off), and
+   there every riddim, script, note and sample is what it was. The proof
+   is the same as for every batch before: no existing fixture in
+   `web/crates/spacedub-core/tests/fixtures/` changes in step 1 of a
+   batch, and the dev SuperCollider engine posts a few of them again as
+   they are. New random choices draw from generators of their own
+   (`docs/NEXT_STEPS.md`, "How to add a control", point 4).
+2. **Five files are never touched**: `e1`, `plain`, `bare`, `biokinetics`
+   and `dubstep` (`STATE.md`: the first is Eli's and the tests', the next
+   three are left alone by his word, the last is his own save).
+3. **A new dial must not re-divide an old one.** `x_break_kind` is six
+   tables a fifth of the dial apart; `x_bass_kind` is organ, pluck, reese
+   by thirds. A seventh table or a fourth kind on the same dial would
+   move every preset that names it. New kinds go on new dials (sections
+   4.4 and 4.5 say which).
+4. **The retrofit has a budget.**
+   - At most five existing presets a technique.
+   - At most two of this plan's techniques on any one existing preset,
+     over the whole plan. Keep a table of who has what in `spec.md`.
+   - A retrofit is at half the new presets' amount or less.
+   - The eleven roots dub presets get only what a dub desk could have
+     had: the ring modulator, the gated room, slowing into the wash. No
+     key changes, no major keys, no supersaw, no arpeggio, no machine
+     drums on them.
+   - A preset's tempo, bass style, break and skeleton are never changed
+     by a retrofit. A retrofit adds a colour; it does not move a preset
+     to another genre.
+5. **A retrofit is its own commit**, after the technique's and the new
+   presets', with one line added to each changed file's header comment
+   ("Chorus at 25%, 2026-12-xx. Not heard.") and an entry in
+   `docs/LISTENING.md` that says which dial at 0 gives the preset as it
+   was. If Eli dislikes one, the fix is that dial back to 0 in that file.
+6. **A retrofit moves fixtures.** Any `Case` or `Passage` in
+   `tests/parity.rs` (and the other test files) that plays a retrofitted
+   preset is posted again from the dev engine (`STATE.md`, "Posting
+   fixtures"). Before posting, run the old fixture with the new dial
+   forced to 0 and see it still pass: that is the proof the retrofit is
+   the only thing that moved.
+7. **Each choice has a reason and a number.** For every retrofit, say in
+   `spec.md` why this preset and not its neighbours, and what the dial
+   did to it: a `spacedub-cli diff` of the same bars with and without, or
+   a count of notes changed. "It would suit it" is not a reason; "its
+   chords are long electric-piano holds, which is what a chorus is heard
+   on" is.
+
+## 3. What every batch must do
+
+The same list each time. A batch is not done until all of it is.
+
+- **Both engines.** `engine/*.scd` and the same file names under
+  `web/crates/spacedub-core/src/`. A new control goes in `params.rs` in
+  the order SuperCollider adds it. A bug found in one is fixed in both.
+- **The panel, twice.** A new dial has a line in `panel/static/index.html`
+  and in `web/app/index.html`, in a named group on the Dials tab. A new
+  preset goes in `GENRES` in both pages (section 5).
+- **The station and Totally random.** A switch, or a dial that picks a
+  kind, jumps at the half-way point of a station mix and is dealt as a
+  switch (see how `x_rave` and `x_break_double` are listed in
+  `desk.scd`, near lines 1004 and 1475, and the same lists in
+  `controller.rs`). Decide for each new dial and say which in `spec.md`.
+- **Where the dial is read decides what must know about it**: the
+  generator's cache key (`clock.scd`), the script's key (`ensure` in
+  `conductor.scd`), or neither. `NEXT_STEPS.md` has the list.
+- **Tests.** One new file a batch in `web/crates/spacedub-core/tests/`,
+  after the pattern of `house.rs`, `jungle.rs` and `story.rs`:
+  - at 0, an existing dump and a played passage are unchanged;
+  - with the dial up, the thing it promises is counted in the notes;
+  - a passage of each new preset, sixteen bars, from both engines, note
+    for note (`sc_perf_N` fixtures posted with `scripts/dev-post.py`);
+  - each new voice or effect alone, the two engines within a decibel in
+    every band (`STATE.md`, "Levels between the engines");
+  - in `tests/safety.rs`, each new preset with every new dial at its
+    most and the low shelf, the makeup and the faders up as the house
+    batch did: the peak at the limiter or under, under 160 Hz at the
+    ceiling or under, under 25 Hz as low as it was.
+  `cargo test --release` takes about five minutes. `cargo` is not on the
+  path in a fresh shell; see the memory note on Rust builds.
+- **`scripts/check-safety.py` on the dev engine** after any change to the
+  desk's signal path or the master (batches 2, 4, 5 and 6).
+- **`spec.md`**: a section a batch under section 6, in the form of "House:
+  the sixth batch", with the table of dials, how it is put together, the
+  presets and what was measured. Update the count of presets wherever it
+  is stated.
+- **`docs/LISTENING.md`**: where to start Eli for the batch, one thing at
+  a time, and the questions for his ear. `STATE.md`: overwrite "Now".
+- **Commit and push** each step when it is checked. A push that touches
+  `web/`, `config/` or `panel/static/` publishes the browser version:
+  run `web/test/browser.mjs` before pushing such a change.
+- **The live engine.** Eli may be listening. Keep every `.scd` file
+  loadable at each commit (he restarts the engine himself), check on the
+  dev engine, and never restart the live engine while the show plays.
+  After a batch adds dials, the live engine has to be restarted before
+  he saves a preset from it, or the save loses the new dials: say so in
+  `STATE.md`.
+- **No sound.** Nothing is played through the speakers or a browser.
+  Nobody but Eli hears anything, and nothing here may be called good.
+
+**The safety rules for every new sound**, on top of `AGENTS.md`:
+
+- Nothing in `config/safety.yaml` or the master bus changes.
+- No new voice plays under the lowest note (`band.safeHz`, `lowest`).
+  Every new voice that is not a bass is high-passed in the voice, as the
+  house voices are ("nothing under 180 Hz").
+- Any effect that multiplies, folds or feeds back (the ring modulator,
+  the flanger, the gated room) takes its input above 160 Hz and adds
+  nothing under 160 Hz, as the tunnel does. A ring modulator makes
+  difference tones: two tones 30 Hz apart come out at 30 Hz. High-pass
+  its output, not only its input.
+- No new preset raises `bass_shelf_db`, `bus_makeup`, `bass.fader`,
+  `glue_makeup` or `band_trim` above its parent's.
+
+## 4. The batches
+
+Dial names are proposals; a clash with an existing name is the builder's
+to settle. Amounts are starting guesses for an ear that has not heard
+them. Where this plan says "check", the plan was written from a reading
+of the code's comments and `spec.md`, not from running it.
+
+### 4.0 Batch 0: presets from what is already there
+
+No engine code. Four presets out of existing dials, to find out how far
+the machine already reaches and to give Eli something new to hear on the
+first day. If one of them cannot be made without a new dial, write down
+what was missing and move it to the batch that supplies it.
+
+| Preset | Parent | What it is |
+| --- | --- | --- |
+| `trip hop` | `ghost room` | Tempo pin about 88, the break at sixteenths (not double time) on the funk break, Break about 65%, swing and grit up (a sampled break), Chop low. The sub roller or the parent's bass, the pad, the room long. Slow, heavy, dark. |
+| `deep 140` | `pressure` | `dubstep`'s quiet sibling, and made from the same parent, not from his file. Pin 140, the halftime break at sixteenths, Break about 50%. The sub roller or Deep sub bass with **no** reese and no wobble: the bass is the bare sine. Sparser up, long echo throws, the drone, Drop impact low. Space, not weight. |
+| `steppers` | `dub plate` | The sound-system four-to-the-floor at dub tempo. Check first what `x_four_floor` does at 82 to 102 BPM: it sets the skeleton to steppers and the swing and lag to none and switches on Crisp bass returns, which may be too clean for this. If so the missing piece is a dial that only weights the skeleton's draw; note it and build it in batch 4. On the beat bass (style 6) or the parent's, the siren up, the melodica. |
+| `minimal` | `tech house` | Clicks and taps (`x_micro`) as the main percussion, the shaker and congas out, House chords low and on the metal chord, Sparser up, the room short, the phaser on the hat. Long tracks: Shorter songs down. |
+
+Retrofit: none. Nothing new was added.
+
+### 4.1 Batch 1: key change at a drop, and major keys
+
+The one Eli picked out. Two things that are both "harmony", built
+together because both touch how a note's pitch is found.
+
+**Key change** (`x_key`, 0 to 1; Story group). The band comes back from a
+drop in another key.
+
+- **Who decides.** The conductor's `storyOf` (`conductor.scd`, near line
+  1065), which already says for any bar whether Switch-up or the triplets
+  apply. A key change is one more answer from it, drawn the same way: a
+  share of the drops equal to the dial, the main drop first (its odds
+  twice the dial, a lesser drop's twice the dial less one), each drop's
+  choice from its own number `hb` so that it is the same on every
+  hearing. Exported beside `storyAt` as the semitones to add at a bar
+  (`keyAt`, 0 with the dial at rest), a function of the script and the
+  bar and nothing remembered, so that joining half way lands in the
+  right key.
+- **Which move** (`x_key_move`, a kind dial): up a tone under a third; up
+  a minor third to two thirds; up a fourth above. Between two, the drop's
+  own number picks. Up a tone is the lift; the minor third is darker; the
+  fourth is the biggest change.
+- **How long.** Until the next drop that draws a change. That one goes
+  home half the time and moves again the other half, never further than
+  a fourth from home. The wash and the airlock are in whatever key the
+  last drop left.
+- **The sub.** The riddim's root is drawn between the lowest usable note
+  (D1) and A1. A move up from a high root thins the sub; a move down
+  could go under the lowest note. The rule: the move is up if the new
+  root is at or under A1 plus two semitones; otherwise it is the same
+  move an octave down, if that is at or over the lowest note; otherwise
+  the drop draws no change. `band.safeHz` stays on every bass note as
+  the last guard. Test this over every root.
+- **How it reaches the notes.** About twenty places in `seq.scd` read
+  `riddim[\root]` (bass, chords, melodica, horn, hand drums, vocal chops,
+  riser, pad, drone). Put one helper in front of them, the root at this
+  bar, which is `riddim[\root]` exactly when the dial is at rest. The
+  tunnel's tuning (`ctx[\tunnelRoot]`) and the vocoder's chord
+  (`ctx[\chordNow]`) follow it. The riddim's record does not change, so
+  the generator, the plan and the clock know nothing of it.
+- **What rings across the change.** The breath before a drop
+  (`x_drop_gap`) empties the echo, so a drop with a breath changes key
+  cleanly. With the dub hand on the builds the echo's tail hangs through
+  the breath in the old key: leave that as it falls, and put it in
+  `LISTENING.md` as a question. A pad or a drone note that began before
+  the change must end at it and begin again in the new key.
+- **The panel.** "Now playing" names the key it is in now.
+- **The script's key** (`ensure`) gains the two dials, as Switch-up did.
+
+**Major keys** (`x_major`, 0 to 1; the odds a riddim is major). An input
+to the generator, like Phrygian (`riddim.scd`, near line 154), with a
+generator of its own for the draw.
+
+- A riddim today is aeolian, dorian or, by `x_phrygian`, phrygian. Major
+  adds two: ionian, and mixolydian (the flat seventh: the major key of
+  reggae and of disco). Two in three mixolydian.
+- Everything that builds on the scale has to be read for a minor
+  assumption: the chords in thirds, the bass contours, the pentatonic
+  that the hooks, vocal chops and hand drums use (it should become the
+  major pentatonic), Ninths and elevenths, the flat-second passing note
+  (off in major), the drone's ninth, the panel's "minor" label
+  (`seq.scd` near line 1686, `riddim.scd` near 548).
+- At 0 no draw of any other generator moves.
+
+Presets:
+
+| Preset | Parent | What it is |
+| --- | --- | --- |
+| `lovers rock` | `melodic` | Major at 85%. One-drop or rockers as the draw gives, the electric piano (Synth down), the organ bubble up, the melodica and the horn, the vocal chops low, a short warm room. Soft: Crunchier low, Drop impact off, few drops. It gets its chorus in batch 2. |
+| `dub disco` | `deep house` | Major at 60%. Tempo pin about 112, Four on the floor, On the beat or Organ house bass with the octave jump, congas and shaker up, the clap, long echo throws on the snare and the stab (the dub hand on the builds), key change at 40%. It gets its chorus in batch 2. |
+
+Retrofit candidates for the key change (pick at most five, lightly, the
+main drop only at first, which is a dial of about 0.3 to 0.5): `piano
+house`, `liquid`, `melodic`, `deep house`, `club 128`, `forest psy`.
+These are the presets whose chords already move. Not the roots or deep
+dub presets: a one-chord riddim that modulates is another kind of music.
+Major is not retrofitted to anything: it would rewrite every note of a
+preset.
+
+### 4.2 Batch 2: chorus, ensemble and flanger
+
+One effect, three settings, on the chord voices' strips.
+
+- **Where.** Not as more arguments on `sdStrip`: there are 25 strips and
+  each would pay for it. Follow the tunnel and the cloud (`sdTunnel` in
+  `desk.scd`): one synth a strip, working on that strip's input bus in
+  place, that pauses itself at 0 and is started by its dial. Strips: the
+  stab, the skank, the organ (which carries the pad), the melodica.
+  `STATE.md`'s gotcha about synths that pause themselves applies.
+- **`x_chorus`** (0 to 1): how much. Mixed with the dry strip so that
+  noise comes out as loud as it went in.
+- **`x_chorus_kind`** (a kind dial):
+  - under a third, **chorus**: two delay lines of 7 to 12 ms, swept at
+    about 0.3 and 0.5 Hz, one a side;
+  - to two thirds, **ensemble**: three lines a third of a turn apart at
+    two rates at once (about 0.6 and 6 Hz), the string-machine sound;
+  - above, **flanger**: one line of 1 to 5 ms swept over eight bars of
+    the riddim, with feedback up to 0.6. A feedback loop on the server is
+    a block late (the phaser's comment in `desk.scd` says what that
+    costs); either take the block off the delay as the tunnel does, or
+    work the loop out in closed form as the phaser does.
+- Only what is above 160 Hz goes through it. The master makes everything
+  under 100 Hz mono in any case.
+- In the browser engine it must cost nothing at 0.
+
+Presets: none of its own. Turn it on in batch 1's `lovers rock` (chorus,
+about 45%) and `dub disco` (ensemble, about 35%).
+
+Retrofit candidates: `berlin chord` (the dub techno chord is a chorused
+chord), `deep house` (its electric piano), `atmo dnb` and `liquid`
+(ensemble on the pad), `zion orbit`, `deep night`.
+
+### 4.3 Batch 3: supersaw and arpeggiator
+
+**Supersaw** (`x_super`, 0 to 1). A new voice, `sdSuper`, with no strip
+of its own: it plays on the stab's strip for stabs and the organ's for
+the pad, as the piano plays on the stab's.
+
+- Seven saws a note, spread up to about 30 cents either side, started out
+  of phase with each other (`STATE.md`: SuperCollider's oscillators start
+  in phase, and seven saws in phase are one loud saw for the first
+  moment), spread across the stereo, through a low-pass that the Filter
+  build already knows how to open. Nothing under 180 Hz.
+- The dial is how much of the stab and the pad it takes over, as `x_piano`
+  is for the piano. With the pad up it is the big pad; with House chords
+  and a short decay it is the trance pluck; with Rave stabs it is most of
+  a hoover.
+- Its level is set by measurement against the stab it replaces.
+
+**Arpeggiator** (`x_arp`, 0 to 1: its level and how much of the time it
+plays). The chord's notes one at a time, on the stab's strip, on the acid
+voice (`sdAcid`) or, by `x_super`, a short supersaw pluck.
+
+- The notes are the bar's chord as the stab would play it (its voicing,
+  its ninth or eleventh), in the key the drop left (batch 1), over one to
+  three octaves (`x_arp_span`).
+- **`x_arp_rate`** (kind): eighths; sixteenths; sixteenths in threes
+  (a cycle of three against the four of the bar).
+- **`x_arp_shape`** (kind): up; down; up and down; an order from the
+  riddim's seed that stays for the riddim.
+- It is a part of its own like the hypnotic sequence (`x_seq`), and the
+  two must not play at once: where both dials are up the sequence has
+  the blocks of the plan it already takes and the arpeggio the rest. It
+  sits out where the conductor has the chords out, in the breath and in
+  the airlock. The Filter build opens it through a breakdown.
+- Its filter drifts on a period of its own, as the sequence's does.
+
+Presets:
+
+| Preset | Parent | What it is |
+| --- | --- | --- |
+| `psydub` | `zion orbit` | Where the psy presets and the dub ones meet. Pin about 92, a slow one-drop or the halftime break low, the arpeggio in threes at 60% deep in the echo and the cloud, the squelch (`x_squelch`) low, the pad on the supersaw, the drone, long breakdowns, key change at 30%. |
+| `melodic techno` | `techno` | Four on the floor at its parent's tempo, the arpeggio in sixteenths up and down over two octaves at 70%, the supersaw pad at 50%, the offbeat bass, the pump, long breakdowns with the Filter build and the pitched riser, key change at the main drop only. |
+
+Retrofit candidates: the supersaw under the pad of `atmo dnb` or `liquid`
+(low: a quarter); the arpeggio in `forest psy` and `acid warehouse` (the
+acid voice is already theirs), `berlin chord` (eighths, very low, far
+back in the echo).
+
+### 4.4 Batch 4: machine drums, the gated room, a second set of breaks
+
+**Machine drums** (`x_kit`, 0 to 1). The three drums toward a drum
+machine's, by their existing arguments where those reach and by new ones
+where they do not: the snare a short tone and a burst of bright noise
+with a hard front; the hats shorter and purely metallic; the kick left
+alone (batch 5 has the kick). Brought back down by what it adds, as Break
+grit is, so each drum peaks where it did.
+
+**Machine percussion** (`x_machine_perc`, 0 to 1). Cowbell (two squares a
+fifth and a bit apart through a band-pass), a clave and three toms, on
+the hand drums' strip, in two-bar figures that change every sixteen bars
+as the congas do. It sits out where the congas would.
+
+**The gated room** (`x_gate`, 0 to 1). The snare of the 1980s, and of the
+On-U desk. A synth on the snare strip's bus, paused at 0, after the
+tunnel's pattern: a short dense room (about 0.4 s, all early reflections)
+on the backbeat, held open for 120 to 250 ms by the dial and then shut in
+20 ms. The sequencer opens it on the written hits at 0.75 or louder and
+on a break's backbeat, as the clap's rule goes, with a trigger like the
+duck's. Nothing under 200 Hz in or out.
+
+**A second set of breaks** (`x_break_set`, a switch). `x_break_kind`
+stays six tables on its dial. With the switch on, the same dial picks
+from six more:
+
+| Break | Shape |
+| --- | --- |
+| Boom bap | Kick on 0 and the "and" of two, a soft one before three; the snare on two and four; hats in swung eighths. For `trip hop` to move to. |
+| Electro | Kick on 0, 6, 10 and a pickup; snare on 4 and 12; sixteenth hats with an open one. The machine funk. |
+| Dembow | Kick on every beat, the snare on 3, 6, 11, 14 (as `x_dancehall` has it), written as a table so the break's dials reach it. |
+| Grime | Kick on 0, 3 and 10 or so, the snare on 8, a clap answering on 12 to 14, few hats. For 140. |
+| Footwork | Kick on 0, 3, 6, 10, 13 at double time, claps on 4 and 12, toms. |
+| Footwork in threes | The same pace with the slots in triplets. The tables are 32 slots today: this one needs a table that names its own number of slots (24), and `breakBar` and the conductor's `realHit` must take that. If it cannot be done without touching how the first six play, leave this table out and say so. |
+
+These are written from the shape of the styles and from no record, as
+the first six were. The switch is in the script's key with the other
+break dials.
+
+Presets:
+
+| Preset | Parent | What it is |
+| --- | --- | --- |
+| `electro` | `techno` | Pin about 126, no four on the floor, the electro break at sixteenths at 80%, the kit at 90%, the cowbell and toms, the vocoder's lines if the Outside tab has them on, a square or pluck layer on the bass (batch 5 gives it the square), the arpeggio low. |
+| `dancehall` | `dark dancehall` | The bright one. Major at 70%, the kit at 70%, the dembow, the gated room at 40%, the vocal chops, the horn, the MC as its parent has it. |
+
+And move `trip hop` (batch 0) to the boom bap break if it reads better
+on paper, and `steppers` to whatever batch 0 found missing.
+
+Retrofit candidates: the gated room on `on-u live` (it is that desk's
+sound) and `mc session`; the kit on `dark dancehall` at a third; machine
+percussion on `club 128`.
+
+### 4.5 Batch 5: the 808, square bass, log drum
+
+**This batch puts new energy under 160 Hz. It is the one that can hurt
+the subwoofer.** Read `spec.md`, "Protecting the sub", before starting,
+write the safety tests first, and run `scripts/check-safety.py` on the
+dev engine before and after.
+
+**The 808** (`x_808`, 0 to 1). A kick whose tail is the bass note.
+
+- The existing kick settles at its own note and never under the lowest
+  note by 8% (`sdKick`). The 808 is a new voice on the **bass's** strip,
+  so the bass's fader, shelf, cuts and returns are its: a kick's front
+  (the pitch falling in 20 ms from two octaves up) and then a sine held
+  at the bass note of that step for the note's length, through
+  `band.safeHz`. Its sustained level is the bass body's, by measurement,
+  not above it.
+- With the dial up, a share of the bass's notes equal to the dial are
+  played by it and not by the body (the downbeats first), and the written
+  kick stands down on those steps so that the two never land together.
+  At 1 the bass and the kick are one instrument.
+- Slides between notes are the bass's own.
+- The safety test: every preset that uses it, every dial at its most,
+  under 160 Hz at or under the ceiling and under 25 Hz no higher than
+  before. The sub-band ceiling in the master is the guard; this test is
+  the proof it was not leaned on harder than the bass already leans.
+
+**A second kind of bass layer** (`x_bass_alt`, a kind dial; 0 is off and
+leaves `x_bass_kind` in charge). Under a half, **square**: a pulse an
+octave over the body, hollow and hard-edged, with a fast decay to a
+held level. Above, **log drum**: a struck tone that falls a fourth in
+its first 40 ms with a woody knock on the front and a short tail. Both
+on the house bass's voice and strip (`mid`), high-passed at 85 Hz as the
+other three kinds are and turned over as they were (`BUGS.md`, 51).
+
+**Three Bass buttons** (`feel_bass` 17 to 19), locked like the house
+styles (every onset kept; the plan changes length, weight and layers):
+
+| Style | What it plays |
+| --- | --- |
+| 17 Grime | Two or three short stabs of a note in a bar and a bar of rest or one held note; a new figure every eight bars. |
+| 18 Log drum | Syncopated figures of four to six short notes that answer each other across two bars, with the octave and the fifth. |
+| 19 Slides | One or two long notes a bar with a slide up or down a fourth or an octave into the next. |
+
+Check how the pages and the "Changing" button treat the styles above 5
+before adding these.
+
+Presets:
+
+| Preset | Parent | What it is |
+| --- | --- | --- |
+| `grime` | `pressure` | Pin 140, the grime break at sixteenths, the Grime bass with the square layer at 85%, the kit, Switch-up at 80% (the eight-bar switch is the genre), the rave stabs low, few effects. |
+| `amapiano` | `deep house` | Pin about 112, Four on the floor low (the kick is soft and often absent), the shaker at full, the Log drum bass with the log layer at 90%, the electric piano with ninths, the pad, long intros (Intro up). |
+| `footwork` | `jungle dub` | Pin 80 at double time (160), the footwork break (in threes on some tracks if that table was built), the 808 at 70%, the Slides bass, vocal chops up and chopped (`x_vox`), toms, Chop high. |
+| `digital dub` | `dub plate` | The 1980s digital riddim: the kit at 80%, the square layer at 70% on the parent's bass, the gated room low, the organ bubble, no breakdowns. Its tempo, skeleton and desk are its parent's. |
+
+And give `electro` (batch 4) the square layer.
+
+Retrofit candidates: the 808 on `halftime` and `dark dancehall` at a
+third or less; nothing else. No retrofit of this batch on a preset that
+already has the low shelf or the makeup up without checking its figure
+under 160 Hz against what it was.
+
+### 4.6 Batch 6: ring modulator and beatless
+
+**Ring modulator** (`x_ring`, 0 to 1). On the echo's return, in place,
+paused at 0, after the tunnel's pattern, so that it is the repeats that
+turn to metal and the dry band is as it was.
+
+- The return above 200 Hz multiplied by a sine, mixed by the dial.
+- **`x_ring_tune`** (kind): fixed, 180 to 900 Hz along the lower half of
+  the dial; tuned above, three octaves over the root of the key now
+  playing (batch 1).
+- **The output is high-passed at 160 Hz**, steeply, because the
+  difference tones of a ring modulator fall anywhere. This is the reason
+  the effect is safe; do not drop it.
+- Later, if Eli asks: a gesture of the conductor's that opens it for one
+  throw.
+
+**Beatless** (`x_beatless`, 0 to 1). A share of the track with no drums.
+Read in the sequencer: for each line of sixteen bars, by a number of its
+own, the kick, the snare, the hats, the break and the hand drums sit
+out when that number is under the dial. At 1 there are no drums at all.
+The bass, the chords, the visitors, the effects and the conductor go on.
+The conductor's throws of a drum that is out are not thrown (as
+`x_causal` already does for a voice a drop has out); the kick's duck and
+pump do not fire. Builds into drops still happen, on the chords.
+
+Preset:
+
+| Preset | Parent | What it is |
+| --- | --- | --- |
+| `ambient dub` | `ghost room` | Beatless at 85%, the drone and the pad (the supersaw low, the ensemble on it), the cloud high, the tunnel, long echo with the ring modulator at 20% tuned, Sparser up, Slower up, the bass in long notes, Shorter songs down, recordings stretched if the Outside tab has them. |
+
+Retrofit candidates for the ring modulator: `space echo`, `black ark`,
+`on-u live`, `tunnel dread`, each at 20% or less. Beatless: `zion orbit`
+at about 20%, and no other.
+
+### 4.7 Batch 7: time
+
+**This batch touches the sequencer's clock.** "Where the music is, is a
+function of the time and nothing else" (`seq.scd`, top), and the
+broadcast's timetable is made from each riddim's length in seconds
+(`clock.scd`, near line 93). Both must still be true afterwards. Do the
+three in this order and stop after any one if the next cannot be made
+safe.
+
+**Half-time drops** (`x_half_drop`, 0 to 1). No change to the clock at
+all: the grid stays and the drums change pace. A share of the drops,
+drawn like Switch-up, after which the drums play at half their pace for
+the peak (sixteen bars after a floor is cut, eight after a dub drop)
+and then come back. Under a break at double time the break plays at
+sixteenths for those bars; with written drums the kick and the backbeat
+are thinned to every other one. On a preset whose break is not at
+double time, the other way: the break doubles for the peak. A choice of
+`storyOf`'s, in the script's key.
+
+**Slowing into the wash** (`x_rit`, 0 to 1). The last bars before the
+airlock slow down, as a tape does when the hand comes down on it.
+
+- The airlock is seconds at the end of a riddim with the band out. The
+  time a slowing adds is taken out of the airlock, so the riddim ends
+  when it did and the timetable does not move. If the airlock is too
+  short for the dial (Gap between tracks shrinks it), the slowing is
+  less.
+- Up to two bars, down to about 70% of the tempo at full, on a curve.
+- The echo's time is tied to the tempo (`tape_bpm`): decide whether it
+  follows (its pitch sinks with the band, which is what a tape does) or
+  stays, and say which.
+
+**Tempo lift** (`x_lift`, 0 to 1). The track is a little slower before
+the main drop and a little faster after it: up to 3% either way at full.
+
+- The two tempos are chosen so that the riddim's length in seconds is
+  exactly what it was: with the main drop at bar M of B, M bars at the
+  slow tempo and B less M at the fast one take the time B bars took.
+- That makes the map from time to step two straight lines, not one.
+  About a dozen places in `seq.scd` turn a time into a step or back
+  (`riddimStart + (nextStep * stepDur)` and its inverse), and the
+  conductor and the clock each do it once or twice. Put two functions in
+  front of all of them, the time of a step and the step at a time, that
+  are the old arithmetic exactly when both dials are at rest, and prove
+  that with `tests/timing.rs` before raising either.
+- The main drop is the conductor's to name, and the sequencer needs it
+  before the script is asked for anything else: check that order.
+- Everything that counts bars in seconds has to be read: the conductor's
+  hour of the day (`conductor.scd`, near line 83), the tape's seek, the
+  page's bar counter.
+
+Presets: none.
+
+Retrofit candidates: half-time drops on `jungle dub`, `ragga jungle`,
+`techstep` and `liquid` (it is a move of the genre); the lift on `piano
+house` and `club 128` at a half; slowing into the wash on `dub plate`,
+`black ark` and `space echo`.
+
+## 5. The preset lists
+
+`GENRES` in both pages, as it will stand when everything is built. New
+names in bold. Two new headings.
+
+| Heading | Presets |
+| --- | --- |
+| Roots dub | the eleven there, **`steppers`**, **`digital dub`**, **`lovers rock`** |
+| Deep dub and dub techno | the nine there |
+| Downtempo and ambient (new) | **`trip hop`**, **`psydub`**, **`ambient dub`** |
+| House and garage | the five there, **`minimal`**, **`dub disco`**, **`amapiano`** |
+| Techno | the three there, **`melodic techno`**, **`electro`** |
+| Psytrance | the two there |
+| Jungle and drum & bass | the six there, **`footwork`** |
+| Dubstep and grime (was Dubstep and dancehall) | `dubstep`, **`deep 140`**, **`grime`** |
+| Dancehall (new) | `dark dancehall`, **`dancehall`** |
+
+A preset file is every dial (312 lines today): copy the parent, change
+what the table says, and write the header comment as the others have it
+(what it is, what it was made from, the date, "Not heard").
+
+## 6. For Eli to decide
+
+None of these blocks the work; each has the answer the builder takes
+unless he says otherwise.
+
+1. **Does a key change go home?** Taken: half the later drops go home,
+   half move again, never further than a fourth.
+2. **A key change with the echo's tail still ringing in the old key**
+   (the dub hand on the builds). Taken: left as it falls, for his ear.
+3. **The 808 stands the written kick down** on the steps it plays.
+   Taken: yes, so the two never sum in the sub.
+4. **The roots dub presets get no key change, major, supersaw, arpeggio
+   or machine drums.** Taken: yes. He may want one of them on one of
+   them; that is a dial in a file.
+5. **Batch 7's tempo lift** changes how the sequencer keeps time. Taken:
+   built last, and left out if it cannot be shown to change nothing at
+   rest.
+6. **Genres named in the conversation and not planned**: trap and drill
+   (the 808 and the Slides bass are most of it; a preset later if he
+   asks), UK funky, gqom, ska and rocksteady, hardcore, boom-bap hip hop
+   beyond `trip hop`.
+
+## 7. Where things are
+
+For a builder who has not seen the code. All line numbers are as of
+commit `ad14e3b` and will drift.
+
+| What | SuperCollider | Browser engine |
+| --- | --- | --- |
+| Voices (one synth a note) | `engine/band.scd` | `src/dsp/band.rs` |
+| Strips, effects, the dials' table, presets, the station | `engine/desk.scd` | `src/dsp/desk.rs`, `src/params.rs`, `src/controller.rs` |
+| The generator (key, mode, tempo, patterns, plan) | `engine/riddim.scd` | `src/music/riddim.rs` |
+| The sequencer (every note; the break; time to step) | `engine/seq.scd` | `src/music/seq.rs` |
+| The conductor (script, builds, `storyOf`, `buildInfo`) | `engine/conductor.scd` | `src/music/conductor.rs` |
+| The timetable | `engine/clock.scd` | `src/music/clock.rs` |
+| The master and its limits | `engine/main.scd`, `config/safety.yaml` | `src/dsp/master.rs`, `src/safety.rs` |
+| The pages | `panel/static/index.html` | `web/app/index.html` |
+
+Plans to read for how a batch was done before, and what it ran into:
+`docs/STORY_PLAN.md` (the conductor's choices, one number a build),
+`docs/JUNGLE_DNB_PLAN.md` (the break; section 8a is a first reading of
+the code), `spec.md` "House: the sixth batch" (new voices on old strips,
+and what was measured).
+
+## 8. The order of work, in one list
+
+1. Batch 0: four presets. Commit, push, `LISTENING.md`.
+2. Batch 1: key change, then major, then two presets, then the retrofit.
+3. Batch 2: the chorus, on batch 1's two presets, then the retrofit.
+4. Batch 3: supersaw, arpeggiator, two presets, the retrofit.
+5. Batch 4: kit, percussion, gated room, second break set, two presets,
+   the retrofit.
+6. Batch 5: safety tests first; the 808, the two layers, three bass
+   styles, four presets, the retrofit.
+7. Batch 6: ring modulator, beatless, one preset, the retrofit.
+8. Batch 7: half-time drops, slowing, the lift; the retrofit.
+
+After each: the batch's section in `spec.md`, `STATE.md` overwritten,
+`LISTENING.md` added to, this file's table in section 1 marked with what
+was built and where it left the plan (as `STORY_PLAN.md`'s opening does).
