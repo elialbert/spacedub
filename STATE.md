@@ -40,8 +40,9 @@ ground", has what was measured and the table of retrofits.
   quiet with its slider at the top. The stream is the limiter's output,
   near full scale, but mostly sub-bass (three marks: -17 to -20 LUFS, -26
   to -29 above 120 Hz). The kitchen laptop's player now adds 10 dB ahead
-  of its own limiters (its files are in his vault, not here); the slider
-  was left at 68, about the old top. The boost has not been heard.
+  of its own limiters, and no longer starts at a volume the laptop had
+  remembered (0.67, another 3.5 dB). Its files are in his vault, not
+  here. The slider was left at 60, about the old top. Not heard.
 - **The station has a length of turn** (2026-12-28, his ask): 20 minutes
   to a day, under the two presets on both pages. Not heard.
 - **The Rust tests hold `feel_gap` at 1** (`Config::with` in every test's
