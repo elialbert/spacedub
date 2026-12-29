@@ -7,11 +7,27 @@ Eli has heard and what to ask him is in
 
 ## Now
 
-**The new-ground plan is being built; batches 0 to 3 of 8 are done.**
+**The new-ground plan is being built; batches 0 to 4 of 8 are done.**
 (2026-12-29.) [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md) opens
 with what is built and where each batch left the plan; `spec.md`, "New
 ground", has what was measured and the table of retrofits.
 
+- **Batch 4**: Machine drums (`x_kit`), Machine percussion
+  (`x_machine_perc`) and the gated room on the snare's strip (`x_gate`),
+  all in Drums; a second set of breaks behind a switch (`x_break_set`);
+  Steppers (`x_steppers`, Form), in both engines; `electro` (from
+  `techno`), `dancehall` (from `dark dancehall`, under a new heading) and
+  `steppers` (from `dub plate`); the retrofit on `on-u live` and `mc
+  session` (room 20%), `dark dancehall` (kit 33%) and `club 128`
+  (percussion 30%). 51 presets.
+- **He heard one thing of it** (2026-12-29, 10:15 to 10:25): `chill hip
+  hop` on the boom bap break's first form. "bass hits and drums aren't
+  lining up. it needs more cohesion and more syncopation." The table's
+  off hits were written 80 ms late against the bass. Now the boom bap is
+  on the grid and its kick plays where the bass's notes begin. **Not
+  heard since. The live engine was started at 10:14 on the first form
+  and has to be restarted to load the fix** (and before he saves a
+  preset: six dials are new).
 - **Batch 3**: the supersaw (`x_super`, a voice on the stab's and the
   organ's strips) and the arpeggiator (`x_arp`, `x_arp_rate`,
   `x_arp_shape`, `x_arp_span`), all in Chords & melody, in both engines;
@@ -31,12 +47,6 @@ ground", has what was measured and the table of retrofits.
   the whole mix's sweep let go on the one and took its front off. It now
   lets go 80 ms before, in both engines (`apply` in `conductor.scd`).
   Not heard.
-- **The SC engine is off** (`state/off`; he switched it off at 08:01 on
-  2026-12-29, before the fix and the batch were finished). It loads the
-  new code when he switches it on. **Two dials were added in batch 2 and
-  five in batch 3: if the engine is ever found running code from before
-  them, it has to be restarted before he saves a preset, or the save
-  loses them.**
 - **Batch 1**: key change at a drop (`x_key`, `x_key_move`, Story
   group) and major keys (`x_major`, Chords & melody), in both engines;
   `lovers rock` (from `melodic`) and `dub disco` (from `deep house`); and
@@ -74,22 +84,21 @@ ground", has what was measured and the table of retrofits.
   it's awesome"; Break squash at 60% was the answer to his one note), and
   the house builds once on the web version ("too many drops": Breakdowns
   came down). `dubstep` is his own save from the panel: leave the file.
-- **160 Rust tests pass** (`cd web && cargo test --release`, about eight
+- **174 Rust tests pass** (`cd web && cargo test --release`, about eight
   minutes), and `web/test/browser.mjs` passes. `scripts/check-safety.py`
   passed its 29 checks on the dev engine on 2026-12-29, with the chorus
-  synths in the desk; batch 3 touched neither the desk nor the master,
-  and it was not run again.
+  synths and the gated room in the desk.
 
 ## Next
 
-**Batch 4 of [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md)**:
-machine drums (`x_kit`), machine percussion, the gated room on the
-snare's strip, a second set of breaks behind a switch, and the dial
-that weights the skeleton's draw (batch 0's `steppers` waits for it);
-then `electro`, `dancehall` and `steppers`; `trip hop`, `hip hop` and
-`chill hip hop` move to the boom bap break if it reads better on paper;
-then the retrofit. It touches the desk's signal path (the gated room):
-`scripts/check-safety.py` on the dev engine. Finish each batch (both
+**Batch 5 of [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md)**: the
+808 (a kick that is the bass), the square and log drum layers, three
+bass styles; then `grime`, `amapiano`, `footwork` and `digital dub`, and
+the square layer for `electro`; then the retrofit. **It puts new energy
+under 160 Hz: read `spec.md`, "Protecting the sub", write the safety
+tests first, and run `scripts/check-safety.py` before and after.** The
+grime and footwork breaks it needs are batch 4's second set. But first,
+if he has said more about the hip hop beat, that. Finish each batch (both
 engines, tests, `spec.md`, `LISTENING.md`, this file, commit and push)
 before the next. The plan's section 2, on keeping the character of what
 is there, is the part Eli called the key. How a batch is laid out:
@@ -114,6 +123,16 @@ is there, is the part Eli called the key. How a batch is laid out:
   too (batch 3's supersaw): two different sounds at a half each are 3 dB
   less than either. And measure a retrofit before writing it up: that
   is how both of these were found.
+- **Nothing in a break table goes off the riddim's grid for feel**
+  (batch 4's boom bap had its swing written into the slots; the bass is
+  on the grid, and he heard the two apart at once). And **the working
+  tree is what he hears**: he switched the engine on in the middle of
+  batch 4 and loaded a preset changed ten minutes before.
+- **`scripts/dev-compare.py` plays the riddim of the moment it is run**,
+  so two runs are not the same bars: compare the engines within a run,
+  not one run with another. A strip whose sound is a burst of noise into
+  resonators (the snare's rim) differs by up to 4 dB in a band between
+  any two takes.
 - **A new voice is compared between the engines over the same bars**:
   its strip alone, the dial at 100%, the dev engine captured and
   `spacedub-cli render` (rebuild the CLI first), band by band.

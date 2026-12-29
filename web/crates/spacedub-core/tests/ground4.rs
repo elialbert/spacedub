@@ -531,7 +531,8 @@ fn electro_dancehall_and_steppers_are_what_they_say() {
             parent, 15.0 / pstep, count(&p, voice::KICK), per_bar(&p, pstep).iter().filter(|k| **k >= 4).count(), count(&p, voice::SNARE), count(&p, voice::HAT)
         );
         assert_eq!(count(&p, voice::MPERC), 0);
-        assert!(p.iter().filter(|x| x.0 == voice::SNARE || x.0 == voice::HAT).all(|x| x.2[np::MACHINE].is_nan()), "{}: a machine drum in the parent", parent);
+        // (`dark dancehall` has a third of the kit since the retrofit.)
+        assert!(p.iter().filter(|x| x.0 == voice::SNARE || x.0 == voice::HAT).all(|x| x.2[np::MACHINE].is_nan() || x.2[np::MACHINE] <= 0.33), "{}: the machine's drums in the parent", parent);
         match *name {
             "electro" => {
                 assert!((bpm - 126.0).abs() <= 4.0, "electro at {} BPM", bpm);
@@ -559,4 +560,95 @@ fn electro_dancehall_and_steppers_are_what_they_say() {
     assert_eq!((dh["x_kit"], dh["x_gate"], dh["x_major"]), (0.7, 0.4, 0.7));
     assert_eq!((st["x_steppers"], st["feel_bass"], st.get("x_four_floor").copied().unwrap_or(0.0)), (1.0, 6.0, 0.0));
     assert!(st.get("x_kit").copied().unwrap_or(0.0) == 0.0);
+}
+
+// ---- the retrofit -------------------------------------------------------------
+
+/// One strip of a preset alone, its sends shut and the conductor off: a
+/// minute from bar 8, with dials moved.
+fn solo(preset: &str, strip: &str, sets: &[(&str, f64)]) -> (Vec<f32>, Vec<f32>) {
+    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+    cfg.preset_name = Some(preset.into());
+    let mut m = spacedub_core::machine::Machine::new(cfg, UNIX);
+    m.p("cond_auto", 0.0);
+    m.p("x_saved", 0.0);
+    for n in spacedub_core::events::BAND.iter().chain(spacedub_core::events::FX.iter()) {
+        m.p(&format!("{}.fader", n), if *n == strip { 0.0 } else { -60.0 });
+    }
+    for k in ["send_echo", "send_spring", "send_chamber"] {
+        m.p(&format!("{}.{}", strip, k), -60.0);
+    }
+    for (k, v) in sets {
+        m.p(k, *v);
+    }
+    m.c.goto_bar(8.0);
+    m.cmd("band\tplay");
+    m.skip(1.0);
+    m.capture(60.0)
+}
+/// What a strip has in three bands, its sides, and the whole, in dB.
+fn colours(x: &(Vec<f32>, Vec<f32>)) -> [f64; 5] {
+    let mono: Vec<f32> = x.0.iter().zip(x.1.iter()).map(|(l, r)| (l + r) * 0.5).collect();
+    let side: Vec<f32> = x.0.iter().zip(x.1.iter()).map(|(l, r)| (l - r) * 0.5).collect();
+    let b = band_rms(&mono, SR, &[(160.0, 1000.0), (1000.0, 8000.0), (20.0, 160.0)]);
+    [db(b[0]), db(b[1]), db(b[2]), db(rms(&side)), db(rms(&mono))]
+}
+
+/// The retrofit: `on-u live` and `mc session` have the gated room at 20%,
+/// `dark dancehall` Machine drums at 33% and `club 128` Machine percussion
+/// at 30%. Each with its dial at 0 is the preset as it was (the fixtures
+/// say so: `dark dancehall`'s was posted with the dial at 0 before it was
+/// raised, and the room and the percussion move no note of another
+/// voice). What each dial did, counted and measured.
+#[test]
+fn the_retrofit_is_light_and_says_what_it_did() {
+    let (ou, mc, dd, cl) = (tuning("on-u live"), tuning("mc session"), tuning("dark dancehall"), tuning("club 128"));
+    assert_eq!((ou["x_gate"], mc["x_gate"], dd["x_kit"], cl["x_machine_perc"]), (0.2, 0.2, 0.33, 0.3));
+    // Half the new presets' amounts or less, and one technique each.
+    assert!(ou["x_gate"] <= tuning("dancehall")["x_gate"] / 2.0 && dd["x_kit"] <= tuning("dancehall")["x_kit"] / 2.0 && cl["x_machine_perc"] <= tuning("electro")["x_machine_perc"] / 2.0);
+    for (t, mine) in [(&ou, "x_gate"), (&mc, "x_gate"), (&dd, "x_kit"), (&cl, "x_machine_perc")] {
+        for k in ["x_gate", "x_kit", "x_machine_perc", "x_break_set", "x_steppers"] {
+            assert!(k == mine || t.get(k).copied().unwrap_or(0.0) == 0.0);
+        }
+    }
+
+    // The gated room: no note moves, and the snare's strip alone gains a room.
+    for preset in ["on-u live", "mc session"] {
+        let (was, _) = perf(preset, 0, 96, &[("x_gate", 0.0)]);
+        let (is, _) = perf(preset, 0, 96, &[]);
+        assert!(was.len() == is.len() && was.iter().zip(is.iter()).all(|(x, y)| x.0 == y.0 && x.1 == y.1 && x.2.iter().zip(y.2.iter()).all(|(p, q)| p.to_bits() == q.to_bits())), "{}: the room moved a note", preset);
+        let (a, b) = (colours(&solo(preset, "snare", &[("x_gate", 0.0)])), colours(&solo(preset, "snare", &[])));
+        println!(
+            "{}'s snare strip alone, a minute from bar 8, with the gated room at 20%: 160 Hz to 1 kHz {:+.1} dB, 1 to 8 kHz {:+.1}, under 160 Hz {:+.1}; the whole {:+.1}; the sides {:.1} dB where there were none ({:.1}); {} snares and claps in ninety-six bars",
+            preset, b[0] - a[0], b[1] - a[1], b[2] - a[2], b[4] - a[4], b[3], a[3], count(&is, voice::SNARE) + count(&is, voice::CLAP)
+        );
+        // A colour: the strip no more than 2 dB up, wider, nothing more under 160 Hz.
+        assert!(b[4] - a[4] < 2.0 && b[4] >= a[4] && b[3] > a[3] + 20.0 && b[2] <= a[2] + 0.5);
+    }
+
+    // The kit on `dark dancehall`: the same notes, a third the machine's.
+    let (was, _) = perf("dark dancehall", 0, 96, &[("x_kit", 0.0)]);
+    let (is, _) = perf("dark dancehall", 0, 96, &[]);
+    assert_eq!(was.len(), is.len());
+    let told = is.iter().filter(|x| (x.0 == voice::SNARE || x.0 == voice::HAT) && x.2[np::MACHINE] == 0.33).count();
+    let (sa, sb) = (colours(&solo("dark dancehall", "snare", &[("x_kit", 0.0)])), colours(&solo("dark dancehall", "snare", &[])));
+    let (ha, hb) = (colours(&solo("dark dancehall", "hat", &[("x_kit", 0.0)])), colours(&solo("dark dancehall", "hat", &[])));
+    println!(
+        "ninety-six bars of dark dancehall: {} notes as it was and now; {} snares and hats a third the machine's. Its snare strip alone: 160 Hz to 1 kHz {:+.1} dB, 1 to 8 kHz {:+.1}, the whole {:+.1}. Its hat strip alone: 1 to 8 kHz {:+.1} dB, the whole {:+.1}",
+        was.len(), told, sb[0] - sa[0], sb[1] - sa[1], sb[4] - sa[4], hb[1] - ha[1], hb[4] - ha[4]
+    );
+    assert!(told > 500 && (sb[4] - sa[4]).abs() < 2.0 && (hb[4] - ha[4]).abs() < 2.0);
+
+    // The machine percussion on `club 128`: its main hits, and nothing else moved.
+    let (was, _) = perf("club 128", 0, 96, &[("x_machine_perc", 0.0)]);
+    let (is, _) = perf("club 128", 0, 96, &[]);
+    let kinds: Vec<usize> = [0.0f32, 1.0, 2.0].iter().map(|k| is.iter().filter(|x| x.0 == voice::MPERC && x.2[np::KIND] == *k).count()).collect();
+    let (pa, pb) = (colours(&solo("club 128", "perc", &[("x_machine_perc", 0.0)])), colours(&solo("club 128", "perc", &[])));
+    println!(
+        "ninety-six bars of club 128: {} hits of the machine percussion ({:?} cowbell, clave, toms); every other voice has the {} notes it had. Its hand drums' strip alone: 160 Hz to 1 kHz {:+.1} dB, 1 to 8 kHz {:+.1}, the whole {:+.1}; under 160 Hz it has {:.1} dB, where the strip has {:.1} in all",
+        count(&is, voice::MPERC), kinds, was.len(), pb[0] - pa[0], pb[1] - pa[1], pb[4] - pa[4], pb[2], pb[4]
+    );
+    assert_eq!(count(&was, voice::MPERC), 0);
+    assert_eq!(is.len() - count(&is, voice::MPERC), was.len());
+    assert!(count(&is, voice::MPERC) > 100 && count(&is, voice::MPERC) < 500 && pb[2] < pb[4] - 30.0 && pb[2] < -70.0);
 }

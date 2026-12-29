@@ -78,6 +78,25 @@ what was measured):
   `berlin chord` the arpeggio cannot be put in the echo without the
   chord going with it).
 
+- **Batch 4, 2026-12-29**: machine drums (`x_kit`), machine percussion
+  (`x_machine_perc`), the gated room (`x_gate`), a second set of breaks
+  (`x_break_set`) and Steppers (`x_steppers`); `electro`, `dancehall` and
+  `steppers`; `hip hop` and `chill hip hop` moved to the boom bap; the
+  retrofit on `on-u live` and `mc session` (the room, 20%), `dark
+  dancehall` (the kit, 33%) and `club 128` (machine percussion, 30%). 51
+  presets. Where it left the plan: the kit goes by its root and the hat
+  has its level made up (the squares alone are 13 dB under the noise
+  they were mixed with); the toms are at 200 to 350 Hz, since nothing
+  new plays under 180; the footwork in threes was built, written in
+  twenty-four slots and stretched, with the first six untouched; **the
+  boom bap's kick goes with the bass**, by Eli's word on hearing its
+  first form ("bass hits and drums aren't lining up"); `electro` keeps
+  Four on the floor on for its straight time; `dancehall` plays the
+  dembow as a break; `steppers` has the bass on the beat; `trip hop`
+  stayed on the funk break; `club 128` now has both its techniques, so
+  batch 7's lift is `piano house`'s alone. The headings are split:
+  Dubstep and grime, and Dancehall.
+
 ## 1. The short version
 
 Eight batches. Each is three steps, each step its own commit or commits:

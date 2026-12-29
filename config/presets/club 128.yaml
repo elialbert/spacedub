@@ -4,6 +4,7 @@
 # Builds and drops (2026-12-28): breakdowns at 45%, a snare build, a breath of a beat and a drop with its crash. Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # Key change at 20% (2026-12-29; New ground, batch 1): two tracks in five come back from the main drop a tone up. x_key at 0 is the preset as it was. Not heard.
+# Machine percussion at 30%, 2026-12-29 (New ground, batch 4). x_machine_perc 0 is the preset as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -249,6 +250,7 @@ x_key_move: 0.0
 x_kick_punch: 0.55
 x_kick_throw: 0.0
 x_kick_ver: 1.0
+x_machine_perc: 0.3
 x_mc: 0.35
 x_melodica: 0.15
 x_mic_more: 0.55

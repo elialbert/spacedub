@@ -2,6 +2,7 @@
 # Deep Dark Dancehall / Bashment Dub: heavy 95-117 BPM dembow bounce (x_dancehall 1.0: 4/4 kick + 3-3-2 snare on 3, 6, 11, 14), syncopated dancehall sub-bass (feel_bass 10), crisp on-the-beat bass drop returns (x_tight_drops 1.0), rapid-fire toasting MC (x_mc 0.92 + fast dancehall cadence), dubbed vocal chops, cavernous subtle kick rumble (x_rumble 0.35), driving hats (x_drive_hat 0.4), metallic FM stabs, wavefold grit, Phrygian b2 tension, dub sirens, splashy spring & dark downward-shifted stereo echo. The toaster is a crew: giant and child mouths, a second speaker on six lines in ten, one-note robot lines.
 # Tuned to showcase the Lab and Desk controls. Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# Machine drums at 33%, 2026-12-29 (New ground, batch 4). x_kit 0 is the preset as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.55
@@ -240,6 +241,7 @@ x_horn: 0.0
 x_intro: 0.5
 x_kick_throw: 0.1
 x_kick_ver: 0.0
+x_kit: 0.33
 x_mc: 0.92
 x_melodica: 0.0
 x_mic_more: 0.55

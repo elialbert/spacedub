@@ -2,6 +2,7 @@
 # Adrian Sherwood / African Head Charge / Seekersinternational: live console matrix with aux catch & hold, 32nd-note dub rolls, console redline, +15 Hz shifted 2-head echo, splashy spring, hand drums, sirens and tape brakes. The MC's lines stutter in held vowels, two speakers trade them, and mouths change size.
 # Tuned to showcase the Lab and Desk controls. Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# Gated room at 20%, 2026-12-29 (New ground, batch 4). x_gate 0 is the preset as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -235,6 +236,7 @@ x_ext9: 0.0
 x_fold: 0.45
 x_freeze: 0.0
 x_fx_colour: 0.8
+x_gate: 0.2
 x_ghosts: 0.65
 x_horn: 0.3
 x_intro: 0.4

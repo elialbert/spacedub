@@ -1239,7 +1239,7 @@ break is the machine's own kick, snare and hat, played in a break's shape.
 | Tempo pin | `x_tempo_pin` | 0 to 180 BPM; under 60 is off. Every riddim's tempo is within 3% of the pin (the same random draw that picked a tempo before, so nothing else about a riddim moves), and Slower, Faster and House tempo are left out. Under a double-time break it is the half-time tempo: 86 is a break at 172. An input to the generator, so the day is dealt again; it rides in House tempo's place in the generator's inputs (0 off, 1 House tempo, 60 or more a pin), so the day's key and the script's key did not change. Tempo & form on the Dials tab. |
 | Break | `x_break` | 0 to 1. Over 0 the break plays, and the written kick, snare, hats, ghost notes, the pocket's pickup and the rolls into the echo stand down. The dial is how much of it: every hit has a weight and plays when the weight is at least 1 less the dial, so the first kick and the backbeat are there from 1%, the other kicks by 30%, the hats or the ride by 50 to 60% and the last ghost note at 70%. |
 | Double time | `x_break_double` | Switch. Off, a slot of the break is a sixteenth and a cycle of it is two bars. On, a slot is a thirty-second and a cycle is one bar: the break at twice the riddim's tempo. Then every voice plays straight (the riddim's swing leans what are the break's off eighths, and its lag would drag the break; Shuffle still works), and the pages show twice the riddim's tempo. |
-| Which break | `x_break_kind` | 0 to 1. Six tables: halftime, two-step, roller, shuffle, funk break, tearout. A fifth of the dial apart they are one each; between two the riddim's seed picks. "Now playing" names it. |
+| Which break | `x_break_kind` | 0 to 1. Six tables: halftime, two-step, roller, shuffle, funk break, tearout. A fifth of the dial apart they are one each; between two the riddim's seed picks. "Now playing" names it. With Second set of breaks on (`x_break_set`, batch 4 of New ground) the same dial picks from six more. |
 | Chop | `x_break_chop` | 0 to 1. How often a cycle of the break is re-cut, and how hard: the dial times 0.15 in an ordinary cycle, 0.5 in the fourth and 0.9 in the eighth, never in the first of four. One of seven cuts: the second half replays the first; the third and seventh beats change places; the last four beats in the order 8, 7, 6, 5; the last two beats are the first beat four times at half its length; the last beat is four snare hits, each a semitone lower (eight over 60%); the last two beats are silent; the last two beats one and three semitones down. Over 60% two cuts may share a cycle. "Now playing" says "chopped". |
 | Break pitch | `x_break_pitch` | -12 to 12 semitones. The kick's note, the snare's rim, body and noise and the hats' squares move together, and every decay is shorter or longer by the same ratio, as a sample's would be. (The band the hats are heard through moves by the square root, or an octave up would be above hearing.) The kick settles no lower than it ever did, whatever is asked. |
 | Break swing | `x_break_swing` | 0 to 1. The break's odd slots later, by up to a third of a slot (29 ms at 86). Nothing else moves. |
@@ -1634,6 +1634,10 @@ most five presets a technique and two techniques a preset.
 | `deep house` | Chorus | `x_chorus` 0.2, the chorus | batch 2 |
 | `atmo dnb` | Supersaw | `x_super` 0.25 | batch 3 |
 | `forest psy` | Arpeggio | `x_arp` 0.2, sixteenths, its own order, two octaves | batch 3 |
+| `on-u live` | Gated room | `x_gate` 0.2 | batch 4 |
+| `mc session` | Gated room | `x_gate` 0.2 | batch 4 |
+| `dark dancehall` | Machine drums | `x_kit` 0.33 | batch 4 |
+| `club 128` | Machine percussion (its second: it is full) | `x_machine_perc` 0.3 | batch 4 |
 
 #### Batch 0: presets from what was there
 
@@ -2223,6 +2227,294 @@ What was measured (`tests/ground3.rs`, `tests/safety.rs`,
   works harder with that much more above it. The desk and the master
   were not touched, so `scripts/check-safety.py` was not run again.
 
+#### Batch 4: machine drums, the gated room, a second set of breaks
+
+Built 2026-12-29. Two colours for the drums, a part, an effect on the
+snare's strip, six more breaks and one dial for the generator. Six dials,
+at rest at 0 (a switch at off), where every note and sample is what it
+was: no fixture moved in either engine, eight posted again from the dev
+SuperCollider engine are byte for byte the repo's, and the second set's
+switch with no break and the gated room's dial leave every note where it
+was. Nothing has been heard.
+
+| Control | Name | What it does |
+| --- | --- | --- |
+| Machine drums | `x_kit` | 0 to 1, in Drums. The snare and the hats toward a drum machine's, the written ones and the break's (not the kick: batch 5 has the kick; not the shaker, which stays a shaker). The dial goes by its root, so each drum is as loud all the way along it. |
+| Machine percussion | `x_machine_perc` | 0 to 1. A cowbell, a clave and three toms on the hand drums' strip, a figure of two bars, one of four, another every sixteen bars. Under 50% only the figure's main hits. |
+| Gated room | `x_gate` | 0 to 1. A short dense room on the snare's strip (the clap is on it too) that is heard only while a gate is open: the sequencer opens it on a backbeat, for 120 ms with the dial just up and 250 ms at full, and it is shut in 20 ms. Its level goes by the root of the dial: as loud as the snare at 100%, 4 dB under at 40%, 7 under at 20%. |
+| Second set of breaks | `x_break_set` | A switch, in the break's group. With it on, Which break picks from six more: boom bap, electro, dembow, grime, footwork, footwork in threes. |
+| Steppers | `x_steppers` | 0 to 1, in Form. The odds that a riddim has four kicks to the bar, whatever it had drawn and whatever Sparser made of it. Only the kick: the snare, the swing and the lag are the riddim's own. |
+
+How it is put together:
+
+- **The machine's snare** (`machine` on `sdSnare`, `Snare` in
+  `dsp/band.rs`): two short tones an octave apart, 238 and 476 Hz, that
+  start at the top of their wave (the hard front), and a burst of noise
+  that is high-passed at 2.2 kHz and not band-passed. The snare's `tone`
+  still says how much of it is noise, and the build's roll, the break's
+  pitch and Deeper tune it as they tune the drum.
+- **The machine's hat** (`machine` on `sdHat`): up to a third shorter,
+  and the six squares alone, with no noise over them and none of the
+  shaker noise that Synth turned down mixes in. The squares alone are 13
+  dB quieter than that noise, so the hat is brought back up by what it
+  lost, worked out from where Synth stands.
+- **Machine percussion** (`sdMPerc`, `MPerc`) is a voice with no strip of
+  its own, on the hand drums'. The cowbell is two squares at 540 and 800
+  Hz through a band-pass at 2.64 kHz, with a sharp front and a tail of a
+  quarter of a second. The clave is one tone at 2.5 kHz gone in 30 ms.
+  The toms are a sine that falls to 200, 265 or 350 Hz in 60 ms with a
+  tick of noise. They are a machine's and are not tuned to the key.
+  Nothing under 180 Hz. It sits out where the congas do: the airlock,
+  bars of triplets, a breakdown with Drop impact up, the pocket's breath,
+  and wherever the conductor has the snare cut.
+- **The gated room** (`sdGate` in `desk.scd`, `Gate` in `dsp/desk.rs`) is
+  a synth in place on the snare strip's input bus ahead of the strip, as
+  the chorus is on the chord strips: paused at 0, so it costs nothing
+  there. The two sides summed, two all-pass diffusers, four combs a side
+  that die away in 0.4 s (29.7 to 46.1 ms, the two sides' apart, so the
+  room is wide where the snare is in the middle). What goes in and what
+  comes out is high-passed twice at 200 Hz. The sequencer opens the gate
+  as it sends the kick's duck: on the written snare's hits at 0.75 or
+  louder, on the break's backbeat and on the second set's claps, not on
+  ghost notes, fills or the build's roll, and not where the conductor
+  has the snare cut. A hit while the gate is open keeps it open.
+- **The second set** is six more tables on the same dial, so no preset
+  that names Which break moves. A table may have two more voices: a clap
+  (on the snare's strip, out with the snare) and three toms (the machine
+  percussion's, on the hand drums' strip). A slot may be a part of one:
+  the footwork in threes is
+  written in twenty-four slots and stretched over the thirty-two, twelve
+  to a bar of the break, and Break swing does nothing to it. Chop, Pitch,
+  Grit, Squash, the builds, the conductor's throws and Switch-up reach
+  all six; Switch-up's next break is the next of the same set. The crash
+  on the one of every eighth cycle is still the funk break's and the
+  tearout's alone.
+
+  | Break | Kicks | Backbeat | Tops |
+  | --- | --- | --- | --- |
+  | Boom bap | The one, and the bass's notes (below); else the sixteenth before three and the eighth after it | The snare on two and four, ghost notes round it | Eighth hats, an open one into the turn |
+  | Electro | The one, before three and after it; a pickup into every second bar | The snare on two and four | Sixteenth hats with an open one on the last eighth |
+  | Dembow | Every beat | The snare on 3, 6, 11 and 14 of sixteen, as Dancehall dembow has it | Eighth hats |
+  | Grime | The one, the fourth sixteenth and after three | The snare on three; claps answering late in the bar | Few |
+  | Footwork | Five to a bar: 0, 3, 6, 10, 13 | Claps on two and four | Few, and three toms into the turn |
+  | Footwork in threes | Five to a bar of twelve | Claps on two and four | Few, and three toms |
+
+- **The boom bap's kick goes with the bass.** In a bar where the bass
+  phrase has a note off the one and off the backbeat, the table's own
+  kicks off the one stand down and the kick plays where those notes
+  begin (the first only of two a sixteenth apart). Where the bass has
+  only the one and the backbeat, each of its notes is on a drum already
+  and the table keeps its kicks. Every hit is on the riddim's grid and
+  leans with its swing, as the bass does. Eli heard the table's first
+  form on `chill hip hop` while the batch was being built (the live
+  engine loads the working tree) and marked it thin and repetitive:
+  "bass hits and drums aren't lining up. it needs more cohesion and more
+  syncopation". That form had its off kicks and hats written four tenths
+  of a sixteenth late for swing, 80 ms at 76 BPM, against a bass on the
+  grid.
+- **Steppers** is one number from a generator of its own in
+  `riddim.scd`, read after Sparser, so at 0 no riddim moves. It is in the
+  day's cache key and in the riddim's record of its dials. With it at
+  full, Kick by thirds leaves out the version that halves a steppers, as
+  it does under Four on the floor.
+- **Saved for the drop** can keep the machine percussion out until the
+  main drop. It is the tenth voice on that list.
+- **The station and Totally random**: Machine drums, Machine percussion,
+  the gated room and Steppers are mixed and dealt as any `x_` dial that
+  rests at 0 (Steppers is a note-writing dial, so the station reads it
+  for each riddim as it lays out the day). The second set's switch jumps
+  at the half-way point of a station mix and is dealt as a switch.
+- **Where each is read**: the kit, the percussion and the room in the
+  sequencer at every step; the second set's switch there and in the
+  conductor, which aims its throws at the break's hits, so it is in the
+  script's key; Steppers in the generator.
+
+Where it left the plan:
+
+- **The kit goes by its root.** In a straight line the drum was 3 dB down
+  half way along the dial: the machine's and the drum's are two sounds,
+  and batch 3 found the same with the supersaw.
+- **The hat needed its level made up.** The plan had the hat "shorter
+  and purely metallic". The squares are 13 dB under the noise they are
+  mixed with at the presets' Synth, so that alone was a hat nobody would
+  hear.
+- **The toms are not as low as a machine's.** Nothing new may play under
+  180 Hz, so they are at 200, 265 and 350 Hz, where a machine's high tom
+  and congas are.
+- **The footwork in threes was built.** The plan allowed leaving it out
+  if a table of twenty-four slots could not be had without touching how
+  the first six play. A slot was already allowed to be a part of one (a
+  stutter's and a rush's are), so the table is written in twenty-fours
+  and stretched: nothing about the first six changed.
+- **`steppers` has the bass on the beat**, of the two the plan allowed,
+  and the kick keeps its four through the track's thirds.
+- **`electro` keeps Four on the floor on**, for its straight time: under
+  the break its written kick is not played, and without the switch the
+  riddim's swing and lag come back under a machine's break.
+- **`dancehall` plays the dembow as a break** and not as the written
+  drums its parent has, so that Chop, Squash and the builds reach it.
+- **`hip hop` and `chill hip hop` moved to the boom bap break; `trip
+  hop` did not.** A kick with the bass and a snare on two and four is
+  what the first two are. `trip hop` is a sampled drummer slowed down, which is the funk
+  break two semitones under its pitch.
+- **In the browser engine the machine's hat has its squares' top put
+  back.** That engine's squares lose 0.8 dB at 8 kHz and 3.3 at 16 to
+  the way they are band-limited and SuperCollider's do not. Under the
+  hat's noise it was not heard; with the kit at 100% the browser's hat
+  was 1.2 dB down above 6 kHz. By as much as the hat is the machine's,
+  the squares get it back.
+
+The presets, 51 in all, none raising `bass_shelf_db`, `bus_makeup`,
+`bass.fader`, `glue_makeup` or `band_trim` above its parent's:
+
+| Preset | From | What it has |
+| --- | --- | --- |
+| `electro` | `techno` | Pin 126. Break 80% on the electro break at sixteenths, Chop 10%; Machine drums 90%; Machine percussion 60%; a pluck layer on the bass at 45%; the arpeggio at 20%, up and down in sixteenths over one octave; Clap 30%; the clicks down to 15%; MC mode 50%. Four on the floor stays on for the straight time. Under Techno. |
+| `dancehall` | `dark dancehall` | Major keys 70%. Break 85% on the dembow at sixteenths, Chop 15%, Squash 30%; Machine drums 70%; the gated room 40%; Clap 40%; vocal chops 50%; the hook and its answer 50%. Out of the dark: Deeper 30%, Phrygian 10%, Melodic 50%, the metal chord 20%, the fold 15%, the rumble 10%, the echo's shift at 0, no acid sequence, squelch, flat-second bass or drone. Its tempo, bass, desk and toasting crew are its parent's. Under Dancehall, a new heading with `dark dancehall`; `dubstep` and `deep 140` are under Dubstep and grime. |
+| `steppers` | `dub plate` | Steppers 100%; the On the beat bass; the siren 70%, the melodica 80%; Kick by thirds 60%. Everything else is its parent's. Under Roots dub. Batch 0 could not make it: Four on the floor would have moved the snare to two and four and taken the swing out. |
+
+And two of batch 2's presets moved: `hip hop` and `chill hip hop` have
+the second set on and Which break at 0, the boom bap. The switch off and
+Which break at 80% is the funk break they had: with those two set so, the
+dev engine posted their four fixtures byte for byte as they were before
+it posted the new ones (`sc_perf_52`, `53`; their dumps did not change,
+since the script's throws are aimed at the kick on the one and the snare
+on two and four either way).
+
+The retrofit (its own commit; each file's header says so, and the dial
+at 0 in the file is the preset as it was):
+
+| Preset | Why this one | What the dial did |
+| --- | --- | --- |
+| `on-u live`: Gated room 20% | It is that desk's sound: a room that is cut off, not left to ring. A roots preset may have it, since a dub desk could. | No note moves. Its snare strip alone over a minute from bar 8: 0.9 dB up from 160 Hz to 1 kHz, 1.0 up from 1 to 8 kHz, nothing more under 160 Hz, and sides at -43.6 dB where the strip had none. 375 snares and claps in ninety-six bars. |
+| `mc session`: Gated room 20% | The vocoder has the middle of that mix nearly all the time. A gated room gives the backbeat size without a tail under the voice, which is what it was first used for. | No note moves. Its snare strip alone: 0.7 dB up from 160 Hz to 1 kHz, 0.9 up from 1 to 8 kHz, nothing more under 160 Hz, sides at -44.9 dB. 212 snares in ninety-six bars. |
+| `dark dancehall`: Machine drums 33% | Dancehall's drums have been a machine's since the riddims went digital, and it is the parent of `dancehall`, which has 70%. | Ninety-six bars: the same 5598 notes, 1985 snares and hats a third the machine's. Its snare strip alone: 1.3 dB up from 1 to 8 kHz, 0.1 down under 1 kHz, the whole 0.1 up. Its hat strip did not change in level (Synth is at 90% there: its hats were nearly all squares); they are a ninth shorter. |
+| `club 128`: Machine percussion 30% | A club track at 128 with no hand percussion of its own but the shaker; the cowbell and the toms are that floor's percussion. It takes the second of its two slots (Key change has the first), so batch 7's lift is `piano house`'s alone. | Ninety-six bars: 166 hits (80 cowbell, 20 clave, 66 toms), the figure's main hits only; every other voice has the 4256 notes it had. Its hand drums' strip alone: 6.5 dB up from 160 Hz to 1 kHz, 1.1 up from 1 to 8 kHz, 3.8 up in all; under 160 Hz -88 dB where the strip has -43. |
+
+Their fixtures: `dark dancehall`'s passage (`sc_perf_2`) was posted from
+the dev engine with `x_kit` at 0, byte for byte as it was, and then
+again; `on-u live`'s (`sc_perf_17`) did not move, the room being no
+note. Weighed and left: the kit on any roots preset (the plan forbids
+it), machine percussion on `tech house` (it has the congas in the same
+places) and on `techno` (the plan named `club 128`; `electro` is
+`techno` with it).
+
+What was measured (`tests/ground4.rs`, `tests/safety.rs`,
+`tests/parity.rs`, the dev SuperCollider engine):
+
+- **The machine's snare peaks where the drum did**, a hit on its own at
+  the level the sequencer gives a backbeat:
+
+  | Snare's tone | As it was | The machine's | Half way |
+  | --- | --- | --- | --- |
+  | 0.2 (a rim) | -35.6 dB, peak -8.2 | -31.2, peak -8.9 | -33.4, peak -8.9 |
+  | 0.4 | -33.1, peak -9.3 | -31.5, peak -8.6 | -32.9, peak -8.8 |
+  | 0.7 | -29.5, peak -8.2 | -31.1, peak -8.2 | -30.7, peak -7.4 |
+  | 0.85 (the break's) | -28.1, peak -7.8 | -30.6, peak -8.0 | -29.5, peak -6.5 |
+
+  So a rim becomes a drum 4 dB fuller and a full snare one 2.5 dB
+  leaner, at the same peak. Under 160 Hz the machine's has 5 to 11 dB
+  less than the drum.
+- **The machine's hat is as loud as the hat**, eight hits: with Synth at
+  100% -53.3 dB as it was and -53.2 the machine's; at 70% -51.2 and
+  -50.1; at 30% -44.1 and -43.9; at 0 -40.4 and -40.8. Half way along
+  the dial it is within 2 dB of both. An open hat is down to a thirtieth
+  of its peak after 82 ms, the machine's after 59.
+- **The machine percussion peaks where the high conga does** at the same
+  level (-17.3 dB): the cowbell -17.2, the clave -17.2, the toms -17.3,
+  -17.3 and -17.2, each with its level set for that. Under 160 Hz each
+  is at -85 dB or less.
+- **The gated room**, a snare through it: at 100% the room is -30.4 dB
+  over the snare's first quarter of a second, where the snare is -31.1.
+  Over the gate's first 120 ms it is 6.7 dB under the snare at 20%, 3.7
+  under at 40% and 0.2 over at 100%, and it is open for 166, 191 and 260
+  ms. From 300 ms after the hit there is none of it, and none with the
+  gate never opened. Under 160 Hz it has 31 dB less than it has above.
+  In the whole machine, sixteen seconds of `dub plate` with the room at
+  100% less the same without: -35.2 dB above 160 Hz and -61.4 under it,
+  where the mix has -19.0.
+- **The two engines agree**: the strip alone over the same eighteen
+  seconds, captured from the dev SuperCollider engine and rendered by
+  the Rust one (`scripts/dev-compare.py`). Rust less SuperCollider, in
+  dB:
+
+  | Band | Snare, kit 100% (`dub plate`) | Hat, kit 100% (`techno`) | Machine percussion (`tech house`) | Room 100% on the machine's snare (`tech house`) | The footwork's toms (`jungle dub`) |
+  | --- | --- | --- | --- | --- | --- |
+  | 160 to 400 Hz | -0.2 | -1.6 | +0.1 | 0.0 | +0.1 |
+  | 400 Hz to 1 kHz | +0.1 | -1.6 | 0.0 | +0.2 | 0.0 |
+  | 1 to 2.5 kHz | +0.3 | +0.6 | 0.0 | -0.5 | 0.0 |
+  | 2.5 to 6 kHz | +0.5 | +0.2 | -0.2 | -0.1 | +0.6 |
+  | 6 to 16 kHz | +0.3 | -0.3 | -0.7 | +0.1 | 0.0 |
+  | The side | none | -0.1 | 0.0 | -0.2 | 0.0 |
+  | Peak | +0.8 | -0.2 | +0.3 | -1.5 | +0.1 |
+
+  The hat under 1 kHz is the crunch's residue, 14 dB under the hat
+  itself: there the browser has 1.6 dB less. With the kit at 50% the hat
+  is within 0.1 dB from 1 kHz up. The room was compared on the machine's
+  snare because the drum's rim is a 4 ms burst of noise into resonators:
+  between any two takes of `dub plate`'s snare strip the band from
+  400 Hz to 1 kHz came out 1 to 4.5 dB apart, either way round (six
+  takes), with or without the room.
+- **The kit reaches every snare and hat and moves no note**: sixteen
+  bars of `dub plate` have 191 snares and hats, `jungle dub` 416, `tech
+  house` 285, `forest psy` 269, all told so at 70%, with the same notes
+  at the same moments; the shaker's 256 notes are left alone.
+- **The machine percussion** (`tech house`, thirty-two bars from bar 8):
+  at 40% 68 hits (24 cowbell, 20 clave, 24 toms), at 100% 92 (32, 20,
+  40); the figure changes at the sixteenth bar; no other voice moves;
+  none in the airlock.
+- **The boom bap with the bass**, ninety-six bars: of `chill hip hop`'s
+  287 bass notes 144 begin on a kick and 143 on the backbeat's snare,
+  none on neither; of its 240 kicks 72 are on an odd sixteenth. Of `hip
+  hop`'s 326 bass notes 258 are on a kick, 48 on the snare and 20 on
+  neither (the second of two a sixteenth apart); 43 of its 291 kicks are
+  on an odd sixteenth. On the riddim of his 10:22 mark the bass has the
+  one and the backbeat only, and the kick is the table's: the one, before
+  three and after it.
+- **The second set played** (`jungle dub`, eight bars at double time,
+  the break whole): electro 56 kicks and 32 snares with 376 hats; dembow 64 and 72; grime 48
+  kicks, 16 snares, 24 claps; footwork 80 kicks, no snare, 32 claps, 24
+  toms; footwork in threes the same with 80 hits between the sixteenths.
+- **Steppers**: of 200 riddims 16 are steppers with the dials at rest,
+  110 with Steppers at 50%, all 200 at 100%, and at 100% each one's
+  snare, hats, skank, bass, swing, lag, tempo, key and length are what
+  they were.
+- **The presets**, ninety-six bars of the track at 14:00: `electro` at
+  126 BPM has 333 kicks (its parent 384 at 134 BPM, four to every bar),
+  191 snares and as many claps, 1483 hats, every snare and hat the
+  machine's, 112 cowbells, 20 claves and 98 toms. `dancehall` at 107
+  BPM, its parent's tempo: 384 kicks, 432 snares, 384 claps, 816 hats,
+  all the machine's. `steppers` at 107 BPM: 387 kicks, four in 95 of the
+  96 bars, where `dub plate` has 121 and never four; the 210 rims and
+  2460 hats its parent has.
+- **Note for note with SuperCollider**: five dumps and nine passages
+  from the dev engine (`sc_dump_46` to `50`, `sc_perf_60` to `68`): a day
+  with Steppers at 50%; the second set under Switch-up with the throws
+  aimed at its hits; the footwork chopped and swung with the kit on its
+  drums; the footwork in threes chopped at full and tuned; the kit and
+  the percussion on written drums with the drummer's hands; the boom bap
+  at sixteenths; a steppers with the kick by thirds; and a dump and
+  sixteen bars of each new preset. All matched on the first posting,
+  and again after the boom bap was rewritten.
+- **The limits hold, and the sub sees no more**
+  (`the_machine_drums_and_the_gated_room_stay_inside_the_limits`): forty
+  bars of each new preset from bar 20 and from bar 60 with Machine
+  drums, Machine percussion and the gated room at 100%, the break
+  chopped and squashed at full, the clap, Drop impact, the octave drops,
+  the congas and Steppers at full, the hand drums' strip up 6 dB with
+  the snare's, the low shelf and the makeup at 6 dB. The peak is -1.00
+  dBFS. Under 160 Hz the passage has 0.2 to 1.0 dB less than the same
+  with the three at rest (`electro` -11.9 against -11.4 and -13.9
+  against -13.3; `dancehall` -14.2 against -13.3 and -13.8 against
+  -12.8; `steppers` -10.7 against -10.5 and -11.6 against -11.4), and
+  its loudest second no more. Four of the second set's breaks at double
+  time and full on `jungle dub`: the peak -1.00, under 160 Hz -10.3 to
+  -11.5 dB, its loudest second -8.5 at the most.
+- **`scripts/check-safety.py`** passes its 29 checks on the dev engine
+  with the gated room's synth in the desk (the batch touches the desk's
+  signal path; the master was not touched).
+- 174 Rust tests pass, and `web/test/browser.mjs`.
+
 ### The bass is the protagonist
 
 Built on 2026-12-26 from a note Eli passed on: "hypnotic without being
@@ -2565,7 +2857,7 @@ of this document says "the Sound tab" or "the Lab", read "the Dials tab":
   lower-case letters, digits, spaces, `-` and `_`, 24 at most.
   **The list is by genre** (2026-12-28): Roots dub, Deep dub and dub
   techno, House and garage, Techno, Psytrance, Jungle and drum & bass,
-  Dubstep and dancehall, then Yours for any name the pages do not know (a
+  Dubstep and grime, Dancehall, then Yours for any name the pages do not know (a
   save of his own, `random`). Which preset is in which genre is `GENRES`
   in both pages (`panel/static/index.html`, `web/app/index.html`): a new
   preset in the repository is added there, in both. The station's two

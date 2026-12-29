@@ -2,6 +2,7 @@
 # Sound-System MC Session: vocoded headlines ride the riddim like a live dub toaster (x_mc 0.92, x_news_vary 0.85, pulsing & echo-thrown tails), woven with frequent varied voice recordings (chops, stutters, megaphone/dark tone, wide tape pitches), driving pulse bass, 2-head stereo echo, console push, splashy spring, hand drums, turnaround rolls and sirens. The vocoder takes every colour in turn: giants and children, a second speaker on half the lines, held vowels and sung last chords, one-note robots and whispers, a little choir smear and ensemble.
 # Tuned to showcase the Lab and Desk controls. Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# Gated room at 20%, 2026-12-29 (New ground, batch 4). x_gate 0 is the preset as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -236,6 +237,7 @@ x_fold: 0.3
 x_four_floor: 0.0
 x_freeze: 0.4
 x_fx_colour: 0.78
+x_gate: 0.2
 x_ghosts: 0.45
 x_horn: 0.25
 x_intro: 0.4
