@@ -21,6 +21,11 @@ https://spacedub.elialbert.com.
   tracks** (`feel_gap`, Form group, rests at 40%: about half the time
   with the echo alone); **Lighter clap** (`x_clap_ease`, Drums group, 70%
   on the five house presets). Neither of the two dials has been heard.
+- **The station has a length of turn** (2026-12-28, his ask): "Day to
+  night and back in", 20 minutes to a day, under the two presets on both
+  pages. A day is the station as it was. Both engines agree line for
+  line at 20 minutes, an hour and a day (`e1` and `deep night`, by
+  hand); no fixture holds a short turn. Not heard.
 - **The Rust tests hold `feel_gap` at 1** (`Config::with` in every test's
   config): their fixtures were posted with the old gap. Post a fixture
   again with `feel_gap=1` among its settings, except the cases that name
@@ -146,7 +151,8 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
   a file and name it in `SPACEDUB_DEV_LOG`. Sixty fixtures take a quarter
   of an hour. If the Rust engine then matches, the two engines agree.
 - **A fixture with the station on is posted by hand**: load the preset,
-  `/sd/dev/clock unix-minus-now`, `/sd/station/set 1 day night`, wait
+  `/sd/dev/clock unix-minus-now`, `/sd/station/set 1 day night` (a
+  fourth argument is the turn in seconds, a day without it), wait
   seven seconds, then `/sd/dev/day` and `/sd/dev/dump`. The clock goes
   before the station, or the station mixes for the wrong hour.
 - **A dev panel gives the dev engine today's lean on the keys**: after
@@ -220,8 +226,8 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
   (`conductor.scd`) until it lands. `lend` takes the value from there.
 - **The station sets dials without a hand** (`stSetAll` in `desk.scd`):
   nothing it sets is remembered in `state/desk-last.yaml`, which is how
-  off finds its way back. `state/station.txt` holds the switch and the
-  two names. If a dial is somewhere odd, look at whether the station is
+  off finds its way back. `state/station.txt` holds the switch, the
+  two names and the length of a turn in seconds. If a dial is somewhere odd, look at whether the station is
   on before anything else.
 - **`/sd/dev/goto` to an earlier bar while the band plays is silent**
   until the clock catches up: stop, go, play.

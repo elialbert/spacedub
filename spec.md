@@ -1801,9 +1801,9 @@ its moment; controls are always set.
 
 ### The station
 
-Built on 2026-12-26 (the review's "Station mode"). It is a switch and two
-preset names, one for the day and one for the night, on the Lab tab under
-"Newest ideas". It is off unless Eli turns it on, and off is the engine as
+Built on 2026-12-26 (the review's "Station mode"). It is a switch, two
+preset names, one for the day and one for the night, and the length of a
+turn, on the Lab tab under "Newest ideas". It is off unless Eli turns it on, and off is the engine as
 it was.
 
 - **The mix.** How much of the night preset there is at a moment is the
@@ -1813,6 +1813,15 @@ it was.
   built-in value there, as when that preset is loaded. Switches change
   over at the half. Four are left alone: the hand riddim, the conductor's
   own switch, the tape's tempo and the echo time.
+- **The length of a turn** (2026-12-28). "Day to night and back in": 20
+  minutes, 1, 2, 4 or 8 hours, or a day, which is the curve above and
+  what it was. A shorter turn is counted from local midnight, starts all
+  day and is all night half way through: with an hour, day on the hour
+  and night at half past. Nothing else changes, so the dials still move
+  only when a riddim starts: a 20-minute turn is three or four steps
+  with riddims of five minutes, and with riddims as long as the turn it
+  is no turn at all. The length is kept with the station off, in the
+  fourth line of `state/station.txt`; changing it deals the day again.
 - **When the dials move.** Only when a riddim starts, to the mix at that
   moment. So a riddim is written and scripted once, nothing changes under
   a note, and joining half way gives the same desk as having been there.

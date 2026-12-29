@@ -30,8 +30,9 @@ pub struct Config {
     pub preset_name: Option<String>,
     /// Where the dials were last left by hand.
     pub last: Tuning,
-    /// The station's switch and its two presets.
-    pub station: Option<(bool, String, String)>,
+    /// The station's switch, its two presets and how long a turn takes
+    /// in seconds.
+    pub station: Option<(bool, String, String, f64)>,
     /// For the "now" buttons' choices.
     pub seed: u64,
 }
@@ -83,6 +84,17 @@ pub struct Pending {
     pub act: Action,
 }
 
+/// How long one turn of the station takes: a day unless it is one of the
+/// shorter ones the panel offers (desk.scd, `stPeriodOf`).
+pub fn station_period(v: f64) -> f64 {
+    let p = v.round();
+    if [1200.0, 3600.0, 7200.0, 14400.0, 28800.0].contains(&p) {
+        p
+    } else {
+        86400.0
+    }
+}
+
 #[derive(Default)]
 pub struct Station {
     pub on: bool,
@@ -92,6 +104,8 @@ pub struct Station {
     pub b: Option<Tuning>,
     pub rev: u64,
     pub x: f64,
+    /// How long one turn from day to night and back takes, in seconds.
+    pub period: f64,
 }
 
 pub struct CalState {
@@ -233,7 +247,7 @@ impl Controller {
             custom: cfg.custom.into_iter().collect(),
             preset_name: "e1".into(),
             preset_dirty: false,
-            station: Station { x: -1.0, ..Default::default() },
+            station: Station { x: -1.0, period: 86400.0, ..Default::default() },
             clock: ClockState::default(),
             seq: SeqState::default(),
             cond: CondState::default(),
@@ -306,7 +320,8 @@ impl Controller {
             c.apply_func(i, v);
         }
         c.dirty.clear();
-        if let Some((on, day, night)) = cfg.station {
+        if let Some((on, day, night, period)) = cfg.station {
+            c.station.period = station_period(period);
             c.station.day = clean_name(&day);
             c.station.night = clean_name(&night);
             c.station.a = c.presets.get(&c.station.day).cloned();
@@ -695,9 +710,17 @@ impl Controller {
     // moves when a riddim starts and at no other time.
 
     /// How much of the night there is at a moment: 0 to 1.
+    /// A turn shorter than a day starts all day and is all night half way
+    /// through, counted from local midnight.
     pub fn night_at(&self, t: f64) -> f64 {
-        let hour = (t + self.tz).rem_euclid(86400.0) / 3600.0;
-        (((hour - 3.0) * std::f64::consts::TAU / 24.0).cos() * 0.5) + 0.5
+        let local = t + self.tz;
+        let p = self.station.period;
+        if p >= 86400.0 {
+            let hour = local.rem_euclid(86400.0) / 3600.0;
+            (((hour - 3.0) * std::f64::consts::TAU / 24.0).cos() * 0.5) + 0.5
+        } else {
+            0.5 - (((local.rem_euclid(p) / p) * std::f64::consts::TAU).cos() * 0.5)
+        }
     }
 
     /// One dial, `x` of the way from the day preset to the night one.
@@ -759,14 +782,16 @@ impl Controller {
         }
     }
     fn station_persist(&mut self) {
-        let text = format!("{}\n{}\n{}\n", if self.station.on { 1 } else { 0 }, self.station.day, self.station.night);
+        let text = format!("{}\n{}\n{}\n{}\n", if self.station.on { 1 } else { 0 }, self.station.day, self.station.night, self.station.period as u32);
         self.persist("station", Some(&text));
     }
 
-    /// The station's switch and its two presets. It stays off unless both
-    /// can be read.
-    pub fn station_set(&mut self, on: bool, day: &str, night: &str) {
+    /// The station's switch, its two presets and how long a turn takes in
+    /// seconds (a day unless it is one of the shorter ones). It stays off
+    /// unless both presets can be read.
+    pub fn station_set(&mut self, on: bool, day: &str, night: &str, period: f64) {
         let was = self.station.on;
+        self.station.period = station_period(period);
         let d = clean_name(day);
         let n = clean_name(night);
         self.station.a = self.presets.get(&d).cloned();
@@ -1356,11 +1381,12 @@ impl Controller {
     fn send_station(&mut self) {
         let mix = if self.station.on && self.station.x >= 0.0 { self.station.x } else { self.night_at(self.wall) };
         let m = format!(
-            "{{\"t\":\"station\",\"station\":{{\"on\":{},\"day\":{},\"night\":{},\"mix\":{}}}}}",
+            "{{\"t\":\"station\",\"station\":{{\"on\":{},\"day\":{},\"night\":{},\"mix\":{},\"period\":{}}}}}",
             self.station.on,
             jstr(&self.station.day),
             jstr(&self.station.night),
-            jnum(round_to(mix, 0.001))
+            jnum(round_to(mix, 0.001)),
+            self.station.period as u32
         );
         if m != self.sent_station {
             self.sent_station = m.clone();
@@ -1453,7 +1479,7 @@ impl Controller {
             "preset_changes" => self.send_changes(),
             "preset_random" => self.preset_random(),
             "preset_import" => self.preset_import(s(1), &s(2).replace("\\n", "\n")),
-            "station" => self.station_set(num(1) > 0.5, s(2), s(3)),
+            "station" => self.station_set(num(1) > 0.5, s(2), s(3), num(4)),
             "mic_play" => self.mic_play_now(num(1) > 0.5),
             "news_play" => self.news_play_now(),
             "tape" => self.tape_op(s(1), num(2)),

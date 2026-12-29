@@ -45,7 +45,7 @@
 	// every dial somewhere between them by the clock. See "the station"
 	// below.
 	var stationPath = root +/+ "state/station" ++ instTag ++ ".txt";
-	var stOn = false, stDay = "", stNight = "", stA, stB, stRev = 0, stX = -1;
+	var stOn = false, stDay = "", stNight = "", stA, stB, stRev = 0, stX = -1, stPeriod = 86400, stPeriodOf;
 	var stSkip, stSnap, stFeel, stRead, stNightAt, stMix, stSetAll, stApply, stNow, stRestore, stWrite, stOff, sendStation;
 	var tapeNames, tapePaths, tapeBufs, tapeDur = 0, tapeSeek = 0, tapeSeekAt = 0, tapePos = 0, tapeSynth;
 	var stripNames, strips, stripGroup, fxGroup, retGroup, outGroup;
@@ -1015,10 +1015,25 @@
 				};
 				out;
 			};
-			// How much of the night there is at a moment: 0 to 1.
+			// How long one turn from day to night and back takes, in
+			// seconds: a day unless the panel asks for one of the shorter
+			// ones.
+			stPeriodOf = { |v|
+				var p = (v ? 86400).asFloat.round.asInteger;
+				if([1200, 3600, 7200, 14400, 28800].includes(p)) { p } { 86400 };
+			};
+			// How much of the night there is at a moment: 0 to 1. A turn
+			// shorter than a day starts all day and is all night half way
+			// through: with an hour, day on the hour and night at half past.
+			// The turns are counted from local midnight.
 			stNightAt = { |t|
-				var hour = ((t + (ctx[\tzOffset] ? 0)) % 86400) / 3600;
-				(((hour - 3) * 2pi / 24).cos * 0.5) + 0.5;
+				var local = t + (ctx[\tzOffset] ? 0);
+				if(stPeriod >= 86400) {
+					var hour = (local % 86400) / 3600;
+					(((hour - 3) * 2pi / 24).cos * 0.5) + 0.5;
+				} {
+					0.5 - ((((local % stPeriod) / stPeriod) * 2pi).cos * 0.5);
+				};
 			};
 			// One dial, `x` of the way from the day preset to the night one.
 			// A dial a preset does not name is at its built-in value there,
@@ -1068,14 +1083,14 @@
 			};
 			stWrite = {
 				File.mkdir(root +/+ "state");
-				File.use(stationPath, "w", { |f| f.write("%\n%\n%\n".format(if(stOn) { 1 } { 0 }, stDay, stNight)) });
+				File.use(stationPath, "w", { |f| f.write("%\n%\n%\n%\n".format(if(stOn) { 1 } { 0 }, stDay, stNight, stPeriod)) });
 			};
 			// A preset was loaded by hand, or the desk reset: the dials are
 			// already where they should be.
 			stOff = { if(stOn) { stOn = false; stX = -1; stWrite.(); sendStation.() } };
 			sendStation = {
 				panelAddr.sendMsg('/sd/station', if(stOn) { 1 } { 0 }, stDay, stNight,
-					(if(stOn and: { stX >= 0 }) { stX } { stNightAt.(Date.getDate.rawSeconds) }).asFloat);
+					(if(stOn and: { stX >= 0 }) { stX } { stNightAt.(Date.getDate.rawSeconds) }).asFloat, stPeriod);
 			};
 			// For the clock: the note-writing dials for a riddim starting
 			// at `t`, or nil with the station off; and what the day's
@@ -1092,11 +1107,12 @@
 					out;
 				} { nil };
 			};
-			ctx[\stationKey] = { if(stOn) { [stDay, stNight, stRev] } { nil } };
+			ctx[\stationKey] = { if(stOn) { [stDay, stNight, stRev, stPeriod] } { nil } };
 			ctx[\stationApply] = { |t| stApply.(t) };
 			if(File.exists(stationPath)) {
 				var lines = File.readAllString(stationPath).split($\n);
 				stDay = cleanName.(lines[1] ? ""); stNight = cleanName.(lines[2] ? "");
+				stPeriod = stPeriodOf.(if((lines[3] ? "").isEmpty) { nil } { lines[3].asFloat });
 				stA = stRead.(stDay); stB = stRead.(stNight);
 				stOn = ((lines[0] ? "0").asInteger == 1) and: { stA.notNil } and: { stB.notNil };
 			};
@@ -1538,18 +1554,20 @@
 				var name = cleanName.(msg[1] ? "");
 				if(name.notEmpty) { stOff.(); loadPreset.(name) };
 			});
-			// /sd/station/set on day night: the station's switch and its two
-			// presets. It stays off unless both can be read.
+			// /sd/station/set on day night period: the station's switch, its
+			// two presets and how long a turn takes in seconds (a day when
+			// left out). It stays off unless both presets can be read.
 			onDesk.('/sd/station/set', { |msg|
 				var was = stOn, d = cleanName.(msg[2] ? ""), n = cleanName.(msg[3] ? "");
 				var a = stRead.(d), b = stRead.(n);
 				stDay = d; stNight = n; stA = a; stB = b; stRev = stRev + 1;
+				stPeriod = stPeriodOf.(msg[4]);
 				stOn = ((msg[1] ? 0).asFloat > 0.5) and: { a.notNil } and: { b.notNil };
 				stX = -1;
 				stWrite.();
 				if(stOn) { stNow.() } { if(was) { stRestore.() } };
 				sendStation.();
-				"DESK station % (% by day, % by night)".format(if(stOn) { "on" } { "off" }, d, n).postln;
+				"DESK station % (% by day, % by night, a turn of % s)".format(if(stOn) { "on" } { "off" }, d, n, stPeriod).postln;
 			});
 			SystemClock.sched(1, { sendPreset.(); 2 });
 

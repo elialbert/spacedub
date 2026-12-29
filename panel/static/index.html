@@ -181,8 +181,9 @@
     <div class="dim">Your settings are remembered across restarts. This puts every dial, on every tab, back to where the loaded preset has it.</div>
     </details>
     <details><summary>Station: two presets and the clock<small id="stSum"></small></summary>
-    <div class="dim">Two presets and the clock. Every dial sits between the day preset and the night preset: all night at three in the morning, all day at three in the afternoon, half way at nine. The dials move only when a riddim starts, so nothing changes under a note. Turning it on or off deals the day again where the two differ in Slower: the music jumps to another riddim. While it is on, Slower, Sparser, Melodic, Restless, the Bass buttons and the other dials that write the notes are the station's and spring back; any other dial you move is yours until the next riddim. Off, every dial goes back to where you left it. Loading a preset turns it off.</div>
+    <div class="dim">Two presets and the clock. Every dial sits between the day preset and the night preset: all night at three in the morning, all day at three in the afternoon, half way at nine. A shorter turn starts all day and is all night half way through, counted from midnight: with an hour, day on the hour and night at half past. The dials move only when a riddim starts, so nothing changes under a note. Turning it on or off deals the day again where the two differ in Slower: the music jumps to another riddim. While it is on, Slower, Sparser, Melodic, Restless, the Bass buttons and the other dials that write the notes are the station's and spring back; any other dial you move is yours until the next riddim. Off, every dial goes back to where you left it. Loading a preset turns it off.</div>
     <div class="row" style="margin-top:8px"><label class="dim" style="flex:1">By day<br><select id="stDay"></select></label><label class="dim" style="flex:1">By night<br><select id="stNight"></select></label></div>
+    <div class="row"><label class="dim" style="flex:1">Day to night and back in<br><select id="stPeriod"><option value="1200">20 minutes</option><option value="3600">1 hour</option><option value="7200">2 hours</option><option value="14400">4 hours</option><option value="28800">8 hours</option><option value="86400" selected>A day</option></select></label></div>
     <div class="row"><button id="stBtn" class="nowait">Station: off</button></div>
     <div class="status" id="stTxt"></div>
     </details>
@@ -1483,6 +1484,8 @@ function renderStation() {
       if (list.includes(want)) sel.value = want;
     });
   }
+  // What the engine has, unless the picker is open.
+  if (document.activeElement !== $('stPeriod')) $('stPeriod').value = String(s.period || 86400);
   $('stBtn').textContent = 'Station: ' + (s.on ? 'on' : 'off');
   $('stSum').textContent = s.on ? 'on' : 'off';
   $('stBtn').classList.toggle('on', !!s.on);
@@ -1493,7 +1496,7 @@ function renderStation() {
   // On the first tab too, so a moving dial is no surprise.
   renderPresets();
 }
-const stSend = on => send({ cmd: 'station', on, day: $('stDay').value, night: $('stNight').value });
+const stSend = on => send({ cmd: 'station', on, day: $('stDay').value, night: $('stNight').value, period: +$('stPeriod').value });
 $('stBtn').onclick = () => {
   const on = !(st.station || {}).on;
   if (on && $('stDay').value === $('stNight').value) { $('stTxt').textContent = 'Pick two different presets.'; return; }
@@ -1502,6 +1505,8 @@ $('stBtn').onclick = () => {
   stSend(on);
 };
 ['stDay', 'stNight'].forEach(id => $(id).onchange = () => { if ((st.station || {}).on) stSend(true); });
+// The length of a turn is kept with the station off too.
+$('stPeriod').onchange = () => stSend(!!(st.station || {}).on);
 $('pSave').onclick = () => {
   const pr = st.preset || {};
   if (pr.name && confirm('Save the dials as they are over "' + pr.name + '"?')) { send({ cmd: 'preset_save', name: pr.name }); $('pTxt').textContent = 'Saved "' + pr.name + '".'; }

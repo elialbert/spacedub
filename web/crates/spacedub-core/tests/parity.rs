@@ -104,7 +104,7 @@ fn dump(case: &Case) -> Vec<String> {
     // As the engine does every half second: this deals the day.
     c.send_band();
     if let Some((day, night)) = case.station {
-        c.station_set(true, day, night);
+        c.station_set(true, day, night, 86400.0);
     }
     // The dials have rested: a changed day is dealt again.
     c.mono = 5.0;

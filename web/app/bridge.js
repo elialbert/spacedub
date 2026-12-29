@@ -29,7 +29,7 @@ window.SD = (() => {
     t: 'state', engine: {}, engine_alive: false, desk: {}, spec: {}, strips: [],
     tape: { files: 0, playing: 0, pos: 0, dur: 0 }, band: {}, cond: {},
     preset: { name: '', dirty: false }, presets: [], custom: [],
-    station: { on: false, day: '', night: '', mix: 0 },
+    station: { on: false, day: '', night: '', mix: 0, period: 86400 },
     outside: { mic: 0, mic_hours: 24, news: 0, lean: {} },
     audio: { state: 'off', sr: 0, latency: 0, error: '' },
     others: [], yielding: false,
@@ -73,7 +73,7 @@ window.SD = (() => {
     let cfg = `sr\t${sr}\ntz\t${-new Date().getTimezoneOffset() * 60}\nseed\t${Math.floor(Math.random() * 2 ** 31)}\n`;
     cfg += `preset_name\t${LS.get('sd_preset_name', 'e1')}\n`;
     const stn = LS.get('sd_station').split('\n');
-    if (stn.length >= 3) cfg += `station\t${stn[0]}\t${stn[1]}\t${stn[2]}\n`;
+    if (stn.length >= 3) cfg += `station\t${stn[0]}\t${stn[1]}\t${stn[2]}\t${stn[3] || 86400}\n`;
     cfg += '@desk_yaml\n' + (LS.get('sd_desk_yaml') || bundle.desk_yaml) + '\n';
     cfg += '@last\n' + LS.get('sd_desk_last') + '\n';
     for (const [name, text] of Object.entries(bundle.presets)) {
@@ -369,7 +369,7 @@ window.SD = (() => {
       case 'preset_load': case 'preset_save': case 'preset_delete': cmd(o.cmd, o.name); break;
       case 'preset_changes': cmd('preset_changes'); break;
       case 'preset_random': cmd('preset_random'); break;
-      case 'station': cmd('station', o.on ? 1 : 0, o.day, o.night); break;
+      case 'station': cmd('station', o.on ? 1 : 0, o.day, o.night, o.period || 86400); break;
       case 'unlock': cmd('unlock', o.on ? 1 : 0); break;
       case 'tone': resume(); cmd('tone', o.type, o.freq, o.db, o.bypass ? 1 : 0, o.dur || 90); break;
       case 'cal_set': cmd('cal_set', o.key, o.value); break;

@@ -100,13 +100,24 @@ def on_changes(_addr: str, *args) -> None:
     asyncio.ensure_future(broadcast({"t": "changes", "preset": str(args[0]), "total": int(args[1]), "changes": rows}))
 
 # The station: two presets mixed by the clock (engine/desk.scd).
-station = {"on": False, "day": "", "night": "", "mix": 0.0}
+station = {"on": False, "day": "", "night": "", "mix": 0.0, "period": 86400}
+
+
+def station_period(v) -> int:
+    """How long one turn of the station takes, in seconds: a day unless it
+    is one of the shorter ones the panel offers."""
+    try:
+        p = int(float(v))
+    except (TypeError, ValueError):
+        return 86400
+    return p if p in (1200, 3600, 7200, 14400, 28800) else 86400
 
 
 def on_station(_addr: str, *args) -> None:
     if len(args) < 4:
         return
-    new = {"on": bool(args[0]), "day": str(args[1]), "night": str(args[2]), "mix": round(float(args[3]), 3)}
+    new = {"on": bool(args[0]), "day": str(args[1]), "night": str(args[2]), "mix": round(float(args[3]), 3),
+           "period": int(args[4]) if len(args) > 4 else 86400}
     if new != station:
         station.update(new)
         if sockets:
@@ -506,7 +517,8 @@ def handle_cmd(msg: dict) -> None:
         engine.send_message("/sd/desk/reset", [])
     elif cmd == "station":
         engine.send_message("/sd/station/set", [
-            1 if msg.get("on") else 0, preset_name(msg.get("day")), preset_name(msg.get("night"))])
+            1 if msg.get("on") else 0, preset_name(msg.get("day")), preset_name(msg.get("night")),
+            station_period(msg.get("period"))])
 
 
 async def ws_handler(request: web.Request) -> web.WebSocketResponse:

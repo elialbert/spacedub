@@ -161,7 +161,7 @@ unsafe fn text<'a>(p: *const u8, len: usize) -> &'a str {
 /// tz      -21600
 /// seed    12345
 /// preset_name     e1
-/// station 1       e1      deep night
+/// station 1       e1      deep night      86400
 /// @desk_yaml
 /// bass.fader: 1.71
 /// @last
@@ -211,7 +211,7 @@ fn parse_config(src: &str) -> Config {
                 "preset_name" => cfg.preset_name = a.get(1).map(|s| s.to_string()),
                 "station" => {
                     if a.len() >= 4 {
-                        cfg.station = Some((a[1] == "1", a[2].to_string(), a[3].to_string()));
+                        cfg.station = Some((a[1] == "1", a[2].to_string(), a[3].to_string(), num(4).unwrap_or(86400.0)));
                     }
                 }
                 _ => {}

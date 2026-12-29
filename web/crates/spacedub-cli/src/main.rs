@@ -95,8 +95,10 @@ fn dump(args: &Args) {
     // As the engine does every half second: this deals the day.
     c.send_band();
     if let Some(st) = args.one("station") {
-        if let Some((day, night)) = st.split_once(',') {
-            c.station_set(true, day, night);
+        // day,night or day,night,seconds for a turn shorter than a day.
+        let mut it = st.splitn(3, ',');
+        if let (Some(day), Some(night)) = (it.next(), it.next()) {
+            c.station_set(true, day, night, it.next().and_then(|p| p.parse().ok()).unwrap_or(86400.0));
         }
     }
     // The dials have rested: a changed day is dealt again.
@@ -271,7 +273,7 @@ fn main() {
         "lost" => lost(&args),
         _ => {
             eprintln!("usage:");
-            eprintln!("  spacedub-cli dump --unix T --tz OFFSET [--preset NAME] [--set key=value]... [--station day,night] [--day]");
+            eprintln!("  spacedub-cli dump --unix T --tz OFFSET [--preset NAME] [--set key=value]... [--station day,night[,seconds]] [--day]");
             eprintln!("  spacedub-cli render --out OUT.wav --seconds N --unix T --tz OFFSET [--preset NAME] [--set key=value]...");
             eprintln!("                      [--bar B] [--visit melodica|perc|sigh|siren|horn|drone]... [--no-conductor] [--sr RATE]");
             eprintln!("  spacedub-cli bands FILE.wav... [--skip SECONDS]");

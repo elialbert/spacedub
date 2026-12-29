@@ -191,6 +191,10 @@ try {
   await js(`SD.send({ cmd: 'station', on: true, day: 'e1', night: 'deep night' }); return true;`);
   await until(`SD.st.station.on === true`, 5000, 'the station to come on');
   check(true, 'the station comes on', await js(`return document.getElementById('stTxt').textContent;`));
+  // The length of a turn: from the picker to the engine and back.
+  await js(`const s = document.getElementById('stPeriod'); s.value = '3600'; s.onchange(); return true;`);
+  await until(`SD.st.station.period === 3600`, 5000, 'the station to turn in an hour');
+  check(await js(`return SD.st.station.on && localStorage.getItem('sd_station').split('\\n')[3] === '3600';`), 'the station turns in an hour, and remembers it');
   await js(`SD.send({ cmd: 'station', on: false, day: 'e1', night: 'deep night' }); return true;`);
   await until(`SD.st.station.on === false`, 5000);
   await js(`SD.send({ cmd: 'p', k: 'visit_melodica', v: 1 }); SD.send({ cmd: 'p', k: 'echo.runaway', v: 1 }); return true;`);

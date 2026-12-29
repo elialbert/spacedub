@@ -141,6 +141,7 @@ impl Controller {
         if self.station.on {
             key.push(-1.0);
             key.push(self.station.rev as f64);
+            key.push(self.station.period);
             for b in self.station.day.bytes().chain([0u8]).chain(self.station.night.bytes()) {
                 key.push(b as f64);
             }
