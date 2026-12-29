@@ -2960,6 +2960,56 @@ is good for judging the desk, the effects, the patterns and the pacing.
 - All tunable values live in plain text files in the repo, so a good tuning
   is a commit.
 
+### The board
+
+The whole machine on one desktop screen: a desk drawn in CSS and SVG that
+covers the page. It is the same page and so the same engine, in both
+versions. It opens from the BOARD button in the header (shown only in a
+window at least 900 by 500) or at `/board` (`?board` also works), and Esc
+or the PANEL button shuts it. On the SuperCollider panel `/board` can stay
+open on a monitor while the phone drives.
+
+- **What is on it.** Every strip with its three sends, high-pass, throw
+  lamps, pre-fader lamp, cut lamp and fader; every dial and switch of the
+  Dials, Outside and Desk tabs as a knob or a lamp in a module of its
+  group; the echo, spring, chamber, bus and room units; the presets by
+  genre; three needle meters (output, after the limiter, sub), the gain
+  reduction, the gate, and the conductor's density, wetness, tension,
+  version and bar of eight. Two screens carry the text: one has what the
+  bar at the bottom of the page says, the other the preset and "hands on
+  the desk", the last controls that moved and where to.
+- **It follows and it plays.** A control moves when the engine moves it
+  and glows for a moment. Drag a knob or a fader up and down (Shift for a
+  fine hand); press a lamp to turn a switch over; hold a throw or the
+  runaway. Start, Hold, Skip, Mark, Conductor, Give back, Build & drop,
+  Strike the spring, a button for each visitor and the presets are
+  buttons. A label by the pointer names the control and gives its value,
+  and follows the value while it is dragged. A double click puts a knob
+  or a fader back to what the loaded preset has (it asks the engine for
+  the list of changes, so a change past the engine's first 80 is not
+  found). A control the conductor was playing that a hand has taken gets
+  a white dot until Give back.
+- **The dot is a best guess.** The engines report only how many controls
+  are in the hand, the SuperCollider one once a bar. The board marks the
+  controls touched last when that number goes up.
+  [`docs/BOARD_NEXT.md`](docs/BOARD_NEXT.md) has what the engines would
+  need to say for it to be exact.
+- **It fits.** The desk is laid out 1080 high and as wide as the window's
+  shape asks, then scaled as one piece; the knobs in each region are the
+  largest with which every module fits.
+- **How it is made.** One file, `panel/static/board.js`, loaded by both
+  pages (the web build copies it and makes `board.html`; the panel serves
+  `/board` and `/board.js`). It wraps the page's `ctl()`, `toggle()` and
+  `build()`, so it learns every control the page makes, with its name,
+  range and group: a dial added to the page is on the board with nothing
+  done here. A group the board does not know goes into a module called
+  More. It sets a parameter through the page's `P()` and redraws through
+  the page's `reg()`.
+- **Not on it:** the echo-time pads and tap tempo, the tape's transport,
+  saving and deleting presets, the station, the output switch and the
+  power button, and Calibrate, which stays behind its lock on the page.
+  What comes next is in [`docs/BOARD_NEXT.md`](docs/BOARD_NEXT.md).
+
 ## 11. Offline rendering
 
 As built: `scripts/render.py` renders any moment from the private

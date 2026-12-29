@@ -5,6 +5,24 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
+## The board (branch `board`, not yet in `main`)
+
+(2026-12-29.) A view of the whole machine for a desktop screen, at
+`/board` and behind a BOARD button in the header, in both pages: every
+strip, dial and switch as a fader, a knob or a lamp, three meters and two
+screens with the text of the bar at the bottom. It follows the engine and
+every control answers a hand. `spec.md`, "The board", says what it does;
+[`docs/BOARD_NEXT.md`](docs/BOARD_NEXT.md) what comes next, most of which
+needs both engines to report more.
+
+- It is `panel/static/board.js` and one script tag in each `index.html`.
+- Checked in headless Chrome with the sound off: the web page with its
+  engine (`web/test/browser.mjs` has a check for it), and the panel's
+  page against a made-up socket. **Not yet opened on the live panel**:
+  `/board` and `/board.js` are new routes in `panel/server.py`, so the
+  panel has to be restarted once this is merged.
+- **Eli has not looked at it yet.**
+
 ## Now
 
 **The new-ground plan is being built; batches 0 to 4 of 9 are done.**

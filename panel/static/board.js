@@ -99,6 +99,75 @@ function nameText(k) {
   try { return dialName(k); } catch (e) { return k; }
 }
 
+// The label by the hand: the name and the value of the control under the
+// pointer, and of the one being held, as it moves.
+let tip = null, tipAt = null;
+function tipShow(node, key, more, note) { tipAt = { node, key, more, note }; tipDraw(); }
+function tipHide(node) { if (tipAt && (!node || tipAt.node === node) && !tipAt.stay) { tipAt = null; tipDraw(); } }
+function tipDraw() {
+  if (!tip) return;
+  tip.classList.toggle('on', !!tipAt && open);
+  if (!tipAt || !open) return;
+  const { node, key, more, note } = tipAt;
+  if (!node.isConnected) { tipAt = null; tip.classList.remove('on'); return; }
+  const val = note || valText(key);
+  put(tip.firstChild, nameText(key).replace(/:\s*$/, '') + (val ? '   ' + val : ''));
+  put(tip.lastChild, [more, mine.has(key) ? 'In your hands: the conductor leaves it alone until Give back.' : ''].filter(Boolean).join(' '));
+  const r = node.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(4, Math.min(innerWidth - w - 4, r.left + r.width / 2 - w / 2)) + 'px';
+  tip.style.top = (r.top - h - 8 < 4 ? r.bottom + 8 : r.top - h - 8) + 'px';
+}
+function hover(node, key, more) {
+  node.addEventListener('mouseenter', () => { if (!tipAt || !tipAt.stay) tipShow(node, key, more); });
+  node.addEventListener('mouseleave', () => tipHide(node));
+}
+// In your hands: a control the conductor was playing, taken by a hand
+// here. The engine only says how many there are (and the SuperCollider
+// one says so once a bar), so this is a best guess: when the number goes
+// up, the controls touched last are the ones marked, and every mark goes
+// when the number is back to nought (Give back, or a new preset). A
+// throw is given back as it is let go, and is never marked.
+const mine = new Set(), boxes = {};
+let cands = [], ovWas = 0;
+function markMine() { for (const k in boxes) boxes[k].forEach(b => b.classList.toggle('mine', mine.has(k))); }
+function took(key) {
+  if (mine.has(key) || !dk.cond_auto || !(st.band || {}).playing) return;
+  cands = cands.filter(c => c.key !== key);
+  cands.push({ key, t: Date.now() });
+}
+setInterval(() => {
+  const n = (st.cond || {}).overrides || 0;
+  cands = cands.filter(c => Date.now() - c.t < 8000);
+  if (n > ovWas && cands.length) { cands.slice(ovWas - n).forEach(c => mine.add(c.key)); cands = []; markMine(); }
+  if (!n && mine.size) { mine.clear(); markMine(); }
+  ovWas = n;
+}, 150);
+// Back to the preset: a double click asks the engine what has changed
+// since the preset was saved (the page's own list), and puts this one
+// control back to what the preset has.
+let back = null, backN = 0;
+const changes0 = window.renderChanges;
+window.renderChanges = function (m) {
+  if (back) {
+    const { node, key } = back, row = (m.changes || []).find(r => r[0] === key);
+    back = null;
+    if (row) { P(key, row[2]); draw(key); took(key); }
+    const note = row ? 'back to ' + valText(key) : m.total > (m.changes || []).length ? 'not in the engine\'s list' : 'already as the preset has it';
+    const n = ++backN;
+    tipShow(node, key, '', note); tipAt.stay = true;
+    setTimeout(() => { if (n === backN && tipAt && tipAt.node === node) { tipAt = null; tipDraw(); } }, 1400);
+  }
+  return changes0.apply(this, arguments);
+};
+function reset(node, key) {
+  node.addEventListener('dblclick', e => {
+    e.preventDefault();
+    back = { node, key };
+    send({ cmd: 'preset_changes' });
+    setTimeout(() => { if (back && back.node === node) back = null; }, 2000);
+  });
+}
+
 // A hand on a control. Dragged up and down (Shift for a fine hand), it
 // sets the parameter through the page's own P(), so the engine, the
 // page's slider and this control all move together. While it is held the
@@ -113,10 +182,12 @@ function grab(box, key, toX, toV, redraw, span) {
     const len = span ? span() : 170;
     try { box.setPointerCapture(e.pointerId); } catch (err) {}
     box._held = true; box.classList.add('grab');
+    tipShow(box, key); tipAt.stay = true;
     const move = ev => {
       x = clamp(x + (y - ev.clientY) / len * (ev.shiftKey ? 0.15 : 1)); y = ev.clientY;
       v = toV(x);
-      dk[key] = v; redraw(true);
+      dk[key] = v; redraw(true); tipDraw();
+      if (!last) took(key);
       if (Date.now() - last > 40) { last = Date.now(); P(key, v); draw(key); tick(); }
     };
     const end = () => {
@@ -124,6 +195,7 @@ function grab(box, key, toX, toV, redraw, span) {
       ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => box.removeEventListener(n, end));
       if (v !== undefined) { P(key, v); draw(key); }
       box.classList.remove('grab');
+      if (tipAt && tipAt.node === box) { tipAt.stay = false; if (!box.matches(':hover')) tipHide(box); }
       setTimeout(() => { box._held = false; redraw(); }, 400);
     };
     box.addEventListener('pointermove', move);
@@ -158,7 +230,9 @@ function knob(c, cls) {
   };
   bind(c.key, redraw);
   grab(ring, c.key, toX, toV, redraw);
-  box.onmouseenter = () => { box.title = (c.label || nameText(c.key)) + '\n' + valText(c.key) + '\nDrag up or down. Shift for a fine hand.'; };
+  reset(ring, c.key);
+  hover(ring, c.key, (c.label && c.label.includes(': ') ? c.label.slice(c.label.indexOf(': ') + 2) + '. ' : '') + 'Drag up or down, Shift for a fine hand. Double click: back to the preset.');
+  (boxes[c.key] = boxes[c.key] || []).push(box);
   return box;
 }
 // A lamp for a switch: a press turns it over. A held one (a throw, the
@@ -178,8 +252,9 @@ function lamp(key, label, cls, colour, held) {
     last = on;
   });
   if (held) hold(box, () => { P(key, 1); draw(key); }, () => { P(key, 0); draw(key); });
-  else box.onclick = () => { P(key, dk[key] > 0.5 ? 0 : 1); draw(key); tick(); };
-  box.onmouseenter = () => { box.title = nameText(key) + '\n' + valText(key) + (held ? '\nHold it down.' : ''); };
+  else box.onclick = () => { P(key, dk[key] > 0.5 ? 0 : 1); draw(key); took(key); tick(); };
+  hover(box, key, held ? 'Hold it down.' : 'Press to turn it over.');
+  (boxes[key] = boxes[key] || []).push(box);
   return box;
 }
 // A button that does one thing when it is pressed.
@@ -211,7 +286,9 @@ function fader(key) {
   bind(key, redraw);
   // The cap follows the hand at the hand's own speed.
   grab(box, key, toX, x => lo + (hi - lo) * x, redraw, () => Math.max(40, box.getBoundingClientRect().height - 13));
-  box.onmouseenter = () => { box.title = nameText(key) + '\n' + valText(key); };
+  reset(box, key);
+  hover(box, key, 'Drag up or down, Shift for a fine hand. Double click: back to the preset.');
+  (boxes[key] = boxes[key] || []).push(box);
   return box;
 }
 
@@ -304,6 +381,7 @@ function frame() {
   S.strips = el('div', 'bd-plate bd-strips'); S.rack = el('div', 'bd-flow bd-rack'); S.presets = el('div', 'bd-plate bd-presets');
   low.appendChild(S.strips); low.appendChild(S.rack); low.appendChild(S.presets);
   stage.appendChild(low);
+  tip = el('div', 'bd-tip'); tip.appendChild(el('b')); tip.appendChild(el('span')); root.appendChild(tip);
   document.body.appendChild(root);
 }
 
@@ -316,7 +394,8 @@ function module(title, hue) {
   return { m, g };
 }
 function layout() {
-  binds = [];
+  binds = []; tipAt = null; tipDraw();
+  for (const k in boxes) delete boxes[k];
   const strips = st.strips || [], spec = st.spec || {};
   [S.dials, S.rack, S.strips].forEach(e => e.textContent = '');
   S.reels = null; presetSig = '';
@@ -386,6 +465,7 @@ function layout() {
     S.strips.appendChild(s);
   });
   S.low.style.gridTemplateColumns = Math.min(strips.length * 46 + 78, Math.round(S.W * 0.55)) + 'px 1fr ' + Math.round(S.W * 0.17) + 'px';
+  markMine();
   if (open) { drawAll(); fitAll(); }
 }
 
@@ -482,6 +562,7 @@ function tick() {
     S.reels.classList.toggle('run', !!on);
     S.reels.style.setProperty('--spin', Math.max(0.4, (dk['echo.time'] || 0.4) * 6).toFixed(2) + 's');
   }
+  tipDraw();
   drawPresets();
 }
 setInterval(tick, 200);
@@ -604,6 +685,16 @@ html.bd-open { overflow: hidden; }
 .bd-k.hot .bd-ring { filter: drop-shadow(0 0 5px var(--c)) brightness(1.35); }
 .bd-k.hot label { color: #fff; }
 .bd-k.none { visibility: hidden; }
+.bd-tip { display: none; position: fixed; z-index: 2; max-width: 300px; padding: 6px 9px; border-radius: 4px; pointer-events: none; background: #07160e; box-shadow: 0 0 0 1px #3a3d3b, 0 6px 18px #000c;
+  font: 12px/1.35 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #b6ffd2; }
+.bd-tip.on { display: block; }
+.bd-tip b { display: block; white-space: pre; }
+.bd-tip span { display: block; color: #5fae7e; font-size: 10.5px; } .bd-tip span:empty { display: none; }
+/* in your hands */
+.bd-k.mine, .bd-fader.mine { position: relative; }
+.bd-k.mine::after, .bd-fader.mine::after { content: ""; position: absolute; top: 0; right: calc(50% - var(--ks, 20px) / 2 - 3px); width: 5px; height: 5px; border-radius: 50%; background: #fff; box-shadow: 0 0 5px #fff, 0 0 0 1px #000; pointer-events: none; }
+.bd-fader.mine::after { top: auto; right: calc(50% - 16px); bottom: calc(var(--x) * (100% - 13px) + 4px); }
+.bd-sw.tiny.mine::after, .bd-sw.cut.mine::after { right: 0; width: 4px; height: 4px; }
 .bd-ring.bd-live, .bd-fader.bd-live { cursor: ns-resize; }
 .bd-sw.bd-live, .bd-push { cursor: pointer; }
 .grab .bd-cap, .grab .bd-fcap { transition: none; }
