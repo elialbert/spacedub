@@ -573,7 +573,7 @@ impl Controller {
         // `break_bar` has it after the chop.)
         let x_break = self.get("x_break");
         let brk_double = self.get("x_break_double") > 0.5;
-        let brk_kind = crate::music::seq::break_kind(r.seed, self.get("x_break_kind"));
+        let brk_kind = crate::music::seq::break_kind(r.seed, self.get("x_break_kind"), self.get("x_break_set") > 0.5);
         let brk_chop = self.get("x_break_chop");
         let break_hit = |voice: &str, bar: i64| -> Option<i64> {
             let (lo, hi) = match voice {
@@ -1488,7 +1488,7 @@ impl Controller {
         // the throws of the drums there are aimed at that one's hits.
         if self.get("x_switch") > 0.0 && x_break > 0.0 {
             let ts = self.targets(&out, r, false);
-            let kind2 = (brk_kind + 1) % 6;
+            let kind2 = crate::music::seq::next_break(brk_kind, true);
             let hit2 = |voice: &str, bar: i64| -> Option<i64> {
                 let (lo, hi) = match voice {
                     "kick" => (0.0, 0.0),
@@ -2190,8 +2190,8 @@ impl Controller {
             self.get("lean_on"),
             round_to(self.get("feel_sparse"), 0.05),
         ];
-        key.extend(r.feel.unwrap_or([-1.0; 17]));
-        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy", "x_breakdown", "x_break", "x_break_double", "x_break_kind", "x_break_chop", "x_rave", "x_mc_fast"] {
+        key.extend(r.feel.unwrap_or([-1.0; 18]));
+        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy", "x_breakdown", "x_break", "x_break_double", "x_break_kind", "x_break_chop", "x_rave", "x_mc_fast", "x_break_set"] {
             key.push(round_to(self.get(k), 0.02));
         }
         // The Story dials that write the script; and, where a pass reads

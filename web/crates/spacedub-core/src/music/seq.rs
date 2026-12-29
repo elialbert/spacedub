@@ -27,6 +27,20 @@ const MICRO_PING: f64 = 0.48;
 // House (the Lab's House section; see `play_step`). Each table is of
 // figures two bars long, the step counted 0 to 31.
 /// [step, drum, level]: 0 the low conga, 1 the high one, 2 a slap, 3 a tom.
+/// Machine percussion (`x_machine_perc`): [step, sound, level], 0 the
+/// cowbell, 1 the clave, 2 to 4 the low, the middle and the high tom.
+const MPERC_PATS: [&[[f64; 3]]; 4] = [
+    &[[2.0, 0.0, 0.8], [6.0, 0.0, 0.6], [10.0, 0.0, 0.8], [13.0, 0.0, 0.5], [18.0, 0.0, 0.8], [22.0, 0.0, 0.6], [26.0, 0.0, 0.8], [28.0, 4.0, 0.7], [29.0, 3.0, 0.8], [30.0, 2.0, 0.9]],
+    &[[0.0, 1.0, 0.9], [6.0, 1.0, 0.8], [12.0, 1.0, 0.9], [14.0, 0.0, 0.5], [20.0, 1.0, 0.8], [24.0, 1.0, 0.9], [30.0, 0.0, 0.6]],
+    &[[4.0, 0.0, 0.7], [12.0, 0.0, 0.7], [20.0, 0.0, 0.7], [24.0, 4.0, 0.8], [26.0, 4.0, 0.6], [27.0, 3.0, 0.8], [29.0, 3.0, 0.6], [30.0, 2.0, 0.9]],
+    &[[0.0, 1.0, 0.9], [3.0, 1.0, 0.7], [7.0, 1.0, 0.8], [10.0, 1.0, 0.7], [12.0, 1.0, 0.9], [16.0, 2.0, 0.7], [19.0, 3.0, 0.6], [22.0, 1.0, 0.8], [26.0, 0.0, 0.7], [28.0, 1.0, 0.8]],
+];
+/// Their pitches, lengths and places, and each one's level, set by
+/// measurement against the congas.
+const MPERC_HZ: [f64; 5] = [540.0, 2500.0, 200.0, 265.0, 350.0];
+const MPERC_DECAY: [f64; 5] = [0.25, 0.03, 0.28, 0.22, 0.17];
+const MPERC_PAN: [f32; 5] = [0.28, -0.35, -0.3, 0.0, 0.3];
+const MPERC_LEVEL: [f64; 5] = [1.25, 0.77, 0.8, 0.72, 0.62];
 const CONGA_PATS: [&[[f64; 3]]; 4] = [
     &[[3.0, 1.0, 0.8], [6.0, 0.0, 0.7], [10.0, 1.0, 0.9], [11.0, 1.0, 0.5], [14.0, 0.0, 0.8], [19.0, 1.0, 0.8], [22.0, 0.0, 0.7], [25.0, 2.0, 0.6], [27.0, 1.0, 0.9], [30.0, 0.0, 0.8]],
     &[[2.0, 0.0, 0.7], [5.0, 1.0, 0.8], [7.0, 1.0, 0.5], [10.0, 0.0, 0.8], [13.0, 1.0, 0.9], [15.0, 2.0, 0.5], [18.0, 0.0, 0.7], [21.0, 1.0, 0.8], [26.0, 0.0, 0.8], [29.0, 1.0, 0.9], [31.0, 1.0, 0.5]],
@@ -61,7 +75,7 @@ const VOX_PATS: [&[[f64; 4]]; 4] = [
 /// soft and dull), 3 a closed hat, 4 the ride, 5 an open hat. A hit plays
 /// when its weight is at least 1 less the dial. Written from the shape of
 /// the styles and from no record.
-pub const BREAKS: [&[[f64; 4]]; 6] = [
+pub const BREAKS: [&[[f64; 4]]; 12] = [
     // halftime
     &[[0.0, 0.0, 1.0, 1.0], [0.0, 3.0, 0.6, 0.5], [2.0, 3.0, 0.5, 0.38], [4.0, 3.0, 0.6, 0.5], [6.0, 0.0, 0.6, 0.6], [6.0, 3.0, 0.5, 0.38], [8.0, 1.0, 1.0, 1.0], [8.0, 3.0, 0.6, 0.5], [10.0, 3.0, 0.5, 0.38], [12.0, 3.0, 0.6, 0.5], [14.0, 2.0, 0.5, 0.34], [14.0, 3.0, 0.5, 0.38], [16.0, 0.0, 1.0, 1.0], [16.0, 3.0, 0.6, 0.5], [18.0, 3.0, 0.5, 0.38], [19.0, 0.0, 0.6, 0.6], [20.0, 3.0, 0.6, 0.5], [22.0, 3.0, 0.5, 0.38], [24.0, 1.0, 1.0, 1.0], [24.0, 3.0, 0.6, 0.5], [26.0, 3.0, 0.5, 0.38], [28.0, 5.0, 0.5, 0.55], [30.0, 2.0, 0.4, 0.26], [30.0, 3.0, 0.5, 0.38]],
     // two-step
@@ -74,14 +88,37 @@ pub const BREAKS: [&[[f64; 4]]; 6] = [
     &[[0.0, 0.0, 1.0, 1.0], [0.0, 4.0, 0.6, 0.46], [2.0, 0.0, 0.8, 0.85], [2.0, 4.0, 0.5, 0.36], [4.0, 1.0, 1.0, 1.0], [4.0, 4.0, 0.6, 0.46], [6.0, 4.0, 0.5, 0.36], [7.0, 2.0, 0.5, 0.34], [8.0, 4.0, 0.6, 0.46], [9.0, 2.0, 0.4, 0.26], [10.0, 0.0, 0.7, 0.85], [10.0, 4.0, 0.5, 0.36], [11.0, 0.0, 0.8, 0.85], [12.0, 1.0, 1.0, 1.0], [12.0, 4.0, 0.6, 0.46], [14.0, 4.0, 0.5, 0.36], [15.0, 2.0, 0.3, 0.3], [16.0, 0.0, 1.0, 1.0], [16.0, 4.0, 0.6, 0.46], [18.0, 0.0, 0.8, 0.85], [18.0, 4.0, 0.5, 0.36], [20.0, 1.0, 1.0, 1.0], [20.0, 4.0, 0.6, 0.46], [22.0, 4.0, 0.5, 0.36], [23.0, 2.0, 0.5, 0.34], [24.0, 4.0, 0.6, 0.46], [25.0, 2.0, 0.4, 0.26], [26.0, 0.0, 0.7, 0.85], [26.0, 4.0, 0.5, 0.36], [28.0, 2.0, 0.3, 0.3], [28.0, 4.0, 0.6, 0.46], [30.0, 1.0, 1.0, 1.0], [30.0, 4.0, 0.5, 0.36]],
     // tearout
     &[[0.0, 0.0, 1.0, 1.0], [0.0, 4.0, 0.6, 0.46], [2.0, 4.0, 0.5, 0.36], [4.0, 1.0, 1.0, 1.0], [4.0, 4.0, 0.6, 0.46], [6.0, 0.0, 0.8, 0.85], [6.0, 4.0, 0.5, 0.36], [7.0, 2.0, 0.5, 0.34], [8.0, 4.0, 0.6, 0.46], [9.0, 2.0, 0.4, 0.26], [10.0, 0.0, 0.7, 0.85], [10.0, 4.0, 0.5, 0.36], [12.0, 1.0, 1.0, 1.0], [12.0, 4.0, 0.6, 0.46], [14.0, 5.0, 0.5, 0.55], [15.0, 1.0, 0.7, 0.8], [16.0, 0.0, 1.0, 1.0], [16.0, 4.0, 0.6, 0.46], [18.0, 4.0, 0.5, 0.36], [20.0, 1.0, 1.0, 1.0], [20.0, 4.0, 0.6, 0.46], [22.0, 0.0, 0.7, 0.85], [22.0, 4.0, 0.5, 0.36], [23.0, 2.0, 0.3, 0.3], [24.0, 4.0, 0.6, 0.46], [25.0, 2.0, 0.5, 0.34], [26.0, 4.0, 0.5, 0.36], [27.0, 0.0, 0.8, 0.85], [28.0, 1.0, 1.0, 1.0], [28.0, 4.0, 0.6, 0.46], [30.0, 5.0, 0.5, 0.55], [31.0, 1.0, 0.7, 0.8]],
+    // The second set (`x_break_set`; "New ground", batch 4): six more that
+    // the same dial picks from with the switch on. Two more voices: 7 a
+    // clap, and 8 to 10 the low, the middle and the high tom of the machine
+    // percussion. A slot may be a part of one (the footwork in threes).
+    // The boom bap's kick goes with the bass: see `play_step`.
+    // boom bap
+    &[[0.0, 0.0, 1.0, 1.0], [0.0, 3.0, 0.6, 0.5], [2.0, 3.0, 0.5, 0.36], [4.0, 1.0, 1.0, 1.0], [4.0, 3.0, 0.6, 0.5], [6.0, 3.0, 0.5, 0.36], [7.0, 0.0, 0.8, 0.85], [7.0, 2.0, 0.4, 0.26], [8.0, 3.0, 0.6, 0.5], [10.0, 0.0, 0.6, 0.7], [10.0, 3.0, 0.5, 0.36], [11.0, 3.0, 0.4, 0.26], [12.0, 1.0, 1.0, 1.0], [12.0, 3.0, 0.6, 0.5], [14.0, 3.0, 0.5, 0.36], [15.0, 2.0, 0.4, 0.26], [16.0, 0.0, 1.0, 1.0], [16.0, 3.0, 0.6, 0.5], [18.0, 3.0, 0.5, 0.36], [19.0, 0.0, 0.6, 0.7], [20.0, 1.0, 1.0, 1.0], [20.0, 3.0, 0.6, 0.5], [22.0, 3.0, 0.5, 0.36], [23.0, 0.0, 0.8, 0.85], [23.0, 2.0, 0.4, 0.26], [24.0, 3.0, 0.6, 0.5], [25.0, 2.0, 0.4, 0.26], [26.0, 3.0, 0.5, 0.36], [28.0, 1.0, 1.0, 1.0], [28.0, 3.0, 0.6, 0.5], [30.0, 5.0, 0.5, 0.5]],
+    // electro
+    &[[0.0, 0.0, 1.0, 1.0], [0.0, 3.0, 0.6, 0.5], [1.0, 3.0, 0.4, 0.3], [2.0, 3.0, 0.6, 0.5], [3.0, 3.0, 0.4, 0.3], [4.0, 1.0, 1.0, 1.0], [4.0, 3.0, 0.6, 0.5], [5.0, 3.0, 0.4, 0.3], [6.0, 0.0, 0.8, 0.85], [6.0, 3.0, 0.6, 0.5], [7.0, 3.0, 0.4, 0.3], [8.0, 3.0, 0.6, 0.5], [9.0, 3.0, 0.4, 0.3], [10.0, 0.0, 0.8, 0.85], [10.0, 3.0, 0.6, 0.5], [11.0, 3.0, 0.4, 0.3], [12.0, 1.0, 1.0, 1.0], [12.0, 3.0, 0.6, 0.5], [13.0, 3.0, 0.4, 0.3], [14.0, 5.0, 0.5, 0.55], [15.0, 3.0, 0.4, 0.3], [16.0, 0.0, 1.0, 1.0], [16.0, 3.0, 0.6, 0.5], [17.0, 3.0, 0.4, 0.3], [18.0, 3.0, 0.6, 0.5], [19.0, 3.0, 0.4, 0.3], [20.0, 1.0, 1.0, 1.0], [20.0, 3.0, 0.6, 0.5], [21.0, 3.0, 0.4, 0.3], [22.0, 0.0, 0.8, 0.85], [22.0, 3.0, 0.6, 0.5], [23.0, 3.0, 0.4, 0.3], [24.0, 3.0, 0.6, 0.5], [25.0, 3.0, 0.4, 0.3], [26.0, 0.0, 0.8, 0.85], [26.0, 3.0, 0.6, 0.5], [27.0, 3.0, 0.4, 0.3], [28.0, 1.0, 1.0, 1.0], [28.0, 3.0, 0.6, 0.5], [29.0, 3.0, 0.4, 0.3], [30.0, 5.0, 0.5, 0.55], [31.0, 0.0, 0.6, 0.7]],
+    // dembow
+    &[[0.0, 0.0, 1.0, 1.0], [0.0, 3.0, 0.5, 0.3], [2.0, 3.0, 0.5, 0.5], [3.0, 1.0, 0.8, 0.85], [4.0, 0.0, 0.9, 0.9], [4.0, 3.0, 0.5, 0.3], [6.0, 1.0, 1.0, 1.0], [6.0, 3.0, 0.5, 0.5], [8.0, 0.0, 1.0, 1.0], [8.0, 3.0, 0.5, 0.3], [10.0, 3.0, 0.5, 0.5], [11.0, 1.0, 0.8, 0.85], [12.0, 0.0, 0.9, 0.9], [12.0, 3.0, 0.5, 0.3], [14.0, 1.0, 1.0, 1.0], [14.0, 3.0, 0.5, 0.5], [15.0, 3.0, 0.4, 0.26], [16.0, 0.0, 1.0, 1.0], [16.0, 3.0, 0.5, 0.3], [18.0, 3.0, 0.5, 0.5], [19.0, 1.0, 0.8, 0.85], [20.0, 0.0, 0.9, 0.9], [20.0, 3.0, 0.5, 0.3], [22.0, 1.0, 1.0, 1.0], [22.0, 3.0, 0.5, 0.5], [24.0, 0.0, 1.0, 1.0], [24.0, 3.0, 0.5, 0.3], [26.0, 3.0, 0.5, 0.5], [27.0, 1.0, 0.8, 0.85], [28.0, 0.0, 0.9, 0.9], [28.0, 3.0, 0.5, 0.3], [30.0, 1.0, 1.0, 1.0], [30.0, 3.0, 0.5, 0.5], [31.0, 2.0, 0.4, 0.3]],
+    // grime
+    &[[0.0, 0.0, 1.0, 1.0], [2.0, 3.0, 0.5, 0.4], [3.0, 0.0, 0.8, 0.85], [6.0, 3.0, 0.5, 0.4], [8.0, 1.0, 1.0, 1.0], [10.0, 0.0, 0.8, 0.85], [13.0, 7.0, 0.7, 0.8], [14.0, 3.0, 0.5, 0.4], [16.0, 0.0, 1.0, 1.0], [18.0, 3.0, 0.5, 0.4], [19.0, 0.0, 0.8, 0.85], [22.0, 5.0, 0.5, 0.5], [24.0, 1.0, 1.0, 1.0], [27.0, 0.0, 0.7, 0.8], [28.0, 7.0, 0.7, 0.8], [30.0, 7.0, 0.6, 0.7]],
+    // footwork
+    &[[0.0, 0.0, 1.0, 1.0], [2.0, 3.0, 0.5, 0.34], [3.0, 0.0, 0.8, 0.85], [4.0, 7.0, 1.0, 1.0], [6.0, 0.0, 0.8, 0.85], [8.0, 3.0, 0.5, 0.34], [10.0, 0.0, 0.8, 0.85], [12.0, 7.0, 1.0, 1.0], [13.0, 0.0, 0.7, 0.8], [14.0, 3.0, 0.5, 0.34], [16.0, 0.0, 1.0, 1.0], [18.0, 3.0, 0.5, 0.34], [19.0, 0.0, 0.8, 0.85], [20.0, 7.0, 1.0, 1.0], [22.0, 0.0, 0.8, 0.85], [24.0, 3.0, 0.5, 0.34], [26.0, 0.0, 0.8, 0.85], [27.0, 10.0, 0.6, 0.7], [28.0, 7.0, 1.0, 1.0], [29.0, 0.0, 0.7, 0.8], [30.0, 9.0, 0.6, 0.75], [31.0, 8.0, 0.6, 0.8]],
+    // footwork in threes: written in twenty-four slots, stretched over the thirty-two
+    &[[0.0 * 4.0 / 3.0, 0.0, 1.0, 1.0], [1.0 * 4.0 / 3.0, 3.0, 0.5, 0.34], [2.0 * 4.0 / 3.0, 0.0, 0.8, 0.85], [3.0 * 4.0 / 3.0, 7.0, 1.0, 1.0], [5.0 * 4.0 / 3.0, 0.0, 0.8, 0.85], [7.0 * 4.0 / 3.0, 3.0, 0.5, 0.34], [8.0 * 4.0 / 3.0, 0.0, 0.8, 0.85], [9.0 * 4.0 / 3.0, 7.0, 1.0, 1.0], [10.0 * 4.0 / 3.0, 0.0, 0.7, 0.8], [12.0 * 4.0 / 3.0, 0.0, 1.0, 1.0], [13.0 * 4.0 / 3.0, 3.0, 0.5, 0.34], [14.0 * 4.0 / 3.0, 0.0, 0.8, 0.85], [15.0 * 4.0 / 3.0, 7.0, 1.0, 1.0], [17.0 * 4.0 / 3.0, 0.0, 0.8, 0.85], [18.0 * 4.0 / 3.0, 10.0, 0.6, 0.7], [19.0 * 4.0 / 3.0, 9.0, 0.6, 0.75], [20.0 * 4.0 / 3.0, 0.0, 0.8, 0.85], [21.0 * 4.0 / 3.0, 7.0, 1.0, 1.0], [22.0 * 4.0 / 3.0, 0.0, 0.7, 0.8], [23.0 * 4.0 / 3.0, 8.0, 0.6, 0.8]],
 ];
-pub const BREAK_NAMES: [&str; 6] = ["halftime", "two-step", "roller", "shuffle", "funk break", "tearout"];
+pub const BREAK_NAMES: [&str; 12] = ["halftime", "two-step", "roller", "shuffle", "funk break", "tearout", "boom bap", "electro", "dembow", "grime", "footwork", "footwork in threes"];
 
 /// Which of the six breaks a riddim plays: the dial picks a neighbouring
 /// pair and the seed one of the two (a fifth of the dial apart they are
 /// one table each).
-pub fn break_kind(seed: f64, dial: f64) -> usize {
-    (((dial * 5.0) + 0.01 + (hash(seed, 0.0, 283.0) * 0.98)).floor() as i64).clamp(0, 5) as usize
+/// (With `x_break_set` on, `set`, the same choice from the second six: 6
+/// to 11.)
+pub fn break_kind(seed: f64, dial: f64, set: bool) -> usize {
+    (((dial * 5.0) + 0.01 + (hash(seed, 0.0, 283.0) * 0.98)).floor() as i64).clamp(0, 5) as usize + if set { 6 } else { 0 }
+}
+/// Switch-up: the next of its six while the second phrase plays.
+pub fn next_break(kind: usize, sw: bool) -> usize {
+    if sw { ((kind + 1) % 6) + ((kind / 6) * 6) } else { kind }
 }
 
 /// One cycle of the break as it is played, after the chop: each hit is
@@ -94,10 +131,10 @@ pub fn break_kind(seed: f64, dial: f64) -> usize {
 /// the conductor aims throws by it.
 pub fn break_bar(seed: f64, cycle: i64, kind: usize, x: f64, chop: f64, mode: u8) -> Vec<[f64; 5]> {
     let least = if mode == 1 { 0.0 } else { 1.0 - x };
-    let mut hits: Vec<[f64; 5]> = BREAKS[kind.min(5)].iter().filter(|e| (e[2] + 0.001) >= least).map(|e| [e[0], e[1], e[3], e[2], 0.0]).collect();
+    let mut hits: Vec<[f64; 5]> = BREAKS[kind.min(11)].iter().filter(|e| (e[2] + 0.001) >= least).map(|e| [e[0], e[1], e[3], e[2], 0.0]).collect();
     // (The funk break and the tearout have a crash on the one of every
     // eighth cycle.)
-    if kind >= 4 && cycle.rem_euclid(8) == 0 && (mode == 1 || x >= 0.4) {
+    if (4..=5).contains(&kind) && cycle.rem_euclid(8) == 0 && (mode == 1 || x >= 0.4) {
         hits.push([0.0, 6.0, 1.0, 0.6, 0.0]);
     }
     if chop <= 0.0 || mode == 1 {
@@ -234,7 +271,7 @@ pub struct SeqState {
     /// For tests and for comparing the engines: notes are kept here, with
     /// their time in seconds, and not sent (see `perf`).
     pub trace: Option<Vec<(u8, f64, NoteArgs)>>,
-    sent_key: Option<(f64, Option<[f64; 17]>, i64, i64)>,
+    sent_key: Option<(f64, Option<[f64; 18]>, i64, i64)>,
     /// In the breath before a drop (`x_drop_gap`) nothing is played but
     /// the one sound that has it to itself: a note begun there on a cut
     /// strip would ring on over the drop when the strip opened.
@@ -474,8 +511,9 @@ impl Controller {
         let ver = ((bar * 3).div_euclid(total)).clamp(0, 2);
         let mut list = kick_var(r.skeleton);
         // Four on the floor and dancehall keep their four kicks: the
-        // version that halves the steppers is not theirs.
-        if r.feel.map(|f| f[9] > 0.5 || f[11] > 0.5).unwrap_or(false) {
+        // version that halves the steppers is not theirs. Nor is it with
+        // Steppers (`x_steppers`) at full, where four kicks are the point.
+        if r.feel.map(|f| f[9] > 0.5 || f[11] > 0.5 || f[17] >= 0.99).unwrap_or(false) {
             list.remove(0);
         }
         let seed = r.seed;
@@ -927,6 +965,12 @@ impl Controller {
         // from by the root of the rest: see `engine/seq.scd`.)
         let (super_in, super_out) = (x_super.sqrt(), (1.0 - x_super).sqrt());
         let mut x_arp = self.get("x_arp");
+        // Machine drums, machine percussion and the gated room ("New
+        // ground", batch 4, in spec.md): what each dial does is said in
+        // `engine/seq.scd`. Each at 0 leaves every note as it was.
+        let x_kit = self.get("x_kit");
+        let mut x_mperc = self.get("x_machine_perc");
+        let x_gate = self.get("x_gate");
         let mut x_layer = self.get("x_bass_layer");
         let x_kind = (self.get("x_bass_kind") * 2.0).round();
         let x_riser = self.get("x_riser");
@@ -945,11 +989,11 @@ impl Controller {
             let x_saved = self.get("x_saved");
             let hs = hash(r.seed, 0.0, 307.0);
             if let (true, Some(mt)) = (x_saved > 0.0 && hs < x_saved, story.main_to) {
-                let up: Vec<usize> = [x_congas, x_shaker, x_piano, x_vox, x_pad, x_layer, x_seq, x_drive_hat, x_arp].iter().enumerate().filter(|(_, v)| **v > 0.05).map(|(i, _)| i).collect();
+                let up: Vec<usize> = [x_congas, x_shaker, x_piano, x_vox, x_pad, x_layer, x_seq, x_drive_hat, x_arp, x_mperc].iter().enumerate().filter(|(_, v)| **v > 0.05).map(|(i, _)| i).collect();
                 if !up.is_empty() && n < mt {
                     let which = up[prng::ix((hs * 61.7) % 1.0, up.len())];
                     saved = Some(which);
-                    *[&mut x_congas, &mut x_shaker, &mut x_piano, &mut x_vox, &mut x_pad, &mut x_layer, &mut x_seq, &mut x_drive_hat, &mut x_arp][which] = 0.0;
+                    *[&mut x_congas, &mut x_shaker, &mut x_piano, &mut x_vox, &mut x_pad, &mut x_layer, &mut x_seq, &mut x_drive_hat, &mut x_arp, &mut x_mperc][which] = 0.0;
                 }
             }
         }
@@ -1203,11 +1247,11 @@ impl Controller {
                         doing.push("new bass".into());
                     }
                     if let Some(w) = saved {
-                        doing.push(format!("{} saved for the drop", ["congas", "shaker", "piano", "vocal chops", "pad", "bass layer", "acid sequence", "driving hats", "arpeggio"][w]));
+                        doing.push(format!("{} saved for the drop", ["congas", "shaker", "piano", "vocal chops", "pad", "bass layer", "acid sequence", "driving hats", "arpeggio", "machine percussion"][w]));
                     }
                 }
                 if brk {
-                    let kind = (break_kind(seed, self.get("x_break_kind")) + if story.switch.is_some() { 1 } else { 0 }) % 6;
+                    let kind = next_break(break_kind(seed, self.get("x_break_kind"), self.get("x_break_set") > 0.5), story.switch.is_some());
                     let cyc = if brk_double { bar } else { bar.div_euclid(2) };
                     let whole = break_bar(seed, cyc, kind, x_break, 0.0, 0);
                     let cut = break_bar(seed, cyc, kind, x_break, self.get("x_break_chop"), self.break_mode(&r, bar, brk_double));
@@ -1589,7 +1633,15 @@ impl Controller {
             p[np::AMP] = (lv * if clapped { 1.0 - (0.85 * x_clap) } else { 1.0 }) as f32;
             p[np::TONE] = clip(e[2] + dr2(13.0, 29.0, 0.3), 0.0, 1.0) as f32;
             tone(&mut p, false);
+            if x_kit > 0.0 {
+                p[np::MACHINE] = x_kit as f32;
+            }
             self.note(voice::SNARE, td + h.1 + pk_snare, p);
+            // (The gated room opens on the written hits of the backbeat.)
+            if e[1] >= 0.75 && x_gate > 0.0 && !self.muted_at("snare", n) && self.seq.trace.is_none() {
+                let frame = self.frame_in((td + h.1 + pk_snare).max(0.01));
+                self.events.push(Event::Gate { frame });
+            }
             if clapped {
                 let mut p = note_args();
                 p[np::AMP] = (lv * x_clap * ease[0]) as f32;
@@ -1612,6 +1664,9 @@ impl Controller {
                 p[np::AMP] = ((0.1 + (g * 0.5)) * trim) as f32;
                 p[np::TONE] = 0.15;
                 tone(&mut p, false);
+                if x_kit > 0.0 {
+                    p[np::MACHINE] = x_kit as f32;
+                }
                 self.note(voice::SNARE, td + hand(3.0).1 + pk_snare, p);
             }
             if step == 14
@@ -1637,6 +1692,9 @@ impl Controller {
             p[np::AMP] = (0.22 * trim) as f32;
             p[np::TONE] = 0.15;
             tone(&mut p, false);
+            if x_kit > 0.0 {
+                p[np::MACHINE] = x_kit as f32;
+            }
             self.note(voice::SNARE, td + pk_snare, p);
         }
         // Rolls (`x_stutter`): into the turn of some fourth bars, a run of
@@ -1654,6 +1712,9 @@ impl Controller {
                     p[np::AMP] = ((0.35 + (0.5 * i as f64 / (offs.len() - 1) as f64)) * trim) as f32;
                     p[np::TONE] = tn;
                     tone(&mut p, false);
+                    if x_kit > 0.0 {
+                        p[np::MACHINE] = x_kit as f32;
+                    }
                     self.note(voice::SNARE, td + (o * step_dur), p);
                 }
             }
@@ -1716,6 +1777,9 @@ impl Controller {
                 p[np::DECAY] = (0.14 - (0.095 * pr)) as f32;
                 p[np::PITCH] = pitch as f32;
                 tone(&mut p, false);
+                if x_kit > 0.0 {
+                    p[np::MACHINE] = x_kit as f32;
+                }
                 self.note(voice::SNARE, td + (o * step_dur), p);
                 if x_clap > 0.0 {
                     let mut p = note_args();
@@ -1737,13 +1801,28 @@ impl Controller {
         // build's roll.
         if brk {
             // (Switch-up: the next of the six while the second phrase plays.)
-            let kind = (break_kind(seed, self.get("x_break_kind")) + if story.switch.is_some() { 1 } else { 0 }) % 6;
+            let kind = next_break(break_kind(seed, self.get("x_break_kind"), self.get("x_break_set") > 0.5), story.switch.is_some());
             let b_pitch = 2f64.powf(self.get("x_break_pitch") / 12.0);
-            let b_swing = self.get("x_break_swing");
+            // (The footwork in threes has no odd slots to lean.)
+            let b_swing = if kind == 11 { 0.0 } else { self.get("x_break_swing") };
             // (Grit: more crunch is more level, so each drum comes down by
             // what was measured, and peaks where it did.)
             let grit = self.get("x_break_grit");
             let b_crunch = clip(crunch + (0.5 * grit), 0.0, 1.0);
+            // (The boom bap's kick goes with the bass: where the bar's
+            // phrase has a note off the one, the kick plays on the bass's
+            // notes and the table's own kicks off the one stand down. Not
+            // on a step the backbeat or the one has, and on the first only
+            // of notes a sixteenth apart. See `engine/seq.scd`.)
+            let bass_on = |st: i64| !in_triplet && at(bass_pat, bar).iter().any(|e| e[0] == st as f64);
+            // (A step is taken where the table has its backbeat or a kick
+            // at full weight. A bass phrase with no note anywhere else
+            // leaves the table its own kicks.)
+            let taken_at = |st: f64| -> bool {
+                let (b0, sp) = if brk_double { (st * 2.0, 2.0) } else { ((bar.rem_euclid(2) * 16) as f64 + st, 1.0) };
+                BREAKS[6].iter().any(|e| e[0] >= b0 && e[0] < (b0 + sp) && (e[1] == 1.0 || (e[1] == 0.0 && e[2] >= 1.0)))
+            };
+            let lock_kick = kind == 6 && !in_triplet && at(bass_pat, bar).iter().any(|e| !taken_at(e[0]));
             // (Squash, `x_break_squash`: the quiet hits are lifted toward
             // the loud ones, as a break is that has been through a
             // compressor: a hit at a third of the level is at seven tenths
@@ -1766,7 +1845,7 @@ impl Controller {
                 // bass, and that is the sub's to carry.)
                 let h = [h[0], h[1], if v >= 1 { h[2].powf(squash) } else { h[2] }, h[3], h[4]];
                 if v == 0 {
-                    if kick_own.is_none() {
+                    if kick_own.is_none() || (lock_kick && h[3] < 1.0) {
                         continue;
                     }
                     // (Shorter and a fourth higher than the riddim's kick:
@@ -1807,7 +1886,15 @@ impl Controller {
                     p[np::PITCH] = pr as f32;
                     p[np::CRUNCH] = b_crunch as f32;
                     p[np::DEEP] = deep as f32;
+                    if x_kit > 0.0 {
+                        p[np::MACHINE] = x_kit as f32;
+                    }
                     self.note(voice::SNARE, tb, p);
+                    // (The gated room opens on the break's backbeat.)
+                    if !ghost && h[3] >= 0.75 && x_gate > 0.0 && !self.muted_at("snare", n) && self.seq.trace.is_none() {
+                        let frame = self.frame_in(tb.max(0.01));
+                        self.events.push(Event::Gate { frame });
+                    }
                     if clapped {
                         let mut p = note_args();
                         p[np::AMP] = (lv * x_clap * ease[0]) as f32;
@@ -1833,7 +1920,43 @@ impl Controller {
                     p[np::CRUNCH] = b_crunch as f32;
                     p[np::DEEP] = deep as f32;
                     p[np::ORGANIC] = organic as f32;
+                    if x_kit > 0.0 {
+                        p[np::MACHINE] = x_kit as f32;
+                    }
                     self.note(voice::HAT, tb, p);
+                } else if v == 7 {
+                    // (The second set's clap, on the snare's strip and out
+                    // with it.)
+                    if snare_pat.is_none() || roll_on {
+                        continue;
+                    }
+                    let mut p = note_args();
+                    p[np::AMP] = (h[2] * trim * (1.0 - (0.2 * grit)) * ease[0]) as f32;
+                    p[np::DECAY] = (0.15 / pr * (1.0 - (0.35 * grit)) * ease[1]) as f32;
+                    p[np::PITCH] = (pr * ease[2]) as f32;
+                    p[np::CRUNCH] = b_crunch as f32;
+                    p[np::DEEP] = deep as f32;
+                    self.note(voice::CLAP, tb, p);
+                    if h[3] >= 0.75 && x_gate > 0.0 && !self.muted_at("snare", n) && self.seq.trace.is_none() {
+                        let frame = self.frame_in(tb.max(0.01));
+                        self.events.push(Event::Gate { frame });
+                    }
+                } else if v >= 8 {
+                    // (Its toms, on the hand drums' strip and out as the
+                    // congas are.)
+                    if self.muted_at("snare", n) || hold_back {
+                        continue;
+                    }
+                    let k = (v - 6) as usize;
+                    let mut p = note_args();
+                    p[np::KIND] = 2.0;
+                    p[np::FREQ] = (MPERC_HZ[k] * pr) as f32;
+                    p[np::AMP] = (h[2] * 0.6 * MPERC_LEVEL[k] * trim) as f32;
+                    p[np::DECAY] = (MPERC_DECAY[k] / pr) as f32;
+                    p[np::PAN] = MPERC_PAN[k];
+                    p[np::CRUNCH] = b_crunch as f32;
+                    p[np::DEEP] = deep as f32;
+                    self.note(voice::MPERC, tb, p);
                 } else if hat_pat.is_some() {
                     // The crash: the sweep's cymbal splash, on the sigh's strip.
                     let mut p = note_args();
@@ -1844,6 +1967,28 @@ impl Controller {
                     p[np::HI] = 11000.0;
                     p[np::IMPACT] = 0.6;
                     self.note(voice::SWEEP, tb, p);
+                }
+            }
+            if lock_kick
+                && kick_own.is_some()
+                && x_break >= 0.2
+                && bass_on(step)
+                && !bass_on(step - 1)
+                && !taken_at(step as f64)
+            {
+                let mut p = note_args();
+                p[np::AMP] = (0.85 * trim * (1.0 - (0.32 * grit))) as f32;
+                p[np::FREQ] = (56.0 * (4.0 / 3.0) * b_pitch) as f32;
+                p[np::DECAY] = (0.156 / b_pitch * (1.0 - (0.3 * grit))) as f32;
+                p[np::CRUNCH] = b_crunch as f32;
+                p[np::DEEP] = deep as f32;
+                if x_punch > 0.0 {
+                    p[np::PUNCH] = x_punch as f32;
+                }
+                self.note(voice::KICK, td, p);
+                if (self.get("duck_db") > 0.0 || self.get("x_space_duck") > 0.0 || self.get("x_rumble") > 0.0 || self.get("x_pump") > 0.0) && !self.muted_at("kick", n) && self.seq.trace.is_none() {
+                    let frame = self.frame_in(td.max(0.01));
+                    self.events.push(Event::Duck { frame });
                 }
             }
         }
@@ -1864,6 +2009,9 @@ impl Controller {
                 p[np::PHASER] = phaser as f32;
                 p[np::PH_HZ] = ph_hz;
                 tone(&mut p, true);
+                if x_kit > 0.0 {
+                    p[np::MACHINE] = x_kit as f32;
+                }
                 self.note(voice::HAT, td + (step_dur * 4.0 / 3.0) + h.1, p);
                 let mut p = note_args();
                 p[np::AMP] = ((0.48 + (0.2 * x_drive_hat)) * trim * h.0) as f32;
@@ -1872,6 +2020,9 @@ impl Controller {
                 p[np::PHASER] = phaser as f32;
                 p[np::PH_HZ] = ph_hz;
                 tone(&mut p, true);
+                if x_kit > 0.0 {
+                    p[np::MACHINE] = x_kit as f32;
+                }
                 self.note(voice::HAT, td + (step_dur * 8.0 / 3.0) + h.1, p);
             }
         } else {
@@ -1890,6 +2041,9 @@ impl Controller {
             p[np::PHASER] = phaser as f32;
             p[np::PH_HZ] = (2200.0 * 2f64.powf(1.1 + (1.1 * (pos * std::f64::consts::TAU / 6.0).sin()))) as f32;
             tone(&mut p, true);
+            if x_kit > 0.0 {
+                p[np::MACHINE] = x_kit as f32;
+            }
             self.note(voice::HAT, td + h.1 + pk_hat, p);
         }
         if x_drive_hat > 0.0 && !in_lock && hat_play.is_some() && !(turn == 0 && step >= 12) {
@@ -1904,6 +2058,9 @@ impl Controller {
                 p[np::PH_HZ] = ph_hz;
                 tone(&mut p, true);
                 if !(turn == 2 && club && step == 14) {
+                    if x_kit > 0.0 {
+                        p[np::MACHINE] = x_kit as f32;
+                    }
                     self.note(voice::HAT, td + h.1 + pk_hat, p);
                 }
             }
@@ -1918,6 +2075,9 @@ impl Controller {
                 p[np::PHASER] = phaser as f32;
                 p[np::PH_HZ] = ph_hz;
                 tone(&mut p, true);
+                if x_kit > 0.0 {
+                    p[np::MACHINE] = x_kit as f32;
+                }
                 self.note(voice::HAT, td + h.1 + pk_hat, p);
             }
         }
@@ -1978,6 +2138,29 @@ impl Controller {
                 p[np::PAN] = [-0.3, 0.3, 0.45, 0.0][k];
                 tone(&mut p, false);
                 self.note(voice::PERC, t + h.1, p);
+            }
+        }
+        // Machine percussion (`x_machine_perc`): a cowbell, a clave and three
+        // toms on the hand drums' strip, a figure of two bars, one of four,
+        // another every sixteen bars. Below half the dial only the main
+        // hits play. It sits out where the congas do.
+        if x_mperc > 0.0 && !in_lock && !in_triplet && !self.muted_at("snare", n) && !(turn == 0 && step >= 12) && !hold_back {
+            let pat_m = MPERC_PATS[((hash(seed, bar.div_euclid(16) as f64, 313.0) * 4.0).floor() as usize).min(3)];
+            let rel = (bar.rem_euclid(2) * 16 + step) as f64;
+            for e in pat_m {
+                if e[0] != rel || !(e[2] >= 0.7 || x_mperc > 0.5) {
+                    continue;
+                }
+                let k = e[1] as usize;
+                let h = hand(7.0);
+                let mut p = note_args();
+                p[np::KIND] = k.min(2) as f32;
+                p[np::FREQ] = MPERC_HZ[k] as f32;
+                p[np::AMP] = (e[2] * (0.3 + (0.35 * x_mperc)) * MPERC_LEVEL[k] * trim * h.0) as f32;
+                p[np::DECAY] = MPERC_DECAY[k] as f32;
+                p[np::PAN] = MPERC_PAN[k];
+                tone(&mut p, false);
+                self.note(voice::MPERC, t + h.1, p);
             }
         }
         if x_hc > 0.0 {

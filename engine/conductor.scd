@@ -913,7 +913,7 @@
 			// back with its second phrase the break is the next of the six,
 			// so the throws of the drums there are aimed at that one's hits.
 			if((xSwi > 0) and: { xBreak > 0 }) {
-				var ls = listsOf.(out), ts = candsOf.(riddim, ls[0], ls[1], false), kind2 = (brkKind + 1) % 6;
+				var ls = listsOf.(out), ts = candsOf.(riddim, ls[0], ls[1], false), kind2 = ((brkKind + 1) % 6) + ((brkKind div: 6) * 6);
 				var hit2 = { |voice, bar|
 					var lo = switch(voice, \kick, { 0 }, \snare, { 1 }, { 3 }), hi = switch(voice, \kick, { 0 }, \snare, { 1 }, { 5 });
 					var cycle = if(brkDouble) { bar } { bar div: 2 }, from = if(brkDouble) { 0 } { (bar % 2) * 16 };
@@ -1448,7 +1448,7 @@
 			(get.(\feel_sparse) ? 0).round(0.05), riddim[\feel]]
 			++ [\x_bass_throw, \x_kick_throw, \x_strip_sweep, \x_recede, \x_causal, \x_news_drops,
 				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch, \x_mc, \x_mic_more, \x_tight_drops, \x_triplets, \x_house_chords, \x_riff_busy, \x_breakdown,
-				\x_break, \x_break_double, \x_break_kind, \x_break_chop, \x_rave, \x_mc_fast].collect { |k| (get.(k) ? 0).round(0.02) };
+				\x_break, \x_break_double, \x_break_kind, \x_break_chop, \x_rave, \x_mc_fast, \x_break_set].collect { |k| (get.(k) ? 0).round(0.02) };
 		// The Story dials that write the script; and, where a pass reads
 		// the script's targets, what makes a drop a target.
 		var reads = ((get.(\x_arc) ? 0) > 0) or: { (get.(\x_switch) ? 0) > 0 };

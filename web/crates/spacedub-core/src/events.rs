@@ -117,7 +117,9 @@ pub mod ctl {
     pub const CH_MIX: usize = B + 52;
     pub const CH_KIND: usize = B + 53;
     pub const CH_BAR: usize = B + 54;
-    pub const N: usize = B + 55;
+    /// The gated room on the snare's strip (New ground, batch 4).
+    pub const GT_MIX: usize = B + 55;
+    pub const N: usize = B + 56;
 
     /// What every control is before the desk has set it: the SynthDefs'
     /// own defaults.
@@ -183,6 +185,9 @@ pub mod voice {
     /// the organ's.
     pub const SUPER: u8 = 22;
     pub const SUPER_PAD: u8 = 23;
+    /// Machine percussion (`x_machine_perc`): the cowbell, the clave and
+    /// the toms, on the hand drums' strip.
+    pub const MPERC: u8 = 24;
     pub fn of(name: &str) -> Option<u8> {
         super::BAND.iter().position(|n| *n == name).map(|i| i as u8)
     }
@@ -284,6 +289,9 @@ pub mod np {
     pub const CUT_TO: usize = 14;
     pub const S_PLUCK: usize = 15;
     pub const DETUNE: usize = 16;
+    // machine drums (`x_kit`): how far the snare and the hat are a drum
+    // machine's. (The machine percussion uses FREQ, DECAY, PAN and KIND.)
+    pub const MACHINE: usize = 15;
 }
 
 pub type NoteArgs = [f32; np::N];
@@ -324,6 +332,8 @@ pub enum Event {
     /// The kick ducks the bass strips, and whichever of the effects'
     /// returns and the room have a duck depth.
     Duck { frame: u64 },
+    /// The gated room on the snare's strip opens (`x_gate`).
+    Gate { frame: u64 },
     /// Kick the spring tank.
     Strike { frame: u64 },
     /// (`stretch` is the speed the slice is gone through, 0 for as it is,
@@ -351,6 +361,7 @@ impl Event {
             Event::Ctl { frame, .. }
             | Event::Note { frame, .. }
             | Event::Duck { frame }
+            | Event::Gate { frame }
             | Event::Strike { frame }
             | Event::MicPlay { frame, .. }
             | Event::NewsPlay { frame, .. }
@@ -403,6 +414,7 @@ impl Event {
             Event::DevIn { strip, freq, level } => put(10.0, 0, &[*strip as f64, *freq as f64, *level as f64]),
             Event::Beat { frame } => put(11.0, *frame, &[]),
             Event::Panic => put(12.0, 0, &[]),
+            Event::Gate { frame } => put(13.0, *frame, &[]),
         }
     }
 
@@ -456,6 +468,7 @@ impl Event {
             10 => Event::DevIn { strip: g(0) as u16, freq: g(1), level: g(2) },
             11 => Event::Beat { frame },
             12 => Event::Panic,
+            13 => Event::Gate { frame },
             _ => return None,
         };
         Some((ev, 3 + n))

@@ -143,7 +143,9 @@ try {
   // and the two on the Outside tab.
   const bk = await js(`return document.getElementById('dBreak').children.length + ':' + document.getElementById('dBreakSw').children.length
     + ':' + ['x_tempo_pin', 'x_reese_move', 'x_pad', 'x_rave', 'x_mic_stretch', 'x_mc_fast', 'x_rewind'].filter(k => SD.st.spec[k]).length;`);
-  check(bk === '7:1:7', 'the break has its group, and the other new dials are there', bk);
+  // (Two switches since New ground, batch 4: Double time and the second
+  // set of breaks.)
+  check(bk === '7:2:7', 'the break has its group, and the other new dials are there', bk);
   // Story (`STORY_PLAN.md`): a group of eight dials, and the key change's
   // two (New ground, batch 1); Major keys is with the chords.
   const sy = await js(`return document.getElementById('dStory').children.length

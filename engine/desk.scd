@@ -64,6 +64,9 @@
 	var cloud, cloudBuf, cloudAwake = false, tunnels, freezeSet, rumble;
 	// New ground, batch 2: the chorus on the chord strips.
 	var choruses;
+	// New ground, batch 4: the gated room on the snare's strip, and its
+	// level at full (set by measurement against the snare).
+	var gateRoom, gateLevel = 3.0;
 	// The strips the kick pumps (`x_pump`).
 	var pumped = [\stab, \skank, \organ, \melodica, \sigh, \horn, \drone];
 
@@ -528,6 +531,33 @@
 		ReplaceOut.ar(bus, in + ((split - in) * (m * 20).min(1)) + (x * (th.cos - 1)) + (Sanitize.ar(wet) * th.sin));
 	}).add;
 
+	// The gated room (`x_gate`): the snare of the 1980s, and of the On-U
+	// desk. In place on the snare strip's input bus ahead of the strip (the
+	// clap is on that strip too), so the strip's fader, mute and sends have
+	// it. A short dense room: the two sides summed, two all-pass diffusers,
+	// then four combs a side that die away in 0.4 s (29.7 to 46.1 ms, the
+	// two sides' apart, so it is wide). It is heard only while the gate is
+	// open: the sequencer opens it on a backbeat (`t_open`, as the kick's
+	// duck is sent), it is held open for 120 ms with the dial just up and
+	// 250 ms at full, and then shut in 20 ms. Nothing under 200 Hz goes in
+	// or comes out. The level goes by the root of the dial (`gateLevel` at
+	// full, set by measurement against the snare). At 0 the synth pauses
+	// itself and the bus is not touched; it pauses a second and a half
+	// after its input is closed, so that the room is empty by then.
+	SynthDef(\sdGate, { |bus = 0, mix = 0, t_open = 0|
+		var in = In.ar(bus, 2), m = Lag.kr(mix.clip(0, 1), 0.1);
+		var off = (m <= 0.0001) * (mix <= 0.0001);
+		var x = HPF.ar(HPF.ar((in[0] + in[1]) * 0.5, 200), 200) * Lag.kr(mix > 0.0001, 0.02);
+		var env = EnvGen.ar(Env([0, 1, 1, 0], [0.002, 0.12 + (0.13 * m), 0.02]), t_open);
+		var diff = AllpassN.ar(AllpassN.ar(x, 0.02, 0.0047, 0.05), 0.02, 0.0113, 0.05);
+		var wet = [[0.0297, 0.0371, 0.0411, 0.0437], [0.0313, 0.0353, 0.0397, 0.0461]].collect { |ts|
+			ts.collect { |t| CombN.ar(diff, 0.06, t, 0.4) }.sum * 0.25;
+		};
+		wet = HPF.ar(HPF.ar(Sanitize.ar(wet), 200), 200) * env * m.sqrt * gateLevel;
+		PauseSelf.kr(off * (Sweep.kr(off) > 1.5));
+		ReplaceOut.ar(bus, in + wet);
+	}).add;
+
 	// Room tone: mains hum (50 Hz, as in Kingston), air and hiss. Quiet.
 	// It is there to give the echo something to chew on when the band is
 	// muted. Off when the engine starts.
@@ -734,6 +764,8 @@
 			// The chorus, ahead of each chord strip in the same way.
 			choruses = [\stab, \skank, \organ, \melodica].select { |n| strips[n].notNil }
 				.collect { |n| Synth(\sdChorus, [\bus, inBus[n]], strips[n], \addBefore) };
+			// The gated room, ahead of the snare's strip.
+			gateRoom = Synth(\sdGate, [\bus, inBus[\snare]], strips[\snare], \addBefore);
 			fx = IdentityDictionary.new;
 			fxNames.do { |n, i|
 				fx[n] = Synth((echo: \sdEcho, spring: \sdSpring, chamber: \sdChamber)[n], [
@@ -886,6 +918,12 @@
 			add.(\x_chorus_kind, 0, 1, 0, { |v| choruses.do { |c| c.set(\kind, v) } });
 			// The sequencer says how long a bar is: the flanger's sweep.
 			ctx[\chorusBar] = { |secs| choruses.do { |c| c.set(\bar, secs) } };
+			// The gated room on the snare's strip. The synth pauses itself at
+			// 0. The sequencer opens the gate on a backbeat.
+			add.(\x_gate, 0, 1, 0, { |v| gateRoom.set(\mix, v); if(v > 0.0001) { gateRoom.run(true) } });
+			ctx[\gateOpen] = { |when|
+				if((values[\x_gate] ? 0) > 0) { s.sendBundle(when.max(0.01), gateRoom.setMsg(\t_open, 1)) };
+			};
 
 			add.(\bus_sweep, 20, 4000, 20, { |v| deskOut.set(\sweep, v) }, false);
 			add.(\bus_drive, 0, 18, 6, { |v| deskOut.set(\drive, v.dbamp) });
@@ -1076,11 +1114,11 @@
 			stSkip = IdentitySet[\band_hand, \cond_auto, \tape_bpm, 'echo.time'];
 			stSnap = IdentitySet[\glue_on, \glue_sc_hpf, \x_causal, \x_news_drops, \x_mono_bass, \lean_on,
 				\mic_on, \news_on, \feel_bass, \x_four_floor, \x_dancehall, \x_house_bpm, \x_tempo_pin, \x_break_double, \x_rave, \x_chorus_kind,
-				\x_arp_rate, \x_arp_shape, \x_arp_span];
+				\x_arp_rate, \x_arp_shape, \x_arp_span, \x_break_set];
 			stFeel = (slow: \feel_slow, sparse: \feel_sparse, static: \feel_melodic, bass: \feel_bass,
 				restless: \feel_restless, phrygian: \x_phrygian, offbeat: \x_offbeat, phrase4: \x_phrase4, poly: \x_poly,
 				fourFloor: \x_four_floor, fast: \x_fast, dancehall: \x_dancehall, short: \feel_short, subject: \x_subject, gap: \feel_gap,
-				houseBpm: \x_house_bpm, major: \x_major);
+				houseBpm: \x_house_bpm, major: \x_major, steppers: \x_steppers);
 			stRead = { |name|
 				var path = presetDir +/+ name ++ ".yaml", y, out;
 				if(name.notEmpty and: { File.exists(path) }) { y = path.parseYAMLFile };
@@ -1548,7 +1586,7 @@
 				{ k.beginsWith("cond_") } { (r - 0.5) * 0.7 }
 				{ ["x_bass_kind", "x_chorus_kind", "x_arp_rate", "x_arp_span"].includesEqual(k) } { (r * 3).floor * 0.5 }
 				{ k == "x_arp_shape" } { (r * 4).floor * 0.3 }
-				{ ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops", "x_break_double", "x_rave"].includesEqual(k) } {
+				{ ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops", "x_break_double", "x_rave", "x_break_set"].includesEqual(k) } {
 					if(r < 0.3) { 1 } { 0 } }
 				{ (k.beginsWith("x_") or: { k == "echo.head2" } or: { k == "duck_db" }) and: { base <= lo } } {
 					if(r < 0.45) { lo } { lo + ((0.15 + (0.85 * r2)) * (hi - lo)) } }

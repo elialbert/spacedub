@@ -105,15 +105,17 @@ pub struct Feel {
     pub house_bpm: f64,
     /// Major keys (`x_major`): the odds a riddim is major.
     pub major: f64,
+    /// Steppers (`x_steppers`): the odds a riddim has four kicks to the bar.
+    pub steppers: f64,
 }
 impl Default for Feel {
     fn default() -> Feel {
-        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0 }
+        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0 }
     }
 }
 impl Feel {
-    pub fn key(&self) -> [f64; 17] {
-        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast, self.dancehall, self.short, self.subject, self.house_bpm, self.gap, self.major]
+    pub fn key(&self) -> [f64; 18] {
+        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast, self.dancehall, self.short, self.subject, self.house_bpm, self.gap, self.major, self.steppers]
     }
 }
 
@@ -162,7 +164,7 @@ pub struct Riddim {
     pub switches: Vec<Pattern>,
     /// What the dials were, so the sequencer can tell a riddim that has
     /// been written again from the one it is playing. None for the hand's.
-    pub feel: Option<[f64; 17]>,
+    pub feel: Option<[f64; 18]>,
     pub hand: bool,
     /// Key change (`x_key`): the root of the riddim this is a copy of,
     /// where the sequencer is playing a step from a copy with its root
@@ -613,6 +615,16 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     }
     if skeleton == Skeleton::Rockers && u < (sparse * 0.5) {
         skeleton = Skeleton::Onedrop;
+    }
+    // Steppers (`x_steppers`): the odds that the riddim is a steppers,
+    // four kicks to the bar, whatever it had drawn and whatever Sparser
+    // made of it. Only the kick: the snare stays on three and the swing
+    // and the lag are the riddim's own, which Four on the floor takes
+    // away. One number from a generator of its own, so at 0 nothing about
+    // any riddim moves.
+    let x_steppers = clip(feel.steppers, 0.0, 1.0);
+    if Rng::new(seed_mix(seed, 6164.0)).next() < x_steppers {
+        skeleton = Skeleton::Steppers;
     }
     let x_four_floor = feel.four_floor > 0.5;
     let x_dancehall = feel.dancehall > 0.5;
@@ -1368,7 +1380,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         bass_phrases: phrases,
         mid_phrases: mids,
         switches,
-        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }, x_short, x_subj, if pin > 0.0 { pin } else if x_house_bpm { 1.0 } else { 0.0 }, clip(feel.gap, 0.0, 1.0), x_major]),
+        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }, x_short, x_subj, if pin > 0.0 { pin } else if x_house_bpm { 1.0 } else { 0.0 }, clip(feel.gap, 0.0, 1.0), x_major, x_steppers]),
         hand: false,
     }
 }

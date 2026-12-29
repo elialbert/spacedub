@@ -94,7 +94,7 @@
 	// preset turned over plays exactly as it did.
 	ctx[\feelFlip] = { |x| ((1 - x) * 10000).round / 10000 };
 	ctx[\feelDefault] = (slow: 0.65, sparse: 0.65, static: 0.7, bass: 0, restless: 0.5,
-		phrygian: 0.2, offbeat: 0, phrase4: 0, poly: 0, fourFloor: 0, fast: 0, dancehall: 0, houseBpm: 0, gap: 1, major: 0);
+		phrygian: 0.2, offbeat: 0, phrase4: 0, poly: 0, fourFloor: 0, fast: 0, dancehall: 0, houseBpm: 0, gap: 1, major: 0, steppers: 0);
 
 	// `tint` is nil, or [warm, light], each 0 to 1: a lean on the key from
 	// outside (see "Outside inputs" in spec.md). Warm days lean dorian,
@@ -110,7 +110,7 @@
 		var cycle, barDur, minutes, lifeBars, rhythm, contour, tones;
 		var stabSteps, hatBar, kickBar, snareBars, organBar, skankBar, low;
 		var u, bars2, vary, restOdd, top, fill, asked, choose, fit, ix, altOf, basePhrase, render;
-		var xPhryg, xOff, xFour, xPoly, xFourFloor, xFast, xDancehall, xShort, xSubj, xHouseBpm, offbeat, pin, xMajor, hm;
+		var xPhryg, xOff, xFour, xPoly, xFourFloor, xFast, xDancehall, xShort, xSubj, xHouseBpm, offbeat, pin, xMajor, hm, xSteppers;
 		// The bass style's own random numbers.
 		var rb = rngMake.(ctx[\seedMix].(seed, 7270)), q = 8.collect { rb.value };
 
@@ -126,6 +126,7 @@
 		xSubj = (feel[\subject] ? 0).clip(0, 1);
 		xDancehall = (feel[\dancehall] ? 0) > 0.5;
 		xMajor = (feel[\major] ? 0).clip(0, 1);
+		xSteppers = (feel[\steppers] ? 0).clip(0, 1);
 		// (A tempo pin, `x_tempo_pin`, rides in House tempo's slot: 60 or
 		// more is a tempo in BPM, and Slower, Faster and House tempo are
 		// then left out.)
@@ -179,6 +180,13 @@
 		u = rf.value;
 		if((r[\skeleton] == \steppers) and: { u < sparse }) { r[\skeleton] = \rockers };
 		if((r[\skeleton] == \rockers) and: { u < (sparse * 0.5) }) { r[\skeleton] = \onedrop };
+		// Steppers (`x_steppers`): the odds that the riddim is a steppers,
+		// four kicks to the bar, whatever it had drawn and whatever Sparser
+		// made of it. Only the kick: the snare stays on three and the swing
+		// and the lag are the riddim's own, which Four on the floor takes
+		// away. One number from a generator of its own, so at 0 nothing
+		// about any riddim moves.
+		if(rngMake.(ctx[\seedMix].(seed, 6164)).value < xSteppers) { r[\skeleton] = \steppers };
 		r[\swing] = (0.04 + (rnd.value * 0.12)).round(0.01);
 		r[\lag] = (0.004 + (rnd.value * 0.008)).round(0.001);
 		// Four on the floor (`x_four_floor`) or dancehall (`x_dancehall`):
@@ -921,7 +929,7 @@
 		}.value;
 		// What the dials were, so the sequencer can tell a riddim that
 		// has been written again from the one it is playing.
-		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast, if(xDancehall) { 1 } { 0 }, xShort, xSubj, if(pin > 0) { pin } { if(xHouseBpm) { 1 } { 0 } }, (feel[\gap] ? 1).clip(0, 1), xMajor];
+		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast, if(xDancehall) { 1 } { 0 }, xShort, xSubj, if(pin > 0) { pin } { if(xHouseBpm) { 1 } { 0 } }, (feel[\gap] ? 1).clip(0, 1), xMajor, xSteppers];
 		r;
 	};
 

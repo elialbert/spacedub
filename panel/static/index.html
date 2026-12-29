@@ -948,6 +948,7 @@ function build() {
   ctl('dForm', 'feel_restless', 'Restless: how often something changes', 'pct');
   ctl('dForm', 'x_versions', 'Versions: how different the riddim\'s three thirds are (tight, dubby, deep)', 'pct');
   ctl('dForm', 'x_triplets', 'Triplets: four-bar triplet sections inside 4/4', 'pct');
+  ctl('dForm', 'x_steppers', 'Steppers: how many riddims have four kicks to the bar, with the snare, the swing and the lag left as they are (Four on the floor moves all three)', 'pct');
   sw('dFormSw', 'x_four_floor', 'Four on the floor: ');
   sw('dFormSw', 'x_house_bpm', 'House tempo, 120 to 128: ');
   sw('dFormSw', 'x_dancehall', 'Dancehall dembow: ');
@@ -1025,6 +1026,9 @@ function build() {
   ctl('dDrums', 'x_drive_hat', 'Driving hats: an open hat on the offbeats and rolling sixteenths', 'pct');
   ctl('dDrums', 'x_shaker', 'Shaker: every sixteenth, on the hat\'s strip', 'pct');
   ctl('dDrums', 'x_congas', 'Congas: a two-bar loop of congas and toms', 'pct');
+  ctl('dDrums', 'x_kit', 'Machine drums: the snare and the hats toward a drum machine\'s. The snare two short tones and a burst of bright noise with a hard front, the hats shorter and all metal. Each as loud as it was', 'pct');
+  ctl('dDrums', 'x_machine_perc', 'Machine percussion: a cowbell, a clave and three toms in a two-bar figure that changes every sixteen bars. Under 50% only its main hits', 'pct');
+  ctl('dDrums', 'x_gate', 'Gated room: a short dense room on the snare and the clap that opens on the backbeat and is shut after 120 to 250 ms. As loud as the snare at 100%, 4 dB under at 40%, 7 under at 20%', 'pct');
   ctl('dDrums', 'x_stutter', 'Rolls: a quick run of hits into every fourth bar\'s turn', 'pct');
   ctl('dDrums', 'x_snare_build', 'Snare build: a roll that doubles and climbs through the build into a drop', 'pct');
   ctl('dDrums', 'x_drop_impact', 'Drop impact: a crash and a heavier kick on the drop, the congas and top hats held back until it', 'pct');
@@ -1038,6 +1042,7 @@ function build() {
   ctl('dBreak', 'x_break_grit', 'Break grit: crunch up and decays down, toward an old sampler', 'pct');
   ctl('dBreak', 'x_break_squash', 'Break squash: the ghost notes and the hats lifted toward the kick and the backbeat, as a break through a compressor', 'pct');
   sw('dBreakSw', 'x_break_double', 'Double time (jungle, drum and bass): ');
+  sw('dBreakSw', 'x_break_set', 'Second set of breaks (Which break then picks from boom bap, electro, dembow, grime, footwork, footwork in threes): ');
   // Visitors
   [['melodica', 'Melodica', 'x_melodica'], ['horn', 'Hook and answer', 'x_horn'], ['perc', 'Hand drums', 'x_perc'], ['sigh', 'Sigh', 'x_sigh'],
     ['siren', 'Siren', 'x_siren'], ['drone', 'Drone', 'x_drone']].forEach(([v, name, need]) => {

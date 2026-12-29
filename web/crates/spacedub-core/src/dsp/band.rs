@@ -533,6 +533,15 @@ impl Kick {
 
 // ---- snare / rim --------------------------------------------------------
 
+/// Machine drums (`x_kit`), set by measurement so that each drum peaks
+/// where the one it takes over from does: what the machine's snare is
+/// multiplied by; and for the hat, how much louder its squares with the
+/// noise over them are than the squares alone, and how much louder its
+/// shaker noise (`organic`) is, which is what the machine's hat has to
+/// make up when it leaves both out. The same numbers as band.scd's.
+const MACHINE_SNARE: f32 = 0.84;
+const MACHINE_HAT: [f32; 2] = [1.48, 6.13];
+
 #[derive(Clone, Default)]
 pub struct Snare {
     h: Hdr,
@@ -547,6 +556,12 @@ pub struct Snare {
     amp: f32,
     tone: f32,
     tune: f32,
+    /// `machine` (`x_kit`): a drum machine's snare, two short tones that
+    /// start at the top of their wave and a burst of high-passed noise.
+    machine: f32,
+    m_osc: [Sine; 2],
+    m_env: [Env; 3],
+    m_hp: Biquad,
 }
 impl Snare {
     fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
@@ -571,6 +586,16 @@ impl Snare {
         self.crunch = Crunch::new(arg(p[np::CRUNCH], 0.0), 3600.0, cx.sr);
         self.amp = arg(p[np::AMP], 1.0);
         self.tone = arg(p[np::TONE], 0.0);
+        self.machine = clipf(arg(p[np::MACHINE], 0.0), 0.0, 1.0);
+        if self.machine > 0.0 {
+            self.m_osc = [Sine::new(std::f32::consts::FRAC_PI_2); 2];
+            self.m_env = [
+                Env::perc(0.0003, 0.09, 1.0, -6.0),
+                Env::perc(0.0003, 0.045, 1.0, -6.0),
+                Env::perc(0.0003, arg(p[np::DECAY], 0.13) * (1.0 + deep * 0.6), 1.0, -6.0),
+            ];
+            self.m_hp = Biquad::new(hpf(2200.0 * (1.0 - deep * 0.45) * pt.sqrt(), cx.sr));
+        }
     }
     fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
         let a = [0.5, 0.35, 0.25, 0.12];
@@ -586,6 +611,15 @@ impl Snare {
                 let body = self.body.next(self.body_f.next() * self.tune, cx.isr) * self.body_env.next(cx.sr) * 0.5;
                 let noise = self.bp.next(cx.rng.bi()) * self.noise_env.next(cx.sr) * 0.7;
                 sig += (body + noise) * self.tone;
+            }
+            if self.machine > 0.0 {
+                let m_tone = self.m_osc[0].next(238.0 * self.tune, cx.isr) * self.m_env[0].next(cx.sr) * 0.5
+                    + self.m_osc[1].next(476.0 * self.tune, cx.isr) * self.m_env[1].next(cx.sr) * 0.3;
+                let m_noise = self.m_hp.next(cx.rng.bi()) * self.m_env[2].next(cx.sr) * 0.5;
+                let mach = (m_tone * (1.0 - self.tone * 0.5) + m_noise * (0.25 + 0.75 * self.tone)) * MACHINE_SNARE;
+                // (By the roots: the two are different sounds, and in a
+                // straight line the drum was 3 dB down half way.)
+                sig = sig * (1.0 - self.machine).sqrt() + mach * self.machine.sqrt();
             }
             sig = self.crunch.next((sig * self.amp * 0.9).tanh());
             l[i] += sig;
@@ -620,12 +654,21 @@ pub struct Hat {
     pan: (f32, f32),
     // The six squares' pitches: the hat's, or spread to a ride's (`ring`).
     f: [f32; 6],
+    /// `machine` (`x_kit`): a drum machine's hat, shorter and all squares.
+    machine: f32,
+    /// The squares' last two sums (see `render`).
+    sq1: f32,
+    sq2: f32,
 }
 impl Hat {
     fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
         let organic = arg(p[np::ORGANIC], 0.0);
-        let decay = arg(p[np::DECAY], 0.035).max(0.001);
-        let att = 0.0008 + organic * 0.004;
+        let machine = clipf(arg(p[np::MACHINE], 0.0), 0.0, 1.0);
+        self.machine = machine;
+        self.sq1 = 0.0;
+        self.sq2 = 0.0;
+        let decay = (arg(p[np::DECAY], 0.035) * (1.0 - 0.35 * machine)).max(0.001);
+        let att = 0.0008 + organic * 0.004 * (1.0 - machine);
         self.h.start(born, wait, att + decay, cx.sr);
         self.env = Env::perc(att, decay, 1.0, -6.0);
         for s in self.sq.iter_mut() {
@@ -657,8 +700,19 @@ impl Hat {
             self.k[j] = (k - 1.0) / (k + 1.0);
             self.ap[j].clear();
         }
-        self.amp = arg(p[np::AMP], 1.0);
-        self.organic = organic;
+        // (The machine has no noise over its squares and none of the
+        // shaker. What the hat's three parts add up to as it was, over what
+        // they add up to with the machine's share of the two noises gone:
+        // the hat is as loud all the way along the dial.)
+        let oo = organic * (1.0 - machine);
+        let na = (1.0 + (MACHINE_HAT[0].powi(2) - 1.0) * (1.0 - machine).powi(2)).sqrt();
+        let mg = if machine > 0.0 {
+            ((((1.0 - organic) * MACHINE_HAT[0]).powi(2) + (organic * MACHINE_HAT[1]).powi(2)) / (((1.0 - oo) * na).powi(2) + (oo * MACHINE_HAT[1]).powi(2))).sqrt()
+        } else {
+            1.0
+        };
+        self.amp = arg(p[np::AMP], 1.0) * mg;
+        self.organic = oo;
         self.pan = pan2(arg(p[np::PAN], 0.25));
     }
     fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
@@ -670,7 +724,22 @@ impl Hat {
                 for j in 0..6 {
                     sq += self.sq[j].next(f[j], 0.5, cx.isr);
                 }
-                sig = self.hp.next(self.bp.next(sq / 6.0)) + self.nhp.next(cx.rng.bi()) * 0.12;
+                // (This engine's squares lose their top to the way they are
+                // band-limited: 0.8 dB at 8 kHz, 1.8 at 12, 3.3 at 16.
+                // SuperCollider's do not. Under the hat's noise that is not
+                // heard; the machine's hat is the squares alone, so by as
+                // much as it is the machine's they are given it back.)
+                if self.machine > 0.0 {
+                    let a = 0.115 * self.machine;
+                    let y = (1.0 + 2.0 * a) * self.sq1 - a * (sq + self.sq2);
+                    self.sq2 = self.sq1;
+                    self.sq1 = sq;
+                    sq = y;
+                }
+                sig = self.hp.next(self.bp.next(sq / 6.0));
+                if self.machine < 1.0 {
+                    sig += self.nhp.next(cx.rng.bi()) * 0.12 * (1.0 - self.machine);
+                }
             } else {
                 sig = 0.0;
             }
@@ -1246,6 +1315,80 @@ impl Perc {
             }
             sig = self.hp.next(sig);
             sig = self.crunch.next((sig * self.amp * 0.5).tanh());
+            l[i] += sig * self.pan.0;
+            r[i] += sig * self.pan.1;
+            self.h.k += 1;
+            if self.h.k >= self.h.end {
+                self.h.on = false;
+                break;
+            }
+        }
+    }
+}
+
+/// Machine percussion (`x_machine_perc`), on the hand drums' strip: a drum
+/// machine's cowbell (`kind` 0: two squares a fifth and a bit apart through
+/// a band-pass), clave (1: one tone, gone in `decay`) and tom (2: a sine
+/// that falls to its note in 60 ms, and a tick of noise). Nothing under
+/// 180 Hz. See `sdMPerc` in band.scd.
+#[derive(Clone, Default)]
+pub struct MPerc {
+    h: Hdr,
+    kind: u8,
+    f: f32,
+    sq: [Pulse; 2],
+    bp: Biquad,
+    osc: Sine,
+    env: [Env; 3],
+    tick_hp: Biquad,
+    hp: [Biquad; 2],
+    crunch: Crunch,
+    amp: f32,
+    pan: (f32, f32),
+}
+impl MPerc {
+    fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
+        let d = arg(p[np::DECAY], 0.2).max(0.005);
+        self.kind = clipf(arg(p[np::KIND], 0.0).round(), 0.0, 2.0) as u8;
+        self.f = arg(p[np::FREQ], 540.0);
+        self.h.start(born, wait, d + 0.15, cx.sr);
+        match self.kind {
+            0 => {
+                self.sq = [Pulse::default(); 2];
+                self.bp = Biquad::new(bpf((self.f * 4.889).min(12000.0), 0.7, cx.sr));
+                self.env = [Env::perc(0.0005, 0.018, 1.0, -4.0), Env::perc(0.0005, d, 1.0, -5.0), Env::default()];
+            }
+            1 => {
+                self.osc = Sine::new(std::f32::consts::FRAC_PI_2);
+                self.env = [Env::perc(0.0, d, 1.0, -6.908), Env::default(), Env::default()];
+            }
+            _ => {
+                self.osc = Sine::new(0.0);
+                self.env = [Env::perc(0.0, 0.06, 1.0, -4.0), Env::perc(0.001, d, 1.0, -4.0), Env::perc(0.0005, 0.01, 1.0, -4.0)];
+                self.tick_hp = Biquad::new(hpf(2000.0, cx.sr));
+            }
+        }
+        self.hp = [Biquad::new(hpf(180.0, cx.sr)); 2];
+        self.crunch = Crunch::new(arg(p[np::CRUNCH], 0.0), 4000.0, cx.sr);
+        self.amp = arg(p[np::AMP], 1.0);
+        self.pan = pan2(arg(p[np::PAN], 0.0));
+    }
+    fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
+        for i in std::mem::take(&mut self.h.wait)..SUB {
+            let sig = match self.kind {
+                0 => {
+                    let sq = self.sq[0].next(self.f, 0.5, cx.isr) + self.sq[1].next(self.f * 1.4815, 0.5, cx.isr);
+                    self.bp.next(sq) * (self.env[0].next(cx.sr) * 0.7 + self.env[1].next(cx.sr) * 0.5)
+                }
+                1 => self.osc.next(self.f, cx.isr) * self.env[0].next(cx.sr),
+                _ => {
+                    let f = self.f * (1.0 + self.env[0].next(cx.sr) * 0.6);
+                    self.osc.next(f, cx.isr) * self.env[1].next(cx.sr) + self.tick_hp.next(cx.rng.bi()) * self.env[2].next(cx.sr) * 0.15
+                }
+            };
+            let sig = self.hp[0].next(sig);
+            let sig = self.hp[1].next(sig);
+            let sig = self.crunch.next((sig * self.amp * 0.5).tanh());
             l[i] += sig * self.pan.0;
             r[i] += sig * self.pan.1;
             self.h.k += 1;
@@ -2396,6 +2539,7 @@ pool!(slot_piano, Piano);
 pool!(slot_vox, Vox);
 pool!(slot_sweep, Sweep);
 pool!(slot_super, Super);
+pool!(slot_mperc, MPerc);
 
 pub struct Band {
     bass: Vec<Bass>,
@@ -2422,6 +2566,7 @@ pub struct Band {
     sweep: Vec<Sweep>,
     sup: Vec<Super>,
     sup_pad: Vec<Super>,
+    mperc: Vec<MPerc>,
     born: u64,
 }
 
@@ -2458,6 +2603,7 @@ impl Band {
             // of a riff. Six pads: two held chords and the ends of two.)
             sup: vec![Super::default(); 12],
             sup_pad: vec![Super::default(); 6],
+            mperc: vec![MPerc::default(); 8],
             born: 0,
         }
     }
@@ -2491,6 +2637,7 @@ impl Band {
             voice::SWEEP => slot_sweep(&mut self.sweep).start(p, b, wait, cx),
             voice::SUPER => slot_super(&mut self.sup).start(p, b, wait, cx),
             voice::SUPER_PAD => slot_super(&mut self.sup_pad).start(p, b, wait, cx),
+            voice::MPERC => slot_mperc(&mut self.mperc).start(p, b, wait, cx),
             _ => {}
         }
     }
@@ -2528,6 +2675,7 @@ impl Band {
         run!(self.vox, 9);
         run!(self.perc, 10);
         run!(self.acid_perc, 10);
+        run!(self.mperc, 10);
         run!(self.sigh, 11);
         run!(self.sweep, 11);
         run!(self.siren, 12);
@@ -2540,6 +2688,6 @@ impl Band {
         macro_rules! off {
             ($($l:expr),*) => { $(for v in $l.iter_mut() { v.h.on = false; })* };
         }
-        off!(self.bass, self.growl, self.mid, self.kick, self.snare, self.hat, self.stab, self.skank, self.organ, self.melodica, self.perc, self.sigh, self.siren, self.horn, self.drone, self.acid_stab, self.acid_perc, self.clap, self.house_bass, self.piano, self.vox, self.sweep, self.sup, self.sup_pad);
+        off!(self.bass, self.growl, self.mid, self.kick, self.snare, self.hat, self.stab, self.skank, self.organ, self.melodica, self.perc, self.sigh, self.siren, self.horn, self.drone, self.acid_stab, self.acid_perc, self.clap, self.house_bass, self.piano, self.vox, self.sweep, self.sup, self.sup_pad, self.mperc);
     }
 }

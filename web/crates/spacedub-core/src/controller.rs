@@ -184,12 +184,12 @@ pub struct Controller {
 }
 
 pub const ST_SKIP: [&str; 4] = ["band_hand", "cond_auto", "tape_bpm", "echo.time"];
-pub const ST_SNAP: [&str; 19] = ["x_arp_rate", "x_arp_shape", "x_arp_span", "x_chorus_kind", "x_tempo_pin", "x_break_double", "x_rave", "glue_on", "glue_sc_hpf", "x_causal", "x_news_drops", "x_mono_bass", "lean_on", "mic_on", "news_on", "feel_bass", "x_four_floor", "x_dancehall", "x_house_bpm"];
+pub const ST_SNAP: [&str; 20] = ["x_break_set", "x_arp_rate", "x_arp_shape", "x_arp_span", "x_chorus_kind", "x_tempo_pin", "x_break_double", "x_rave", "glue_on", "glue_sc_hpf", "x_causal", "x_news_drops", "x_mono_bass", "lean_on", "mic_on", "news_on", "feel_bass", "x_four_floor", "x_dancehall", "x_house_bpm"];
 /// The strips the kick pumps (`x_pump`): the stab, the skank, the organ,
 /// the melodica, the sigh, the horn and the drone.
 pub const PUMPED: [usize; 7] = [6, 7, 8, 9, 11, 13, 14];
 /// The dials that write the notes: (the generator's name, the desk's).
-pub const ST_FEEL: [(&str, &str); 17] = [
+pub const ST_FEEL: [(&str, &str); 18] = [
     ("slow", "feel_slow"),
     ("sparse", "feel_sparse"),
     ("static", "feel_melodic"),
@@ -207,6 +207,7 @@ pub const ST_FEEL: [(&str, &str); 17] = [
     ("house_bpm", "x_house_bpm"),
     ("gap", "feel_gap"),
     ("major", "x_major"),
+    ("steppers", "x_steppers"),
 ];
 
 pub fn jstr(s: &str) -> String {
@@ -822,7 +823,7 @@ impl Controller {
             return None;
         }
         let x = self.night_at(t);
-        let mut v = [0.0; 17];
+        let mut v = [0.0; 18];
         for (i, (name, key)) in ST_FEEL.iter().enumerate() {
             let id = self.desk.id(key);
             let mix = self.station_mix(id, x);
@@ -833,7 +834,7 @@ impl Controller {
         if pin >= 60.0 {
             v[14] = crate::prng::round1(pin);
         }
-        Some(crate::music::riddim::Feel { slow: v[0], sparse: v[1], static_: v[2], bass: v[3], restless: v[4], phrygian: v[5], offbeat: v[6], phrase4: v[7], poly: v[8], four_floor: v[9], fast: v[10], dancehall: v[11], short: v[12], subject: v[13], house_bpm: v[14], gap: v[15], major: v[16] })
+        Some(crate::music::riddim::Feel { slow: v[0], sparse: v[1], static_: v[2], bass: v[3], restless: v[4], phrygian: v[5], offbeat: v[6], phrase4: v[7], poly: v[8], four_floor: v[9], fast: v[10], dancehall: v[11], short: v[12], subject: v[13], house_bpm: v[14], gap: v[15], major: v[16], steppers: v[17] })
     }
 
     // ---- outside sound ---------------------------------------------------
@@ -1573,7 +1574,7 @@ pub fn deal_dial(key: &str, lo: f64, hi: f64, base: f64, r: f64, r2: f64) -> f64
         (r * 3.0).floor() * 0.5
     } else if key == "x_arp_shape" {
         (r * 4.0).floor() * 0.3
-    } else if ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops", "x_break_double", "x_rave"].contains(&key) {
+    } else if ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops", "x_break_double", "x_rave", "x_break_set"].contains(&key) {
         if r < 0.3 { 1.0 } else { 0.0 }
     } else if (key.starts_with("x_") || key == "echo.head2" || key == "duck_db") && base <= lo {
         if r < 0.45 { lo } else { lo + ((0.15 + (0.85 * r2)) * (hi - lo)) }

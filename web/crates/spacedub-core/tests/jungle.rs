@@ -72,7 +72,8 @@ fn solo(strip: &str, sets: &[(&str, f64)]) -> (Vec<f32>, Vec<f32>) {
 
 #[test]
 fn the_tables_fill_in_from_the_backbeat_up() {
-    for (k, name) in BREAK_NAMES.iter().enumerate() {
+    // (The first six: the second set's are in `ground4.rs`.)
+    for (k, name) in BREAK_NAMES.iter().take(6).enumerate() {
         let count = |x: f64, lo: f64, hi: f64| break_bar(1.0, 1, k, x, 0.0, 0).iter().filter(|e| e[1] >= lo && e[1] <= hi).count();
         let all = |x: f64| [count(x, 0.0, 0.0), count(x, 1.0, 1.0), count(x, 2.0, 2.0), count(x, 3.0, 5.0)];
         let (a, b, c) = (all(0.3), all(0.6), all(1.0));
@@ -92,11 +93,11 @@ fn the_tables_fill_in_from_the_backbeat_up() {
     for i in 0..50 {
         let seed = seed_mix(i as f64, 12.0);
         for k in 0..6 {
-            assert_eq!(break_kind(seed, k as f64 * 0.2), k);
+            assert_eq!(break_kind(seed, k as f64 * 0.2, false), k);
         }
-        assert!([2, 3].contains(&break_kind(seed, 0.5)));
+        assert!([2, 3].contains(&break_kind(seed, 0.5, false)));
     }
-    let n3 = (0..200).filter(|i| break_kind(seed_mix(*i as f64, 12.0), 0.5) == 3).count();
+    let n3 = (0..200).filter(|i| break_kind(seed_mix(*i as f64, 12.0), 0.5, false) == 3).count();
     println!("at 50% of Which break, {} riddims of 200 play the shuffle and the rest the roller", n3);
     assert!(n3 > 60 && n3 < 140);
 }

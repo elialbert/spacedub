@@ -14,7 +14,7 @@
 //!   master: the safety bus                   -> out
 
 use super::band::{Band, Cx};
-use super::desk::{Chamber, Chorus, Clip, Cloud, DeskOut, DevIn, Echo, MicPlay, News, Room, Rumble, Spring, Stereo, Strip, Tape, Tunnel, ZERO};
+use super::desk::{Chamber, Chorus, Clip, Cloud, DeskOut, DevIn, Echo, Gate, MicPlay, News, Room, Rumble, Spring, Stereo, Strip, Tape, Tunnel, ZERO};
 use super::master::{Master, Meter, Tone};
 use super::ugens::SUB;
 use crate::events::{ctl, Event, NSTRIP, S_CHAMBER, S_ECHO, S_MIC, S_NEWS, S_ROOM, S_SPRING, S_TAPE};
@@ -46,6 +46,8 @@ pub struct Engine {
     rumble: Rumble,
     /// On the stab, the skank, the organ and the melodica.
     chorus: [Chorus; 4],
+    /// The gated room, on the snare's strip.
+    gate: Gate,
     room: Room,
     desk_out: DeskOut,
     master: Master,
@@ -95,6 +97,7 @@ impl Engine {
             tunnels: [Tunnel::new(sr), Tunnel::new(sr)],
             rumble: Rumble::new(sr),
             chorus: [Chorus::new(sr), Chorus::new(sr), Chorus::new(sr), Chorus::new(sr)],
+            gate: Gate::new(sr),
             room,
             desk_out: DeskOut::new(sr),
             master: Master::new(sr),
@@ -187,6 +190,11 @@ impl Engine {
                     self.rumble.duck();
                 }
             }
+            Event::Gate { .. } => {
+                if self.ctl[ctl::GT_MIX] > 0.0 {
+                    self.gate.open(&self.ctl);
+                }
+            }
             Event::Strike { .. } => self.spring.strike(&mut self.rng),
             Event::MicPlay { clip, start, dur, amp, rate, tone, pan, stretch, grain, .. } => {
                 if let Some(c) = self.mic_clips.get(clip as usize) {
@@ -266,7 +274,7 @@ impl Engine {
                     // (the controller was held up, or its messages were):
                     // a run of them would all sound at once. Controls are
                     // always set, late or not.
-                    let stale = (f + (self.sr * LATE_NOTE_S) as u64) < self.frame && matches!(ev, Event::Note { .. } | Event::Duck { .. });
+                    let stale = (f + (self.sr * LATE_NOTE_S) as u64) < self.frame && matches!(ev, Event::Note { .. } | Event::Duck { .. } | Event::Gate { .. });
                     if stale {
                         self.dropped += 1;
                         continue;
@@ -324,6 +332,9 @@ impl Engine {
         for (k, s) in CHORUSED.into_iter().enumerate() {
             self.live[s] = self.chorus[k].process(&mut self.in_bus[s], self.live[s], &self.ctl);
         }
+
+        // The gated room in place ahead of the snare's strip.
+        self.live[4] = self.gate.process(&mut self.in_bus[4], self.live[4], &self.ctl);
 
         // ---- source strips ----------------------------------------------
         let mut desk: Stereo = ZERO;

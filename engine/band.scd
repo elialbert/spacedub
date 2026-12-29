@@ -23,13 +23,20 @@
 		melodica: \sdMelodica, perc: \sdPerc, sigh: \sdSigh, siren: \sdSiren, horn: \sdHorn, drone: \sdDrone,
 		acidStab: \sdAcid, acidPerc: \sdAcid,
 		clap: \sdClap, houseBass: \sdHouseBass, piano: \sdPiano, vox: \sdVox, sweep: \sdSweep,
-		super: \sdSuper, superPad: \sdSuper);
+		super: \sdSuper, superPad: \sdSuper, mperc: \sdMPerc);
 	// Voices that have no strip of their own, and whose they play on.
 	var stripOf = (acidStab: \stab, acidPerc: \perc, clap: \snare, houseBass: \mid, piano: \stab, vox: \melodica,
-		sweep: \sigh, super: \stab, superPad: \organ);
+		sweep: \sigh, super: \stab, superPad: \organ, mperc: \perc);
 	// The lowest note the sub is allowed: nothing is played below it.
 	var lowest = ctx[\lowestHz] ? 36.7;
 	var crunchFn;
+	// Machine drums (`x_kit`), set by measurement so that each drum peaks
+	// where the one it takes over from does: what the machine's snare is
+	// multiplied by; and for the hat, how much louder its squares with the
+	// noise over them are than the squares alone, and how much louder its
+	// shaker noise (`organic`) is, which is what the machine's hat has to
+	// make up when it leaves both out.
+	var machineSnare = 0.84, machineHat = [1.48, 6.13];
 
 	// The character dials (see "Character" in spec.md) reach every voice
 	// as three numbers from 0 to 1: `crunch`, `deep` and `organic`. At 0 a
@@ -184,8 +191,14 @@
 	// `deep` tunes the whole drum down and darkens the noise.
 	// `pitch` (the build roll, `x_snare_build`) tunes the rim and the body
 	// by that much, 1 for as it is, and the noise by its square root.
-	SynthDef(\sdSnare, { |out = 0, amp = 1, tone = 0, decay = 0.13, crunch = 0, deep = 0, pitch = 1|
-		var pt = pitch.clip(0.5, 2.5);
+	// `machine` (`x_kit`) crossfades to a drum machine's snare: two short
+	// tones an octave apart that start at the top of their wave (the hard
+	// front), and a burst of bright noise, high-passed and not band-passed.
+	// `tone` still says how much of it is noise. Its level was set by
+	// measurement, so that the drum peaks where it did. At 0 the drum is
+	// as it was.
+	SynthDef(\sdSnare, { |out = 0, amp = 1, tone = 0, decay = 0.13, crunch = 0, deep = 0, pitch = 1, machine = 0|
+		var pt = pitch.clip(0.5, 2.5), mc = machine.clip(0, 1);
 		var tune = (1 - (deep * 0.3)) * pt;
 		var hit = EnvGen.ar(Env.perc(0.0003, 0.004));
 		var rim = Mix(Ringz.ar(hit * WhiteNoise.ar, [437, 911, 1733, 2690] * tune, [0.035, 0.028, 0.018, 0.01],
@@ -193,7 +206,15 @@
 		var body = SinOsc.ar(XLine.ar(235, 178, 0.05) * tune) * EnvGen.ar(Env.perc(0.001, 0.09)) * 0.5;
 		var noise = BPF.ar(WhiteNoise.ar, 3600 * (1 - (deep * 0.45)) * pt.sqrt, 0.9)
 			* EnvGen.ar(Env.perc(0.001, decay * (1 + (deep * 0.6)), 1, -5)) * 0.7;
+		var mTone = (SinOsc.ar(238 * tune, 0.5pi) * EnvGen.ar(Env.perc(0.0003, 0.09, 1, -6)) * 0.5)
+			+ (SinOsc.ar(476 * tune, 0.5pi) * EnvGen.ar(Env.perc(0.0003, 0.045, 1, -6)) * 0.3);
+		var mNoise = HPF.ar(WhiteNoise.ar, 2200 * (1 - (deep * 0.45)) * pt.sqrt)
+			* EnvGen.ar(Env.perc(0.0003, decay * (1 + (deep * 0.6)), 1, -6)) * 0.5;
+		var mach = ((mTone * (1 - (tone * 0.5))) + (mNoise * (0.25 + (0.75 * tone)))) * machineSnare;
 		var sig = (rim * (1 - (tone * 0.6))) + ((body + noise) * tone);
+		// (By the roots: the two are different sounds, and in a straight
+		// line the drum was 3 dB down half way.)
+		sig = (sig * (1 - mc).sqrt) + (mach * mc.sqrt);
 		DetectSilence.ar(sig + EnvGen.ar(Env.perc(0, 0.4)) , 0.0001, 0.05, 2);
 		sig = crunchFn.((sig * amp * 0.9).tanh, crunch, 3600);
 		Out.ar(out, sig ! 2);
@@ -209,18 +230,30 @@
 	// `ring` (the break's ride, `x_break`): the squares spread apart, the
 	// band opens downward and the note is as long as it is asked to be.
 	// `tune` is the break's pitch. At 0 and 1 the hat is as it was.
+	// `machine` (`x_kit`) is a drum machine's hat: up to a third shorter
+	// and all squares, with no noise over them and none of `organic`'s
+	// shaker in it. The squares are much quieter than the shaker, so it is
+	// brought up to the level the hat had, by measurement. At 0 the hat is
+	// as it was.
 	SynthDef(\sdHat, { |out = 0, amp = 1, decay = 0.035, pan = 0.25, crunch = 0, deep = 0, organic = 0,
-			phaser = 0, phHz = 4000, ring = 0, tune = 1|
-		var env = EnvGen.ar(Env.perc(0.0008 + (organic * 0.004), decay, 1, -6), doneAction: 2);
+			phaser = 0, phHz = 4000, ring = 0, tune = 1, machine = 0|
+		var mc = machine.clip(0, 1);
+		var env = EnvGen.ar(Env.perc(0.0008 + (organic * 0.004 * (1 - mc)), decay * (1 - (0.35 * mc)), 1, -6), doneAction: 2);
 		// (The squares follow the pitch; the band they are heard through
 		// follows by its square root, or an octave up would be all above
 		// hearing.)
 		var rg = ring.clip(0, 1), tn = tune.clip(0.25, 4), ts = tn.sqrt, top = SampleRate.ir * 0.45;
 		var sq = Mix(Pulse.ar([205.3, 304.4, 369.6, 522.7, 540, 800] * 2.1 * tn * (1 + (rg * [0, 0.11, -0.06, 0.17, 0.29, -0.09])), 0.5)) / 6;
 		var metal = HPF.ar(BPF.ar(sq, (9200 * ts * (1 - (0.4 * rg))).min(top), 0.7 + (0.5 * rg)), (6500 * ts * (1 - (0.45 * rg))).min(top))
-			+ (HPF.ar(WhiteNoise.ar, 8000 * ts) * 0.12);
+			+ (HPF.ar(WhiteNoise.ar, 8000 * ts) * 0.12 * (1 - mc));
 		var shake = BPF.ar(WhiteNoise.ar, 5200, 0.6) * 0.35;
-		var sig = metal + ((shake - metal) * organic);
+		// (What the hat's three parts add up to as it was, over what they
+		// add up to with the machine's share of the two noises gone: 1
+		// with the dial at rest, and the hat as loud all the way along it.)
+		var oo = organic * (1 - mc), na = (1 + ((machineHat[0].squared - 1) * (1 - mc).squared)).sqrt;
+		var mg = ((((1 - organic) * machineHat[0]).squared + (organic * machineHat[1]).squared)
+			/ (((1 - oo) * na).squared + (oo * machineHat[1]).squared)).sqrt;
+		var sig = (metal + ((shake - metal) * oo)) * mg;
 		sig = LPF.ar(sig, deep.linexp(0, 1, 16000, 3800));
 		sig = crunchFn.(sig * env * amp * 2.5, crunch, 5000);
 		{
@@ -610,6 +643,27 @@
 		sig = HPF.ar(HPF.ar(sig, 180), 180);
 		sig = crunchFn.(sig * env * amp * 0.1, crunch, 3600);
 		Out.ar(out, Balance2.ar(sig[0], sig[1], pan));
+	}).add;
+
+	// Machine percussion (`x_machine_perc`), on the hand drums' strip: a
+	// drum machine's cowbell, clave and toms. `kind` 0 is the cowbell: two
+	// squares a fifth and a bit apart (540 and 800 Hz at the pitch it is
+	// given) through a band-pass, with a sharp front and a tail of
+	// `decay`. 1 is the clave: one tone that is gone in `decay`, as a
+	// struck resonator. 2 is a tom: a sine that falls from a little over
+	// half as high again to its note in 60 ms, and a tick of noise.
+	// Nothing under 180 Hz.
+	SynthDef(\sdMPerc, { |out = 0, freq = 540, amp = 1, decay = 0.2, pan = 0, kind = 0, crunch = 0, deep = 0|
+		var k = kind.round.clip(0, 2), d = decay.max(0.005);
+		var bell = BPF.ar(Pulse.ar(freq, 0.5) + Pulse.ar(freq * 1.4815, 0.5), (freq * 4.889).min(12000), 0.7)
+			* ((EnvGen.ar(Env.perc(0.0005, 0.018, 1, -4)) * 0.7) + (EnvGen.ar(Env.perc(0.0005, d, 1, -5)) * 0.5));
+		var clave = SinOsc.ar(freq, 0.5pi) * EnvGen.ar(Env.perc(0, d, 1, -6.908));
+		var tom = (SinOsc.ar(freq * (1 + (EnvGen.ar(Env.perc(0, 0.06)) * 0.6))) * EnvGen.ar(Env.perc(0.001, d, 1, -4)))
+			+ (HPF.ar(WhiteNoise.ar, 2000) * EnvGen.ar(Env.perc(0.0005, 0.01)) * 0.15);
+		var sig = HPF.ar(HPF.ar(Select.ar(k, [bell, clave, tom]), 180), 180);
+		EnvGen.kr(Env.linen(0, d + 0.1, 0.05), doneAction: 2);
+		sig = crunchFn.((sig * amp * 0.5).tanh, crunch, 4000);
+		Out.ar(out, Pan2.ar(sig, pan));
 	}).add;
 
 	// Vocal chop (`x_vox`), on the melodica's strip: a syllable cut from

@@ -869,6 +869,16 @@ impl Env {
         }
         out as f32
     }
+    /// Where it is now.
+    pub fn level(&self) -> f32 {
+        self.level as f32
+    }
+    /// The same envelope begun from `level`, as a retriggered `EnvGen`
+    /// goes on from where it was.
+    pub fn from_level(mut self, level: f32) -> Env {
+        self.level = level as f64;
+        self
+    }
     /// Start again from the top (a trigger).
     pub fn retrigger(&mut self) {
         self.seg = 0;

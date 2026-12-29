@@ -50,6 +50,7 @@
 			gap: (get.(\feel_gap) ? 1).round(0.05),
 			subject: (get.(\x_subject) ? 0).round(0.05),
 			major: (get.(\x_major) ? 0).round(0.05),
+			steppers: (get.(\x_steppers) ? 0).round(0.05),
 			// (A tempo pin of 60 BPM or more rides in House tempo's slot.)
 			houseBpm: if((get.(\x_tempo_pin) ? 0) >= 60) { get.(\x_tempo_pin).round } { if((get.(\x_house_bpm) ? 0) > 0.5) { 1 } { 0 } });
 	};
@@ -110,7 +111,7 @@
 		// (The station moves the dials at every riddim. The day it deals
 		// does not depend on where they stand, and is not dealt again.)
 		var key = if(stKey.notNil) { [tint, stKey] } { [tint, feel[\slow], feel[\sparse], feel[\static], feel[\bass], feel[\restless],
-			feel[\phrygian], feel[\offbeat], feel[\phrase4], feel[\poly], feel[\fourFloor], feel[\fast], feel[\dancehall], feel[\short], feel[\subject], feel[\houseBpm], feel[\gap], feel[\major]] };
+			feel[\phrygian], feel[\offbeat], feel[\phrase4], feel[\poly], feel[\fourFloor], feel[\fast], feel[\dancehall], feel[\short], feel[\subject], feel[\houseBpm], feel[\gap], feel[\major], feel[\steppers]] };
 		// A dial being dragged crosses many steps, and dealing a day is
 		// some sixty riddims of work on the thread that plays the notes.
 		// So the old day plays on until the dial has rested a moment.
@@ -197,6 +198,9 @@
 			ctx[\deskAdd].(\x_tempo_pin, 0, 180, 0, { });
 			// Major keys (riddim.scd): the odds a riddim is major. Off at 0.
 			ctx[\deskAdd].(\x_major, 0, 1, 0, { });
+			// Steppers (riddim.scd): the odds a riddim has four kicks to the
+			// bar. Off at 0.
+			ctx[\deskAdd].(\x_steppers, 0, 1, 0, { });
 			// Outside inputs: the switch, and the lean on the keys (-1 is none).
 			ctx[\deskAdd].(\lean_on, 0, 1, 1, { });
 			ctx[\deskAdd].(\lean_warm, -1, 1, -1, { }, false);

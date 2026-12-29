@@ -200,6 +200,8 @@ impl Desk {
         // The chorus on the chord strips, and which of its three kinds.
         d.add("x_chorus", 0.0, 1.0, 0.0, Func::Ctl(ctl::CH_MIX, Conv::Lin), true);
         d.add("x_chorus_kind", 0.0, 1.0, 0.0, Func::Ctl(ctl::CH_KIND, Conv::Lin), true);
+        // The gated room on the snare's strip.
+        d.add("x_gate", 0.0, 1.0, 0.0, Func::Ctl(ctl::GT_MIX, Conv::Lin), true);
 
         d.add("bus_sweep", 20.0, 4000.0, 20.0, Func::Ctl(ctl::D_SWEEP, Conv::Lin), false);
         d.add("bus_drive", 0.0, 18.0, 6.0, Func::Ctl(ctl::D_DRIVE, Conv::Db), true);
@@ -267,6 +269,9 @@ impl Desk {
         d.add("x_tempo_pin", 0.0, 180.0, 0.0, Func::None, true);
         // Major keys (riddim.rs): the odds a riddim is major. Off at 0.
         d.add("x_major", 0.0, 1.0, 0.0, Func::None, true);
+        // Steppers (riddim.rs): the odds a riddim has four kicks to the
+        // bar. Off at 0.
+        d.add("x_steppers", 0.0, 1.0, 0.0, Func::None, true);
         d.add("lean_on", 0.0, 1.0, 1.0, Func::None, true);
         d.add("lean_warm", -1.0, 1.0, -1.0, Func::None, false);
         d.add("lean_light", -1.0, 1.0, -1.0, Func::None, false);
@@ -303,6 +308,11 @@ impl Desk {
         d.add("x_rave", 0.0, 1.0, 0.0, Func::None, true);
         // The supersaw and the arpeggiator: see `play_step`.
         for k in ["x_super", "x_arp", "x_arp_rate", "x_arp_shape", "x_arp_span"] {
+            d.add(k, 0.0, 1.0, 0.0, Func::None, true);
+        }
+        // Machine drums, machine percussion and the second set of breaks:
+        // see `play_step`. (The gated room's dial is the desk's.)
+        for k in ["x_kit", "x_machine_perc", "x_break_set"] {
             d.add(k, 0.0, 1.0, 0.0, Func::None, true);
         }
         d.add("visit_horn", 0.0, 1.0, 0.0, Func::VisitHorn, false);
