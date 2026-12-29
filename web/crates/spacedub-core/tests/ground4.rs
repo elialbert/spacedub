@@ -434,6 +434,34 @@ fn the_second_set_is_played_on_the_drums_strips() {
     println!("eight bars of jungle dub at double time, the second set whole: {}", line.join("; "));
 }
 
+/// The boom bap's kick goes with the bass (Eli, 2026-12-29: "bass hits
+/// and drums aren't lining up. it needs more cohesion and more
+/// syncopation"). Over ninety-six bars of the two presets that play it,
+/// every note of the bass begins on a kick or on the backbeat's snare;
+/// where the phrase has notes off the one and off the backbeat the kick
+/// is on those, and where it has none the table's own kicks, before
+/// three and after it, are left to play.
+#[test]
+fn the_boom_baps_kick_goes_with_the_bass() {
+    for preset in ["hip hop", "chill hip hop"] {
+        let (n, step) = perf(preset, 0, 96, &[]);
+        let at = |v: u8| -> Vec<f64> { n.iter().filter(|x| x.0 == v).map(|x| x.1).collect() };
+        let (k, b, sn) = (at(voice::KICK), at(voice::BASS), at(voice::SNARE));
+        let near = |x: f64, ys: &[f64]| ys.iter().any(|y| (x - y).abs() < 0.02);
+        let (on_kick, on_snare) = (b.iter().filter(|x| near(**x, &k)).count(), b.iter().filter(|x| !near(**x, &k) && near(**x, &sn)).count());
+        let alone = k.iter().filter(|x| !near(**x, &b)).count();
+        // Kicks off the eighths: the syncopation.
+        let off = k.iter().filter(|x| ((*x / step).round() as i64).rem_euclid(2) == 1).count();
+        println!(
+            "ninety-six bars of {}: {} bass notes, {} on a kick and {} on the backbeat's snare, {} on neither; {} kicks, {} of them with no bass note, {} on an odd sixteenth",
+            preset, b.len(), on_kick, on_snare, b.len() - on_kick - on_snare, k.len(), alone, off
+        );
+        assert!(b.len() > 100 && k.len() > 150);
+        assert!((b.len() - on_kick - on_snare) * 10 <= b.len(), "{}: {} bass notes on no drum", preset, b.len() - on_kick - on_snare);
+        assert!(off * 8 >= k.len(), "{}: {} of {} kicks off the eighths", preset, off, k.len());
+    }
+}
+
 // ---- steppers -----------------------------------------------------------------
 
 /// Steppers weights the skeleton's draw and nothing else: over two
@@ -465,4 +493,70 @@ fn steppers_weights_the_skeleton_and_nothing_else() {
     println!("of 200 riddims, {} are steppers at the dials' rest; {} with Steppers at 50%; {} at 100%", was, half, full);
     assert_eq!(full, 200);
     assert!(half > was + 60 && half < 140);
+}
+
+// ---- the presets --------------------------------------------------------------
+
+const MADE_FROM: &[(&str, &str)] = &[("electro", "techno"), ("dancehall", "dark dancehall"), ("steppers", "dub plate")];
+
+#[test]
+fn no_new_preset_leans_harder_on_the_sub_than_its_parent() {
+    for (new, parent) in MADE_FROM {
+        let (a, b) = (tuning(new), tuning(parent));
+        for k in ["bass_shelf_db", "bus_makeup", "bass.fader", "glue_makeup", "band_trim"] {
+            assert!(a[k] <= b[k], "{}: {} is {} and {}'s is {}", new, k, a[k], parent, b[k]);
+        }
+    }
+}
+
+/// `electro` is the electro break at 126 BPM on the machine's drums with
+/// the cowbell, the clave and the toms; `dancehall` is the dembow as a
+/// break on the machine's drums; `steppers` is `dub plate` with four
+/// kicks in every bar and the rim where it was. Counted over the first
+/// ninety-six bars of the track at 14:00.
+#[test]
+fn electro_dancehall_and_steppers_are_what_they_say() {
+    for (name, parent) in MADE_FROM {
+        let (n, step) = perf(name, 0, 96, &[]);
+        let (p, pstep) = perf(parent, 0, 96, &[]);
+        let bpm = 15.0 / step;
+        let machine = n.iter().filter(|x| (x.0 == voice::SNARE || x.0 == voice::HAT) && x.2[np::MACHINE] > 0.0).count();
+        let kinds: Vec<usize> = [0.0f32, 1.0, 2.0].iter().map(|k| n.iter().filter(|x| x.0 == voice::MPERC && x.2[np::KIND] == *k).count()).collect();
+        // The kicks of each bar, by sixteenth.
+        let per_bar = |n: &[Note], step: f64| -> Vec<usize> { (0..96).map(|b| n.iter().filter(|x| x.0 == voice::KICK && x.1 >= b as f64 * 16.0 * step - 0.001 && x.1 < (b + 1) as f64 * 16.0 * step - 0.03).count()).collect() };
+        let four = per_bar(&n, step).iter().filter(|k| **k >= 4).count();
+        println!(
+            "ninety-six bars of {} at {:.0} BPM: {} kicks ({} bars with four or more), {} snares, {} claps, {} hats, {} of the snares and hats the machine's; machine percussion {:?} (cowbell, clave, toms); {} bass notes. Its parent {}: {:.0} BPM, {} kicks ({} bars with four or more), {} snares, {} hats",
+            name, bpm, count(&n, voice::KICK), four, count(&n, voice::SNARE), count(&n, voice::CLAP), count(&n, voice::HAT), machine, kinds, count(&n, voice::BASS),
+            parent, 15.0 / pstep, count(&p, voice::KICK), per_bar(&p, pstep).iter().filter(|k| **k >= 4).count(), count(&p, voice::SNARE), count(&p, voice::HAT)
+        );
+        assert_eq!(count(&p, voice::MPERC), 0);
+        assert!(p.iter().filter(|x| x.0 == voice::SNARE || x.0 == voice::HAT).all(|x| x.2[np::MACHINE].is_nan()), "{}: a machine drum in the parent", parent);
+        match *name {
+            "electro" => {
+                assert!((bpm - 126.0).abs() <= 4.0, "electro at {} BPM", bpm);
+                assert!(machine > 800 && kinds[0] > 20 && kinds[2] > 20, "{} machine drums, percussion {:?}", machine, kinds);
+                // The break's kick, not four on the floor: three to a bar
+                // and a pickup into every second one.
+                assert!(four < 60 && count(&n, voice::KICK) > 200 && count(&n, voice::KICK) < count(&p, voice::KICK));
+            }
+            "dancehall" => {
+                assert!((bpm - 15.0 / pstep).abs() < 0.01);
+                assert!(machine > 600 && four > 60, "{} machine drums, {} bars of four kicks", machine, four);
+                assert!(count(&n, voice::SNARE) > count(&n, voice::KICK) / 2);
+            }
+            _ => {
+                assert!((bpm - 15.0 / pstep).abs() < 0.01);
+                assert_eq!(machine + kinds.iter().sum::<usize>(), 0, "machine drums on a roots preset");
+                assert!(four > per_bar(&p, pstep).iter().filter(|k| **k >= 4).count() + 30 && four > 60, "{} bars of four kicks", four);
+            }
+        }
+    }
+    let (el, dh, st) = (tuning("electro"), tuning("dancehall"), tuning("steppers"));
+    let kind = |t: &spacedub_core::params::Tuning| break_kind(1.0, t["x_break_kind"], t["x_break_set"] > 0.5);
+    assert_eq!((BREAK_NAMES[kind(&el)], BREAK_NAMES[kind(&dh)]), ("electro", "dembow"));
+    assert_eq!((el["x_kit"], el["x_machine_perc"], el["x_tempo_pin"], el.get("x_break_double").copied().unwrap_or(0.0)), (0.9, 0.6, 126.0, 0.0));
+    assert_eq!((dh["x_kit"], dh["x_gate"], dh["x_major"]), (0.7, 0.4, 0.7));
+    assert_eq!((st["x_steppers"], st["feel_bass"], st.get("x_four_floor").copied().unwrap_or(0.0)), (1.0, 6.0, 0.0));
+    assert!(st.get("x_kit").copied().unwrap_or(0.0) == 0.0);
 }

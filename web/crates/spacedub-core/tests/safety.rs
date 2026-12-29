@@ -767,3 +767,34 @@ fn the_supersaw_and_the_arpeggio_stay_inside_the_limits() {
         }
     }
 }
+
+/// New ground, batch 4: `electro`, `dancehall` and `steppers`, with Machine
+/// drums, Machine percussion and the gated room at their most beside the
+/// break at full, chopped and squashed, the clap, Drop impact and the
+/// octave drops, the hand drums' strip up 6 dB with the snare's, the low
+/// shelf and the makeup at 6 dB. Against the same passage with the three
+/// at rest the sub sees no more: half a decibel at the most. (None of the
+/// three puts anything under 160 Hz: the room and the percussion are
+/// high-passed, and the machine's snare has less down there than the drum.)
+#[test]
+fn the_machine_drums_and_the_gated_room_stay_inside_the_limits() {
+    for preset in ["electro", "dancehall", "steppers"] {
+        let with = |x: f64| -> Vec<(&str, f64)> {
+            vec![
+                ("x_kit", x), ("x_machine_perc", x), ("x_gate", x), ("x_break_chop", 1.0), ("x_break_squash", 1.0), ("x_clap", 1.0), ("x_drop_impact", 1.0),
+                ("x_octave", 1.0), ("perc.fader", 6.0), ("x_congas", 1.0), ("x_steppers", 1.0),
+            ]
+        };
+        for bar in [20, 60] {
+            let rest = limits_of(preset, &with(0.0), bar, 1798315200.0, false);
+            let b = limits_of(preset, &with(1.0), bar, 1798315200.0, false);
+            println!("{} from bar {} with the kit, the machine percussion and the gated room at 100%: under 160 Hz {:.1} dB (loudest second {:.1}); at rest {:.1} ({:.1})", preset, bar, b.0, b.1, rest.0, rest.1);
+            assert!(b.0 <= rest.0 + 0.5 && b.1 <= rest.1 + 0.5, "{} from bar {}: under 160 Hz {:.1} ({:.1}), at rest {:.1} ({:.1})", preset, bar, b.0, b.1, rest.0, rest.1);
+        }
+    }
+    // And each of the second set's breaks at double time and full, on a
+    // preset that has the break's kick under a heavy bass.
+    for kind in [0.0, 0.4, 0.8, 1.0] {
+        limits_of("jungle dub", &[("x_break", 1.0), ("x_break_set", 1.0), ("x_break_kind", kind), ("x_break_chop", 1.0), ("x_kit", 1.0), ("x_gate", 1.0), ("x_drop_impact", 1.0)], 20, 1798315200.0, false);
+    }
+}

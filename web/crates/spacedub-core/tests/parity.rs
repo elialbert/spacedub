@@ -123,6 +123,10 @@ const CASES: &[Case] = &[
     // the bass has its second phrase.
     Case { n: 46, preset: "dub plate", unix: 1798315200.0, sets: &[("x_steppers", 0.5)], station: None },
     Case { n: 47, preset: "jungle dub", unix: 1798315200.0, sets: &[("x_break_set", 1.0), ("x_break_kind", 0.8), ("x_arc", 1.0), ("x_switch", 1.0), ("x_kick_throw", 1.0)], station: None },
+    // And the three presets of the batch.
+    Case { n: 48, preset: "electro", unix: 1798315200.0, sets: &[], station: None },
+    Case { n: 49, preset: "dancehall", unix: 1798315200.0, sets: &[], station: None },
+    Case { n: 50, preset: "steppers", unix: 1798315200.0, sets: &[], station: None },
 ];
 
 fn dump(case: &Case) -> Vec<String> {
@@ -477,6 +481,10 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 64, preset: "dub plate", unix: 1798315200.0, bar: 44, bars: 16, sets: &[("x_steppers", 1.0), ("x_kick_ver", 1.0), ("x_ghosts", 0.5)] },
     // The second set under Switch-up: the next of its six with the new bass.
     Passage { n: 65, preset: "jungle dub", unix: 1798315200.0, bar: 60, bars: 10, sets: &[("x_break_set", 1.0), ("x_break_kind", 0.2), ("x_arc", 1.0), ("x_intro", 0.9), ("x_switch", 1.0), ("x_once", 1.0), ("x_machine_perc", 1.0), ("x_saved", 1.0)] },
+    // And sixteen bars of each preset of the batch.
+    Passage { n: 66, preset: "electro", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    Passage { n: 67, preset: "dancehall", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    Passage { n: 68, preset: "steppers", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # Hip hop: trip hop's break out of the haunted room, at 92 BPM. The funk break at sixteenths nearly whole, swung, gritty and squashed like a sampled loop at its own pitch; a short dry room with no cloud or tunnel; chords as a sparse two-bar riff of piano stabs with ninths and vocal chops for samples, the skank and the organ's bubble out; a bassline that changes with the track; the MC up, the tape stop kept, the dub voices down. Made from trip hop by an agent, 2026-12-29 (Eli asked for it; docs/NEW_GROUND_PLAN.md, batch 2). Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# Boom bap, 2026-12-29 (batch 4): its drums moved from the funk break to the boom bap break of the second set (the kick on the one and swung before three, the snare on two and four, swung eighth hats). Second set of breaks off and Which break at 80% is the funk break it had. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -222,8 +223,9 @@ x_break: 0.8
 x_break_chop: 0.15
 x_break_double: 0.0
 x_break_grit: 0.7
-x_break_kind: 0.8
+x_break_kind: 0.0
 x_break_pitch: 0.0
+x_break_set: 1.0
 x_break_squash: 0.6
 x_break_swing: 0.45
 x_build_filter: 0.6

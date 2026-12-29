@@ -144,8 +144,10 @@ try {
   const bk = await js(`return document.getElementById('dBreak').children.length + ':' + document.getElementById('dBreakSw').children.length
     + ':' + ['x_tempo_pin', 'x_reese_move', 'x_pad', 'x_rave', 'x_mic_stretch', 'x_mc_fast', 'x_rewind'].filter(k => SD.st.spec[k]).length;`);
   // (Two switches since New ground, batch 4: Double time and the second
-  // set of breaks.)
+  // set of breaks. That batch's other dials are on the page too.)
   check(bk === '7:2:7', 'the break has its group, and the other new dials are there', bk);
+  const g4 = await js(`return ['x_kit', 'x_machine_perc', 'x_gate', 'x_break_set', 'x_steppers'].filter(k => SD.st.spec[k]).length + ':' + [...document.querySelectorAll('#pList button')].filter(b => ['electro', 'dancehall', 'steppers'].includes(b.textContent)).length;`);
+  check(g4 === '5:3', 'machine drums, machine percussion, the gated room, the second set and Steppers are dials, and their three presets are listed', g4);
   // Story (`STORY_PLAN.md`): a group of eight dials, and the key change's
   // two (New ground, batch 1); Major keys is with the chords.
   const sy = await js(`return document.getElementById('dStory').children.length
