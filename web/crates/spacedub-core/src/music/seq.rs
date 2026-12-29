@@ -907,7 +907,16 @@ impl Controller {
         let drop_trip = story.trip && !in_lock && !(story.trip_first && step < 4);
         let trip_four = self.get("x_four_floor") > 0.5;
         let trip_gallop = drop_trip && trip_four;
-        let in_triplet = trip_gallop || (x_trip > 0.0 && !in_lock && (x_trip >= 0.99 || hash(seed, bar.div_euclid(4) as f64, 211.0) < (x_trip * 0.85)));
+        // (The first beat of a drop's own bar is the phrase's here too: in
+        // a triplet bar the drop had no note on its downbeat, and no heavy
+        // first note, since both are written in the straight bass.)
+        let drop_beat = |s: &Self| {
+            step < 4 && {
+                let b = s.build_info(&r, n);
+                b.in_peak && b.since_drop < 4 && b.xi > 0.0
+            }
+        };
+        let in_triplet = trip_gallop || (x_trip > 0.0 && !in_lock && (x_trip >= 0.99 || hash(seed, bar.div_euclid(4) as f64, 211.0) < (x_trip * 0.85)) && !drop_beat(self));
         // (One number for the block, and the kind made out of one for the
         // sixteen bars: see `ext`. Triplet bars are left alone.)
         let turn: i64 = if x_pocket > 0.0 && !in_triplet && bar.rem_euclid(8) == 7 && hash(seed, bar.div_euclid(8) as f64, 227.0) < x_pocket { ((hash(seed, bar.div_euclid(16) as f64, 229.0) * 3.0).floor() as i64).min(2) } else { -1 };

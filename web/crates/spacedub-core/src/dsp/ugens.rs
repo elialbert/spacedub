@@ -454,11 +454,6 @@ impl Biquad {
         }
         self.ramp = SUB as u32;
     }
-    pub fn snap(&mut self, c: Coefs) {
-        self.c = c;
-        self.set = true;
-        self.ramp = 0;
-    }
     #[inline]
     pub fn next(&mut self, x: f32) -> f32 {
         if self.ramp > 0 {
@@ -476,10 +471,6 @@ impl Biquad {
     pub fn clear(&mut self) {
         self.y1 = 0.0;
         self.y2 = 0.0;
-    }
-    /// How much the filter still holds.
-    pub fn energy(&self) -> f64 {
-        self.y1.abs() + self.y2.abs()
     }
 }
 
@@ -1054,13 +1045,3 @@ impl Limiter {
     }
 }
 
-/// A sliding root-mean-square, for meters and tests.
-pub fn rms(x: &[f32]) -> f32 {
-    if x.is_empty() {
-        return 0.0;
-    }
-    (x.iter().map(|v| (*v as f64) * (*v as f64)).sum::<f64>() / x.len() as f64).sqrt() as f32
-}
-pub fn peak(x: &[f32]) -> f32 {
-    x.iter().fold(0.0f32, |m, v| m.max(v.abs()))
-}

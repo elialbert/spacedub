@@ -52,7 +52,7 @@ impl Skeleton {
     }
 }
 
-/// The character dials that shape the notes, each 0 to 1 (`bass` 0 to 10).
+/// The character dials that shape the notes, each 0 to 1 (`bass` is the style, 0 to 16).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Feel {
     pub slow: f64,
@@ -149,9 +149,6 @@ impl Riddim {
     }
     pub fn script_seed(&self) -> f64 {
         self.script_seed.unwrap_or(self.seed)
-    }
-    pub fn has_plan(&self) -> bool {
-        !self.plan.is_empty()
     }
     /// The plan's entry for a bar, or None for a riddim without a plan.
     pub fn block_at(&self, bar: i64) -> Option<&Block> {

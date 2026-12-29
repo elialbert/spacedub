@@ -68,7 +68,14 @@ fn root(args: &Args) -> PathBuf {
 /// (repeatable), `--tz SECONDS` is local time's offset from UTC.
 pub fn controller(args: &Args, sr: f64) -> Controller {
     let mut cfg = Config::from_repo(&root(args), sr, args.num("tz", 0.0));
-    cfg.preset_name = Some(args.one("preset").unwrap_or("e1").to_string());
+    let preset = args.one("preset").unwrap_or("e1");
+    // A misspelt name used to render the saved tuning without a word, and
+    // a comparison of two renders then proved nothing.
+    if !cfg.presets.contains_key(preset) {
+        eprintln!("no preset named {:?} in config/presets", preset);
+        std::process::exit(2);
+    }
+    cfg.preset_name = Some(preset.to_string());
     cfg.seed = args.num("seed", 1.0) as u64;
     let mut c = Controller::new(cfg);
     if let Some(sets) = args.flags.get("set") {

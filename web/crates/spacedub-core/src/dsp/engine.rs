@@ -1,7 +1,8 @@
 //! The sound engine: everything that makes or shapes sound, stepped in
 //! control blocks of 64 samples. It is what scsynth was. Events arrive
 //! stamped with a frame and are kept until then; inside `process` nothing
-//! is allocated.
+//! is allocated note by note (the spring's tank is made again each time
+//! it comes to rest, and a calibration tone makes its noise once).
 //!
 //! The order of one block, as the node order in `engine/desk.scd`:
 //!
@@ -116,6 +117,18 @@ impl Engine {
     /// Queue an event. One whose frame has passed happens at once.
     pub fn push(&mut self, ev: Event) {
         let f = ev.frame();
+        // The controller's sign of life comes every tick, and while the
+        // page's sound is suspended nothing takes it out of the queue: a
+        // page left open half an hour before Start had filled the queue
+        // with them, and they had pushed out the dials the preset set. One
+        // waiting is as good as many.
+        if let (Event::Beat { .. }, Some(last @ Event::Beat { .. })) = (&ev, self.queue.last_mut()) {
+            *last = ev;
+            if f < self.next_due {
+                self.next_due = f;
+            }
+            return;
+        }
         if self.queue.len() >= 8192 {
             // Flooded: something is wrong upstream. Drop the oldest.
             self.queue.remove(0);
@@ -230,9 +243,6 @@ impl Engine {
         for b in self.tape.bufs.iter_mut() {
             *b = Vec::new();
         }
-    }
-    pub fn tape_position(&self) -> f32 {
-        self.tape.position()
     }
 
     fn block(&mut self, out_l: &mut [f32], out_r: &mut [f32]) {
@@ -397,13 +407,6 @@ impl Engine {
         }
     }
 
-    /// The last 30 seconds, oldest first, interleaved stereo.
-    pub fn ring_snapshot(&self) -> Vec<f32> {
-        let mut v = Vec::with_capacity(self.ring.len());
-        v.extend_from_slice(&self.ring[self.ring_pos..]);
-        v.extend_from_slice(&self.ring[..self.ring_pos]);
-        v
-    }
     /// The last `n` frames of the limiter's own output: (left, right).
     pub fn phone_tail(&self, n: usize) -> (Vec<f32>, Vec<f32>) {
         let frames = self.ring.len() / 2;

@@ -52,7 +52,7 @@
 	var inBus, sendBus, fbBus, deskBus, fx, room, deskOut;
 	var params, order, values, preset, noSave;
 	var add, addStrip, set, sendDesk, sendSpec, sendTape, save, release, hasSpring;
-	var dbAmp, onDesk, momentary, glueFor;
+	var dbAmp, onDesk, momentary;
 	// Two strips that are not the band's: the phone's microphone recordings
 	// and the spoken headlines. See "Outside sound" in spec.md.
 	var extraNames = [\mic, \news];
@@ -1436,7 +1436,7 @@
 				{ ["band_hand", "cond_auto", "mic_on", "news_on", "lean_on", "feel_short", "band_trim", "tape_trim", "tape_bpm",
 						"bus_makeup", "dub_throw_db", "echo.run_fb", "x_tempo_pin"].includesEqual(k)
 					or: { k.beginsWith("glue_") } or: { k.beginsWith("room") }
-					or: { ["tdrums", "tbass", "tvocals", "tother"].includesEqual(strip) }
+					or: { ["tape", "tdrums", "tbass", "tvocals", "tother"].includesEqual(strip) }
 					or: { what == "pre" }
 					or: { ["mic", "news"].includesEqual(strip) and: { (what == "fader") or: { what == "hpf" } } }
 					or: { low and: { what == "hpf" } } } { base }

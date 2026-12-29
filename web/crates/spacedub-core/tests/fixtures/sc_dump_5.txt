@@ -425,7 +425,6 @@ DUMP gesture throw growl to echo growl.throw_echo 2303-2306
 DUMP gesture reveal melodica  2304-2432   0.5633356727489 
 DUMP gesture mute outro  2304-2432 [ stab, skank, organ ]   
 DUMP gesture ghost skank ghost  2339-2344    
-DUMP gesture throw skank to spring skank.throw_spring 2339-2342    
 DUMP gesture set kick thinned kick.hpf 2375-2381    
 DUMP gesture throw kick to chamber kick.throw_chamber 2375-2378    
 DUMP gesture throw snare to spring snare.throw_spring 2391-2394    

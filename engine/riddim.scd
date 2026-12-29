@@ -105,7 +105,7 @@
 		var rf = rngMake.(ctx[\seedMix].(seed, 6160));
 		var slow, sparse, still, tune;
 		var lowMidi = lowest.cpsmidi.ceil.asInteger, roots, scale, degree2, chordOn;
-		var cycle, barDur, minutes, lifeBars, rhythm, contour, bassBar, tones;
+		var cycle, barDur, minutes, lifeBars, rhythm, contour, tones;
 		var stabSteps, hatBar, kickBar, snareBars, organBar, skankBar, low;
 		var u, bars2, vary, restOdd, top, fill, asked, choose, fit, ix, altOf, basePhrase, render;
 		var xPhryg, xOff, xFour, xPoly, xFourFloor, xFast, xDancehall, xShort, xSubj, xHouseBpm, offbeat, pin;

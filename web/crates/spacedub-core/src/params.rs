@@ -34,7 +34,7 @@ pub enum Func {
     AllStrips(usize, Conv),
     /// On a few strips.
     Strips(&'static [usize], usize, Conv),
-    /// The duck's depth on the two bass strips.
+    /// The duck's depth on the three bass strips.
     Duck,
     /// The same on the effects' returns and the room tone.
     SpaceDuck,
@@ -323,7 +323,6 @@ impl Desk {
         d.add("x_dub_build", 0.0, 1.0, 0.0, Func::None, true);
         // The rewind: the tape brake over a build's last bar and its breath.
         d.add("x_rewind", 0.0, 1.0, 0.0, Func::None, true);
-        d.add("build_now", 0.0, 1.0, 0.0, Func::BuildNow, false);
         // Story (`STORY_PLAN.md`): one main drop a track, and what points
         // at it. The five that write the script deal it again.
         for k in ["x_once", "x_drop_trip", "x_saved"] {
@@ -332,6 +331,7 @@ impl Desk {
         for k in ["x_switch", "x_intro", "x_arc", "x_outro", "x_motif"] {
             d.add(k, 0.0, 1.0, 0.0, Func::Regen, true);
         }
+        d.add("build_now", 0.0, 1.0, 0.0, Func::BuildNow, false);
         for k in ["lean_density", "lean_wetness", "lean_tension"] {
             d.add(k, -0.25, 0.25, 0.0, Func::None, false);
         }

@@ -268,7 +268,7 @@ fn the_band_comes_in_a_voice_at_a_time() {
 /// nearest three fifths of the way, with the same sixteen bars before it.
 #[test]
 fn the_main_drop_is_placed() {
-    let (mut floors, mut dubs) = (0, 0);
+    let (mut floors, mut dubs, mut named) = (0, 0, 0);
     for preset in ["tech house", "techno", "forest psy", "dub plate", "pressure", "jungle dub"] {
         let c = controller(preset, U0, &[("x_arc", 1.0)]);
         for e in c.day_list(U0).iter().take(40) {
@@ -300,11 +300,18 @@ fn the_main_drop_is_placed() {
                 let Some(main) = cand.iter().filter(|g| hand || g.name != "subout").min_by_key(|g| ((g.to - aim).abs(), g.to)) else { continue };
                 dubs += 1;
                 assert_eq!(drops(main.from), 0, "{}: a drop in the sixteen bars before the main drop", at);
+                // And it is the one the rest of the story calls the main
+                // drop (the riser, the new bass, "main drop in N bars").
+                // (A track has one only where a build dial is up.)
+                if let Some(to) = c.main_drop_of(&sc, r) {
+                    named += 1;
+                    assert_eq!(to, main.to, "{}: the story's main drop is another", at);
+                }
             }
         }
     }
-    println!("{} placed breakdowns, {} main dub drops", floors, dubs);
-    assert!(floors >= 60 && dubs >= 60);
+    println!("{} placed breakdowns, {} main dub drops, {} of them named by the story", floors, dubs, named);
+    assert!(floors >= 60 && dubs >= 60 && named >= 30);
 }
 
 /// Saved for the drop (`x_saved`): before the main drop a track has fewer

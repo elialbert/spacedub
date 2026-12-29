@@ -507,7 +507,6 @@
 						used.add(d);
 						g[\from] = d[\from];
 						g[\to] = (d[\from] + 48).min(stp.(washStart, 0));
-						g[\placed] = true;
 					};
 				};
 			};
@@ -806,6 +805,8 @@
 			var listsOf = { |o| [o.select { |g| g[\type] == \breakdown },
 				o.select { |g| (g[\type] == \mute) and: { secNames.includes(g[\name]) } and: { (g[\to] - g[\from]) >= 64 } }] };
 			var xArc = get.(\x_arc) ? 0, xIn = get.(\x_intro) ? 0, xOut = get.(\x_outro) ? 0, xMo = get.(\x_motif) ? 0, xSwi = get.(\x_switch) ? 0;
+			// The bars Arc adds to the front of its drop, for the last pass.
+			var arcCuts = List.new;
 			// Arc where there are no breakdowns: from half the dial the dub
 			// drop nearest three fifths of the way through is made eight
 			// bars long where the four bars before it are free, and no
@@ -820,7 +821,10 @@
 							and: { out.any { |g| (g[\type] == \mute) and: { ((g[\from] == from) and: { g[\to] == to }).not }
 								and: { g[\from] < from } and: { g[\to] > (to - 128) } }.not }) {
 						from2 = to - 128;
-						out.do { |g| if((g[\type] == \mute) and: { g[\name] != \clearsub } and: { g[\from] == from } and: { g[\to] == to }) { g[\from] = from2 } };
+						out.do { |g| if((g[\type] == \mute) and: { g[\name] != \clearsub } and: { g[\from] == from } and: { g[\to] == to }) {
+							g[\from] = from2;
+							arcCuts.add((from: from2, to: from, end: to, voices: g[\voices]));
+						} };
 					};
 					out = removeDrops.(out, { |g| ((g[\from] == from2) and: { g[\to] == to }).not and: { g[\to] > (from2 - 256) } and: { g[\from] < from2 } });
 				};
@@ -892,7 +896,7 @@
 							out.add((type: \throw, name: ("signature: " ++ voice ++ " to " ++ fx).asSymbol,
 								key: (voice ++ ".throw_" ++ fx).asSymbol, voice: voice, from: at - 1, to: at + 2));
 							floor = out.any { |g| [\breakdown, \peak].includes(g[\type]) and: { stp.(b + 1, 0) >= (g[\from] - 16) } and: { stp.(b, 0) < g[\to] } };
-							if((tail == 1) and: { floor.not }) {
+							if((tail == 1) and: { floor.not } and: { out.any { |g| (g[\type] == \strike) and: { g[\from] == stp.(b + 1, 0) } }.not }) {
 								out.add((type: \strike, name: \strike, from: stp.(b + 1, 0), to: stp.(b + 1, 1)));
 							} {
 								if((tail == 2) and: { floor.not }
@@ -932,6 +936,21 @@
 							};
 						};
 					};
+				};
+			};
+			// The throws that are not sent to a cut voice (`x_causal`) were
+			// taken out before the passes above cut more: the intro, the
+			// outro and the bars Arc put in front of its drop. The same
+			// again for those, so that no throw is named that nobody hears
+			// and no kick is thinned for one. Nothing is drawn.
+			if(xCausal) {
+				var cuts = out.select { |g| (g[\type] == \mute) and: { [\intro, 'intro layers', \outro, 'outro layers'].includes(g[\name]) } }
+					++ arcCuts.select { |c| out.any { |g| (g[\type] == \mute) and: { g[\from] == c[\from] } and: { g[\to] == c[\end] } } };
+				if(cuts.notEmpty) {
+					var cutAt = { |voice, n| cuts.any { |d| d[\voices].includes(voice) and: { n >= d[\from] } and: { n < d[\to] } } };
+					out = out.reject { |g|
+						((g[\type] == \throw) and: { g[\name] != \feed } and: { cutAt.(g[\voice], g[\from] + 1) })
+						or: { (g[\name] == 'kick thinned') and: { cutAt.(\kick, g[\from] + 1) } } }.asList;
 				};
 			};
 		}.value;
@@ -979,8 +998,13 @@
 	// With breakdowns it is the last one that still has 24 bars of track
 	// after it, or the last. Without, the longest dub drop a build leads
 	// out of, and of equals the one nearest three fifths of the way
-	// through. The intro is never it.
-	mainOf = { |ts, life|
+	// through. The intro is never it. With Arc at a half or more (`arc`)
+	// it is the dub drop nearest three fifths of the way whatever its
+	// length: the one the Arc pass of the script chose by the same rule,
+	// lengthened where it could, and cleared the bars before. (The longest
+	// was once taken here too, and a long sub-out early in the track then
+	// had the riser and the new bass while Arc pointed at another drop.)
+	mainOf = { |ts, life, arc = false|
 		var bds = ts.select { |c| c[\isFloor] and: { c[\manual].not } };
 		if(bds.notEmpty) {
 			var tos = bds.collect { |c| c[\to] }.asArray.sort, ok = tos.reverse.detect { |to| (to + 384) <= life };
@@ -991,7 +1015,11 @@
 				if(c[\manual].not and: { c[\intro].not }) {
 					if(best.isNil) { best = c } {
 						var lc = c[\to] - c[\from], lb = best[\to] - best[\from], dc = (c[\to] - aim).abs, db = (best[\to] - aim).abs;
-						if((lc > lb) or: { (lc == lb) and: { (dc < db) or: { (dc == db) and: { c[\to] < best[\to] } } } }) { best = c };
+						if(arc) {
+							if(dc < db) { best = c };
+						} {
+							if((lc > lb) or: { (lc == lb) and: { (dc < db) or: { (dc == db) and: { c[\to] < best[\to] } } } }) { best = c };
+						};
 					};
 				};
 			};
@@ -1035,7 +1063,7 @@
 	// and from there until the plan's chapter ends. The triplets are four
 	// bars after the main drop and two after another.
 	storyOf = { |ts, riddim, bar|
-		var xSw = get.(\x_switch) ? 0, xTr = get.(\x_drop_trip) ? 0, life = lifeEnd.(riddim), mainTo = mainOf.(ts, life);
+		var xSw = get.(\x_switch) ? 0, xTr = get.(\x_drop_trip) ? 0, life = lifeEnd.(riddim), mainTo = mainOf.(ts, life, (get.(\x_arc) ? 0) >= 0.5);
 		var st = (on: true, mainTo: mainTo, sw: nil, trip: false, tripFirst: false, intro: false, outro: false);
 		var plan = riddim[\plan], chap = { |b| if(plan.isNil) { nil } { plan[(b div: 8).clip(0, plan.size - 1)][\chap] } }, best = nil;
 		if((xSw > 0) or: { xTr > 0 }) {
@@ -1115,7 +1143,7 @@
 				// tone, a breath of half a beat with nothing alone in it;
 				// and in the sequencer the roll without its ending, the
 				// noise riser and the crash down.
-				var main = c[\manual] or: { c[\intro].not and: { mainOf.(cands, life) == c[\to] } };
+				var main = c[\manual] or: { c[\intro].not and: { mainOf.(cands, life, (get.(\x_arc) ? 0) >= 0.5) == c[\to] } };
 				var xOnce = get.(\x_once) ? 0, small = main.not and: { xOnce > 0 } and: { ((hb * 47.9) % 1) < xOnce };
 				// The breath: half a beat, a beat, or at the top of the dial
 				// two beats before the return of a long one.

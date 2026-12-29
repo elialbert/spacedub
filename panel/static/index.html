@@ -469,7 +469,7 @@ function connect() {
     else if (m.t === 'now') { st.now = m.now; renderNow(); }
     else if (m.t === 'marked') $('mTxt').textContent = 'Marked ' + m.id + '. Tell the agent to look at the marks.';
     else if (m.t === 'saved') $('kSaveTxt').textContent = 'Saved to config/desk.yaml at ' + new Date().toLocaleTimeString() + '. Tell the agent to commit it.';
-    else if (m.t === 'preset') { st.preset = m.preset; st.presets = m.presets; renderPresets(); }
+    else if (m.t === 'preset') { st.preset = m.preset; st.presets = m.presets; renderPresets(); renderStation(); }
     else if (m.t === 'station') { st.station = m.station; renderStation(); }
     else if (m.t === 'meter') meters(m.v);
   };

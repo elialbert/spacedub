@@ -172,6 +172,17 @@ impl Strip {
             self.tail = (0.6 * krate(sr)) as u32 + 2;
             self.asleep = false;
         } else if self.asleep {
+            // The duck's time runs on while the strip sleeps, as in the
+            // SuperCollider engine: a kick that landed on a silent strip
+            // used to dip the strip's next note, whenever that came.
+            if self.duck_on {
+                for _ in 0..SUB {
+                    self.duck.next(sr);
+                }
+                if self.duck.done {
+                    self.duck_on = false;
+                }
+            }
             self.use_r.snap(use_hpf);
             self.ph_r.snap(phaser);
             self.post_r.snap(post);
@@ -636,7 +647,6 @@ impl Tunnel {
         self.t_r[1].target(d[1]);
         let fb = (0.35 + (0.42 * m)).min(0.77);
         let k = (-2.0 * PI * lp_hz as f64 / sr as f64).exp();
-        let mut sum = [0.0f32; 2];
         for i in 0..SUB {
             let mix = self.mix_r.next();
             for ch in 0..2 {
@@ -657,10 +667,8 @@ impl Tunnel {
                 // the dial), and the ringing alone, at a level that leaves
                 // the return within 2 dB of what it was.
                 io[ch][i] = dry + ((low + x) - dry) * (mix * 20.0).min(1.0) + sanitize(f * fb) * mix * 0.6;
-                sum[ch] += io[ch][i].abs();
             }
         }
-        let _ = sum;
     }
 }
 

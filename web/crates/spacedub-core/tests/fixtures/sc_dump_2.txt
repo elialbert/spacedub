@@ -388,7 +388,6 @@ DUMP gesture throw kick to chamber kick.throw_chamber 991-994
 DUMP gesture mute drumsonly  1024-1152 [ bass, growl, mid, stab, skank, organ ]   
 DUMP gesture reveal sigh  1024-1088   0.14395049081368 
 DUMP gesture ghost stab ghost  1033-1038    
-DUMP gesture throw stab to echo stab.throw_echo 1033-1036    
 DUMP gesture reveal melodica  1152-1216   0.29524331553618 
 DUMP gesture strike strike  1152-1153    
 DUMP gesture mic recording  1222-1246   0.056958887752592 0.46247070537064

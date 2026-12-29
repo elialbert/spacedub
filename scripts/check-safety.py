@@ -231,7 +231,7 @@ for k in ("x_phase_hat", "x_phase_chords", "x_phase_echo", "x_phase_fb"):
 # The contemporary batch's effects, each at its most: the shifter in the
 # echo's loop, the tunnel, the cloud (frozen), the space duck.
 CONTEMPORARY = {"echo.shift_hz": 15, "x_tunnel": 1, "x_tunnel_tune": 1, "x_cloud": 1, "x_cloud_pitch": 1,
-                "x_space_duck": 9, "x_console": 1}
+                "x_space_duck": 9, "x_console": 1, "x_rumble": 1}
 for k, v in CONTEMPORARY.items():
     p(k, v)
 p("cloud_freeze_now", 1)

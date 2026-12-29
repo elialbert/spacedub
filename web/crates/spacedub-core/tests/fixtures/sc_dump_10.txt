@@ -502,7 +502,6 @@ DUMP gesture throw signature: snare to chamber snare.throw_chamber 3639-3642
 DUMP gesture mute bassroom  3648-3776 [ kick, snare, hat ]   
 DUMP gesture throw growl to echo growl.throw_echo 3679-3682    
 DUMP gesture ghost hat ghost  3681-3686    
-DUMP gesture throw hat to echo hat.throw_echo 3681-3684    
 DUMP gesture news headline  3712-3760   0.82835032037848 
 DUMP gesture recede recede  3712-3840 [ stab, skank, organ, hat ]   
 DUMP gesture reveal sigh  3712-3776   0.93801279269998 

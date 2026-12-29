@@ -350,8 +350,6 @@ DUMP switch 3 | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:3.0:6.7:0.76:0.0
 DUMP gesture arrive arrive  0-64    
 DUMP gesture mute intro  0-256 [ bass, growl, mid ]   
 DUMP gesture mute intro layers  0-128 [ kick ]   
-DUMP gesture set kick thinned kick.hpf 95-101    
-DUMP gesture throw kick to chamber kick.throw_chamber 95-98    
 DUMP gesture reveal horn  256-320   0.067617237133727 
 DUMP gesture reveal melodica  256-320   0.067617237133727 
 DUMP gesture throw snare to echo snare.throw_echo 295-298    
@@ -510,10 +508,7 @@ DUMP gesture brake tape brake  2992-3008  1.105437391021
 DUMP gesture throw growl to echo growl.throw_echo 3007-3010    
 DUMP gesture news headline  3072-3120   0.10486106113757 
 DUMP gesture mute outro  3072-3200 [ bass, growl, mid ]   
-DUMP gesture throw growl to echo growl.throw_echo 3119-3122    
 DUMP gesture mute outro layers  3136-3200 [ kick ]   
-DUMP gesture set kick thinned kick.hpf 3167-3173    
-DUMP gesture throw kick to spring kick.throw_spring 3167-3170    
 DUMP gesture wash washout  3200-3328    
 DUMP gesture airlock airlock  3328-3392    
 DUMP end

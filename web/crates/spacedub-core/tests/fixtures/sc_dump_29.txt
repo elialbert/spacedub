@@ -474,8 +474,6 @@ DUMP gesture throw kick to chamber kick.throw_chamber 2287-2290
 DUMP gesture mute outro  2304-2432 [ bass, growl, mid ]   
 DUMP gesture set kick thinned kick.hpf 2319-2325    
 DUMP gesture throw kick to spring kick.throw_spring 2319-2322    
-DUMP gesture set kick thinned kick.hpf 2367-2373    
-DUMP gesture throw kick to spring kick.throw_spring 2367-2370    
 DUMP gesture news headline  2368-2416   0.70579604651118 
 DUMP gesture mute outro layers  2368-2432 [ kick ]   
 DUMP gesture wash washout  2432-2560    

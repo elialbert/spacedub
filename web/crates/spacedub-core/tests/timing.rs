@@ -142,3 +142,51 @@ fn the_engine_leaves_out_notes_that_come_long_after_their_moment() {
     e.process(&mut l[..4800], &mut r[..4800]);
     assert_eq!(e.dropped, 1);
 }
+
+/// A page left open before Start: the controller ticks, and nothing takes
+/// its signs of life out of the engine's queue while the sound is
+/// suspended. They once filled the queue (8192) and pushed out the dials
+/// the preset had set, and the band then played on the engine's built-in
+/// settings. (From the review of 2026-12-28.)
+#[test]
+fn a_long_wait_before_start_keeps_the_presets_dials() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let mut cfg = Config::from_repo(&root, SR, -21600.0);
+    cfg.preset_name = Some("dub plate".into());
+    let mut c = Controller::new(cfg);
+    let (mut waited, mut fresh) = (Engine::new(SR as f32, 7), Engine::new(SR as f32, 7));
+    let first = c.take_events();
+    assert!(first.len() > 200, "the preset's dials are not in the first events: {}", first.len());
+    for e in first {
+        waited.push(e.clone());
+        fresh.push(e);
+    }
+    // Half an hour of idle ticks, five a second, into the one that waited.
+    for _ in 0..9000 {
+        c.tick(0.0, U0, 0.0);
+        c.msgs.clear();
+        for e in c.take_events() {
+            waited.push(e);
+        }
+    }
+    c.begin(0.0, U0, 0.0);
+    c.command("show\tstart");
+    let (mut a, mut b) = (vec![0.0f32; 2 * 128], vec![0.0f32; 2 * 128]);
+    let (mut loud, mut frame) = (0.0f32, 0.0);
+    while frame < 4.0 * SR {
+        c.tick(frame, U0 + (frame / SR), frame / SR);
+        c.msgs.clear();
+        for e in c.take_events() {
+            waited.push(e.clone());
+            fresh.push(e);
+        }
+        let (al, ar) = a.split_at_mut(128);
+        waited.process(al, ar);
+        let (bl, br) = b.split_at_mut(128);
+        fresh.process(bl, br);
+        assert!(a == b, "the engine that waited plays something else at {:.2} s", frame / SR);
+        loud = a.iter().fold(loud, |m, x| m.max(x.abs()));
+        frame += 128.0;
+    }
+    assert!(loud > 0.01, "nothing played");
+}

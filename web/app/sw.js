@@ -1,9 +1,14 @@
 // The page keeps a copy of itself, so it opens with the network down and
-// from a phone's home screen. Everything is served from the copy and
-// fetched afresh behind it: a new build is picked up on the next load.
-// BUILD is stamped by web/build-web.sh.
+// from a phone's home screen. Everything is served from the copy. A new
+// build has a new BUILD (stamped by web/build-web.sh), so the browser
+// installs this file again, which fetches every file into a copy of its
+// own: the new build is picked up on the next load, whole. (A file is
+// not refreshed one at a time behind the page: on a poor connection that
+// left a new page beside an old engine.)
 const CACHE = 'spacedub-BUILD';
-const FILES = ['./', 'index.html', 'bridge.js', 'worklet.js', 'controller.worker.js', 'wav.js', 'recorder.js', 'outside.js',
+// (Not 'index.html': the site answers it with a redirect to './', and a
+// redirected answer kept here cannot be given to a page being opened.)
+const FILES = ['./', 'bridge.js', 'worklet.js', 'controller.worker.js', 'wav.js', 'recorder.js', 'outside.js',
   'spacedub.wasm', 'bundle.json', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -19,7 +24,11 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith(caches.open(CACHE).then(async cache => {
     const hit = await cache.match(e.request, { ignoreSearch: true });
-    const fresh = fetch(e.request).then(r => { if (r.ok) cache.put(e.request, r.clone()); return r; }).catch(() => hit);
-    return hit || fresh;
+    if (hit) return hit;
+    // Not in the copy (a voice that speech asks for later, say): fetched,
+    // and kept if it came straight from here.
+    const r = await fetch(e.request);
+    if (r.ok && !r.redirected) cache.put(e.request, r.clone());
+    return r;
   }));
 });

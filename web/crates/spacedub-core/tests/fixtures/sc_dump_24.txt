@@ -345,7 +345,6 @@ DUMP gesture arrive arrive  0-64
 DUMP gesture mute intro  0-256 [ bass, growl, mid, snare ]   
 DUMP gesture mute intro layers  0-128 [ stab, skank, organ ]   
 DUMP gesture news mc  64-100   0.42587382692186 0.35549934504344
-DUMP gesture throw stab to chamber stab.throw_chamber 98-101    
 DUMP gesture throw signature: stab to echo stab.throw_echo 242-245    
 DUMP gesture throw snare to echo snare.throw_echo 299-302    
 DUMP gesture sweep sweep  352-384  1389.7803179532  

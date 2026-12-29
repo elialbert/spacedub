@@ -252,8 +252,13 @@ struct Target {
 /// With breakdowns it is the last one that still has 24 bars of track
 /// after it, or the last. Without, the longest dub drop a build leads out
 /// of, and of equals the one nearest three fifths of the way through. The
-/// intro is never it.
-fn main_of(ts: &[Target], life: i64) -> Option<i64> {
+/// intro is never it. With Arc at a half or more (`arc`) it is the dub
+/// drop nearest three fifths of the way whatever its length: the one the
+/// Arc pass of the script chose by the same rule, lengthened where it
+/// could, and cleared the bars before. (The longest was once taken here
+/// too, and a long sub-out early in the track then had the riser and the
+/// new bass while Arc pointed at another drop.)
+fn main_of(ts: &[Target], life: i64, arc: bool) -> Option<i64> {
     let bds: Vec<&Target> = ts.iter().filter(|c| c.is_floor && !c.manual).collect();
     if !bds.is_empty() {
         let mut tos: Vec<i64> = bds.iter().map(|c| c.to).collect();
@@ -265,6 +270,7 @@ fn main_of(ts: &[Target], life: i64) -> Option<i64> {
     for c in ts.iter().filter(|c| !c.manual && !c.intro) {
         let better = match best {
             None => true,
+            Some(b) if arc => (c.to - aim).abs() < (b.to - aim).abs(),
             Some(b) => {
                 let (lc, lb) = (c.to - c.from, b.to - b.from);
                 lc > lb || (lc == lb && ((c.to - aim).abs() < (b.to - aim).abs() || ((c.to - aim).abs() == (b.to - aim).abs() && c.to < b.to)))
@@ -1320,6 +1326,9 @@ impl Controller {
         // The Story dials: passes of their own at the end, each with
         // nothing drawn at 0.
         let four = self.get("x_four_floor") > 0.5;
+        // The bars Arc adds to the front of its drop, for the last pass:
+        // from, to, the drop's end, and the voices.
+        let mut arc_cuts: Vec<(i64, i64, i64, Vec<&'static str>)> = Vec::new();
         let clears = |g: &Gesture| matches!(g.typ, GType::Strike | GType::Sweep | GType::Runaway | GType::Brake | GType::Freeze | GType::AuxCatch | GType::CatchCut | GType::Smear | GType::Recede | GType::StripSweep) || g.name == "feed" || g.name == "brake feed";
         // Arc (`x_arc`) where there are no breakdowns: from half the dial
         // the dub drop nearest three fifths of the way through is made
@@ -1342,6 +1351,7 @@ impl Controller {
                         from2 = to - 128;
                         for g in out.iter_mut().filter(|g| g.typ == GType::Mute && g.name != "clearsub" && g.from == from && g.to == to) {
                             g.from = from2;
+                            arc_cuts.push((from2, from, to, g.voices.clone()));
                         }
                     }
                     remove_drops(&mut out, &|g| !(g.from == from2 && g.to == to) && g.to > (from2 - 256) && g.from < from2);
@@ -1442,7 +1452,7 @@ impl Controller {
                             g.voice = Some(voice);
                             out.push(g);
                             let floor = out.iter().any(|g| (g.typ == GType::Breakdown || g.typ == GType::Peak) && stp(b + 1, 0) >= (g.from - 16) && stp(b, 0) < g.to);
-                            if tail == 1 && !floor {
+                            if tail == 1 && !floor && !out.iter().any(|g| g.typ == GType::Strike && g.from == stp(b + 1, 0)) {
                                 out.push(gesture(GType::Strike, "strike", stp(b + 1, 0), stp(b + 1, 1)));
                             } else if tail == 2 && !floor && !out.iter().any(|g| g.typ == GType::Sweep && g.from < stp(b + 1, 0) && g.to > stp(b, 0)) {
                                 let mut g = gesture(GType::Sweep, "sweep", stp(b, 0), stp(b + 1, 0));
@@ -1498,6 +1508,28 @@ impl Controller {
                         }
                     }
                 }
+            }
+        }
+
+        // The throws that are not sent to a cut voice (`x_causal`) were
+        // taken out before the passes above cut more: the intro, the outro
+        // and the bars Arc put in front of its drop. The same again for
+        // those, so that no throw is named that nobody hears and no kick
+        // is thinned for one. Nothing is drawn.
+        if x_causal {
+            let mut cuts: Vec<(i64, i64, Vec<&'static str>)> = out
+                .iter()
+                .filter(|g| g.typ == GType::Mute && ["intro", "intro layers", "outro", "outro layers"].contains(&g.name.as_str()))
+                .map(|g| (g.from, g.to, g.voices.clone()))
+                .collect();
+            for (from, to, end, voices) in arc_cuts {
+                if out.iter().any(|g| g.typ == GType::Mute && g.from == from && g.to == end) {
+                    cuts.push((from, to, voices));
+                }
+            }
+            if !cuts.is_empty() {
+                let cut_at = |voice: &str, n: i64| cuts.iter().any(|d| d.2.contains(&voice) && n >= d.0 && n < d.1);
+                out.retain(|g| !((g.typ == GType::Throw && g.name != "feed" && g.voice.map(|v| cut_at(v, g.from + 1)).unwrap_or(false)) || (g.name == "kick thinned" && cut_at("kick", g.from + 1))));
             }
         }
 
@@ -1559,7 +1591,7 @@ impl Controller {
         // build at half its depth, no climbing tone, a breath of half a
         // beat with nothing alone in it; and in the sequencer the roll
         // without its ending, the noise riser and the crash down.
-        let main = c.manual || (!c.intro && main_of(&cands, life) == Some(c.to));
+        let main = c.manual || (!c.intro && main_of(&cands, life, self.get("x_arc") >= 0.5) == Some(c.to));
         let x_once = self.get("x_once");
         let small = !main && x_once > 0.0 && ((hb * 47.9) % 1.0) < x_once;
         if small {
@@ -1685,7 +1717,7 @@ impl Controller {
     fn story_of(&self, ts: &[Target], r: &Riddim, bar: i64) -> Story {
         let (x_sw, x_tr) = (self.get("x_switch"), self.get("x_drop_trip"));
         let life = life_end(r);
-        let main_to = main_of(ts, life);
+        let main_to = main_of(ts, life, self.get("x_arc") >= 0.5);
         let mut st = Story { on: true, main_to, ..Story::default() };
         if x_sw <= 0.0 && x_tr <= 0.0 {
             return st;
@@ -1711,6 +1743,12 @@ impl Controller {
         }
         st.switch = best.and_then(chap).filter(|k| *k < r.switches.len());
         st
+    }
+
+    /// The main drop of a script that is not the one in play: the step
+    /// the band is back on. For the tests.
+    pub fn main_drop_of(&self, script: &[Gesture], r: &Riddim) -> Option<i64> {
+        main_of(&self.targets(script, r, false), life_end(r), self.get("x_arc") >= 0.5)
     }
 
     /// Where a bar of the riddim in play stands in its story. With every

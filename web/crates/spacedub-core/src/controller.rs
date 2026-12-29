@@ -352,9 +352,6 @@ impl Controller {
     pub fn get(&self, key: &str) -> f64 {
         self.desk.get(key)
     }
-    pub fn has(&self, key: &str) -> bool {
-        self.desk.index.contains_key(key)
-    }
 
     /// Set a control: clipped to its range, and told to the engine and to
     /// the page.
@@ -546,6 +543,8 @@ impl Controller {
             &out,
             "# The desk's saved tuning. Written when \"Save tuning\" is pressed, read\n# when the machine starts. Commit it when it is good. Unknown names are\n# kept; out-of-range values are clipped.\n",
         );
+        // (Totally random deals around the saved tuning: this one now.)
+        self.desk_yaml = out.clone();
         self.preset = out;
         self.persist("desk_yaml", Some(&text));
         self.msgs.push("{\"t\":\"saved\"}".into());
@@ -1426,7 +1425,7 @@ impl Controller {
     /// One command: a name and its arguments, tab-separated.
     pub fn command(&mut self, line: &str) {
         let a: Vec<&str> = line.split('\t').collect();
-        let num = |i: usize| -> f64 { a.get(i).and_then(|s| s.parse::<f64>().ok()).unwrap_or(0.0) };
+        let num = |i: usize| -> f64 { a.get(i).and_then(|s| s.parse::<f64>().ok()).filter(|x| x.is_finite()).unwrap_or(0.0) };
         let s = |i: usize| -> &str { a.get(i).copied().unwrap_or("") };
         match s(0) {
             "hello" => self.hello(),
@@ -1474,10 +1473,6 @@ impl Controller {
         self.flush_desk();
     }
 
-    /// The strips that are an effect's return.
-    pub fn is_return(name: &str) -> bool {
-        FX.contains(&name)
-    }
 }
 
 /// One dial of "Totally random" (`r` and `r2` are 0 to 1; `base` is where
@@ -1505,7 +1500,7 @@ pub fn deal_dial(key: &str, lo: f64, hi: f64, base: f64, r: f64, r2: f64) -> f64
     let v = if ["band_hand", "cond_auto", "mic_on", "news_on", "lean_on", "feel_short", "band_trim", "tape_trim", "tape_bpm", "bus_makeup", "dub_throw_db", "echo.run_fb", "x_tempo_pin"].contains(&key)
         || key.starts_with("glue_")
         || key.starts_with("room")
-        || ["tdrums", "tbass", "tvocals", "tother"].contains(&strip)
+        || ["tape", "tdrums", "tbass", "tvocals", "tother"].contains(&strip)
         || what == "pre"
         || (["mic", "news"].contains(&strip) && (what == "fader" || what == "hpf"))
         || (low && what == "hpf")

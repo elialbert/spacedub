@@ -281,13 +281,14 @@ window.SD = (() => {
     delete pendingMarks[m.id];
     const data = SDWav.trimLead(m.data);
     const wav = data.length ? SDWav.stereo24(data, m.sr) : null;
+    let kept = true;
     try {
       await idb.put('marks', { id: m.id, record, wav });
       // Clips are large: the newest six are kept, the records all stay.
       const all = (await idb.all('marks')).sort((a, b) => (a.id < b.id ? 1 : -1));
       for (const old of all.slice(6)) if (old.wav) await idb.put('marks', { id: old.id, record: old.record, wav: null });
-    } catch (e) {}
-    emit({ t: 'marked', id: m.id });
+    } catch (e) { kept = false; }  // a private window, or no room
+    emit({ t: 'marked', id: m.id, kept });
     fire('marks');
   }
   function download(blob, name) {

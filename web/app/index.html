@@ -70,7 +70,7 @@
     border: 1px solid var(--line); border-radius: 8px; padding: 10px;
   }
   textarea { min-height: 64px; }
-  /* Seven tabs across a phone: the type gives way before a word is cut. */
+  /* The tabs across a phone: the type gives way before a word is cut. */
   nav button { padding: 13px 0; font-size: clamp(10.5px, 3.1vw, 13px); min-width: 0; white-space: nowrap; overflow: hidden; }
   nav { gap: 3px; }
   .pads { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; margin-bottom: 8px; }
@@ -484,7 +484,7 @@ function connect() {
     else if (m.t === 'band') { st.band = m.band; renderTape(); }
     else if (m.t === 'cond') { st.cond = m.cond; renderTape(); }
     else if (m.t === 'now') { st.now = m.now; renderNow(); }
-    else if (m.t === 'marked') $('mTxt').textContent = 'Marked ' + m.id + '. It is kept in this browser: save the clip and the records below, and tell the agent.';
+    else if (m.t === 'marked') $('mTxt').textContent = m.kept === false ? 'This browser would not keep the mark (a private window, or no room left).' : 'Marked ' + m.id + '. It is kept in this browser: save the clip and the records below, and tell the agent.';
     else if (m.t === 'saved') $('kSaveTxt').textContent = 'Kept at ' + new Date().toLocaleTimeString() + ': this browser starts from here, and Reset comes back here.';
     else if (m.t === 'preset') { st.preset = m.preset; st.presets = m.presets; st.custom = m.custom; renderPresets(); renderStation(); }
     else if (m.t === 'station') { st.station = m.station; renderStation(); }

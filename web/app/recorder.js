@@ -24,8 +24,15 @@ window.SDRec = (() => {
     return keep;
   }
   // Tell the engine which it holds.
-  async function sync() {
+  // (`ifChanged`: the five-minute look for aged recordings. Sending the
+  // same ones again copied every recording to the sound thread, enough to
+  // make it stumble, and cut off one that was playing.)
+  let sent = null;
+  async function sync(ifChanged) {
     const list = await recordings();
+    const ids = list.map(r => r.id).join(',');
+    if (ifChanged === true && ids === sent) return list.length;
+    sent = ids;
     SD.setClips('mic', list.map(r => ({ data: r.pcm, sr: r.sampleRate })));
     return list.length;
   }
@@ -109,7 +116,7 @@ window.SDRec = (() => {
   }
 
   // Recordings age out, and the page should say so.
-  setInterval(() => { if (state === 'idle' && SD.context()) sync(); }, 300e3);
+  setInterval(() => { if (state === 'idle' && SD.context()) sync(true); }, 300e3);
 
   return {
     toggle, sync, forget,

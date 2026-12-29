@@ -114,7 +114,11 @@ fn dump(case: &Case) -> Vec<String> {
 #[test]
 fn dumps_match_supercollider_line_for_line() {
     assert!(root().join("config/presets/e1.yaml").exists(), "the repository's presets are not where the test expects them");
+    // Every case is tried, so that one run says all the fixtures a change
+    // moved (each has to be posted again by the SuperCollider engine).
+    let mut moved = Vec::new();
     for case in CASES {
+      let same = std::panic::catch_unwind(|| {
         let want = std::fs::read_to_string(root().join(format!("web/crates/spacedub-core/tests/fixtures/sc_dump_{}.txt", case.n))).unwrap();
         let want: Vec<&str> = want.lines().collect();
         let got = dump(case);
@@ -122,7 +126,12 @@ fn dumps_match_supercollider_line_for_line() {
             assert_eq!(w, g, "case {} ({} at {}), line {}", case.n, case.preset, case.unix, i + 1);
         }
         assert_eq!(want.len(), got.len(), "case {}: a different number of lines", case.n);
+      });
+      if same.is_err() {
+          moved.push(case.n);
+      }
     }
+    assert!(moved.is_empty(), "dumps that differ from SuperCollider's: {:?}", moved);
 }
 
 /// Nothing the generator writes goes below the lowest note the sub is
@@ -360,6 +369,10 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 34, preset: "dub plate", unix: 1798315200.0, bar: 84, bars: 10, sets: STORY_INTRO },
     Passage { n: 35, preset: "jungle dub", unix: 1798315200.0, bar: 60, bars: 10, sets: &[("x_arc", 1.0), ("x_intro", 0.9), ("x_switch", 1.0), ("x_drop_trip", 1.0), ("x_once", 1.0)] },
     Passage { n: 36, preset: "dubstep", unix: 1798322400.0, bar: 56, bars: 10, sets: &[("x_arc", 1.0), ("x_switch", 0.9), ("x_drop_trip", 1.0), ("x_saved", 1.0)] },
+    // A drop that lands in a bar of psytrance triplets (`x_triplets`): its
+    // first beat is the phrase's, with the note on the downbeat and the
+    // heavy first note (2026-12-28, from a review).
+    Passage { n: 37, preset: "forest psy", unix: 1798315200.0, bar: 94, bars: 4, sets: &[] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.
@@ -449,7 +462,9 @@ fn voice_name(v: u8) -> &'static str {
 
 #[test]
 fn played_notes_match_supercollider() {
+    let mut moved = Vec::new();
     for ps in PASSAGES {
+      let same = std::panic::catch_unwind(|| {
         let want = std::fs::read_to_string(root().join(format!("web/crates/spacedub-core/tests/fixtures/sc_perf_{}.txt", ps.n))).unwrap();
         let want: Vec<&str> = want.lines().filter(|l| l.starts_with("PERF ") && !l.starts_with("PERF riddim")).collect();
         let mut cfg = Config::from_repo(&root(), 48000.0, TZ);
@@ -482,7 +497,12 @@ fn played_notes_match_supercollider() {
             }
         }
         assert_eq!(want.len(), got.len(), "passage {}: a different number of notes", ps.n);
+      });
+      if same.is_err() {
+          moved.push(ps.n);
+      }
     }
+    assert!(moved.is_empty(), "passages that differ from SuperCollider's: {:?}", moved);
 }
 
 /// The lowest note the bass may play is written down twice: SuperCollider

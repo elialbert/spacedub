@@ -485,7 +485,7 @@
 				r[\block] = blk[\label].asString;
 			};
 			sentKey = [riddim[\seed], riddim[\feel], riddim[\bars], bar div: 8];
-			[\plan, \bassPhrases, \midPhrases].do { |k| r.removeAt(k) };
+			[\plan, \bassPhrases, \midPhrases, \switches].do { |k| r.removeAt(k) };
 			panelAddr.sendMsg('/sd/riddim', json.(r));
 		};
 	};
@@ -674,7 +674,13 @@
 		// notes to the bar (below).
 		var dropTrip = story[\trip] and: { inLock.not } and: { (story[\tripFirst] and: { step < 4 }).not };
 		var tripFour = (get.(\x_four_floor) ? 0) > 0.5, tripGallop = dropTrip and: { tripFour };
-		var inTriplet = tripGallop or: { (xTrip > 0) and: { inLock.not } and: { (xTrip >= 0.99) or: { hash.(seed, bar div: 4, 211) < (xTrip * 0.85) } } };
+		// (The first beat of a drop's own bar is the phrase's here too:
+		// in a triplet bar the drop had no note on its downbeat, and no
+		// heavy first note, since both are written in the straight bass.)
+		var dropBeat = { (step < 4) and: { var b = (ctx[\buildInfo] !? { |f| f.(riddim, n) }) ? noBi;
+			b[\inPeak] and: { b[\sinceDrop] < 4 } and: { b[\xi] > 0 } } };
+		var inTriplet = tripGallop or: { (xTrip > 0) and: { inLock.not } and: { (xTrip >= 0.99) or: { hash.(seed, bar div: 4, 211) < (xTrip * 0.85) } }
+			and: { dropBeat.value.not } };
 		// (One number for the block, and the kind made out of one for the
 		// sixteen bars. Triplet bars are left alone.)
 		var turn = if((xPocket > 0) and: { inTriplet.not } and: { (bar % 8) == 7 } and: { hash.(seed, bar div: 8, 227) < xPocket }) {
@@ -1347,7 +1353,10 @@
 		// bars, and never over six tenths of the note. It plays where the
 		// plan has the chords sitting out (it is what is left then), and
 		// not in the airlock.
-		if(((get.(\x_pad) ? 0) > 0) and: { step == 0 } and: { inLock.not }) {
+		// (`xPadS`: the dial, or 0 where the pad is the voice saved for
+		// the drop. The dial itself was once asked here, and the saved
+		// pad was then played at no level.)
+		if((xPadS > 0) and: { step == 0 } and: { inLock.not }) {
 			var xPad = xPadS, cbs = riddim[\chordBars], cb = { |b| cbs[b % cbs.size] };
 			if(((bar % 4) == 0) or: { cb.(bar) != cb.(bar - 1) }) {
 				var held = 1, hold, front, fr;
