@@ -7,11 +7,31 @@ Eli has heard and what to ask him is in
 
 ## Now
 
-**The new-ground plan is being built; batches 0 to 4 of 9 are done.**
+**The new-ground plan is being built; batches 0 to 5 of 9 are done.**
 (2026-12-29.) [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md) opens
 with what is built and where each batch left the plan; `spec.md`, "New
 ground", has what was measured and the table of retrofits.
 
+- **Batch 5**: the 808 (`x_808`, a kick whose tail is the bass note, on
+  the bass's strip), the square and the log drum on the bass layer
+  (`x_bass_alt`), both in Bass, and three Bass buttons (Grime, Log drum,
+  Slides: `feel_bass` 17 to 19), in both engines; `grime` (from
+  `pressure`), `amapiano` (from `deep house`), `footwork` (from `jungle
+  dub`) and `digital dub` (from `dub plate`); the square on `electro`;
+  the retrofit on `halftime` (the 808, 30%) and `dark dancehall` (25%).
+  55 presets. Not heard.
+- **Hiss and crackle are back in small amounts** on eleven presets (his
+  ask while batch 5 was built): the room tone's two sliders on the Desk
+  tab, 10 dB or more under where he heard them as faults. `spec.md`,
+  "Hiss and crackle, back in small amounts", has who and how much. Not
+  heard.
+- **The SC engine is off** (`state/off`; he stopped the show and switched
+  it off at 12:44 on 2026-12-29). It loads batch 5 when he switches it
+  on. Before that it was running code from before the batch, and he
+  loaded `grime` on it once: what he heard there was `pressure` at 140
+  with a wobble bass, not the preset. If the engine is ever found
+  running older code than the dials in a preset, it has to be restarted
+  before he saves, or the save loses them.
 - **Batch 4**: Machine drums (`x_kit`), Machine percussion
   (`x_machine_perc`) and the gated room on the snare's strip (`x_gate`),
   all in Drums; a second set of breaks behind a switch (`x_break_set`);
@@ -19,18 +39,14 @@ ground", has what was measured and the table of retrofits.
   `techno`), `dancehall` (from `dark dancehall`, under a new heading) and
   `steppers` (from `dub plate`); the retrofit on `on-u live` and `mc
   session` (room 20%), `dark dancehall` (kit 33%) and `club 128`
-  (percussion 30%). 51 presets.
+  (percussion 30%).
 - **He heard one thing of it** (2026-12-29, 10:15 to 10:25): `chill hip
   hop` on the boom bap break's first form. "bass hits and drums aren't
   lining up. it needs more cohesion and more syncopation." The table's
   off hits were written 80 ms late against the bass. Now the boom bap is
-  on the grid and its kick plays where the bass's notes begin. **Not
-  heard since.**
-- **The SC engine is off** (`state/off`; he stopped the show and
-  switched it off at 10:42 on 2026-12-29, before the fix was pushed). It
-  loads the fix and the whole batch when he switches it on. Six dials
-  are new in batch 4: if the engine is ever found running older code, it
-  has to be restarted before he saves a preset, or the save loses them.
+  on the grid and its kick plays where the bass's notes begin. He has
+  had the fix on the live engine since 10:58 and has said nothing of it
+  yet.
 - **Batch 3**: the supersaw (`x_super`, a voice on the stab's and the
   organ's strips) and the arpeggiator (`x_arp`, `x_arp_rate`,
   `x_arp_shape`, `x_arp_span`), all in Chords & melody, in both engines;
@@ -44,8 +60,8 @@ ground", has what was measured and the table of retrofits.
   (chorus 20%). Not heard.
 - **`hip hop` and `chill hip hop`** (his ask while batch 2 was built:
   "chill beats to relax to"), both from `trip hop`, under Downtempo and
-  ambient. 46 presets. Their drums are the funk break until batch 4's
-  boom bap break. Not heard.
+  ambient. Their drums are the boom bap break since batch 4. Not heard
+  but for the one thing above.
 - **His mark of 2026-12-29, "thin"** (the bass came back off the beat):
   the whole mix's sweep let go on the one and took its front off. It now
   lets go 80 ms before, in both engines (`apply` in `conductor.scd`).
@@ -87,26 +103,21 @@ ground", has what was measured and the table of retrofits.
   it's awesome"; Break squash at 60% was the answer to his one note), and
   the house builds once on the web version ("too many drops": Breakdowns
   came down). `dubstep` is his own save from the panel: leave the file.
-- **174 Rust tests pass** (`cd web && cargo test --release`, about eight
-  minutes), and `web/test/browser.mjs` passes. `scripts/check-safety.py`
-  passed its 29 checks on the dev engine on 2026-12-29, with the chorus
-  synths and the gated room in the desk.
+- **183 Rust tests pass** (`cd web && cargo test --release`, about
+  eighteen minutes now: the sub's safety test of batch 5 is ten of
+  them), and `web/test/browser.mjs` passes. `scripts/check-safety.py`
+  passed its 29 checks on the dev engine on 2026-12-29, before batch 5's
+  dials were turned up and after it was built.
 
 ## Next
 
-**Batch 5 of [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md)**: the
-808 (a kick that is the bass), the square and log drum layers, three
-bass styles; then `grime`, `amapiano`, `footwork` and `digital dub`, and
-the square layer for `electro`; then the retrofit. **It puts new energy
-under 160 Hz: read `spec.md`, "Protecting the sub", write the safety
-tests first, and run `scripts/check-safety.py` before and after.** The
-grime and footwork breaks it needs are batch 4's second set. But first,
-if he has said more about the hip hop beat, that. **Batch 6 is new
-(2026-12-29, his ask): "The desk decides"**, section 4.6 of the plan: a
-key change the tape brake leads (the one he named), one a held chord
-leads, and the bass back on the echo's rhythm. Its three rules are his:
-it reads the script and never the sound, the clock is not touched, and
-the dance presets' drops are left alone. The ring modulator and beatless
+**Batch 6 of [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md), "The
+desk decides"** (his ask of 2026-12-29), section 4.6 of the plan: a key
+change the tape brake leads (the one he named), one a held chord leads,
+and the bass back on the echo's rhythm. Its three rules are his: it
+reads the script and never the sound, the clock is not touched, and the
+dance presets' drops are left alone. But first, if he has said more
+about the hip hop beat, the 808 or the hiss and the crackle, that. The ring modulator and beatless
 are batch 7 now, and time is batch 8. Finish each batch (both
 engines, tests, `spec.md`, `LISTENING.md`, this file, commit and push)
 before the next. The plan's section 2, on keeping the character of what
@@ -137,6 +148,13 @@ is there, is the part Eli called the key. How a batch is laid out:
   on the grid, and he heard the two apart at once). And **the working
   tree is what he hears**: he switched the engine on in the middle of
   batch 4 and loaded a preset changed ten minutes before.
+- **A voice that stands in for another is measured where the other was
+  heard** (batch 5's 808): by its level it was the bass's body with a
+  tick, and the one landed 3 dB lighter than the kick and the note it
+  replaced. `the_sweep_lets_go_before_the_one` found it, on the preset
+  he had marked thin. Measure the first sixteenth under 110 Hz against
+  what was there. And **a dial that is a share is counted on a preset
+  whose notes are few** (`halftime`: most of its bass is downbeats).
 - **`scripts/dev-compare.py` plays the riddim of the moment it is run**,
   so two runs are not the same bars: compare the engines within a run,
   not one run with another. A strip whose sound is a burst of noise into

@@ -2,6 +2,7 @@
 # Full 12-inch disco mix arc: Versions and Kick-by-version at 100%, unfolding from tight A-side to dubby B-side (hand drums, sweeps, recedes) to deep cavernous dub (melodica, horn, sigh).
 # Tuned by an agent to showcase the Lab and Desk controls. Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# Record crackle back in the room tone at -28 dB and a little hiss at -60 (2026-12-29, Eli: bring the hiss and the crackle back in small amounts for certain presets). They were faults at -14 and -46; -80 and -70 are as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -142,8 +143,8 @@ room.send_chamber: -60.0
 room.send_echo: -60.0
 room.send_spring: -60.0
 room_air: -40.0
-room_crackle: -80.0
-room_hiss: -70.0
+room_crackle: -28.0
+room_hiss: -60.0
 room_hum: -48.0
 sigh.fader: -12.0
 sigh.hpf: 200.0

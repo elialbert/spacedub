@@ -391,7 +391,9 @@ As built at milestone 1 (`engine/desk.scd`, `dsp/SdSpring.dsp`):
 - **Room tone**: 50 Hz hum and harmonics, low-passed pink noise, hiss.
   Off when the engine starts. The hiss is at -70 dB and the crackle is off:
   at their first levels (-46 and -14) Eli heard both as faults once the
-  main volume became the volume.
+  main volume became the volume. Since 2026-12-29 eleven presets have
+  them back in small amounts, by his ask ("Hiss and crackle, back in
+  small amounts", in section 6).
 - **Desk out**: a 24 dB/oct high-pass to sweep over the whole mix, then the
   shared saturation, which never raises the level. It sits on the desk's
   output and not inside the master, so calibration tones stay clean.
@@ -1639,6 +1641,8 @@ most five presets a technique and two techniques a preset.
 | `mc session` | Gated room | `x_gate` 0.2 | batch 4 |
 | `dark dancehall` | Machine drums | `x_kit` 0.33 | batch 4 |
 | `club 128` | Machine percussion (its second: it is full) | `x_machine_perc` 0.3 | batch 4 |
+| `halftime` | 808 | `x_808` 0.3 | batch 5 |
+| `dark dancehall` | 808 (its second: it is full) | `x_808` 0.25 | batch 5 |
 
 #### Batch 0: presets from what was there
 
@@ -2515,6 +2519,306 @@ What was measured (`tests/ground4.rs`, `tests/safety.rs`,
   with the gated room's synth in the desk (the batch touches the desk's
   signal path; the master was not touched).
 - 174 Rust tests pass, and `web/test/browser.mjs`.
+
+#### Batch 5: the 808, the square and the log drum, three bass styles
+
+Built 2026-12-29. This is the batch that puts new energy under 160 Hz.
+A new voice on the bass's strip, two more kinds of bass layer and three
+more Bass buttons. Two dials, at rest at 0, where every note and sample
+is what it was: no fixture moved in either engine, and seven posted
+again from the dev SuperCollider engine are byte for byte the repo's.
+`scripts/check-safety.py` passed its 29 checks on the dev engine before
+anything was turned up and again at the end. Nothing has been heard.
+
+| Control | Name | What it does |
+| --- | --- | --- |
+| 808 | `x_808` | 0 to 1, in Bass. A share of the bass's notes equal to the dial are played by a kick whose tail is the note, in place of the bass's body, the downbeats first. The kick, the written one or a break's, stands down on a step where one plays. At 100% the bass and the kick are one instrument. |
+| Bass layer, the second kind | `x_bass_alt` | 0 to 1, in Bass. At 0 it is off and Bass layer is (`x_bass_kind`) decides, so no preset that names that dial moves. Up to 50% the layer is a square; above, a log drum. Bass layer (`x_bass_layer`) is still how loud. |
+| Grime, Log drum, Slides | `feel_bass` 17 to 19 | Three more Bass buttons, locked like the house styles (every onset kept). **Grime**: two or three short stabs of one note, then a bar of rest or one held note, and a new figure every block of eight bars. **Log drum**: four to six short notes a bar, three in four of them off the beat, that answer each other across two bars with the octave and the fifth. **Slides**: one or two long notes a bar, each sliding into the next, up or down a fourth, a fifth or an octave. |
+
+How it is put together:
+
+- **The 808** (`sdEight` in `band.scd`; the `Bass` voice with `eight` set
+  in `dsp/band.rs`) is a voice with no strip of its own, on the bass's:
+  the bass's fader, shelf, cuts, duck and returns are its. It is the
+  body's tone, note for note: the same sines, the same drive, the same
+  low-pass at 260 Hz and the same level, with the body's arguments
+  (Bass presence, Deeper, the tails, the slides, the octave drops and
+  Drop impact all reach it). Over that it has a kick's front: the pitch
+  falls to the note from two octaves over it in 20 ms, the note starts
+  in 2 ms whatever its attack was, and there is a click. From there it
+  is held for the note's length and falls to three quarters of the
+  body's level by its end. The fall in pitch is from above: nothing is
+  played under the lowest note the sub is allowed.
+- **The front has two weights** (`front`, which the sequencer sets).
+  Where a kick stood down for the note, it has the kick's: over the
+  body's level one and a half times as much again, dying away on the
+  kick's own curve in 0.26 s (longer with Deeper, as the kick is). Where
+  no kick was written, it has half as much again for 80 ms: a bass note
+  with a tick. So the riddim's kicks are still where its weight lands,
+  and no note is given a kick's weight that had none.
+- **Which notes are its** (`eightAt` in `seq.scd`): the dial is a share
+  of the notes of the phrase's four bars, the downbeats first. With a
+  quarter of those notes on a downbeat, half the downbeats are the 808's
+  at 12%, all of them at 25%, and from there the rest by the dial. Which
+  ones is one number for each sixteenth of the four bars, from the
+  riddim's seed, so the same notes are the 808's each time round. The
+  bass's character (the growl) and the layer play on those notes as on
+  any other: only the body gives way.
+- **The kick stands down** on a step where an 808 plays: the written
+  kick, the ghost kick, a break's kick (both its slots at double time)
+  and the boom bap's kick that goes with the bass. Where the conductor
+  or a hand has the bass cut, the 808 is not heard and the kick plays as
+  written. No duck is sent for a kick that stood down, so the 808 does
+  not duck itself; the chords' pump and the space's duck miss that hit
+  with it. Whether a kick is written on a step (`kickHere`) is read from
+  the riddim's kick as that third plays it, or from the break's table;
+  under the boom bap, whose kick goes with the bass, every 808 is one.
+- **The square** (`kind` 3 on `sdHouseBass`): a square wave under a
+  low-pass at fourteen times the note, that falls in 50 ms to under half
+  its level and is held there. **The log drum** (`kind` 4): a tone with
+  its octave, driven a little, that falls a fourth to its note in 40 ms
+  and dies away in 0.12 to 0.45 s, with a knock (band-passed noise at
+  1.1 kHz, 12 ms) and a tick on its front. Both on the house bass's
+  voice and strip, an octave over the body as the other three kinds
+  are, high-passed twice at 85 Hz and turned over as they are.
+- **The three styles** are three more cases of the house styles' table
+  in `riddim.scd`, so the planner treats them as it treats the reese
+  steps and the wobble: no onset moves, and nothing changes their
+  lengths. Grime's new figure every eight bars is the planner's: under
+  that style every block of the plan takes a fresh phrase, from eight
+  numbers of a generator of its own that is drawn only then, and never
+  the figure of the block before. Every note of Slides has a glide of
+  four steps into it.
+- **The station and Totally random**: the 808 is mixed and dealt as any
+  `x_` dial that rests at 0. The second kind is a dial that picks a
+  kind: it jumps at the half-way point of a station mix. Totally random
+  deals the Bass button from all twenty.
+- **Where each is read**: both dials in the sequencer at every step, so
+  neither is in the generator's key or the script's. The Bass button was
+  in the generator's key already.
+
+Where it left the plan:
+
+- **The 808's level is the body's by construction and not by
+  measurement.** It is the body's own synth with a front, so there is no
+  second level to keep in step. Measured, it is 1.8 to 2.4 dB under the
+  body once the front is over (the fall to three quarters).
+- **The front was built three times.** First half as much again for 60
+  ms on every note. By its level that was right, and the sub had 0.5 to
+  2.3 dB less with it than without. But `the_sweep_lets_go_before_the_one`
+  failed on `dark dancehall`, the preset Eli had marked thin: the first
+  sixteenth of a bar had 3.3 dB less under 110 Hz than the kick and the
+  note it replaced, and the one after a sweep 5 dB less. A kick's weight
+  lasts a quarter of a second, and the 808 had a bass note's. Second,
+  the kick's own envelope on every note: the one landed, and on `digital
+  dub` at 100%, a one-drop with many bass notes between its kicks, the
+  sub had 2 dB more under 25 Hz than at rest and one second 0.7 dB
+  hotter. Third, as it is: the kick's weight where a kick stood down and
+  the light front elsewhere.
+- **The dial is the share of the notes, the downbeats first.** Its first
+  form gave every downbeat to the 808 with the dial just up and a share
+  of the rest; measured for the retrofit, `halftime` at 30% had 67 of
+  its 108 bass notes on the 808, since most of its notes are downbeats.
+  Now it has 19.
+- **The growl stays over an 808.** The plan has the 808 play "and not
+  the body"; the character is another strip and another fader.
+- **The layer's octave is the layer's**: "an octave over the body" is
+  where every kind of the layer already plays in the keys the generator
+  draws.
+- **`grime`'s rave stabs** are Rave stabs on with House chords at 35%
+  and the stab's fader 4 dB down. **`amapiano` keeps Four on the floor**:
+  the kick is 4 dB down with a tenth of its punch and Kick by thirds at
+  80%, which is the plan's "soft and often absent" as far as the dials
+  reach. **`footwork` is pinned at 80**, its parent at 86.
+- **Found on the way, and not looked into**: `digital dub` with the 808
+  and the second kind at rest, its layer at full as an organ, the
+  layer's fader up 6 dB, Bass presence, Deeper, the octave drops and
+  Drop impact at full, the low shelf and the makeup at 6 dB had one
+  second with -7.4 dB under 160 Hz, 0.1 over what the tests allow (the
+  ceiling and a decibel and a half). No dial of this batch was up. With
+  the layer's fader where the preset has it the same passage is at -8.6
+  and -7.6.
+
+The presets, 55 in all, none raising `bass_shelf_db`, `bus_makeup`,
+`bass.fader`, `glue_makeup` or `band_trim` above its parent's:
+
+| Preset | From | What it has |
+| --- | --- | --- |
+| `grime` | `pressure` | Pin 140. Break 80% on the grime break at sixteenths (the second set), Chop 10%, Squash 30%; Machine drums 70%; the Grime bass under the square at 85%; Switch-up 80%; Rave stabs with House chords at 35% and the stab 4 dB down; the fold at 30%; the conductor's wetness down from 0.05 to -0.1. Under Dubstep and grime. |
+| `amapiano` | `deep house` | Pin 112. The Log drum bass under the log drum at 90%; the kick 4 dB down, Kick punch 10%, Kick by thirds 80%; Shaker 100%, Congas 50%, the pad 50%, Clap 50%, Intro 100%. Its electric piano, ninths, room and pump are its parent's. Under House and garage. |
+| `footwork` | `jungle dub` | Pin 80, double time. Break 80% on the footwork break, in threes on about a third of the tracks (Which break 87%), Chop 70%; Machine drums 60%; the Slides bass with the 808 at 70%; vocal chops 70%; the melodica down to 20% and the hand drums to 30%. Under Jungle and drum & bass. |
+| `digital dub` | `dub plate` | Machine drums 80%; a bass layer at 70%, the square; the gated room 20%; the organ 2 dB up; no breakdowns. Its tempo, skeleton, bass and desk are its parent's. Under Roots dub. |
+
+And `electro` (batch 4) has the square for its layer (`x_bass_alt`
+0.25; at 0 it is the pluck it had): with that dial at 0 the dev engine
+posted its passage byte for byte as it was, and then again
+(`sc_perf_66`; its dump did not move).
+
+The retrofit (its own commit; each file's header says so, and the dial
+at 0 in the file is the preset as it was):
+
+| Preset | Why this one | What the dial did |
+| --- | --- | --- |
+| `halftime`: 808 at 30% | The plan named it: a slow heavy riddim whose bass is mostly one long note on the one, under a break with a kick on the one. That note and that kick as one drum is the halftime sound. Its first technique. | Ninety-six bars: 19 of its 108 bass notes are the 808's, all downbeats, and 12 of its 320 kicks stand down; every other voice as it was. A minute from bar 8, under 160 Hz: the bass's strip alone -22.5 dB where it had -22.7, the kick's -24.4 where it had -24.0, the two together -20.3 where they had -20.2. The bass strip's peak is 6.1 dB up: it carries those kicks now. |
+| `dark dancehall`: 808 at 25% | The plan named it, and a dembow whose one is a long 808 is what dancehall's kick became. Its second technique (Machine drums has the first): it is full. Its low shelf is not above the others' (2.1 dB), and its figure under 160 Hz was checked against what it was, as the plan asks. | Ninety-six bars: 168 of its 528 bass notes are the 808's (every downbeat and 72 more), and 96 of its 388 kicks stand down. Under 160 Hz: the bass's strip -20.5 where it had -20.9, the kick's -18.7 where it had -17.3, the two together -16.8 where they had -16.1. The bass strip's peak is 4.8 dB up. |
+
+Their fixtures: `halftime`'s passage and dump (`sc_perf_23`,
+`sc_dump_18`) and `dark dancehall`'s passage (`sc_perf_2`) were posted
+from the dev engine with `x_808` at 0, byte for byte as they were, and
+then the two passages again (the dump did not move). Nothing else was
+weighed: the plan allows these two and no more.
+
+What was measured (`tests/ground5.rs`, `tests/safety.rs`,
+`tests/parity.rs`, the dev SuperCollider engine):
+
+- **The 808 beside the body**, one note alone, at D1, G1, C2 and D2,
+  0.15 to 1.2 s long, across Bass presence and Deeper. With the kick's
+  front: once the front is over it is 1.8 to 2.4 dB under the body; its
+  first sixteenth under 110 Hz is 2.6 to 4.3 dB over the body's and 2.2
+  to 5.6 under what the body and the kick it stands in for have when
+  they land together; it peaks 2.2 to 3.0 dB under the two together;
+  the whole note has 1.3 to 6.4 dB less under 160 Hz than the two
+  together (against the body alone, from 1.5 less on a long note to 0.7
+  more on the shortest), and no more under 25 Hz. With the light front:
+  1.6 to 2.1 dB less under 160 Hz than the body alone, its first
+  sixteenth 0.1 to 1.5 under the body's, and no more under 25 Hz.
+- **The one, in the mix** (`the_sweep_lets_go_before_the_one`, `dark
+  dancehall`, under 110 Hz): a bar's first sixteenth is at -16.9 dB with
+  the 808 on it where the kick and the note had -16.2, and the one after
+  a sweep at -18.4 where it had -17.1. With the front's first form they
+  were -19.5 and -22.3.
+- **The square and the log drum beside the other kinds**, a note alone
+  at 73 to 147 Hz, 0.12 to 0.9 s: each peaks inside the range the
+  organ, the pluck and the reese span, give or take a decibel and a
+  half (the square with the organ and the reese at the bottom of it),
+  and under 160 Hz the square has 1.5 to 4 dB less than the organ and the
+  log drum 7 to 13 less.
+- **The two engines agree**: the strip alone over the same eighteen
+  seconds (`scripts/dev-compare.py`). Rust less SuperCollider, in dB:
+
+  | Band | The 808, 100% (`pressure`, the bass's strip) | The square (`deep house`, the layer's strip) | The log drum (`amapiano`) |
+  | --- | --- | --- | --- |
+  | 20 to 160 Hz | 0.0 | +0.1 | 0.0 |
+  | 160 to 400 Hz | 0.0 | 0.0 | 0.0 |
+  | 400 Hz to 1 kHz | -0.1 | 0.0 | 0.0 |
+  | 1 to 2.5 kHz | +0.1 | -0.1 | +0.1 |
+  | 2.5 to 6 kHz | -0.1 | -0.2 | -0.3 |
+  | 6 to 16 kHz | -0.1 | -0.1 | -0.1 |
+  | The whole | 0.0 | 0.0 | 0.0 |
+  | Peak | 0.0 | -0.4 | 0.0 |
+
+  (The 808 above 1 kHz is its click, 60 dB under the note. `dark
+  dancehall`'s bass strip with the 808 at 100% and Deeper at 80%, where
+  both fronts play, is within 0.1 dB under 1 kHz and 0.5 over it.)
+- **The 808's share and the kick**, ninety-six bars with the conductor
+  off, at 10%, 33%, 70% and 100%: `pressure` (264 bass notes, 96 on a
+  downbeat) 2, 88, 222 and 264 on the 808, and of its 164 kicks 164,
+  136, 132 and 132 left; `dub plate` under Steppers (249 notes, 39
+  downbeats) 22, 96, 178 and 249, its 409 kicks down to 387, 330, 283
+  and 255; `chill hip hop` on the boom bap (288, 96) 48, 96, 216 and
+  288, its 240 kicks down to 192, 144, 120 and 96; `tech house`, whose
+  bass plays between the kicks (576, none on a downbeat), 48, 168, 396
+  and 576, and all 388 kicks stay. No kick lands within a thirty-second
+  of an 808, the body and the 808 together are the notes the body had,
+  and no other voice moves.
+- **The three styles**, forty riddims of each: under Grime all 2084
+  blocks of the plan have another figure than the block before, and the
+  second bar is a rest in 1105 and a held note in 1019; the log drum
+  has 4.9 notes a bar, 75% of them off the beat and 46% a fifth or more
+  over the bar's lowest; Slides has 1.7 notes a bar, every one sliding
+  in.
+- **The presets**, ninety-six bars of the track at 14:00: `grime` at 140
+  BPM has 136 bass notes (its parent 279 at 109 BPM), each under a
+  square, 328 kicks, 232 snares and 128 claps, 240 hats, every snare
+  and hat 70% the machine's. `amapiano` at 112 BPM: 453 bass notes,
+  each under a log drum, 387 kicks, 300 claps, 2787 hats and shakers.
+  `footwork` at 80 BPM: 170 bass notes, 112 of them the 808's, 881
+  kicks at double time, 379 claps; of 200 riddims it plays 73 in
+  threes. `digital dub` at 107 BPM, its parent's tempo: the 237 bass
+  notes and 121 kicks its parent has, 250 notes of the square, 1158
+  snares and hats the machine's.
+- **Note for note with SuperCollider**: seven dumps and nine passages
+  from the dev engine (`sc_dump_51` to `57`, `sc_perf_69` to `77`): a
+  day of each of the three styles (grime with its new figure in every
+  block, the log drum under the subject, slides with the second phrase
+  of Switch-up); the 808 at 70% on the slides with the octave drops and
+  the tails; the 808 on every note under the footwork break at double
+  time and on a drop; the log drum bass and its layer; the grime bass
+  under the square with a third of the 808 on a steppers' kick by
+  thirds; the 808 under the boom bap; and a dump and sixteen bars of
+  each new preset. All matched on the first posting, again after the
+  dial became the share of the notes, and again with the front's two
+  weights (`front` is an argument of the note).
+- **The limits hold, and the sub sees less**
+  (`the_808_and_the_bass_layers_stay_inside_the_limits`): forty bars
+  from bar 20 and from bar 60 of `grime`, `amapiano`, `footwork`,
+  `digital dub`, `electro`, `halftime` and `dark dancehall`, with the
+  808 on every note, the layer at full as a square and as a log drum,
+  the octave drops, the tails, Deeper, Bass presence and Drop impact at
+  full, the low shelf and the makeup at 6 dB. The peak is -1.00 dBFS.
+  Against the same passage with the 808 and the second kind at rest:
+
+  | Preset | Under 160 Hz, with | At rest | Loudest second, with | At rest | Under 25 Hz, with | At rest |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | `grime` | -14.0 to -14.7 | -13.3, -13.6 | -10.6, -10.7 | -10.2 | -54.3 to -56.8 | -53.6, -55.2 |
+  | `amapiano` | -12.0 to -13.5 | -11.3, -12.7 | -9.2 to -9.6 | -8.4, -8.7 | -50.6 to -52.4 | -47.9, -50.5 |
+  | `footwork` | -9.9 to -11.1 | -9.5, -10.8 | -8.4 to -8.9 | -8.3, -8.5 | -43.0 to -46.0 | -42.7, -44.8 |
+  | `digital dub` | -13.4 to -13.9 | -11.7, -11.8 | -8.4 to -10.0 | -7.6, -8.6 | -49.4 to -51.5 | -48.3, -50.7 |
+  | `electro` | -11.9 to -14.3 | -11.3, -13.5 | -9.1 to -9.7 | -9.0, -9.6 | -55.4 to -57.4 | -52.3, -55.2 |
+  | `halftime` | -13.7 to -16.1 | -13.1, -15.4 | -9.1 to -10.2 | -8.8, -9.1 | -50.9 to -53.4 | -50.1, -51.7 |
+  | `dark dancehall` | -11.5 to -12.0 | -10.1, -10.2 | -8.8 to -9.4 | -8.5, -8.7 | -47.6 to -49.3 | -46.1, -46.2 |
+
+  In every one of the twenty-eight passages the sub has less with the
+  808 and the new layers than without: 0.2 to 2.1 dB less under 160 Hz
+  and 0.3 to 3.3 dB less under 25 Hz. Its loudest second has less in
+  twenty-seven of them and 0.2 dB more in one (`electro` from bar 60
+  with the log drum). And `pressure` on each of the three styles with
+  the 808 on every note: -14.4 to -15.5 dB under 160 Hz where it has
+  -13.5 as it is, its loudest second -10.4 to -11.0 against -9.2.
+  (The test runs its passages a preset to a thread, and takes a minute
+  alone.)
+- **`scripts/check-safety.py`** passes its 29 checks on the dev engine,
+  run before the dials were turned up and after the batch was built,
+  with the 808 as it is.
+  (The batch touches neither the desk's signal path nor the master.)
+- 183 Rust tests pass, and `web/test/browser.mjs` (which timed out
+  once waiting for a drop after "Build & drop now", and passed when run
+  again: a wait of eight seconds on whatever riddim the hour deals).
+
+#### Hiss and crackle, back in small amounts
+
+2026-12-29, Eli's ask while batch 5 was built: "i know we turned off
+hiss and crackle completely, but i think we could bring them back in
+from the desk, in small amounts, especially for certain of the
+presets". No engine code: the room tone's two dials on the Desk tab
+(`room_hiss`, `room_crackle`) are set in eleven presets. Every other
+preset has what it had (hiss -70, crackle off). The room tone is on
+while the show plays. Not heard.
+
+Both were heard as faults at their first levels, a hiss of -46 dB and
+a crackle of -14. Each preset has them 10 dB or more under that:
+
+| Presets | Hiss | Crackle | Why these |
+| --- | --- | --- | --- |
+| `black ark`, `space echo` | -56 | off | A four-track and a tape echo: tape is what hisses. |
+| `ghost room`, `on-u live` | -58 | off | A room with the band gone, and a live desk. |
+| `dub plate`, `steppers` | -60 | -28 | A dub plate is an acetate, and it wears. |
+| `trip hop` | -58 | -26 | A break lifted from a record. |
+| `chill hip hop` | -58 | -24 | The most of any: the genre is the crackle. `LISTENING.md` had asked him whether it was missing. |
+| `hip hop` | -70 | -28 | A sampled record under the beat. |
+| `lovers rock`, `jungle dub` | -70 | -30 | A seven-inch, and a dub plate at 160. |
+
+What was measured (`the_hiss_and_the_crackle_are_back_in_small_amounts`,
+the room tone alone through the whole machine): the hiss at -56 is at
+about -62 dB above 10 kHz, at -58 at -64 to -65 and at -60 at -66,
+where it was -76 at rest and -51.7 when it was a fault; the presets'
+own music has -53 to -56 dB up there, so the hiss is 7 to 11 dB under
+the hats and is heard in the gaps. The crackle's ticks peak at -32.8 dB at -24, -34.3
+at -26, -36 at -28 and -37.1 at -30, where they peaked at -23.5 as a
+fault and the hum alone peaks at -38.5. Nothing changes under 160 Hz
+(-46.7 dB, the hum), and the whole tone is more than 20 dB under the
+music. The dials at -70 and -80 in a file are the preset as it was.
 
 ### The bass is the protagonist
 

@@ -470,3 +470,78 @@ fn the_retrofit_is_light_and_says_what_it_did() {
     }
 }
 
+// ---- hiss and crackle ---------------------------------------------------------
+
+/// The room tone alone through the whole machine (the band stopped, the
+/// tone switched on), with its hiss and crackle set: the two sides.
+fn room_alone(preset: &str, hiss: f64, crackle: f64) -> Pair {
+    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+    cfg.preset_name = Some(preset.into());
+    let mut m = spacedub_core::machine::Machine::new(cfg, UNIX);
+    m.p("room_hiss", hiss);
+    m.p("room_crackle", crackle);
+    m.p("room_on", 1.0);
+    m.skip(4.0);
+    m.capture(20.0)
+}
+
+/// Hiss and crackle are back in the room tone on eleven presets, in small
+/// amounts (Eli, 2026-12-29). Both were heard as faults at their first
+/// levels, a hiss of -46 dB and a crackle of -14: every preset that has
+/// one has it 10 dB or more under that, and every other preset has what
+/// it had (-70 and off). What each adds, through the whole machine with
+/// the band stopped: the hiss above 10 kHz and the crackle's ticks, and
+/// nothing under 160 Hz. And where it stands beside the preset's music.
+#[test]
+fn the_hiss_and_the_crackle_are_back_in_small_amounts() {
+    let with: &[(&str, f64, f64)] = &[
+        ("black ark", -56.0, -80.0), ("space echo", -56.0, -80.0), ("ghost room", -58.0, -80.0), ("on-u live", -58.0, -80.0),
+        ("dub plate", -60.0, -28.0), ("steppers", -60.0, -28.0), ("trip hop", -58.0, -26.0), ("hip hop", -70.0, -28.0),
+        ("chill hip hop", -58.0, -24.0), ("lovers rock", -70.0, -30.0), ("jungle dub", -70.0, -30.0),
+    ];
+    for e in std::fs::read_dir(root().join("config/presets")).unwrap() {
+        let name = e.unwrap().file_name().to_string_lossy().trim_end_matches(".yaml").to_string();
+        let t = tuning(&name);
+        let (h, c) = (t["room_hiss"], t["room_crackle"]);
+        match with.iter().find(|w| w.0 == name) {
+            Some(w) => assert_eq!((h, c), (w.1, w.2), "{}", name),
+            None => assert_eq!((h, c), (-70.0, -80.0), "{}", name),
+        }
+        assert!(h <= -56.0 && c <= -24.0, "{}: hiss {} and crackle {}", name, h, c);
+    }
+    let fault = (room_alone("dub plate", -46.0, -80.0), room_alone("dub plate", -70.0, -14.0));
+    println!("as they were when they were faults: a hiss of -46 has {:.1} dB above 10 kHz; a crackle of -14 has {:.1} dB from 500 Hz to 8 kHz and peaks at {:.1}", band_db(&fault.0, 10000.0, 20000.0), band_db(&fault.1, 500.0, 8000.0), pk(&fault.1));
+    for (name, h, c) in with {
+        let was = room_alone(name, -70.0, -80.0);
+        let now = room_alone(name, *h, *c);
+        let music = {
+            let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+            cfg.preset_name = Some(name.to_string());
+            let mut m = spacedub_core::machine::Machine::new(cfg, UNIX);
+            m.c.goto_bar(24.0);
+            m.cmd("show\tstart");
+            m.skip(4.0);
+            m.capture(20.0)
+        };
+        println!(
+            "{}: hiss {} and crackle {}. The room tone alone: above 10 kHz {:.1} dB ({:.1} as it was), 500 Hz to 8 kHz {:.1} ({:.1}), under 160 Hz {:.1} ({:.1}). Its music from bar 24: {:.1} dB, and {:.1} above 10 kHz",
+            name, h, c, band_db(&now, 10000.0, 20000.0), band_db(&was, 10000.0, 20000.0), band_db(&now, 500.0, 8000.0), band_db(&was, 500.0, 8000.0),
+            band_db(&now, 20.0, 160.0), band_db(&was, 20.0, 160.0), lv(&music), band_db(&music, 10000.0, 20000.0)
+        );
+        // More than it had, and 10 dB or more under the fault.
+        if *h > -70.0 {
+            assert!(band_db(&now, 10000.0, 20000.0) > band_db(&was, 10000.0, 20000.0) + 5.0);
+            assert!(band_db(&now, 10000.0, 20000.0) < band_db(&fault.0, 10000.0, 20000.0) - 9.5);
+        }
+        // (The crackle is a few ticks a second: read by its peak, with
+        // the hiss where it was. The hum peaks at -38.5 without it.)
+        if *c > -80.0 {
+            let ticks = room_alone(name, -70.0, *c);
+            println!("    its crackle alone peaks at {:.1} dB, where the room tone without peaks at {:.1}", pk(&ticks), pk(&was));
+            assert!(pk(&ticks) > pk(&was) + 0.5 && pk(&ticks) < pk(&fault.1) - 9.0);
+        }
+        // Nothing more under 160 Hz, and far under the music.
+        assert!((band_db(&now, 20.0, 160.0) - band_db(&was, 20.0, 160.0)).abs() < 0.3);
+        assert!(lv(&now) < lv(&music) - 20.0);
+    }
+}

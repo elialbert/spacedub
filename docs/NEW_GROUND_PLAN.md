@@ -97,6 +97,32 @@ what was measured):
   batch 8's lift is `piano house`'s alone. The headings are split:
   Dubstep and grime, and Dancehall.
 
+- **Batch 5, 2026-12-29**: the 808 (`x_808`), the square and the log
+  drum on the bass layer (`x_bass_alt`) and three Bass buttons (Grime,
+  Log drum, Slides: `feel_bass` 17 to 19); `grime`, `amapiano`,
+  `footwork` and `digital dub`; the square on `electro`; the retrofit on
+  `halftime` (the 808, 30%) and `dark dancehall` (25%). 55 presets.
+  Where it left the plan: the 808 is the body's own synth with a kick's
+  front, so its level is the body's by construction (measured 1.8 to
+  2.4 dB under it after the front); the front has the kick's weight
+  only where a kick stood down for the note, and a tick elsewhere (a
+  light front on every note left the one 3 dB lighter on the preset Eli
+  had marked thin, and a heavy one on every note gave the sub kicks
+  where none had been); the dial is the share of the notes
+  of the phrase's four bars with the downbeats first (its first form
+  gave it every downbeat with the dial just up, and `halftime` at 30%
+  had 62% of its notes on it); the bass's character plays over an 808
+  as over the body; the kick stands down only where the bass is not
+  cut, and sends no duck there; Grime's new figure every eight bars is
+  the planner's, from a generator of its own; `amapiano` keeps Four on
+  the floor with a soft kick; `dark dancehall` now has both its
+  techniques. In every passage of the safety test the sub has less with
+  the 808 and the new layers than without. **And a thing Eli asked for
+  while it was built**: the room tone's hiss and crackle back in small
+  amounts on eleven presets (`spec.md`, "Hiss and crackle, back in small
+  amounts"). It is no technique of this plan and is not in the retrofit's
+  budget.
+
 ## 1. The short version
 
 Nine batches (eight until 2026-12-29, when Eli asked for batch 6, "The desk

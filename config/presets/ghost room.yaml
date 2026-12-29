@@ -2,6 +2,7 @@
 # Haunted dub chamber: voices recede into a frequency-shifted resonant phased two-head echo, dark tunnel, frozen granular cloud, aux catch, ghost throws, sweeps, splashy spring and tape brakes. The headlines are ghosts: smeared into a choir, whispered, held on a last vowel into the echo, through an ensemble.
 # Tuned to showcase the Lab and Desk controls. Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# Tape hiss back in the room tone at -58 dB (2026-12-29, Eli: bring the hiss and the crackle back in small amounts for certain presets). It was a fault at -46; -70 is as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -143,7 +144,7 @@ room.send_echo: -60.0
 room.send_spring: -60.0
 room_air: -40.0
 room_crackle: -80.0
-room_hiss: -70.0
+room_hiss: -58.0
 room_hum: -48.0
 sigh.fader: -10.0
 sigh.hpf: 200.0
