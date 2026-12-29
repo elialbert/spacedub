@@ -94,7 +94,14 @@ class SpacedubProcessor extends AudioWorkletProcessor {
     const mp = this.x.sd_engine_meter(this.e);
     if (mp) {
       const q = mp >> 2, f = this.f32;
-      this.port.postMessage({ t: 'meter', v: [f[q], f[q + 1], f[q + 2], f[q + 3], f[q + 4], f[q + 5]] });
+      const v = [f[q], f[q + 1], f[q + 2], f[q + 3], f[q + 4], f[q + 5]];
+      // After the six, a peak for each strip in the desk's order (the
+      // board's strip meters; the page's own meters read the six).
+      if (this.x.sd_engine_levels) {
+        const l = this.x.sd_engine_levels(this.e) >> 2, n = this.x.sd_engine_levels_len(this.e);
+        for (let i = 0; i < n; i++) v.push(Math.round(f[l + i] * 1e4) / 1e4);
+      }
+      this.port.postMessage({ t: 'meter', v });
     }
     return true;
   }

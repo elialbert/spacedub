@@ -68,7 +68,23 @@ pub struct Engine {
     meter_count: usize,
     pub meter: Meter,
     pub meter_ready: bool,
+    /// Each strip's loudest sample into the desk since the meters were
+    /// last given out (after its fader and mute), and those of the time
+    /// before, which is what the page is shown. Nothing reads them back.
+    level_pk: [f32; NSTRIP],
+    pub levels: [f32; NSTRIP],
     born: u64,
+}
+
+/// The loudest sample a strip put on the desk's bus, for its meter.
+fn added(was: &Stereo, now: &Stereo) -> f32 {
+    let mut pk = 0.0f32;
+    for ch in 0..2 {
+        for i in 0..SUB {
+            pk = pk.max((now[ch][i] - was[ch][i]).abs());
+        }
+    }
+    pk
 }
 
 fn any(b: &Stereo) -> bool {
@@ -117,6 +133,8 @@ impl Engine {
             meter_count: 0,
             meter: Meter::default(),
             meter_ready: false,
+            level_pk: [0.0; NSTRIP],
+            levels: [0.0; NSTRIP],
             rng,
             born: 0,
         }
@@ -341,7 +359,9 @@ impl Engine {
         let mut sends: [Stereo; 3] = [ZERO; 3];
         for i in 0..S_ECHO {
             let c = &self.ctl[ctl::strip(i, 0)..ctl::strip(i + 1, 0)];
+            let was = desk;
             self.strips[i].process(&self.in_bus[i], self.live[i], c, &mut desk, &mut sends, sr);
+            self.level_pk[i] = self.level_pk[i].max(added(&was, &desk));
         }
 
         // ---- effects: each reads its send bus, and what the return
@@ -373,7 +393,9 @@ impl Engine {
         for i in S_ECHO..NSTRIP {
             let c = &self.ctl[ctl::strip(i, 0)..ctl::strip(i + 1, 0)];
             let live = any(&self.in_bus[i]);
+            let was = desk;
             self.strips[i].process(&self.in_bus[i], live, c, &mut desk, &mut fb, sr);
+            self.level_pk[i] = self.level_pk[i].max(added(&was, &desk));
         }
         for j in 0..3 {
             self.fb_live[j] = any(&fb[j]);
@@ -412,6 +434,8 @@ impl Engine {
             self.meter_count = 0;
             self.meter = self.master.meter;
             self.meter.cal_freq = cal_freq;
+            self.levels = self.level_pk;
+            self.level_pk = [0.0; NSTRIP];
             self.meter_ready = true;
         }
         self.frame = end;

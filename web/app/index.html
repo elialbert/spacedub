@@ -1657,5 +1657,6 @@ window.addEventListener('pagehide', () => send({ cmd: 'release' }));
 // Offline, and on the home screen: the page keeps a copy of itself.
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
+<script src="board.js"></script>
 </body>
 </html>

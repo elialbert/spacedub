@@ -5,6 +5,37 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
+## The board (branch `board`, not yet in `main`)
+
+(2026-12-29.) A view of the whole machine for a desktop screen, at
+`/board` and behind a BOARD button in the header, in both pages: every
+strip, dial and switch as a fader, a knob or a lamp, three meters and two
+screens with the text of the bar at the bottom. It follows the engine and
+every control answers a hand. `spec.md`, "The board", says what it does;
+[`docs/BOARD_NEXT.md`](docs/BOARD_NEXT.md) what comes next, most of which
+needs both engines to report more.
+
+- It is `panel/static/board.js` and one script tag in each `index.html`.
+- **It changed both engines, to report more and for nothing else.** A
+  level for each strip after the six numbers of `meter` (`engine/desk.scd`
+  `sdStrip` and the strips' creation, `engine/main.scd` the `/sd/meter`
+  reply; `web/.../dsp/engine.rs`, `spacedub-wasm`, `worklet.js`), and the
+  names of the controls in the hand as `cond.hands`
+  (`engine/conductor.scd` `sendCond`, `panel/server.py` `on_cond`;
+  `music/conductor.rs` `send_cond`). Nothing that is heard was touched.
+- Checked: the browser version with its engine in headless Chrome with
+  the sound off (`web/test/browser.mjs` passes, with a check for the
+  board), `cargo test --release`, and the panel's page against a made-up
+  socket.
+- **The SuperCollider changes have not been run.** The dev engine was in
+  use by the other agent, and a second private engine would take the same
+  ports. The three files compile in sclang (`compileFile`), no more.
+  **Whoever merges this: load it on the dev engine before the live one
+  is restarted**, start the band, and see that `/sd/meter` arrives with
+  32 numbers and that the levels move. `/board` and `/board.js` are new
+  routes in `panel/server.py`, so the panel needs a restart too.
+- **Eli has not looked at it yet.**
+
 ## Now
 
 **The new-ground plan is being built; batches 0 to 5 of 9 are done.**

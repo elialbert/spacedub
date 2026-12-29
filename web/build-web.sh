@@ -23,6 +23,10 @@ rm -rf "$dist"
 mkdir -p "$dist"
 cp "$here"/app/*.html "$here"/app/*.js "$here"/app/manifest.json "$dist/"
 cp "$here/target/wasm32-unknown-unknown/release/spacedub_wasm.wasm" "$dist/spacedub.wasm"
+# The board (the desk on one desktop screen) is one file for both pages,
+# and /board is the page with it up.
+cp "$root/panel/static/board.js" "$dist/"
+cp "$here/app/index.html" "$dist/board.html"
 cp "$root"/panel/static/icon-192.png "$root"/panel/static/icon-512.png "$root"/panel/static/apple-touch-icon.png "$dist/"
 
 # The speech synthesizer for the headlines: meSpeak (eSpeak in JavaScript,
