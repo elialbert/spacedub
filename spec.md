@@ -264,6 +264,13 @@ Three processes, each a systemd user service.
   Nothing listens on the LAN or the internet, with one exception that
   cannot be configured away: `sclang` opens its UDP ports (57120 and 57141) on every interface.
   The engine's OSC handlers ignore anything not sent from 127.0.0.1.
+- **The kitchen.** "Kitchen only" on the Listen tab turns the speakers and
+  this page's stream off and has another computer play the phone stream.
+  The other output buttons turn it off again, because it runs seconds
+  behind the speakers. The panel runs `kitchen_cmd` from
+  `config/local.yaml` (see the example file); without it, and on a dev
+  panel, the button is hidden. Turning the engine off turns it off too.
+  It has its own volume, and nothing here switches an amplifier.
 - **Off.** `scsynth` costs the same idle as playing, so the Listen tab has
   "Turn the engine off": it stops the sound, waits for the tails and stops
   the engine and stream services. The panel stays up, to turn them on
@@ -2321,7 +2328,7 @@ seconds. The page's volume slider goes down from the ceiling and never up.
 | --- | --- | --- |
 | Where the sound is made | The computer, for the speakers and the phone stream | The device the page is open on |
 | Phone | An MP3 stream, 3 to 12 s behind | Made on the phone: no delay, but see the lock screen below |
-| Speakers / Phone only, Yield, main volume | Yes | None: one output, and a volume for the page |
+| Speakers / Phone only / Kitchen only, Yield, main volume | Yes | None: one output, and a volume for the page |
 | Dials, presets, station | Files in `config/` and `state/` | This browser (`localStorage`); presets go to and from files |
 | Marks | `marks/marks.jsonl` and `renders/` | This browser; the clip and the records are saved as files from the Listen tab |
 | Tape in | `reference/tape/` | A file picker: one file, or four stems |

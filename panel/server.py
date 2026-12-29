@@ -26,7 +26,7 @@ from pythonosc.osc_server import AsyncIOOSCUDPServer
 from pythonosc.udp_client import SimpleUDPClient
 
 import outside
-from common import ROOT, instance, load_config, tailscale_ip
+from common import ROOT, instance, load_config, load_local, tailscale_ip
 
 log = logging.getLogger("panel")
 STATIC = Path(__file__).resolve().parent / "static"
@@ -182,6 +182,7 @@ async def set_power(on: bool) -> None:
         else:
             if time.monotonic() - engine_seen < 3:
                 await quiet_down()
+            ask_kitchen(on=False)  # or it would wait for the engine for ever
             OFF_FLAG.parent.mkdir(exist_ok=True)
             OFF_FLAG.touch()
             await systemctl("stop", *POWER_UNITS)
@@ -206,10 +207,78 @@ def ask_power(on: bool) -> None:
         power_task = asyncio.ensure_future(set_power(on))
 
 
+# ---- the kitchen -----------------------------------------------------------
+# Another computer plays the phone stream through its own speakers. The
+# command that switches it is kitchen_cmd in config/local.yaml; it takes
+# on, off, status or "vol N" and answers "<on|waiting|off> <volume>".
+# Waiting is switched on with no sound arriving.
+
+KITCHEN_CMD = [str(a) for a in load_local().get("kitchen_cmd") or []] if instance() == "live" else []
+kitchen = {"state": "", "vol": 60, "busy": "", "error": ""}  # state "": not known
+kitchen_todo: dict = {}  # the newest wish of each kind: "on" (a bool), "vol"
+kitchen_wake = asyncio.Event()
+
+
+def ask_kitchen(**wish) -> None:
+    if KITCHEN_CMD:
+        kitchen_todo.update(wish)
+        if "on" in wish:
+            kitchen["busy"] = "starting" if wish["on"] else "stopping"
+        kitchen_wake.set()
+
+
+async def kitchen_run(*args: str) -> None:
+    proc = await asyncio.create_subprocess_exec(
+        *KITCHEN_CMD, *args, stdin=asyncio.subprocess.DEVNULL,
+        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+    out, err = await outside.finish(proc, proc.communicate(), 20)
+    words = out.decode(errors="replace").split()
+    if proc.returncode != 0 or len(words) != 2 or words[0] not in ("on", "waiting", "off"):
+        # What it said may hold an address: the log is no place for it.
+        log.warning("kitchen %s: failed (%s)", args[0], proc.returncode)
+        raise RuntimeError("the kitchen computer did not answer" if proc.returncode == 255
+                           else err.decode(errors="replace").strip()[-200:] or "no answer")
+    kitchen.update(state=words[0], vol=int(words[1]))
+
+
+async def kitchen_loop() -> None:
+    """One command at a time, the newest wish winning. With nothing asked,
+    looks how it is every half minute while a page is open."""
+    if not KITCHEN_CMD:
+        return
+    while True:
+        before = dict(kitchen)
+        try:
+            if "on" in kitchen_todo:
+                on = kitchen_todo.pop("on")
+                kitchen["error"] = ""
+                await broadcast(snapshot())
+                await kitchen_run("on" if on else "off")
+            elif "vol" in kitchen_todo:
+                await kitchen_run("vol", str(kitchen_todo.pop("vol")))
+            elif sockets:
+                await kitchen_run("status")
+                kitchen["error"] = ""
+        except Exception as e:
+            # Unknown, not off: it may well be playing.
+            kitchen.update(state="", error=str(e) or type(e).__name__)
+        if "on" not in kitchen_todo:
+            kitchen["busy"] = ""
+        if kitchen != before or before["busy"]:
+            await broadcast(snapshot())
+        if not kitchen_todo:
+            kitchen_wake.clear()
+            try:
+                await asyncio.wait_for(kitchen_wake.wait(), 5 if kitchen["state"] == "waiting" else 30)
+            except asyncio.TimeoutError:
+                pass
+
+
 def snapshot() -> dict:
     return {
         "t": "state",
         "power": {"can": CAN_POWER, "off": is_off(), **power},
+        "kitchen": {"can": bool(KITCHEN_CMD), **kitchen},
         "preset": preset,
         "presets": preset_list(),
         "station": station,
@@ -442,7 +511,7 @@ MOMENTS = (".mute", ".pre", "runaway", "_on", "_auto", "_hand") + tuple(
 def handle_cmd(msg: dict) -> None:
     cmd = msg.get("cmd")
     # Sliders would flood the log. Buttons on the desk are logged.
-    quiet = cmd in ("cal_set", "cal_bal", "hello") or (
+    quiet = cmd in ("cal_set", "cal_bal", "hello", "kitchen_vol") or (
         cmd == "p" and not str(msg.get("k", "")).endswith(MOMENTS))
     if not quiet:
         log.info("command %s", json.dumps(msg))
@@ -450,6 +519,10 @@ def handle_cmd(msg: dict) -> None:
         ask_power(bool(msg.get("on")))
     elif cmd == "speakers":
         engine.send_message("/sd/speakers", [1 if msg.get("on") else 0])
+    elif cmd == "kitchen":
+        ask_kitchen(on=bool(msg.get("on")))
+    elif cmd == "kitchen_vol":
+        ask_kitchen(vol=round(max(0, min(100, num(msg, "v", 60)))))
     elif cmd == "yield_enabled":
         engine.send_message("/sd/yield_enabled", [1 if msg.get("on") else 0])
     elif cmd == "unlock":
@@ -525,6 +598,7 @@ async def ws_handler(request: web.Request) -> web.WebSocketResponse:
     ws = web.WebSocketResponse(heartbeat=20)
     await ws.prepare(request)
     sockets.add(ws)
+    kitchen_wake.set()  # look how it is now, not in half a minute
     await ws.send_str(json.dumps(snapshot()))
     try:
         async for m in ws:
@@ -861,7 +935,7 @@ async def main() -> None:
     engine.send_message("/sd/desk/hello", [])
     send_clips()
     await asyncio.gather(
-        watcher(), alive_ticker(), clip_keeper(), lean_watch(),
+        watcher(), alive_ticker(), clip_keeper(), lean_watch(), kitchen_loop(),
         outside.lean_loop(lambda k, v: engine.send_message("/sd/p", [k, float(v)])),
         outside.news_loop(send_clips, is_off),
     )

@@ -11,6 +11,12 @@ lean_home_url: https://example.com/hourly.json
 # articles and podcast episodes are spoken through the vocoder.
 library_cmd: [python3, /path/to/library.py, now, --days, "1", --feed]
 
+# "Kitchen only" on the Listen tab: a command that switches another
+# computer's player of the phone stream. It is given on, off, status or
+# "vol N" (0-100) and answers one line, "<on|waiting|off> <volume>".
+# Without it the button is not shown.
+kitchen_cmd: [ssh, -o, BatchMode=yes, -o, ConnectTimeout=5, user@kitchen, kitchen-ctl]
+
 # Kokoro-82M model files (kokoro-v1.0.onnx, voices-v1.0.bin).
 kokoro_dir: ~/.cache/kokoro
 news_voice: bm_george

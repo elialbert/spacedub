@@ -21,6 +21,12 @@ https://spacedub.elialbert.com.
   tracks** (`feel_gap`, Form group, rests at 40%: about half the time
   with the echo alone); **Lighter clap** (`x_clap_ease`, Drums group, 70%
   on the five house presets). Neither of the two dials has been heard.
+- **"Kitchen only"** (2026-12-28, his ask; the SuperCollider panel only):
+  a button in Output that has the kitchen laptop play the phone stream,
+  with its own volume. The other outputs turn it off. The laptop's side
+  is in his notes, not here; the command is `kitchen_cmd` in
+  `config/local.yaml`. Tested with a silent stream and a fake engine: no
+  music has been played through it yet.
 - **The station has a length of turn** (2026-12-28, his ask): "Day to
   night and back in", 20 minutes to a day, under the two presets on both
   pages. A day is the station as it was. Both engines agree line for

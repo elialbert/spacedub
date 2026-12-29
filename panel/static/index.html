@@ -195,7 +195,12 @@
       <button id="oPhone">Phone only</button>
       <button id="oBoth">Both</button>
     </div>
-    <div class="row"><button id="oOff">Silence both</button></div>
+    <div class="row"><button id="oKitchen" class="hidden">Kitchen only</button><button id="oOff">Silence both</button></div>
+    <div id="kitBox" class="hidden">
+      <div class="status" id="kitTxt"></div>
+      <div class="kv"><span>Kitchen volume</span><b id="kitVolTxt"></b></div>
+      <input type="range" id="kitVol" min="0" max="100" step="1">
+    </div>
     <div class="status" id="streamTxt">Phone stream: off</div>
     <div class="dim" id="silentTxt"></div>
     <div class="kv"><span>Yield to other apps</span><button id="yield">on</button></div>
@@ -532,8 +537,9 @@ function render() {
   const spk = eng.speakers === 1;
   $('oSpeakers').classList.toggle('on', alive && spk && !wantAudio);
   $('oPhone').classList.toggle('on', alive && !spk && wantAudio);
+  renderKitchen(alive);
   $('oBoth').classList.toggle('on', alive && spk && wantAudio);
-  $('oOff').classList.toggle('on', alive && !spk && !wantAudio);
+  $('oOff').classList.toggle('on', alive && !spk && !wantAudio && !kitchenOn());
   $('yield').textContent = eng.yield_enabled ? 'on' : 'off';
   $('yield').classList.toggle('on', !!eng.yield_enabled);
   $('others').textContent = (st.others || []).length
@@ -587,6 +593,7 @@ function render() {
     : eng.speakers_linked === 0 ? 'Development mode: the speakers are not linked.'
     : (spk ? 'Speakers are on' : 'Speakers are switched off on the Listen tab')
       + (yielding ? ', but yielding to another app.' : '.')
+      + (kitchenOn() ? ' Playing in the kitchen, a few seconds behind the buttons.' : '')
       + (wantAudio ? ' The phone stream runs a few seconds behind the buttons.' : '');
   $('sine').classList.toggle('on', tone === 'sine');
   $('sine').textContent = tone === 'sine' ? 'Sine playing' : 'Play sine';
@@ -597,6 +604,26 @@ function render() {
   $('swPause').textContent = eng.sweep_run === 0 && tone.startsWith('sweep') ? 'Resume sweep' : 'Pause sweep';
   $('bypass').textContent = 'Bypass: ' + (bypass ? 'ON' : 'off');
   $('bypass').classList.toggle('on', bypass);
+}
+
+// ---- the kitchen ----
+// Another computer plays the stream (kitchen_cmd in config/local.yaml).
+// It and the other outputs take turns: it runs seconds behind the speakers.
+const kitchenOn = () => ['on', 'waiting'].includes((st.kitchen || {}).state);
+const kitchen = on => { if ((st.kitchen || {}).can) send({ cmd: 'kitchen', on }); };
+function renderKitchen(alive) {
+  const k = st.kitchen || {};
+  $('oKitchen').classList.toggle('hidden', !k.can);
+  $('kitBox').classList.toggle('hidden', !k.can);
+  $('oOff').textContent = k.can ? 'Silence all' : 'Silence both';
+  if (!k.can) return;
+  $('oKitchen').disabled = !alive;
+  $('oKitchen').classList.toggle('on', kitchenOn());
+  $('kitTxt').textContent = 'Kitchen: ' + (k.busy === 'starting' ? 'turning on…' : k.busy === 'stopping' ? 'turning off…'
+    : k.error ? k.error + ', so it may still be as it was' : { on: 'connected. The stereo has its own power button', waiting: 'on, waiting for the stream', off: 'off' }[k.state] || 'not asked yet');
+  $('kitTxt').className = 'status' + (k.busy ? '' : k.error ? ' bad' : k.state === 'on' ? ' live' : '');
+  if (!dragging.kitVol) $('kitVol').value = k.vol;
+  $('kitVolTxt').textContent = $('kitVol').value + '%';
 }
 
 // ---- power ----
@@ -624,10 +651,11 @@ $('power').onclick = () => {
 };
 
 // ---- Listen ----
-$('oSpeakers').onclick = () => { audioOn(false); send({ cmd: 'speakers', on: true }); render(); };
-$('oPhone').onclick = () => { send({ cmd: 'speakers', on: false }); audioOn(true); render(); };
-$('oBoth').onclick = () => { send({ cmd: 'speakers', on: true }); audioOn(true); render(); };
-$('oOff').onclick = () => { send({ cmd: 'speakers', on: false }); audioOn(false); render(); };
+$('oSpeakers').onclick = () => { kitchen(false); audioOn(false); send({ cmd: 'speakers', on: true }); render(); };
+$('oPhone').onclick = () => { kitchen(false); send({ cmd: 'speakers', on: false }); audioOn(true); render(); };
+$('oBoth').onclick = () => { kitchen(false); send({ cmd: 'speakers', on: true }); audioOn(true); render(); };
+$('oOff').onclick = () => { kitchen(false); send({ cmd: 'speakers', on: false }); audioOn(false); render(); };
+$('oKitchen').onclick = () => { send({ cmd: 'speakers', on: false }); audioOn(false); kitchen(true); render(); };
 $('yield').onclick = () => send({ cmd: 'yield_enabled', on: !eng.yield_enabled });
 
 function slider(id, fn) {
@@ -643,6 +671,9 @@ function slider(id, fn) {
   // not leave the slider deaf to the engine.
   ['pointerup', 'pointercancel', 'blur'].forEach(ev => el.addEventListener(ev, () => setTimeout(() => dragging[id] = false, 600)));
 }
+// Each change is a command to another computer: send where it lands.
+$('kitVol').addEventListener('input', () => { dragging.kitVol = true; $('kitVolTxt').textContent = $('kitVol').value + '%'; });
+$('kitVol').addEventListener('change', () => { send({ cmd: 'kitchen_vol', v: +$('kitVol').value }); setTimeout(() => dragging.kitVol = false, 1500); });
 slider('bal', v => send({ cmd: 'cal_bal', value: Math.abs(v) < 0.08 ? 0 : v }));
 document.querySelectorAll('[data-bal]').forEach(b => b.onclick = () => send({ cmd: 'cal_bal', value: parseFloat(b.dataset.bal) }));
 slider('lvl', v => { lvl = v; $('lvlTxt').textContent = v.toFixed(1) + ' dB'; send({ cmd: 'cal_set', key: 'db', value: v }); });
@@ -697,7 +728,7 @@ function busy(el) {
 }
 document.addEventListener('pointerdown', e => {
   const b = e.target.closest && e.target.closest('button');
-  if (b && !b.disabled && !b.closest('nav, #cal, .nowait') && !b.classList.contains('holdpad') && !['oSpeakers', 'oPhone', 'oBoth', 'oOff', 'recBtn', 'mMark', 'yield'].includes(b.id)) busy(b);
+  if (b && !b.disabled && !b.closest('nav, #cal, .nowait') && !b.classList.contains('holdpad') && !['oSpeakers', 'oPhone', 'oBoth', 'oOff', 'oKitchen', 'recBtn', 'mMark', 'yield'].includes(b.id)) busy(b);
 }, true);
 document.addEventListener('change', e => { if (e.target.type === 'range') busy(e.target.closest('.ctl')); }, true);
 setInterval(() => { if (audioState === 'playing') render(); }, 1000);
