@@ -621,7 +621,7 @@ Bugs fixed the same day that change the music:
 
 ### Contemporary dub: the fourth batch
 
-From [`CONTEMPORARY_SOUNDS.md`](CONTEMPORARY_SOUNDS.md): what dub has
+From [`CONTEMPORARY_SOUNDS.md`](docs/CONTEMPORARY_SOUNDS.md): what dub has
 learned since the seventies, from Basic Channel and Pole to King Midas
 Sound and On-U Sound, as controls. The rule is the others' (off at 0, and
 off is the music as it was), held harder: with every one of these at rest
@@ -2094,7 +2094,12 @@ scripts/            launchers, link.sh, serve-https.sh, check-safety.py,
 web/                the browser version: a Rust workspace (the engine again,
                     portable), the page, and their tests. See section 17
                     and web/README.md
-WASM_PLAN.md        the plan the browser version was built from
+docs/               the plans the batches were built from and the reviews
+                    (WASM_PLAN, CONTEMPORARY_SOUNDS, BUILDS_AND_DROPS_SPEC,
+                    JUNGLE_DNB_PLAN, STORY_PLAN, NEXT_STEPS, BUGS, REVIEW,
+                    MUSICALITY_AND_PARITY_REVIEW, ANSWERS) and LISTENING.md.
+                    A comment that names one of these files means the one
+                    in docs/
 ```
 
 ## 15. Open items
@@ -2124,7 +2129,7 @@ Eli's bonus list of 2026-12-26, as built. His words: "make the control
 panel permanent on the server, start/stop, button to record audio that
 gets auto mixed in subtly, other random inputs same as what my personal
 website uses, some library news inputs that get vocoded in". The first two
-are in sections 4 and 10. The other three are here. `ANSWERS.md` has what
+are in sections 4 and 10. The other three are here. `docs/ANSWERS.md` has what
 each was taken to mean.
 
 Three rules hold for all of it (`panel/outside.py`):

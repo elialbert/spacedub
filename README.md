@@ -5,11 +5,16 @@ A machine that plays dub continuously, inspired by Zion's dub in
 simulated mixing desk.
 
 Built so far: a mixing desk with tape echo, spring and chamber; a
-seven-voice synthesized band; a conductor that dubs it; a generator and
-clock that decide what is playing from the time alone; and three things
-from outside: a lean from the day's numbers, phone recordings that turn up
-in the echo, and the day's headlines through a vocoder. Most of it has not
-been listened to yet: see STATE.md.
+synthesized band; a conductor that dubs it, with builds, drops and a story
+to each track; a generator and clock that decide what is playing from the
+time alone; 39 presets from roots dub to house, techno and jungle; and
+three things from outside: a lean from the day's numbers, phone recordings
+that turn up in the echo, and the day's headlines through a vocoder. Most
+of it has not been listened to yet: see STATE.md.
+
+There are two engines that play the same music: SuperCollider on the
+desktop (`engine/`, `panel/`), and the whole machine again as a web page
+(`web/`, at https://spacedub.elialbert.com; see `web/README.md`).
 
 ```
 scripts/build-dsp.sh               # compile and install the Faust spring
@@ -26,5 +31,6 @@ record button) and at `http://<tailscale address>:8460/`.
 - [`brief.md`](brief.md): why
 - [`STATE.md`](STATE.md): where things stand
 - [`AGENTS.md`](AGENTS.md): how agents work in this repo
-- [`ANSWERS.md`](ANSWERS.md): what the bonus list was taken to mean (built:
-  `spec.md` section 16)
+- [`docs/LISTENING.md`](docs/LISTENING.md): what has been heard, and what
+  to ask
+- [`docs/`](docs/): the plans each batch was built from, and the reviews

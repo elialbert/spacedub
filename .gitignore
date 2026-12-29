@@ -1,6 +1,7 @@
 renders/
 reference/
 __pycache__/
+.ruff_cache/
 .venv/
 *.wav
 *.flac

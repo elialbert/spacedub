@@ -8,8 +8,8 @@ the sound on the device it is opened on.
 It sits beside the SuperCollider engine (`engine/`, `panel/`, `scripts/`)
 and shares its presets (`config/presets/`), its saved tuning
 (`config/desk.yaml`), its safety limits (`config/safety.yaml`) and its
-spring (`dsp/SdSpring.dsp`). Neither knows about the other. `WASM_PLAN.md`
-at the top of the repository is the plan this was built from, and
+spring (`dsp/SdSpring.dsp`). Neither knows about the other. `docs/WASM_PLAN.md`
+is the plan this was built from, and
 `spec.md`, "The browser version", says what it is and how it differs.
 
 ## Build and open

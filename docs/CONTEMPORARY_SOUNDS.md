@@ -7,7 +7,7 @@ without cluttering the default sound, the phone UI, or the CPU budget.
 
 **Built the same day**, all three batches and the five presets, in both
 engines. What each control does as built, what was measured, and where the
-build left this plan and why, is in [`spec.md`](spec.md), section 6,
+build left this plan and why, is in [`spec.md`](../spec.md), section 6,
 "Contemporary dub: the fourth batch". This file is the plan as it was
 written, unchanged below.
 

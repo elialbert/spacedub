@@ -21,6 +21,9 @@ decides, and turns the physical knobs.
   the start of every session and overwrite it when the state changes.
 - [`spec.md`](spec.md) says what gets built and in what order.
 - [`brief.md`](brief.md) says why.
+- [`docs/LISTENING.md`](docs/LISTENING.md) says what Eli has heard, where
+  to start him and what to ask. Put new questions for his ear there, not
+  in `STATE.md`. The plans and reviews of earlier work are in `docs/` too.
 
 Keep `spec.md` current in the same commit as any change that contradicts it.
 
