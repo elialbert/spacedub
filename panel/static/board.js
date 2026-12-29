@@ -6,9 +6,10 @@
 // One file for both pages: panel/static/index.html loads it from the
 // panel, and web/build-web.sh copies it beside web/app/index.html.
 //
-// It shows; it does not yet play. Every knob, fader and switch follows the
-// engine, and only the big buttons (start, hold, skip, conductor, mark)
-// and the presets are real. They press the page's own buttons.
+// It shows and it plays. Every knob, fader and switch follows the engine,
+// and every one answers a hand: drag a knob or a fader up and down (Shift
+// for a fine hand), press a lamp, hold a throw. A hand sets the parameter
+// through the page's own P(), and the big buttons press the page's own.
 //
 // How it knows every dial: the page builds each control with ctl() and
 // toggle() inside build(). This file wraps those three, so it sees every
@@ -98,6 +99,37 @@ function nameText(k) {
   try { return dialName(k); } catch (e) { return k; }
 }
 
+// A hand on a control. Dragged up and down (Shift for a fine hand), it
+// sets the parameter through the page's own P(), so the engine, the
+// page's slider and this control all move together. While it is held the
+// engine's word for it is not drawn, as with the page's sliders.
+function grab(box, key, toX, toV, redraw, span) {
+  box.classList.add('bd-live');
+  box.style.touchAction = 'none';
+  box.addEventListener('pointerdown', e => {
+    if (e.button || dk[key] === undefined) return;
+    e.preventDefault();
+    let x = toX(dk[key]), y = e.clientY, last = 0, v;
+    const len = span ? span() : 170;
+    try { box.setPointerCapture(e.pointerId); } catch (err) {}
+    box._held = true; box.classList.add('grab');
+    const move = ev => {
+      x = clamp(x + (y - ev.clientY) / len * (ev.shiftKey ? 0.15 : 1)); y = ev.clientY;
+      v = toV(x);
+      dk[key] = v; redraw(true);
+      if (Date.now() - last > 40) { last = Date.now(); P(key, v); draw(key); tick(); }
+    };
+    const end = () => {
+      box.removeEventListener('pointermove', move);
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => box.removeEventListener(n, end));
+      if (v !== undefined) { P(key, v); draw(key); }
+      box.classList.remove('grab');
+      setTimeout(() => { box._held = false; redraw(); }, 400);
+    };
+    box.addEventListener('pointermove', move);
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => box.addEventListener(n, end));
+  });
+}
 // A knob for one parameter: a pointer and a lit arc. A parameter that
 // goes both ways from nought is lit from the middle.
 function knob(c, cls) {
@@ -110,11 +142,12 @@ function knob(c, cls) {
   if (!sp) { box.classList.add('none'); return box; }
   const [lo, hi] = sp, log = c.log && lo > 0;
   const toX = v => clamp(log ? Math.log(Math.max(v, lo) / lo) / Math.log(hi / lo) : (v - lo) / (hi - lo));
+  const toV = x => { const v = log ? lo * Math.pow(hi / lo, x) : lo + (hi - lo) * x; return c.step ? Math.round(v) : v; };
   const zero = !log && lo < 0 && hi > 0 ? toX(0) : 0;
   let last = null;
-  bind(c.key, () => {
+  const redraw = mine => {
     const v = dk[c.key];
-    if (v === undefined) return;
+    if (v === undefined || (ring._held && !mine)) return;
     const x = Math.round(toX(v) * 500) / 500;
     if (x === last) return;
     box.style.setProperty('--r', x);
@@ -122,13 +155,16 @@ function knob(c, cls) {
     box.style.setProperty('--b', Math.max(x, zero));
     if (last !== null) touched(box, c.key);
     last = x;
-  });
-  box.onmouseenter = () => { box.title = (c.label || nameText(c.key)) + '\n' + valText(c.key); };
+  };
+  bind(c.key, redraw);
+  grab(ring, c.key, toX, toV, redraw);
+  box.onmouseenter = () => { box.title = (c.label || nameText(c.key)) + '\n' + valText(c.key) + '\nDrag up or down. Shift for a fine hand.'; };
   return box;
 }
-// A lamp for a switch.
-function lamp(key, label, cls, colour) {
-  const box = el('div', 'bd-k bd-sw ' + (cls || ''));
+// A lamp for a switch: a press turns it over. A held one (a throw, the
+// runaway) is on for as long as it is held.
+function lamp(key, label, cls, colour, held) {
+  const box = el('div', 'bd-k bd-sw bd-live ' + (cls || ''));
   const l = el('div', 'bd-led');
   if (colour) l.style.setProperty('--c', colour);
   box.appendChild(l);
@@ -141,7 +177,17 @@ function lamp(key, label, cls, colour) {
     if (last !== null) touched(box, key);
     last = on;
   });
-  box.onmouseenter = () => { box.title = nameText(key) + '\n' + valText(key); };
+  if (held) hold(box, () => { P(key, 1); draw(key); }, () => { P(key, 0); draw(key); });
+  else box.onclick = () => { P(key, dk[key] > 0.5 ? 0 : 1); draw(key); tick(); };
+  box.onmouseenter = () => { box.title = nameText(key) + '\n' + valText(key) + (held ? '\nHold it down.' : ''); };
+  return box;
+}
+// A button that does one thing when it is pressed.
+function push(label, fn) {
+  const box = el('div', 'bd-k bd-push bd-live');
+  box.appendChild(el('div', 'bd-key'));
+  box.appendChild(el('label', '', label));
+  box.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); fn(); box.classList.add('hot'); setTimeout(() => box.classList.remove('hot'), 300); });
   return box;
 }
 function fader(key) {
@@ -151,16 +197,20 @@ function fader(key) {
   box.appendChild(el('div', 'bd-slot')); box.appendChild(cap);
   if (!sp) return box;
   const [lo, hi] = sp;
+  const toX = v => clamp((v - lo) / (hi - lo));
   let last = null;
-  bind(key, () => {
+  const redraw = mine => {
     const v = dk[key];
-    if (v === undefined) return;
-    const x = Math.round(clamp((v - lo) / (hi - lo)) * 500) / 500;
+    if (v === undefined || (box._held && !mine)) return;
+    const x = Math.round(toX(v) * 500) / 500;
     if (x === last) return;
     box.style.setProperty('--x', x);
     if (last !== null) touched(box, key);
     last = x;
-  });
+  };
+  bind(key, redraw);
+  // The cap follows the hand at the hand's own speed.
+  grab(box, key, toX, x => lo + (hi - lo) * x, redraw, () => Math.max(40, box.getBoundingClientRect().height - 13));
   box.onmouseenter = () => { box.title = nameText(key) + '\n' + valText(key); };
   return box;
 }
@@ -218,7 +268,9 @@ function frame() {
   S.skip = button('SKIP', '', press('bSkip'));
   S.cond = button('CONDUCTOR', 'amber', press('cAuto'));
   S.mark = button('MARK', 'red', () => { press('mMark')(); S.mark.classList.add('on'); setTimeout(() => S.mark.classList.remove('on'), 500); });
-  [S.start, S.hold, S.skip, S.cond, S.mark].forEach(b => tr.appendChild(b));
+  S.give = button('GIVE BACK', '', press('cGive'));
+  S.drop = button('BUILD & DROP', 'red', () => { send({ cmd: 'p', k: 'build_now', v: 1 }); S.drop.classList.add('on'); setTimeout(() => S.drop.classList.remove('on'), 500); });
+  [S.start, S.hold, S.skip, S.mark, S.cond, S.give, S.drop].forEach(b => tr.appendChild(b));
   top.appendChild(tr);
 
   const a = el('div', 'bd-lcd bd-main');
@@ -293,18 +345,22 @@ function layout() {
     const r = el('div', 'bd-k bd-reels');
     r.innerHTML = '<div class="bd-reelbox"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"/><path d="M20 4v10M20 26v10M6.1 12l8.7 5M25.2 23l8.7 5M6.1 28l8.7-5M25.2 17l8.7-5"/><circle cx="20" cy="20" r="5"/></svg><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"/><path d="M20 4v10M20 26v10M6.1 12l8.7 5M25.2 23l8.7 5M6.1 28l8.7-5M25.2 17l8.7-5"/><circle cx="20" cy="20" r="5"/></svg></div><label>Tape loop</label>';
     S.reels = r; g.appendChild(r);
-    if (dk['echo.runaway'] !== undefined) g.appendChild(lamp('echo.runaway', 'Runaway', '', '#ff5a4a'));
+    if (dk['echo.runaway'] !== undefined) g.appendChild(lamp('echo.runaway', 'Runaway', '', '#ff5a4a', true));
   };
+  rack[1][2] = g => g.appendChild(push('Strike the spring', () => send({ cmd: 'strike' })));
   rack[4][2] = g => { if (dk.room_on !== undefined) g.appendChild(lamp('room_on', 'Room tone')); };
   fill(S.rack, rack, 0);
   const dials = DIALS.map(r => r.slice());
   dials[2][2] = g => {   // the bass's style: a switch with a place for each
     if (!spec.feel_bass) return;
-    const k = knob({ key: 'feel_bass', label: 'Bass style' }), lab = k.querySelector('label');
+    const k = knob({ key: 'feel_bass', label: 'Bass style', step: true }), lab = k.querySelector('label');
     k.classList.add('bd-sel');
     bind('feel_bass', () => { lab.textContent = valText('feel_bass'); });
     g.appendChild(k);
   };
+  dials[6][2] = g => [['melodica', 'Melodica'], ['horn', 'Hook & answer'], ['perc', 'Hand drums'], ['sigh', 'Sigh'], ['siren', 'Siren'], ['drone', 'Drone']].forEach(([v, name]) => {
+    if (spec['x_' + v]) g.appendChild(push(name + ' now', () => send({ cmd: 'p', k: 'visit_' + v, v: 1 })));
+  });
   dials[9][2] = g => { if (dk.cond_auto !== undefined) g.appendChild(lamp('cond_auto', 'Conductor on')); };
   const rest = [...new Set(cat.map(c => c.parent).filter(p => !where[p] && !/^ks[rb]_|^dMutes$|^dVisitLv$/.test(p)))];
   if (rest.length) dials.push(['More', rest]);
@@ -322,7 +378,7 @@ function layout() {
     FX.forEach(f => { const k = knob({ key: n + '.send_' + f }, 'mini'); k.style.setProperty('--c', SEND[f]); s.appendChild(k); });
     const h = knob({ key: n + '.hpf', log: true }, 'mini'); h.style.setProperty('--c', '#d8d2c0'); s.appendChild(h);
     const th = el('div', 'bd-throws');
-    FX.forEach(f => { if (dk[n + '.throw_' + f] !== undefined || spec[n + '.send_' + f]) th.appendChild(lamp(n + '.throw_' + f, '', 'tiny', SEND[f])); });
+    FX.forEach(f => { if (dk[n + '.throw_' + f] !== undefined || spec[n + '.send_' + f]) th.appendChild(lamp(n + '.throw_' + f, '', 'tiny', SEND[f], true)); });
     s.appendChild(th);
     const pre = el('div', 'bd-throws'); if (dk[n + '.pre'] !== undefined) pre.appendChild(lamp(n + '.pre', '', 'tiny', '#f0a63a')); s.appendChild(pre);
     const cut = el('div', 'bd-cut'); if (dk[n + '.mute'] !== undefined) cut.appendChild(lamp(n + '.mute', '', 'cut', '#ff4a3a')); s.appendChild(cut);
@@ -417,6 +473,8 @@ function tick() {
   S.hold.classList.toggle('on', !!b.held); S.hold.classList.toggle('off', !$('bHold') || $('bHold').disabled);
   S.skip.classList.toggle('off', !$('bSkip') || $('bSkip').disabled);
   S.cond.classList.toggle('on', !!dk.cond_auto);
+  S.give.classList.toggle('on', !!c.overrides); S.give.classList.toggle('off', !$('cGive') || $('cGive').disabled);
+  S.drop.classList.toggle('off', !(st.spec || {}).build_now || !playing);
   ['density', 'wetness', 'tension'].forEach(k => S.c[k].set(playing ? Math.round((c[k] || 0) * 12) : 0));
   S.bar.one(playing ? ((b.bar % 8) + 8) % 8 : -1);
   S.ver.one(playing && dk.cond_auto ? (c.version || 0) : -1);
@@ -467,7 +525,7 @@ html.bd-open { overflow: hidden; }
 .bd-plate::before, .bd-plate::after { content: ""; position: absolute; top: 3px; width: 5px; height: 5px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #8a8a84, #2b2b29 70%); box-shadow: 0 0 0 .5px #000; }
 .bd-plate::before { left: 3px; } .bd-plate::after { right: 3px; }
 
-.bd-top { display: grid; grid-template-columns: 172px 236px minmax(0, 1.4fr) minmax(0, 1fr) 640px; gap: 8px; min-height: 0; }
+.bd-top { display: grid; grid-template-columns: 172px 316px minmax(0, 1.4fr) minmax(0, 1fr) 610px; gap: 8px; min-height: 0; }
 .bd-brand { padding: 20px 13px 10px; display: flex; flex-direction: column; gap: 6px; }
 .bd-logo { font: 800 22px/1 "Helvetica Neue", Arial, sans-serif; letter-spacing: .14em; color: #e9e2cd; text-shadow: 0 -1px 0 #000, 0 1px 0 #ffffff22; }
 .bd-sub { font-size: 8.5px; letter-spacing: .22em; color: #f0a63a; }
@@ -475,11 +533,11 @@ html.bd-open { overflow: hidden; }
 .bd-back { font-size: 9.5px; letter-spacing: .12em; color: #a9a392; cursor: pointer; padding: 6px 8px; border-radius: 3px; background: #131514; box-shadow: inset 0 0 0 1px #000, 0 1px 0 #ffffff14; text-align: center; }
 .bd-back:hover { color: #fff; }
 
-.bd-transport { padding: 16px 12px 12px; display: grid; grid-template-columns: 1.25fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; }
+.bd-transport { padding: 16px 12px 12px; display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; }
 .bd-btn { position: relative; cursor: pointer; border-radius: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
   background: linear-gradient(#3d403e, #262827); box-shadow: 0 3px 0 #0c0d0c, 0 4px 5px #000a, inset 0 1px 0 #ffffff26; --c: #e9e2cd; }
 .bd-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0c0d0c, inset 0 1px 0 #ffffff26; }
-.bd-btn span { font-weight: 700; font-size: 10.5px; letter-spacing: .13em; color: #d9d3c1; }
+.bd-btn span { font-weight: 700; font-size: 9.5px; letter-spacing: .1em; color: #d9d3c1; text-align: center; }
 .bd-btn i { width: 22px; height: 6px; border-radius: 2px; background: #151615; box-shadow: inset 0 1px 1px #000; }
 .bd-btn.on i { background: var(--c); box-shadow: 0 0 8px var(--c), 0 0 2px #fff; }
 .bd-btn.go { --c: #5dfc9a; } .bd-btn.amber { --c: #ffb640; } .bd-btn.red { --c: #ff5a4a; }
@@ -493,7 +551,8 @@ html.bd-open { overflow: hidden; }
 .bd-lcdhead { display: flex; align-items: baseline; gap: 14px; white-space: nowrap; }
 .bd-lcdhead b { font-size: 20px; letter-spacing: .04em; color: #5fae7e; overflow: hidden; text-overflow: ellipsis; }
 .bd-lcdhead b.live { color: #b6ffd2; }
-.bd-lcdhead span { margin-left: auto; color: #5fae7e; }
+.bd-lcdhead b { flex: 0 1 auto; max-width: 62%; }
+.bd-lcdhead span { margin-left: auto; color: #5fae7e; flex: 1 1 0; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; }
 .bd-lcdline { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bd-lcdcap { font-size: 8.5px; letter-spacing: .2em; color: #3f8a5e; margin-top: 2px; }
 .bd-lcd pre { margin: 3px 0 0; font: inherit; white-space: pre-wrap; color: #6fd596; overflow: hidden; }
@@ -545,6 +604,13 @@ html.bd-open { overflow: hidden; }
 .bd-k.hot .bd-ring { filter: drop-shadow(0 0 5px var(--c)) brightness(1.35); }
 .bd-k.hot label { color: #fff; }
 .bd-k.none { visibility: hidden; }
+.bd-ring.bd-live, .bd-fader.bd-live { cursor: ns-resize; }
+.bd-sw.bd-live, .bd-push { cursor: pointer; }
+.grab .bd-cap, .grab .bd-fcap { transition: none; }
+.bd-sw.held .bd-led { background: radial-gradient(circle at 35% 30%, #fff, var(--c) 45%); box-shadow: 0 0 0 1px #000, 0 0 7px var(--c); }
+.bd-key { width: calc(var(--ks) * .8); height: calc(var(--ks) * .62); margin: calc(var(--ks) * .19) 0; border-radius: 3px; background: linear-gradient(#4a4d4b, #2a2c2b); box-shadow: 0 2px 0 #0c0d0c, 0 3px 4px #000a, inset 0 1px 0 #ffffff30, inset 0 -3px 0 var(--c); }
+.bd-push:active .bd-key { transform: translateY(2px); box-shadow: 0 0 0 #0c0d0c, inset 0 1px 0 #ffffff30, inset 0 -3px 0 var(--c); }
+.bd-push.hot .bd-key { filter: brightness(1.5); }
 .bd-sel label { color: var(--c); font-weight: 700; }
 .bd-sw .bd-led { margin: calc((var(--ks) - 11px) / 2) 0; width: 11px; height: 11px; --c: var(--mc, #5dfc9a); }
 .bd-mod .bd-sw .bd-led { --c: #5dfc9a; }
@@ -569,7 +635,8 @@ html.bd-open { overflow: hidden; }
 .bd-strip.fx { background: #f0a63a0b; } .bd-strip.out { background: #c58af90b; } .bd-strip.tape { background: #4fd1c50b; } .bd-strip.room { background: #ffffff08; }
 .bd-sname { font-size: 7.6px; line-height: 1.05; text-align: center; color: #e9e2cd; padding: 0 1px; overflow: hidden; max-height: 24px; overflow-wrap: anywhere; font-weight: 600; }
 .bd-k.mini { --ks: 20px; }
-.bd-throws { display: flex; gap: 3px; }
+.bd-throws { display: flex; }
+.bd-sw.tiny { padding: 3px 2px; } .bd-sw.cut { padding: 4px 2px; }
 .bd-sw.tiny .bd-led { width: 6px; height: 6px; margin: 0; --c: inherit; }
 .bd-sw.cut .bd-led { width: 22px; height: 10px; margin: 0; border-radius: 2px; --c: inherit; background: linear-gradient(#34201d, #1c1211); }
 .bd-sw.cut .bd-led.on { background: linear-gradient(#ff8a7a, #ff3a2a); }
