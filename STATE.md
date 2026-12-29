@@ -25,9 +25,12 @@ ground", has what was measured and the table of retrofits.
   lining up. it needs more cohesion and more syncopation." The table's
   off hits were written 80 ms late against the bass. Now the boom bap is
   on the grid and its kick plays where the bass's notes begin. **Not
-  heard since. The live engine was started at 10:14 on the first form
-  and has to be restarted to load the fix** (and before he saves a
-  preset: six dials are new).
+  heard since.**
+- **The SC engine is off** (`state/off`; he stopped the show and
+  switched it off at 10:42 on 2026-12-29, before the fix was pushed). It
+  loads the fix and the whole batch when he switches it on. Six dials
+  are new in batch 4: if the engine is ever found running older code, it
+  has to be restarted before he saves a preset, or the save loses them.
 - **Batch 3**: the supersaw (`x_super`, a voice on the stab's and the
   organ's strips) and the arpeggiator (`x_arp`, `x_arp_rate`,
   `x_arp_shape`, `x_arp_span`), all in Chords & melody, in both engines;
