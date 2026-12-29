@@ -568,6 +568,10 @@ fn builds_stay_inside_the_limits(presets: &[&str], dials: &[(&str, f64)], from_b
 /// 6 dB and five faders up 6 dB: the peak, the sub's ceiling, what is
 /// under the subsonic filter, and silence after Stop.
 fn limits_from(preset: &str, dials: &[(&str, f64)], from_bar: i64, unix: f64) {
+    limits_of(preset, dials, from_bar, unix, true)
+}
+/// The same, with or without asking that a drop be in the forty bars.
+fn limits_of(preset: &str, dials: &[(&str, f64)], from_bar: i64, unix: f64, need_drop: bool) {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     {
         let mut cfg = Config::from_repo(&root, 48000.0, -21600.0).with("feel_gap", 1.0);
@@ -587,7 +591,7 @@ fn limits_from(preset: &str, dials: &[(&str, f64)], from_bar: i64, unix: f64) {
         let (l, r) = m.capture(40.0 * bar);
         // (A drop was in it: the test is of nothing otherwise.)
         let rd = m.c.seq.riddim.clone().unwrap();
-        assert!((from_bar * 16..(from_bar + 40) * 16).any(|n| m.c.build_info(&rd, n).drop_now), "{}: no drop in the forty bars", preset);
+        assert!(!need_drop || (from_bar * 16..(from_bar + 40) * 16).any(|n| m.c.build_info(&rd, n).drop_now), "{}: no drop in the forty bars", preset);
         assert!(l.iter().chain(r.iter()).all(|x| x.is_finite()));
         let pk = db(peak(&l).max(peak(&r)));
         assert!(pk <= LIM_DB + 0.01, "{}: the band peaks at {:.2}", preset, pk);
@@ -603,6 +607,26 @@ fn limits_from(preset: &str, dials: &[(&str, f64)], from_bar: i64, unix: f64) {
         m.skip(45.0);
         let (l, _) = m.capture(1.0);
         assert!(db(peak(&l)) < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, db(peak(&l)));
+    }
+}
+
+/// New ground, batch 0 (`docs/NEW_GROUND_PLAN.md`): three presets made of
+/// dials that were there. Each with what it leans on at its most: the
+/// break whole, gritty, squashed, an octave down and Deeper under the
+/// octave drops, the tails and a heavy drop for the two with a break; the
+/// clicks, the punch and the layer for `minimal`. Forty bars from the
+/// twentieth and from the sixtieth.
+#[test]
+fn the_presets_of_batch_0_stay_inside_the_limits() {
+    let brk: &[(&str, f64)] = &[
+        ("x_break", 1.0), ("x_break_grit", 1.0), ("x_break_squash", 1.0), ("x_break_chop", 1.0), ("x_break_pitch", -12.0), ("feel_deep", 1.0),
+        ("x_octave", 1.0), ("x_tail", 1.0), ("x_drop_impact", 1.0), ("x_pad", 1.0), ("x_drone", 1.0),
+    ];
+    let min: &[(&str, f64)] = &[("x_micro", 1.0), ("x_kick_punch", 1.0), ("x_bass_layer", 1.0), ("x_house_chords", 1.0), ("x_chord_fm", 1.0), ("x_drop_impact", 1.0), ("perc.fader", 6.0)];
+    for bar in [20, 60] {
+        limits_of("trip hop", brk, bar, 1798315200.0, false);
+        limits_of("deep 140", brk, bar, 1798315200.0, false);
+        limits_of("minimal", min, bar, 1798315200.0, false);
     }
 }
 

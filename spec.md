@@ -1612,6 +1612,80 @@ Where the build left the plan:
 - Known and left: a throw of the bass's character or of the hats in a
   bar of triplets is still aimed at the straight phrase's hit.
 
+### New ground: the tenth batch onward
+
+Built from [`NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md) (Eli,
+2026-12-29: "why don't we build it all, eh? the key is to not lose the
+essential character of what we have so far"). Eight batches, numbered 0
+to 7 as the plan numbers them, each a technique, the presets it unlocks,
+and a light retrofit to a few presets that were there. The plan's section
+2 is the rule for all of it: at rest nothing moves; `e1`, `plain`,
+`bare`, `biokinetics` and `dubstep` are never touched; a retrofit is at
+most five presets a technique and two techniques a preset.
+
+**Who has what** (the retrofits; the plan asks for this table to be kept):
+
+| Preset | Technique | Dial | Since |
+| --- | --- | --- | --- |
+| (none yet) | | | |
+
+#### Batch 0: presets from what was there
+
+Built 2026-12-29. No engine code: three presets out of dials that
+existed, to find how far the machine already reached. 42 presets in all.
+None has been heard. None raises `bass_shelf_db`, `bus_makeup`,
+`bass.fader`, `glue_makeup` or `band_trim` above its parent's
+(`tests/ground0.rs` holds that).
+
+| Preset | From | What it has |
+| --- | --- | --- |
+| `trip hop` | `ghost room` | Pin 88; Break 65% on the funk break at sixteenths (Double time off: a cycle is two bars, the backbeat on two and four of the riddim's own bar); Break swing 35%, grit 60%, squash 40%, Chop 10%, two semitones down; the Sub roller bass; Pad 50% with the organ's strip sent to the chamber at -12 dB; Crunchier 60%, Deeper 80%. The room, the echo, the voices and the conductor are its parent's. |
+| `deep 140` | `pressure` | Pin 140; Break 45% on the halftime break at sixteenths (the snare on three; at 45% the hats are on the beats only and the ghost snares are out); the Sub roller bass with Bass presence 20%, no layer, the fold off and the character's fader at -9 dB; Sparser 75%, Restless 50%; the drone 50%; Drop impact 20%; the echo's feedback 0.62, the chamber 6 s with the cloud at 25%; the conductor less dense and wetter; the kick's rumble, the punch and half the rolls and sirens out. Made from `pressure` and not from `dubstep`, which is Eli's file. |
+| `minimal` | `tech house` | Clicks and taps 80% with the hand drums' fader at 0 dB; the shaker, the congas and the vocal chops out; House chords 20% on the metal chord (85%); Sparser 45%; the hat's phaser 60 to 70%; Clap 60%; the room 0.9 s; Breakdowns 25%, a smaller roll and riser; Shorter songs 30% (longer tracks; its parent has 100%); the pluck layer at 50%. |
+
+`steppers`, the plan's fourth, is **not made**: it cannot be from what is
+there. Four on the floor (`x_four_floor`) is the only dial that gives
+every riddim a steppers kick, and it also moves the snare to two and
+four (a house backbeat: the sound system's steppers keeps the rim on
+three), takes the swing and the lag to none and switches on Crisp bass
+returns. Without it one riddim in four is a steppers at Sparser 0 and
+fewer above. What is missing is a dial that weights the skeleton's draw
+and nothing else. It is built in batch 4, and the preset with it.
+
+What was measured (`tests/ground0.rs`, `tests/safety.rs`, the dev
+SuperCollider engine), on the riddim at 14:00 on 2026-12-26:
+
+- **`trip hop`**, bars 24 to 40, at 86 BPM: 56 kicks, 64 snares with the
+  loud ones on steps 4, 12 and (every second bar) 14, 128 rides, 32 bass
+  notes and 8 held chords of the pad. Every kick, snare and hat is the
+  break's. The break's odd sixteenths are late by 0.28 of a sixteenth
+  (its own swing and the riddim's): about 64% swing.
+- **`deep 140`**, the same bars at 140 BPM: 32 kicks, the snare's loud
+  hits on step 8 alone, 65 hats, 48 bass notes, none of the layer; its
+  parent there has 25 kicks, 124 hats and 39 bass notes. Bar for bar it
+  plays fewer notes than `pressure`; second for second more, since
+  `pressure`'s riddim there is at 109 BPM. (At Break 50% it had 127 hats
+  and was no sparser than its parent, which is why it is at 45%.)
+- **`minimal`**, bars 8 to 24 at 123 BPM: 126 hats where `tech house` has
+  456, 217 notes on the hand drums' strip (all clicks and taps) where
+  `tech house` has 123 (congas and clicks), 24 stabs for 32, the same 64
+  kicks, 66 claps and 95 bass notes.
+- **The two engines play the same notes**: sixteen bars of each
+  (`sc_perf_41` to `43`) and each one's day and script (`sc_dump_32` to
+  `34`), posted from the dev SuperCollider engine.
+- **The limits hold**: forty bars of each from bar 20 and from bar 60
+  with the low shelf and the makeup at 6 dB, five faders up, and what the
+  preset leans on at its most (the break whole, gritty, squashed, chopped,
+  an octave down and Deeper, with octave drops, tails and Drop impact at
+  full; for `minimal` the clicks, the punch, the layer and the chords at
+  full). The peak -1.00 dBFS; under 160 Hz -11.0 to -13.9 dB (the ceiling
+  is -9), the loudest second -8.9 to -10.7; under 25 Hz 44 dB or more
+  under full scale.
+- **Both pages list every preset file** in a genre, and the same ones
+  (`every_preset_is_on_both_pages_lists`): a preset left out would show
+  under "Yours" as if Eli had saved it. `trip hop` is under a new
+  heading, Downtempo and ambient.
+
 ### The bass is the protagonist
 
 Built on 2026-12-26 from a note Eli passed on: "hypnotic without being

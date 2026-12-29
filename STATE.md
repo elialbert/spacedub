@@ -7,57 +7,56 @@ Eli has heard and what to ask him is in
 
 ## Now
 
-**Nine batches are built, in both engines, with 39 presets; most of it has
-not been heard.** (2026-12-28.) The newest are Story (one main drop a
-track), jungle and drum and bass, and builds and drops; each has a section
-in `spec.md`, section 6. Everything is committed, pushed and live at
-https://spacedub.elialbert.com.
+**The new-ground plan is being built; batch 0 of 8 is done.**
+(2026-12-29.) [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md) opens
+with what is built and where each batch left the plan; `spec.md`, "New
+ground", has what was measured and the table of retrofits.
 
-- **Eli is listening on the SC engine** (he switched it on at 18:14 on
-  2026-12-28 and started `jungle dub`). It runs the code as of commit
-  `e8e88ca`, the review's fixes included.
+- **Batch 0**: three presets from dials that were there, `trip hop`
+  (from `ghost room`), `deep 140` (from `pressure`) and `minimal` (from
+  `tech house`). 42 presets. No engine code changed. `steppers` waits
+  for batch 4: it needs a dial that weights the skeleton's draw.
+- **Before it, nine batches** in both engines (the newest: Story, jungle
+  and drum and bass, builds and drops), each with a section in
+  `spec.md`, section 6. Most of it has not been heard.
+- **The SC engine is off** (`state/off`, as of 2026-12-29 morning). It
+  loads the new presets when Eli switches it on; no dial was added, so
+  nothing is lost by a save.
 - **Three things he asked for on the evening of 2026-12-28**, all in both
   engines: the preset lists by genre with `e1` off them; **Gap between
-  tracks** (`feel_gap`, Form group, rests at 40%: about half the time
-  with the echo alone); **Lighter clap** (`x_clap_ease`, Drums group, 70%
-  on the five house presets). Neither of the two dials has been heard.
+  tracks** (`feel_gap`, Form group, rests at 40%); **Lighter clap**
+  (`x_clap_ease`, Drums group, 70% on the five house presets). Neither
+  dial has been heard.
 - **"Kitchen only"** (2026-12-28, his ask; the SuperCollider panel only):
   a button in Output that has the kitchen laptop play the phone stream,
-  with its own volume. The other outputs turn it off. The laptop's side
-  is in his notes, not here; the command is `kitchen_cmd` in
-  `config/local.yaml`. Tested with a silent stream and a fake engine: no
-  music has been played through it yet.
-- **The station has a length of turn** (2026-12-28, his ask): "Day to
-  night and back in", 20 minutes to a day, under the two presets on both
-  pages. A day is the station as it was. Both engines agree line for
-  line at 20 minutes, an hour and a day (`e1` and `deep night`, by
-  hand); no fixture holds a short turn. Not heard.
+  with its own volume. The command is `kitchen_cmd` in
+  `config/local.yaml`. No music has been played through it yet.
+- **The station has a length of turn** (2026-12-28, his ask): 20 minutes
+  to a day, under the two presets on both pages. Not heard.
 - **The Rust tests hold `feel_gap` at 1** (`Config::with` in every test's
   config): their fixtures were posted with the old gap. Post a fixture
   again with `feel_gap=1` among its settings, except the cases that name
   the dial themselves.
-- **The last piece of work was a review of the whole repo** (2026-12-28):
-  nothing was found that gets around the sub's protection; the bugs it
-  found are fixed in both engines (`git show a71c0c8 e8e88ca` has the
-  list). What it found and left for his ear is at the top of
-  `docs/LISTENING.md`.
 - **He has heard** `e1` (his own, the default), the jungle batch ("i think
   it's awesome"; Break squash at 60% was the answer to his one note), and
   the house builds once on the web version ("too many drops": Breakdowns
   came down). `dubstep` is his own save from the panel: leave the file.
-- **119 Rust tests pass** (`cd web && cargo test --release`, about five
-  minutes), `scripts/check-safety.py` passes on the dev engine, and
-  `web/test/browser.mjs` passes.
+- **125 Rust tests pass** (`cd web && cargo test --release`, about six
+  minutes), and `web/test/browser.mjs` passes. `scripts/check-safety.py`
+  last passed on the dev engine on 2026-12-28; nothing in the signal
+  path has changed since.
 
 ## Next
 
-**Build [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md)**
-(2026-12-29, Eli: "why don't we build it all"). Eight batches of missing
-techniques and the genres they unlock: fifteen new presets and about
-thirty dials. Each batch is the technique, then its new presets, then a
-light retrofit to a few existing ones. Nothing of it is built. Start at
-batch 0 and finish each batch before the next. Its section 2, on keeping
-the character of what is there, is the part he called the key.
+**Batch 1 of [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md)**: key
+change at a drop (`x_key`, `x_key_move`), then major keys (`x_major`),
+then `lovers rock` and `dub disco`, then the retrofit. Finish each batch
+(both engines, tests, `spec.md`, `LISTENING.md`, this file, commit and
+push) before the next. The plan's section 2, on keeping the character of
+what is there, is the part Eli called the key. A new batch's tests go in
+`tests/groundN.rs`; a new preset goes in `MADE_FROM` there, in `GENRES`
+on both pages, in `parity.rs` (a dump and a passage) and in a limits
+test in `safety.rs`.
 
 Meanwhile Eli listens, one thing at a time (`docs/LISTENING.md` says where to start
 him for each batch). Then, by what he says: raise a default, change a

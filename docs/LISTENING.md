@@ -6,6 +6,11 @@ questions each batch left open. Newest first. When he answers one, take it
 out (and put what he decided in `spec.md` if it changes what is built).
 `STATE.md` says where things stand; `spec.md` says what each dial does.
 
+## New ground, batch 0: three presets from dials that were there (2026-12-29). Not heard.
+
+- **Where to start him**: `trip hop` (Downtempo and ambient) against `ghost room`, its parent: the same room and voices, at 86 to 90 BPM, with a funk break at the riddim's own pace where the one-drop was. Then `deep 140` against `dubstep` (his own): the same tempo and the same halftime break, with a bare sub and no wobble. Then `minimal` against `tech house`.
+- **What to ask him**: (1) `trip hop`: is the break's swing (35%, about 64% with the riddim's own) a head-nod or a limp, and is two semitones down heavy or muddy? Break swing and Break pitch are the two dials. (2) `deep 140`: is a sub at Bass presence 20% heard at all on his speakers (he could hardly hear the bare sine once), and is the break too bare at 45% (50% brings the off-beat hats and the ghost snares back)? (3) `minimal`: do clicks and taps carry a track as its percussion, or is it `tech house` with things missing? (4) `steppers` was not made: Four on the floor moves the snare to two and four and takes the swing out. It comes in batch 4 with a dial of its own. Would he rather have the clean one now?
+
 ## Two things he asked for, 2026-12-28 evening. Not heard.
 
 - **Gap between tracks** (`feel_gap`, Dials, with Shorter songs): "the breaks between tracks ... too long ... about half as long". It rests at 40%, on every preset: the echo alone for about 5 s where it was about 12. **Ask him**: is that short enough, and is the join rough now that the wash has less time with the band out? 100% is as it was; 0 is one bar.

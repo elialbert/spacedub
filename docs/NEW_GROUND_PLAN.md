@@ -11,8 +11,19 @@ were conspicuously missing from the 39 presets, liked the list, and said:
 > i can do plenty of listening and tuning down the road. i can definitely
 > see key change being awesome coming back from a drop.
 
-**Nothing here is built.** Read `AGENTS.md` and `STATE.md` first; every
-rule in them stands. This plan adds none and relaxes none.
+Read `AGENTS.md` and `STATE.md` first; every rule in them stands. This
+plan adds none and relaxes none.
+
+**What is built** (each batch's section in `spec.md`, "New ground", says
+what was measured):
+
+- **Batch 0, 2026-12-29**: `trip hop`, `deep 140` and `minimal`. Where it
+  left the plan: `steppers` is not made (Four on the floor moves the
+  snare to two and four and takes the swing out; the dial that only
+  weights the skeleton's draw is batch 4's, and the preset with it);
+  `deep 140` has Break at 45%, not 50 (at 50 it was no sparser than its
+  parent); `deep 140` sits under "Dubstep and dancehall" until the
+  headings are split in batches 4 and 5.
 
 ## 1. The short version
 

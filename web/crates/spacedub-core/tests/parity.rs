@@ -91,6 +91,11 @@ const CASES: &[Case] = &[
     // (14:10: at 14:00 this day is seconds from the end of a riddim, and a
     // dump is posted some seconds after its moment.)
     Case { n: 31, preset: "tech house", unix: 1798315800.0, sets: &[("feel_gap", 0.5)], station: None },
+    // New ground, batch 0 (`docs/NEW_GROUND_PLAN.md`): three presets made
+    // of dials that were there.
+    Case { n: 32, preset: "trip hop", unix: 1798315200.0, sets: &[], station: None },
+    Case { n: 33, preset: "deep 140", unix: 1798315200.0, sets: &[], station: None },
+    Case { n: 34, preset: "minimal", unix: 1798315200.0, sets: &[], station: None },
 ];
 
 fn dump(case: &Case) -> Vec<String> {
@@ -388,6 +393,10 @@ const PASSAGES: &[Passage] = &[
     // posted again that day, and only clap lines moved.)
     Passage { n: 39, preset: "tech house", unix: 1798315200.0, bar: 8, bars: 16, sets: &[("x_clap_ease", 0.6)] },
     Passage { n: 40, preset: "ukg bounce", unix: 1798315200.0, bar: 24, bars: 16, sets: &[("x_clap_ease", 1.0)] },
+    // New ground, batch 0: sixteen bars of each of its presets.
+    Passage { n: 41, preset: "trip hop", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    Passage { n: 42, preset: "deep 140", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    Passage { n: 43, preset: "minimal", unix: 1798315200.0, bar: 8, bars: 16, sets: &[] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.
