@@ -756,7 +756,52 @@
 		var xEase = get.(\x_clap_ease) ? 0;
 		var ease = [(10 ** (-0.3 * xEase)) * if(step < 8) { 1 - (0.3 * xEase) } { 1 }, 1 - (0.35 * xEase),
 			2 ** (xEase * (1 - (4 * (((((bar % 8) * 16) + step) / 128) - 0.5).abs)) / 3)];
-		var xLayer = get.(\x_bass_layer) ? 0, xKind = ((get.(\x_bass_kind) ? 0) * 2).round, xRiser = get.(\x_riser) ? 0, xVox = get.(\x_vox) ? 0;
+		var xLayer = get.(\x_bass_layer) ? 0, xRiser = get.(\x_riser) ? 0, xVox = get.(\x_vox) ? 0;
+		// The 808 and the second kind of bass layer ("New ground", batch 5,
+		// in spec.md). Each at 0 leaves every note as it was.
+		//   x_bass_alt  the layer is a square (under a half) or a log drum,
+		//               whatever `x_bass_kind` says
+		//   x_808       a share of the bass's notes are a kick whose tail
+		//               is the note (band.scd), in place of the body: a
+		//               share of the notes equal to the dial, the
+		//               downbeats first, the same notes of a four-bar
+		//               figure each time round. The kick, the
+		//               written one or a break's, stands down on a step
+		//               where one plays.
+		var xAlt = get.(\x_bass_alt) ? 0, x808 = get.(\x_808) ? 0, eightNow = false;
+		var xKind = if(xAlt > 0) { if(xAlt < 0.5) { 3 } { 4 } } { ((get.(\x_bass_kind) ? 0) * 2).round };
+		// (Whether a kick is written on this step, the riddim's or the
+		// break's: an 808 that takes a kick's place has the kick's weight
+		// on its front, and one where there was none a light front. Under
+		// the boom bap the kick goes with the bass, so it is always one.)
+		var kickHere = {
+			if(p[\kick].isNil) { false } {
+				if(brk) {
+					var kind = nextBreak.(breakKind.(seed, get.(\x_break_kind) ? 0), story[\sw].notNil);
+					var cycle = if(brkDouble) { bar } { bar div: 2 }, base = if(brkDouble) { step * 2 } { ((bar % 2) * 16) + step };
+					var span = if(brkDouble) { 2 } { 1 };
+					(kind == 6) or: { breakBar.(seed, cycle, kind, xBreak, get.(\x_break_chop) ? 0, breakMode.(riddim, bar, brkDouble))
+						.any { |h| (h[1] == 0) and: { h[0] >= base } and: { h[0] < (base + span) } } };
+				} {
+					var kp = p[\kick];
+					kickFor.(riddim, bar) !? { |kv| kp = kv };
+					at.(kp, bar).any { |e| e[0] == step };
+				};
+			};
+		};
+		// (The dial is the share of the notes of the phrase's four bars,
+		// the downbeats first: with a quarter of the notes on a downbeat,
+		// half of those at 12%, all of them at 25%, and from there the
+		// rest.)
+		var eightAt = { |st|
+			(x808 > 0) and: {
+				var b0 = bar - (bar % 4), all = 0, downs = 0, d, h;
+				4.do { |k| at.(bassPat, b0 + k).do { |e| all = all + 1; if(e[0].floor == 0) { downs = downs + 1 } } };
+				d = downs / all.max(1);
+				h = (hash.(riddim[\seed] ? 0, ((bar % 4) * 16) + st.floor, 331) * 29.3) % 1;
+				(x808 >= 1) or: { if(st.floor == 0) { (h * d) < x808 } { (d + (h * (1 - d))) < x808 } };
+			};
+		};
 		// The Story dials (`STORY_PLAN.md`; the conductor's `storyAt` says
 		// where a bar stands in the track): each at 0 leaves every note as
 		// it was.
@@ -1162,10 +1207,14 @@
 				// character alone, and gets its body the block after, when
 				// it has grown — never withholding the body on a bass return.)
 				if(((xSubj > 0) and: { e[3] < 0.5 } and: { bassRet.not }).not) {
-					note.(\bass, t, [\freq, hzS, \from, if(from == hz) { hzS } { from }, \slide, slide, \dur, bodyDur, \amp, effLv * trim * effDyn,
+					// (The 808 has this note in place of the body, and the
+					// kick stands down, unless the bass is cut here.)
+					var eight = eightAt.(e[0]);
+					if(eight and: { ctx[\mutedAt].(\bass, n).not }) { eightNow = true };
+					note.(if(eight) { \eight } { \bass }, t, [\freq, hzS, \from, if(from == hz) { hzS } { from }, \slide, slide, \dur, bodyDur, \amp, effLv * trim * effDyn,
 						\deep, (deep + (0.35 * slam)).min(1), \attack, attack, \pres, ((get.(\bass_presence) ? 0) + (0.4 * slam)).min(1),
 						\tone, 0.2 + (ch[\shape] * 0.5) + (0.3 * slam), \shape, ch[\shape] * 0.5,
-						\rel, rel, \tail, tail]);
+						\rel, rel, \tail, tail] ++ if(eight) { [\front, if(kickHere.value) { 1 } { 0 }] } { [] });
 				};
 				note.(\growl, t, [\freq, hz, \from, from, \slide, slide, \dur, dur, \tail, tail,
 					\amp, effLv * trim * effDyn * ch[\level], \attack, attack, \pulseHz, 1 / stepDur,
@@ -1205,7 +1254,7 @@
 		// (Under the break the written kick, snare, ghost notes, pickup,
 		// rolls and hats stand down: the break is the drums.)
 		at.(kickPat, bar).do { |e|
-			if((e[0] == step) and: { brk.not }) {
+			if((e[0] == step) and: { brk.not } and: { eightNow.not }) {
 				// (Drop impact, `x_drop_impact`: the kick on the drop itself is
 				// longer, falls from higher and has a thump in it. The same
 				// drum on the same note: see band.scd.)
@@ -1248,7 +1297,7 @@
 			if((step == 14) and: { (bar % 4) == 3 } and: { p[\kick].notNil } and: { (bar * 3) >= riddim[\bars] }
 					and: { hash.(seed, bar div: 16, 77) < (xGhost * 0.7) }
 					// (Not on top of a hit this version's kick has there.)
-					and: { at.(kickPat, bar).every { |e| e[0] != 14 } }) {
+					and: { at.(kickPat, bar).every { |e| e[0] != 14 } } and: { eightNow.not }) {
 				note.(\kick, td, [\amp, 0.45 * trim] ++ tone ++ punch);
 			};
 		};
@@ -1366,7 +1415,7 @@
 					var pr = bPitch * (2 ** (h[4] / 12)), v = h[1].asInteger;
 					case
 					{ v == 0 } {
-						if(p[\kick].notNil and: { (lockKick and: { h[3] < 1 }).not }) {
+						if(p[\kick].notNil and: { (lockKick and: { h[3] < 1 }).not } and: { eightNow.not }) {
 							note.(\kick, tb, [\amp, h[2] * trim * (1 - (0.32 * grit)), \freq, 56 * (4 / 3) * pr] ++ bTone ++ punch
 								++ if(bi[\dropNow] and: { bi[\xi] > 0.15 } and: { h[0] == base }) {
 									[\decay, 0.26 * (1 + (0.45 * bi[\xi])), \sweep, 3.5 * (1 + (0.25 * bi[\xi])), \impact, bi[\xi]] } {
@@ -1418,7 +1467,7 @@
 				};
 			};
 			if(lockKick and: { p[\kick].notNil } and: { xBreak >= 0.2 } and: { bassOn.(step) } and: { bassOn.(step - 1).not }
-					and: { takenAt.(step).not }) {
+					and: { takenAt.(step).not } and: { eightNow.not }) {
 				note.(\kick, td, [\amp, 0.85 * trim * (1 - (0.32 * grit)), \freq, 56 * (4 / 3) * bPitch, \decay, 0.156 / bPitch * (1 - (0.3 * grit))] ++ bTone ++ punch);
 				if((((get.(\duck_db) ? 0) > 0) or: { (get.(\x_space_duck) ? 0) > 0 } or: { (get.(\x_rumble) ? 0) > 0 } or: { (get.(\x_pump) ? 0) > 0 })
 						and: { ctx[\mutedAt].(\kick, n).not } and: { tracing.not }) { ctx[\duck].(td) };
@@ -2067,6 +2116,8 @@
 			// Machine drums, machine percussion and the second set of
 			// breaks: see playStep. (The gated room's dial is the desk's.)
 			[\x_kit, \x_machine_perc, \x_break_set].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
+			// The 808 and the second kind of bass layer: see playStep.
+			[\x_808, \x_bass_alt].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			// "Hook and answer now": the melodica and the horn together, the
 			// horn answering the hook the melodica plays. Not saved.
 			ctx[\deskAdd].(\visit_horn, 0, 1, 0, { |x|

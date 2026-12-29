@@ -184,7 +184,7 @@ pub struct Controller {
 }
 
 pub const ST_SKIP: [&str; 4] = ["band_hand", "cond_auto", "tape_bpm", "echo.time"];
-pub const ST_SNAP: [&str; 20] = ["x_break_set", "x_arp_rate", "x_arp_shape", "x_arp_span", "x_chorus_kind", "x_tempo_pin", "x_break_double", "x_rave", "glue_on", "glue_sc_hpf", "x_causal", "x_news_drops", "x_mono_bass", "lean_on", "mic_on", "news_on", "feel_bass", "x_four_floor", "x_dancehall", "x_house_bpm"];
+pub const ST_SNAP: [&str; 21] = ["x_bass_alt", "x_break_set", "x_arp_rate", "x_arp_shape", "x_arp_span", "x_chorus_kind", "x_tempo_pin", "x_break_double", "x_rave", "glue_on", "glue_sc_hpf", "x_causal", "x_news_drops", "x_mono_bass", "lean_on", "mic_on", "news_on", "feel_bass", "x_four_floor", "x_dancehall", "x_house_bpm"];
 /// The strips the kick pumps (`x_pump`): the stab, the skank, the organ,
 /// the melodica, the sigh, the horn and the drone.
 pub const PUMPED: [usize; 7] = [6, 7, 8, 9, 11, 13, 14];
@@ -1567,7 +1567,7 @@ pub fn deal_dial(key: &str, lo: f64, hi: f64, base: f64, r: f64, r2: f64) -> f64
     } else if key == "bus_drive" {
         2.0 + (r * 10.0)
     } else if key == "feel_bass" {
-        (r * 17.0).floor()
+        (r * 20.0).floor()
     } else if key.starts_with("cond_") {
         (r - 0.5) * 0.7
     } else if ["x_bass_kind", "x_chorus_kind", "x_arp_rate", "x_arp_span"].contains(&key) {

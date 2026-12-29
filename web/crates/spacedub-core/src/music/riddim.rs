@@ -369,6 +369,59 @@ impl Gen {
                     // note of a bar and a half and then two or three short
                     // ones in the second bar; and the wobble, one held note
                     // a bar, the second bar sometimes two.
+                    // And three of "New ground", batch 5: grime, two or
+                    // three short stabs of a note and then a bar of rest or
+                    // one held note (the planner gives it a new figure
+                    // every block of eight bars); log drum, two bars of
+                    // short notes that answer each other, with the octave
+                    // and the fifth; slides, one or two long notes a bar,
+                    // each sliding into the next.
+                    17..=19 => {
+                        type P = &'static [(f64, f64, f64)];
+                        let pat: P = match style {
+                            17 => {
+                                if !odd {
+                                    let figs: [P; 6] = [
+                                        &[(0.0, 1.5, 0.0), (3.0, 1.5, 0.0), (6.0, 2.0, 0.0)],
+                                        &[(0.0, 1.5, 0.0), (2.0, 1.5, 0.0), (8.0, 2.0, 0.0)],
+                                        &[(0.0, 2.0, 0.0), (6.0, 1.5, 0.0), (10.0, 2.0, 0.0)],
+                                        &[(0.0, 1.5, 0.0), (3.0, 2.0, 0.0)],
+                                        &[(0.0, 1.5, 0.0), (4.0, 1.5, 0.0), (7.0, 2.0, 2.0)],
+                                        &[(0.0, 2.0, 0.0), (10.0, 1.5, 0.0), (13.0, 1.5, 0.0)],
+                                    ];
+                                    figs[ix(q[5], 6)]
+                                } else {
+                                    let rests: [P; 4] = [&[], &[], &[(0.0, 9.0, 0.0)], &[(0.0, 6.0, 0.0)]];
+                                    rests[ix((q[5] * 61.7) % 1.0, 4)]
+                                }
+                            }
+                            18 => {
+                                let figs: [[P; 2]; 4] = [
+                                    [&[(0.0, 1.5, 0.0), (3.0, 1.2, 0.0), (6.0, 1.5, 4.0), (10.0, 1.2, 0.0), (13.0, 1.5, 2.0)], &[(2.0, 1.2, 0.0), (5.0, 1.5, 2.0), (8.0, 1.2, 0.0), (11.0, 1.5, 4.0), (14.0, 1.2, 0.0)]],
+                                    [&[(0.0, 1.5, 0.0), (4.0, 1.2, 2.0), (7.0, 1.5, 0.0), (11.0, 1.5, 4.0)], &[(1.0, 1.2, 0.0), (4.0, 1.5, 4.0), (7.0, 1.2, 2.0), (10.0, 1.5, 0.0), (14.0, 1.5, 0.0)]],
+                                    [&[(0.0, 1.2, 0.0), (2.0, 1.2, 0.0), (5.0, 1.5, 4.0), (8.0, 1.2, 0.0), (11.0, 1.5, 2.0), (14.0, 1.2, 0.0)], &[(3.0, 1.5, 0.0), (6.0, 1.2, 2.0), (9.0, 1.5, 4.0), (12.0, 1.5, 0.0)]],
+                                    [&[(0.0, 1.5, 0.0), (3.0, 1.5, 4.0), (7.0, 1.2, 0.0), (10.0, 1.5, 2.0), (14.0, 1.2, 0.0)], &[(0.0, 1.2, 0.0), (3.0, 1.2, 2.0), (6.0, 1.5, 0.0), (9.0, 1.2, 4.0), (13.0, 1.5, 0.0)]],
+                                ];
+                                figs[ix(q[5], 4)][bar]
+                            }
+                            _ => {
+                                let figs: [[P; 2]; 4] = [
+                                    [&[(0.0, 9.0, 0.0), (10.0, 5.5, 4.0)], &[(0.0, 7.5, 2.0), (8.0, 7.5, 0.0)]],
+                                    [&[(0.0, 15.5, 0.0)], &[(0.0, 7.5, 4.0), (8.0, 7.5, 0.0)]],
+                                    [&[(0.0, 7.5, 0.0), (8.0, 7.5, 2.0)], &[(0.0, 11.5, 4.0), (12.0, 3.5, 0.0)]],
+                                    [&[(0.0, 11.5, 0.0), (12.0, 3.5, 2.0)], &[(0.0, 15.5, 4.0)]],
+                                ];
+                                figs[ix(q[5], 4)][bar]
+                            }
+                        };
+                        pat.iter()
+                            .enumerate()
+                            .map(|(i, &(st, len, tone))| {
+                                let away = odd && (i + 1 == pat.len()) && q[6] >= self.still;
+                                ev(st, if away { a1 } else { tone }, len, [1.0, 0.88, 0.95, 0.9, 0.96, 0.88][i % 6], if style == 19 { 4.0 } else { 0.0 })
+                            })
+                            .collect()
+                    }
                     11..=16 => {
                         let pats: [&[(f64, f64, f64)]; 4] = match style {
                             14 => [
@@ -683,7 +736,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     let vary = rf.next() >= still;
     // Sparser: in some riddims every other bar is the downbeat alone.
     let rest_odd = rf.next() < (sparse * 0.4);
-    let asked = (round1(feel.bass) as i32).clamp(0, 16);
+    let asked = (round1(feel.bass) as i32).clamp(0, 19);
     let low = low_midi - root; // how far below the root the sub allows
     let mut top = low + round1(19.0 - (7.0 * still)) as i32;
     // House bass styles (`house roll`, `organ house`, `deep sub`) rely on
@@ -864,6 +917,8 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     // twenty-eight numbers a chapter whatever is made of them, so the plan
     // is what it was.
     let mut rs = Rng::new(seed_mix(seed, 9900.0));
+    let mut rg = Rng::new(seed_mix(seed, 9960.0));
+    let mut grime_fig = -1i32;
     let mut switches: Vec<Pattern> = Vec::new();
     let top_tone = g.chords.iter().map(|c| c.len()).min().unwrap_or(1) as f64;
 
@@ -1147,7 +1202,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                                 let last_idx = match style {
                                     7 => 11,
                                     9 => 7,
-                                    10..=16 => ph[1].len().saturating_sub(1),
+                                    10..=19 => ph[1].len().saturating_sub(1),
                                     _ => 3,
                                 };
                                 if !kept && rp.next() >= still && ph[1].len() > last_idx {
@@ -1311,6 +1366,22 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
             }
         }
         left -= 1;
+        // Grime (`feel_bass` 17) has a new figure every block: eight
+        // numbers a block from a generator of its own, drawn only under
+        // that style, and never the figure of the block before.
+        if style == 17 {
+            let mut q = [0.0; 8];
+            for v in q.iter_mut() {
+                *v = rg.next();
+            }
+            let mut i = ix(q[5], 6);
+            if i as i32 == grime_fig {
+                i = (i + 1) % 6;
+                q[5] = (i as f64 + ((q[5] * 6.0) % 1.0)) / 6.0;
+            }
+            grime_fig = i as i32;
+            phrase = g.base_phrase(17, &q);
+        }
         history.push(phrase.clone());
         // Two basses: the first holds a long fundamental while a second,
         // an octave up, takes the phrase; or the second holds and the
@@ -1339,7 +1410,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         }
         let has_mid = mid_ph.is_some();
         mids.push(mid_ph);
-        let mut text = format!("{} bass", ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths", "offbeat pump", "dark gallop", "dancehall", "house roll", "organ house", "deep sub", "sub roller", "reese steps", "wobble"][(style - 1) as usize]);
+        let mut text = format!("{} bass", ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths", "offbeat pump", "dark gallop", "dancehall", "house roll", "organ house", "deep sub", "sub roller", "reese steps", "wobble", "grime", "log drum", "slides"][(style - 1) as usize]);
         if has_mid {
             text.push_str(", two basses");
         }

@@ -127,6 +127,12 @@ const CASES: &[Case] = &[
     Case { n: 48, preset: "electro", unix: 1798315200.0, sets: &[], station: None },
     Case { n: 49, preset: "dancehall", unix: 1798315200.0, sets: &[], station: None },
     Case { n: 50, preset: "steppers", unix: 1798315200.0, sets: &[], station: None },
+    // New ground, batch 5. The three bass styles: grime, with a new figure
+    // in every block of the plan; the log drum under the subject; slides,
+    // and the second phrase the bass comes back from a drop with.
+    Case { n: 51, preset: "pressure", unix: 1798315200.0, sets: &[("feel_bass", 17.0)], station: None },
+    Case { n: 52, preset: "deep house", unix: 1798315200.0, sets: &[("feel_bass", 18.0), ("x_subject", 0.6)], station: None },
+    Case { n: 53, preset: "jungle dub", unix: 1798315200.0, sets: &[("feel_bass", 19.0), ("x_switch", 1.0)], station: None },
 ];
 
 fn dump(case: &Case) -> Vec<String> {
@@ -485,6 +491,17 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 66, preset: "electro", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
     Passage { n: 67, preset: "dancehall", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
     Passage { n: 68, preset: "steppers", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    // New ground, batch 5. The 808 at 70% on the slides with the octave
+    // drops and the tails; the 808 on every note under the footwork break
+    // at double time, whose kicks stand down where it plays, and on a
+    // drop; the log drum bass and its layer; the grime bass under the
+    // square with a third of the 808 on a steppers' kick by thirds; and
+    // the 808 under the boom bap, whose kick goes with the bass.
+    Passage { n: 69, preset: "pressure", unix: 1798315200.0, bar: 24, bars: 16, sets: &[("x_808", 0.7), ("feel_bass", 19.0), ("x_octave", 1.0), ("x_tail", 1.0)] },
+    Passage { n: 70, preset: "jungle dub", unix: 1798315200.0, bar: 24, bars: 16, sets: &[("x_808", 1.0), ("x_break_set", 1.0), ("x_break_kind", 0.8), ("x_drop_impact", 1.0)] },
+    Passage { n: 71, preset: "deep house", unix: 1798315200.0, bar: 8, bars: 16, sets: &[("feel_bass", 18.0), ("x_bass_layer", 1.0), ("x_bass_alt", 0.9)] },
+    Passage { n: 72, preset: "dub plate", unix: 1798315200.0, bar: 44, bars: 16, sets: &[("feel_bass", 17.0), ("x_bass_layer", 0.7), ("x_bass_alt", 0.25), ("x_808", 0.33), ("x_steppers", 1.0), ("x_kick_ver", 1.0)] },
+    Passage { n: 73, preset: "chill hip hop", unix: 1798315200.0, bar: 24, bars: 16, sets: &[("x_808", 0.5), ("x_ghosts", 0.5)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.
@@ -559,6 +576,8 @@ fn slot(voice: &str, name: &str) -> usize {
         "scoop" => np::SCOOP,
         // Machine drums: how far the snare and the hat are a machine's.
         "machine" => np::MACHINE,
+        // The 808: whether a kick stood down for the note.
+        "front" => np::E_FRONT,
         _ => panic!("an argument this test does not know: {} {}", voice, name),
     }
 }
@@ -575,6 +594,7 @@ fn voice_name(v: u8) -> &'static str {
         22 => "super",
         23 => "superPad",
         24 => "mperc",
+        25 => "eight",
         _ => spacedub_core::events::BAND[v as usize],
     }
 }

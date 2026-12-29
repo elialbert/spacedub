@@ -235,7 +235,7 @@
 		vary = rf.value >= still;
 		// Sparser: in some riddims every other bar is the downbeat alone.
 		restOdd = rf.value < (sparse * 0.4);
-		asked = (feel[\bass] ? 0).round.asInteger.clip(0, 16);
+		asked = (feel[\bass] ? 0).round.asInteger.clip(0, 19);
 		low = lowMidi - r[\root];  // how far below the root the sub allows
 		top = low + (19 - (7 * still)).round.asInteger;
 		// House bass styles (`house roll`, `organ house`, `deep sub`) rely on
@@ -370,7 +370,40 @@
 						// reese steps, a note of a bar and a half and then two
 						// or three short ones in the second bar; 16 the wobble,
 						// one held note a bar, the second bar sometimes two.
+						// And three of "New ground", batch 5: 17 grime, two
+						// or three short stabs of a note and then a bar of
+						// rest or one held note (the planner gives it a new
+						// figure every block of eight bars); 18 log drum,
+						// two bars of short notes that answer each other,
+						// with the octave and the fifth; 19 slides, one or
+						// two long notes a bar, each sliding into the next.
 						var pat = switch(style,
+							17, { if(odd.not) { [
+								[[0, 1.5, 0], [3, 1.5, 0], [6, 2.0, 0]],
+								[[0, 1.5, 0], [2, 1.5, 0], [8, 2.0, 0]],
+								[[0, 2.0, 0], [6, 1.5, 0], [10, 2.0, 0]],
+								[[0, 1.5, 0], [3, 2.0, 0]],
+								[[0, 1.5, 0], [4, 1.5, 0], [7, 2.0, 2]],
+								[[0, 2.0, 0], [10, 1.5, 0], [13, 1.5, 0]]
+							][ix.(q[5], 6)] } { [
+								[], [], [[0, 9.0, 0]], [[0, 6.0, 0]]
+							][ix.((q[5] * 61.7) % 1, 4)] } },
+							18, { [
+								[[[0, 1.5, 0], [3, 1.2, 0], [6, 1.5, 4], [10, 1.2, 0], [13, 1.5, 2]],
+									[[2, 1.2, 0], [5, 1.5, 2], [8, 1.2, 0], [11, 1.5, 4], [14, 1.2, 0]]],
+								[[[0, 1.5, 0], [4, 1.2, 2], [7, 1.5, 0], [11, 1.5, 4]],
+									[[1, 1.2, 0], [4, 1.5, 4], [7, 1.2, 2], [10, 1.5, 0], [14, 1.5, 0]]],
+								[[[0, 1.2, 0], [2, 1.2, 0], [5, 1.5, 4], [8, 1.2, 0], [11, 1.5, 2], [14, 1.2, 0]],
+									[[3, 1.5, 0], [6, 1.2, 2], [9, 1.5, 4], [12, 1.5, 0]]],
+								[[[0, 1.5, 0], [3, 1.5, 4], [7, 1.2, 0], [10, 1.5, 2], [14, 1.2, 0]],
+									[[0, 1.2, 0], [3, 1.2, 2], [6, 1.5, 0], [9, 1.2, 4], [13, 1.5, 0]]]
+							][ix.(q[5], 4)][bar] },
+							19, { [
+								[[[0, 9.0, 0], [10, 5.5, 4]], [[0, 7.5, 2], [8, 7.5, 0]]],
+								[[[0, 15.5, 0]], [[0, 7.5, 4], [8, 7.5, 0]]],
+								[[[0, 7.5, 0], [8, 7.5, 2]], [[0, 11.5, 4], [12, 3.5, 0]]],
+								[[[0, 11.5, 0], [12, 3.5, 2]], [[0, 15.5, 4]]]
+							][ix.(q[5], 4)][bar] },
 							14, { [
 								[[0, 7.0, 0], [8, 4.0, 0], [12, 3.5, 2]],
 								[[0, 5.0, 0], [6, 6.0, 0], [12, 3.5, 1]],
@@ -411,7 +444,7 @@
 						pat.collect { |ev, i|
 							var last = i == (pat.size - 1);
 							var away = odd and: { last } and: { q[6] >= still };
-							[ev[0], if(away) { a1 } { ev[2] }, ev[1], [1, 0.88, 0.95, 0.9, 0.96, 0.88][i % 6], if((style == 14) and: { i == 0 }) { 1 } { 0 }];
+							[ev[0], if(away) { a1 } { ev[2] }, ev[1], [1, 0.88, 0.95, 0.9, 0.96, 0.88][i % 6], if((style == 14) and: { i == 0 }) { 1 } { if(style == 19) { 4 } { 0 } }];
 						};
 					}
 				);
@@ -615,6 +648,17 @@
 			// phrase by while it develops. At 0 the plan is as it was.
 			// `marks` holds [bar, step] pairs.
 			var marks = [], age = 0, kept = false, moves = 0;
+			// Grime (`feel_bass` 17) has a new figure every block: eight
+			// numbers a block from a generator of its own, drawn only
+			// under that style.
+			var rg = rngMake.(ctx[\seedMix].(seed, 9960)), grimeFig = -1;
+			var grime = {
+				var q = 8.collect { rg.value }, i = ix.(q[5], 6);
+				// (Never the figure of the block before.)
+				if(i == grimeFig) { i = (i + 1) % 6; q[5] = (i + ((q[5] * 6) % 1)) / 6 };
+				grimeFig = i;
+				basePhrase.(17, q);
+			};
 			var isMark = { |bi, st| kept and: { marks.any { |m| (m[0] == bi) and: { m[1] == st } } } };
 			var copy = { |ph| ph.collect { |bar| bar.collect { |e| e.copy } } };
 			var count = { |ph| ph[0].size + ph[1].size };
@@ -898,6 +942,7 @@
 					};
 				};
 				left = left - 1;
+				if(style == 17) { phrase = grime.value };
 				history.add(copy.(phrase));
 				// Two basses: the first holds a long fundamental while a
 				// second, an octave up and with no sub in it, takes the
@@ -918,7 +963,7 @@
 				};
 				mids.add(midPh);
 				(bass: k, mid: if(midPh.notNil) { 1 } { 0 }, off: off, lean: lean, dyn: dyn, style: style, chap: (switches.size - 1).max(0),
-					label: ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths", "offbeat pump", "dark gallop", "dancehall", "house roll", "organ house", "deep sub", "sub roller", "reese steps", "wobble"][style - 1] ++ " bass"
+					label: ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths", "offbeat pump", "dark gallop", "dancehall", "house roll", "organ house", "deep sub", "sub roller", "reese steps", "wobble", "grime", "log drum", "slides"][style - 1] ++ " bass"
 						++ if(midPh.notNil) { ", two basses" } { "" } ++ if(label.notNil) { ", " ++ label } { "" }
 						++ ["", "", "", ", in threes", ", four bars", ", in five beats"][form]
 						++ if(offOne) { ", off the one" } { "" });

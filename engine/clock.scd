@@ -156,7 +156,7 @@
 			ctx[\deskAdd].(\feel_slow, 0, 1, ctx[\feelDefault][\slow], { });
 			ctx[\deskAdd].(\feel_sparse, 0, 1, ctx[\feelDefault][\sparse], { });
 			ctx[\deskAdd].(\feel_melodic, 0, 1, 1 - ctx[\feelDefault][\static], { });
-			ctx[\deskAdd].(\feel_bass, 0, 16, 0, { });
+			ctx[\deskAdd].(\feel_bass, 0, 19, 0, { });
 			ctx[\deskAdd].(\feel_restless, 0, 1, ctx[\feelDefault][\restless], { });
 			ctx[\deskAdd].(\feel_wander, 0, 1, 0.7, { });
 			// How much of each bass note is harmonics the ear can find.
