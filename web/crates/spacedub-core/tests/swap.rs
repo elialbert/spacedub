@@ -94,3 +94,49 @@ fn a_swap_leaves_the_desk_where_the_new_preset_has_it() {
     }
     assert!(bad.is_empty(), "{} controls left behind", bad.len());
 }
+
+/// A dial of time moved under a riddim in play, and put back: half a
+/// minute on, the desk must be where it is on a machine whose dial never
+/// moved. (The map from a step to its time changes under the band; the
+/// conductor's moves on their way were timed by the old map, and landing
+/// after the next step's they left a throw open or a strip cut. `tick`
+/// in `engine/seq.scd`, 2026-12-29.)
+#[test]
+fn a_dial_of_time_moved_and_put_back_leaves_nothing_behind() {
+    let mut bad: Vec<String> = vec![];
+    let mut runs = 0;
+    for preset in ["piano house", "dub plate", "liquid", "jungle dub"] {
+        for i in 0..24 {
+            let at = (i * 3571) as f64 + 40.0;
+            let pre = 3.0 + (i % 11) as f64 * 0.37;
+            for (key, to) in [("x_lift", 1.0), ("x_lift", 0.0), ("x_rit", 1.0), ("cond_density", 0.35)] {
+                runs += 1;
+                let mut s = Sim::new(preset, at);
+                let k = s.c.desk.params.iter().position(|p| p.key == key).unwrap();
+                s.cmd("show\tstart");
+                s.run(pre);
+                let was = s.c.desk.values[k];
+                s.cmd(&format!("p\t{}\t{}", key, to));
+                s.run(0.7);
+                s.cmd(&format!("p\t{}\t{}", key, was));
+                s.run(30.0);
+                let mut d = Sim::new(preset, at);
+                d.cmd("show\tstart");
+                d.run(pre);
+                d.run(0.7);
+                d.run(30.0);
+                for (k, p) in s.c.desk.params.iter().enumerate() {
+                    let (x, y) = (s.c.desk.values[k], d.c.desk.values[k]);
+                    if (x - y).abs() > 1e-6 {
+                        bad.push(format!("{} at {} after {:.1} s, {} to {} and back: {} is {} and should be {}", preset, at, pre, key, to, p.key, x, y));
+                    }
+                }
+            }
+        }
+    }
+    println!("{} runs", runs);
+    for b in bad.iter().take(40) {
+        println!("{}", b);
+    }
+    assert!(bad.is_empty(), "{} controls left behind", bad.len());
+}

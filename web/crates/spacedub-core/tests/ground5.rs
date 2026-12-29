@@ -501,6 +501,10 @@ fn the_hiss_and_the_crackle_are_back_in_small_amounts() {
     ];
     for e in std::fs::read_dir(root().join("config/presets")).unwrap() {
         let name = e.unwrap().file_name().to_string_lossy().trim_end_matches(".yaml").to_string();
+        // Only the repo's own: "random" and a preset saved on this machine are not its business.
+        let tracked = std::process::Command::new("git").args(["ls-files", "--error-unmatch"]).arg(format!("config/presets/{}.yaml", name))
+            .current_dir(root()).stderr(std::process::Stdio::null()).output().map(|o| o.status.success()).unwrap_or(true);
+        if !tracked { continue; }
         let t = tuning(&name);
         let (h, c) = (t["room_hiss"], t["room_crackle"]);
         match with.iter().find(|w| w.0 == name) {

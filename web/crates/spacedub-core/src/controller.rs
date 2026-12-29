@@ -1580,7 +1580,7 @@ pub fn deal_dial(key: &str, lo: f64, hi: f64, base: f64, r: f64, r2: f64) -> f64
         if r < 0.5 { 0.25 } else { 0.75 }
     } else if key == "x_arp_shape" {
         (r * 4.0).floor() * 0.3
-    } else if ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops", "x_break_double", "x_rave", "x_break_set"].contains(&key) {
+    } else if ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops", "x_break_double", "x_rave", "x_break_set", "x_grime_ab"].contains(&key) {
         if r < 0.3 { 1.0 } else { 0.0 }
     } else if (key.starts_with("x_") || key == "echo.head2" || key == "duck_db") && base <= lo {
         if r < 0.45 { lo } else { lo + ((0.15 + (0.85 * r2)) * (hi - lo)) }

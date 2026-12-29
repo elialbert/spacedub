@@ -275,7 +275,7 @@ pub struct SeqState {
     /// None with `x_rit` and `x_lift` at rest: then a step's time is the
     /// step times `base_dur`, as it always was.
     pub warp: Option<Rc<Warp>>,
-    warp_key: Option<[f64; 8]>,
+    warp_key: Option<[f64; 9]>,
     warp_made: Option<Rc<Warp>>,
     pub next_step: i64,
     wall0: f64,
@@ -477,7 +477,10 @@ impl Controller {
             self.cond_ensure(r);
             main = self.main_at(r).filter(|m| *m > 0 && *m < end);
         }
-        let key = [r.seed, r.bpm, r.bars as f64, r.airlock as f64, x_l, x_r, main.map(|m| m as f64).unwrap_or(-1.0), gap];
+        // (The wash is the conductor's. With it off the slowing runs into
+        // the airlock: see `warpFor` in `engine/seq.scd`.)
+        let auto = self.get("cond_auto") > 0.5;
+        let key = [r.seed, r.bpm, r.bars as f64, r.airlock as f64, x_l, x_r, main.map(|m| m as f64).unwrap_or(-1.0), gap, if auto { 1.0 } else { 0.0 }];
         if self.seq.warp_key != Some(key) {
             let (mut d1, mut d) = (base, base);
             let mut pts: Vec<(f64, f64)> = vec![(0.0, 0.0)];
@@ -492,7 +495,7 @@ impl Controller {
             };
             let total = end.div_euclid(16);
             let wash_len = 8.min(total.div_euclid(4)) * 16;
-            let quiet = ((end - wash_len) as f64 + ((1.0 - (0.25 * gap)) * wash_len as f64)).ceil() as i64;
+            let quiet = if auto { ((end - wash_len) as f64 + ((1.0 - (0.25 * gap)) * wash_len as f64)).ceil() as i64 } else { end };
             let r0 = quiet - 32;
             let mut at_n = 0;
             if let Some(m) = main {
@@ -1696,10 +1699,21 @@ impl Controller {
             } else if brk {
                 let kind = next_break(break_kind(seed, self.get("x_break_kind"), self.get("x_break_set") > 0.5), story.switch.is_some());
                 let (cycle, base, span) = if brk_double { (bar, (step * 2) as f64, 2.0) } else { (bar.div_euclid(2), ((bar.rem_euclid(2) * 16) + step) as f64, 1.0) };
-                kind == 6 || break_bar(seed, cycle, kind, x_break, self.get("x_break_chop"), self.break_mode(&r, bar, brk_double)).iter().any(|h| h[1] == 0.0 && h[0] >= base && h[0] < (base + span))
+                // (The boom bap's kick by the rule the break has for it
+                // below, not on every note: see `kickHere` in
+                // `engine/seq.scd`.)
+                let bass_on = |st: i64| !in_triplet && at(bass_pat, bar).iter().any(|e| e[0] == st as f64);
+                let taken_at = |st: f64| -> bool {
+                    let b0 = if brk_double { st * 2.0 } else { (bar.rem_euclid(2) * 16) as f64 + st };
+                    BREAKS[6].iter().any(|e| e[0] >= b0 && e[0] < (b0 + span) && (e[1] == 1.0 || (e[1] == 0.0 && e[2] >= 1.0)))
+                };
+                let lock_kick = kind == 6 && !in_triplet && at(bass_pat, bar).iter().any(|e| !taken_at(e[0]));
+                break_bar(seed, cycle, kind, x_break, self.get("x_break_chop"), self.break_mode(&r, bar, brk_double)).iter().any(|h| h[1] == 0.0 && h[0] >= base && h[0] < (base + span) && !(lock_kick && h[3] < 1.0))
+                    || (lock_kick && x_break >= 0.2 && bass_on(step) && !bass_on(step - 1) && !taken_at(step as f64))
             } else {
                 let ver = self.kick_for(&r, bar);
-                at(ver.as_ref().or(own), bar).iter().any(|e| e[0] == step as f64)
+                let kp = ver.as_ref().or(own);
+                at(kp, bar).iter().any(|e| e[0] == step as f64 && half_keep(kp, e, 0))
             }
         };
         for e in bass_evs.iter() {
@@ -3101,7 +3115,9 @@ impl Controller {
         // the first was sent by the old map and the rest by the new, all
         // at once and late, and a move of the conductor's landed after
         // the one that should have followed it.)
+        let warp_was = self.seq.warp.clone();
         self.seq_warp();
+        let mut moved = false;
         let mut now = self.seq_now();
         let mut pick = self.schedule(now);
         let cur = self.seq.riddim.clone().unwrap();
@@ -3120,11 +3136,27 @@ impl Controller {
             // The station moves the dials here, between riddims.
             self.station_apply(pick.start);
             self.set_riddim(pick.riddim.clone(), pick.start, false);
-            self.seq.next_step = (self.step_at(now - self.seq.riddim_start).ceil() as i64).max(0);
+            // (From the first sixteenth, where this tick is no later for
+            // it than a step may be: see `tick` in `engine/seq.scd`.)
+            self.seq.next_step = (self.step_at(now - LATE - self.seq.riddim_start).ceil() as i64).max(0);
         } else if pick.riddim.feel != cur.feel {
             // The same riddim written again in place: the steps already
             // sent stay sent, or they would sound twice.
             self.set_riddim(pick.riddim.clone(), pick.start, false);
+        }
+        // The map has moved under the riddim in play: the conductor's
+        // moves on their way were timed by the old one (see `tick` in
+        // `engine/seq.scd`).
+        if !fresh {
+            let same = match (&warp_was, &self.seq.warp) {
+                (None, None) => true,
+                (Some(a), Some(b)) => Rc::ptr_eq(a, b),
+                _ => false,
+            };
+            if !same {
+                moved = true;
+                self.cond_remap();
+            }
         }
         let horizon = now + LOOKAHEAD;
         let mut step_time = self.seq.riddim_start + self.time_of(self.seq.next_step as f64);
@@ -3136,7 +3168,7 @@ impl Controller {
         if step_time < (now - LATE) {
             self.seq.next_step = (self.step_at(now - LATE - self.seq.riddim_start).ceil() as i64).max(0);
             step_time = self.seq.riddim_start + self.time_of(self.seq.next_step as f64);
-        } else if step_time > (horizon + (self.seq.base_dur * 2.0)) {
+        } else if !moved && step_time > (horizon + (self.seq.base_dur * 2.0)) {
             // The clock has gone back within the riddim: play from there,
             // and the conductor's moves already on their way are dropped.
             self.cond_jump();
@@ -3159,7 +3191,12 @@ impl Controller {
         self.seq.step_dur = self.seq.base_dur;
             self.seq.riddim_start = pick.start;
             self.seq.riddim = Some(pick.riddim);
-        self.seq_warp();
+            self.seq_warp();
+            // (The key shown is read from the conductor's script: this
+            // riddim's, not the last one played.)
+            if let Some(r) = self.seq.riddim.clone() {
+                self.cond_ensure(&r);
+            }
         }
         let Some(r) = self.seq.riddim.clone() else { return };
         let bar = self.bar_now();

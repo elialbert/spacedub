@@ -694,7 +694,7 @@
 			* (1.5 + (2 * rideF))).tanh), 220) * Lag.kr(rideF, 0.004) * wobbleAnswer * scored;
 		var sqCut = EnvGen.ar(Env([1, 0], [0.03], -4));
 		var square = RLPF.ar(Pulse.ar(f, 0.5), Select.kr(arted, [(f * 14 * dark).clip(400, 6000), (f * (5 + (11 * sqCut)) * dark).clip(400, 7000)]), 0.7)
-			* Select.kr(art.round.clip(0, 2), [0.45 + (0.55 * EnvGen.ar(Env([1, 0], [0.05], -4))),
+			* Select.ar(art.round.clip(0, 2), [0.45 + (0.55 * EnvGen.ar(Env([1, 0], [0.05], -4))),
 				(0.22 + (0.78 * EnvGen.ar(Env([1, 0], [0.035], -4)))) * artLevel[1], (0.5 + (0.5 * EnvGen.ar(Env([1, 0], [0.05], -4)))) * artLevel[2]]);
 		var lf = f * (1 + (0.3348 * EnvGen.ar(Env([1, 0], [0.04], -3))));
 		var logDrum = (((SinOsc.ar(lf) + (SinOsc.ar(lf * 2, 0.4) * 0.55)) * 1.6).tanh

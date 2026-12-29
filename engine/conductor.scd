@@ -1703,6 +1703,16 @@
 			restoring = IdentityDictionary.new;
 			applied = IdentityDictionary.new;
 		}
+		{ n == \remap } {
+			// The time of the steps has moved under a riddim in play (a
+			// dial of time, or the main drop that the lift turns on): the
+			// moves on their way were timed by the old map and must not
+			// land after the next step's. A Build & drop in hand stays.
+			epoch = epoch + 1;
+			restoring.keysValuesDo { |key, val| set.(key, val) };
+			restoring = IdentityDictionary.new;
+			applied = IdentityDictionary.new;
+		}
 		{ isAuto.() } {
 			var start = seq.riddimStart, e = epoch, want;
 			ensure.(riddim, start);
@@ -1988,6 +1998,11 @@
 				// nothing already on its way to the desk may land on it.
 				base = IdentityDictionary.new;
 				restoring = IdentityDictionary.new;
+				// (And nothing is the conductor's until it borrows again: a
+				// control it had at the moment of a preset load, and that the
+				// new preset never borrows, was its own for good, and the
+				// station never moved it again.)
+				owned = IdentitySet.new;
 				epoch = epoch + 1;
 				(voices ++ fxNames).do { |vc| set.((vc ++ ".ride").asSymbol, 0) };
 				manualBuilds = [];

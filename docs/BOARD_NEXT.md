@@ -55,7 +55,6 @@ them, load them on the dev engine, start the band and check:
 - The tape's transport and its place, as a small deck.
 - Saving a preset, A/B and Totally random, in the presets' plate.
 - The station's two presets and its mix.
-- The output switch and the power button on the SuperCollider panel.
 - A closer view of one strip under the pointer: the strip's knobs are
   20 px at 1080p.
 

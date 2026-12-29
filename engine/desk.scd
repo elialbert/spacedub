@@ -187,7 +187,7 @@
 			fader = 1, mute = 0, hpf = 20, pre = 0, throwLvl = 1,
 			sendE = 0, sendS = 0, sendC = 0, throwE = 0, throwS = 0, throwC = 0,
 			ride = 1, t_duck = 0, duckAmt = 0, shelf = 0, phaser = 0, phRate = 0.18, phFb = 0, lvBus = 0|
-		var sig, filt, post, src, useHpf, preL, toDesk;
+		var sig, filt, post, src, useHpf, preL, toDesk, lvTr;
 		sig = In.ar(in, 2);
 		// Down in 5 ms, held for 50, back over a fifth of a second.
 		sig = sig * (1 - (EnvGen.kr(Env([0, 1, 1, 0], [0.005, 0.05, 0.2], [\lin, \lin, \sine]), t_duck) * duckAmt.clip(0, 0.68)));
@@ -248,7 +248,11 @@
 		Out.ar(out, toDesk);
 		// What the strip puts on the desk, for its meter on the board
 		// (main.scd reads the bus with the other meters). Heard by nothing.
-		Out.kr(lvBus, A2K.kr(Amplitude.ar(max(toDesk[0].abs, toDesk[1].abs), 0.005, 0.3)));
+		// It is read ten times a second, so it is the peak of the tenth of
+		// a second before (a hat between two readings is not missed, as
+		// the browser engine's is not), over a fall of 0.3 s.
+		lvTr = Impulse.ar(10);
+		Out.kr(lvBus, Latch.kr(A2K.kr(Peak.ar(Amplitude.ar(max(toDesk[0].abs, toDesk[1].abs), 0.0005, 0.3), Delay1.ar(lvTr))), A2K.kr(lvTr)));
 		Out.ar(busE, src * Lag.kr((sendE + (throwE.clip(0, 1) * throwLvl)).clip(0, 2), 0.02));
 		Out.ar(busS, src * Lag.kr((sendS + (throwS.clip(0, 1) * throwLvl)).clip(0, 2), 0.02));
 		Out.ar(busC, src * Lag.kr((sendC + (throwC.clip(0, 1) * throwLvl)).clip(0, 2), 0.02));
@@ -373,10 +377,12 @@
 	// out of the sub turns the phase so far that the two do not cancel, and
 	// the comb's peaks moved off their pitches.) The ringing is added at a
 	// level that leaves the return within 2 dB of what it was. The return
-	// is split in two at 160 Hz and put together again (all of it by a
-	// twentieth of the dial): that changes no level but turns its phase as
-	// the comb's input is turned, so that the ringing lands on its pitches
-	// and not a quarter-tone over them. In the loop
+	// is split in two at 160 Hz and put together again (all of it as
+	// soon as the dial is off nought: mixed in by the dial's first
+	// twentieth, as it once was, the return and its turned self cancelled
+	// at 160 Hz with the dial at 2.5%): that changes no level but turns its
+	// phase as the comb's input is turned, so that the ringing lands on its
+	// pitches and not a quarter-tone over them. In the loop
 	// a one-pole low-pass, a DC blocker and a soft clip, and the feedback is
 	// never over 0.77, so it rings and cannot take off. The loop is one
 	// control block late, which is taken off the delay, with the low-pass's
@@ -405,7 +411,7 @@
 		d = LeakDC.ar(d, 0.999).tanh;
 		LocalOut.ar(d);
 		PauseSelf.kr(off * (Sweep.kr(off) > 1.5));
-		ReplaceOut.ar(bus, in + ((split - in) * (m * 20).min(1)) + (Sanitize.ar(loop * fb) * m * 0.6));
+		ReplaceOut.ar(bus, in + ((split - in) * ((m - 0.0001) * 2000).clip(0, 1)) + (Sanitize.ar(loop * fb) * m * 0.6));
 	}).add;
 
 	// The ring modulator (`x_ring`, `x_ring_tune`): the echo's return
@@ -416,8 +422,8 @@
 	//   tune under 0.5   a sine of a fixed pitch, 180 Hz up to 900
 	//   tune from 0.5    tuned to the riddim: three octaves over its root
 	// Only what is above 200 Hz is multiplied. The return is split in two
-	// at 200 Hz and put together again (all of it by a twentieth of the
-	// dial, as the tunnel does); the bottom half is left as it is, and the
+	// at 200 Hz and put together again (all of it as soon as the dial
+	// is off nought, as the tunnel does); the bottom half is left as it is, and the
 	// top half is mixed with the multiplied top by the cosine and the sine
 	// of an angle that goes by the root of the dial, as the chorus's does,
 	// but to a quarter of a turn: at 100% the top of the return is all
@@ -430,7 +436,11 @@
 	// adding anything under 160 Hz, and it is not to be taken out. At 0 the
 	// synth pauses itself and the bus is not touched; it pauses a second and
 	// a half after its input is closed, as the tunnel does.
-	SynthDef(\sdRing, { |bus = 0, mix = 0, tune = 0, rootHz = 49|
+	// (Not `sdRing`: that is the name of the Mark's thirty seconds in
+	// main.scd. With the two under one name this one took its place, and
+	// every clip of a Mark from 2026-12-29, 14:38, was thirty seconds of
+	// nothing.)
+	SynthDef(\sdRingMod, { |bus = 0, mix = 0, tune = 0, rootHz = 49|
 		var in = In.ar(bus, 2), m = Lag.kr(mix.clip(0, 1), 0.1), t = tune.clip(0, 1);
 		var off = (m <= 0.0001) * (mix <= 0.0001);
 		var x = HPF.ar(HPF.ar(in, 200), 200), split = LPF.ar(LPF.ar(in, 200), 200) + x;
@@ -439,7 +449,7 @@
 		// The difference tones kept out of the sub: see above.
 		4.do { wet = HPF.ar(wet, 160) };
 		PauseSelf.kr(off * (Sweep.kr(off) > 1.5));
-		ReplaceOut.ar(bus, in + ((split - in) * (m * 20).min(1)) + (x * (th.cos - 1)) + (Sanitize.ar(wet) * th.sin));
+		ReplaceOut.ar(bus, in + ((split - in) * ((m - 0.0001) * 2000).clip(0, 1)) + (x * (th.cos - 1)) + (Sanitize.ar(wet) * th.sin));
 	}).add;
 
 	// The cloud (`x_cloud`): a granular delay beside the chamber. It hears
@@ -529,8 +539,8 @@
 	//                        quarter turn behind, with feedback of 0.6 of
 	//                        the dial
 	// Only what is above 160 Hz goes through it. The strip is split in two
-	// at 160 Hz and put together again (all of it by a twentieth of the
-	// dial, as the tunnel does); the bottom half is left as it is, and the
+	// at 160 Hz and put together again (all of it as soon as the dial
+	// is off nought, as the tunnel does); the bottom half is left as it is, and the
 	// top half is mixed with the delayed top (high-passed once more on its
 	// way into the lines: without that a tone at 100 Hz lost a decibel and
 	// a half to the ensemble) by the cosine and the sine of
@@ -571,7 +581,7 @@
 			((first * w0) + (rest * w12)) * (1 - (g * g)).sqrt;
 		};
 		PauseSelf.kr(off * (Sweep.kr(off) > 1.5));
-		ReplaceOut.ar(bus, in + ((split - in) * (m * 20).min(1)) + (x * (th.cos - 1)) + (Sanitize.ar(wet) * th.sin));
+		ReplaceOut.ar(bus, in + ((split - in) * ((m - 0.0001) * 2000).clip(0, 1)) + (x * (th.cos - 1)) + (Sanitize.ar(wet) * th.sin));
 	}).add;
 
 	// The gated room (`x_gate`): the snare of the 1980s, and of the On-U
@@ -826,7 +836,7 @@
 			tunnels = [\echo, \chamber].collect { |n| Synth(\sdTunnel, [\bus, inBus[n]], fxGroup, \addToTail) };
 			// The ring modulator after the echo's tunnel, so that it has the
 			// tunnel's ringing too.
-			ring = Synth(\sdRing, [\bus, inBus[\echo]], fxGroup, \addToTail);
+			ring = Synth(\sdRingMod, [\bus, inBus[\echo]], fxGroup, \addToTail);
 			deskOut = Synth(\sdDeskOut, [\in, deskBus, \out, mixBus], outGroup);
 
 			// ---- the parameter table -------------------------------------
@@ -1651,7 +1661,7 @@
 				{ ["x_bass_kind", "x_chorus_kind", "x_arp_rate", "x_arp_span"].includesEqual(k) } { (r * 3).floor * 0.5 }
 				{ k == "x_ring_tune" } { if(r < 0.5) { 0.25 } { 0.75 } }
 				{ k == "x_arp_shape" } { (r * 4).floor * 0.3 }
-				{ ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops", "x_break_double", "x_rave", "x_break_set"].includesEqual(k) } {
+				{ ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops", "x_break_double", "x_rave", "x_break_set", "x_grime_ab"].includesEqual(k) } {
 					if(r < 0.3) { 1 } { 0 } }
 				{ (k.beginsWith("x_") or: { k == "echo.head2" } or: { k == "duck_db" }) and: { base <= lo } } {
 					if(r < 0.45) { lo } { lo + ((0.15 + (0.85 * r2)) * (hi - lo)) } }

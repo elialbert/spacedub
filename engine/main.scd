@@ -19,7 +19,7 @@ var calBypCapDb, calBypCap;
 var calTimeout, calUnlockS, watchdogS, limAmp;
 var enginePort, panelAddr, speakersLinked, linkCmd;
 var state, master, srcGroup, mixBus, calBus, tone;
-var lastYieldMsg = 0, lastCalCmd = 0, unlockedAt = 0;
+var lastYieldMsg = 0, lastCalCmd = 0, unlockedAt = 0, stripLevels;
 var sendState, applyYield, stopTone, startTone, local, on, dbToAmp, fail;
 var ctx, desk, deskGlue = 0, applyGlue, setBal, spkPath;
 var instance, portShift = 0, clientName, streamName, band, seq, cal, ringBuf, ringPos;
@@ -491,12 +491,14 @@ s.waitForBoot({
 	OSCFunc({ |msg|
 		// msg: path, nodeID, replyID, spkPeak, phonePeak, subRms, rmsGain, gate
 		// After the six, a level for each strip (the board's strip meters).
+		// The six go at once; the levels are the last ones read (a tenth of
+		// a second old), so a reply that is late or lost holds nothing up
+		// and no reply is sent on twice.
 		var lb = ctx[\levelBus];
 		if(lb.notNil) {
-			lb.getn(lb.numChannels, { |lv|
-				panelAddr.sendMsg('/sd/meter', msg[3], msg[4], msg[5], msg[6], msg[7],
-					state[\tone_freq], *lv);
-			});
+			lb.getn(lb.numChannels, { |lv| stripLevels = lv });
+			panelAddr.sendMsg('/sd/meter', msg[3], msg[4], msg[5], msg[6], msg[7],
+				state[\tone_freq], *(stripLevels ?? { 0 ! lb.numChannels }));
 		} {
 			panelAddr.sendMsg('/sd/meter', msg[3], msg[4], msg[5], msg[6], msg[7],
 				state[\tone_freq]);

@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # Dancehall: the bright one. Seven riddims in ten in a major key, the dembow as a break (the second set: a kick on every beat, the snare on 3, 6, 11 and 14, so Chop, Squash and the builds reach it) on the machine's snare and hats (Machine drums 70%), the gated room on the backbeat (40%: 4 dB under the snare, open 190 ms), a clap in it, vocal chops, the hook and its answer on the horn, the toasting crew as its parent has it. Out of the dark: brighter (Deeper 30%), hardly any Phrygian, the metal chords, the fold, the rumble and the downward echo turned down, no acid line, squelch or drone, and chords that move (Melodic 50%). Made from dark dancehall by an agent, 2026-12-29 (docs/NEW_GROUND_PLAN.md, batch 4). Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# The hook's own dial up (Melodica 45%), 2026-12-29: at 0 the hook and its answer, which the horn dial asks for, never played. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.55
@@ -249,7 +250,7 @@ x_kick_ver: 0.0
 x_kit: 0.7
 x_major: 0.7
 x_mc: 0.92
-x_melodica: 0.0
+x_melodica: 0.45
 x_mic_more: 0.55
 x_mic_vary: 0.85
 x_micro: 0.45

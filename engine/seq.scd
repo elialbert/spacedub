@@ -549,17 +549,22 @@
 		if(r.isNil or: { (xL <= 0) and: { xR <= 0 } }) { nil } {
 			var base = 60 / r[\bpm] / 4, all = r[\bars] * 16, end = (r[\bars] - (r[\airlock] ? 0)) * 16;
 			var gap = (ctx[\deskGet].(\feel_gap) ? 1).clip(0, 1), main = nil, key;
+			// (The wash is the conductor's. With it off nothing goes out
+			// before the airlock, and the slowing runs into that: ending
+			// where the wash would have gone quiet, the whole band was
+			// back at tempo for a bar or two before the end.)
+			var auto = (ctx[\deskGet].(\cond_auto) ? 0) > 0.5;
 			if(xL > 0) {
 				ctx[\condEnsure] !? { |f| f.(r, start) };
 				main = ctx[\mainAt] !? { |f| f.(r) };
 				if(main.notNil and: { (main <= 0) or: { main >= end } }) { main = nil };
 			};
-			key = [r[\seed], r[\bpm], r[\bars], r[\airlock], xL, xR, main, gap];
+			key = [r[\seed], r[\bpm], r[\bars], r[\airlock], xL, xR, main, gap, auto];
 			if(key != warpKey) {
 				var d1 = base, d = base, pts = List[[0, 0.0]], tNow = 0.0, nNow = 0;
 				var go = { |n, dur| if(n > nNow) { tNow = tNow + ((n - nNow) * dur); nNow = n; pts.add([n, tNow]) } };
 				var total = end div: 16, washLen = 8.min(total div: 4) * 16;
-				var quiet = ((end - washLen) + ((1 - (0.25 * gap)) * washLen)).ceil.asInteger, r0 = quiet - 32;
+				var quiet = if(auto) { ((end - washLen) + ((1 - (0.25 * gap)) * washLen)).ceil.asInteger } { end }, r0 = quiet - 32;
 				if(main.notNil) {
 					var e = 0.03 * xL, a, b;
 					if(main >= (end - main)) { b = e; a = e * (end - main) / main } { a = e; b = e * main / (end - main) };
@@ -899,19 +904,29 @@
 		// (Whether a kick is written on this step, the riddim's or the
 		// break's: an 808 that takes a kick's place has the kick's weight
 		// on its front, and one where there was none a light front. Under
-		// the boom bap the kick goes with the bass, so it is always one.)
-		var kickHere = {
+		// the boom bap the kick goes with the bass, by the rule the break
+		// has for it below: not on every note, as this once answered, which
+		// gave the later notes of a run the kick's weight with no kick
+		// written. Nor a kick that a half-time drop has taken out.)
+		var kickHere = { |inTrip, bassPat|
 			if(p[\kick].isNil) { false } {
 				if(brk) {
 					var kind = nextBreak.(breakKind.(seed, get.(\x_break_kind) ? 0), story[\sw].notNil);
 					var cycle = if(brkDouble) { bar } { bar div: 2 }, base = if(brkDouble) { step * 2 } { ((bar % 2) * 16) + step };
 					var span = if(brkDouble) { 2 } { 1 };
-					(kind == 6) or: { breakBar.(seed, cycle, kind, xBreak, get.(\x_break_chop) ? 0, breakMode.(riddim, bar, brkDouble))
-						.any { |h| (h[1] == 0) and: { h[0] >= base } and: { h[0] < (base + span) } } };
+					var bassOn = { |st| inTrip.not and: { at.(bassPat, bar).any { |e| e[0] == st } } };
+					var takenAt = { |st|
+						var b0 = if(brkDouble) { st * 2 } { ((bar % 2) * 16) + st };
+						breaks[6].any { |e| (e[0] >= b0) and: { e[0] < (b0 + span) } and: { (e[1] == 1) or: { (e[1] == 0) and: { e[2] >= 1 } } } };
+					};
+					var lockKick = (kind == 6) and: { inTrip.not } and: { at.(bassPat, bar).any { |e| takenAt.(e[0]).not } };
+					breakBar.(seed, cycle, kind, xBreak, get.(\x_break_chop) ? 0, breakMode.(riddim, bar, brkDouble))
+						.any { |h| (h[1] == 0) and: { h[0] >= base } and: { h[0] < (base + span) } and: { (lockKick and: { h[3] < 1 }).not } }
+						or: { lockKick and: { xBreak >= 0.2 } and: { bassOn.(step) } and: { bassOn.(step - 1).not } and: { takenAt.(step).not } };
 				} {
 					var kp = p[\kick];
 					kickFor.(riddim, bar) !? { |kv| kp = kv };
-					at.(kp, bar).any { |e| e[0] == step };
+					at.(kp, bar).any { |e| (e[0] == step) and: { halfKeep.(kp, e, 0) } };
 				};
 			};
 		};
@@ -1394,7 +1409,7 @@
 						\deep, (deep + (0.35 * slam)).min(1), \attack, attack,
 						\pres, ((get.(\bass_presence) ? 0) + (0.4 * slam) + if(spaceBass and: { e[0] > 0 }) { 0.3 } { 0 }).min(1),
 						\tone, 0.2 + (ch[\shape] * 0.5) + (0.3 * slam), \shape, ch[\shape] * 0.5,
-						\rel, rel, \tail, tail] ++ if(eight) { [\front, if(kickHere.value) { 1 } { 0 }] } { [] });
+						\rel, rel, \tail, tail] ++ if(eight) { [\front, if(kickHere.(inTriplet, bassPat)) { 1 } { 0 }] } { [] });
 				};
 				note.(\growl, t, [\freq, hz, \from, from, \slide, slide, \dur, dur, \tail, tail,
 					\amp, effLv * trim * effDyn * ch[\level], \attack, attack, \pulseHz, 1 / stepDur,
@@ -2155,7 +2170,7 @@
 	};
 
 	tick = {
-		var now = wallNow.(), horizon, stepTime, behind = 0;
+		var now = wallNow.(), horizon, stepTime, behind = 0, warpWas = warp, moved = false;
 		if(running) {
 			var pick = ctx[\schedule].(now);
 			// (Or the same riddim written again, after a character dial moved.)
@@ -2181,11 +2196,23 @@
 				// The station moves the dials here, between riddims.
 				ctx[\stationApply] !? { |f| f.(pick[\start]) };
 				setRiddim.(pick[\riddim], pick[\start]);
-				nextStep = stepAt.(now - riddimStart).ceil.asInteger.max(0);
+				// (From the first sixteenth, where this tick is no later
+				// for it than a step may be: a riddim is only seen to have
+				// begun on the first tick after its start, and counted
+				// from "now" its first step, the kick and the bass on the
+				// one, was never played.)
+				nextStep = stepAt.(now - late - riddimStart).ceil.asInteger.max(0);
 			} {
 				// The same riddim written again in place: the steps already
 				// sent stay sent, or they would sound twice.
 				if(pick[\riddim][\feel] != riddim[\feel]) { setRiddim.(pick[\riddim], pick[\start]) };
+				// The map has moved under the riddim in play (a dial of
+				// time by hand, or with the lift up a dial that moves the
+				// main drop): the conductor's moves on their way were
+				// timed by the old one, and landing after the next step's
+				// they left a throw open or a strip cut. Dropped; the next
+				// step sets the desk.
+				if(warp !== warpWas) { moved = true; hooks.do { |h| h.(riddim, \remap, 0) } };
 			};
 			horizon = now + lookahead;
 			stepTime = riddimStart + timeOf.(nextStep);
@@ -2209,7 +2236,9 @@
 				// (Not the steps just skipped over: those put the next
 				// one further ahead than the lookahead, by as much as
 				// the language is behind.)
-				if(stepTime > (horizon + behind + (baseDur * 2))) {
+				// (Nor a map that has put the next step later: the steps
+				// before it are sent, and the band waits for it.)
+				if(moved.not and: { stepTime > (horizon + behind + (baseDur * 2)) }) {
 					hooks.do { |h| h.(riddim, \jump, 0) };
 					nextStep = stepAt.(now - riddimStart).ceil.asInteger.max(0);
 					stepTime = riddimStart + timeOf.(nextStep);
@@ -2231,6 +2260,9 @@
 			riddim = pick[\riddim];
 			riddimStart = pick[\start];
 			baseDur = 60 / riddim[\bpm] / 4; stepDur = baseDur; warp = warpFor.(riddim, riddimStart);
+			// (The key shown is read from the conductor's script: this
+			// riddim's, not the last one played.)
+			ctx[\condEnsure] !? { |f| f.(riddim, riddimStart) };
 		};
 		r = riddim;
 		if(r.notNil) {

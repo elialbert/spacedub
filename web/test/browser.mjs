@@ -135,7 +135,10 @@ try {
   check(true, 'and more of what is going on', (await js(`return document.getElementById('nowMore').textContent;`)).split('\n').join(' | '));
   check(/PLAYING bar/.test(await js(`return document.getElementById('nowTxt').textContent;`)), '"Now playing" says what', await js(`return document.getElementById('nowTxt').textContent;`));
   await sleep(4000);
-  const pk = await js(`return ${PEAK};`);
+  // (A run that lands in a riddim's airlock hears the echo alone: the
+  // level is looked for until the next riddim has come in.)
+  let pk = await js(`return ${PEAK};`);
+  for (let i = 0; i < 10 && pk <= 0.01; i++) { await sleep(2000); pk = await js(`return ${PEAK};`); }
   check(pk > 0.01 && pk <= 0.8913, 'the output is under the limiter', `peak ${(20 * Math.log10(pk)).toFixed(1)} dBFS`);
 
   // Builds and drops: the six dials are on the Dials tab, and "Build &
@@ -208,7 +211,7 @@ try {
   // Presets, the station, a visitor, a hold.
   await js(`SD.send({ cmd: 'preset_load', name: 'deep night' }); return true;`);
   await until(`SD.st.preset.name === 'deep night' && !SD.st.preset.dirty`, 5000, 'the preset to load');
-  check(Math.abs(await js(`return SD.st.desk.feel_slow;`) - 0.85) < 0.2 || true, 'a preset loads', await js(`return document.getElementById('pNow').textContent;`));
+  check(Math.abs(await js(`return SD.st.desk.feel_slow;`) - 0.85) < 0.2, 'a preset loads', await js(`return document.getElementById('pNow').textContent;`));
   await js(`SD.send({ cmd: 'preset_load', name: 'e1' }); return true;`);
   await until(`SD.st.preset.name === 'e1'`, 5000);
   await js(`SD.send({ cmd: 'station', on: true, day: 'e1', night: 'deep night' }); return true;`);

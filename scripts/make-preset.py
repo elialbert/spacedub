@@ -10,6 +10,12 @@ from pathlib import Path
 D = Path(__file__).resolve().parent.parent / "config/presets"
 parent, name, what = sys.argv[1:4]
 sets = dict(kv.split("=") for kv in sys.argv[4:])
+if name in ("e1", "plain", "bare", "biokinetics", "dubstep"):
+    sys.exit(f"{name} is not to be touched (docs/NEW_GROUND_PLAN.md, section 2)")
+if (D / f"{name}.yaml").exists():
+    sys.exit(f"{name} is there already: scripts/set-preset.py changes a preset")
+if name != name.lower() or len(name) > 24:
+    sys.exit("a preset's name is lower case and at most 24 characters")
 vals, keep = {}, []
 for line in (D / f"{parent}.yaml").read_text().splitlines():
     if line.startswith("#"):

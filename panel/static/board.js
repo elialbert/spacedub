@@ -155,6 +155,7 @@ setInterval(() => {
     cands = []; ovWas = n;
     return;
   }
+  handsWas = null;
   cands = cands.filter(c => Date.now() - c.t < 8000);
   if (n > ovWas && cands.length) { cands.slice(ovWas - n).forEach(c => mine.add(c.key)); cands = []; markMine(); }
   if (!n && mine.size) { mine.clear(); markMine(); }
@@ -163,7 +164,7 @@ setInterval(() => {
 // Back to the preset: a double click asks the engine what has changed
 // since the preset was saved (the page's own list), and puts this one
 // control back to what the preset has.
-let back = null, backN = 0;
+let back = null, backN = 0, movedAt = 0;
 const changes0 = window.renderChanges;
 window.renderChanges = function (m) {
   if (back) {
@@ -180,6 +181,8 @@ window.renderChanges = function (m) {
 function reset(node, key) {
   node.addEventListener('dblclick', e => {
     e.preventDefault();
+    // Two short pulls on a control are not a double click.
+    if (Date.now() - movedAt < 600) return;
     back = { node, key };
     send({ cmd: 'preset_changes' });
     setTimeout(() => { if (back && back.node === node) back = null; }, 2000);
@@ -194,8 +197,9 @@ function grab(box, key, toX, toV, redraw, span) {
   box.classList.add('bd-live');
   box.style.touchAction = 'none';
   box.addEventListener('pointerdown', e => {
-    if (e.button || dk[key] === undefined) return;
+    if (e.button || dk[key] === undefined || box.classList.contains('grab')) return;
     e.preventDefault();
+    clearTimeout(box._free);
     let x = toX(dk[key]), y = e.clientY, last = 0, v;
     const len = span ? span() : 170;
     try { box.setPointerCapture(e.pointerId); } catch (err) {}
@@ -203,7 +207,7 @@ function grab(box, key, toX, toV, redraw, span) {
     tipShow(box, key); tipAt.stay = true;
     const move = ev => {
       x = clamp(x + (y - ev.clientY) / len * (ev.shiftKey ? 0.15 : 1)); y = ev.clientY;
-      v = toV(x);
+      v = toV(x); movedAt = Date.now();
       dk[key] = v; redraw(true); tipDraw();
       if (!last) took(key);
       if (Date.now() - last > 40) { last = Date.now(); P(key, v); draw(key); tick(); }
@@ -214,7 +218,7 @@ function grab(box, key, toX, toV, redraw, span) {
       if (v !== undefined) { P(key, v); draw(key); }
       box.classList.remove('grab');
       if (tipAt && tipAt.node === box) { tipAt.stay = false; if (!box.matches(':hover')) tipHide(box); }
-      setTimeout(() => { box._held = false; redraw(); }, 400);
+      box._free = setTimeout(() => { box._held = false; redraw(); }, 400);
     };
     box.addEventListener('pointermove', move);
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => box.addEventListener(n, end));
@@ -358,9 +362,19 @@ function frame() {
   S.engine.onclick = () => { if (S.engine.classList.contains('can')) press('power')(); };
   brand.appendChild(S.engine);
   // Where the sound goes: the page's own output buttons, as one selector.
-  S.outBox = el('label', 'bd-out'); S.outBox.appendChild(el('span', '', 'OUTPUT'));
+  S.outBox = el('div', 'bd-out'); S.outBox.appendChild(el('span', '', 'OUTPUT'));
   S.out = el('select'); S.outBox.appendChild(S.out);
-  S.out.onchange = () => { press(S.out.value)(); S.out.blur(); };
+  // Only a press on the selector chooses: a key or the wheel over it while
+  // it has the focus must not put the band on the speakers.
+  S.out.addEventListener('pointerdown', () => { S.out._armed = true; });
+  S.out.addEventListener('keydown', e => { if (!S.out._armed && e.key !== 'Tab') { e.preventDefault(); S.out.blur(); } });
+  S.out.addEventListener('wheel', e => { e.preventDefault(); S.out.blur(); }, { passive: false });
+  S.out.addEventListener('blur', () => { S.out._armed = false; });
+  S.out.onchange = () => {
+    const ok = S.out._armed; S.out._armed = false;
+    if (ok) { press(S.out.value)(); S.out._hold = Date.now() + 3000; }
+    S.out.blur();
+  };
   brand.appendChild(S.outBox);
   const foot = el('div', 'bd-foot');
   S.tips = el('div', 'bd-back bd-tips'); S.tips.appendChild(el('i', 'bd-led')); S.tips.appendChild(el('span', '', 'TIPS'));
@@ -458,10 +472,10 @@ function layout() {
     const r = el('div', 'bd-k bd-reels');
     r.innerHTML = '<div class="bd-reelbox"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"/><path d="M20 4v10M20 26v10M6.1 12l8.7 5M25.2 23l8.7 5M6.1 28l8.7-5M25.2 17l8.7-5"/><circle cx="20" cy="20" r="5"/></svg><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"/><path d="M20 4v10M20 26v10M6.1 12l8.7 5M25.2 23l8.7 5M6.1 28l8.7-5M25.2 17l8.7-5"/><circle cx="20" cy="20" r="5"/></svg></div><label>Tape loop</label>';
     S.reels = r; g.appendChild(r);
-    if (dk['echo.runaway'] !== undefined) g.appendChild(lamp('echo.runaway', 'Runaway', '', '#ff5a4a', true));
+    if (dk['echo.runaway'] !== undefined || spec['echo.runaway']) g.appendChild(lamp('echo.runaway', 'Runaway', '', '#ff5a4a', true));
   };
   rack[1][2] = g => g.appendChild(push('Strike the spring', () => send({ cmd: 'strike' })));
-  rack[4][2] = g => { if (dk.room_on !== undefined) g.appendChild(lamp('room_on', 'Room tone')); };
+  rack[4][2] = g => { if (dk.room_on !== undefined || spec.room_on) g.appendChild(lamp('room_on', 'Room tone')); };
   fill(S.rack, rack, 0);
   const dials = DIALS.map(r => r.slice()), mod = title => dials.find(r => r[0] === title);
   // The bass's style, a module of its own beside the bass's dials: a key
@@ -493,7 +507,7 @@ function layout() {
   mod('Visitors')[2] = g => [['melodica', 'Melodica'], ['horn', 'Hook & answer'], ['perc', 'Hand drums'], ['sigh', 'Sigh'], ['siren', 'Siren'], ['drone', 'Drone']].forEach(([v, name]) => {
     if (spec['x_' + v]) g.appendChild(S.vis[v] = push(name + ' now', () => send({ cmd: 'p', k: 'visit_' + v, v: 1 })));
   });
-  mod('Conductor')[2] = g => { if (dk.cond_auto !== undefined) g.appendChild(lamp('cond_auto', 'Conductor on')); };
+  mod('Conductor')[2] = g => { if (dk.cond_auto !== undefined || spec.cond_auto) g.appendChild(lamp('cond_auto', 'Conductor on')); };
   // The page's own "Say one now" (From outside): a headline through the vocoder at once.
   // And its "Play one now" (Your voice): one of the recordings into the echo at once.
   mod('Your voice')[2] = g => { if ($('recPlay')) g.appendChild(S.rec = push('Say one now', press('recPlay'))); };
@@ -516,8 +530,8 @@ function layout() {
     const th = el('div', 'bd-throws');
     FX.forEach(f => { if (dk[n + '.throw_' + f] !== undefined || spec[n + '.send_' + f]) th.appendChild(lamp(n + '.throw_' + f, '', 'tiny', SEND[f], true)); });
     s.appendChild(th);
-    const pre = el('div', 'bd-throws'); if (dk[n + '.pre'] !== undefined) pre.appendChild(lamp(n + '.pre', '', 'tiny', '#f0a63a')); s.appendChild(pre);
-    const cut = el('div', 'bd-cut'); if (dk[n + '.mute'] !== undefined) cut.appendChild(lamp(n + '.mute', '', 'cut', '#ff4a3a')); s.appendChild(cut);
+    const pre = el('div', 'bd-throws'); if (dk[n + '.pre'] !== undefined || spec[n + '.pre']) pre.appendChild(lamp(n + '.pre', '', 'tiny', '#f0a63a')); s.appendChild(pre);
+    const cut = el('div', 'bd-cut'); if (dk[n + '.mute'] !== undefined || spec[n + '.mute']) cut.appendChild(lamp(n + '.mute', '', 'cut', '#ff4a3a')); s.appendChild(cut);
     const fd = fader(n + '.fader'); S.lv[i] = fd._lv; S.lvHold[i] = 0;
     s.appendChild(fd);
     S.strips.appendChild(s);
@@ -639,7 +653,7 @@ function tick() {
     const none = el('option', '', '\u2014'); none.value = ''; none.disabled = true; none.hidden = true; S.out.appendChild(none);
     outs.forEach(o => { const e = el('option', '', o[1]); e.value = o[0]; e.disabled = $(o[0]).disabled; S.out.appendChild(e); });
   }
-  if (document.activeElement !== S.out) { const lit = outs.find(o => $(o[0]).classList.contains('on')); S.out.value = lit ? lit[0] : ''; }
+  if (document.activeElement !== S.out && !(Date.now() < S.out._hold)) { const lit = outs.find(o => $(o[0]).classList.contains('on')); S.out.value = lit ? lit[0] : ''; }
   S.tips.firstChild.className = 'bd-led' + (tipsOn ? ' on go' : '');
   // The buttons say what the page's own say.
   const sh = $('show'), on = typeof showOn === 'function' && showOn();
@@ -672,16 +686,17 @@ setInterval(tick, 200);
 // starts and how fast it goes, and the sixteen steps are counted from
 // there. Beside the speakers that is near enough; the phone's stream is
 // seconds behind it.
-let barWas = null, barAt = 0;
+let barWas = null, barAt = 0, barSeen = false, framing = false;
 function frameTick() {
+  // Only while the board is up; show() starts it again.
+  if (!open || !root) { framing = false; return; }
   requestAnimationFrame(frameTick);
-  if (!open || !root) return;
   const b = st.band || {}, now = performance.now();
-  if (b.bar !== barWas) { barWas = b.bar; barAt = now; }
-  S.step.one(b.playing && b.bpm ? Math.min(15, Math.floor((now - barAt) / (240000 / b.bpm) * 16)) : -1);
+  // No step is lit until a bar has been seen to start with the board up.
+  if (b.bar !== barWas) { if (barWas !== null) { barAt = now; barSeen = true; } barWas = b.bar; }
+  S.step.one(b.playing && b.bpm && barSeen ? Math.min(15, Math.floor((now - barAt) / (240000 / b.bpm) * 16)) : -1);
   drawPic();
 }
-requestAnimationFrame(frameTick);
 // The picture of the sound. In the browser version it is the spectrum of
 // the output, with the bottom octaves given more of the width than their
 // share, since the sub is what matters here. The panel's page has no
@@ -737,7 +752,9 @@ function size() {
 const AT = /board(\.html)?\/?$/;
 function show(on) {
   if (on && !root) { frame(); S.W = 0; open = true; root.classList.add('open'); size(); layout(); }
+  if (!root) return;
   open = on;
+  if (on) { barWas = null; barSeen = false; if (!framing) { framing = true; requestAnimationFrame(frameTick); } }
   root.classList.toggle('open', on);
   document.documentElement.classList.toggle('bd-open', on);
   if (on) { size(); drawAll(); fitAll(); }

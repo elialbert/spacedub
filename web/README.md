@@ -132,7 +132,7 @@ tenths bass.)
 `dump` posts what the SuperCollider engine's `/sd/dev/dump` posts, to the
 character. To check a change against SuperCollider: set the private dev
 engine's clock (`/sd/dev/clock`), dump there, and `diff` against `dump`
-here at the same Unix time. `tests/fixtures/` holds thirty such dumps, and 38 passages as played.
+here at the same Unix time. `tests/fixtures/` holds 64 such dumps, and 91 passages as played.
 
 ## What stays in the browser
 

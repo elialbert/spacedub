@@ -2388,7 +2388,7 @@ The presets, 51 in all, none raising `bass_shelf_db`, `bus_makeup`,
 | Preset | From | What it has |
 | --- | --- | --- |
 | `electro` | `techno` | Pin 126. Break 80% on the electro break at sixteenths, Chop 10%; Machine drums 90%; Machine percussion 60%; a pluck layer on the bass at 45%; the arpeggio at 20%, up and down in sixteenths over one octave; Clap 30%; the clicks down to 15%; MC mode 50%. Four on the floor stays on for the straight time. Under Techno. |
-| `dancehall` | `dark dancehall` | Major keys 70%. Break 85% on the dembow at sixteenths, Chop 15%, Squash 30%; Machine drums 70%; the gated room 40%; Clap 40%; vocal chops 50%; the hook and its answer 50%. Out of the dark: Deeper 30%, Phrygian 10%, Melodic 50%, the metal chord 20%, the fold 15%, the rumble 10%, the echo's shift at 0, no acid sequence, squelch, flat-second bass or drone. Its tempo, bass, desk and toasting crew are its parent's. Under Dancehall, a new heading with `dark dancehall`; `dubstep` and `deep 140` are under Dubstep and grime. |
+| `dancehall` | `dark dancehall` | Major keys 70%. Break 85% on the dembow at sixteenths, Chop 15%, Squash 30%; Machine drums 70%; the gated room 40%; Clap 40%; vocal chops 50%; the hook and its answer 50% (with the melodica's own dial, which lets the hook in, at 45% since the afternoon of 2026-12-29: at 0 the hook never played). Out of the dark: Deeper 30%, Phrygian 10%, Melodic 50%, the metal chord 20%, the fold 15%, the rumble 10%, the echo's shift at 0, no acid sequence, squelch, flat-second bass or drone. Its tempo, bass, desk and toasting crew are its parent's. Under Dancehall, a new heading with `dark dancehall`; `dubstep` and `deep 140` are under Dubstep and grime. |
 | `steppers` | `dub plate` | Steppers 100%; the On the beat bass; the siren 70%, the melodica 80%; Kick by thirds 60%. Everything else is its parent's. Under Roots dub. Batch 0 could not make it: Four on the floor would have moved the snare to two and four and taken the swing out. |
 
 And two of batch 2's presets moved: `hip hop` and `chill hip hop` have
@@ -2611,7 +2611,7 @@ How it is put together:
 - **The station and Totally random**: the 808 is mixed and dealt as any
   `x_` dial that rests at 0. The second kind is a dial that picks a
   kind: it jumps at the half-way point of a station mix. Totally random
-  deals the Bass button from all twenty.
+  deals the Bass button from all twenty-one.
 - **Where each is read**: both dials in the sequencer at every step, so
   neither is in the generator's key or the script's. The Bass button was
   in the generator's key already.
@@ -3625,8 +3625,15 @@ open on a monitor while the phone drives.
   styles come from the page too (`BASS_STYLES`). It sets a parameter through the page's `P()` and redraws through
   the page's `reg()`.
 - **Not on it:** the day's lean (The day), the echo-time pads and tap tempo, the tape's transport,
-  saving and deleting presets, the station, the output switch and the
-  power button, and Calibrate, which stays behind its lock on the page.
+  saving and deleting presets, the station, and Calibrate, which stays
+  behind its lock on the page.
+- **On it from the SuperCollider panel only** (2026-12-29): the engine's
+  lamp is the page's power button, and OUTPUT is the page's output
+  buttons as one selector. The selector answers a press and nothing
+  else: a key or the wheel over it while it has the focus chooses
+  nothing, so that a stray key cannot put the band on the speakers.
+  TIPS switches the labels by the hand on and off, and is remembered in
+  the browser.
   What comes next is in [`docs/BOARD_NEXT.md`](docs/BOARD_NEXT.md).
 
 ## 11. Offline rendering

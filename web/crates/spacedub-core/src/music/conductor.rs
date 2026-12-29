@@ -2667,6 +2667,13 @@ impl Controller {
         self.cond.restoring.clear();
         self.cond.applied.clear();
     }
+    /// The time of the steps has moved under a riddim in play: see
+    /// `\remap` in `engine/conductor.scd`. A Build & drop in hand stays.
+    pub fn cond_remap(&mut self) {
+        let builds = std::mem::take(&mut self.cond.manual_builds);
+        self.cond_jump();
+        self.cond.manual_builds = builds;
+    }
     pub fn cond_on_reset(&mut self) {
         self.cond.overrides.clear();
         self.cond.applied.clear();
@@ -2674,6 +2681,9 @@ impl Controller {
         // nothing already on its way to the desk may land on it.
         self.cond.base.clear();
         self.cond.restoring.clear();
+        // (And nothing is the conductor's until it borrows again: see
+        // `onReset` in `engine/conductor.scd`.)
+        self.cond.owned.clear();
         self.cond.epoch += 1;
         self.rides_home();
         self.cond.manual_builds.clear();

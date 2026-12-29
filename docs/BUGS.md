@@ -605,3 +605,156 @@ the same desktop and hardware knobs:
     landed before the one it should have followed, and the kick's
     high-pass stayed at 260 Hz. The map is refreshed at the top of every
     tick.
+
+## The review of 2026-12-29 (after the new-ground plan, More bass and the board)
+
+Six readers went through the day's work, one each for the sequencer, the
+conductor, the voices, the desk, the pages and the presets, and Eli's mark
+of 15:11 found one more. None of them found anything that reaches the sub.
+What was a bug is below; what was left is at the end.
+
+54. **FIXED. Every clip of a Mark was thirty seconds of nothing** (`engine/desk.scd`, `sdRingMod`; `engine/main.scd`, `sdRing`)
+    - The ring modulator (batch 7, in `main` at 14:38) was given the name
+      of the synth that keeps the last thirty seconds for a Mark. The
+      later definition took the earlier one's place, so the Mark's synth
+      was a second ring modulator on bus 0 at 0%, which pauses itself, and
+      the buffer was never written.
+    - Found from his mark of 15:11 ("a weird half second silence"): its
+      clip is digital silence from end to end. The mark of 12:43 has sound.
+    - Fix: the modulator is `sdRingMod`. On the dev engine a Mark's clip
+      peaks at -3.7 dBFS with the band playing.
+    - The silence he heard could not be looked at for that reason. The
+      script of that riddim has nothing at those bars that takes the whole
+      band out (a ghost on the skank alone, three quarters of a second),
+      and no log has a fault: the kitchen's stream is the likelier cause.
+
+55. **FIXED before it was heard. A dial of time moved under a riddim left drums cut or the sweep up** (`engine/seq.scd`, `tick`; `engine/conductor.scd`, the `\remap` hook; `music/seq.rs`, `music/conductor.rs`)
+    - A sibling of 53. The map from a step to its time changes when
+      `x_lift` or `x_rit` is moved by hand, and with the lift up when any
+      dial moves the main drop (Density, Wetness, Tension, a visitor's).
+      The conductor's moves already on their way were timed by the old
+      map and landed after the next step's, which the conductor then
+      believed.
+    - `tests/swap.rs`, `a_dial_of_time_moved_and_put_back_leaves_nothing_behind`:
+      with the fix out, the lift moved and put back on `dub plate` left
+      the kick, snare, hat and four more strips cut, and `bus_sweep` at
+      86 Hz, half a minute on.
+    - Fix: a map that has changed under the same riddim drops the moves
+      on their way (a Build & drop in hand stays), and where the new map
+      puts the next step later the band waits for it and does not play
+      steps a second time.
+
+56. **FIXED. A borrowed control stayed the conductor's after a preset load** (`engine/conductor.scd`, `onReset`; `music/conductor.rs`, `cond_on_reset`)
+    - Older than today. A control the conductor had at the moment of a
+      load or a reset (a strip's high-pass mid sweep, the chamber's time
+      in a version) that the new preset never borrows stayed in its list.
+      The station then never moved that dial, and a hand on it was
+      counted as taking it from the conductor.
+    - Fix: the list is emptied on a reset; the next step fills it.
+
+57. **FIXED. The first sixteenth of every riddim was never played** (`engine/seq.scd`, `tick`; `music/seq.rs`, `seq_tick`)
+    - Older than today. A riddim is only seen to have begun on the first
+      tick after its start, and its next step was counted up from "now":
+      step 1. The kick and the bass on the one of the first bar, and the
+      conductor's move for it, were skipped at every change of riddim
+      that was not a Start.
+    - Fix: counted from "now" less what a step may be late (30 ms), as
+      the next lines of the tick already allow. Not heard.
+
+58. **FIXED. Under the boom bap every 808 had the kick's weight on its front** (`engine/seq.scd`, `kickHere`; `music/seq.rs`)
+    - New with the 808. The test for "a kick is written here" answered
+      yes on every step of the boom bap, where the kick goes with the
+      bass: on the first only of notes a sixteenth apart, and not on a
+      step the backbeat has. The later notes of a run had the heavy front
+      (2.5 times the body, over a quarter of a second) with no kick
+      written, which is what the light front was made to remove. Off the
+      break, a kick that a half-time drop takes out counted too.
+    - Fix: the test is the break's own rule for the kick. `sc_perf_73`
+      (`chill hip hop`, the 808 at 50%) moved: eight notes now have the
+      light front.
+
+59. **FIXED. With the conductor off, the slowing ended early and the band came back at tempo** (`engine/seq.scd`, `warpFor`; `music/seq.rs`, `warp_for`)
+    - New with `x_rit`. The slowing ends where the wash has every voice
+      out, and the wash is the conductor's: with it off the whole band
+      played on at full tempo for one to two bars after slowing to 70%.
+    - Fix: with the conductor off the slowing runs into the airlock.
+
+60. **FIXED. Chorus, the ring modulator and the tunnel took 160 Hz out of what they were on, between 0 and 5% of the dial** (`engine/desk.scd`; `dsp/desk.rs`)
+    - Each mixes the strip with itself split in two at 160 Hz (200 for
+      the ring) and put together, by the dial's first twentieth. The two
+      are half a turn apart at the crossover, and half and half they
+      cancel there: a null at 2.5%, 6 dB down from 105 to 245 Hz. The
+      station mixes these dials by the riddim, so a turn between a preset
+      at 0 and one at 20% could hold a riddim there. (The tunnel's is
+      older than today.)
+    - Fix: all of the split as soon as the dial is off nought (by 0.06%).
+      At 5% and over nothing has changed. Not measured, by the arithmetic.
+
+61. **FIXED. `dancehall` never played its hook** (`config/presets/dancehall.yaml`)
+    - The horn's dial was at 50% and the melodica's at 0, and the hook
+      and its answer are only let in with the melodica. Melodica 45%
+      (as `ukg bounce` has beside a horn at 50%). `sc_dump_49` moved.
+      Not heard.
+
+62. **FIXED. Totally random dealt Grime in A and B as a dial** (`engine/desk.scd`; `controller.rs`, `deal_dial`)
+    - It is a switch. Dealt between 15 and 50% the page showed it on and
+      the engines had it off, and it came up in more than half the deals.
+
+63. **FIXED. Small things in the reporting and the board**
+    - SuperCollider's strip meters read a short hit up to 20 dB under the
+      browser's: a level with a 0.3 s fall, read ten times a second. It
+      is now the peak of the tenth of a second before
+      (`engine/desk.scd`, `sdStrip`).
+    - The meter's reply waited on a second reply from the server and
+      could be sent twice or not at all; the six numbers go at once
+      again, with the strips' levels as last read (`engine/main.scd`).
+    - The board's OUTPUT selector chose from a key or the wheel while it
+      had the focus, and "Speakers" is its first choice: it answers a
+      press only. It also holds what was chosen for three seconds and no
+      longer shows the old output until the engine answers.
+    - Two short pulls on a knob counted as a double click and put it
+      back to the preset. The dots on what is in the hand went out for
+      good after a reconnect. Lamps were left off the board when the
+      page's list came before its values. The step lamps counted from
+      the moment the board was opened. The board redrew sixty times a
+      second while shut, on phones too.
+    - "Keep playing with the screen locked" took the board's spectrum
+      away until a reload (`web/app/bridge.js`).
+    - The panel sent `board.js` with no word on caching, beside a page
+      that is never kept: a new page could run an old board
+      (`panel/server.py`). `/board` is kept for offline (`web/app/sw.js`).
+    - The key shown while stopped was worked out from the last riddim
+      played (`sendBand`, both engines).
+    - The square's level envelope was read once a control block in
+      SuperCollider (`Select.kr`), and the wobble's answer came up seven
+      times slower in the browser than there (`dsp/band.rs`).
+    - The flanger's loop ran through denormals as it died away in the
+      browser (`dsp/desk.rs`).
+    - `web/test/browser.mjs`: "a preset loads" could not fail (`|| true`),
+      and the level after Start failed when the run began in an airlock.
+      `tests/ground5.rs` read presets saved on this machine.
+      `scripts/make-preset.py` would write over a preset, his four among
+      them.
+
+**Left, for his ear or for another day:**
+
+- Footwork in threes on a swung riddim: the hits that fall inside an odd
+  sixteenth take the riddim's swing and the others do not, so the threes
+  are uneven (`x_break_kind` at the top of the second set, not at double
+  time). The code's own note says the threes have nothing to lean; which
+  is meant is a matter of the sound.
+- Mixolydian with house chords and the piano up plays a half-diminished
+  chord on its third degree in about one block in five. Dorian and
+  Phrygian have always had the like.
+- Mono bass cuts the last note of the echo's two-bar figure
+  (`x_echo_bass`) against the plan's next bar, two steps early.
+- A pad, a drone or a sigh that runs into the slowing ends by the length
+  of the step it began on, up to 0.6 s early.
+- The browser's reese steps its level once every 64 samples, and the
+  wobble's score moves it further in a step than anything did before.
+- With the conductor switched off in mid gesture, a cut, a throw or a
+  runaway stays where it had them (each has a control on the page).
+- The engine's lamp on the board turns the engine on or off with one
+  press. It asks first only when something is playing.
+- `scripts/dev-compare.py` waits a fixed four seconds for its capture
+  and has the time zone written in.

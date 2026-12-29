@@ -352,6 +352,8 @@ DUMP gesture news mc  216-240   0.91762601394096 0.72531894395376
 DUMP gesture throw mc to echo news.throw_echo 230-244    
 DUMP gesture news mc  236-260   0.28762601394096 0.17152407039028
 DUMP gesture throw growl to spring growl.throw_spring 255-258    
+DUMP gesture reveal horn  256-320   0.067617237133727 
+DUMP gesture reveal melodica  256-320   0.067617237133727 
 DUMP gesture throw skank to echo skank.throw_echo 275-278    
 DUMP gesture throw mic to spring mic.throw_spring 328-340    
 DUMP gesture mic recording  328-352   0.67891919411669 0.10841920650956
@@ -417,6 +419,7 @@ DUMP gesture news mc  1044-1068   0.7300641675154 0.92743013609547
 DUMP gesture throw mc to echo news.throw_echo 1058-1072    
 DUMP gesture news mc  1064-1088   0.1000641675154 0.61257687036068
 DUMP gesture stripsweep hat sweep hat.hpf 1088-1152  885.05508411892  
+DUMP gesture reveal melodica  1088-1152   0.20286246771126 
 DUMP gesture throw growl to spring growl.throw_spring 1119-1122    
 DUMP gesture strike strike  1152-1153    
 DUMP gesture news mc  1168-1192   0.68450115373568 0.5551919748798
@@ -506,6 +509,8 @@ DUMP gesture throw feed snare.throw_echo 2144-2155
 DUMP gesture stripsweep snare sweep snare.hpf 2144-2176  2112.9786289287  
 DUMP gesture runaway runaway into the return  2152-2176    
 DUMP gesture reveal hand drums  2176-2304   0.72409069199306 
+DUMP gesture reveal horn  2176-2304   0.96140219735047 
+DUMP gesture reveal melodica  2176-2304   0.96140219735047 
 DUMP gesture throw snare to chamber snare.throw_chamber 2181-2184    
 DUMP gesture news mc  2192-2216   0.064857278049391 0.72566872217025
 DUMP gesture throw mic to spring mic.throw_spring 2198-2210    

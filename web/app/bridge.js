@@ -193,6 +193,8 @@ window.SD = (() => {
       if (keepEl) { keepEl.pause(); keepEl.srcObject = null; }
       gain.connect(ctx.destination);
     }
+    // disconnect() dropped the board's analyser too.
+    if (tap) gain.connect(tap);
   }
   function mediaSession() {
     if (!('mediaSession' in navigator) || !window.MediaMetadata) return;

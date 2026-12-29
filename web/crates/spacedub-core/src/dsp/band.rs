@@ -2235,7 +2235,7 @@ impl HouseBass {
                     // and high-passed at 220 Hz after the drive.)
                     if self.shape >= 4 && self.fm && self.mv > 0.0 {
                         let rf = self.ride_f;
-                        self.ride_f_lag += (rf - self.ride_f_lag) * (1.0 - (-1.0 / (0.004 * cx.sr)).exp());
+                        self.ride_f_lag += (rf - self.ride_f_lag) * (1.0 - (0.001f32.ln() / (0.004 * cx.sr)).exp()); // (60 dB in 4 ms, as `Lag.kr` counts it)
                         let idx = 1.0 + 5.0 * rf;
                         let m1 = self.ans[0].next(f, cx.isr) * idx;
                         let m2 = self.ans[1].next(f * 2.0, cx.isr) * idx * 0.6;

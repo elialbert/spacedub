@@ -12,7 +12,11 @@ const FILES = ['./', 'bridge.js', 'worklet.js', 'controller.worker.js', 'wav.js'
   'spacedub.wasm', 'bundle.json', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // '/board' (the page with the board up) is kept too where the site has
+  // it, and its absence does not stop the install.
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES).then(() =>
+    fetch('board').then(r => { if (r.ok && !r.redirected) return c.put('board', r); }).catch(() => {})))
+    .then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));

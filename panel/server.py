@@ -511,7 +511,7 @@ MOMENTS = (".mute", ".pre", "runaway", "_on", "_auto", "_hand") + tuple(
 def handle_cmd(msg: dict) -> None:
     cmd = msg.get("cmd")
     # Sliders would flood the log. Buttons on the desk are logged.
-    quiet = cmd in ("cal_set", "cal_bal", "hello", "kitchen_vol") or (
+    quiet = cmd in ("cal_set", "cal_bal", "hello", "kitchen_vol", "preset_changes") or (
         cmd == "p" and not str(msg.get("k", "")).endswith(MOMENTS))
     if not quiet:
         log.info("command %s", json.dumps(msg))
@@ -921,7 +921,8 @@ async def main() -> None:
     app.router.add_post("/api/record", post_record)
     app.router.add_delete("/api/recordings", delete_recordings)
     for name in ("board.js", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png"):
-        app.router.add_get("/" + name, lambda _r, n=name: web.FileResponse(STATIC / n))
+        app.router.add_get("/" + name, lambda _r, n=name: web.FileResponse(
+            STATIC / n, headers={"Cache-Control": "no-cache"}))
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/api/calibration", get_calibration)
     app.router.add_post("/api/calibration", post_calibration)

@@ -42,6 +42,38 @@ needs both engines to report more.
 
 ## Now
 
+**A review of the day's work, and its fixes** (2026-12-29, afternoon; his
+ask). Six readers, one each for the sequencer, the conductor, the voices,
+the desk, the pages and the presets. `docs/BUGS.md`, 54 to 63, has each
+bug and what was left for his ear. Nothing found reaches the sub.
+
+- **A Mark's clip was silent from 14:38**: the ring modulator had taken
+  the name of the Mark's synth (54). His mark of 15:11 found it; its own
+  clip is nothing, so the half second of silence he heard there could
+  not be looked at. The script has nothing at those bars that takes the
+  band out: the kitchen's stream is the likelier cause.
+- **Fixed in both engines**: a dial of time moved under a riddim left
+  drums cut (55); a borrowed control kept after a preset load (56); the
+  first sixteenth of every riddim never played (57, not heard: every
+  riddim now starts on its one); the 808's front under the boom bap
+  (58); the slowing with the conductor off (59); a notch at 160 Hz at
+  the bottom of three dials (60); `dancehall`'s hook (61, Melodica 45%,
+  not heard); Totally random and a switch (62); the meters, the board
+  and the tests (63).
+- **Checked**: `cargo test --release --no-fail-fast` passes, with a new
+  test for 55 that fails without the fix. The dev engine loaded all of
+  it, posted `sc_dump_49` and `sc_perf_73` again (the only two that
+  moved; `sc_perf_49`, `89`, `90` and `sc_dump_0` came out byte for byte
+  the repo's), passed `scripts/check-safety.py` and kept a Mark's clip
+  with sound in it. `web/test/browser.mjs` passes. The dev engine was
+  stopped afterwards.
+- **The live engine and panel run the code of before this** (the engine
+  since 14:59, the show playing; the panel since 12:54). Neither was
+  restarted, since he was listening: the engine needs one for every fix
+  in `engine/` (Marks keep no clip until then), the panel for
+  `board.js`'s caching only. The board's own fixes are live: the page
+  is read from disk.
+
 **The new-ground plan is built: all nine batches and the wrap-up.**
 (2026-12-29.) [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md) opens
 with what each batch built and where it left the plan; `spec.md`, "New
@@ -79,9 +111,8 @@ last three batches has been heard.
   `web/test/browser.mjs` passes, with a check that the nine new dials
   are on the page and on the board. The dev engine was stopped
   afterwards.
-- **The SC engine is off** (`state/off`, since 12:44) and loads all of
-  this when he switches it on. It also has not yet run the board's
-  meter changes on the live side (below).
+- **The SC engine was switched on at 14:59** and runs all of this, the
+  board's meter changes too.
 - **`bass_panel` is in `main`** (his ask, 2026-12-29; a fast-forward):
   the board's Bass style keys. Its browser check pressed a key before
   the check of the preset's name, which then read "with changes since":

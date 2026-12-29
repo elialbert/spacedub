@@ -663,10 +663,10 @@ impl Tunnel {
                 let f = self.dc[ch].next(self.lp[ch] as f32).tanh();
                 let y = x + f * fb;
                 self.dl[ch].write(y);
-                // The return in two halves (all of it by a twentieth of
-                // the dial), and the ringing alone, at a level that leaves
+                // The return in two halves (all of it as soon as the dial
+                // is off nought: see `sdTunnel`), and the ringing alone, at a level that leaves
                 // the return within 2 dB of what it was.
-                io[ch][i] = dry + ((low + x) - dry) * (mix * 20.0).min(1.0) + sanitize(f * fb) * mix * 0.6;
+                io[ch][i] = dry + ((low + x) - dry) * ((mix - 1e-4) * 2000.0).clamp(0.0, 1.0) + sanitize(f * fb) * mix * 0.6;
             }
         }
     }
@@ -676,7 +676,7 @@ impl Tunnel {
 
 /// The ring modulator (`x_ring`, `x_ring_tune`): the echo's return above
 /// 200 Hz multiplied by a sine, in place on the return's bus after the echo
-/// and its tunnel. See `sdRing` in desk.scd. The sine is of a fixed pitch
+/// and its tunnel. See `sdRingMod` in desk.scd. The sine is of a fixed pitch
 /// (180 to 900 Hz) with the tune dial under a half, and three octaves over
 /// the riddim's root from a half. At 100% the top of the return is all
 /// multiplied. What comes out of the multiplying is high-passed at 160 Hz
@@ -740,7 +740,7 @@ impl Ring {
         let step = hz as f64 / sr as f64;
         for i in 0..SUB {
             let mix = self.mix_r.next();
-            // (By the root of the dial, to a quarter of a turn: see `sdRing`.)
+            // (By the root of the dial, to a quarter of a turn: see `sdRingMod`.)
             let th = mix.max(0.0).sqrt() * std::f32::consts::FRAC_PI_2;
             let (dry_g, wet_g) = (th.cos() - 1.0, th.sin());
             let s = (2.0 * PI * self.ph).sin() as f32;
@@ -757,7 +757,7 @@ impl Ring {
                 for f in self.out_hp[ch].iter_mut() {
                     wet = f.next(wet);
                 }
-                io[ch][i] = dry + ((low + x) - dry) * (mix * 20.0).min(1.0) + (x * dry_g) + (sanitize(wet) * wet_g);
+                io[ch][i] = dry + ((low + x) - dry) * ((mix - 1e-4) * 2000.0).clamp(0.0, 1.0) + (x * dry_g) + (sanitize(wet) * wet_g);
             }
         }
     }
@@ -1042,13 +1042,15 @@ impl Chorus {
                 let f = self.feed_hp[ch].next(x) * feed;
                 // The first line is a comb: what it plays goes round again.
                 let a = self.dl[ch][0].tap_c(self.t_r[ch][0].next() - 1.0);
+                // (No denormals going round the loop as it dies away.)
+                let a = if a.abs() < 1e-20 { 0.0 } else { a };
                 self.dl[ch][0].write(f + a * g);
                 let b = self.dl[ch][1].tap_c(self.t_r[ch][1].next() - 1.0);
                 self.dl[ch][1].write(f);
                 let d = self.dl[ch][2].tap_c(self.t_r[ch][2].next() - 1.0);
                 self.dl[ch][2].write(f);
                 let wet = sanitize((a * w0) + ((b + d) * w12));
-                io[ch][i] = dry + ((low + x) - dry) * (mix * 20.0).min(1.0) + (x * dry_g) + (wet * wet_g);
+                io[ch][i] = dry + ((low + x) - dry) * ((mix - 1e-4) * 2000.0).clamp(0.0, 1.0) + (x * dry_g) + (wet * wet_g);
             }
         }
         true
