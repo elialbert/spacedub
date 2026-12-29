@@ -42,6 +42,35 @@ needs both engines to report more.
 
 ## Now
 
+**The first step of [`MORE_BASS.md`](MORE_BASS.md) is in `main`**
+(2026-12-29; built on the branch `more_bass`, merged the same day).
+
+- **Built, in both engines, each at rest at 0**: Wobble phrasing
+  (`x_wobble`) and Wobble answer (`x_wobble_fm`) on the reese layer,
+  Square articulation (`x_square_art`), Grime in A and B (`x_grime_ab`),
+  the Deep space bass (`feel_bass` 20), and three candidate presets
+  (`dubstep wobble`, `grime hook`, `deep 140 space`). `spec.md`, "More
+  bass", has what was measured; `docs/LISTENING.md` where to start him.
+  All of it is in both pages and so on the board. Not heard.
+- **The two engines agree by test.** After the merge the dev engine
+  posted five older fixtures again, byte for byte the repo's (at rest,
+  nothing), and nine new ones: `sc_dump_58` to `61` and `sc_perf_78` to
+  `82` (the three candidates as saved, the FM voice in every block, and
+  the grime hook under Switch-up with half its phrases articulated).
+  The browser engine matched all nine with no change to either engine.
+  `scripts/check-safety.py` passed its 29 checks on that engine. The
+  dev engine was stopped afterwards.
+- **The merge** was made with the branch's first commit as its base
+  (that commit is `main`'s working tree of 12:42, which `main` then
+  committed as batch 5 in its own commits): clean, no conflict. A plain
+  `git merge` sees batch 5 added twice and conflicts in eighteen files.
+- **Not built** of the proposal: the square's own duck recovery, the
+  deep answer's echo throw, step 2 (the log drum and the 808 as owners
+  of the low note) and step 3 (the preset families).
+- **Section 4.9 of the new-ground plan** (another session's, 2026-12-29)
+  is a fault found and not yet fixed: the skank's chop 10 ms in front of
+  a steppers' kick, from his mark of 12:43.
+
 **The new-ground plan is being built; batches 0 to 5 of 9 are done.**
 (2026-12-29.) [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md) opens
 with what is built and where each batch left the plan; `spec.md`, "New
@@ -138,7 +167,7 @@ ground", has what was measured and the table of retrofits.
   it's awesome"; Break squash at 60% was the answer to his one note), and
   the house builds once on the web version ("too many drops": Breakdowns
   came down). `dubstep` is his own save from the panel: leave the file.
-- **183 Rust tests pass** (`cd web && cargo test --release`, about
+- **191 Rust tests pass** (`cd web && cargo test --release`, about
   eighteen minutes now: the sub's safety test of batch 5 is ten of
   them), and `web/test/browser.mjs` passes. `scripts/check-safety.py`
   passed its 29 checks on the dev engine on 2026-12-29, before batch 5's

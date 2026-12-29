@@ -585,6 +585,48 @@ const MACHINE_HAT: [f32; 2] = [1.48, 6.13];
 /// each peaks where the other three kinds do. The same numbers as band.scd's.
 const SQUARE_LEVEL: f32 = 0.8;
 const LOG_LEVEL: f32 = 0.6;
+/// The wobble's answering voice, set so that it peaks where the open reese
+/// does. The same number as band.scd's.
+const WOBBLE_ANSWER: f32 = 0.24;
+/// The articulated square's level over the plain one's, a stab's and a
+/// held note's. The same numbers as band.scd's.
+const ART_LEVEL: [f32; 3] = [1.0, 1.4, 1.1];
+/// The wobble's score (`x_wobble`; MORE_BASS.md): three figures of two
+/// bars, each with a second form for the last two bars of eight, the
+/// turnaround. A gesture is (the sixteenth it starts on, of the two bars'
+/// 32; how many it lasts; how far the filter opens; whether it is an
+/// answer, which the FM voice may speak). The same table as band.scd's.
+type Gesture = (f32, f32, f32, bool);
+const T3: f32 = 4.0 / 3.0;
+const WOBBLE: [&[Gesture]; 6] = [
+    &[(0.0, 6.0, 1.0, false), (10.0, 2.0, 0.8, false), (12.0, 2.0, 0.9, false), (16.0, 4.0, 1.0, false), (20.0, 3.0, 0.9, false), (26.0, 2.0, 0.8, true), (28.0, 4.0, 1.0, true)],
+    &[(0.0, 6.0, 1.0, false), (10.0, 2.0, 0.8, false), (12.0, 2.0, 0.9, false), (16.0, 4.0, 1.0, false), (20.0, 3.0, 0.9, false), (26.0, 2.0, 0.85, true), (28.0, T3, 0.9, true), (28.0 + T3, T3, 0.95, true), (28.0 + 2.0 * T3, T3, 1.0, true)],
+    &[(0.0, 4.0, 1.0, false), (4.0, 3.0, 0.85, false), (10.0, 6.0, 1.0, false), (16.0, 2.0, 0.8, false), (18.0, 2.0, 0.9, false), (20.0, 3.0, 1.0, false), (26.0, 6.0, 1.0, true)],
+    &[(0.0, 4.0, 1.0, false), (4.0, 3.0, 0.85, false), (10.0, 6.0, 1.0, false), (16.0, 2.0, 0.8, false), (18.0, 2.0, 0.9, false), (20.0, 3.0, 1.0, false), (26.0, 2.0, 0.9, true), (28.0, 2.0, 0.95, true), (30.0, 2.0, 1.0, true)],
+    &[(0.0, 7.0, 1.0, false), (10.0, 2.0, 0.8, false), (12.0, 4.0, 1.0, false), (16.0, 7.0, 1.0, false), (26.0, 2.0, 0.85, true), (28.0, 2.0, 0.9, true), (30.0, 2.0, 0.8, true)],
+    &[(0.0, 7.0, 1.0, false), (10.0, 2.0, 0.8, false), (12.0, 4.0, 1.0, false), (16.0, 4.0, 1.0, false), (20.0, 3.0, 0.9, false), (26.0, T3, 0.9, true), (26.0 + T3, T3, 0.9, true), (26.0 + 2.0 * T3, T3, 0.95, true), (30.0, 2.0, 1.0, true)],
+];
+/// How far the score has the reese's filter open at a sixteenth of the
+/// eight bars, and how far the answering voice's: each gesture opens in
+/// three tenths of its length and closes in seven.
+pub fn wobble_at(fig: usize, at: f32, fm: bool) -> (f32, f32) {
+    let row = fig.min(2) * 2 + usize::from((at / 32.0).floor().rem_euclid(4.0) >= 3.0);
+    let pp = at.rem_euclid(32.0);
+    let (mut reese, mut answer) = (0.0, 0.0);
+    for &(st, len, depth, ans) in WOBBLE[row] {
+        let x = (pp - st) / len;
+        if (0.0..1.0).contains(&x) {
+            let sm = clipf((x / 0.3).min((1.0 - x) / 0.7), 0.0, 1.0);
+            let v = sm * sm * (3.0 - 2.0 * sm) * depth;
+            if ans && fm {
+                answer += v;
+            } else {
+                reese += v;
+            }
+        }
+    }
+    (clipf(reese, 0.0, 1.0), clipf(answer, 0.0, 1.0))
+}
 
 #[derive(Clone, Default)]
 pub struct Snare {
@@ -1989,6 +2031,18 @@ pub struct HouseBass {
     knock: Env,
     knock_bp: Biquad,
     tick: Env,
+    // The wobble's score (`x_wobble`) and its answering voice.
+    fig: usize,
+    pos: f32,
+    fm: bool,
+    ride_f: f32,
+    ride_f_lag: f32,
+    ans: [Sine; 4],
+    ans_hp: Biquad,
+    // The square articulated (`x_square_art`): 0 as it was, 1 a stab, 2
+    // a held note.
+    art: u8,
+    sq_cut: Env,
 }
 impl HouseBass {
     /// Where the reese's low-pass is now. At rest it follows the note, as
@@ -1997,7 +2051,16 @@ impl HouseBass {
     /// wobble in time.
     fn reese_cut(&mut self, sr: f32) -> f32 {
         self.gain = 1.0;
-        if self.mv > 0.0 {
+        self.ride_f = 0.0;
+        if self.mv > 0.0 && self.shape >= 4 {
+            // (The score: `rate` is sixteenths a second. Shut, the reese
+            // drops to three tenths; open, it comes down by 1 dB.)
+            let t = self.h.k as f32 / sr;
+            let (rr, rf) = wobble_at(self.fig, self.pos + t * self.rate, self.fm);
+            self.ride_f = rf;
+            self.gain = (0.3 + 0.7 * rr.sqrt()) * (1.0 - 0.1 * rr);
+            190.0 * 2f32.powf((2.6 + self.mv) * rr)
+        } else if self.mv > 0.0 {
             let t = self.h.k as f32 / sr;
             let ph = (t / self.hold).min(1.0);
             let m = match self.shape {
@@ -2014,6 +2077,14 @@ impl HouseBass {
             clipf(self.fnow * 4.5 * self.dark, 180.0, 1600.0)
         }
     }
+    /// The reese's resonance: more under the score.
+    fn reese_rq(&self) -> f32 {
+        if self.shape >= 4 && self.mv > 0.0 {
+            0.5 - 0.2 * self.mv
+        } else {
+            0.6 - 0.25 * self.mv
+        }
+    }
     fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
         let hold = arg(p[np::DUR], 0.2).max(0.04);
         let attack = clipf(arg(p[np::ATTACK], 0.004), 0.002, 0.05);
@@ -2027,8 +2098,11 @@ impl HouseBass {
         self.fnow = from;
         self.dark = 1.0 - arg(p[np::DEEP], 0.0) * 0.4;
         self.kind = clipf(arg(p[np::KIND], 0.0).round(), 0.0, 4.0) as u8;
-        self.h.start(born, wait, attack + hold + 0.05, cx.sr);
-        self.env = Env::linen(attack, hold, 0.05, 1.0, Curve::Sine);
+        // (The square articulated starts in 3 ms and ends in 25.)
+        self.art = clipf(arg(p[np::SQ_ART], 0.0).round(), 0.0, 2.0) as u8;
+        let (attack, release) = if self.art > 0 { (0.003, 0.025) } else { (attack, 0.05) };
+        self.h.start(born, wait, attack + hold + release, cx.sr);
+        self.env = Env::linen(attack, hold, release, 1.0, Curve::Sine);
         // (It starts at its top: a filter that is opened in a jump rings.)
         self.fall = Env::new(&[1.0, 0.0], &[(hold * 0.9).max(0.06)], &[Curve::Num(-4.0)]);
         self.perc3 = Env::new(&[1.0, 0.0], &[clipf(hold * 0.6, 0.035, 0.14)], &[Curve::Num(-5.0)]);
@@ -2040,7 +2114,8 @@ impl HouseBass {
         // (The square falls in 50 ms to its held level; the log drum falls
         // a fourth to its note in 40 ms and dies away, with a knock.)
         if self.kind == 3 {
-            self.sq_fall = Env::new(&[1.0, 0.0], &[0.05], &[Curve::Num(-4.0)]);
+            self.sq_fall = Env::new(&[1.0, 0.0], &[if self.art == 1 { 0.035 } else { 0.05 }], &[Curve::Num(-4.0)]);
+            self.sq_cut = Env::new(&[1.0, 0.0], &[0.03], &[Curve::Num(-4.0)]);
         }
         if self.kind == 4 {
             self.sines = [Sine::new(0.0), Sine::new(0.4), Sine::new(0.0), Sine::new(0.0)];
@@ -2053,12 +2128,19 @@ impl HouseBass {
         self.rl_l = Biquad::default();
         self.rl_r = Biquad::default();
         self.mv = clipf(arg(p[np::R_MOVE], 0.0), 0.0, 1.0);
-        self.shape = clipf(arg(p[np::R_SHAPE], 0.0).round(), 0.0, 3.0) as u8;
+        self.shape = clipf(arg(p[np::R_SHAPE], 0.0).round(), 0.0, 4.0) as u8;
         self.rate = arg(p[np::R_RATE], 2.0);
+        self.fig = clipf(arg(p[np::R_FIG], 0.0).round(), 0.0, 2.0) as usize;
+        self.pos = arg(p[np::R_POS], 0.0);
+        self.fm = arg(p[np::R_FM], 0.0) > 0.5;
+        self.ride_f = 0.0;
+        self.ride_f_lag = 0.0;
+        self.ans = [Sine::new(0.0); 4];
+        self.ans_hp = Biquad::new(hpf(220.0, cx.sr));
         self.hold = hold;
         self.gain = 1.0;
         if self.kind == 2 {
-            let c = rlpf(self.reese_cut(cx.sr), 0.6 - 0.25 * self.mv, cx.sr);
+            let c = rlpf(self.reese_cut(cx.sr), self.reese_rq(), cx.sr);
             self.rl_l = Biquad::new(c);
             self.rl_r = Biquad::new(c);
         }
@@ -2067,7 +2149,8 @@ impl HouseBass {
         self.hp1r = Biquad::new(hp);
         self.hp2l = Biquad::new(hp);
         self.hp2r = Biquad::new(hp);
-        let crunch = arg(p[np::CRUNCH], 0.0) * 0.5;
+        // (The square articulated takes less of the crunch.)
+        let crunch = arg(p[np::CRUNCH], 0.0) * if self.art > 0 { 0.15 } else { 0.5 };
         self.cl = Crunch::new(crunch, 4000.0, cx.sr);
         self.cr = Crunch::new(crunch, 4000.0, cx.sr);
         self.amp = arg(p[np::AMP], 1.0);
@@ -2079,7 +2162,7 @@ impl HouseBass {
             if self.h.k % SUB as u64 == 0 {
                 self.fnow = (self.line.next() * (1.0 - self.tail * 0.06 * self.bend.next(kr))).max(lo_f);
                 if self.kind == 2 && self.h.k > 0 {
-                    let c = rlpf(self.reese_cut(cx.sr), 0.6 - 0.25 * self.mv, cx.sr);
+                    let c = rlpf(self.reese_cut(cx.sr), self.reese_rq(), cx.sr);
                     self.rl_l.target(c);
                     self.rl_r.target(c);
                 }
@@ -2115,14 +2198,18 @@ impl HouseBass {
                 }
                 3 => {
                     if self.h.k % SUB as u64 == 0 {
-                        let c = rlpf(clipf(f * 14.0 * self.dark, 400.0, 6000.0), 0.7, cx.sr);
+                        // (Articulated, the filter closes from sixteen
+                        // times the note to five in 30 ms.)
+                        let cut = if self.art > 0 { clipf(f * (5.0 + 11.0 * self.sq_cut.next(kr)) * self.dark, 400.0, 7000.0) } else { clipf(f * 14.0 * self.dark, 400.0, 6000.0) };
+                        let c = rlpf(cut, 0.7, cx.sr);
                         if self.h.k == 0 {
                             self.rl_l = Biquad::new(c);
                         } else {
                             self.rl_l.target(c);
                         }
                     }
-                    let v = self.rl_l.next(self.pulse.next(f, 0.5, cx.isr)) * (0.45 + 0.55 * self.sq_fall.next(cx.sr)) * SQUARE_LEVEL;
+                    let floor = [0.45, 0.22, 0.5][self.art as usize];
+                    let v = self.rl_l.next(self.pulse.next(f, 0.5, cx.isr)) * (floor + (1.0 - floor) * self.sq_fall.next(cx.sr)) * SQUARE_LEVEL * ART_LEVEL[self.art as usize];
                     (v, v)
                 }
                 4 => {
@@ -2141,8 +2228,22 @@ impl HouseBass {
                     let s_lo = self.saws[0].next(f * 0.989, cx.isr);
                     let s_mid = self.saws[1].next(f, cx.isr);
                     let s_hi = self.saws[2].next(f * 1.011, cx.isr);
-                    let vl = self.rl_l.next(s_lo * 0.7 + s_mid * 0.5 + s_hi * 0.2) * 0.68 * self.gain;
-                    let vr = self.rl_r.next(s_hi * 0.7 + s_mid * 0.5 + s_lo * 0.2) * 0.68 * self.gain;
+                    let mut vl = self.rl_l.next(s_lo * 0.7 + s_mid * 0.5 + s_hi * 0.2) * 0.68 * self.gain;
+                    let mut vr = self.rl_r.next(s_hi * 0.7 + s_mid * 0.5 + s_lo * 0.2) * 0.68 * self.gain;
+                    // (The score's answering voice: the note's octave bent
+                    // by the note and its twelfth by the octave, driven,
+                    // and high-passed at 220 Hz after the drive.)
+                    if self.shape >= 4 && self.fm && self.mv > 0.0 {
+                        let rf = self.ride_f;
+                        self.ride_f_lag += (rf - self.ride_f_lag) * (1.0 - (-1.0 / (0.004 * cx.sr)).exp());
+                        let idx = 1.0 + 5.0 * rf;
+                        let m1 = self.ans[0].next(f, cx.isr) * idx;
+                        let m2 = self.ans[1].next(f * 2.0, cx.isr) * idx * 0.6;
+                        let a = self.ans[2].next_pm(f * 2.0, m1, cx.isr) + self.ans[3].next_pm(f * 3.0, m2, cx.isr) * 0.5;
+                        let a = self.ans_hp.next((a * (1.5 + 2.0 * rf)).tanh()) * self.ride_f_lag * WOBBLE_ANSWER;
+                        vl += a;
+                        vr += a;
+                    }
                     (vl, vr)
                 }
             };

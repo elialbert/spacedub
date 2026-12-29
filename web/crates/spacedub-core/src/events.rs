@@ -274,6 +274,13 @@ pub mod np {
     pub const R_MOVE: usize = 12;
     pub const R_SHAPE: usize = 10;
     pub const R_RATE: usize = 9;
+    /// The wobble's score (`x_wobble`): the figure, the sixteenth of the
+    /// eight bars the note starts on, and whether the FM voice answers.
+    pub const R_FIG: usize = 16;
+    pub const R_POS: usize = 17;
+    pub const R_FM: usize = 18;
+    /// The square articulated (`x_square_art`): 1 a stab, 2 a held note.
+    pub const SQ_ART: usize = 13;
     pub const BRIGHT: usize = 13;
     pub const VOWEL: usize = 7;
     pub const SCOOP: usize = 8;

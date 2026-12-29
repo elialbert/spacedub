@@ -51,6 +51,7 @@
 			subject: (get.(\x_subject) ? 0).round(0.05),
 			major: (get.(\x_major) ? 0).round(0.05),
 			steppers: (get.(\x_steppers) ? 0).round(0.05),
+			ab: if((get.(\x_grime_ab) ? 0) > 0.5) { 1 } { 0 },
 			// (A tempo pin of 60 BPM or more rides in House tempo's slot.)
 			houseBpm: if((get.(\x_tempo_pin) ? 0) >= 60) { get.(\x_tempo_pin).round } { if((get.(\x_house_bpm) ? 0) > 0.5) { 1 } { 0 } });
 	};
@@ -111,7 +112,7 @@
 		// (The station moves the dials at every riddim. The day it deals
 		// does not depend on where they stand, and is not dealt again.)
 		var key = if(stKey.notNil) { [tint, stKey] } { [tint, feel[\slow], feel[\sparse], feel[\static], feel[\bass], feel[\restless],
-			feel[\phrygian], feel[\offbeat], feel[\phrase4], feel[\poly], feel[\fourFloor], feel[\fast], feel[\dancehall], feel[\short], feel[\subject], feel[\houseBpm], feel[\gap], feel[\major], feel[\steppers]] };
+			feel[\phrygian], feel[\offbeat], feel[\phrase4], feel[\poly], feel[\fourFloor], feel[\fast], feel[\dancehall], feel[\short], feel[\subject], feel[\houseBpm], feel[\gap], feel[\major], feel[\steppers], feel[\ab]] };
 		// A dial being dragged crosses many steps, and dealing a day is
 		// some sixty riddims of work on the thread that plays the notes.
 		// So the old day plays on until the dial has rested a moment.
@@ -156,7 +157,7 @@
 			ctx[\deskAdd].(\feel_slow, 0, 1, ctx[\feelDefault][\slow], { });
 			ctx[\deskAdd].(\feel_sparse, 0, 1, ctx[\feelDefault][\sparse], { });
 			ctx[\deskAdd].(\feel_melodic, 0, 1, 1 - ctx[\feelDefault][\static], { });
-			ctx[\deskAdd].(\feel_bass, 0, 19, 0, { });
+			ctx[\deskAdd].(\feel_bass, 0, 20, 0, { });
 			ctx[\deskAdd].(\feel_restless, 0, 1, ctx[\feelDefault][\restless], { });
 			ctx[\deskAdd].(\feel_wander, 0, 1, 0.7, { });
 			// How much of each bass note is harmonics the ear can find.
@@ -192,6 +193,8 @@
 			ctx[\deskAdd].(\feel_gap, 0, 1, 0.4, { });
 			// The bass's subject (riddim.scd): off at 0.
 			ctx[\deskAdd].(\x_subject, 0, 1, 0, { });
+			// Grime in eight-bar A and B (riddim.scd): off at 0.
+			ctx[\deskAdd].(\x_grime_ab, 0, 1, 0, { });
 			// House tempo (riddim.scd): off at 0.
 			ctx[\deskAdd].(\x_house_bpm, 0, 1, 0, { });
 			// The frame's tempo, pinned (riddim.scd): off under 60.

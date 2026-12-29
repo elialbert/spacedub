@@ -40,6 +40,32 @@
 	// The square and the log drum (`x_bass_alt`), set by measurement so
 	// that each peaks where the other three kinds do.
 	var squareLevel = 0.8, logLevel = 0.6;
+	// The wobble's answering voice, set so that it peaks where the open
+	// reese does.
+	var wobbleAnswer = 0.24;
+	// The articulated square's level over the plain one's, a stab's and
+	// a held note's: its short front and closing filter peak lower.
+	var artLevel = [1, 1.4, 1.1];
+	// The wobble's score (`x_wobble`; MORE_BASS.md): three figures of two
+	// bars, each with a second form for the last two bars of eight, the
+	// turnaround. A figure is nine gestures, each [the sixteenth it
+	// starts on, of the two bars' 32; how many it lasts; how far the
+	// filter opens; 1 where it is an answer, which the FM voice may
+	// speak]. Between gestures the filter is shut: the quiet is around
+	// the halftime snare, on the 9th and the 25th sixteenth. The same
+	// table is in the browser engine (`WOBBLE` in dsp/band.rs).
+	var wobNo = [0, 1, 0, 0];
+	var wobble = [
+		[[0, 6, 1, 0], [10, 2, 0.8, 0], [12, 2, 0.9, 0], [16, 4, 1, 0], [20, 3, 0.9, 0], [26, 2, 0.8, 1], [28, 4, 1, 1], wobNo, wobNo],
+		[[0, 6, 1, 0], [10, 2, 0.8, 0], [12, 2, 0.9, 0], [16, 4, 1, 0], [20, 3, 0.9, 0], [26, 2, 0.85, 1],
+			[28, 4 / 3, 0.9, 1], [28 + (4 / 3), 4 / 3, 0.95, 1], [28 + (8 / 3), 4 / 3, 1, 1]],
+		[[0, 4, 1, 0], [4, 3, 0.85, 0], [10, 6, 1, 0], [16, 2, 0.8, 0], [18, 2, 0.9, 0], [20, 3, 1, 0], [26, 6, 1, 1], wobNo, wobNo],
+		[[0, 4, 1, 0], [4, 3, 0.85, 0], [10, 6, 1, 0], [16, 2, 0.8, 0], [18, 2, 0.9, 0], [20, 3, 1, 0],
+			[26, 2, 0.9, 1], [28, 2, 0.95, 1], [30, 2, 1, 1]],
+		[[0, 7, 1, 0], [10, 2, 0.8, 0], [12, 4, 1, 0], [16, 7, 1, 0], [26, 2, 0.85, 1], [28, 2, 0.9, 1], [30, 2, 0.8, 1], wobNo, wobNo],
+		[[0, 7, 1, 0], [10, 2, 0.8, 0], [12, 4, 1, 0], [16, 4, 1, 0], [20, 3, 0.9, 0],
+			[26, 4 / 3, 0.9, 1], [26 + (4 / 3), 4 / 3, 0.9, 1], [26 + (8 / 3), 4 / 3, 0.95, 1], [30, 2, 1, 1]]
+	];
 
 	// The character dials (see "Character" in spec.md) reach every voice
 	// as three numbers from 0 to 1: `crunch`, `deep` and `organic`. At 0 a
@@ -603,12 +629,34 @@
 	// at `rate` Hz that starts shut. An open filter is a louder reese, so
 	// it comes down as it opens, by 5 dB wide open. At 0 the filter
 	// follows the note, as it did.
+	// `shape` 4 is the wobble's score (`x_wobble`; MORE_BASS.md): the
+	// filter plays a written rhythm of two bars in place of a steady
+	// wobble. `rate` is then sixteenths a second, `pos` the sixteenth of
+	// the eight bars the note starts on and `fig` the figure, so that
+	// the rhythm is the bar's and not the note's: a new note under a
+	// gesture goes on with it. Each gesture opens fast and closes slower
+	// (three tenths and seven), from 190 Hz to between 1.15 and 2.3 kHz
+	// by `move`, more resonant than the steady wobble; shut, the reese
+	// drops to three tenths, so that the gaps are gaps, and wide open it
+	// comes down by 1 dB, to peak where the steady wobble does. With `fm` at 1
+	// the answers of the figure are not the reese's: a second voice
+	// speaks them, two sines bent by two more (the note's octave bent by
+	// the note, and its twelfth by the octave), driven, and high-passed
+	// at 220 Hz after the drive.
+	// `art` (`x_square_art`) is the square articulated: 1 a stab, 2 a
+	// held note. It starts in 3 ms and ends in 25, its filter closes
+	// from sixteen times the note to five in 30 ms, a stab falls to
+	// 22% in 35 ms and a held note to a half in 50, and it takes less
+	// of the crunch. At 0 the square is as it was.
 	SynthDef(\sdHouseBass, { |out = 0, freq = 98, from = 98, slide = 0.03, amp = 1, dur = 0.2, kind = 0,
-			attack = 0.004, deep = 0, crunch = 0, tail = 0, move = 0, shape = 0, rate = 2|
+			attack = 0.004, deep = 0, crunch = 0, tail = 0, move = 0, shape = 0, rate = 2,
+			fig = 0, pos = 0, fm = 0, art = 0|
 		var hold = dur.max(0.04), dark = 1 - (deep * 0.4), loF = lowest * 2;
 		var f = (XLine.kr(from.max(loF), freq.max(loF), slide.max(0.001))
 			* (1 - (tail.clip(0, 1) * 0.06 * EnvGen.kr(Env([0, 0, 1], [hold * 0.55, (hold * 0.45) + 0.1], 2))))).max(loF);
-		var env = EnvGen.ar(Env.linen(attack.clip(0.002, 0.05), hold, 0.05, 1, \sine), doneAction: 2);
+		var arted = art > 0;
+		var env = EnvGen.ar(Env.linen(Select.kr(arted, [attack.clip(0.002, 0.05), 0.003]), hold,
+			Select.kr(arted, [0.05, 0.025]), 1, \sine), doneAction: 2);
 		// (It starts at its top: a filter that is opened in a jump rings.)
 		var fall = EnvGen.ar(Env([1, 0], [(hold * 0.9).max(0.06)], -4));
 		var perc3 = EnvGen.ar(Env([1, 0], [(hold * 0.6).clip(0.035, 0.14)], -5));
@@ -619,24 +667,44 @@
 			* (0.35 + (0.65 * fall));
 		var sLo = Saw.ar(f * 0.989), sMid = Saw.ar(f), sHi = Saw.ar(f * 1.011);
 		var mv = move.clip(0, 1), ph = Line.kr(0, 1, hold), secs = Line.kr(0, hold + 0.2, hold + 0.2);
-		var ride = Select.kr(shape.round.clip(0, 3), [ph, 1 - ph, (ph * pi).sin, 0.5 - (0.5 * (2pi * rate * secs).cos)]);
-		var rCut = Select.kr(mv > 0, [(f * 4.5 * dark).clip(180, 1600), 180 * (2 ** (3.5 * mv * ride))]);
-		var rRq = 0.6 - (0.25 * mv);
+		// The score: where the note is in the eight bars, the row of the
+		// table that is (the figure, and its turnaround in the last two
+		// bars), and what its gestures add up to there, the reese's and
+		// the answering voice's.
+		var scored = (shape.round >= 4) * (mv > 0), fmOn = fm > 0.5;
+		var at = pos + (secs * rate), row = ((fig.round.clip(0, 2) * 2) + (((at / 32).floor % 4) >= 3)), pp = at % 32;
+		var gest = 9.collect { |k|
+			var g = 4.collect { |j| Select.kr(row, wobble.collect { |r| r[k][j] }) };
+			var x = (pp - g[0]) / g[1], in = (x >= 0) * (x < 1);
+			var sm = (x / 0.3).min((1 - x) / 0.7).clip(0, 1);
+			[sm * sm * (3 - (2 * sm)) * g[2] * in, g[3] * fmOn];
+		};
+		var rideR = gest.collect { |g| g[0] * (1 - g[1]) }.sum.clip(0, 1);
+		var rideF = gest.collect { |g| g[0] * g[1] }.sum.clip(0, 1);
+		var ride = Select.kr(shape.round.clip(0, 4), [ph, 1 - ph, (ph * pi).sin, 0.5 - (0.5 * (2pi * rate * secs).cos), rideR]);
+		var rCut = Select.kr(mv > 0, [(f * 4.5 * dark).clip(180, 1600),
+			Select.kr(scored, [180 * (2 ** (3.5 * mv * ride)), 190 * (2 ** ((2.6 + mv) * rideR))])]);
+		var rRq = Select.kr(scored, [0.6 - (0.25 * mv), 0.5 - (0.2 * mv)]);
 		var reese = [
 			RLPF.ar((sLo * 0.7) + (sMid * 0.5) + (sHi * 0.2), rCut, rRq),
 			RLPF.ar((sHi * 0.7) + (sMid * 0.5) + (sLo * 0.2), rCut, rRq)
-		] * 0.68 * (1 - (0.45 * mv * ride));
-		var square = RLPF.ar(Pulse.ar(f, 0.5), (f * 14 * dark).clip(400, 6000), 0.7)
-			* (0.45 + (0.55 * EnvGen.ar(Env([1, 0], [0.05], -4))));
+		] * 0.68 * Select.kr(scored, [1 - (0.45 * mv * ride), (0.3 + (0.7 * rideR.sqrt)) * (1 - (0.1 * rideR))]);
+		var fmIdx = 1 + (5 * rideF);
+		var answer = HPF.ar((((SinOsc.ar(f * 2, SinOsc.ar(f) * fmIdx) + (SinOsc.ar(f * 3, SinOsc.ar(f * 2) * fmIdx * 0.6) * 0.5))
+			* (1.5 + (2 * rideF))).tanh), 220) * Lag.kr(rideF, 0.004) * wobbleAnswer * scored;
+		var sqCut = EnvGen.ar(Env([1, 0], [0.03], -4));
+		var square = RLPF.ar(Pulse.ar(f, 0.5), Select.kr(arted, [(f * 14 * dark).clip(400, 6000), (f * (5 + (11 * sqCut)) * dark).clip(400, 7000)]), 0.7)
+			* Select.kr(art.round.clip(0, 2), [0.45 + (0.55 * EnvGen.ar(Env([1, 0], [0.05], -4))),
+				(0.22 + (0.78 * EnvGen.ar(Env([1, 0], [0.035], -4)))) * artLevel[1], (0.5 + (0.5 * EnvGen.ar(Env([1, 0], [0.05], -4)))) * artLevel[2]]);
 		var lf = f * (1 + (0.3348 * EnvGen.ar(Env([1, 0], [0.04], -3))));
 		var logDrum = (((SinOsc.ar(lf) + (SinOsc.ar(lf * 2, 0.4) * 0.55)) * 1.6).tanh
 				* EnvGen.ar(Env([1, 0], [(hold + 0.12).clip(0.12, 0.45)], -4)))
 			+ (BPF.ar(WhiteNoise.ar, 1100, 0.5) * EnvGen.ar(Env.perc(0.0005, 0.012)) * 0.6)
 			+ (SinOsc.ar(lf * 3.01) * EnvGen.ar(Env.perc(0.0005, 0.03)) * 0.25);
-		var sig = Select.ar(kind.round.clip(0, 4), [(organ * 0.5) ! 2, (pluck * 0.9) ! 2, reese,
+		var sig = Select.ar(kind.round.clip(0, 4), [(organ * 0.5) ! 2, (pluck * 0.9) ! 2, reese + (answer ! 2),
 			(square * squareLevel) ! 2, (logDrum * logLevel) ! 2]);
 		sig = HPF.ar(HPF.ar(sig, 85), 85);
-		sig = crunchFn.((sig * env * amp * 0.5).tanh, crunch * 0.5, 4000);
+		sig = crunchFn.((sig * env * amp * 0.5).tanh, crunch * Select.kr(arted, [0.5, 0.15]), 4000);
 		// (Turned over: two high-passes at 85 Hz put the layer's lowest
 		// octave half a turn ahead of the body's own harmonics there, and
 		// the sum was less than the body alone. BUGS.md, 51.)

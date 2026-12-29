@@ -826,6 +826,116 @@ Retrofit candidates: half-time drops on `jungle dub`, `ragga jungle`,
 house` and `club 128` at a half; slowing into the wash on `dub plate`,
 `black ark` and `space echo`.
 
+### 4.9 Wrap-up: the skank's click in front of the kick
+
+Not a new sound: a fault to fix before the plan is called done. Found
+from Eli's mark of 2026-12-29, 12:43 (`20261229-124332`, tagged
+"harsh"; he said: "playing dub plate, hearing what sounds like a weird
+little click right in front of the main kick, on some beats"). Diagnosed
+the same day, nothing changed yet.
+
+**What he heard.** The skank's chop landing about 10 ms ahead of the
+kick. Two hits that close are not heard as two: the chop's bright front
+reads as a click on the front of the kick.
+
+**Why it happens.** Three things in `playStep` (`engine/seq.scd`; the
+same in `src/music/seq.rs`) add up:
+
+1. The drums are played late by the riddim's `lag`. Every step has two
+   times: `t` (the grid, with swing) and `td = t + riddim[\lag]`. The
+   kick, the snare and the hats are sent at `td`. `lag` is dealt with
+   the riddim: 7 ms on the marked one, 11 ms on others.
+2. The skank is sent at `t`, not `td`: it is a chord, not a drum.
+3. Shared pocket (`x_pocket`, 80% on `dub plate`) moves the skank
+   earlier still on a riddim with swing or lag: `pkSkank` is -4 ms at
+   full before the middle of the bar and -3 ms after it, so -3.2 and
+   -2.4 ms here.
+
+So the skank is `lag` plus 2.4 to 3.2 ms ahead of the drums' time. That
+is by design and harmless while no drum plays on the skank's steps (4
+and 12, beats two and four): a one-drop has its kick on three, a rockers
+on one and three. **A steppers has a kick on every beat**, so on two and
+four the chop and the kick are 10 ms apart. The marked riddim was a
+steppers (in Eb minor, 98 BPM, seed 1452334442, bar 20). That is the
+"on some beats", and why he has not heard it on every track: it needs a
+steppers (by the seed, or `x_steppers`), or a kick version
+(`x_kick_ver`) that writes a kick on step 4 or 12, and the skank
+playing at that moment.
+
+**The evidence.**
+
+- His clip (`renders/mark-20261229-124332.wav`, 30 s): against a grid
+  fitted to the kicks, a burst from 400 Hz to 3 kHz sits 4 to 10 ms
+  before the kick on beats 2, 10, 16, 18, 22, 32 and 46 of 48, all of
+  them beats two or four of a bar, and on no other beat. It is not the
+  bass, which is also on the grid and so 7 ms ahead of the kick: the
+  bass's own entries (beats 2, 10, 18, 34) do not line up with the
+  bursts (34 has a bass entry and no burst; 16, 22, 32 and 46 have a
+  burst and no bass entry), and its 4 ms attack has nothing up there.
+- Offline in the browser engine, which has the same timing: `dub plate`
+  with `x_steppers=1` (a steppers at 108 BPM, `lag` 0.011), rendered
+  twice, once with `skank.mute=1`. The difference of the two renders is
+  the skank alone, and each chop begins 14.3 ms (beat two) or 13.5 ms
+  (beat four) before the kick's click: 11 ms of lag plus 3.2 or 2.4 of
+  pocket, to the tenth of a millisecond.
+
+```sh
+cd web
+C=target/release/spacedub-cli
+$C render --out full.wav --seconds 24 --unix 1798569812 --tz -21600 \
+    --preset "dub plate" --set x_steppers=1 --bar 20 --no-conductor
+$C render --out noskank.wav --seconds 24 --unix 1798569812 --tz -21600 \
+    --preset "dub plate" --set x_steppers=1 --set skank.mute=1 --bar 20 --no-conductor
+# full minus noskank is the skank; compare its onsets with the kick's.
+```
+
+**The fix.** On a step where a kick plays, the skank is sent at the
+kick's time: `td`, with no pocket offset. Everywhere else it is as it
+is, `t + pkSkank`.
+
+- "A kick plays" has to mean the kick this bar really has, as the 808's
+  `kickHere` already works out: the version's pattern (`kickFor`), not
+  the riddim's first; under a break, the break's kick on that slot; and
+  not where an 808 stood the kick down (`eightNow`) or the kick is cut
+  (`mutedAt`). Reuse `kickHere`, which batch 5 wrote for exactly this
+  question, and lift its `x_808 > 0` guard in the browser engine, where
+  it is only worked out with the 808 on.
+- Both engines in one change (`engine/seq.scd`, about where
+  `note.(\skank, t + pkSkank, ...)` is; `src/music/seq.rs`, the same
+  note).
+- No dial. It is a fault, not a taste: nobody wants the flam back. If
+  Eli would rather keep the skank a hair ahead of the kick as the
+  pocket means it, the alternative is `td + pkSkank` (3 ms ahead in
+  place of 10), but 3 ms is still inside what the ear fuses, so start
+  with `td`.
+- The organ's bubble and the stab are on the grid too and can meet a
+  kick the same way. Their fronts are softer and no mark names them:
+  measure them with the same two-render difference before touching
+  them, and leave them if nothing shows.
+
+**What it moves.** Skank times on steps that have a kick: every
+steppers riddim, and the kick versions that add a hit on 4 or 12. The
+passages as played with a steppers in them are posted again from the
+dev engine (`sc_perf_68`, `steppers`, and `sc_perf_72`, which sets
+`x_steppers`; and any other whose seed deals a steppers: `cargo test
+--release` names them). A one-drop or rockers passage must come out
+byte for byte as it was: that is the proof nothing else moved.
+
+**To check.** The two-render difference above, after the fix: the
+skank's onsets within a millisecond of the kick's on beats two and
+four. A test beside the pocket's that counts, over a steppers passage,
+skank notes within 1 ms of a kick (all of them on kick steps) and, over
+a one-drop, skank times unchanged. Then restart the dev engine, post
+the fixtures, restart the live engine and tell him.
+
+**For his ear** (`docs/LISTENING.md` when it is built): `dub plate` or
+`steppers` on a steppers riddim, beats two and four. Is the click
+gone, and does the chop now sound like part of the kick or still like
+a chord? In the same clip the rim lands 2 to 8 ms after the kick on
+three (the pocket sits it behind, and Ghost notes vary it): that one is
+meant, but ask whether it reads as a flam now that he is listening for
+one.
+
 ## 5. The preset lists
 
 `GENRES` in both pages, as it will stand when everything is built. New
@@ -907,6 +1017,8 @@ and what was measured).
    the bass on the echo's rhythm; the retrofit on dub presets only.
 8. Batch 7: ring modulator, beatless, one preset, the retrofit.
 9. Batch 8: half-time drops, slowing, the lift; the retrofit.
+10. Wrap-up: the skank goes with the kick where a kick plays (4.9), in
+    both engines; the steppers fixtures posted again.
 
 After each: the batch's section in `spec.md`, `STATE.md` overwritten,
 `LISTENING.md` added to, this file's table in section 1 marked with what
