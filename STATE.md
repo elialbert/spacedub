@@ -7,21 +7,27 @@ Eli has heard and what to ask him is in
 
 ## Now
 
-**The new-ground plan is being built; batch 0 of 8 is done.**
+**The new-ground plan is being built; batches 0 and 1 of 8 are done.**
 (2026-12-29.) [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md) opens
 with what is built and where each batch left the plan; `spec.md`, "New
 ground", has what was measured and the table of retrofits.
 
+- **Batch 1**: key change at a drop (`x_key`, `x_key_move`, Story
+  group) and major keys (`x_major`, Chords & melody), in both engines;
+  `lovers rock` (from `melodic`) and `dub disco` (from `deep house`); and
+  Key change at 20% on `piano house`, `club 128` and `liquid`. 44
+  presets. Not heard.
 - **Batch 0**: three presets from dials that were there, `trip hop`
   (from `ghost room`), `deep 140` (from `pressure`) and `minimal` (from
-  `tech house`). 42 presets. No engine code changed. `steppers` waits
-  for batch 4: it needs a dial that weights the skeleton's draw.
+  `tech house`). `steppers` waits for batch 4: it needs a dial that
+  weights the skeleton's draw.
 - **Before it, nine batches** in both engines (the newest: Story, jungle
   and drum and bass, builds and drops), each with a section in
   `spec.md`, section 6. Most of it has not been heard.
-- **The SC engine is off** (`state/off`, as of 2026-12-29 morning). It
-  loads the new presets when Eli switches it on; no dial was added, so
-  nothing is lost by a save.
+- **The SC engine is off** (`state/off`, as of 2026-12-29). It loads the
+  new code when Eli switches it on. **Three dials were added in batch 1:
+  if the engine is ever found running code from before `979ff5c`, it has
+  to be restarted before he saves a preset, or the save loses them.**
 - **Three things he asked for on the evening of 2026-12-28**, all in both
   engines: the preset lists by genre with `e1` off them; **Gap between
   tracks** (`feel_gap`, Form group, rests at 40%); **Lighter clap**
@@ -41,22 +47,38 @@ ground", has what was measured and the table of retrofits.
   it's awesome"; Break squash at 60% was the answer to his one note), and
   the house builds once on the web version ("too many drops": Breakdowns
   came down). `dubstep` is his own save from the panel: leave the file.
-- **125 Rust tests pass** (`cd web && cargo test --release`, about six
+- **135 Rust tests pass** (`cd web && cargo test --release`, about six
   minutes), and `web/test/browser.mjs` passes. `scripts/check-safety.py`
   last passed on the dev engine on 2026-12-28; nothing in the signal
   path has changed since.
 
 ## Next
 
-**Batch 1 of [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md)**: key
-change at a drop (`x_key`, `x_key_move`), then major keys (`x_major`),
-then `lovers rock` and `dub disco`, then the retrofit. Finish each batch
-(both engines, tests, `spec.md`, `LISTENING.md`, this file, commit and
-push) before the next. The plan's section 2, on keeping the character of
-what is there, is the part Eli called the key. A new batch's tests go in
-`tests/groundN.rs`; a new preset goes in `MADE_FROM` there, in `GENRES`
-on both pages, in `parity.rs` (a dump and a passage) and in a limits
-test in `safety.rs`.
+**Batch 2 of [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md)**:
+the chorus, ensemble and flanger on the chord voices' strips (`x_chorus`,
+`x_chorus_kind`), turned on in `lovers rock` and `dub disco`, then the
+retrofit. It touches the desk's signal path: run
+`scripts/check-safety.py` on the dev engine. Finish each batch (both
+engines, tests, `spec.md`, `LISTENING.md`, this file, commit and push)
+before the next. The plan's section 2, on keeping the character of what
+is there, is the part Eli called the key. How a batch is laid out:
+
+- Tests go in `tests/groundN.rs`; a new preset goes in `MADE_FROM`
+  there, in `GENRES` on both pages, in `parity.rs` (a dump and a
+  passage) and in a limits test in `safety.rs`.
+- Three commits a batch: the technique, the presets, the retrofit.
+- The retrofit budget so far is in `spec.md`, "Who has what": `piano
+  house`, `club 128` and `liquid` each have one technique of their two.
+- `scripts/make-preset.py PARENT NAME "what it is" key=value...` writes
+  a preset from its parent's dials. A retrofit adds its dials and one
+  header line to the file by hand, keeping the lines sorted.
+- To prove "at rest, nothing" on SuperCollider: restart the dev engine,
+  post a few existing fixtures to a scratch folder with
+  `scripts/dev-post.py` and `cmp` them with the repo's.
+- The key change is the pattern for a choice the conductor makes at a
+  drop (`keyOf` beside `storyOf`); batch 7's half-time drops are one
+  more. Batches 3 and 6 want the key now playing: the sequencer's
+  riddim inside `playStep` already has its root moved.
 
 Meanwhile Eli listens, one thing at a time (`docs/LISTENING.md` says where to start
 him for each batch). Then, by what he says: raise a default, change a

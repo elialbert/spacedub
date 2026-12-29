@@ -660,6 +660,10 @@ fn key_changes_and_major_keys_stay_inside_the_limits() {
     // highest, with a build into every drop.
     both("deep house", 40, 1798315200.0 + 4.0 * 3600.0);
     both("tech house", 40, 1798315200.0);
+    // And two of the presets the retrofit turned the key change on for,
+    // across the drops their tracks change at.
+    both("piano house", 60, 1798315200.0 + 2.0 * 3600.0);
+    both("liquid", 80, 1798315200.0);
 }
 
 #[test]

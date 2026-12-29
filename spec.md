@@ -1627,7 +1627,9 @@ most five presets a technique and two techniques a preset.
 
 | Preset | Technique | Dial | Since |
 | --- | --- | --- | --- |
-| (none yet) | | | |
+| `piano house` | Key change | `x_key` 0.2, a tone | batch 1 |
+| `club 128` | Key change | `x_key` 0.2, a tone | batch 1 |
+| `liquid` | Key change | `x_key` 0.2, a tone or a minor third | batch 1 |
 
 #### Batch 0: presets from what was there
 
@@ -1788,6 +1790,27 @@ Two presets (44 in all), neither raising `bass_shelf_db`, `bus_makeup`,
 | --- | --- | --- |
 | `lovers rock` | `melodic` | Major keys 85%. The chords on the electric piano (Synth 15%, Piano 20%), the organ's fader up 2 dB for the bubble, the melodica and the horn as its parent has them, Vocal chops 15%, the room 2.2 s. Soft: Crunchier 12%, Drop impact off, Density up to 0.25 (fewer drops), Tape brake 5%, no siren. No key change: it is a roots preset. Its day is `melodic`'s day, tempo for tempo and root for root. It gets its chorus in batch 2. |
 | `dub disco` | `deep house` | Pin 112, Major keys 60%, Key change 40% with the move between a tone and a minor third. The Organ house bass (the octave jump) under a plucked layer at 50%, Congas 70%, Shaker 75%, Driving hats 60%, the clap as its parent has it, the dub hand on the builds at 80%, the echo's feedback 0.62 and its return up 2 dB, the stab sent to it at -10 dB, Wetness 0.3, Melodic 60%. It gets its chorus in batch 2. |
+
+The retrofit (its own commit; each file's header says so, and `x_key` at
+0 in a file gives the preset as it was). Key change at 20%, half of `dub
+disco`'s 40%: the main drop alone, on two tracks in five.
+
+| Preset | Why this one | What the dial did |
+| --- | --- | --- |
+| `piano house` | Its chords are a diatonic riff on the piano (Piano 90%), the voice a key is heard on most plainly, and 16 of a day's 24 hourly tracks have two chords. | 8 of 24 tracks change, a tone up. At 16:00, back from the drop at bar 80: 724 of the next sixteen bars' 1,488 notes are at another pitch, and none is added or lost. |
+| `club 128` | Melodic at 85%: 23 of 24 tracks have two chords, with ninths. | 7 of 24 tracks, a tone up. At 16:00 from bar 80: 300 of 949 notes. |
+| `liquid` | Melodic at 100%: every track has two chords, on the piano over a pad, and the pad beginning again in the new key is the lift. | 13 of 24 tracks, a tone or a minor third up. At 14:00 from bar 94: 328 of 1,249 notes. |
+
+Weighed and left: `deep house` (18 of its 24 tracks are on one chord, by
+Eli's own setting of Melodic, and a one-chord riddim that changes key is
+another kind of music; it is the first candidate for the chorus),
+`forest psy` (kept for the arpeggio; two techniques a preset is the
+budget) and `melodic` (the plan named it, but it is one of the eleven
+roots presets, which get no key change). One older fixture moved,
+`sc_dump_23` (`liquid` at 14:00), by one line: "DUMP key bar 94 semis 2".
+It was posted again from the dev SuperCollider engine, with eight bars
+across that drop (`sc_perf_51`). The other fixtures of the three presets
+are from tracks that draw no change and did not move.
 
 What was measured (`tests/ground1.rs`, `tests/parity.rs`,
 `tests/safety.rs`, the dev SuperCollider engine):

@@ -24,6 +24,19 @@ what was measured):
   `deep 140` has Break at 45%, not 50 (at 50 it was no sparser than its
   parent); `deep 140` sits under "Dubstep and dancehall" until the
   headings are split in batches 4 and 5.
+- **Batch 1, 2026-12-29**: key change (`x_key`, `x_key_move`), major
+  keys (`x_major`), `lovers rock`, `dub disco`, and Key change at 20% on
+  `piano house`, `club 128` and `liquid`. Where it left the plan: a move
+  that does not fit the sub falls to the next smaller move (the plan had
+  "no change"); the two dials are not in the script's key, since the
+  script has nothing that depends on the key; a build asked for by hand
+  changes key for its eight bars of peak; in ionian the diminished chord
+  on the seventh degree is replaced by the second's; the retrofit is at
+  20% (half of `dub disco`'s 40%, by section 2), on three presets and
+  not five: `melodic` is a roots preset, `deep house` is mostly on one
+  chord, `forest psy` keeps its budget for the arpeggio. The move's dial
+  is a tone at 0, a minor third at 50% and a fourth at 100%, each drop
+  picking between two neighbours.
 
 ## 1. The short version
 

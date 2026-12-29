@@ -428,6 +428,10 @@ const PASSAGES: &[Passage] = &[
     // from its main drop at bar 96 a minor third up.)
     Passage { n: 49, preset: "lovers rock", unix: 1798318800.0, bar: 24, bars: 16, sets: &[] },
     Passage { n: 50, preset: "dub disco", unix: 1798318800.0, bar: 88, bars: 16, sets: &[] },
+    // The retrofit: `liquid` has Key change at 20%, and its track at 14:00
+    // comes back from the main drop at bar 94 a tone up, the pad with it.
+    // (`sc_dump_23` was posted again for the same: one line more.)
+    Passage { n: 51, preset: "liquid", unix: 1798315200.0, bar: 90, bars: 8, sets: &[] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

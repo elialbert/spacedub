@@ -303,3 +303,47 @@ fn lovers_rock_and_dub_disco_are_what_they_say() {
 fn unused(_: &spacedub_core::params::Tuning) {
     let _ = tuning;
 }
+
+/// The retrofit: Key change at 20% on three presets that were there. What
+/// it does to each over a day's tracks (and to `deep house` and `forest
+/// psy`, which were weighed and left). It is the only thing that moved:
+/// with the dial at 0 each file is the preset as it was, which the older
+/// fixtures of `piano house` and `liquid` in `parity.rs` hold.
+#[test]
+fn the_retrofit_changes_key_at_the_main_drop_two_tracks_in_five() {
+    for name in ["piano house", "club 128", "liquid"] {
+        assert_eq!(tuning(name)["x_key"], 0.2, "{}", name);
+    }
+    for name in ["e1", "plain", "bare", "biokinetics", "dubstep", "dub plate", "black ark", "nyabinghi", "on-u live", "mc session", "call and answer", "melodic", "phrygian", "odd time", "lovers rock"] {
+        assert_eq!(tuning(name).get("x_key").copied().unwrap_or(0.0), 0.0, "{} is not to have a key change", name);
+        assert_eq!(tuning(name).get("x_major").copied().unwrap_or(0.0), if name == "lovers rock" { 0.85 } else { 0.0 }, "{} is not to be major", name);
+    }
+    let mut total = 0;
+    for (preset, mv) in [("piano house", 0.0), ("club 128", 0.0), ("deep house", 0.5), ("liquid", 0.25), ("forest psy", 0.25)] {
+        let (mut tracks, mut changed, mut two, mut shown) = (0, 0, 0, false);
+        for hour in 0..24 {
+            let unix = UNIX + hour as f64 * 3600.0;
+            let mut c = ctl(preset, &[("x_key", 0.2), ("x_key_move", mv)], unix);
+            let r = c.seq.riddim.clone().unwrap();
+            let now = c.seq_now();
+            let keys: Vec<(i64, i64)> = c.dump(now).iter().filter(|l| l.starts_with("DUMP key")).map(|l| { let w: Vec<&str> = l.split_whitespace().collect(); (w[3].parse().unwrap(), w[5].parse().unwrap()) }).collect();
+            tracks += 1;
+            if r.chords.len() > 1 { two += 1; }
+            if let Some((bar, k)) = keys.first() {
+                changed += 1;
+                if !shown {
+                    shown = true;
+                    let a = c.perf(*bar, 16);
+                    let b = ctl(preset, &[("x_key", 0.0)], unix).perf(*bar, 16);
+                    let moved = a.iter().zip(b.iter()).filter(|(x, y)| x.2.iter().zip(y.2.iter()).any(|(p, q)| !(p.is_nan() && q.is_nan()) && p != q)).count();
+                    println!("  {} at {:02}:00: back from the drop at bar {} {:+} semitones; in the sixteen bars after it {} of {} notes are at another pitch ({} notes without the dial)", preset, (14 + hour) % 24, bar, k, moved, a.len(), b.len());
+                }
+            }
+        }
+        println!("{}: {} of {} tracks change key at the main drop with the dial at 20%; {} of them have two chords", preset, changed, tracks, two);
+        assert!(changed >= 4 && changed <= 15, "{}: {} of {} tracks change key", preset, changed, tracks);
+        total += changed;
+    }
+    // (Two in five of 120 is 48.)
+    assert!((total as f64 / 120.0 - 0.4).abs() < 0.12);
+}
