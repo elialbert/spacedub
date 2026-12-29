@@ -41,7 +41,13 @@ window.build = function () {
   return r;
 };
 let meterV = null;
-window.meters = function (v) { meterV = v; if (open) drawMeters(); return meters0.apply(this, arguments); };
+const hist = [];   // the output's peak and the sub's level, ten a second, for the picture
+window.meters = function (v) {
+  meterV = v;
+  hist.push([v[0], v[2]]); if (hist.length > 300) hist.shift();
+  if (open) drawMeters();
+  return meters0.apply(this, arguments);
+};
 
 // The page's groups, as modules. A group this list does not know goes
 // into "More", so nothing the page has is left off the board.
@@ -59,6 +65,7 @@ const RACK = [
 const HUES = ['#f0a63a', '#4fd1c5', '#f2674e', '#8bd450', '#5aa9f5', '#c58af9', '#f5d76e', '#ff8fb0'];
 const SEND = { echo: '#f0a63a', spring: '#8bd450', chamber: '#5aa9f5' };
 const SHORT = { 'echo.head2': 'Head 2 level', 'echo.head2_ratio': 'Head 2 time', 'echo.smear': 'Time smear', 'echo.run_fb': 'Runaway feedback', 'bus_sweep': 'Sweep' };
+const VIS = { perc: /hand drums|\bperc\b/ };
 const STRIP_KEY = /^(fader|hpf|mute|pre|send_\w+|throw_\w+)$/;
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -82,7 +89,7 @@ function touched(node, key) {
     const b = batch; batch = [];
     if (b.length > 8) recent.unshift({ txt: b.length + ' controls moved at once' });
     else b.forEach(k => { recent = recent.filter(r => r.key !== k); recent.unshift({ key: k }); });
-    recent.length = Math.min(recent.length, 5);
+    recent.length = Math.min(recent.length, 3);
   }, 40);
 }
 function valText(k) {
@@ -121,14 +128,13 @@ function hover(node, key, more) {
   node.addEventListener('mouseenter', () => { if (!tipAt || !tipAt.stay) tipShow(node, key, more); });
   node.addEventListener('mouseleave', () => tipHide(node));
 }
-// In your hands: a control the conductor was playing, taken by a hand
-// here. The engine only says how many there are (and the SuperCollider
-// one says so once a bar), so this is a best guess: when the number goes
-// up, the controls touched last are the ones marked, and every mark goes
-// when the number is back to nought (Give back, or a new preset). A
-// throw is given back as it is let go, and is never marked.
+// In your hands: a control the conductor was playing, taken by a hand,
+// here or on the phone. The engines name them in `cond.hands`. An engine
+// from before that only says how many there are, and then this is a best
+// guess: when the number goes up, the controls touched last are the ones
+// marked, and every mark goes when the number is back to nought.
 const mine = new Set(), boxes = {};
-let cands = [], ovWas = 0;
+let cands = [], ovWas = 0, handsWas = null;
 function markMine() { for (const k in boxes) boxes[k].forEach(b => b.classList.toggle('mine', mine.has(k))); }
 function took(key) {
   if (mine.has(key) || !dk.cond_auto || !(st.band || {}).playing) return;
@@ -136,7 +142,14 @@ function took(key) {
   cands.push({ key, t: Date.now() });
 }
 setInterval(() => {
-  const n = (st.cond || {}).overrides || 0;
+  const n = (st.cond || {}).overrides || 0, named = (st.cond || {}).hands;
+  // An engine that names them (cond.hands) is believed; the guess is for
+  // one that does not yet.
+  if (typeof named === 'string') {
+    if (named !== handsWas) { handsWas = named; mine.clear(); named.split(',').filter(Boolean).forEach(k => mine.add(k)); markMine(); }
+    cands = []; ovWas = n;
+    return;
+  }
   cands = cands.filter(c => Date.now() - c.t < 8000);
   if (n > ovWas && cands.length) { cands.slice(ovWas - n).forEach(c => mine.add(c.key)); cands = []; markMine(); }
   if (!n && mine.size) { mine.clear(); markMine(); }
@@ -269,7 +282,9 @@ function fader(key) {
   const sp = (st.spec || {})[key];
   const box = el('div', 'bd-fader');
   const cap = el('div', 'bd-fcap');
-  box.appendChild(el('div', 'bd-slot')); box.appendChild(cap);
+  const lv = el('div', 'bd-lv'); lv.appendChild(el('i'));
+  box.appendChild(el('div', 'bd-slot')); box.appendChild(lv); box.appendChild(cap);
+  box._lv = lv.firstChild;
   if (!sp) return box;
   const [lo, hi] = sp;
   const toX = v => clamp((v - lo) / (hi - lo));
@@ -346,7 +361,7 @@ function frame() {
   S.cond = button('CONDUCTOR', 'amber', press('cAuto'));
   S.mark = button('MARK', 'red', () => { press('mMark')(); S.mark.classList.add('on'); setTimeout(() => S.mark.classList.remove('on'), 500); });
   S.give = button('GIVE BACK', '', press('cGive'));
-  S.drop = button('BUILD & DROP', 'red', () => { send({ cmd: 'p', k: 'build_now', v: 1 }); S.drop.classList.add('on'); setTimeout(() => S.drop.classList.remove('on'), 500); });
+  S.drop = button('BUILD & DROP', 'red', () => { send({ cmd: 'p', k: 'build_now', v: 1 }); S.drop._pressed = true; S.drop.classList.add('on'); setTimeout(() => { S.drop._pressed = false; }, 500); });
   [S.start, S.hold, S.skip, S.mark, S.cond, S.give, S.drop].forEach(b => tr.appendChild(b));
   top.appendChild(tr);
 
@@ -355,8 +370,8 @@ function frame() {
   S.title = a.querySelector('b'); S.sub = a.querySelector('span'); S.line = a.querySelector('.bd-lcdline'); S.more = a.querySelector('pre'); S.prog = a.querySelector('.bd-prog i');
   top.appendChild(a);
   const b = el('div', 'bd-lcd bd-side');
-  b.innerHTML = '<div class="bd-lcdcap">PRESET</div><div class="bd-lcdline"></div><div class="bd-lcdcap">HANDS ON THE DESK</div><pre></pre>';
-  S.preset = b.querySelector('.bd-lcdline'); S.hands = b.querySelector('pre');
+  b.innerHTML = '<div class="bd-lcdcap">PRESET</div><div class="bd-lcdline"></div><div class="bd-lcdcap">HANDS ON THE DESK</div><pre></pre><div class="bd-lcdcap bd-piccap"></div><canvas></canvas>';
+  S.preset = b.querySelector('.bd-lcdline'); S.hands = b.querySelector('pre'); S.pic = b.querySelector('canvas'); S.picCap = b.querySelector('.bd-piccap');
   top.appendChild(b);
 
   const m = el('div', 'bd-plate bd-meters');
@@ -370,6 +385,8 @@ function frame() {
   ['density', 'wetness', 'tension'].forEach(k => { S.c[k] = ladder(12); const r = el('div', 'bd-crow'); r.appendChild(el('label', '', k.toUpperCase())); r.appendChild(S.c[k].box); cBox.appendChild(r); });
   S.bar = ladder(8, 'bar'); S.ver = ladder(3, 'ver');
   const r2 = el('div', 'bd-crow'); r2.appendChild(el('label', '', 'BAR')); r2.appendChild(S.bar.box); cBox.appendChild(r2);
+  S.step = ladder(16, 'step');
+  const r4 = el('div', 'bd-crow'); r4.appendChild(el('label', '', 'STEP')); r4.appendChild(S.step.box); cBox.appendChild(r4);
   const r3 = el('div', 'bd-crow'); r3.appendChild(el('label', '', 'VERSION')); r3.appendChild(S.ver.box);
   const g = el('span', 'bd-gate'); g.appendChild(el('label', '', 'GATE')); g.appendChild(S.gate); r3.appendChild(g); cBox.appendChild(r3);
   side.appendChild(cBox); m.appendChild(side);
@@ -398,7 +415,7 @@ function layout() {
   for (const k in boxes) delete boxes[k];
   const strips = st.strips || [], spec = st.spec || {};
   [S.dials, S.rack, S.strips].forEach(e => e.textContent = '');
-  S.reels = null; presetSig = '';
+  S.reels = null; presetSig = ''; S.lv = []; S.lvHold = []; S.vis = {};
   if (!strips.length) { S.dials.appendChild(el('div', 'bd-wait', (st.power || {}).off ? 'THE ENGINE IS OFF' : 'WAITING FOR THE ENGINE')); return; }
 
   // Each parameter once: the desk's own units first, then the music dials.
@@ -438,7 +455,7 @@ function layout() {
     g.appendChild(k);
   };
   dials[6][2] = g => [['melodica', 'Melodica'], ['horn', 'Hook & answer'], ['perc', 'Hand drums'], ['sigh', 'Sigh'], ['siren', 'Siren'], ['drone', 'Drone']].forEach(([v, name]) => {
-    if (spec['x_' + v]) g.appendChild(push(name + ' now', () => send({ cmd: 'p', k: 'visit_' + v, v: 1 })));
+    if (spec['x_' + v]) g.appendChild(S.vis[v] = push(name + ' now', () => send({ cmd: 'p', k: 'visit_' + v, v: 1 })));
   });
   dials[9][2] = g => { if (dk.cond_auto !== undefined) g.appendChild(lamp('cond_auto', 'Conductor on')); };
   const rest = [...new Set(cat.map(c => c.parent).filter(p => !where[p] && !/^ks[rb]_|^dMutes$|^dVisitLv$/.test(p)))];
@@ -461,7 +478,8 @@ function layout() {
     s.appendChild(th);
     const pre = el('div', 'bd-throws'); if (dk[n + '.pre'] !== undefined) pre.appendChild(lamp(n + '.pre', '', 'tiny', '#f0a63a')); s.appendChild(pre);
     const cut = el('div', 'bd-cut'); if (dk[n + '.mute'] !== undefined) cut.appendChild(lamp(n + '.mute', '', 'cut', '#ff4a3a')); s.appendChild(cut);
-    s.appendChild(fader(n + '.fader'));
+    const fd = fader(n + '.fader'); S.lv[i] = fd._lv; S.lvHold[i] = 0;
+    s.appendChild(fd);
     S.strips.appendChild(s);
   });
   S.low.style.gridTemplateColumns = Math.min(strips.length * 46 + 78, Math.round(S.W * 0.55)) + 'px 1fr ' + Math.round(S.W * 0.17) + 'px';
@@ -506,6 +524,12 @@ function drawMeters() {
   S.vu[0].set(db(spk)); S.vu[1].set(db(ph)); S.vu[2].set(db(sub));
   S.gr.set(Math.round(Math.min(8, -db(gain) / 1.5)));
   S.gate.className = 'bd-led ' + (gate > 0.99 ? 'on go' : gate < 0.01 ? 'on red' : 'on');
+  // After the six, a peak for each strip: up at once, down slowly.
+  for (let i = 0; i < S.lv.length && 6 + i < meterV.length; i++) {
+    const x = Math.max(clamp((db(meterV[6 + i]) + 54) / 54), S.lvHold[i] - 0.07);
+    if (Math.abs(x - S.lvHold[i]) > 0.004) S.lv[i].style.height = (x * 100).toFixed(1) + '%';
+    S.lvHold[i] = x;
+  }
 }
 let presetSig = '';
 function drawPresets() {
@@ -558,6 +582,10 @@ function tick() {
   ['density', 'wetness', 'tension'].forEach(k => S.c[k].set(playing ? Math.round((c[k] || 0) * 12) : 0));
   S.bar.one(playing ? ((b.bar % 8) + 8) % 8 : -1);
   S.ver.one(playing && dk.cond_auto ? (c.version || 0) : -1);
+  // A visitor's button is lit while the conductor says it is playing.
+  const doing = playing ? String(c.gestures || '') : '';
+  for (const v in S.vis) S.vis[v].classList.toggle('lit', (VIS[v] || new RegExp('\\b' + v + '\\b')).test(doing));
+  if (/\bbuild/.test(doing)) S.drop.classList.add('on'); else if (!S.drop._pressed) S.drop.classList.remove('on');
   if (S.reels) {
     S.reels.classList.toggle('run', !!on);
     S.reels.style.setProperty('--spin', Math.max(0.4, (dk['echo.time'] || 0.4) * 6).toFixed(2) + 's');
@@ -566,6 +594,60 @@ function tick() {
   drawPresets();
 }
 setInterval(tick, 200);
+
+// The step of the bar, counted on the page: the engines say when a bar
+// starts and how fast it goes, and the sixteen steps are counted from
+// there. Beside the speakers that is near enough; the phone's stream is
+// seconds behind it.
+let barWas = null, barAt = 0;
+function frameTick() {
+  requestAnimationFrame(frameTick);
+  if (!open || !root) return;
+  const b = st.band || {}, now = performance.now();
+  if (b.bar !== barWas) { barWas = b.bar; barAt = now; }
+  S.step.one(b.playing && b.bpm ? Math.min(15, Math.floor((now - barAt) / (240000 / b.bpm) * 16)) : -1);
+  drawPic();
+}
+requestAnimationFrame(frameTick);
+// The picture of the sound. In the browser version it is the spectrum of
+// the output, with the bottom octaves given more of the width than their
+// share, since the sub is what matters here. The panel's page has no
+// sound of its own to look at, so there it is the output's level and the
+// sub's over the last half minute, from the meters.
+let picBins = null, picN = 0;
+function drawPic() {
+  const cv = S.pic, an = typeof SD !== 'undefined' && SD.analyser ? SD.analyser() : null;
+  if ((++picN & 1) || !cv.clientWidth) return;   // thirty a second is plenty
+  const W = cv.clientWidth * 2, H = cv.clientHeight * 2;
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const g = cv.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  if (an) {
+    put(S.picCap, 'SPECTRUM  25 Hz \u2013 16 kHz');
+    if (!picBins || picBins.length !== an.frequencyBinCount) picBins = new Uint8Array(an.frequencyBinCount);
+    an.getByteFrequencyData(picBins);
+    const N = 64, hz = an.context.sampleRate / an.fftSize, f = p => 25 * Math.pow(640, Math.pow(p, 1.3));
+    const bw = W / N;
+    for (let i = 0; i < N; i++) {
+      const a = Math.max(1, Math.round(f(i / N) / hz)), z = Math.max(a + 1, Math.round(f((i + 1) / N) / hz));
+      let m = 0;
+      for (let k = a; k < z && k < picBins.length; k++) if (picBins[k] > m) m = picBins[k];
+      const h = Math.max(2, m / 255 * H);
+      g.fillStyle = f(i / N) < 160 ? '#ffd27a' : '#86f7b0';
+      g.fillRect(i * bw + 1, H - h, bw - 2, h);
+    }
+  } else {
+    put(S.picCap, 'OUTPUT AND SUB, LAST 30 s');
+    const y = v => H - clamp((db(v) + 60) / 60) * (H - 2) - 1, dx = W / 299, x0 = W - (hist.length - 1) * dx;
+    [[0, '#86f7b0', true], [1, '#ffd27a', false]].forEach(([k, col, fill]) => {
+      if (hist.length < 2) return;
+      g.beginPath();
+      hist.forEach((v, i) => { const x = x0 + i * dx; if (i) g.lineTo(x, y(v[k])); else g.moveTo(x, y(v[k])); });
+      if (fill) { g.lineTo(W, H); g.lineTo(x0, H); g.closePath(); g.fillStyle = '#86f7b033'; g.fill(); }
+      g.strokeStyle = col; g.lineWidth = 2; g.stroke();
+    });
+  }
+}
 
 // ---- open and shut, and the size ----
 // The desk is drawn 1080 high and as wide as the window's shape asks,
@@ -639,7 +721,10 @@ html.bd-open { overflow: hidden; }
 .bd-lcd pre { margin: 3px 0 0; font: inherit; white-space: pre-wrap; color: #6fd596; overflow: hidden; }
 .bd-main pre { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; }
 .bd-side pre { white-space: pre; text-overflow: ellipsis; font-size: 11.5px; }
-.bd-side .bd-lcdline { font-size: 14px; color: #b6ffd2; margin-bottom: 6px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.bd-side { padding-top: 9px; }
+.bd-side .bd-lcdline { font-size: 13.5px; color: #b6ffd2; margin-bottom: 2px; }
+.bd-side pre { height: 3.9em; margin-top: 1px; line-height: 1.3; }
+.bd-side canvas { display: block; width: 100%; height: 40px; margin-top: 2px; }
 .bd-prog { position: absolute; left: 16px; right: 16px; bottom: 9px; height: 3px; background: #0f2a1b; }
 .bd-prog i { display: block; height: 100%; width: 0; background: #86f7b0; box-shadow: 0 0 6px #3cff8a; transition: width .4s linear; }
 
@@ -661,8 +746,9 @@ html.bd-open { overflow: hidden; }
 .bd-ladder i.on { background: var(--c); box-shadow: 0 0 5px var(--c); }
 .bd-ladder i:nth-child(n+9) { --c: #ffb640; } .bd-ladder i:nth-child(n+11) { --c: #ff5a4a; }
 .bd-ladder.gr { flex-direction: column; } .bd-ladder.gr i { width: 12px; height: 8px; --c: #ffb640; }
-.bd-ladder.bar i { --c: #f5e9c4; width: 9px; } .bd-ladder.ver i { --c: #5aa9f5; width: 14px; }
-.bd-cond { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.bd-ladder.bar i { --c: #f5e9c4; width: 9px; }
+.bd-ladder.step { gap: 1px; } .bd-ladder.step i { --c: #f5e9c4; width: 5.6px; height: 7px; } .bd-ladder.step i:nth-child(4n+1) { --c: #ffb640; background: #2a2114; } .bd-ladder.step i.on { background: var(--c); } .bd-ladder.ver i { --c: #5aa9f5; width: 14px; }
+.bd-cond { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 5px; }
 .bd-crow { display: flex; align-items: center; gap: 5px; } .bd-crow label { width: 44px; }
 .bd-gate { margin-left: auto; display: flex; align-items: center; gap: 4px; }
 
@@ -702,6 +788,8 @@ html.bd-open { overflow: hidden; }
 .bd-key { width: calc(var(--ks) * .8); height: calc(var(--ks) * .62); margin: calc(var(--ks) * .19) 0; border-radius: 3px; background: linear-gradient(#4a4d4b, #2a2c2b); box-shadow: 0 2px 0 #0c0d0c, 0 3px 4px #000a, inset 0 1px 0 #ffffff30, inset 0 -3px 0 var(--c); }
 .bd-push:active .bd-key { transform: translateY(2px); box-shadow: 0 0 0 #0c0d0c, inset 0 1px 0 #ffffff30, inset 0 -3px 0 var(--c); }
 .bd-push.hot .bd-key { filter: brightness(1.5); }
+.bd-push.lit .bd-key { box-shadow: 0 2px 0 #0c0d0c, 0 0 9px var(--c), inset 0 1px 0 #ffffff30, inset 0 -8px 0 var(--c); }
+.bd-push.lit label { color: #fff; }
 .bd-sel label { color: var(--c); font-weight: 700; }
 .bd-sw .bd-led { margin: calc((var(--ks) - 11px) / 2) 0; width: 11px; height: 11px; --c: var(--mc, #5dfc9a); }
 .bd-mod .bd-sw .bd-led { --c: #5dfc9a; }
@@ -734,6 +822,8 @@ html.bd-open { overflow: hidden; }
 .bd-sw.hot .bd-led { outline: 1px solid #fff8; outline-offset: 1px; }
 .bd-fader { position: relative; width: 100%; height: 100%; --x: 0; background: repeating-linear-gradient(#0000 0 9px, #ffffff12 9px 10px) center / 16px 100% no-repeat; }
 .bd-slot { position: absolute; left: 50%; top: 6px; bottom: 6px; width: 4px; margin-left: -2px; border-radius: 2px; background: #060606; box-shadow: inset 0 1px 2px #000, 0 0 0 1px #ffffff12; }
+.bd-lv { position: absolute; left: calc(50% + 12px); top: 6px; bottom: 6px; width: 4px; border-radius: 1px; background: #060606; overflow: hidden; pointer-events: none; }
+.bd-lv i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; transition: height .1s linear; background: linear-gradient(to top, #2fbf71 0 70%, #ffb640 70% 88%, #ff5a4a 88%); background-size: 100% var(--fh, 190px); background-position: bottom; }
 .bd-fcap { position: absolute; left: 50%; width: 22px; height: 13px; margin-left: -11px; bottom: calc(var(--x) * (100% - 13px)); border-radius: 2px; transition: bottom .18s ease-out;
   background: linear-gradient(#d9d3c1 0 2px, #56595a 2px 5px, #f5efe0 5px 7px, #3b3d3d 7px 11px, #1c1d1d 11px); box-shadow: 0 3px 4px #000d, 0 0 0 1px #0b0c0c; }
 .bd-fader.hot .bd-fcap { box-shadow: 0 0 9px #f5e9c4, 0 0 0 1px #fff; }

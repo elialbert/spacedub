@@ -379,6 +379,17 @@ window.SD = (() => {
   }
 
   // ---- presets as files ---------------------------------------------------------
+  // The output, for a picture of it (the board's spectrum). Made when
+  // first asked for; it listens beside the output and changes nothing.
+  let tap = null;
+  function analyser() {
+    if (!tap && ctx && gain) {
+      tap = ctx.createAnalyser();
+      tap.fftSize = 4096; tap.smoothingTimeConstant = 0.75; tap.minDecibels = -90; tap.maxDecibels = -10;
+      gain.connect(tap);
+    }
+    return tap;
+  }
   function exportPreset(name) {
     const text = (LS.json('sd_presets', {})[name]) || bundle.presets[name];
     if (text) download(new Blob([text], { type: 'text/yaml' }), name + '.yaml');
@@ -401,7 +412,7 @@ window.SD = (() => {
     keepAliveOn,
     latency: () => LS.get('sd_latency', 'interactive'),
     setLatency(v) { LS.set('sd_latency', v); },
-    context: () => ctx, cmd, setClips, loadTape, marks, exportPreset, importPreset, idb, LS, download,
+    context: () => ctx, analyser, cmd, setClips, loadTape, marks, exportPreset, importPreset, idb, LS, download,
     bundle: () => bundle,
   };
 })();

@@ -1621,7 +1621,9 @@
 	sendCond = {
 		panelAddr.sendMsg('/sd/cond', if(isAuto.()) { 1 } { 0 }, overrides.size,
 			lastVars[\d].asFloat, lastVars[\w].asFloat, lastVars[\t].asFloat, lastVars[\version],
-			lastActive.collect(_.asString).join(", "));
+			lastActive.collect(_.asString).join(", "),
+			// Which controls are in the hand, for the board's marks.
+			overrides.asArray.collect(_.asString).sort.join(","));
 	};
 
 	(

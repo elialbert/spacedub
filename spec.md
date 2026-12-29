@@ -2989,11 +2989,29 @@ open on a monitor while the phone drives.
   the list of changes, so a change past the engine's first 80 is not
   found). A control the conductor was playing that a hand has taken gets
   a white dot until Give back.
-- **The dot is a best guess.** The engines report only how many controls
-  are in the hand, the SuperCollider one once a bar. The board marks the
-  controls touched last when that number goes up.
-  [`docs/BOARD_NEXT.md`](docs/BOARD_NEXT.md) has what the engines would
-  need to say for it to be exact.
+- **What moves by itself.** A meter beside every fader shows what that
+  strip is putting on the desk, after its fader and its mute. Sixteen
+  lamps count the steps of the bar. A visitor's button is lit while the
+  conductor says it is playing, and Build & drop through a build. The
+  second screen ends in a picture of the sound: in the browser version
+  the spectrum of the output from 25 Hz to 16 kHz, the octaves under 160
+  Hz in amber and given more of the width than their share; on the
+  panel, which has no sound of its own to look at, the output's level
+  and the sub's over the last half minute.
+- **What the engines say for it.** The `meter` message carries, after its
+  six numbers, a peak for each strip in the desk's order (the page's own
+  meters read only the six). SuperCollider: each strip writes its level
+  to a control bus (`desk.scd`), which `main.scd` reads with the meters.
+  Browser: the engine keeps the loudest sample each strip added to the
+  desk's bus (`dsp/engine.rs`). `cond` carries `hands`, the names of the
+  controls in the hand, with commas between; the dot is drawn from that,
+  so a hand on the phone is seen too. (With an engine from before, which
+  only says how many, the board guesses: the controls touched last when
+  the number goes up.) The steps of the bar are counted on the page from
+  when the bar's message arrives, so they are near enough beside the
+  speakers and not exact. The spectrum is an `AnalyserNode` beside the
+  output (`SD.analyser()` in `bridge.js`), made when the board first
+  asks, and it changes nothing that is heard.
 - **It fits.** The desk is laid out 1080 high and as wide as the window's
   shape asks, then scaled as one piece; the knobs in each region are the
   largest with which every module fits.

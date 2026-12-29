@@ -104,6 +104,16 @@ pub unsafe extern "C" fn sd_engine_meter(b: *mut EngineBox) -> *const f32 {
     b.meter = [m.spk_peak, m.phone_peak, m.sub_rms, m.rms_gain, m.gate, m.cal_freq];
     b.meter.as_ptr()
 }
+/// A peak for each strip, in the desk's order, as of the last meters:
+/// read `sd_engine_levels_len` numbers when `sd_engine_meter` gave some.
+#[no_mangle]
+pub unsafe extern "C" fn sd_engine_levels(b: *mut EngineBox) -> *const f32 {
+    (*b).e.levels.as_ptr()
+}
+#[no_mangle]
+pub unsafe extern "C" fn sd_engine_levels_len(b: *mut EngineBox) -> usize {
+    (*b).e.levels.len()
+}
 /// Recordings (`news` 0) or spoken lines (1): add each, then commit.
 /// `p` is `len` mono samples from `sd_alloc(len * 4)`; it is read, not
 /// kept.

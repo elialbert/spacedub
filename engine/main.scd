@@ -490,8 +490,17 @@ s.waitForBoot({
 	// ---- replies from scsynth ----------------------------------------
 	OSCFunc({ |msg|
 		// msg: path, nodeID, replyID, spkPeak, phonePeak, subRms, rmsGain, gate
-		panelAddr.sendMsg('/sd/meter', msg[3], msg[4], msg[5], msg[6], msg[7],
-			state[\tone_freq]);
+		// After the six, a level for each strip (the board's strip meters).
+		var lb = ctx[\levelBus];
+		if(lb.notNil) {
+			lb.getn(lb.numChannels, { |lv|
+				panelAddr.sendMsg('/sd/meter', msg[3], msg[4], msg[5], msg[6], msg[7],
+					state[\tone_freq], *lv);
+			});
+		} {
+			panelAddr.sendMsg('/sd/meter', msg[3], msg[4], msg[5], msg[6], msg[7],
+				state[\tone_freq]);
+		};
 	}, '/sd/meter', s.addr);
 
 	OSCFunc({ |msg|

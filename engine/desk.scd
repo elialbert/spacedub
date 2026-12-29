@@ -49,7 +49,7 @@
 	var stSkip, stSnap, stFeel, stRead, stNightAt, stMix, stSetAll, stApply, stNow, stRestore, stWrite, stOff, sendStation;
 	var tapeNames, tapePaths, tapeBufs, tapeDur = 0, tapeSeek = 0, tapeSeekAt = 0, tapePos = 0, tapeSynth;
 	var stripNames, strips, stripGroup, fxGroup, retGroup, outGroup;
-	var inBus, sendBus, fbBus, deskBus, fx, room, deskOut;
+	var inBus, sendBus, fbBus, deskBus, levelBus, fx, room, deskOut;
 	var params, order, values, preset, noSave;
 	var add, addStrip, set, sendDesk, sendSpec, sendTape, save, release, hasSpring;
 	var dbAmp, onDesk, momentary;
@@ -186,8 +186,8 @@
 	SynthDef(\sdStrip, { |in = 0, out = 0, busE = 0, busS = 0, busC = 0,
 			fader = 1, mute = 0, hpf = 20, pre = 0, throwLvl = 1,
 			sendE = 0, sendS = 0, sendC = 0, throwE = 0, throwS = 0, throwC = 0,
-			ride = 1, t_duck = 0, duckAmt = 0, shelf = 0, phaser = 0, phRate = 0.18, phFb = 0|
-		var sig, filt, post, src, useHpf, preL;
+			ride = 1, t_duck = 0, duckAmt = 0, shelf = 0, phaser = 0, phRate = 0.18, phFb = 0, lvBus = 0|
+		var sig, filt, post, src, useHpf, preL, toDesk;
 		sig = In.ar(in, 2);
 		// Down in 5 ms, held for 50, back over a fifth of a second.
 		sig = sig * (1 - (EnvGen.kr(Env([0, 1, 1, 0], [0.005, 0.05, 0.2], [\lin, \lin, \sine]), t_duck) * duckAmt.clip(0, 0.68)));
@@ -244,7 +244,11 @@
 		// Sends follow the fader and the mute, unless the strip is "pre".
 		preL = Lag.kr(pre.clip(0, 1), 0.03);
 		src = (sig * preL) + (post * (1 - preL));
-		Out.ar(out, post * Lag.kr(ride.clip(0, 1), 0.06));
+		toDesk = post * Lag.kr(ride.clip(0, 1), 0.06);
+		Out.ar(out, toDesk);
+		// What the strip puts on the desk, for its meter on the board
+		// (main.scd reads the bus with the other meters). Heard by nothing.
+		Out.kr(lvBus, A2K.kr(Amplitude.ar(max(toDesk[0].abs, toDesk[1].abs), 0.005, 0.3)));
 		Out.ar(busE, src * Lag.kr((sendE + (throwE.clip(0, 1) * throwLvl)).clip(0, 2), 0.02));
 		Out.ar(busS, src * Lag.kr((sendS + (throwS.clip(0, 1) * throwLvl)).clip(0, 2), 0.02));
 		Out.ar(busC, src * Lag.kr((sendC + (throwC.clip(0, 1) * throwLvl)).clip(0, 2), 0.02));
@@ -730,6 +734,9 @@
 			stripNames.do { |n| inBus[n] = Bus.audio(s, 2) };
 			ctx[\inBus] = inBus;
 			sendBus = fxNames.collect { Bus.audio(s, 2) };
+			// A level for each strip, in the order of the strips.
+			levelBus = Bus.control(s, stripNames.size);
+			ctx[\levelBus] = levelBus;
 			fbBus = fxNames.collect { Bus.audio(s, 2) };
 
 			// One synth plays every tape file from one trigger, so stems
@@ -751,12 +758,13 @@
 			room = Synth(\sdRoom, [\out, inBus[\room], \on, 0], srcGroup);
 
 			strips = IdentityDictionary.new;
-			stripNames.do { |n|
+			stripNames.do { |n, i|
 				var isRet = fxNames.includes(n);
 				var buses = if(isRet) { fbBus } { sendBus };
 				strips[n] = Synth(\sdStrip, [
 					\in, inBus[n], \out, deskBus,
-					\busE, buses[0], \busS, buses[1], \busC, buses[2]
+					\busE, buses[0], \busS, buses[1], \busC, buses[2],
+					\lvBus, levelBus.index + i
 				], if(isRet) { retGroup } { stripGroup });
 			};
 			// In-place ahead of the kick strip so kick.mute and kick.hpf govern the rumble too.

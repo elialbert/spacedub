@@ -16,11 +16,24 @@ every control answers a hand. `spec.md`, "The board", says what it does;
 needs both engines to report more.
 
 - It is `panel/static/board.js` and one script tag in each `index.html`.
-- Checked in headless Chrome with the sound off: the web page with its
-  engine (`web/test/browser.mjs` has a check for it), and the panel's
-  page against a made-up socket. **Not yet opened on the live panel**:
-  `/board` and `/board.js` are new routes in `panel/server.py`, so the
-  panel has to be restarted once this is merged.
+- **It changed both engines, to report more and for nothing else.** A
+  level for each strip after the six numbers of `meter` (`engine/desk.scd`
+  `sdStrip` and the strips' creation, `engine/main.scd` the `/sd/meter`
+  reply; `web/.../dsp/engine.rs`, `spacedub-wasm`, `worklet.js`), and the
+  names of the controls in the hand as `cond.hands`
+  (`engine/conductor.scd` `sendCond`, `panel/server.py` `on_cond`;
+  `music/conductor.rs` `send_cond`). Nothing that is heard was touched.
+- Checked: the browser version with its engine in headless Chrome with
+  the sound off (`web/test/browser.mjs` passes, with a check for the
+  board), `cargo test --release`, and the panel's page against a made-up
+  socket.
+- **The SuperCollider changes have not been run.** The dev engine was in
+  use by the other agent, and a second private engine would take the same
+  ports. The three files compile in sclang (`compileFile`), no more.
+  **Whoever merges this: load it on the dev engine before the live one
+  is restarted**, start the band, and see that `/sd/meter` arrives with
+  32 numbers and that the levels move. `/board` and `/board.js` are new
+  routes in `panel/server.py`, so the panel needs a restart too.
 - **Eli has not looked at it yet.**
 
 ## Now

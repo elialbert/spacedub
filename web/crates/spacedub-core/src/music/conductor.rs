@@ -2506,14 +2506,16 @@ impl Controller {
     pub fn send_cond(&mut self) {
         let v = self.cond.last_vars;
         let m = format!(
-            "{{\"t\":\"cond\",\"cond\":{{\"auto\":{},\"overrides\":{},\"density\":{},\"wetness\":{},\"tension\":{},\"version\":{},\"gestures\":{}}}}}",
+            "{{\"t\":\"cond\",\"cond\":{{\"auto\":{},\"overrides\":{},\"density\":{},\"wetness\":{},\"tension\":{},\"version\":{},\"gestures\":{},\"hands\":{}}}}}",
             if self.auto() { 1 } else { 0 },
             self.cond.overrides.len(),
             jnum(round_to(v.d, 0.01)),
             jnum(round_to(v.w, 0.01)),
             jnum(round_to(v.t, 0.01)),
             v.version,
-            jstr(&self.cond.last_active.join(", "))
+            jstr(&self.cond.last_active.join(", ")),
+            // Which controls are in the hand, for the board's marks.
+            jstr(&self.cond.overrides.iter().map(|k| self.desk.params[*k].key.as_str()).collect::<Vec<_>>().join(","))
         );
         self.push_cond(m);
     }
