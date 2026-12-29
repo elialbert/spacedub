@@ -107,6 +107,9 @@ const CASES: &[Case] = &[
     // hook and its answer in the script, and a day half major.
     Case { n: 38, preset: "melodic", unix: 1798315200.0, sets: &[("x_major", 1.0), ("x_melodica", 1.0), ("x_horn", 1.0)], station: None },
     Case { n: 39, preset: "piano house", unix: 1798315200.0, sets: &[("x_major", 0.5)], station: None },
+    // And the two presets of the batch.
+    Case { n: 40, preset: "lovers rock", unix: 1798318800.0, sets: &[], station: None },
+    Case { n: 41, preset: "dub disco", unix: 1798318800.0, sets: &[], station: None },
 ];
 
 fn dump(case: &Case) -> Vec<String> {
@@ -421,6 +424,10 @@ const PASSAGES: &[Passage] = &[
     // acid sequence and the creatures.
     Passage { n: 47, preset: "melodic", unix: 1798315200.0, bar: 24, bars: 16, sets: &[("x_major", 1.0), ("x_melodica", 1.0), ("x_horn", 1.0), ("x_perc", 1.0), ("x_vox", 0.8), ("x_micro", 0.6), ("x_ext9", 1.0)] },
     Passage { n: 48, preset: "piano house", unix: 1798315200.0, bar: 8, bars: 16, sets: &[("x_major", 1.0), ("x_seq", 0.7), ("x_squelch", 0.5)] },
+    // (15:00: the riddim there is mixolydian, and `dub disco` comes back
+    // from its main drop at bar 96 a minor third up.)
+    Passage { n: 49, preset: "lovers rock", unix: 1798318800.0, bar: 24, bars: 16, sets: &[] },
+    Passage { n: 50, preset: "dub disco", unix: 1798318800.0, bar: 88, bars: 16, sets: &[] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

@@ -250,6 +250,55 @@ fn the_hooks_and_the_chops_are_on_the_major_pentatonic() {
     assert!(seen.len() >= 4 && thirds(&minor) > 0 && thirds(&notes) == 0);
 }
 
+// ---- the presets -----------------------------------------------------------
+
+const MADE_FROM: &[(&str, &str)] = &[("lovers rock", "melodic"), ("dub disco", "deep house")];
+
+#[test]
+fn no_new_preset_leans_harder_on_the_sub_than_its_parent() {
+    for (new, parent) in MADE_FROM {
+        let (a, b) = (tuning(new), tuning(parent));
+        for k in ["bass_shelf_db", "bus_makeup", "bass.fader", "glue_makeup", "band_trim"] {
+            assert!(a[k] <= b[k], "{}: {} is {} and {}'s is {}", new, k, a[k], parent, b[k]);
+        }
+    }
+}
+
+/// `lovers rock` is `melodic` in a major key most of the day, with no key
+/// change (it is a roots preset) and no heavy drop; `dub disco` is at 112
+/// with the octave in its bass and a key change at most main drops.
+#[test]
+fn lovers_rock_and_dub_disco_are_what_they_say() {
+    let lr = ctl("lovers rock", &[], UNIX);
+    let day = lr.day_list(UNIX);
+    let major = day.iter().filter(|e| e.riddim.mode.is_major()).count();
+    let parent = ctl("melodic", &[], UNIX).day_list(UNIX);
+    assert_eq!(day.len(), parent.len());
+    assert!(day.iter().zip(parent.iter()).all(|(a, b)| a.riddim.bpm == b.riddim.bpm && a.riddim.root == b.riddim.root && a.riddim.skeleton == b.riddim.skeleton), "lovers rock's day is not melodic's day");
+    println!("lovers rock: {} of the day's {} riddims are major (melodic: {}); the tempos, roots and skeletons are melodic's", major, day.len(), parent.iter().filter(|e| e.riddim.mode.is_major()).count());
+    assert!((major as f64 / day.len() as f64 - 0.85).abs() < 0.07);
+    assert_eq!(tuning("lovers rock").get("x_key").copied().unwrap_or(0.0), 0.0);
+
+    let (mut changed, mut tracks, mut octave) = (0, 0, 0);
+    for hour in 0..8 {
+        let unix = UNIX + hour as f64 * 3600.0;
+        let mut dd = ctl("dub disco", &[], unix);
+        let r = dd.seq.riddim.clone().unwrap();
+        assert!((r.bpm - 112.0).abs() <= 112.0 * 0.03 + 0.5, "dub disco at {} BPM", r.bpm);
+        let now = dd.seq_now();
+        let keys: Vec<String> = dd.dump(now).into_iter().filter(|l| l.starts_with("DUMP key")).collect();
+        assert!(keys.len() <= 1, "more than the main drop changes key: {:?}", keys);
+        changed += keys.len();
+        tracks += 1;
+        if r.bass_phrases.iter().any(|ph| ph.iter().any(|bar| bar.iter().any(|e| e[1] >= 12.0))) {
+            octave += 1;
+        }
+        println!("dub disco at {:02}:00: {} BPM, {} {}, {:?}", 14 + hour, r.bpm, spacedub_core::music::riddim::NOTE_NAMES[r.root.rem_euclid(12) as usize], r.mode.name(), keys);
+    }
+    println!("dub disco: {} of {} tracks change key at the main drop, {} have the octave in the bass", changed, tracks, octave);
+    assert!(changed >= 4 && octave >= 6);
+}
+
 #[allow(dead_code)]
 fn unused(_: &spacedub_core::params::Tuning) {
     let _ = tuning;

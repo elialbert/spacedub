@@ -7,7 +7,7 @@ simulated mixing desk.
 Built so far: a mixing desk with tape echo, spring and chamber; a
 synthesized band; a conductor that dubs it, with builds, drops and a story
 to each track; a generator and clock that decide what is playing from the
-time alone; 42 presets from roots dub to house, techno and jungle; and
+time alone; 44 presets from roots dub to house, techno and jungle; and
 three things from outside: a lean from the day's numbers, phone recordings
 that turn up in the echo, and the day's headlines through a vocoder. Most
 of it has not been listened to yet: see STATE.md.

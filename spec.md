@@ -1781,6 +1781,14 @@ How major keys are put together:
 - **Major is not retrofitted to anything**: it would rewrite every note
   of a preset.
 
+Two presets (44 in all), neither raising `bass_shelf_db`, `bus_makeup`,
+`bass.fader`, `glue_makeup` or `band_trim` above its parent's:
+
+| Preset | From | What it has |
+| --- | --- | --- |
+| `lovers rock` | `melodic` | Major keys 85%. The chords on the electric piano (Synth 15%, Piano 20%), the organ's fader up 2 dB for the bubble, the melodica and the horn as its parent has them, Vocal chops 15%, the room 2.2 s. Soft: Crunchier 12%, Drop impact off, Density up to 0.25 (fewer drops), Tape brake 5%, no siren. No key change: it is a roots preset. Its day is `melodic`'s day, tempo for tempo and root for root. It gets its chorus in batch 2. |
+| `dub disco` | `deep house` | Pin 112, Major keys 60%, Key change 40% with the move between a tone and a minor third. The Organ house bass (the octave jump) under a plucked layer at 50%, Congas 70%, Shaker 75%, Driving hats 60%, the clap as its parent has it, the dub hand on the builds at 80%, the echo's feedback 0.62 and its return up 2 dB, the stab sent to it at -10 dB, Wetness 0.3, Melodic 60%. It gets its chorus in batch 2. |
+
 What was measured (`tests/ground1.rs`, `tests/parity.rs`,
 `tests/safety.rs`, the dev SuperCollider engine):
 
@@ -1806,6 +1814,14 @@ What was measured (`tests/ground1.rs`, `tests/parity.rs`,
   `melodic` in A mixolydian: every note of the hook, the answer, the
   vocal chops and the pings is on 0, 2, 4, 7 or 9 semitones from the
   root; the same bars in minor have 8 minor thirds among them.
+- **`lovers rock`**: 268 of its day's 308 riddims are major, and
+  `melodic`'s none. **`dub disco`**, eight tracks from 14:00: 109 to 115
+  BPM, five of the eight major, six come back from the main drop in
+  another key (five a minor third up, one a tone) and no other drop
+  does, and all eight have the octave in the bass. A dump and sixteen
+  bars of each from the dev SuperCollider engine, at 15:00, where the
+  riddim is F# mixolydian and `dub disco`'s main drop at bar 96 comes
+  back in A (`sc_dump_40`, `41`, `sc_perf_49`, `50`).
 - **The limits hold, and the sub sees no more**
   (`key_changes_and_major_keys_stay_inside_the_limits`): forty bars with
   every drop changing key by a fourth and every riddim major, the octave
@@ -1814,7 +1830,11 @@ What was measured (`tests/ground1.rs`, `tests/parity.rs`,
   passage with the three dials at rest. Under 160 Hz the passage moves
   by 0.5 dB at the most either way and its loudest second by 0.4 at the
   most up (`deep house`, -8.7 to -8.3) and 0.7 down. The peak is -1.00
-  dBFS throughout.
+  dBFS throughout. `dub disco` driven that hard has -8.1 dB under 160 Hz
+  in its loudest second with the three dials at rest and -8.2 with them
+  up (the ceiling is -9, and the tests allow a second 1.5 dB over it, as
+  they did before): that is its bass layer, octave drops and Drop impact
+  at full, not the key or the scale.
 
 ### The bass is the protagonist
 

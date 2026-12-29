@@ -633,7 +633,8 @@ fn the_presets_of_batch_0_stay_inside_the_limits() {
     }
 }
 
-/// New ground, batch 1: key change and major keys. Every drop changes key by a fourth, which from a low
+/// New ground, batch 1: key change and major keys, and the two presets
+/// made with them. Every drop changes key by a fourth, which from a low
 /// root is the highest the bass is taken and from A1 is down to D1, the
 /// lowest; every riddim is major; with the octave drops, the tails,
 /// Deeper and Drop impact at full, the low shelf and the makeup at 6 dB.
@@ -651,8 +652,12 @@ fn key_changes_and_major_keys_stay_inside_the_limits() {
         let (a, b) = (limits_of(preset, &rest, bar, unix, false), limits_of(preset, most, bar, unix, false));
         assert!(b.0 <= a.0 + 0.5 && b.1 <= a.1 + 0.5, "{} from bar {}: under 160 Hz {:.1} (loudest second {:.1}) with the key changes and major keys, {:.1} ({:.1}) without", preset, bar, b.0, b.1, a.0, a.1);
     };
-    // On presets whose riddims are on the lowest root and the highest,
-    // with a build into every drop.
+    for bar in [20, 60] {
+        both("lovers rock", bar, 1798315200.0);
+        both("dub disco", bar, 1798315200.0);
+    }
+    // And on presets whose riddims are on the lowest root and the
+    // highest, with a build into every drop.
     both("deep house", 40, 1798315200.0 + 4.0 * 3600.0);
     both("tech house", 40, 1798315200.0);
 }
