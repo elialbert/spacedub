@@ -114,6 +114,9 @@ try {
   check(info.strips === 26 && info.params > 250, 'the desk is laid out', `${info.strips} strips, ${info.params} controls`);
   check(info.presets.length >= 10 && info.preset === 'e1', 'the presets came with the page', `${info.presets.length}, "${info.preset}" loaded`);
   check(await js(`return document.getElementById('kStrips').children.length === 26 && document.getElementById('pList').children.length >= 10;`), 'the page built its controls');
+  // The board (panel/static/board.js): the same controls as a desk, over the page.
+  const brd = await js(`spacedubBoard(true); const q = s => document.querySelectorAll('#board ' + s).length; const r = [q('.bd-strip'), q('.bd-mod'), q('.bd-k'), q('.bd-pre')]; spacedubBoard(false); return r;`);
+  check(brd[0] === 26 && brd[1] >= 15 && brd[2] > 350 && brd[3] >= 10, 'the board shows every strip and dial', `${brd[0]} strips, ${brd[1]} modules, ${brd[2]} knobs and lamps, ${brd[3]} presets`);
   check(await js(`return document.querySelectorAll('#pList h3').length >= 7 && ![...document.querySelectorAll('#pList button, #stDay option')].some(b => b.textContent === 'e1') && document.getElementById('pNow').textContent === 'Preset: the starting tuning';`), 'the presets are under genres, and the starting tuning is in no list');
 
   // START

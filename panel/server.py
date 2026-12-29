@@ -916,10 +916,11 @@ async def main() -> None:
 
     app = web.Application(client_max_size=outside.REC_MAX_BYTES + 4096, middlewares=[same_origin])
     app.router.add_get("/", index)
+    app.router.add_get("/board", index)  # the same page, with the board up (static/board.js)
     app.router.add_get("/stream.mp3", stream_proxy)
     app.router.add_post("/api/record", post_record)
     app.router.add_delete("/api/recordings", delete_recordings)
-    for name in ("manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png"):
+    for name in ("board.js", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png"):
         app.router.add_get("/" + name, lambda _r, n=name: web.FileResponse(STATIC / n))
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/api/calibration", get_calibration)
