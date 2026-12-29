@@ -3,6 +3,7 @@
 # Tuned by an agent to showcase the Lab and Desk controls. Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # Record crackle back in the room tone at -28 dB and a little hiss at -60 (2026-12-29, Eli: bring the hiss and the crackle back in small amounts for certain presets). They were faults at -14 and -46; -80 and -70 are as it was. Not heard.
+# The bass back on the echo's rhythm at 40% (x_echo_bass 0; New ground, batch 6) and slowing into the wash at 50% (x_rit 0; batch 8), 2026-12-29. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -232,6 +233,7 @@ x_drop_gap: 0.45
 x_drop_impact: 0.5
 x_drop_trip: 0.15
 x_dub_build: 1.0
+x_echo_bass: 0.4
 x_ext9: 0.0
 x_fold: 0.0
 x_freeze: 0.0
@@ -272,6 +274,7 @@ x_pocket: 0.8
 x_poly: 0.414
 x_recede: 0.6
 x_reverse: 0.4
+x_rit: 0.5
 x_saved: 0.5
 x_shaker: 0.4
 x_sigh: 0.65

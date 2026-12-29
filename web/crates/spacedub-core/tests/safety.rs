@@ -959,3 +959,30 @@ fn more_bass_stays_inside_the_limits() {
     let bad = bad.into_inner().unwrap();
     assert!(bad.is_empty(), "more for the sub than at rest:\n{}", bad.join("\n"));
 }
+
+/// New ground, batches 6 to 8: `ambient dub` as saved and with the ring
+/// modulator, the cloud and the tunnel at their most (fixed and tuned);
+/// the ring modulator at its most on the preset with the most echo; and
+/// the dials that decide (`x_brake_key`, `x_hold_key`, `x_echo_bass`,
+/// `x_half_drop`, `x_beatless`, `x_rit`, `x_lift`) at their most on the
+/// presets that have them, with the low shelf, the makeup and the faders
+/// up: the peak at the limiter or under, under 160 Hz at the ceiling or
+/// under, and next to nothing under 25 Hz.
+#[test]
+fn the_last_batches_stay_inside_the_limits() {
+    let cases: Vec<(&str, Vec<(&str, f64)>)> = vec![
+        ("ambient dub", vec![]),
+        ("ambient dub", vec![("x_ring", 1.0), ("x_ring_tune", 0.0), ("x_cloud", 1.0), ("x_tunnel", 1.0), ("x_beatless", 1.0)]),
+        ("ambient dub", vec![("x_ring", 1.0), ("x_ring_tune", 1.0), ("x_cloud", 1.0), ("x_tunnel", 1.0), ("x_beatless", 0.0)]),
+        ("space echo", vec![("x_ring", 1.0), ("x_ring_tune", 0.45), ("x_brake_key", 1.0), ("x_brake", 1.0)]),
+        ("zion orbit", vec![("x_key", 1.0), ("x_hold_key", 1.0), ("x_cloud", 1.0), ("x_brake_key", 1.0), ("x_beatless", 0.5)]),
+        ("dub plate", vec![("x_echo_bass", 1.0), ("x_rit", 1.0), ("x_brake_key", 1.0), ("x_drop_impact", 1.0)]),
+        ("jungle dub", vec![("x_half_drop", 1.0), ("x_lift", 1.0), ("x_rit", 1.0)]),
+        ("piano house", vec![("x_half_drop", 1.0), ("x_lift", 1.0), ("x_rit", 1.0), ("x_drop_impact", 1.0)]),
+    ];
+    each(&cases.iter().collect::<Vec<_>>(), |c| {
+        for bar in [20, 76] {
+            limits_all(c.0, &c.1, bar, 1798315200.0, false);
+        }
+    });
+}

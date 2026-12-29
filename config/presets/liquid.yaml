@@ -4,6 +4,7 @@
 # Break squash at 60% (2026-12-28; Eli, hearing the break: the smaller drums between the big hits were quiet in the mix).
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # Key change at 20% (2026-12-29; New ground, batch 1): two tracks in five come back from the main drop a tone or a minor third up. x_key at 0 is the preset as it was. Not heard.
+# Half-time drops at 40% (x_half_drop 0; New ground, batch 8), 2026-12-29. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -243,6 +244,7 @@ x_fold: 0.0
 x_freeze: 0.0
 x_fx_colour: 0.5
 x_ghosts: 0.45
+x_half_drop: 0.4
 x_horn: 0.78
 x_intro: 0.9
 x_key: 0.2

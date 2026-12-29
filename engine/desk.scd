@@ -61,7 +61,7 @@
 	// The contemporary batch: a granular cloud beside the chamber, and a
 	// tunnel (a pair of damped combs) across the echo's and the chamber's
 	// returns. See "Contemporary dub" in spec.md.
-	var cloud, cloudBuf, cloudAwake = false, tunnels, freezeSet, rumble;
+	var cloud, cloudBuf, cloudAwake = false, cloudShifted = false, tunnels, ring, freezeSet, rumble;
 	// New ground, batch 2: the chorus on the chord strips.
 	var choruses;
 	// New ground, batch 4: the gated room on the snare's strip, and its
@@ -408,6 +408,40 @@
 		ReplaceOut.ar(bus, in + ((split - in) * (m * 20).min(1)) + (Sanitize.ar(loop * fb) * m * 0.6));
 	}).add;
 
+	// The ring modulator (`x_ring`, `x_ring_tune`): the echo's return
+	// multiplied by a sine, so that the repeats turn to metal and the dry
+	// band is as it was. It works on the return's bus in place, after the
+	// echo and its tunnel (whose ringing it has too) and before the return's
+	// strip.
+	//   tune under 0.5   a sine of a fixed pitch, 180 Hz up to 900
+	//   tune from 0.5    tuned to the riddim: three octaves over its root
+	// Only what is above 200 Hz is multiplied. The return is split in two
+	// at 200 Hz and put together again (all of it by a twentieth of the
+	// dial, as the tunnel does); the bottom half is left as it is, and the
+	// top half is mixed with the multiplied top by the cosine and the sine
+	// of an angle that goes by the root of the dial, as the chorus's does,
+	// but to a quarter of a turn: at 100% the top of the return is all
+	// multiplied and none of it is as it was. The sine's pitch is lagged a
+	// fifth of a second, as the tunnel's times are.
+	// What comes out of the multiplying is high-passed at 160 Hz four times
+	// over (48 dB an octave). A ring modulator puts out the sum and the
+	// difference of its two pitches, and the difference falls anywhere,
+	// into the subwoofer too: that filter is what keeps the effect from
+	// adding anything under 160 Hz, and it is not to be taken out. At 0 the
+	// synth pauses itself and the bus is not touched; it pauses a second and
+	// a half after its input is closed, as the tunnel does.
+	SynthDef(\sdRing, { |bus = 0, mix = 0, tune = 0, rootHz = 49|
+		var in = In.ar(bus, 2), m = Lag.kr(mix.clip(0, 1), 0.1), t = tune.clip(0, 1);
+		var off = (m <= 0.0001) * (mix <= 0.0001);
+		var x = HPF.ar(HPF.ar(in, 200), 200), split = LPF.ar(LPF.ar(in, 200), 200) + x;
+		var hz = Lag.kr(Select.kr(t >= 0.5, [180 * (5 ** (t * 2).min(1)), rootHz.clip(30, 80) * 8]), 0.2);
+		var th = m.sqrt * 0.5pi, wet = x * SinOsc.ar(hz);
+		// The difference tones kept out of the sub: see above.
+		4.do { wet = HPF.ar(wet, 160) };
+		PauseSelf.kr(off * (Sweep.kr(off) > 1.5));
+		ReplaceOut.ar(bus, in + ((split - in) * (m * 20).min(1)) + (x * (th.cos - 1)) + (Sanitize.ar(wet) * th.sin));
+	}).add;
+
 	// The cloud (`x_cloud`): a granular delay beside the chamber. It hears
 	// what the chamber is sent and comes back on the chamber's return, so
 	// the chamber's fader, high-pass and duck are its own too. The last two
@@ -422,7 +456,11 @@
 	// over 5.5 kHz comes out. Half way up it is about as loud as the chamber
 	// is for the same send, and all the way up 6 dB over it. At 0 the synth
 	// pauses itself.
-	SynthDef(\sdCloud, { |inBus = 0, fbBus = 0, out = 0, buf = 0, level = 0, pitch = 0.5, freeze = 0|
+	// `shift` is the conductor's (`cloud.shift`, the held chord that leads a
+	// key change, `x_hold_key`): every grain is played that many semitones
+	// away, so that what the frozen cloud holds is moved whole to another
+	// key. At 0 every grain's speed is what it was.
+	SynthDef(\sdCloud, { |inBus = 0, fbBus = 0, out = 0, buf = 0, level = 0, pitch = 0.5, freeze = 0, shift = 0|
 		var lv = Lag.kr(level.clip(0, 1), 0.2), frames = BufFrames.kr(buf), secs = frames / SampleRate.ir;
 		var in = In.ar(inBus, 2) + InFeedback.ar(fbBus, 2), x = (HPF.ar((in[0] + in[1]) * 0.5, 180) * 4).tanh;
 		var run = 1 - freeze.clip(0, 1).round, wr = Phasor.ar(0, run, 0, frames), p = pitch.clip(0, 1);
@@ -435,6 +473,7 @@
 			var dur = TRand.ar(0.08, 0.24, trig), u = TRand.ar(0, 1, trig), off = TRand.ar(0.05, 1.6, trig);
 			var rate = 1 - ((u < down) * 0.5) + ((u >= down) * (u < (down + (up * 0.45))))
 				+ ((u >= (down + (up * 0.45))) * (u < (down + (up * 0.7))) * 0.5) - (mid * (u > 0.7) * 2);
+			rate = rate * (2 ** (Lag.kr(shift.clip(-7, 7), 0.05) / 12));
 			// A grain never reads across the write head: forwards it starts
 			// far enough back, backwards not too far.
 			off = Select.ar(rate < 0, [off.max((dur * rate) + 0.03), off.min(1.45)]);
@@ -785,6 +824,9 @@
 			// (e.g. echo.send_chamber), just as the chamber does.
 			cloud = Synth(\sdCloud, [\inBus, sendBus[2], \fbBus, fbBus[2], \out, inBus[\chamber], \buf, cloudBuf], fxGroup, \addToTail);
 			tunnels = [\echo, \chamber].collect { |n| Synth(\sdTunnel, [\bus, inBus[n]], fxGroup, \addToTail) };
+			// The ring modulator after the echo's tunnel, so that it has the
+			// tunnel's ringing too.
+			ring = Synth(\sdRing, [\bus, inBus[\echo]], fxGroup, \addToTail);
 			deskOut = Synth(\sdDeskOut, [\in, deskBus, \out, mixBus], outGroup);
 
 			// ---- the parameter table -------------------------------------
@@ -903,7 +945,7 @@
 			add.(\x_tunnel, 0, 1, 0, { |v| tunnels.do { |t| t.set(\mix, v); if(v > 0.0001) { t.run(true) } } });
 			add.(\x_tunnel_tune, 0, 1, 0.35, { |v| tunnels.do { |t| t.set(\tune, v) } });
 			// The sequencer says what key the riddim is in.
-			ctx[\tunnelRoot] = { |hz| tunnels.do { |t| t.set(\rootHz, hz) } };
+			ctx[\tunnelRoot] = { |hz| tunnels.do { |t| t.set(\rootHz, hz) }; ring.set(\rootHz, hz) };
 			add.(\x_cloud, 0, 1, 0, { |v|
 				cloud.set(\level, v);
 				if(v > 0.0001) {
@@ -917,6 +959,15 @@
 			freezeSet = { cloud.set(\freeze, (values['cloud.freeze'] ? 0).max(values[\cloud_freeze_now] ? 0).round) };
 			add.('cloud.freeze', 0, 1, 0, { freezeSet.() }, false);
 			add.(\cloud_freeze_now, 0, 1, 0, { freezeSet.() }, false);
+			// The conductor's too: what the cloud holds, moved by so many
+			// semitones (the held chord that leads a key change). When it
+			// is let go the cloud is emptied: what it held is in the old
+			// key at its own pitch. Not saved.
+			add.('cloud.shift', -7, 7, 0, { |v|
+				cloud.set(\shift, v);
+				if((v == 0) and: { cloudShifted }) { cloudBuf.zero };
+				cloudShifted = v != 0;
+			}, false);
 			// Kick rumble: cavernous sidechained low-end techno rumble on the kick strip.
 			add.(\x_rumble, 0, 1, 0, { |v| rumble.set(\mix, v); if(v > 0.0001) { rumble.run(true) } });
 			// The chorus on the chord strips (stab, skank, organ, melodica),
@@ -932,6 +983,11 @@
 			ctx[\gateOpen] = { |when|
 				if((values[\x_gate] ? 0) > 0) { s.sendBundle(when.max(0.01), gateRoom.setMsg(\t_open, 1)) };
 			};
+			// The ring modulator on the echo's return, and its sine's pitch:
+			// fixed under a half, tuned to the key from a half. The synth
+			// pauses itself at 0 and is started again here.
+			add.(\x_ring, 0, 1, 0, { |v| ring.set(\mix, v); if(v > 0.0001) { ring.run(true) } });
+			add.(\x_ring_tune, 0, 1, 0, { |v| ring.set(\tune, v) });
 
 			add.(\bus_sweep, 20, 4000, 20, { |v| deskOut.set(\sweep, v) }, false);
 			add.(\bus_drive, 0, 18, 6, { |v| deskOut.set(\drive, v.dbamp) });
@@ -1121,7 +1177,7 @@
 			// turns the station off.
 			stSkip = IdentitySet[\band_hand, \cond_auto, \tape_bpm, 'echo.time'];
 			stSnap = IdentitySet[\glue_on, \glue_sc_hpf, \x_causal, \x_news_drops, \x_mono_bass, \lean_on,
-				\mic_on, \news_on, \feel_bass, \x_four_floor, \x_dancehall, \x_house_bpm, \x_tempo_pin, \x_break_double, \x_rave, \x_chorus_kind,
+				\mic_on, \news_on, \feel_bass, \x_four_floor, \x_dancehall, \x_house_bpm, \x_tempo_pin, \x_break_double, \x_rave, \x_chorus_kind, \x_ring_tune,
 				\x_arp_rate, \x_arp_shape, \x_arp_span, \x_break_set, \x_bass_alt, \x_grime_ab];
 			stFeel = (slow: \feel_slow, sparse: \feel_sparse, static: \feel_melodic, bass: \feel_bass,
 				restless: \feel_restless, phrygian: \x_phrygian, offbeat: \x_offbeat, phrase4: \x_phrase4, poly: \x_poly,
@@ -1593,6 +1649,7 @@
 				{ k == "feel_bass" } { (r * 21).floor }
 				{ k.beginsWith("cond_") } { (r - 0.5) * 0.7 }
 				{ ["x_bass_kind", "x_chorus_kind", "x_arp_rate", "x_arp_span"].includesEqual(k) } { (r * 3).floor * 0.5 }
+				{ k == "x_ring_tune" } { if(r < 0.5) { 0.25 } { 0.75 } }
 				{ k == "x_arp_shape" } { (r * 4).floor * 0.3 }
 				{ ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops", "x_break_double", "x_rave", "x_break_set"].includesEqual(k) } {
 					if(r < 0.3) { 1 } { 0 } }

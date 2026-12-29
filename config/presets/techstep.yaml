@@ -3,6 +3,7 @@
 # Written by an agent. Not heard.
 # Break squash at 60% (2026-12-28; Eli, hearing the break: the smaller drums between the big hits were quiet in the mix).
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# Half-time drops at 40% (x_half_drop 0; New ground, batch 8), 2026-12-29. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 0.6
@@ -246,6 +247,7 @@ x_fold: 0.72
 x_freeze: 0.0
 x_fx_colour: 0.85
 x_ghosts: 0.0
+x_half_drop: 0.4
 x_horn: 0.0
 x_intro: 0.9
 x_kick_throw: 0.0

@@ -944,6 +944,8 @@ function build() {
   ctl('dForm', 'x_tempo_pin', 'Tempo pin: every riddim within 3% of this tempo, with Slower, Faster and House tempo left out. Under 60 is off. Under a double-time break it is the half-time tempo: 86 is 172', 'pin');
   ctl('dForm', 'feel_short', 'Shorter songs: 3 to 6 minutes at 100%, 10 to 20 at 0', 'pct');
   ctl('dForm', 'feel_gap', 'Gap between tracks: how long the echo is left alone between two. 100% is 5 to 9 seconds and the two bars before it; it rests at 40%, about half the time', 'pct');
+  ctl('dForm', 'x_rit', 'Slowing into the wash: the last two bars before the band is out slow down, to 70% of the tempo at 100%. The time comes out of the gap between tracks, so the next track starts when it would have', 'pct');
+  ctl('dForm', 'x_lift', 'Tempo lift: the track is a little slower before the main drop and a little faster after it, up to 3% at 100%, and ends when it would have. Needs the conductor on. Moving a dial that changes the drops can make the music jump a beat or two', 'pct');
   ctl('dForm', 'feel_sparse', 'Sparser: fewer notes, and more of the band kept out', 'pct');
   ctl('dForm', 'feel_restless', 'Restless: how often something changes', 'pct');
   ctl('dForm', 'x_versions', 'Versions: how different the riddim\'s three thirds are (tight, dubby, deep)', 'pct');
@@ -1040,6 +1042,7 @@ function build() {
   ctl('dDrums', 'x_kit', 'Machine drums: the snare and the hats toward a drum machine\'s. The snare two short tones and a burst of bright noise with a hard front, the hats shorter and all metal. Each as loud as it was', 'pct');
   ctl('dDrums', 'x_machine_perc', 'Machine percussion: a cowbell, a clave and three toms in a two-bar figure that changes every sixteen bars. Under 50% only its main hits', 'pct');
   ctl('dDrums', 'x_gate', 'Gated room: a short dense room on the snare and the clap that opens on the backbeat and is shut after 120 to 250 ms. As loud as the snare at 100%, 4 dB under at 40%, 7 under at 20%', 'pct');
+  ctl('dDrums', 'x_beatless', 'Beatless: this share of the lines of sixteen bars have no drums (kick, snare, hats, the break, hand drums). The bass, the chords and the effects go on. No drums at all at 100%', 'pct');
   ctl('dDrums', 'x_stutter', 'Rolls: a quick run of hits into every fourth bar\'s turn', 'pct');
   ctl('dDrums', 'x_snare_build', 'Snare build: a roll that doubles and climbs through the build into a drop', 'pct');
   ctl('dDrums', 'x_drop_impact', 'Drop impact: a crash and a heavier kick on the drop, the congas and top hats held back until it', 'pct');
@@ -1088,6 +1091,8 @@ function build() {
   ctl('dSpace', 'x_space_duck', 'The kick ducks the space: echo, spring, chamber and room', 'db');
   ctl('dSpace', 'x_tunnel', 'Tunnel: a ringing pipe on the echo and the chamber', 'pct');
   ctl('dSpace', 'x_tunnel_tune', 'Tunnel size: large to small, then (from 50%) tuned to the key', 'pct');
+  ctl('dSpace', 'x_ring', 'Ring modulator: the echo\'s repeats multiplied by a sine, so that they turn to metal. The dry band is as it was. All of the repeats at 100%', 'pct');
+  ctl('dSpace', 'x_ring_tune', 'Ring modulator is: a fixed pitch, 180 to 900 Hz, along the lower half; from 50% tuned to the key', 'pct');
   ctl('dSpace', 'x_cloud', 'Cloud: grains of what the chamber is sent', 'pct');
   ctl('dSpace', 'x_cloud_pitch', 'Cloud pitch: an octave down, as it was, an octave up', 'pct');
   ctl('dSpace', 'x_freeze', 'Freeze: how many long drops the conductor freezes the cloud over', 'pct');
@@ -1133,6 +1138,10 @@ function build() {
   ctl('dStory', 'x_motif', 'Signature move: one throw belongs to the track and comes back in the same bar of every sixteen', 'pct');
   ctl('dStory', 'x_key', 'Key change: the band comes back from a drop in another key, and stays there until a later drop takes it home or on. The main drop first: up to 50% it is the odds for the main drop alone', 'pct');
   ctl('dStory', 'x_key_move', 'Key change is: up a tone, up a minor third (at 50%), up a fourth (at 100%); between two, each drop picks', 'pct');
+  ctl('dStory', 'x_brake_key', 'The brake decides the key: on this share of the tape brakes the band comes back in the key the brake sank to: down a tone, a minor third or a fourth by how far that brake bends. From a key that is up, the brake takes it home. Needs Tape brake up', 'pct');
+  ctl('dStory', 'x_hold_key', 'Held chord leads the key: on this share of the key changes at a dub drop the cloud holds the chord for the bar before, slides it to the new key, and the band comes back under it. Needs Key change and the Cloud up', 'pct');
+  ctl('dStory', 'x_echo_bass', 'Bass on the echo\'s rhythm: on this share of the dub drops the bass comes back with the notes of its phrase\'s first bar every three sixteenths, the echo\'s time, for eight bars. Only where something was thrown into the echo in the two bars before', 'pct');
+  ctl('dStory', 'x_half_drop', 'Half-time drops: after a drop the drums play at half their pace for the peak (a break that is not at double time plays at double). The main drop first: up to 50% it is the odds for the main drop alone', 'pct');
   ctl('dMix', 'duck_db', 'The kick ducks the bass', 'db');
   ctl('dMix', 'bass_shelf_db', 'Low shelf on the bass: 80 Hz and under (more into the sub)', 'db');
   ctl('dMix', 'bus_makeup', 'Makeup after the bus drive: the whole mix louder', 'db');
@@ -1414,7 +1423,7 @@ function randomPreset() {
 const GENRES = [
   ['Roots dub', ['dub plate', 'black ark', 'nyabinghi', 'on-u live', 'mc session', 'call and answer', 'melodic', 'phrygian', 'odd time', 'plain', 'bare', 'lovers rock', 'steppers', 'digital dub']],
   ['Deep dub and dub techno', ['deep night', 'ghost room', 'space echo', 'zion orbit', 'tunnel dread', 'pressure', 'berlin chord', 'broken pole', 'biokinetics']],
-  ['Downtempo and ambient', ['trip hop', 'hip hop', 'chill hip hop', 'psydub']],
+  ['Downtempo and ambient', ['trip hop', 'hip hop', 'chill hip hop', 'psydub', 'ambient dub']],
   ['House and garage', ['deep house', 'piano house', 'tech house', 'club 128', 'ukg bounce', 'minimal', 'dub disco', 'amapiano']],
   ['Techno', ['techno', 'dark rumble', 'acid warehouse', 'melodic techno', 'electro']],
   ['Psytrance', ['darkpsy', 'forest psy']],

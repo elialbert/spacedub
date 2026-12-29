@@ -2,6 +2,7 @@
 # Weightless Neuromancer orbital dub: cosmic high-feedback stereo phasers, vast crystalline chamber, shimmer cloud + freeze, frequency-shifted echo, m9 chords, bowed-glass drone, gliding octave-drop/tail bass and odd cycles.
 # Tuned to showcase the Lab and Desk controls. Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# Key change at 25%, every one led by the held chord (x_key 0 and x_hold_key 0; New ground, batch 6), and Beatless at 20% (x_beatless 0; batch 7), 2026-12-29. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -218,6 +219,7 @@ x_arc: 0.5
 x_aux_catch: 0.0
 x_b2_bass: 0.0
 x_bass_throw: 0.196
+x_beatless: 0.2
 x_brake: 0.45
 x_build_filter: 0.7
 x_causal: 1.0
@@ -236,8 +238,10 @@ x_fold: 0.0
 x_freeze: 0.6
 x_fx_colour: 0.9
 x_ghosts: 0.3
+x_hold_key: 1.0
 x_horn: 0.65
 x_intro: 0.6
+x_key: 0.25
 x_kick_throw: 0.321
 x_kick_ver: 0.55
 x_mc: 0.48

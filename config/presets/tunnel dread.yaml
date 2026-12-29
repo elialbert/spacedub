@@ -2,6 +2,7 @@
 # King Midas Sound / Ghost Dubs / The Bug: slow Phrygian slide bass with b2 pickups and wavefold snarl, key-tracked concrete tunnel, console redline, bowed-glass drone, aux catch and heavy kick-ducked air.
 # Tuned to showcase the Lab and Desk controls. Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# The ring modulator on the echo at 15%, tuned to the key (x_ring 0; New ground, batch 7), 2026-12-29. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 0.6
@@ -270,6 +271,8 @@ x_pocket: 0.45
 x_poly: 0.1
 x_recede: 0.55
 x_reverse: 0.65
+x_ring: 0.15
+x_ring_tune: 0.75
 x_rumble: 0.35
 x_saved: 0.4
 x_sigh: 0.35

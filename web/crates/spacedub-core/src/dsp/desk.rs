@@ -672,6 +672,97 @@ impl Tunnel {
     }
 }
 
+// ---- the ring modulator -------------------------------------------------
+
+/// The ring modulator (`x_ring`, `x_ring_tune`): the echo's return above
+/// 200 Hz multiplied by a sine, in place on the return's bus after the echo
+/// and its tunnel. See `sdRing` in desk.scd. The sine is of a fixed pitch
+/// (180 to 900 Hz) with the tune dial under a half, and three octaves over
+/// the riddim's root from a half. At 100% the top of the return is all
+/// multiplied. What comes out of the multiplying is high-passed at 160 Hz
+/// four times over: the difference of the two pitches falls anywhere, into
+/// the subwoofer too, and that filter is what keeps the effect from adding
+/// anything under 160 Hz. It is not to be taken out. At 0 it does not run.
+pub struct Ring {
+    hp: [[Biquad; 2]; 2],
+    lo: [[Biquad; 2]; 2],
+    /// The four high-passes after the multiplying.
+    out_hp: [[Biquad; 4]; 2],
+    /// The sine, in turns.
+    ph: f64,
+    mix_lag: Lag,
+    mix_r: Ramp,
+    hz_lag: Lag,
+    on: bool,
+    sr: f32,
+}
+impl Ring {
+    pub fn new(sr: f32) -> Ring {
+        let kr = krate(sr);
+        Ring {
+            hp: [[Biquad::new(hpf(200.0, sr)); 2]; 2],
+            lo: [[Biquad::new(lpf(200.0, sr)); 2]; 2],
+            out_hp: [[Biquad::new(hpf(160.0, sr)); 4]; 2],
+            ph: 0.0,
+            mix_lag: Lag::new(0.1, kr),
+            mix_r: Ramp::default(),
+            hz_lag: Lag::new(0.2, kr),
+            on: false,
+            sr,
+        }
+    }
+    pub fn process(&mut self, io: &mut Stereo, c: &[f32]) {
+        let sr = self.sr;
+        let want = clipf(c[ctl::RG_MIX], 0.0, 1.0);
+        let m = self.mix_lag.next(want);
+        let t = clipf(c[ctl::RG_TUNE], 0.0, 1.0);
+        // The sine: of a fixed pitch, or tuned to the riddim's root.
+        let hz = self.hz_lag.next(if t >= 0.5 { clipf(c[ctl::TN_ROOT], 30.0, 80.0) * 8.0 } else { 180.0 * 5.0f32.powf((t * 2.0).min(1.0)) });
+        if m <= 1e-4 && want <= 1e-4 {
+            if self.on {
+                self.on = false;
+                for ch in 0..2 {
+                    for k in 0..2 {
+                        self.hp[ch][k].clear();
+                        self.lo[ch][k].clear();
+                    }
+                    for f in self.out_hp[ch].iter_mut() {
+                        f.clear();
+                    }
+                }
+                self.ph = 0.0;
+            }
+            self.mix_r.snap(0.0);
+            return;
+        }
+        self.on = true;
+        self.mix_r.target(m);
+        let step = hz as f64 / sr as f64;
+        for i in 0..SUB {
+            let mix = self.mix_r.next();
+            // (By the root of the dial, to a quarter of a turn: see `sdRing`.)
+            let th = mix.max(0.0).sqrt() * std::f32::consts::FRAC_PI_2;
+            let (dry_g, wet_g) = (th.cos() - 1.0, th.sin());
+            let s = (2.0 * PI * self.ph).sin() as f32;
+            self.ph += step;
+            self.ph -= self.ph.floor();
+            for ch in 0..2 {
+                let dry = io[ch][i];
+                let x = self.hp[ch][0].next(dry);
+                let x = self.hp[ch][1].next(x);
+                let low = self.lo[ch][0].next(dry);
+                let low = self.lo[ch][1].next(low);
+                // The difference tones kept out of the sub: see above.
+                let mut wet = x * s;
+                for f in self.out_hp[ch].iter_mut() {
+                    wet = f.next(wet);
+                }
+                io[ch][i] = dry + ((low + x) - dry) * (mix * 20.0).min(1.0) + (x * dry_g) + (sanitize(wet) * wet_g);
+            }
+        }
+    }
+}
+
 // ---- the kick rumble ----------------------------------------------------
 
 /// Cavernous, sidechained dark techno kick rumble (`x_rumble`) in place on
@@ -1150,6 +1241,8 @@ pub struct Cloud {
     /// Its own dice: the engine's are left as they were.
     rng: Xo,
     on: bool,
+    /// `cloud.shift` was off zero at the last block.
+    shifted: bool,
     sr: f32,
 }
 impl Cloud {
@@ -1168,6 +1261,7 @@ impl Cloud {
             period: (0.24 * sr) as u32,
             rng: Xo::new(0xC10D),
             on: false,
+            shifted: false,
             sr,
         }
     }
@@ -1195,6 +1289,15 @@ impl Cloud {
         self.on = true;
         self.lv_r.target(lv);
         let frozen = c[ctl::CL_FREEZE] > 0.5;
+        // (`cloud.shift`, the conductor's: every grain so many semitones
+        // away, and when it is let go the cloud is emptied. At 0 every
+        // grain's speed is what it was.)
+        let shift = clipf(c[ctl::CL_SHIFT], -7.0, 7.0);
+        let shift_mul: f32 = if shift == 0.0 { 1.0 } else { 2f32.powf(shift / 12.0) };
+        if shift == 0.0 && self.shifted {
+            self.buf.fill(0.0);
+        }
+        self.shifted = shift != 0.0;
         let p = clipf(c[ctl::CL_PITCH], 0.0, 1.0);
         let down = clipf((0.35 - p) / 0.35, 0.0, 1.0) * 0.7;
         let up = clipf((p - 0.65) / 0.35, 0.0, 1.0);
@@ -1216,7 +1319,7 @@ impl Cloud {
                     let u = self.rng.f();
                     let mut off = self.rng.range(0.05, 1.6);
                     let pan = self.rng.range(-0.85, 0.85);
-                    let rate: f32 = if u < down {
+                    let rate: f32 = (if u < down {
                         0.5
                     } else if u < down + (up * 0.45) {
                         2.0
@@ -1226,7 +1329,7 @@ impl Cloud {
                         -1.0
                     } else {
                         1.0
-                    };
+                    }) * shift_mul;
                     // A grain never reads across the write head: forwards
                     // it starts far enough back, backwards not too far.
                     off = if rate < 0.0 { off.min(1.45) } else { off.max((dur * rate) + 0.03) };

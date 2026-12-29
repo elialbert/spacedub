@@ -42,6 +42,55 @@ needs both engines to report more.
 
 ## Now
 
+**The new-ground plan is built: all nine batches and the wrap-up.**
+(2026-12-29.) [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md) opens
+with what each batch built and where it left the plan; `spec.md`, "New
+ground", has what was measured and the table of retrofits;
+[`docs/LISTENING.md`](docs/LISTENING.md) where to start him. None of the
+last three batches has been heard.
+
+- **Batch 6, the desk decides**: the brake decides the key
+  (`x_brake_key`), the held chord leads the key (`x_hold_key`) and the
+  bass back on the echo's rhythm (`x_echo_bass`), all in Story. On
+  `black ark`, `space echo`, `zion orbit`, `psydub`, `dub plate` and
+  `on-u live`.
+- **Batch 7**: the ring modulator on the echo's return (`x_ring`,
+  `x_ring_tune`, Space) and Beatless (`x_beatless`, Drums); `ambient
+  dub` (from `ghost room`). 59 presets. The ring on `black ark`, `space
+  echo` and `tunnel dread`, Beatless on `zion orbit`.
+- **Batch 8, time**: half-time drops (`x_half_drop`, Story), slowing
+  into the wash (`x_rit`) and the tempo lift (`x_lift`), both in Form.
+  On `jungle dub`, `ragga jungle`, `techstep`, `liquid`, `piano house`
+  and `dub plate`. With `x_rit` and `x_lift` at 0 the sequencer's clock
+  is the old arithmetic exactly; with either up, the time of a step is
+  `timeOf` (`seq.scd`) and nothing else may work it out by hand.
+- **The click of his mark of 12:43 is fixed** (plan 4.9): the skank's
+  chop goes with the kick on a step where one plays. It moved the chop
+  on four-on-the-floor presets too (2 ms), which the plan had not
+  counted.
+- **Checked**: 205 Rust tests pass (`cargo test --release --no-fail-fast`,
+  about twenty minutes; without the flag it stops at the first file
+  that fails). The two engines agree on every dump and passage: ten new
+  fixtures (`sc_dump_62`, `63`, `sc_perf_83` to `90`) and thirty-three
+  older passages posted again from the dev engine, which the skank and
+  the retrofits moved. Four older fixtures posted before anything was
+  raised were byte for byte the repo's. `scripts/check-safety.py`
+  passed its 29 checks on the dev engine with the ring modulator in.
+  `web/test/browser.mjs` passes, with a check that the nine new dials
+  are on the page and on the board. The dev engine was stopped
+  afterwards.
+- **The SC engine is off** (`state/off`, since 12:44) and loads all of
+  this when he switches it on. It also has not yet run the board's
+  meter changes on the live side (below).
+- **`bass_panel` is in `main`** (his ask, 2026-12-29; a fast-forward):
+  the board's Bass style keys. Its browser check pressed a key before
+  the check of the preset's name, which then read "with changes since":
+  the check now allows that.
+- **A dump's moment**: `scripts/dev-post.py` posts a dump nine seconds
+  after it sets the clock. A riddim that ends inside those seconds gives
+  the next one's dump (`sc_dump_63` is two minutes before the others
+  for that reason).
+
 **The first step of [`MORE_BASS.md`](MORE_BASS.md) is in `main`**
 (2026-12-29; built on the branch `more_bass`, merged the same day).
 
@@ -67,14 +116,8 @@ needs both engines to report more.
 - **Not built** of the proposal: the square's own duck recovery, the
   deep answer's echo throw, step 2 (the log drum and the 808 as owners
   of the low note) and step 3 (the preset families).
-- **Section 4.9 of the new-ground plan** (another session's, 2026-12-29)
-  is a fault found and not yet fixed: the skank's chop 10 ms in front of
-  a steppers' kick, from his mark of 12:43.
 
-**The new-ground plan is being built; batches 0 to 5 of 9 are done.**
-(2026-12-29.) [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md) opens
-with what is built and where each batch left the plan; `spec.md`, "New
-ground", has what was measured and the table of retrofits.
+**The earlier batches of the plan**, for what each was:
 
 - **Batch 5**: the 808 (`x_808`, a kick whose tail is the bass note, on
   the bass's strip), the square and the log drum on the bass layer
@@ -167,33 +210,28 @@ ground", has what was measured and the table of retrofits.
   it's awesome"; Break squash at 60% was the answer to his one note), and
   the house builds once on the web version ("too many drops": Breakdowns
   came down). `dubstep` is his own save from the panel: leave the file.
-- **191 Rust tests pass** (`cd web && cargo test --release`, about
-  eighteen minutes now: the sub's safety test of batch 5 is ten of
-  them), and `web/test/browser.mjs` passes. `scripts/check-safety.py`
-  passed its 29 checks on the dev engine on 2026-12-29, before batch 5's
-  dials were turned up and after it was built.
 
 ## Next
 
-**Batch 6 of [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md), "The
-desk decides"** (his ask of 2026-12-29), section 4.6 of the plan: a key
-change the tape brake leads (the one he named), one a held chord leads,
-and the bass back on the echo's rhythm. Its three rules are his: it
-reads the script and never the sound, the clock is not touched, and the
-dance presets' drops are left alone. But first, if he has said more
-about the hip hop beat, the 808 or the hiss and the crackle, that. The ring modulator and beatless
-are batch 7 now, and time is batch 8. Finish each batch (both
-engines, tests, `spec.md`, `LISTENING.md`, this file, commit and push)
-before the next. The plan's section 2, on keeping the character of what
-is there, is the part Eli called the key. How a batch is laid out:
+**Eli listens.** The plan is built and most of it has not been heard:
+`docs/LISTENING.md` has where to start him, newest first, and the first
+question of the last batches is whether a key the tape brake took down
+is right on the roots presets at all. Then, by what he says: raise a
+default, change a range, or take a thing out. What is left unbuilt:
+steps 2 and 3 of [`MORE_BASS.md`](MORE_BASS.md); what
+[`docs/BOARD_NEXT.md`](docs/BOARD_NEXT.md) lists; and from the plan's
+conversation, only if he asks, a runaway echo that forces the drop,
+hands that miss, a gesture that opens the ring modulator for one throw,
+and the genres of the plan's section 6. How a batch was laid out, for
+whatever comes next:
 
 - Tests go in `tests/groundN.rs`; a new preset goes in `MADE_FROM`
   there, in `GENRES` on both pages, in `parity.rs` (a dump and a
   passage) and in a limits test in `safety.rs`.
 - Three commits a batch: the technique, the presets, the retrofit.
-- The retrofit budget so far is in `spec.md`, "Who has what": `piano
-  house`, `club 128`, `liquid`, `berlin chord`, `deep house`, `atmo dnb`
-  and `forest psy` each have one technique of their two.
+- The retrofit budget is in `spec.md`, "Who has what". Full (two
+  techniques): `club 128`, `dark dancehall`, `piano house`, `liquid`,
+  `black ark`, `space echo`, `zion orbit`, `dub plate`, `on-u live`.
 - `scripts/make-preset.py PARENT NAME "what it is" key=value...` writes
   a preset from its parent's dials. `scripts/set-preset.py NAME "a line
   for the header" key=value...` changes dials in one that is there (a
@@ -242,9 +280,14 @@ is there, is the part Eli called the key. How a batch is laid out:
   post a few existing fixtures to a scratch folder with
   `scripts/dev-post.py` and `cmp` them with the repo's.
 - The key change is the pattern for a choice the conductor makes at a
-  drop (`keyOf` beside `storyOf`); batch 8's half-time drops are one
-  more, and batch 6's brake key another. Batches 3 and 7 want the key now playing: the sequencer's
-  riddim inside `playStep` already has its root moved.
+  drop (`keyWalk` beside `storyOf`). The sequencer's riddim inside
+  `playStep` already has its root moved to the key now playing.
+- **An older test that plays a retrofitted preset holds the new dial at
+  rest** (`tests/story.rs` holds the echo's bass and the lift): say so
+  in the test, and have the batch's own file play it up.
+- **Run the preset-swap test after anything that touches the clock**
+  (`tests/swap.rs`): it found the lift's one fault, a map of time that
+  changed between two steps of a tick.
 
 Meanwhile Eli listens, one thing at a time (`docs/LISTENING.md` says where to start
 him for each batch). Then, by what he says: raise a default, change a

@@ -581,3 +581,27 @@ the same desktop and hardware knobs:
     - Every preset with the layer up has a little more from 70 to 160 Hz
       than it had (`deep house`, `tech house`, `piano house`, `club 128`,
       `ukg bounce` and others). Not heard. The limits hold with it.
+
+52. **FIXED. The skank's chop was a click in front of the kick** (`engine/seq.scd`, `playStep`; `music/seq.rs`)
+
+    Found from Eli's mark of 2026-12-29, 12:43, on a steppers riddim of
+    `dub plate` ("a weird little click right in front of the main kick,
+    on some beats"). The drums are played late by the riddim's lag and
+    the skank is not, and Shared pocket moved the skank earlier still:
+    where a kick shared the skank's step (a steppers, four on the floor,
+    a kick version with a hit on two or four) the chop was 10 to 14 ms
+    ahead of the kick and was heard as a click on its front. The chop is
+    now sent at the kick's moment on a step where a kick plays, in both
+    engines. `docs/NEW_GROUND_PLAN.md`, section 4.9, has the diagnosis;
+    `tests/ground6.rs`, `the_skank_goes_with_the_kick`, counts it.
+
+53. **FIXED before it was heard. A preset loaded with the tempo lift up left a control of the conductor's behind** (`engine/seq.scd`, `tick`; `music/seq.rs`, `seq_tick`)
+
+    New with the tempo lift (`x_lift`) and found by `tests/swap.rs` the
+    day it was built. The map from a step to its time was worked out
+    again inside a step, so on the tick after a preset load the first
+    step was sent by the old map and the rest by the new, all at once
+    and late; a move of the conductor's that was given back at once then
+    landed before the one it should have followed, and the kick's
+    high-pass stayed at 260 Hz. The map is refreshed at the top of every
+    tick.

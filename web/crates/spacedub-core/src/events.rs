@@ -119,7 +119,13 @@ pub mod ctl {
     pub const CH_BAR: usize = B + 54;
     /// The gated room on the snare's strip (New ground, batch 4).
     pub const GT_MIX: usize = B + 55;
-    pub const N: usize = B + 56;
+    /// The ring modulator on the echo's return, and its sine's pitch.
+    pub const RG_MIX: usize = B + 56;
+    pub const RG_TUNE: usize = B + 57;
+    /// The cloud's grains moved by so many semitones: the conductor's
+    /// (the held chord that leads a key change, `x_hold_key`).
+    pub const CL_SHIFT: usize = B + 58;
+    pub const N: usize = B + 59;
 
     /// What every control is before the desk has set it: the SynthDefs'
     /// own defaults.

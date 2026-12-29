@@ -3,6 +3,7 @@
 # Tuned to showcase the Lab and Desk controls. Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # Tape hiss back in the room tone at -56 dB (2026-12-29, Eli: bring the hiss and the crackle back in small amounts for certain presets). It was a fault at -46; -70 is as it was. Not heard.
+# The brake decides the key at 40% (x_brake_key 0; New ground, batch 6) and the ring modulator on the echo at 20%, fixed (x_ring 0; batch 7), 2026-12-29. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -220,6 +221,7 @@ x_aux_catch: 0.0
 x_b2_bass: 0.0
 x_bass_throw: 0.42
 x_brake: 0.95
+x_brake_key: 0.4
 x_build_filter: 0.5
 x_causal: 1.0
 x_chord_fm: 0.0
@@ -271,6 +273,8 @@ x_pocket: 0.55
 x_poly: 0.414
 x_recede: 0.65
 x_reverse: 0.65
+x_ring: 0.2
+x_ring_tune: 0.3
 x_riser: 0.25
 x_saved: 0.4
 x_sigh: 0.35

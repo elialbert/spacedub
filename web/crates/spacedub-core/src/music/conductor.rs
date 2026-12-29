@@ -201,6 +201,33 @@ pub struct Story {
     pub trip_first: bool,
     pub intro: bool,
     pub outro: bool,
+    /// The bass on the echo's rhythm (`x_echo_bass`): the bar the drop it
+    /// came back from fell on.
+    pub echo_bass: Option<i64>,
+    /// Half-time drops (`x_half_drop`): this bar is in a peak that drew it.
+    pub half: bool,
+}
+/// A change of key (`key_walk`): the step it fell on, the key before and
+/// after, and who led it: 0 a drop, 1 the tape brake, 2 the held chord.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct KeyChange {
+    pub to: i64,
+    pub was: i32,
+    pub key: i32,
+    pub by: u8,
+}
+/// The brake's move down (`x_brake_key`), where the sub allows it: down
+/// where the new root is at or over the lowest note; otherwise the same an
+/// octave up, where that is at or under B1 (35); otherwise none.
+pub fn key_fit_down(root: i32, low: i32, i: usize) -> Option<i32> {
+    let sm = [2, 3, 5][i];
+    if (root - sm) >= low {
+        Some(-sm)
+    } else if (root - sm + 12) <= 35 {
+        Some(12 - sm)
+    } else {
+        None
+    }
 }
 impl BuildInfo {
     /// The strip of the one sound in the breath.
@@ -1737,7 +1764,28 @@ impl Controller {
         let life = life_end(r);
         let main_to = main_of(ts, life, self.get("x_arc") >= 0.5);
         let mut st = Story { on: true, main_to, ..Story::default() };
-        if x_sw <= 0.0 && x_tr <= 0.0 {
+        // The bass comes back on the echo's rhythm (`x_echo_bass`), and
+        // half-time drops (`x_half_drop`): `storyOf` in
+        // `engine/conductor.scd` says the whole of both.
+        let (x_eb, x_hf) = (self.get("x_echo_bass"), self.get("x_half_drop"));
+        let hb_of = |to: i64| prng::first((r.script_seed() * 71.0) + 4817.0 + (to as f64 * 7919.0));
+        let script = &self.cond.script;
+        let is_sec = |g: &Gesture| g.typ == GType::Mute && ["bassdrop", "bassroom", "drumsonly"].contains(&g.name.as_str()) && (g.to - g.from) >= 64;
+        let eb_at = |to: i64| {
+            x_eb > 0.0
+                && ((hb_of(to) * 47.3) % 1.0) < x_eb
+                && script.iter().any(|g| is_sec(g) && g.to == to)
+                && script.iter().any(|g| g.typ == GType::Throw && g.key.as_deref().map(|k| k.ends_with("throw_echo")).unwrap_or(false) && g.from >= (to - 32) && g.from < to)
+        };
+        if x_eb > 0.0 {
+            for g in script.iter().filter(|g| is_sec(g)) {
+                let tb = g.to.div_euclid(16);
+                if g.to < life && bar >= tb && bar < (tb + 8) && eb_at(g.to) {
+                    st.echo_bass = Some(tb);
+                }
+            }
+        }
+        if x_sw <= 0.0 && x_tr <= 0.0 && x_hf <= 0.0 {
             return st;
         }
         let chap = |b: i64| r.block_at(b).map(|k| k.chap);
@@ -1755,8 +1803,11 @@ impl Controller {
                 st.trip_first = st.trip_first || bar == tb;
             }
             let hold = if c.manual { 8 } else if c.is_floor { 16 } else { 8 };
-            if x_sw > 0.0 && ((hb * 83.1) % 1.0) < odds(x_sw) && chap(tb).is_some() && (bar < (tb + hold) || (!c.manual && chap(bar) == chap(tb))) && best.map(|b| tb > b).unwrap_or(true) {
+            if x_sw > 0.0 && ((hb * 83.1) % 1.0) < odds(x_sw) && chap(tb).is_some() && (bar < (tb + hold) || (!c.manual && chap(bar) == chap(tb))) && best.map(|b| tb > b).unwrap_or(true) && (c.is_floor || !eb_at(c.to)) {
                 best = Some(tb);
+            }
+            if x_hf > 0.0 && ((hb * 53.3) % 1.0) < odds(x_hf) && bar < (tb + hold) {
+                st.half = true;
             }
         }
         st.switch = best.and_then(chap).filter(|k| *k < r.switches.len());
@@ -1774,10 +1825,25 @@ impl Controller {
     /// another key a drop that draws goes home half the time and moves
     /// again the other half. A build asked for by hand changes key for
     /// its eight bars of peak.
-    fn key_of(&self, ts: &[Target], r: &Riddim, bar: i64) -> i32 {
-        let x_k = self.get("x_key");
-        if x_k <= 0.0 {
-            return 0;
+    fn key_of(&self, ts: &[Target], r: &Riddim, bar: i64, brakes: &[(i64, f64)]) -> i32 {
+        self.key_walk(ts, r, bar, brakes).0
+    }
+
+    /// The tape brakes of a script: the step each ends on, and its bend.
+    fn brakes_of(script: &[Gesture]) -> Vec<(i64, f64)> {
+        script.iter().filter(|g| g.typ == GType::Brake).map(|g| (g.to, g.bend.unwrap_or(1.0))).collect()
+    }
+
+    /// The key at a bar, and the last change before it. The desk decides
+    /// ("New ground", batch 6; `keyWalk` in `engine/conductor.scd` says
+    /// the whole of it): a share of the tape brakes (`x_brake_key`) have
+    /// the band come back in the key the brake landed in, down by a move
+    /// read from its bend; and a share of `x_key`'s changes at a dub drop
+    /// are led by a held chord (`x_hold_key`).
+    fn key_walk(&self, ts: &[Target], r: &Riddim, bar: i64, brakes: &[(i64, f64)]) -> (i32, Option<KeyChange>) {
+        let (x_k, x_bk, x_hk) = (self.get("x_key"), self.get("x_brake_key"), self.get("x_hold_key"));
+        if x_k <= 0.0 && x_bk <= 0.0 {
+            return (0, None);
         }
         let life = life_end(r);
         let main_to = main_of(ts, life, self.get("x_arc") >= 0.5);
@@ -1785,10 +1851,11 @@ impl Controller {
         let root = r.home_root.unwrap_or(r.root);
         let low = prng::cpsmidi(self.lowest).ceil() as i32;
         let fit = |i: usize| key_fit(root, low, i);
+        let hb_of = |to: i64| prng::first((r.script_seed() * 71.0) + 4817.0 + (to as f64 * 7919.0));
         // (The move in semitones if the drop draws one, and a number for
         // "home or on".)
         let draw = |c: &Target, main: bool| -> (Option<i32>, f64) {
-            let hb = prng::first((r.script_seed() * 71.0) + 4817.0 + (c.to as f64 * 7919.0));
+            let hb = hb_of(c.to);
             if ((hb * 91.7) % 1.0) < if main { (2.0 * x_k).min(1.0) } else { ((2.0 * x_k) - 1.0).max(0.0) } {
                 let mut i = (((dial * 2.0) + 0.01 + (((hb * 59.9) % 1.0) * 0.98)).floor() as i64).clamp(0, 2);
                 let mut sm = None;
@@ -1801,12 +1868,67 @@ impl Controller {
                 (None, 0.0)
             }
         };
-        let mut past: Vec<&Target> = ts.iter().filter(|c| !c.intro && c.to < life && bar >= c.to.div_euclid(16)).collect();
-        past.sort_by_key(|c| c.to);
+        let brake_draw = |to: i64, bend: f64| -> (Option<i32>, f64) {
+            let hb = hb_of(to);
+            if ((hb * 37.9) % 1.0) < x_bk {
+                let i0 = (((bend - 1.0) * 3.0).floor() as i64).clamp(0, 2);
+                let mut sm = None;
+                for i in [i0, i0 - 1, i0 - 2, i0 + 1, i0 + 2] {
+                    if sm.is_none() && (0..=2).contains(&i) {
+                        sm = key_fit_down(root, low, i as usize);
+                    }
+                }
+                (sm, (hb * 43.3) % 1.0)
+            } else {
+                (None, 0.0)
+            }
+        };
+        let is_up = |k: i32| [2, 3, 5].contains(&k.rem_euclid(12));
+        let past: Vec<&Target> = ts.iter().filter(|c| !c.intro && c.to < life && bar >= c.to.div_euclid(16)).collect();
+        // (The step, the target, the brake's bend), in time.
+        let mut evs: Vec<(i64, Option<&Target>, Option<f64>)> = past.iter().filter(|c| !c.manual).map(|c| (c.to, Some(*c), None)).collect();
+        if x_bk > 0.0 {
+            for &(to, bend) in brakes {
+                if to < life && bar >= to.div_euclid(16) {
+                    match evs.iter_mut().find(|ev| ev.0 == to) {
+                        Some(ev) => ev.2 = Some(bend),
+                        None => evs.push((to, None, Some(bend))),
+                    }
+                }
+            }
+        }
+        evs.sort_by_key(|ev| ev.0);
         let mut key = 0;
-        for c in past.iter().filter(|c| !c.manual) {
-            if let (Some(sm), h) = draw(c, main_to == Some(c.to)) {
-                key = if key == 0 { sm } else if h < 0.5 || sm == key { 0 } else { sm };
+        let mut last: Option<KeyChange> = None;
+        for (to, c, g) in evs {
+            let was = key;
+            let mut by: Option<u8> = None;
+            let d = g.map(|bend| brake_draw(to, bend)).unwrap_or((None, 0.0));
+            if let (Some(sm), h) = d {
+                key = if key == 0 {
+                    sm
+                } else if is_up(key) || h < 0.5 || sm == key {
+                    0
+                } else {
+                    sm
+                };
+                by = Some(1);
+            } else if let Some(c) = c {
+                if let (Some(sm), h) = draw(c, main_to == Some(c.to)) {
+                    key = if key == 0 {
+                        sm
+                    } else if h < 0.5 || sm == key {
+                        0
+                    } else {
+                        sm
+                    };
+                    by = Some(if x_hk > 0.0 && !c.is_floor && ((hb_of(c.to) * 31.7) % 1.0) < x_hk { 2 } else { 0 });
+                }
+            }
+            if let Some(by) = by {
+                if key != was {
+                    last = Some(KeyChange { to, was, key, by });
+                }
             }
         }
         for c in past.iter().filter(|c| c.manual && bar < (c.to.div_euclid(16) + 8)) {
@@ -1814,16 +1936,35 @@ impl Controller {
                 key = if sm == key { 0 } else { sm };
             }
         }
-        key
+        (key, last)
+    }
+
+    /// The last change of key before a bar of the riddim in play: for the
+    /// tests.
+    pub fn key_change_at(&self, r: &Riddim, bar: i64) -> Option<KeyChange> {
+        if !self.auto() {
+            return None;
+        }
+        self.key_walk(&self.targets(&self.cond.script, r, true), r, bar, &Self::brakes_of(&self.cond.script)).1
+    }
+
+    /// The step the band is back on at the main drop of the riddim in
+    /// play, or None: the tempo lift (`x_lift`, the sequencer's) turns on
+    /// it.
+    pub fn main_at(&self, r: &Riddim) -> Option<i64> {
+        if !self.auto() {
+            return None;
+        }
+        main_of(&self.targets(&self.cond.script, r, false), life_end(r), self.get("x_arc") >= 0.5)
     }
 
     /// The key a bar of the riddim in play is in, in semitones from the
     /// riddim's own (`x_key`). At rest, 0.
     pub fn key_at(&self, r: &Riddim, bar: i64) -> i32 {
-        if self.get("x_key") <= 0.0 || !self.auto() {
+        if (self.get("x_key") <= 0.0 && self.get("x_brake_key") <= 0.0) || !self.auto() {
             return 0;
         }
-        self.key_of(&self.targets(&self.cond.script, r, true), r, bar)
+        self.key_of(&self.targets(&self.cond.script, r, true), r, bar, &Self::brakes_of(&self.cond.script))
     }
 
     /// The main drop of a script that is not the one in play: the step
@@ -1835,7 +1976,7 @@ impl Controller {
     /// Where a bar of the riddim in play stands in its story. With every
     /// Story dial at rest, nothing.
     pub fn story_at(&self, r: &Riddim, bar: i64) -> Story {
-        if !self.auto() || !["x_once", "x_switch", "x_drop_trip", "x_intro", "x_arc", "x_saved", "x_outro", "x_motif"].iter().any(|k| self.get(k) > 0.0) {
+        if !self.auto() || !["x_once", "x_switch", "x_drop_trip", "x_intro", "x_arc", "x_saved", "x_outro", "x_motif", "x_echo_bass", "x_half_drop"].iter().any(|k| self.get(k) > 0.0) {
             return Story::default();
         }
         let ts = self.targets(&self.cond.script, r, true);
@@ -1889,7 +2030,13 @@ impl Controller {
     /// Every control the conductor plays, and what it should be at step n.
     fn desired(&mut self, r: &Riddim, start: f64, n: i64) -> BTreeMap<usize, f64> {
         let mut out: BTreeMap<usize, f64> = BTreeMap::new();
-        let step_dur = 60.0 / r.bpm / 4.0;
+        // (The echo's three sixteenths are the riddim's own; under the
+        // tempo lift, `x_lift`, they are this part of the track's.)
+        let step_dur = if self.seq.warp.is_some() { self.echo_dur(n) } else { 60.0 / r.bpm / 4.0 };
+        // Beatless (`x_beatless`, the sequencer's): a throw of a drum that
+        // is out for its line of sixteen bars is not thrown.
+        let bl = self.get("x_beatless") > 0.0 && self.beatless_at(r, n.div_euclid(16));
+        let drum_out = |k: &str| bl && ["kick", "snare", "hat"].contains(&k.split('.').next().unwrap_or(""));
         let v = self.vars_at(r, start, n.div_euclid(16));
         let mut active: Vec<String> = Vec::new();
         let colour = self.get("x_fx_colour");
@@ -1952,6 +2099,8 @@ impl Controller {
         out.insert(runaway, 0.0);
         let freeze = id(self, "cloud.freeze");
         out.insert(freeze, 0.0);
+        let cl_shift = id(self, "cloud.shift");
+        out.insert(cl_shift, 0.0);
         out.insert(time, step_dur * 3.0);
         out.insert(sweep, 20.0);
         out.insert(room, 1.0);
@@ -1973,7 +2122,7 @@ impl Controller {
                     }
                 }
                 GType::Throw => {
-                    if let Some(k) = &g.key {
+                    if let Some(k) = g.key.as_ref().filter(|k| !drum_out(k)) {
                         out.insert(id(self, k), 1.0);
                     }
                 }
@@ -2086,6 +2235,40 @@ impl Controller {
                     out.insert(id(self, "echo.send_spring"), -18.0);
                 }
                 _ => {}
+            }
+        }
+        // The desk decides ("New ground", batch 6; `desired` in
+        // `engine/conductor.scd` says the whole of it). The held chord
+        // leads the key (`x_hold_key`): the cloud is frozen for the bar
+        // before the drop and what it holds is slid to the new key over
+        // the second half of it; a bar after the drop it is let go. And
+        // the brake that decides the key is named for the page.
+        if self.get("x_brake_key") > 0.0 || (self.get("x_hold_key") > 0.0 && self.get("x_key") > 0.0) {
+            let bar = n.div_euclid(16);
+            let ts = self.targets(&self.cond.script, r, true);
+            let brakes = Self::brakes_of(&self.cond.script);
+            let next = self.key_walk(&ts, r, bar + 1, &brakes).1.filter(|w| w.to == (bar + 1) * 16);
+            let before = next.is_some();
+            let w = next.or_else(|| self.key_walk(&ts, r, bar, &brakes).1.filter(|w| w.to == bar * 16));
+            if let Some(w) = w {
+                if w.by == 2 {
+                    let d = ((w.key - w.was + 6).rem_euclid(12) - 6) as f64;
+                    active.push("held chord leads the key".into());
+                    out.insert(freeze, 1.0);
+                    out.insert(cl_shift, if before { round_to(d * (((n.rem_euclid(16) as f64 / 16.0) - 0.5) * 2.0).clamp(0.0, 1.0), 0.25) } else { d });
+                }
+                if w.by == 1 {
+                    active.push(if w.key == 0 {
+                        "the brake takes it home".into()
+                    } else {
+                        format!("the brake takes it down {}", match w.key.rem_euclid(12) {
+                            10 => "a tone",
+                            9 => "a minor third",
+                            7 => "a fourth",
+                            _ => "",
+                        })
+                    });
+                }
             }
         }
         // Builds and drops: what the build at this step does to the desk.
@@ -2253,7 +2436,7 @@ impl Controller {
                 let keys: Vec<usize> = self.cond.applied.keys().copied().collect();
                 for key in keys {
                     let name = &self.desk.params[key].key;
-                    if name.ends_with(".mute") || name.contains("throw_") || name == "echo.runaway" || name == "cloud.freeze" {
+                    if name.ends_with(".mute") || name.contains("throw_") || name == "echo.runaway" || name == "cloud.freeze" || name == "cloud.shift" {
                         self.set(key, 0.0);
                     }
                 }
@@ -2495,6 +2678,7 @@ impl Controller {
         self.rides_home();
         self.cond.manual_builds.clear();
         self.set_key("cloud.freeze", 0.0);
+        self.set_key("cloud.shift", 0.0);
         self.set_key("cloud_freeze_now", 0.0);
     }
     pub fn cond_giveback(&mut self) {
@@ -2613,11 +2797,12 @@ impl Controller {
         }
         // (Key change, `x_key`: every bar the key changes at, and the key
         // from there. Nothing is posted with the dial at rest.)
-        if self.get("x_key") > 0.0 && self.auto() {
+        if (self.get("x_key") > 0.0 || self.get("x_brake_key") > 0.0) && self.auto() {
             let ts = self.targets(&sc, &r, false);
+            let brakes = Self::brakes_of(&sc);
             let mut was = 0;
             for b in 0..r.bars {
-                let k = self.key_of(&ts, &r, b);
+                let k = self.key_of(&ts, &r, b, &brakes);
                 if k != was {
                     out.push(format!("DUMP key bar {} semis {}", b, k));
                     was = k;

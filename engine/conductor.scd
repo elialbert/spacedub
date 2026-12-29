@@ -41,6 +41,10 @@
 	// lead out of, and the builds asked for by hand ("Build & drop now").
 	var scriptRiddim = nil, bdList = [], secList = [], subList = [], manualBuilds = [];
 	var candsOf, mainOf, removeDrops, storyOf, secNamesNow, keyOf;
+	// The desk decides ("New ground", batch 6, in spec.md): the tape brakes
+	// of the script, which a key change may follow (`x_brake_key`); and the
+	// whole of how the key got where it is (`keyWalk`).
+	var brakeList = [], keyWalk;
 	var lifeEnd, buildAt, targetMute, noBuild, fxNames = [\echo, \spring, \chamber], floorVoices = [\kick, \bass, \growl, \mid];
 
 	// A random generator that depends on nothing outside itself: the
@@ -1064,9 +1068,29 @@
 	// bars after the main drop and two after another.
 	storyOf = { |ts, riddim, bar|
 		var xSw = get.(\x_switch) ? 0, xTr = get.(\x_drop_trip) ? 0, life = lifeEnd.(riddim), mainTo = mainOf.(ts, life, (get.(\x_arc) ? 0) >= 0.5);
-		var st = (on: true, mainTo: mainTo, sw: nil, trip: false, tripFirst: false, intro: false, outro: false);
+		var st = (on: true, mainTo: mainTo, sw: nil, trip: false, tripFirst: false, intro: false, outro: false, eb: nil, half: false);
 		var plan = riddim[\plan], chap = { |b| if(plan.isNil) { nil } { plan[(b div: 8).clip(0, plan.size - 1)][\chap] } }, best = nil;
-		if((xSw > 0) or: { xTr > 0 }) {
+		// The bass comes back on the echo's rhythm (`x_echo_bass`; "New
+		// ground", batch 6): a share of the dub drops of four bars or more
+		// equal to the dial, each by its one number, and only where the
+		// script threw something into the echo in the two bars before the
+		// band is back, so that the rhythm the bass takes up is one that
+		// was just heard in the repeats. It is read from the script and
+		// never from the sound. For the eight bars after the drop; such a
+		// drop has no second phrase from Switch-up. Not a breakdown's drop,
+		// and not the intro's.
+		var xEb = get.(\x_echo_bass) ? 0, xHf = get.(\x_half_drop) ? 0;
+		var hbOf = { |to| rngMake.(((riddim[\scriptSeed] ? riddim[\seed]) * 71.0) + 4817 + (to * 7919.0)).value };
+		var ebAt = { |to| (xEb > 0) and: { ((hbOf.(to) * 47.3) % 1) < xEb }
+			and: { secList.any { |g| (g[\to] == to) and: { g[\name] != \intro } } }
+			and: { script.any { |g| (g[\type] == \throw) and: { g[\key].asString.endsWith("throw_echo") } and: { g[\from] >= (to - 32) } and: { g[\from] < to } } } };
+		if(xEb > 0) {
+			secList.do { |g|
+				var tb = g[\to] div: 16;
+				if((g[\to] < life) and: { bar >= tb } and: { bar < (tb + 8) } and: { ebAt.(g[\to]) }) { st[\eb] = tb };
+			};
+		};
+		if((xSw > 0) or: { xTr > 0 } or: { xHf > 0 }) {
 			ts.do { |c|
 				var tb = c[\to] div: 16;
 				if(c[\intro].not and: { bar >= tb } and: { c[\to] < life }) {
@@ -1080,7 +1104,12 @@
 					};
 					if((xSw > 0) and: { ((hb * 83.1) % 1) < odds.(xSw) } and: { chap.(tb).notNil }
 							and: { (bar < (tb + hold)) or: { c[\manual].not and: { chap.(bar) == chap.(tb) } } }
-							and: { best.isNil or: { tb > best } }) { best = tb };
+							and: { best.isNil or: { tb > best } } and: { c[\isFloor] or: { ebAt.(c[\to]).not } }) { best = tb };
+					// Half-time drops (`x_half_drop`; "New ground", batch 8):
+					// a share of the drops, drawn as Switch-up's are, after
+					// which the drums play at half their pace for the peak
+					// (or, under a break that is not at double time, twice).
+					if((xHf > 0) and: { ((hb * 53.3) % 1) < odds.(xHf) } and: { bar < (tb + hold) }) { st[\half] = true };
 				};
 			};
 			if(best.notNil) {
@@ -1112,34 +1141,89 @@
 	//   A build asked for by hand is played as a main drop: its change lasts
 	// its eight bars of peak, and from the key it found it goes home if it
 	// drew that key again.
-	keyOf = { |ts, riddim, bar|
-		var xK = get.(\x_key) ? 0, key = 0;
-		if((xK > 0) and: { riddim[\root].notNil }) {
+	//   The desk decides ("New ground", batch 6). The brake decides the key
+	// (`x_brake_key`): a share of the script's tape brakes equal to the dial,
+	// each by its one number, have the band come back in the key the brake
+	// landed in: down, by a move read from the brake's `bend` (1 to 2: a
+	// tone under a third of the way, a minor third to two thirds, a fourth
+	// above). The sub, the other way up from the rule above: down where the
+	// new root is at or over the lowest note; otherwise the same move an
+	// octave up, where that is at or under B1; otherwise the next smaller
+	// move, and then the next larger (D1 and Eb1 have no tone down that
+	// fits, and take the minor third or the fourth an octave up). From a key
+	// that is up, a brake is the way home; from one that is down it goes
+	// home half the time. A braked drop this dial takes is decided here and
+	// not by `x_key`. It is read from the script, as everything here is.
+	//   The held chord leads the key (`x_hold_key`): the share of `x_key`'s
+	// changes at a dub drop (not a breakdown's) that the cloud leads: see
+	// `desired`. It changes how a key change is brought in, not how many
+	// there are.
+	//   Answers the key, and the last change before the bar: the step it
+	// fell on, the key before and after, and who led it (`\drop`, `\brake`,
+	// `\hold`).
+	keyWalk = { |ts, riddim, bar, brakes|
+		var xK = get.(\x_key) ? 0, xBK = get.(\x_brake_key) ? 0, xHK = get.(\x_hold_key) ? 0, key = 0, last = nil;
+		if(((xK > 0) or: { xBK > 0 }) and: { riddim[\root].notNil }) {
 			var life = lifeEnd.(riddim), mainTo = mainOf.(ts, life, (get.(\x_arc) ? 0) >= 0.5);
 			var dial = (get.(\x_key_move) ? 0).clip(0, 1), root = riddim[\homeRoot] ? riddim[\root];
 			var low = ctx[\band][\lowest].cpsmidi.ceil.asInteger;
 			var fit = { |i| var sm = [2, 3, 5][i]; if((root + sm) <= 35) { sm } { if((root + sm - 12) >= low) { sm - 12 } { nil } } };
+			var fitDown = { |i| var sm = [2, 3, 5][i]; if((root - sm) >= low) { sm.neg } { if((root - sm + 12) <= 35) { 12 - sm } { nil } } };
+			var hbOf = { |to| rngMake.(((riddim[\scriptSeed] ? riddim[\seed]) * 71.0) + 4817 + (to * 7919.0)).value };
 			// [the move in semitones or nil, a number for "home or on"].
 			var draw = { |c, main|
-				var hb = rngMake.(((riddim[\scriptSeed] ? riddim[\seed]) * 71.0) + 4817 + (c[\to] * 7919.0)).value;
+				var hb = hbOf.(c[\to]);
 				if(((hb * 91.7) % 1) < if(main) { (2 * xK).min(1) } { ((2 * xK) - 1).max(0) }) {
 					var i = ((dial * 2) + 0.01 + (((hb * 59.9) % 1) * 0.98)).floor.asInteger.clip(0, 2), sm = nil;
 					while { sm.isNil and: { i >= 0 } } { sm = fit.(i); i = i - 1 };
 					[sm, (hb * 43.3) % 1];
 				} { [nil, 0] };
 			};
+			var brakeDraw = { |g|
+				var hb = hbOf.(g[\to]);
+				if(((hb * 37.9) % 1) < xBK) {
+					var i0 = (((g[\bend] ? 1) - 1) * 3).floor.asInteger.clip(0, 2), sm = nil;
+					[i0, i0 - 1, i0 - 2, i0 + 1, i0 + 2].do { |i| if(sm.isNil and: { i >= 0 } and: { i <= 2 }) { sm = fitDown.(i) } };
+					[sm, (hb * 43.3) % 1];
+				} { [nil, 0] };
+			};
+			var isUp = { |k| [2, 3, 5].includes(k % 12) };
 			var past = ts.select { |c| c[\intro].not and: { c[\to] < life } and: { bar >= (c[\to] div: 16) } };
-			past.select { |c| c[\manual].not }.asArray.sort { |a, b| a[\to] < b[\to] }.do { |c|
-				var d = draw.(c, mainTo == c[\to]);
-				if(d[0].notNil) { key = if(key == 0) { d[0] } { if((d[1] < 0.5) or: { d[0] == key }) { 0 } { d[0] } } };
+			// [the step, the target or nil, the brake or nil], in time.
+			var evs = past.select { |c| c[\manual].not }.asArray.collect { |c| [c[\to], c, nil] };
+			if(xBK > 0) {
+				(brakes ? []).do { |g|
+					if((g[\to] < life) and: { bar >= (g[\to] div: 16) }) {
+						var at = evs.detect { |ev| ev[0] == g[\to] };
+						if(at.notNil) { at[2] = g } { evs = evs.add([g[\to], nil, g]) };
+					};
+				};
+			};
+			evs.sort { |a, b| a[0] < b[0] }.do { |ev|
+				var c = ev[1], g = ev[2], was = key, by = nil;
+				var d = if(g.notNil) { brakeDraw.(g) } { [nil, 0] };
+				if(d[0].notNil) {
+					key = if(key == 0) { d[0] } { if(isUp.(key) or: { d[1] < 0.5 } or: { d[0] == key }) { 0 } { d[0] } };
+					by = \brake;
+				} {
+					if(c.notNil) {
+						d = draw.(c, mainTo == c[\to]);
+						if(d[0].notNil) {
+							key = if(key == 0) { d[0] } { if((d[1] < 0.5) or: { d[0] == key }) { 0 } { d[0] } };
+							by = if((xHK > 0) and: { c[\isFloor].not } and: { ((hbOf.(c[\to]) * 31.7) % 1) < xHK }) { \hold } { \drop };
+						};
+					};
+				};
+				if(by.notNil and: { key != was }) { last = (to: ev[0], was: was, key: key, by: by) };
 			};
 			past.select { |c| c[\manual] and: { bar < ((c[\to] div: 16) + 8) } }.do { |c|
 				var d = draw.(c, true);
 				if(d[0].notNil) { key = if(d[0] == key) { 0 } { d[0] } };
 			};
 		};
-		key;
+		(key: key, last: last);
 	};
+	keyOf = { |ts, riddim, bar, brakes| keyWalk.(ts, riddim, bar, brakes)[\key] };
 
 	// Where a riddim's wash begins, in sixteenths: nothing of a build
 	// happens from there on.
@@ -1263,8 +1347,14 @@
 
 	// Every control the conductor plays, and what it should be at step n.
 	desired = { |riddim, start, n|
-		var out = IdentityDictionary.new, stepDur = 60 / riddim[\bpm] / 4;
+		// (The echo's three sixteenths are the riddim's own; under the tempo
+		// lift, `x_lift`, they are this part of the track's.)
+		var out = IdentityDictionary.new, stepDur = seq.echoDur(n) ? (60 / riddim[\bpm] / 4);
 		var v = varsAt.(riddim, start, n div: 16), active = List.new;
+		// Beatless (`x_beatless`, the sequencer's): a throw of a drum that
+		// is out for its line of sixteen bars is not thrown.
+		var drumOut = { |key| ((get.(\x_beatless) ? 0) > 0) and: { ["kick", "snare", "hat"].includesEqual(key.asString.split($.)[0]) }
+			and: { (ctx[\beatlessAt] !? { |f| f.(riddim, n div: 16) }) ? false } };
 		var colour = get.(\x_fx_colour) ? 0;
 		lastVars = v;
 		voices.do { |vc| out[(vc ++ ".mute").asSymbol] = 0; out[(vc ++ ".ride").asSymbol] = 0 };
@@ -1298,6 +1388,7 @@
 		out['echo.fb'] = lerp.(0.42, 0.72, v[\w]).round(0.02);
 		out['echo.runaway'] = 0;
 		out['cloud.freeze'] = 0;
+		out['cloud.shift'] = 0;
 		out['echo.time'] = stepDur * 3;
 		out[\bus_sweep] = 20;
 		out[\room_on] = 1;
@@ -1310,7 +1401,7 @@
 				};
 				switch(g[\type],
 					\mute, { g[\voices].do { |vc| out[(vc ++ ".mute").asSymbol] = 1 } },
-					\throw, { out[g[\key]] = 1 },
+					\throw, { if(drumOut.(g[\key]).not) { out[g[\key]] = 1 } },
 					\runaway, {
 						out['echo.runaway'] = 1;
 						// With the colour on, a runaway opens up as it goes.
@@ -1375,6 +1466,35 @@
 						out['echo.send_spring'] = -18;
 					}
 				);
+			};
+		};
+		// The desk decides ("New ground", batch 6). The held chord leads the
+		// key (`x_hold_key`): at a key change it leads (see `keyWalk`), the
+		// cloud stops listening for the bar before the drop, so that it holds
+		// the chord, and over the second half of that bar what it holds is
+		// slid to the new key (`cloud.shift`, in semitones, the nearest way
+		// round); the band comes back under it, and a bar later the cloud is
+		// let go and emptied. With the cloud down (`x_cloud`) nothing is
+		// heard of it. And the brake that decides the key (`x_brake_key`) is
+		// named for the panel, from its bar to the bar after.
+		if(((get.(\x_brake_key) ? 0) > 0) or: { ((get.(\x_hold_key) ? 0) > 0) and: { (get.(\x_key) ? 0) > 0 } }) {
+			var bar = n div: 16, ts = candsOf.(riddim, bdList, if((get.(\x_dub_build) ? 0) >= 0.5) { subList } { secList }, true);
+			var next = keyWalk.(ts, riddim, bar + 1, brakeList)[\last], w = nil, before = false;
+			if(next.notNil and: { next[\to] == ((bar + 1) * 16) }) { w = next; before = true } {
+				var now = keyWalk.(ts, riddim, bar, brakeList)[\last];
+				if(now.notNil and: { now[\to] == (bar * 16) }) { w = now };
+			};
+			if(w.notNil) {
+				if(w[\by] == \hold) {
+					var d = ((w[\key] - w[\was] + 6) % 12) - 6;
+					active.add('held chord leads the key');
+					out['cloud.freeze'] = 1;
+					out['cloud.shift'] = if(before) { (d * ((((n % 16) / 16) - 0.5) * 2).clip(0, 1)).round(0.25) } { d };
+				};
+				if(w[\by] == \brake) {
+					active.add(if(w[\key] == 0) { 'the brake takes it home' } {
+						("the brake takes it down " ++ ((10: "a tone", 9: "a minor third", 7: "a fourth")[w[\key] % 12] ? "")).asSymbol });
+				};
 			};
 		};
 		// Builds and drops: what the build at this step does to the desk.
@@ -1469,6 +1589,7 @@
 				and: { (g[\to] - g[\from]) >= 64 } };
 			subList = script.select { |g| (g[\type] == \mute) and: { [\bassdrop, \bassroom, \drumsonly, \intro, \subout].includes(g[\name]) }
 				and: { (g[\to] - g[\from]) >= 64 } };
+			brakeList = script.select { |g| g[\type] == \brake };
 		};
 		scriptRiddim = riddim;
 	};
@@ -1548,7 +1669,7 @@
 			// Let go of everything momentary and bring the band back.
 			applied.keysValuesDo { |key, val|
 				if(key.asString.endsWith(".mute") or: { key.asString.contains("throw_") }
-						or: { key == 'echo.runaway' } or: { key == 'cloud.freeze' }) { set.(key, 0) };
+						or: { key == 'echo.runaway' } or: { key == 'cloud.freeze' } or: { key == 'cloud.shift' }) { set.(key, 0) };
 			};
 			epoch = epoch + 1;
 			set.(\bus_sweep, 20);
@@ -1640,6 +1761,7 @@
 				// drop would leave a voice or a return silent for good.
 				if(v < 0.5) {
 					set.('cloud.freeze', 0);
+					set.('cloud.shift', 0);
 					(voices ++ fxNames).do { |vc| set.((vc ++ ".ride").asSymbol, 0) };
 				};
 			});
@@ -1709,8 +1831,8 @@
 			// Story dials): see `storyOf`. With every one at rest, nothing.
 			ctx[\storyAt] = { |riddim, bar|
 				if(isAuto.().not or: { script.isNil }
-						or: { [\x_once, \x_switch, \x_drop_trip, \x_intro, \x_arc, \x_saved, \x_outro, \x_motif].every { |k| (get.(k) ? 0) <= 0 } }) {
-					(on: false, trip: false, tripFirst: false, intro: false, outro: false);
+						or: { [\x_once, \x_switch, \x_drop_trip, \x_intro, \x_arc, \x_saved, \x_outro, \x_motif, \x_echo_bass, \x_half_drop].every { |k| (get.(k) ? 0) <= 0 } }) {
+					(on: false, trip: false, tripFirst: false, intro: false, outro: false, eb: nil, half: false);
 				} {
 					var ts = candsOf.(riddim, bdList, if((get.(\x_dub_build) ? 0) >= 0.5) { subList } { secList }, true);
 					var st = storyOf.(ts, riddim, bar), n = bar * 16;
@@ -1722,8 +1844,16 @@
 			// The key a bar of the riddim in play is in, in semitones from
 			// the riddim's own (`x_key`): see `keyOf`. At rest, 0.
 			ctx[\keyAt] = { |riddim, bar|
-				if(((get.(\x_key) ? 0) <= 0) or: { isAuto.().not } or: { script.isNil }) { 0 } {
-					keyOf.(candsOf.(riddim, bdList, if((get.(\x_dub_build) ? 0) >= 0.5) { subList } { secList }, true), riddim, bar);
+				if((((get.(\x_key) ? 0) <= 0) and: { (get.(\x_brake_key) ? 0) <= 0 }) or: { isAuto.().not } or: { script.isNil }) { 0 } {
+					keyOf.(candsOf.(riddim, bdList, if((get.(\x_dub_build) ? 0) >= 0.5) { subList } { secList }, true), riddim, bar, brakeList);
+				};
+			};
+			// The step the band is back on at the main drop of the riddim
+			// in play, or nil: the tempo lift (`x_lift`, the sequencer's)
+			// turns on it.
+			ctx[\mainAt] = { |riddim|
+				if(isAuto.().not or: { script.isNil }) { nil } {
+					mainOf.(candsOf.(riddim, bdList, if((get.(\x_dub_build) ? 0) >= 0.5) { subList } { secList }, false), lifeEnd.(riddim), (get.(\x_arc) ? 0) >= 0.5);
 				};
 			};
 			// The script for the riddim in play, without playing the desk.
@@ -1786,6 +1916,12 @@
 			// in another key, and which move. Read at every step from the
 			// script as it stands, so nothing is dealt again.
 			[\x_key, \x_key_move].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
+			// The desk decides (`keyWalk`, `storyOf`): the share of the tape
+			// brakes the band follows down in key, the share of the key
+			// changes a held chord leads, and the share of the dub drops the
+			// bass comes back from on the echo's rhythm. And half-time drops
+			// (batch 8). All read at every step from the script as it stands.
+			[\x_brake_key, \x_hold_key, \x_echo_bass, \x_half_drop].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			// "Build & drop now": four bars of breakdown and build from the
 			// next bar line, the breath, the drop, and eight bars of peak.
 			// With every build dial at rest it plays a build of its own
@@ -1856,6 +1992,7 @@
 				(voices ++ fxNames).do { |vc| set.((vc ++ ".ride").asSymbol, 0) };
 				manualBuilds = [];
 				set.('cloud.freeze', 0);
+				set.('cloud.shift', 0);
 				set.(\cloud_freeze_now, 0);
 			};
 			ctx[\onDesk].('/sd/cond/giveback', {
@@ -1915,12 +2052,12 @@
 					// (Key change, `x_key`: every bar the key changes at, and
 				// the key from there. Nothing is posted with the dial at
 				// rest.)
-				if(((get.(\x_key) ? 0) > 0) and: { isAuto.() }) {
+				if((((get.(\x_key) ? 0) > 0) or: { (get.(\x_brake_key) ? 0) > 0 }) and: { isAuto.() }) {
 					var bds = sc.select { |g| g[\type] == \breakdown };
 					var secs = sc.select { |g| (g[\type] == \mute) and: { secNamesNow.().includes(g[\name]) } and: { (g[\to] - g[\from]) >= 64 } };
 					var ts = candsOf.(r, bds, secs, false), was = 0;
 					r[\bars].do { |b|
-						var k = keyOf.(ts, r, b);
+						var k = keyOf.(ts, r, b, sc.select { |g| g[\type] == \brake });
 						if(k != was) { "DUMP key bar % semis %".format(b, k).postln; was = k };
 					};
 				};

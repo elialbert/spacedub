@@ -1643,6 +1643,19 @@ most five presets a technique and two techniques a preset.
 | `club 128` | Machine percussion (its second: it is full) | `x_machine_perc` 0.3 | batch 4 |
 | `halftime` | 808 | `x_808` 0.3 | batch 5 |
 | `dark dancehall` | 808 (its second: it is full) | `x_808` 0.25 | batch 5 |
+| `black ark` | The brake decides the key | `x_brake_key` 0.4 | batch 6 |
+| `space echo` | The brake decides the key | `x_brake_key` 0.4 | batch 6 |
+| `zion orbit` | Key change, led by the held chord | `x_key` 0.25, `x_hold_key` 1 | batch 6 |
+| `dub plate` | Bass on the echo's rhythm | `x_echo_bass` 0.4 | batch 6 |
+| `on-u live` | Bass on the echo's rhythm (its second: it is full) | `x_echo_bass` 0.4 | batch 6 |
+| `black ark` | Ring modulator (its second: it is full) | `x_ring` 0.15, fixed | batch 7 |
+| `space echo` | Ring modulator (its second: it is full) | `x_ring` 0.2, fixed | batch 7 |
+| `tunnel dread` | Ring modulator | `x_ring` 0.15, tuned | batch 7 |
+| `zion orbit` | Beatless (its second: it is full) | `x_beatless` 0.2 | batch 7 |
+| `jungle dub`, `ragga jungle`, `techstep` | Half-time drops | `x_half_drop` 0.4 | batch 8 |
+| `liquid` | Half-time drops (its second: it is full) | `x_half_drop` 0.4 | batch 8 |
+| `piano house` | Tempo lift (its second: it is full) | `x_lift` 0.5 | batch 8 |
+| `dub plate` | Slowing into the wash (its second: it is full) | `x_rit` 0.5 | batch 8 |
 
 #### Batch 0: presets from what was there
 
@@ -2790,6 +2803,210 @@ What was measured (`tests/ground5.rs`, `tests/safety.rs`,
 - 183 Rust tests pass, and `web/test/browser.mjs` (which timed out
   once waiting for a drop after "Build & drop now", and passed when run
   again: a wait of eight seconds on whatever riddim the hour deals).
+
+#### Batch 6: the desk decides
+
+Built 2026-12-29, from a conversation with Eli that same day (the plan's
+section 4.6 has his words). Some of what the band does at a drop becomes
+the consequence of a desk move that is heard first. His three rules hold:
+everything here is read from the conductor's script and the bar and
+never from the sound, so the key and the bass at a bar are the same
+asked for cold; the clock is not touched; and no build, breath or drop
+moves (`the_desk_decides_and_the_drops_stay_where_they_were` counts every
+step of five dance presets with the three dials at their most). Three
+dials, each at rest at 0, where every note is what it was. Nothing has
+been heard.
+
+| Control | Name | What it does |
+| --- | --- | --- |
+| The brake decides the key | `x_brake_key` | 0 to 1, in Story. The share of the script's tape brakes (`x_brake`) after which the band comes back in the key the brake sank to: down a tone, a minor third or a fourth, by that brake's own bend (1 to 2, by thirds). From a key that is up (a Key change's) a brake takes the band home; from one that is down, home half the time. Does nothing without Tape brake. |
+| Held chord leads the key | `x_hold_key` | 0 to 1, in Story. The share of Key change's changes at a dub drop that the cloud leads: it stops listening for the bar before the drop, what it holds is slid to the new key over the second half of that bar, the band comes back under it, and a bar later it is let go and emptied. It changes how a key change comes, not how many there are. Does nothing without Key change, and is not heard without the Cloud. Never at a breakdown's drop. |
+| Bass on the echo's rhythm | `x_echo_bass` | 0 to 1, in Story. The share of the dub drops of four bars or more (not a breakdown's, not the intro's) the bass comes back from with the notes of its phrase's first bar, in order, every three sixteenths from the one, for eight bars. Only where the script threw something into the echo in the two bars before. Such a drop has no second phrase from Switch-up. |
+
+How it is put together:
+
+- **One walk through the drops** (`keyWalk` in `conductor.scd`,
+  `key_walk` in `conductor.rs`) answers the key at a bar and the last
+  change before it: the step, the key before and after, and who led it.
+  `keyOf` is its key. With `x_brake_key` at 0 it is batch 1's rule, line
+  for line.
+- **The brake's key works from the script's brakes**, not from the
+  builds' targets: a dub preset with no build dial up has no targets, and
+  it is those presets the dial is for. The sub: the move is down where
+  the new root is at or over D1; otherwise the same an octave up, at or
+  under B1; otherwise the next smaller move and then the next larger.
+  From D1 and Eb1 no tone down fits either way, and the brake takes a
+  minor third or a fourth an octave up
+  (`the_brakes_key_fits_the_sub_for_every_root`).
+- **The held chord is the cloud's.** The plan's first thought, Cloud
+  pitch, moves grains by octaves and a fifth and cannot hold a chord a
+  tone away. The cloud has a new input, `cloud.shift`, in semitones (the
+  conductor's, not saved, 0 at rest and then every grain's speed is what
+  it was). When it goes back to 0 the cloud's two seconds are emptied:
+  what they held is in the old key at its own pitch.
+- **The echo's bass is the sequencer's**: `storyAt` says which bars and
+  the bar the drop fell on. Up to six notes fit a bar; with more it is a
+  figure of two bars and up to eleven. No note is longer than the three
+  sixteenths. The boom bap's kick, which goes with the bass, reads the
+  re-timed phrase.
+- None of the three is in the script's key: the script does not depend
+  on them. The station mixes and Totally random deals them as any `x_`
+  dial.
+
+What was measured (`tests/ground6.rs`):
+
+- The brake's key at 100% on `black ark`: five of six tracks change key,
+  every key a tone, a minor third or a fourth down, no bass note under
+  the lowest.
+- The held chord at 100% on `zion orbit` with Key change at 100%: all 18
+  changes in six tracks are led by the cloud, and the keys are the same
+  bar for bar with the dial at 0.
+- The echo's bass at 100% on `dub plate`: 56 bars in five of six tracks,
+  every bass note in them on a multiple of three sixteenths.
+- **The echo sinks further than the band moves.** By the brake's own law
+  the echo's time is stretched by the square of the way through its bar,
+  so at the end of it the tape is running at 63% of its speed for the
+  smallest bend and 25% for the largest: eight semitones to two octaves
+  down, before the echo's own smoothing. The band's move is a tone to a
+  fourth. This is worked out from the law and not measured on the dev
+  engine, and whether the ear joins the two is the first question for
+  his ear.
+- Two engines: a dump of `space echo` with the brake's key at 100% (six
+  changes of key) and passages of the brake's key, the held chord and the
+  echo's bass match note for note.
+
+The retrofit, on dub presets only: `black ark` and `space echo` have the
+brake's key at 40% (`tunnel dread` has no tape brake, so the dial would
+do nothing there); `zion orbit` has Key change at 25% with every change
+led by the held chord; `psydub`, a preset of this plan, has half its
+changes led; `dub plate` and `on-u live` have the echo's bass at 40%.
+The plan's roots rule (no key change on the roots presets) was written
+for a change drawn from nowhere: a key the brake took down is allowed
+there at a low dial, for his ear to judge.
+
+#### Batch 7: ring modulator and beatless
+
+Built 2026-12-29. Three dials, each at rest at 0. The ring modulator is a
+change to the desk's signal path: `scripts/check-safety.py` passed its 29
+checks on the dev engine with it in. Nothing has been heard.
+
+| Control | Name | What it does |
+| --- | --- | --- |
+| Ring modulator | `x_ring` | 0 to 1, in Space. The echo's return above 200 Hz multiplied by a sine and mixed with itself, after the echo and its tunnel and before the return's strip: the repeats turn to metal and the dry band is as it was. The mix goes by the root of the dial to a quarter turn: all ring at 100%. The synth pauses itself at 0. |
+| Ring modulator is | `x_ring_tune` | 0 to 1, in Space, a kind dial. Under a half a fixed pitch, 180 Hz to 900. From a half, tuned: three octaves over the root of the key now playing (the tunnel's root, which follows a key change). |
+| Beatless | `x_beatless` | 0 to 1, in Drums. The share of the lines of sixteen bars with no drums: the kick, the snare, the hats, the break, the hand drums, the machine percussion and the clicks and taps sit out. The bass, the chords, the visitors, the effects and the conductor go on, a build is on the chords, and a throw of a drum that is out is not thrown. No drums at all at 100%. |
+
+- **The ring modulator's output is high-passed at 160 Hz by four
+  filters in a row.** A ring modulator makes difference tones: two tones
+  30 Hz apart come out at 30 Hz. With tones 30 Hz apart, and a tone 10 Hz
+  from the sine, at 100%, what comes out under 120 Hz is 80 dB or more
+  under what comes out above 160
+  (`the_ring_modulator_adds_nothing_to_the_sub`). At rest its bus is as
+  it was, bit for bit.
+- **The two engines**: a tone of 1 kHz on the echo's return, the dry
+  tone and its two side tones at 100% fixed, 20% fixed and 100% tuned,
+  are within 0.2 dB of each other in SuperCollider and the browser
+  engine. At 20% each side tone is 7.5 dB under the dry tone.
+- `x_ring_tune` jumps at the half-way point of a station mix and is
+  dealt as a switch, as Chorus is.
+- **Beatless** is one number a line from a generator of its own
+  (`beatlessAt` in `seq.scd`). In 64 bars at 50% three of four lines were
+  out on the three presets counted, and at 100% no drum plays on any.
+  The clicks and taps (`x_micro`) are on the hand drums' strip and go
+  out with them: the plan did not name them.
+
+One preset, 59 in all: **`ambient dub`**, from `ghost room`, under
+Downtempo and ambient. Beatless 85%, the drone and the pad at 60% (a
+fifth of the pad supersaw, through the ensemble at 35%, the organ's
+strip sent to the chamber at -12 dB), the cloud at 70%, the ring
+modulator at 20% and tuned, Sparser 75%, Slower 70%, the Drone bass,
+Shorter songs 20%. Its room tone's hiss is at rest (its parent's is one
+of the eleven Eli asked for). It raises none of the five dials of the
+sub over its parent's. In 64 bars it plays 112 drum notes, 87 bass notes
+and 206 held chords.
+
+The retrofit: the ring modulator on `black ark` (15%, fixed), `space
+echo` (20%, fixed) and `tunnel dread` (15%, tuned); Beatless at 20% on
+`zion orbit`. `on-u live` already has its two techniques.
+
+#### Batch 8: time
+
+Built 2026-12-29. Three dials, each at rest at 0. With the last two at
+rest the map from a step to its time is the old arithmetic exactly
+(`timeOf` and `stepAt` in `seq.scd`; `time_of` and `step_at` in
+`seq.rs`): `tests/timing.rs` and every older passage still pass, and
+four fixtures posted again from the dev engine before any dial was
+raised were byte for byte the repo's. Nothing has been heard.
+
+| Control | Name | What it does |
+| --- | --- | --- |
+| Half-time drops | `x_half_drop` | 0 to 1, in Story. After a share of the drops, drawn as Switch-up's are (the main drop first), the drums change pace for the peak (sixteen bars after a floor is cut, eight after a dub drop) and the grid stays. A break at double time plays at sixteenths; a break that is not, at double time; of the written drums the kick keeps every other hit and the backbeat every other one. |
+| Slowing into the wash | `x_rit` | 0 to 1, in Form. The last two bars before the wash has every voice out slow down, to 70% of the tempo at 100%, by the square of the way. The time that adds is taken out of the airlock, whose steps are that much shorter: the riddim ends when it did and the timetable does not move. Never more than half the airlock, and none with no airlock. |
+| Tempo lift | `x_lift` | 0 to 1, in Form. The track is a little slower before the main drop and a little faster after it: 3% at 100% on the shorter side and by so much less on the longer that the band ends when it did. Needs the conductor on, which names the main drop. |
+
+- **The map** (`warpFor`) is a short list of points, (step, seconds),
+  with straight lines between: the main drop, the 32 steps of the
+  slowing, the end of the band and the end of the riddim. `stepDur`
+  inside `playStep` is the length of the step being played, so every
+  note's length and every swing follows.
+- **The echo follows the lift and not the slowing.** Its three
+  sixteenths are the part of the track's under the lift (the conductor
+  sets them). Through the wash the echo's time is the conductor's, and
+  it stays.
+- **A fault found by the preset-swap test and fixed in both engines**:
+  a preset loaded with the lift up changed the map between one step of a
+  tick and the next. The first was sent by the old map and the rest by
+  the new, all at once and late, and a move of the conductor's landed
+  after the one that should have followed it (the kick's high-pass was
+  left at 260 Hz). The map is now refreshed at the top of every tick.
+- **What moves the map moves the music.** The main drop is the
+  script's, so a dial that deals the script again while the lift is up
+  can move the main drop and with it the bar the clock is in, by a beat
+  or two. The dial's line on the page says so.
+- **Not followed by the lift**: the conductor's hour of the day and
+  `/sd/dev/goto` count bars at the riddim's own tempo (at most 3% out).
+  The conductor's throws are aimed at the drums as written, and do not
+  know a half-time peak.
+- None of the three is in the script's key. The station mixes and
+  Totally random deals them as any `x_` dial.
+
+What was measured (`tests/ground6.rs`):
+
+- `piano house` at 124 BPM with the lift at 100%: 120.98 BPM for the 96
+  bars before the main drop and 127.84 after, and the band and the
+  riddim end to the microsecond where they did.
+- `dub plate` with the slowing at 100%: 0.58 s longer into the wash (its
+  airlock is 6.7 s), the slowest sixteenth at 70% of the tempo.
+- Half-time at 100%: on `jungle dub` 89 bars in six tracks, the kicks
+  and snares there half of what they were; on `tech house` 176 bars, 57%
+  (the ghost notes stay). Outside those bars no drum moves.
+- Two engines: passages across `piano house`'s main drop with the lift
+  and the slowing at 100%, and of `dub plate`'s last bars slowing, match
+  in what every note is and in when it is.
+
+The retrofit: half-time drops at 40% on `jungle dub`, `ragga jungle`,
+`techstep` and `liquid` (the main drop's odds are 80% and a lesser
+drop's none); the lift at 50% on `piano house` (`club 128` is full);
+slowing at 50% on `dub plate` (`black ark` and `space echo` are full).
+
+#### The wrap-up: the skank goes with the kick
+
+Built 2026-12-29, from Eli's mark of 12:43 ("a weird little click right
+in front of the main kick, on some beats"; the plan's section 4.9 has
+the diagnosis). On a step where a kick plays, the skank's chop is sent
+at the kick's moment: the drums' time, without the pocket. Everywhere
+else it is where it was. No dial: it is a fault. The kick is the one the
+bar really has: the version's, a break's on that slot, the boom bap's
+with the bass; not where an 808 stood it down or the kick is cut.
+
+- `dub plate` as a steppers, 16 bars: 30 chops share a step with a
+  kick, each within a millisecond of it. They were 13.5 to 14.3 ms ahead.
+- **It moved more than the plan counted.** The plan named the steppers
+  passages. Four on the floor is a kick on every beat too, and there the
+  club pocket had the skank 2 ms ahead of it: those chops are with the
+  kick now as well. Thirty-three older passages were posted again from
+  the dev engine (these and the retrofits'), and the browser engine
+  matches every one.
 
 #### Hiss and crackle, back in small amounts
 

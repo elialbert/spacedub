@@ -22,7 +22,12 @@ fn root() -> std::path::PathBuf {
 }
 /// A preset with the Story dials at rest, and then `sets`.
 fn controller(preset: &str, unix: f64, sets: &[(&str, f64)]) -> Controller {
-    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+    // (The dials of New ground's batches 6 and 8 that `dub plate` and
+    // `piano house` have since been given are held at rest: the bass on
+    // the echo's rhythm takes a drop from Switch-up, and the tempo lift
+    // moves what these tests measure in seconds. `tests/ground6.rs` has
+    // them up.)
+    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0).with("x_echo_bass", 0.0).with("x_half_drop", 0.0).with("x_rit", 0.0).with("x_lift", 0.0);
     cfg.preset_name = Some(preset.to_string());
     let mut c = Controller::new(cfg);
     for k in STORY_DIALS {

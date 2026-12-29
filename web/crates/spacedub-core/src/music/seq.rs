@@ -248,12 +248,35 @@ pub struct Visit {
     pub a: f64,
 }
 
+/// The map from a step to its time, where a dial of time is up (`x_rit`,
+/// `x_lift`; "New ground", batch 8; `warpFor` in `engine/seq.scd` says the
+/// whole of it): points of (step, seconds) with straight lines between,
+/// a sixteenth at the riddim's tempo, the main drop, and a sixteenth
+/// before it and after.
+#[derive(Clone, Debug)]
+pub struct Warp {
+    pub pts: Vec<(f64, f64)>,
+    pub base: f64,
+    pub main: Option<i64>,
+    pub d1: f64,
+    pub d: f64,
+}
+
 #[derive(Default)]
 pub struct SeqState {
     pub running: bool,
     pub riddim: Option<Rc<Riddim>>,
     pub riddim_start: f64,
+    /// The length of the step being played: `base_dur` with the dials of
+    /// time at rest.
     pub step_dur: f64,
+    /// A sixteenth at the riddim's tempo.
+    pub base_dur: f64,
+    /// None with `x_rit` and `x_lift` at rest: then a step's time is the
+    /// step times `base_dur`, as it always was.
+    pub warp: Option<Rc<Warp>>,
+    warp_key: Option<[f64; 8]>,
+    warp_made: Option<Rc<Warp>>,
     pub next_step: i64,
     wall0: f64,
     logical0: f64,
@@ -430,6 +453,136 @@ fn kick_var(sk: Skeleton) -> Vec<Vec<Vec<[f64; 2]>>> {
 }
 
 impl Controller {
+    /// Beatless (`x_beatless`; "New ground", batch 7): a share of the lines
+    /// of sixteen bars equal to the dial have no drums. At 1, none at all.
+    pub fn beatless_at(&self, r: &Riddim, bar: i64) -> bool {
+        let x = self.get("x_beatless");
+        x > 0.0 && (x >= 1.0 || ((hash(r.seed, bar.div_euclid(16) as f64, 359.0) * 29.3) % 1.0) < x)
+    }
+
+    /// The map from a step to its time for a riddim, or None with both
+    /// dials of time at rest: see `Warp`, and `warpFor` in
+    /// `engine/seq.scd`.
+    fn warp_for(&mut self, r: &Rc<Riddim>) -> Option<Rc<Warp>> {
+        let (x_l, x_r) = (self.get("x_lift"), self.get("x_rit"));
+        if x_l <= 0.0 && x_r <= 0.0 {
+            return None;
+        }
+        let base = 60.0 / r.bpm / 4.0;
+        let all = r.bars * 16;
+        let end = (r.bars - r.airlock) * 16;
+        let gap = self.get("feel_gap").clamp(0.0, 1.0);
+        let mut main: Option<i64> = None;
+        if x_l > 0.0 {
+            self.cond_ensure(r);
+            main = self.main_at(r).filter(|m| *m > 0 && *m < end);
+        }
+        let key = [r.seed, r.bpm, r.bars as f64, r.airlock as f64, x_l, x_r, main.map(|m| m as f64).unwrap_or(-1.0), gap];
+        if self.seq.warp_key != Some(key) {
+            let (mut d1, mut d) = (base, base);
+            let mut pts: Vec<(f64, f64)> = vec![(0.0, 0.0)];
+            let (mut t_now, mut n_now) = (0.0f64, 0i64);
+            let mut go = |n: i64, dur: f64, pts: &mut Vec<(f64, f64)>| {
+                if n > n_now {
+                    t_now += (n - n_now) as f64 * dur;
+                    n_now = n;
+                    pts.push((n as f64, t_now));
+                }
+                n_now
+            };
+            let total = end.div_euclid(16);
+            let wash_len = 8.min(total.div_euclid(4)) * 16;
+            let quiet = ((end - wash_len) as f64 + ((1.0 - (0.25 * gap)) * wash_len as f64)).ceil() as i64;
+            let r0 = quiet - 32;
+            let mut at_n = 0;
+            if let Some(m) = main {
+                let e = 0.03 * x_l;
+                let (a, b) = if m >= (end - m) { (e * (end - m) as f64 / m as f64, e) } else { (e, e * m as f64 / (end - m) as f64) };
+                d1 = base * (1.0 + a);
+                d = base * (1.0 - b);
+                at_n = go(m, d1, &mut pts);
+            }
+            if x_r > 0.0 && all > end && r0 > at_n && quiet <= end {
+                let slow = |x: f64, i: i64| 1.0 / (1.0 - (0.3 * x * ((i + 1) as f64 / 32.0).powi(2)));
+                let mut extra = 0.0;
+                for i in 0..32 {
+                    extra += d * (slow(x_r, i) - 1.0);
+                }
+                let cap = 0.5 * (all - end) as f64 * base;
+                let x = if extra > cap { x_r * cap / extra } else { x_r };
+                go(r0, d, &mut pts);
+                for i in 0..32 {
+                    go(r0 + i + 1, d * slow(x, i), &mut pts);
+                }
+            }
+            go(end, d, &mut pts);
+            if all > end {
+                pts.push((all as f64, all as f64 * base));
+            }
+            self.seq.warp_made = Some(Rc::new(Warp { pts, base, main, d1, d }));
+            self.seq.warp_key = Some(key);
+        }
+        self.seq.warp_made.clone()
+    }
+    /// The map for the riddim the sequencer has now.
+    fn seq_warp(&mut self) {
+        self.seq.warp = match self.seq.riddim.clone() {
+            Some(r) => self.warp_for(&r),
+            None => None,
+        };
+    }
+    /// The time of a step, in seconds from the riddim's start. With no
+    /// map, the old arithmetic exactly.
+    pub fn time_of(&self, n: f64) -> f64 {
+        let Some(w) = &self.seq.warp else { return n * self.seq.base_dur };
+        let last = *w.pts.last().unwrap();
+        if n >= last.0 {
+            last.1 + ((n - last.0) * w.base)
+        } else if n <= 0.0 {
+            n * w.base
+        } else {
+            let i = w.pts.iter().position(|pt| pt.0 > n).unwrap();
+            let (a, b) = (w.pts[i - 1], w.pts[i]);
+            a.1 + ((n - a.0) * (b.1 - a.1) / (b.0 - a.0))
+        }
+    }
+    /// The step at a time.
+    pub fn step_at(&self, t: f64) -> f64 {
+        let Some(w) = &self.seq.warp else { return t / self.seq.base_dur };
+        let last = *w.pts.last().unwrap();
+        if t >= last.1 {
+            last.0 + ((t - last.1) / w.base)
+        } else if t <= 0.0 {
+            t / w.base
+        } else {
+            let i = w.pts.iter().position(|pt| pt.1 > t).unwrap();
+            let (a, b) = (w.pts[i - 1], w.pts[i]);
+            a.0 + ((t - a.1) * (b.0 - a.0) / (b.1 - a.1))
+        }
+    }
+    /// The bar the clock is in.
+    fn bar_now(&self) -> i64 {
+        if self.seq.warp.is_none() {
+            ((self.seq_now() - self.seq.riddim_start) / (self.seq.base_dur * 16.0)).floor() as i64
+        } else {
+            (self.step_at(self.seq_now() - self.seq.riddim_start) / 16.0).floor() as i64
+        }
+    }
+    /// A sixteenth of the echo's at step n: the riddim's, or under the
+    /// tempo lift this part of the track's (the slowing is not in it).
+    pub fn echo_dur(&self, n: i64) -> f64 {
+        match &self.seq.warp {
+            None => self.seq.base_dur,
+            Some(w) => {
+                if w.main.map(|m| n < m).unwrap_or(false) {
+                    w.d1
+                } else {
+                    w.d
+                }
+            }
+        }
+    }
+
     /// A clock that follows the engine's frames exactly, set from the wall
     /// clock when the band starts, so notes keep sample-exact spacing.
     pub fn seq_now(&self) -> f64 {
@@ -554,7 +707,7 @@ impl Controller {
         match &self.seq.riddim {
             None => vec![110.0, 130.8, 164.8, 196.0],
             Some(r) => {
-                let bar = (((self.seq_now() - self.seq.riddim_start) / (self.seq.step_dur * 16.0)).floor() as i64).max(0);
+                let bar = self.bar_now().max(0);
                 let k = self.key_at(r, bar);
                 if k == 0 {
                     self.chord_hz(r, r.chord_at(bar), low_midi, count)
@@ -746,7 +899,7 @@ impl Controller {
     /// (`feel`) give them back.
     pub fn send_riddim(&mut self) {
         let Some(r) = self.seq.riddim.clone() else { return };
-        let bar = (((self.seq_now() - self.seq.riddim_start) / (self.seq.step_dur * 16.0)).floor() as i64).max(0);
+        let bar = self.bar_now().max(0);
         let blk = r.block_at(bar);
         let num = |x: f64| jnum(round_to(x, 0.0001));
         let pat = |p: &Pattern, w: usize| -> String {
@@ -804,7 +957,8 @@ impl Controller {
             None => (true, true),
             Some(old) => (force || old.seed != r.seed || old.bpm != r.bpm, old.seed != r.seed || old.bars != r.bars || old.feel != r.feel),
         };
-        self.seq.step_dur = 60.0 / r.bpm / 4.0;
+        self.seq.base_dur = 60.0 / r.bpm / 4.0;
+        self.seq.step_dur = self.seq.base_dur;
         self.seq.riddim_start = start;
         self.seq.last_bass = None;
         self.seq.last_mid = None;
@@ -824,6 +978,7 @@ impl Controller {
         self.ctl(crate::events::ctl::CH_BAR, self.seq.step_dur * 16.0);
         self.seq.tuned_key = 0;
         self.seq.riddim = Some(r);
+        self.seq_warp();
         // The echo is in time with the riddim: three sixteenths.
         if moved {
             self.set_key("tape_bpm", bpm);
@@ -847,6 +1002,9 @@ impl Controller {
     fn play_step(&mut self, n: i64, when: f64) {
         let home = self.seq.riddim.clone().unwrap();
         self.cond_ensure(&home);
+        // (Time: the step's own length, where a dial of time is up.)
+        self.seq.warp = self.warp_for(&home);
+        self.seq.step_dur = if self.seq.warp.is_none() { self.seq.base_dur } else { self.time_of((n + 1) as f64) - self.time_of(n as f64) };
         let k = self.key_at(&home, n.div_euclid(16));
         let r = if k == 0 {
             home.clone()
@@ -882,7 +1040,21 @@ impl Controller {
         // break's off eighths, and its lag would drag the break.
         let x_break = self.get("x_break");
         let brk = x_break > 0.0;
-        let brk_double = self.get("x_break_double") > 0.5;
+        // Half-time drops (`x_half_drop`; "New ground", batch 8;
+        // `engine/seq.scd` says the whole of it): for the peak after a drop
+        // that drew it the drums change pace and the grid stays.
+        let half = self.get("x_half_drop") > 0.0 && {
+            self.cond_ensure(&r);
+            self.story_at(&r, bar).half
+        };
+        let beatless = self.beatless_at(&r, bar);
+        let brk_double = (self.get("x_break_double") > 0.5) != (half && brk);
+        let half_keep = |pat: Option<&Pattern>, e: &[f64; 5], odd: i64| -> bool {
+            !half || brk || {
+                let evs: Vec<&[f64; 5]> = at(pat, bar).iter().filter(|x| odd == 0 || x[1] >= 0.75).collect();
+                ((bar * evs.len() as i64) + evs.iter().filter(|x| x[0] < e[0]).count() as i64).rem_euclid(2) == odd
+            }
+        };
         let straight = brk && brk_double;
         let swing = if step % 2 == 1 { ((if straight { 0.0 } else { r.swing }) + (self.get("x_shuffle") * 0.2)) * step_dur } else { 0.0 };
         let trim = dbamp(self.get("band_trim"));
@@ -1145,6 +1317,27 @@ impl Controller {
         if let Some(k) = story.switch {
             bass_pat = r.switches.get(k);
         }
+        // The bass on the echo's rhythm (`x_echo_bass`; "New ground", batch
+        // 6; `engine/seq.scd` says the whole of it): the notes of the
+        // phrase's first bar, in order, every three sixteenths from the
+        // one. (Whatever reads the bass's phrase from here on reads this.)
+        let eb_pat: Pattern;
+        if let (Some(tb), Some(bp)) = (story.echo_bass, bass_pat) {
+            if !bp.is_empty() && !bp[0].is_empty() {
+                let first: Vec<[f64; 5]> = bp[0].iter().take(11).cloned().collect();
+                let size = if first.len() <= 6 { 1usize } else { 2 };
+                let mut cyc: Vec<Vec<[f64; 5]>> = vec![vec![]; size];
+                for (i, e) in first.iter().enumerate() {
+                    let st = i * 3;
+                    let mut x = *e;
+                    x[0] = (st % 16) as f64;
+                    x[2] = e[2].min(3.0);
+                    cyc[st / 16].push(x);
+                }
+                eb_pat = (0..size as i64).map(|i| cyc[(i - tb).rem_euclid(size as i64) as usize].clone()).collect();
+                bass_pat = Some(&eb_pat);
+            }
+        }
         crunch = clip(crunch + dr(7.0, 21.0, 0.25), 0.0, 1.0);
         deep = clip(deep + dr(8.0, 31.0, 0.2), 0.0, 1.0);
         organic = clip(organic + dr(9.0, 27.0, 0.3), 0.0, 1.0);
@@ -1241,14 +1434,24 @@ impl Controller {
                 } else if in_triplet {
                     doing.push("triplet bars".into());
                 }
+                if beatless {
+                    doing.push("beatless".into());
+                }
+                if half {
+                    doing.push(if brk && brk_double { "double-time drop" } else { "half-time drop" }.into());
+                }
                 // (Key change: the copy the step is played from knows home.)
                 if let Some(h) = r.home_root {
                     let by = match (r.root - h).rem_euclid(12) {
-                        2 => "a tone",
-                        3 => "a minor third",
-                        _ => "a fourth",
+                        2 => "up a tone",
+                        3 => "up a minor third",
+                        5 => "up a fourth",
+                        10 => "down a tone",
+                        9 => "down a minor third",
+                        7 => "down a fourth",
+                        _ => "away",
                     };
-                    doing.push(format!("in {}, up {} from home", NOTE_NAMES[r.root.rem_euclid(12) as usize], by));
+                    doing.push(format!("in {}, {} from home", NOTE_NAMES[r.root.rem_euclid(12) as usize], by));
                 }
                 if story.on {
                     if story.intro {
@@ -1265,6 +1468,9 @@ impl Controller {
                     }
                     if story.switch.is_some() {
                         doing.push("new bass".into());
+                    }
+                    if story.echo_bass.is_some() {
+                        doing.push("bass on the echo's rhythm".into());
                     }
                     if let Some(w) = saved {
                         doing.push(format!("{} saved for the drop", ["congas", "shaker", "piano", "vocal chops", "pad", "bass layer", "acid sequence", "driving hats", "arpeggio", "machine percussion"][w]));
@@ -1340,10 +1546,15 @@ impl Controller {
             self.push_now("pre-drop breath".into());
         }
 
+        // Beatless: the drums of this line of sixteen bars are out, and a
+        // build is on the chords.
+        if beatless {
+            roll_on = false;
+        }
         // The last bars of a riddim are the airlock: the band is silent.
         // Instruments the plan has sitting this block out are silent too.
         let pat = |name: &str| -> Option<&Pattern> {
-            if in_lock || off.iter().any(|o| *o == name) {
+            if in_lock || off.iter().any(|o| *o == name) || (beatless && ["kick", "snare", "hat"].contains(&name)) {
                 None
             } else {
                 r.pattern(name)
@@ -1676,10 +1887,13 @@ impl Controller {
         let kick_pat: Option<&Pattern> = kick_ver.as_ref().or(kick_own);
         // (Under the break the written kick, snare, ghost notes, pickup,
         // rolls and hats stand down: the break is the drums.)
+        // (The moment a kick plays on this step, for the skank.)
+        let mut kick_t: Option<f64> = None;
         for e in at(if brk { None } else { kick_pat }, bar) {
-            if e[0] != step as f64 || eight_now {
+            if e[0] != step as f64 || eight_now || !half_keep(kick_pat, e, 0) {
                 continue;
             }
+            kick_t = Some(td);
             let mut p = note_args();
             p[np::AMP] = (e[1] * trim * hand(1.0).0) as f32;
             tone(&mut p, false);
@@ -1707,7 +1921,7 @@ impl Controller {
         }
         let snare_pat = pat("snare");
         for e in at(snare_pat, bar) {
-            if e[0] != step as f64 || roll_on || brk {
+            if e[0] != step as f64 || roll_on || brk || (e[1] >= 0.75 && !half_keep(snare_pat, e, 1)) {
                 continue;
             }
             // (The clap, `x_clap`: the written hits of the backbeat, not
@@ -1764,6 +1978,7 @@ impl Controller {
                 && at(kick_pat, bar).iter().all(|e| e[0] != 14.0)
                 && !eight_now
             {
+                kick_t = Some(td);
                 let mut p = note_args();
                 p[np::AMP] = (0.45 * trim) as f32;
                 tone(&mut p, false);
@@ -1935,6 +2150,9 @@ impl Controller {
                     if kick_own.is_none() || (lock_kick && h[3] < 1.0) || eight_now {
                         continue;
                     }
+                    if h[0] == base && kick_t.is_none() {
+                        kick_t = Some(tb);
+                    }
                     // (Shorter and a fourth higher than the riddim's kick:
                     // there are several to a bar. The voice keeps it over
                     // the lowest note the sub is allowed.)
@@ -2031,7 +2249,7 @@ impl Controller {
                 } else if v >= 8 {
                     // (Its toms, on the hand drums' strip and out as the
                     // congas are.)
-                    if self.muted_at("snare", n) || hold_back {
+                    if self.muted_at("snare", n) || hold_back || beatless {
                         continue;
                     }
                     let k = (v - 6) as usize;
@@ -2064,6 +2282,7 @@ impl Controller {
                 && !taken_at(step as f64)
                 && !eight_now
             {
+                kick_t = Some(td);
                 let mut p = note_args();
                 p[np::AMP] = (0.85 * trim * (1.0 - (0.32 * grit))) as f32;
                 p[np::FREQ] = (56.0 * (4.0 / 3.0) * b_pitch) as f32;
@@ -2209,7 +2428,7 @@ impl Controller {
         // one of four, another every sixteen bars. Below half the dial only
         // the main hits play. Sits out when the conductor drops drums, in
         // triplet bars, and on the pocket's bar-8 beat-4 breath.
-        if x_congas > 0.0 && !in_lock && !in_triplet && !self.muted_at("snare", n) && !(turn == 0 && step >= 12) && !hold_back {
+        if x_congas > 0.0 && !in_lock && !in_triplet && !self.muted_at("snare", n) && !(turn == 0 && step >= 12) && !hold_back && !beatless {
             let pat_c = CONGA_PATS[((hash(seed, bar.div_euclid(16) as f64, 241.0) * 4.0).floor() as usize).min(3)];
             let rel = (bar.rem_euclid(2) * 16 + step) as f64;
             for e in pat_c {
@@ -2232,7 +2451,7 @@ impl Controller {
         // toms on the hand drums' strip, a figure of two bars, one of four,
         // another every sixteen bars. Below half the dial only the main
         // hits play. It sits out where the congas do.
-        if x_mperc > 0.0 && !in_lock && !in_triplet && !self.muted_at("snare", n) && !(turn == 0 && step >= 12) && !hold_back {
+        if x_mperc > 0.0 && !in_lock && !in_triplet && !self.muted_at("snare", n) && !(turn == 0 && step >= 12) && !hold_back && !beatless {
             let pat_m = MPERC_PATS[((hash(seed, bar.div_euclid(16) as f64, 313.0) * 4.0).floor() as usize).min(3)];
             let rel = (bar.rem_euclid(2) * 16 + step) as f64;
             for e in pat_m {
@@ -2355,7 +2574,14 @@ impl Controller {
             freqs(&mut p, &voiced(self.chord_hz(&r, &ext(&chord), 60, 4)));
             tone(&mut p, true);
             metal(&mut p);
-            self.note(voice::SKANK, t + pk_skank, p);
+            // (Where a kick plays on this step the chop goes with it, at
+            // the drums' time and without the pocket: see
+            // `engine/seq.scd`.)
+            let ts = match kick_t {
+                Some(k) if !self.muted_at("kick", n) => k,
+                _ => t + pk_skank,
+            };
+            self.note(voice::SKANK, ts, p);
         }
         for e in at(pat("organ"), bar) {
             if e[0] != step as f64 {
@@ -2438,7 +2664,7 @@ impl Controller {
         // which steps of each cycle sound, is new every sixteen bars; the
         // dial is how many of them do. They play on through the drops and
         // stop for the airlock.
-        if x_micro > 0.0 && !in_lock {
+        if x_micro > 0.0 && !in_lock && !beatless {
             let sec = bar.div_euclid(16);
             let k = n - (sec * 256);
             let per: i64 = if hash(seed, sec as f64, 149.0) < 0.5 { 5 } else { 7 };
@@ -2856,7 +3082,7 @@ impl Controller {
                 .collect();
             all.extend(self.seq.manual.iter().cloned());
             for vz in all {
-                if n >= vz.from && n < vz.to {
+                if n >= vz.from && n < vz.to && !(beatless && vz.voice == voice::PERC) {
                     self.visit(&vz, n, t, &r, &chord, trim, crunch, deep);
                 }
             }
@@ -2869,6 +3095,13 @@ impl Controller {
             self.seq_sync();
             return;
         }
+        // (Time: the map from a step to its time as the dials have it now,
+        // before any step's time is worked out. A preset loaded with the
+        // lift up changed the map between one step of a tick and the next:
+        // the first was sent by the old map and the rest by the new, all
+        // at once and late, and a move of the conductor's landed after
+        // the one that should have followed it.)
+        self.seq_warp();
         let mut now = self.seq_now();
         let mut pick = self.schedule(now);
         let cur = self.seq.riddim.clone().unwrap();
@@ -2887,34 +3120,34 @@ impl Controller {
             // The station moves the dials here, between riddims.
             self.station_apply(pick.start);
             self.set_riddim(pick.riddim.clone(), pick.start, false);
-            self.seq.next_step = (((now - self.seq.riddim_start) / self.seq.step_dur).ceil() as i64).max(0);
+            self.seq.next_step = (self.step_at(now - self.seq.riddim_start).ceil() as i64).max(0);
         } else if pick.riddim.feel != cur.feel {
             // The same riddim written again in place: the steps already
             // sent stay sent, or they would sound twice.
             self.set_riddim(pick.riddim.clone(), pick.start, false);
         }
         let horizon = now + LOOKAHEAD;
-        let mut step_time = self.seq.riddim_start + (self.seq.next_step as f64 * self.seq.step_dur);
+        let mut step_time = self.seq.riddim_start + self.time_of(self.seq.next_step as f64);
         // This tick is late (the machine was busy, or asleep, or the clock
         // was moved on): steps whose moment has passed are left out, and
         // the band comes in on the next sixteenth that can still sound on
         // time. Sent late they would all sound at once. The conductor sets
         // the desk for the step it lands on.
         if step_time < (now - LATE) {
-            self.seq.next_step = (((now - LATE - self.seq.riddim_start) / self.seq.step_dur).ceil() as i64).max(0);
-            step_time = self.seq.riddim_start + (self.seq.next_step as f64 * self.seq.step_dur);
-        } else if step_time > (horizon + (self.seq.step_dur * 2.0)) {
+            self.seq.next_step = (self.step_at(now - LATE - self.seq.riddim_start).ceil() as i64).max(0);
+            step_time = self.seq.riddim_start + self.time_of(self.seq.next_step as f64);
+        } else if step_time > (horizon + (self.seq.base_dur * 2.0)) {
             // The clock has gone back within the riddim: play from there,
             // and the conductor's moves already on their way are dropped.
             self.cond_jump();
-            self.seq.next_step = (((now - self.seq.riddim_start) / self.seq.step_dur).ceil() as i64).max(0);
-            step_time = self.seq.riddim_start + (self.seq.next_step as f64 * self.seq.step_dur);
+            self.seq.next_step = (self.step_at(now - self.seq.riddim_start).ceil() as i64).max(0);
+            step_time = self.seq.riddim_start + self.time_of(self.seq.next_step as f64);
         }
         while step_time < horizon {
             let n = self.seq.next_step;
             self.play_step(n, step_time - now + LATENCY);
             self.seq.next_step += 1;
-            step_time = self.seq.riddim_start + (self.seq.next_step as f64 * self.seq.step_dur);
+            step_time = self.seq.riddim_start + self.time_of(self.seq.next_step as f64);
         }
     }
 
@@ -2922,12 +3155,14 @@ impl Controller {
         if !self.seq.running {
             // Stopped: still show what the broadcast has reached.
             let pick = self.schedule(self.seq_now());
-            self.seq.step_dur = 60.0 / pick.riddim.bpm / 4.0;
+            self.seq.base_dur = 60.0 / pick.riddim.bpm / 4.0;
+        self.seq.step_dur = self.seq.base_dur;
             self.seq.riddim_start = pick.start;
             self.seq.riddim = Some(pick.riddim);
+        self.seq_warp();
         }
         let Some(r) = self.seq.riddim.clone() else { return };
-        let bar = ((self.seq_now() - self.seq.riddim_start) / (self.seq.step_dur * 16.0)).floor() as i64;
+        let bar = self.bar_now();
         // The riddim's record follows the riddim, stopped or playing, and
         // the plan's block.
         if self.seq.sent_key != Some((r.seed, r.feel, r.bars, bar.max(0).div_euclid(8))) {
@@ -2953,9 +3188,11 @@ impl Controller {
     pub fn seq_begin(&mut self) {
         self.seq_sync();
         let pick = self.schedule(self.seq_now());
-        self.seq.step_dur = 60.0 / pick.riddim.bpm / 4.0;
+        self.seq.base_dur = 60.0 / pick.riddim.bpm / 4.0;
+        self.seq.step_dur = self.seq.base_dur;
         self.seq.riddim_start = pick.start;
         self.seq.riddim = Some(pick.riddim);
+        self.seq_warp();
     }
 
     fn seq_start(&mut self) {
@@ -2964,7 +3201,7 @@ impl Controller {
             let pick = self.schedule(self.seq_now());
             self.station_apply(pick.start);
             self.set_riddim(pick.riddim, pick.start, true);
-            self.seq.next_step = (((self.seq_now() - self.seq.riddim_start) / self.seq.step_dur).ceil() as i64).max(0);
+            self.seq.next_step = (self.step_at(self.seq_now() - self.seq.riddim_start).ceil() as i64).max(0);
             self.seq.running = true;
             let r = self.seq.riddim.clone().unwrap();
             self.cond_hook(&r, Hook::Start, 0.0);
@@ -3053,18 +3290,21 @@ impl Controller {
     /// Nothing is sent. `/sd/dev/perf` posts the same from SuperCollider.
     pub fn perf(&mut self, bar: i64, bars: i64) -> Vec<(u8, f64, NoteArgs)> {
         let pick = self.schedule(self.seq_now());
-        self.seq.step_dur = 60.0 / pick.riddim.bpm / 4.0;
+        self.seq.base_dur = 60.0 / pick.riddim.bpm / 4.0;
+        self.seq.step_dur = self.seq.base_dur;
         self.seq.riddim_start = pick.start;
         self.seq.riddim = Some(pick.riddim);
+        self.seq_warp();
         self.seq.last_bass = None;
         self.seq.last_mid = None;
         self.seq.slide_next = false;
         self.seq.bass_quiet = 0;
         self.seq.bass_armed = true;
         self.seq.trace = Some(Vec::new());
-        let step_dur = self.seq.step_dur;
+        let base_dur = self.seq.base_dur;
         for n in (bar * 16)..((bar + bars) * 16) {
-            self.play_step(n, (n - (bar * 16)) as f64 * step_dur);
+            let when = if self.seq.warp.is_none() { (n - (bar * 16)) as f64 * base_dur } else { self.time_of(n as f64) - self.time_of((bar * 16) as f64) };
+            self.play_step(n, when);
         }
         self.seq.trace.take().unwrap_or_default()
     }

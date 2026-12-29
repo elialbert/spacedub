@@ -184,7 +184,7 @@ pub struct Controller {
 }
 
 pub const ST_SKIP: [&str; 4] = ["band_hand", "cond_auto", "tape_bpm", "echo.time"];
-pub const ST_SNAP: [&str; 22] = ["x_grime_ab", "x_bass_alt", "x_break_set", "x_arp_rate", "x_arp_shape", "x_arp_span", "x_chorus_kind", "x_tempo_pin", "x_break_double", "x_rave", "glue_on", "glue_sc_hpf", "x_causal", "x_news_drops", "x_mono_bass", "lean_on", "mic_on", "news_on", "feel_bass", "x_four_floor", "x_dancehall", "x_house_bpm"];
+pub const ST_SNAP: [&str; 23] = ["x_grime_ab", "x_bass_alt", "x_break_set", "x_arp_rate", "x_arp_shape", "x_arp_span", "x_chorus_kind", "x_ring_tune", "x_tempo_pin", "x_break_double", "x_rave", "glue_on", "glue_sc_hpf", "x_causal", "x_news_drops", "x_mono_bass", "lean_on", "mic_on", "news_on", "feel_bass", "x_four_floor", "x_dancehall", "x_house_bpm"];
 /// The strips the kick pumps (`x_pump`): the stab, the skank, the organ,
 /// the melodica, the sigh, the horn and the drone.
 pub const PUMPED: [usize; 7] = [6, 7, 8, 9, 11, 13, 14];
@@ -465,6 +465,9 @@ impl Controller {
                 // it go.
                 if v < 0.5 && self.desk.try_get("cloud.freeze").unwrap_or(0.0) != 0.0 {
                     self.set_key("cloud.freeze", 0.0);
+                }
+                if v < 0.5 && self.desk.try_get("cloud.shift").unwrap_or(0.0) != 0.0 {
+                    self.set_key("cloud.shift", 0.0);
                 }
                 // Nor a strip the conductor had pulled down: `ride` has no
                 // fader on the page, and a ghost throw or the breath before
@@ -1573,6 +1576,8 @@ pub fn deal_dial(key: &str, lo: f64, hi: f64, base: f64, r: f64, r2: f64) -> f64
         (r - 0.5) * 0.7
     } else if ["x_bass_kind", "x_chorus_kind", "x_arp_rate", "x_arp_span"].contains(&key) {
         (r * 3.0).floor() * 0.5
+    } else if key == "x_ring_tune" {
+        if r < 0.5 { 0.25 } else { 0.75 }
     } else if key == "x_arp_shape" {
         (r * 4.0).floor() * 0.3
     } else if ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops", "x_break_double", "x_rave", "x_break_set"].contains(&key) {

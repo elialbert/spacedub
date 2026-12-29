@@ -10,6 +10,12 @@
 { |ctx|
 	var band = ctx[\band], panelAddr = ctx[\panelAddr];
 	var running = false, riddim, riddimStart = 0, stepDur = 0.1, nextStep = 0;
+	// Time ("New ground", batch 8, in spec.md). `baseDur` is a sixteenth at
+	// the riddim's tempo, and with the two dials of time at rest every step
+	// is that long, as it always was. Slowing into the wash (`x_rit`) and
+	// the tempo lift (`x_lift`) bend the map from a step to its time: see
+	// `warpFor`. `stepDur` is then the length of the step being played.
+	var baseDur = 0.1, warp = nil, warpKey = nil, warpMade = nil, warpFor, timeOf, stepAt, barNow;
 	var wall0 = 0, logical0 = 0, lastBass = nil, offset = 0, slideNext = false;
 	var wallNow, setRiddim, playStep, tick, start, stop, sendBand, chordHz, at;
 	var lookahead = 0.15, noteNames = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
@@ -229,6 +235,17 @@
 
 	// A number from 0 to 1 that depends only on what it is given.
 	hash = { |seed, a, b = 0| ctx[\rngMake].((seed * 3.0) + (a * 7919.0) + (b * 104729.0) + 31).value };
+	// Beatless (`x_beatless`; "New ground", batch 7, in spec.md): a share of
+	// the lines of sixteen bars equal to the dial have no drums: the kick,
+	// the snare, the hats, the break, the hand drums and the clicks and taps
+	// on their strip (`x_micro`) sit out, and the
+	// bass, the chords, the visitors, the effects and the conductor go on.
+	// At 1 there are no drums at all. (For the conductor too, which does not
+	// throw a drum that is out.)
+	ctx[\beatlessAt] = { |r, bar|
+		var x = ctx[\deskGet].(\x_beatless) ? 0;
+		(x > 0) and: { (x >= 1) or: { ((hash.(r[\seed] ? 0, bar div: 16, 359) * 29.3) % 1) < x } };
+	};
 
 	// Which of the six breaks a riddim plays: the dial picks a neighbouring
 	// pair and the seed one of the two (a fifth of the dial apart they are
@@ -508,6 +525,92 @@
 	// behind, and a clock set by it would send its first notes late.)
 	wallNow = { wall0 + (thisThread.seconds - logical0) + offset };
 
+	// The map from a step to its time, where a dial of time is up; nil with
+	// both at rest, and then a step's time is the step times `baseDur` and
+	// nothing here is read.
+	//   The tempo lift (`x_lift`): the track is a little slower before the
+	// main drop (the conductor's to name: `mainAt`) and a little faster
+	// after it, by up to 3% at full on the shorter side and by so much less
+	// on the longer that the band ends when it did: M steps at the slow
+	// tempo and the rest at the fast take the time they all took. With no
+	// main drop (or the conductor off) there is no lift.
+	//   Slowing into the wash (`x_rit`): the last two bars before the wash
+	// has every voice out slow down, to 70% of the tempo at full, by the
+	// square of the way. The time that adds (a beat, about, at full) is
+	// taken out of the airlock, whose steps are that much shorter, so the
+	// riddim ends when it did and the timetable does not move; never more
+	// than half the airlock, and with no airlock there is no slowing. The
+	// echo's time stays: through the wash it is the conductor's.
+	//   Answers [[step, seconds] ..., a sixteenth at the riddim's tempo, the
+	// main drop or nil, a sixteenth before it and after]: straight lines
+	// between the points, and the riddim's tempo after the last.
+	warpFor = { |r, start|
+		var xL = ctx[\deskGet].(\x_lift) ? 0, xR = ctx[\deskGet].(\x_rit) ? 0;
+		if(r.isNil or: { (xL <= 0) and: { xR <= 0 } }) { nil } {
+			var base = 60 / r[\bpm] / 4, all = r[\bars] * 16, end = (r[\bars] - (r[\airlock] ? 0)) * 16;
+			var gap = (ctx[\deskGet].(\feel_gap) ? 1).clip(0, 1), main = nil, key;
+			if(xL > 0) {
+				ctx[\condEnsure] !? { |f| f.(r, start) };
+				main = ctx[\mainAt] !? { |f| f.(r) };
+				if(main.notNil and: { (main <= 0) or: { main >= end } }) { main = nil };
+			};
+			key = [r[\seed], r[\bpm], r[\bars], r[\airlock], xL, xR, main, gap];
+			if(key != warpKey) {
+				var d1 = base, d = base, pts = List[[0, 0.0]], tNow = 0.0, nNow = 0;
+				var go = { |n, dur| if(n > nNow) { tNow = tNow + ((n - nNow) * dur); nNow = n; pts.add([n, tNow]) } };
+				var total = end div: 16, washLen = 8.min(total div: 4) * 16;
+				var quiet = ((end - washLen) + ((1 - (0.25 * gap)) * washLen)).ceil.asInteger, r0 = quiet - 32;
+				if(main.notNil) {
+					var e = 0.03 * xL, a, b;
+					if(main >= (end - main)) { b = e; a = e * (end - main) / main } { a = e; b = e * main / (end - main) };
+					d1 = base * (1 + a);
+					d = base * (1 - b);
+					go.(main, d1);
+				};
+				if((xR > 0) and: { all > end } and: { r0 > nNow } and: { quiet <= end }) {
+					var slow = { |x, i| 1 / (1 - (0.3 * x * ((i + 1) / 32).squared)) };
+					var x = xR, extra = 32.collect { |i| d * (slow.(xR, i) - 1) }.sum, cap = 0.5 * (all - end) * base;
+					if(extra > cap) { x = xR * cap / extra };
+					go.(r0, d);
+					32.do { |i| go.(r0 + i + 1, d * slow.(x, i)) };
+				};
+				go.(end, d);
+				if(all > end) { pts.add([all, all * base]) };
+				warpMade = [pts.asArray, base, main, d1, d];
+				warpKey = key;
+			};
+			warpMade;
+		};
+	};
+	// The time of a step, in seconds from the riddim's start, and the step
+	// at a time. With `warp` nil these are the old arithmetic exactly.
+	timeOf = { |n|
+		if(warp.isNil) { n * baseDur } {
+			var pts = warp[0], last = pts.last;
+			if(n >= last[0]) { last[1] + ((n - last[0]) * warp[1]) } {
+				if(n <= 0) { n * warp[1] } {
+					var i = pts.detectIndex { |pt| pt[0] > n }, a = pts[i - 1], b = pts[i];
+					a[1] + ((n - a[0]) * (b[1] - a[1]) / (b[0] - a[0]));
+				};
+			};
+		};
+	};
+	stepAt = { |t|
+		if(warp.isNil) { t / baseDur } {
+			var pts = warp[0], last = pts.last;
+			if(t >= last[1]) { last[0] + ((t - last[1]) / warp[1]) } {
+				if(t <= 0) { t / warp[1] } {
+					var i = pts.detectIndex { |pt| pt[1] > t }, a = pts[i - 1], b = pts[i];
+					a[0] + ((t - a[1]) * (b[0] - a[0]) / (b[1] - a[1]));
+				};
+			};
+		};
+	};
+	// The bar the clock is in.
+	barNow = {
+		if(warp.isNil) { ((wallNow.() - riddimStart) / (baseDur * 16)).floor.asInteger } { (stepAt.(wallNow.() - riddimStart) / 16).floor.asInteger };
+	};
+
 	// The key a bar of a riddim is in, in semitones from its own: 0 with
 	// `x_key` at rest, with the conductor off, and before any drop.
 	keyAtBar = { |r, bar| (ctx[\keyAt] !? { |f| f.(r, bar) }) ? 0 };
@@ -527,7 +630,7 @@
 	// be in key (the vocoder).
 	ctx[\chordNow] = { |lowMidi = 55, count = 4|
 		if(riddim.isNil) { [110, 130.8, 164.8, 196] } {
-			var bar = ((wallNow.() - riddimStart) / (stepDur * 16)).floor.asInteger.max(0);
+			var bar = barNow.().max(0);
 			chordHz.(riddim[\chords][riddim[\chordBars][bar % riddim[\chordBars].size]], lowMidi, count, keyAtBar.(riddim, bar));
 		};
 	};
@@ -550,7 +653,7 @@
 	// and the dials (`feel`) give them back.
 	sendRiddim = {
 		if(riddim.notNil) {
-			var r = riddim.copy, bar = ((wallNow.() - riddimStart) / (stepDur * 16)).floor.asInteger.max(0);
+			var r = riddim.copy, bar = barNow.().max(0);
 			var blk = blockAt.(riddim, bar);
 			// With a plan, the bass plays the phrase of the block it is
 			// in, and not the riddim's first sketch: a mark should hold
@@ -574,7 +677,9 @@
 			or: { riddim[\feel] != r[\feel] };
 		riddim = r;
 		riddimStart = startTime;
-		stepDur = 60 / r[\bpm] / 4;
+		baseDur = 60 / r[\bpm] / 4;
+		stepDur = baseDur;
+		warp = warpFor.(r, startTime);
 		lastBass = nil;
 		lastMid = nil;
 		slideNext = false;
@@ -606,6 +711,9 @@
 	playStep = { |n, when|
 		var home = riddim, k;
 		ctx[\condEnsure] !? { |f| f.(riddim, riddimStart) };
+		// (Time: the step's own length, where a dial of time is up.)
+		warp = warpFor.(riddim, riddimStart);
+		stepDur = if(warp.isNil) { baseDur } { timeOf.(n + 1) - timeOf.(n) };
 		k = keyAtBar.(home, n div: 16);
 		if(k == 0) { playStepIn.(n, when) } {
 			if(keyed.isNil or: { keyed[0] !== home } or: { keyed[1] != k }) {
@@ -643,7 +751,25 @@
 		// At double time every voice plays straight: the riddim's swing
 		// leans what are the break's off eighths, and its lag would drag
 		// the break.
-		var xBreak = ctx[\deskGet].(\x_break) ? 0, brk = xBreak > 0, brkDouble = (ctx[\deskGet].(\x_break_double) ? 0) > 0.5;
+		// Half-time drops (`x_half_drop`; "New ground", batch 8; the
+		// conductor's `storyAt` says which bars): for the peak after a drop
+		// that drew it the drums change pace and the grid stays. A break at
+		// double time plays at sixteenths; a break that is not, at double
+		// time; and of the written drums the kick keeps every other hit
+		// (the first, the third) and the backbeat every other one (the
+		// second, the fourth), counted on through the bars, so that a one
+		// drop has its kick in one bar and its snare in the next.
+		var half = ((ctx[\deskGet].(\x_half_drop) ? 0) > 0) and: {
+			ctx[\condEnsure] !? { |f| f.(riddim, riddimStart) };
+			(((ctx[\storyAt] !? { |f| f.(riddim, bar) }) ? noStory)[\half]) ? false };
+		var beatless = ctx[\beatlessAt].(riddim, bar);
+		var xBreak = ctx[\deskGet].(\x_break) ? 0, brk = xBreak > 0, brkDouble = ((ctx[\deskGet].(\x_break_double) ? 0) > 0.5) != (half and: { brk });
+		var halfKeep = { |pat, e, odd|
+			half.not or: { brk } or: {
+				var evs = at.(pat, bar).select { |x| (odd == 0) or: { x[1] >= 0.75 } };
+				(((bar * evs.size) + evs.count { |x| x[0] < e[0] }) % 2) == odd;
+			};
+		};
 		var straight = brk and: { brkDouble };
 		var swing = if(step.odd) { ((if(straight) { 0 } { riddim[\swing] }) + ((ctx[\deskGet].(\x_shuffle) ? 0) * 0.2)) * stepDur } { 0 };
 		var trim = ctx[\deskGet].(\band_trim).dbamp;
@@ -927,7 +1053,7 @@
 		};
 		// The metal chord's colour is one of four, for sixteen bars at a time.
 		var fmArgs = if(xFm > 0) { [\fm, xFm, \fmRatio, [2.0, 3.0, 1.414, 2.76][(hash.(seed, bar div: 16, 113) * 4).floor.asInteger.min(3)]] } { [] };
-		var kickPat, hatPlay;
+		var kickPat, hatPlay, kickT = nil;
 		var voiced = { |freqs|
 			if(xVoic <= 0) { freqs } {
 				var rv = ctx[\rngMake].((seed * 5.0) + ((bar div: 4) * 4409.0) + 71), a = rv.value, b = rv.value;
@@ -993,6 +1119,20 @@
 		// Switch-up (`x_switch`): the bass has come back from a drop with
 		// its chapter's second phrase.
 		if(story[\sw].notNil) { bassPat = riddim[\switches][story[\sw]] };
+		// The bass on the echo's rhythm (`x_echo_bass`; "New ground", batch
+		// 6; the conductor's `storyAt` says which bars, and the bar the drop
+		// fell on): the notes of the phrase's first bar, in order, on the
+		// echo's repeats from the one, every three sixteenths: up to six of
+		// them in a bar, and with more a figure of two bars and up to
+		// eleven. None is longer than the three sixteenths. The pitches are
+		// the phrase's, so the key and the sub's rules are as they were.
+		// (Whatever reads the bass's phrase from here on reads this: the
+		// boom bap's kick goes with these notes.)
+		if(story[\eb].notNil and: { bassPat.notNil } and: { bassPat.notEmpty } and: { bassPat[0].notEmpty }) {
+			var first = bassPat[0].keep(11), size = if(first.size <= 6) { 1 } { 2 }, cyc = size.collect { List.new };
+			first.do { |e, i| var x = e.copy, st = i * 3; x[0] = st % 16; x[2] = e[2].min(3); cyc[st div: 16].add(x) };
+			bassPat = size.collect { |i| cyc[(i - story[\eb]) % size].asArray };
+		};
 		crunch = (crunch + dr.(7, 21, 0.25)).clip(0, 1);
 		deep = (deep + dr.(8, 31, 0.2)).clip(0, 1);
 		organic = (organic + dr.(9, 27, 0.3)).clip(0, 1);
@@ -1035,6 +1175,9 @@
 		};
 		// Instruments the plan has sitting this block out.
 		if(off.notEmpty) { p = p.copy; off.do { |v| p.removeAt(v) } };
+		// Beatless: the drums of this line of sixteen bars are out, and a
+		// build is on the chords.
+		if(beatless) { p = p.copy; [\kick, \snare, \hat].do { |v| p.removeAt(v) }; rollOn = false };
 		// A return is the first bass note that sounds after the bass has
 		// been out for half a bar or more: cut by the conductor or by a
 		// hand, in the airlock, or through a bar its phrase leaves empty.
@@ -1053,10 +1196,13 @@
 			} {
 				if(off.notEmpty) { doing.add(off.collect(_.asString).join(" and ") ++ " sitting out") };
 				if(dropTrip) { doing.add("triplet drop") } { if(inTriplet) { doing.add("triplet bars") } };
+				if(beatless) { doing.add("beatless") };
+				if(half) { doing.add(if(brk and: { brkDouble }) { "double-time drop" } { "half-time drop" }) };
 				// (Key change: the copy the step is played from knows home.)
 				if(riddim[\homeRoot].notNil) {
-					doing.add("in " ++ noteNames[riddim[\root] % 12] ++ ", up "
-						++ (2: "a tone", 3: "a minor third", 5: "a fourth")[(riddim[\root] - riddim[\homeRoot]) % 12] ++ " from home");
+					doing.add("in " ++ noteNames[riddim[\root] % 12] ++ ", "
+						++ ((2: "up a tone", 3: "up a minor third", 5: "up a fourth", 10: "down a tone", 9: "down a minor third", 7: "down a fourth")[(riddim[\root] - riddim[\homeRoot]) % 12] ? "away")
+						++ " from home");
 				};
 				if(story[\on]) {
 					case
@@ -1069,6 +1215,7 @@
 						};
 					};
 					if(story[\sw].notNil) { doing.add("new bass") };
+					if(story[\eb].notNil) { doing.add("bass on the echo's rhythm") };
 					if(saved.notNil) {
 						doing.add(["congas", "shaker", "piano", "vocal chops", "pad", "bass layer", "acid sequence", "driving hats", "arpeggio", "machine percussion"][saved] ++ " saved for the drop");
 					};
@@ -1290,7 +1437,8 @@
 		// (Under the break the written kick, snare, ghost notes, pickup,
 		// rolls and hats stand down: the break is the drums.)
 		at.(kickPat, bar).do { |e|
-			if((e[0] == step) and: { brk.not } and: { eightNow.not }) {
+			if((e[0] == step) and: { brk.not } and: { eightNow.not } and: { halfKeep.(kickPat, e, 0) }) {
+				kickT = td;
 				// (Drop impact, `x_drop_impact`: the kick on the drop itself is
 				// longer, falls from higher and has a thump in it. The same
 				// drum on the same note: see band.scd.)
@@ -1309,7 +1457,7 @@
 		// (The clap, `x_clap`: the written hits of the backbeat, not the
 		// fills, go over to a clap by as much as the dial says, and the
 		// drum under it is left at 15% when it is full.)
-		at.(p[\snare], bar).do { |e| if((e[0] == step) and: { rollOn.not } and: { brk.not }) {
+		at.(p[\snare], bar).do { |e| if((e[0] == step) and: { rollOn.not } and: { brk.not } and: { (e[1] < 0.75) or: { halfKeep.(p[\snare], e, 1) } }) {
 			var h = hand.(2), clapped = (xClap > 0) and: { e[1] >= 0.75 };
 			var lv = e[1] * trim * h[0] * if(pkTurns and: { step >= 12 }) { 1 + (0.12 * xPocket) } { 1 };
 			note.(\snare, td + h[1] + pkSnare, [\amp, lv * if(clapped) { 1 - (0.85 * xClap) } { 1 },
@@ -1334,6 +1482,7 @@
 					and: { hash.(seed, bar div: 16, 77) < (xGhost * 0.7) }
 					// (Not on top of a hit this version's kick has there.)
 					and: { at.(kickPat, bar).every { |e| e[0] != 14 } } and: { eightNow.not }) {
+				kickT = td;
 				note.(\kick, td, [\amp, 0.45 * trim] ++ tone ++ punch);
 			};
 		};
@@ -1452,6 +1601,7 @@
 					case
 					{ v == 0 } {
 						if(p[\kick].notNil and: { (lockKick and: { h[3] < 1 }).not } and: { eightNow.not }) {
+							if(h[0] == base) { kickT = kickT ? tb };
 							note.(\kick, tb, [\amp, h[2] * trim * (1 - (0.32 * grit)), \freq, 56 * (4 / 3) * pr] ++ bTone ++ punch
 								++ if(bi[\dropNow] and: { bi[\xi] > 0.15 } and: { h[0] == base }) {
 									[\decay, 0.26 * (1 + (0.45 * bi[\xi])), \sweep, 3.5 * (1 + (0.25 * bi[\xi])), \impact, bi[\xi]] } {
@@ -1490,7 +1640,7 @@
 						};
 					}
 					{ v >= 8 } {
-						if(ctx[\mutedAt].(\snare, n).not and: { holdBack.not }) {
+						if(ctx[\mutedAt].(\snare, n).not and: { holdBack.not } and: { beatless.not }) {
 							note.(\mperc, tb, [\kind, 2, \freq, mpercHz[v - 6] * pr, \amp, h[2] * 0.6 * mpercLevel[v - 6] * trim,
 								\decay, mpercDecay[v - 6] / pr, \pan, mpercPan[v - 6]] ++ bTone);
 						};
@@ -1504,6 +1654,7 @@
 			};
 			if(lockKick and: { p[\kick].notNil } and: { xBreak >= 0.2 } and: { bassOn.(step) } and: { bassOn.(step - 1).not }
 					and: { takenAt.(step).not } and: { eightNow.not }) {
+				kickT = td;
 				note.(\kick, td, [\amp, 0.85 * trim * (1 - (0.32 * grit)), \freq, 56 * (4 / 3) * bPitch, \decay, 0.156 / bPitch * (1 - (0.3 * grit))] ++ bTone ++ punch);
 				if((((get.(\duck_db) ? 0) > 0) or: { (get.(\x_space_duck) ? 0) > 0 } or: { (get.(\x_rumble) ? 0) > 0 } or: { (get.(\x_pump) ? 0) > 0 })
 						and: { ctx[\mutedAt].(\kick, n).not } and: { tracing.not }) { ctx[\duck].(td) };
@@ -1577,7 +1728,7 @@
 		// the main hits play. Sits out when the conductor drops drums, in
 		// triplet bars, and on the pocket's bar-8 beat-4 breath.
 		if((xCongas > 0) and: { inLock.not } and: { inTriplet.not } and: { ctx[\mutedAt].(\snare, n).not }
-				and: { ((turn == 0) and: { step >= 12 }).not } and: { holdBack.not }) {
+				and: { ((turn == 0) and: { step >= 12 }).not } and: { holdBack.not } and: { beatless.not }) {
 			var pat = congaPats[(hash.(seed, bar div: 16, 241) * 4).floor.asInteger.min(3)], rel = ((bar % 2) * 16) + step;
 			pat.do { |e|
 				if((e[0] == rel) and: { (e[2] >= 0.7) or: { xCongas > 0.5 } }) {
@@ -1593,7 +1744,7 @@
 		// another every sixteen bars. Below half the dial only the main hits
 		// play. It sits out where the congas do.
 		if((xMPerc > 0) and: { inLock.not } and: { inTriplet.not } and: { ctx[\mutedAt].(\snare, n).not }
-				and: { ((turn == 0) and: { step >= 12 }).not } and: { holdBack.not }) {
+				and: { ((turn == 0) and: { step >= 12 }).not } and: { holdBack.not } and: { beatless.not }) {
 			var pat = mpercPats[(hash.(seed, bar div: 16, 313) * 4).floor.asInteger.min(3)], rel = ((bar % 2) * 16) + step;
 			pat.do { |e|
 				if((e[0] == rel) and: { (e[2] >= 0.7) or: { xMPerc > 0.5 } }) {
@@ -1665,7 +1816,11 @@
 		at.(p[\skank], bar).do { |e|
 			// (The dub pocket's missed hit: the skank's last chop.)
 			if((e[0] == step) and: { ((turn == 2) and: { club.not } and: { step >= 12 }).not }) {
-				note.(\skank, t + pkSkank, [\amp, e[1] * back, \freqs, voiced.(chordHz.(ext.(chord), 60, 4))] ++ chordTone ++ fmArgs) };
+				// (Where a kick plays on this step the chop goes with it, at
+				// the drums' time and without the pocket: ahead of a kick by
+				// the riddim's lag and the pocket it was heard as a click on
+				// the kick's front. Eli's mark of 2026-12-29, on a steppers.)
+				note.(\skank, if(kickT.notNil and: { ctx[\mutedAt].(\kick, n).not }) { kickT } { t + pkSkank }, [\amp, e[1] * back, \freqs, voiced.(chordHz.(ext.(chord), 60, 4))] ++ chordTone ++ fmArgs) };
 		};
 		at.(p[\organ], bar).do { |e|
 			if(e[0] == step) {
@@ -1722,7 +1877,7 @@
 		// They play on through the drops and stop for the airlock. Their
 		// levels were set by measurement: each peaks 12 to 16 dB under the
 		// snare.
-		if((xMicro > 0) and: { inLock.not }) {
+		if((xMicro > 0) and: { inLock.not } and: { beatless.not }) {
 			var sec = bar div: 16, k = n - (sec * 256);
 			var per = if(hash.(seed, sec, 149) < 0.5) { 5 } { 7 }, kp = k % per, kq = k % (12 - per);
 			var hp = hash.(seed, (sec * 16) + kp, 149.5), hq = hash.(seed, (sec * 16) + kq, 151.5);
@@ -1994,7 +2149,7 @@
 		manual = manual.reject { |m| n >= m[\to] };
 		if(inLock.not) {
 			((ctx[\revealsAt] !? { |f| f.(n) } ? []) ++ manual).do { |vz|
-				if((n >= vz[\from]) and: { n < vz[\to] }) { visit.(vz, n, t, riddim, chord, trim, tone) };
+				if((n >= vz[\from]) and: { n < vz[\to] } and: { (beatless and: { vz[\voice] == \perc }).not }) { visit.(vz, n, t, riddim, chord, trim, tone) };
 			};
 		};
 	};
@@ -2005,6 +2160,13 @@
 			var pick = ctx[\schedule].(now);
 			// (Or the same riddim written again, after a character dial moved.)
 			var fresh = (pick[\riddim][\seed] != riddim[\seed]) or: { pick[\start] != riddimStart };
+			// (Time: the map from a step to its time as the dials have it
+			// now, before any step's time is worked out. A preset loaded
+			// with the lift up changed the map between one step of a tick
+			// and the next: the first was sent by the old map and the rest
+			// by the new, all at once and late, and a move of the
+			// conductor's landed after the one that should have followed.)
+			warp = warpFor.(riddim, riddimStart);
 			if(fresh) {
 				// A new riddim, which begins in the quiet of the airlock:
 				// the moment to set this clock by the wall clock again.
@@ -2019,14 +2181,14 @@
 				// The station moves the dials here, between riddims.
 				ctx[\stationApply] !? { |f| f.(pick[\start]) };
 				setRiddim.(pick[\riddim], pick[\start]);
-				nextStep = ((now - riddimStart) / stepDur).ceil.asInteger.max(0);
+				nextStep = stepAt.(now - riddimStart).ceil.asInteger.max(0);
 			} {
 				// The same riddim written again in place: the steps already
 				// sent stay sent, or they would sound twice.
 				if(pick[\riddim][\feel] != riddim[\feel]) { setRiddim.(pick[\riddim], pick[\start]) };
 			};
 			horizon = now + lookahead;
-			stepTime = riddimStart + (nextStep * stepDur);
+			stepTime = riddimStart + timeOf.(nextStep);
 			// This tick is late (the language was busy, the machine asleep,
 			// or the clock was moved on): steps whose moment has passed are
 			// left out, and the band comes in on the next sixteenth that
@@ -2038,8 +2200,8 @@
 			// the past.)
 			behind = (Main.elapsedTime - thisThread.seconds).max(0);
 			if(stepTime < (now + behind - late)) {
-				nextStep = ((now + behind - late - riddimStart) / stepDur).ceil.asInteger.max(0);
-				stepTime = riddimStart + (nextStep * stepDur);
+				nextStep = stepAt.(now + behind - late - riddimStart).ceil.asInteger.max(0);
+				stepTime = riddimStart + timeOf.(nextStep);
 			} {
 				// The clock has gone back within the riddim: play from
 				// there, and the conductor's moves already on their way are
@@ -2047,16 +2209,16 @@
 				// (Not the steps just skipped over: those put the next
 				// one further ahead than the lookahead, by as much as
 				// the language is behind.)
-				if(stepTime > (horizon + behind + (stepDur * 2))) {
+				if(stepTime > (horizon + behind + (baseDur * 2))) {
 					hooks.do { |h| h.(riddim, \jump, 0) };
-					nextStep = ((now - riddimStart) / stepDur).ceil.asInteger.max(0);
-					stepTime = riddimStart + (nextStep * stepDur);
+					nextStep = stepAt.(now - riddimStart).ceil.asInteger.max(0);
+					stepTime = riddimStart + timeOf.(nextStep);
 				};
 			};
 			while { stepTime < horizon } {
 				playStep.(nextStep, stepTime - now + latency);
 				nextStep = nextStep + 1;
-				stepTime = riddimStart + (nextStep * stepDur);
+				stepTime = riddimStart + timeOf.(nextStep);
 			};
 		};
 	};
@@ -2068,11 +2230,11 @@
 			var pick = ctx[\schedule].(wallNow.());
 			riddim = pick[\riddim];
 			riddimStart = pick[\start];
-			stepDur = 60 / riddim[\bpm] / 4;
+			baseDur = 60 / riddim[\bpm] / 4; stepDur = baseDur; warp = warpFor.(riddim, riddimStart);
 		};
 		r = riddim;
 		if(r.notNil) {
-			bar = ((wallNow.() - riddimStart) / (stepDur * 16)).floor.asInteger;
+			bar = barNow.();
 			// The riddim's record follows the riddim, stopped or playing,
 			// and the plan's block.
 			if(sentKey != [r[\seed], r[\feel], r[\bars], bar.max(0) div: 8]) { sendRiddim.() };
@@ -2092,7 +2254,7 @@
 			pick = ctx[\schedule].(wallNow.());
 			ctx[\stationApply] !? { |f| f.(pick[\start]) };
 			setRiddim.(pick[\riddim], pick[\start], true);
-			nextStep = ((wallNow.() - riddimStart) / stepDur).ceil.asInteger.max(0);
+			nextStep = stepAt.(wallNow.() - riddimStart).ceil.asInteger.max(0);
 			running = true;
 			hooks.do { |h| h.(riddim, nil, 0) };
 		};
@@ -2112,6 +2274,9 @@
 		// When the riddim in play began, as the sequencer has it.
 		riddimStart: { riddimStart },
 		stepDur: { stepDur },
+		// A sixteenth of the echo's at step n: the riddim's, or under the
+		// tempo lift this part of the track's (the slowing is not in it).
+		echoDur: { |self, n| if(warp.isNil) { baseDur } { if(warp[2].notNil and: { n < warp[2] }) { warp[3] } { warp[4] } } },
 		// The next step to be played, for what is asked for "at the next bar line".
 		nextStep: { nextStep },
 		// A hook is called for every step as hook.(riddim, n, when), with
@@ -2157,6 +2322,9 @@
 			// More bass: the wobble's figure and its FM answer, and the
 			// square articulated: see playStep.
 			[\x_wobble, \x_wobble_fm, \x_square_art].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
+			// Beatless, slowing into the wash and the tempo lift: see
+			// `beatlessAt` and `warpFor`.
+			[\x_beatless, \x_rit, \x_lift].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			// "Hook and answer now": the melodica and the horn together, the
 			// horn answering the hook the melodica plays. Not saved.
 			ctx[\deskAdd].(\visit_horn, 0, 1, 0, { |x|
@@ -2185,7 +2353,7 @@
 			pick = ctx[\schedule].(wallNow.());
 			riddim = pick[\riddim];
 			riddimStart = pick[\start];
-			stepDur = 60 / riddim[\bpm] / 4;
+			baseDur = 60 / riddim[\bpm] / 4; stepDur = baseDur; warp = warpFor.(riddim, riddimStart);
 
 			// /sd/band play | stop | skip | hold | unhold | broadcast
 			ctx[\onDesk].('/sd/band', { |msg|
@@ -2276,7 +2444,7 @@
 						var keep = band[\note], lines = List.new;
 						riddim = pick[\riddim];
 						riddimStart = pick[\start];
-						stepDur = 60 / riddim[\bpm] / 4;
+						baseDur = 60 / riddim[\bpm] / 4; stepDur = baseDur; warp = warpFor.(riddim, riddimStart);
 						lastBass = nil; lastMid = nil; slideNext = false; bassQuiet = 0; bassArmed = true;
 						band[\note] = { |self, voice, when, args|
 							var a = args.clump(2).collect { |kv| kv[0].asString ++ " " ++ kv[1].asArray.collect { |x| x.asFloat.round(0.00001) }.join("/") };
@@ -2284,7 +2452,7 @@
 						};
 						tracing = true;
 						protect {
-							(from..(to - 1)).do { |n| playStep.(n, (n - from) * stepDur) };
+							(from..(to - 1)).do { |n| playStep.(n, if(warp.isNil) { (n - from) * baseDur } { timeOf.(n) - timeOf.(from) }) };
 						} {
 							tracing = false;
 							band[\note] = keep;

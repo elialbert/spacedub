@@ -14,7 +14,7 @@
 //!   master: the safety bus                   -> out
 
 use super::band::{Band, Cx};
-use super::desk::{Chamber, Chorus, Clip, Cloud, DeskOut, DevIn, Echo, Gate, MicPlay, News, Room, Rumble, Spring, Stereo, Strip, Tape, Tunnel, ZERO};
+use super::desk::{Chamber, Chorus, Clip, Cloud, DeskOut, DevIn, Echo, Gate, MicPlay, News, Ring, Room, Rumble, Spring, Stereo, Strip, Tape, Tunnel, ZERO};
 use super::master::{Master, Meter, Tone};
 use super::ugens::SUB;
 use crate::events::{ctl, Event, NSTRIP, S_CHAMBER, S_ECHO, S_MIC, S_NEWS, S_ROOM, S_SPRING, S_TAPE};
@@ -43,6 +43,7 @@ pub struct Engine {
     chamber: Chamber,
     cloud: Cloud,
     tunnels: [Tunnel; 2],
+    ring_mod: Ring,
     rumble: Rumble,
     /// On the stab, the skank, the organ and the melodica.
     chorus: [Chorus; 4],
@@ -111,6 +112,7 @@ impl Engine {
             chamber: Chamber::new(sr),
             cloud: Cloud::new(sr),
             tunnels: [Tunnel::new(sr), Tunnel::new(sr)],
+            ring_mod: Ring::new(sr),
             rumble: Rumble::new(sr),
             chorus: [Chorus::new(sr), Chorus::new(sr), Chorus::new(sr), Chorus::new(sr)],
             gate: Gate::new(sr),
@@ -387,6 +389,8 @@ impl Engine {
         self.cloud.process(&fx_in[2], &self.ctl, &mut self.in_bus[S_CHAMBER]);
         self.tunnels[0].process(&mut self.in_bus[S_ECHO], &self.ctl);
         self.tunnels[1].process(&mut self.in_bus[S_CHAMBER], &self.ctl);
+        // The ring modulator after the echo's tunnel: it has its ringing too.
+        self.ring_mod.process(&mut self.in_bus[S_ECHO], &self.ctl);
 
         // ---- return strips ----------------------------------------------
         let mut fb: [Stereo; 3] = [ZERO; 3];

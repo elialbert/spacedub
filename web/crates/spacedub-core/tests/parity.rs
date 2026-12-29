@@ -147,6 +147,12 @@ const CASES: &[Case] = &[
     Case { n: 59, preset: "grime hook", unix: 1798315200.0, sets: &[], station: None },
     Case { n: 60, preset: "deep 140 space", unix: 1798315200.0, sets: &[], station: None },
     Case { n: 61, preset: "grime hook", unix: 1798315200.0, sets: &[("x_switch", 1.0), ("x_arc", 1.0)], station: None },
+    // New ground, batches 6 to 8: `ambient dub` as saved (Beatless, the ring
+    // modulator), and the key the tape brake decides at every brake.
+    Case { n: 62, preset: "ambient dub", unix: 1798315200.0, sets: &[], station: None },
+    // (Two minutes before the others: this riddim ends six seconds after
+    // their moment, and a dump is posted nine seconds after its clock is set.)
+    Case { n: 63, preset: "space echo", unix: 1798315080.0, sets: &[("x_brake_key", 1.0)], station: None },
 ];
 
 fn dump(case: &Case) -> Vec<String> {
@@ -530,6 +536,21 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 80, preset: "deep 140 space", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
     Passage { n: 81, preset: "dubstep wobble", unix: 1798315200.0, bar: 40, bars: 16, sets: &[("x_wobble_fm", 1.0)] },
     Passage { n: 82, preset: "grime hook", unix: 1798315200.0, bar: 40, bars: 16, sets: &[("x_switch", 1.0), ("x_arc", 1.0), ("x_square_art", 0.5)] },
+    // New ground, batches 6 to 8. `ambient dub` as saved; the band back from
+    // a tape brake a fourth down; a key change the held chord leads; the
+    // bass on the echo's rhythm for eight bars; a break at double time at
+    // half its pace for a peak; the written drums at half theirs, with half
+    // the lines beatless; and time: the tempo lift across the main drop,
+    // and the last bars slowing into the wash, where the two engines have
+    // to agree on when a note is as well as what it is.
+    Passage { n: 83, preset: "ambient dub", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    Passage { n: 84, preset: "space echo", unix: 1798315200.0, bar: 16, bars: 16, sets: &[("x_brake_key", 1.0)] },
+    Passage { n: 85, preset: "zion orbit", unix: 1798315200.0, bar: 16, bars: 16, sets: &[("x_key", 1.0), ("x_hold_key", 1.0), ("x_beatless", 0.0)] },
+    Passage { n: 86, preset: "dub plate", unix: 1798315200.0, bar: 128, bars: 16, sets: &[("x_echo_bass", 1.0)] },
+    Passage { n: 87, preset: "jungle dub", unix: 1798315200.0, bar: 60, bars: 16, sets: &[("x_half_drop", 1.0)] },
+    Passage { n: 88, preset: "tech house", unix: 1798315200.0, bar: 44, bars: 16, sets: &[("x_half_drop", 1.0), ("x_beatless", 0.5)] },
+    Passage { n: 89, preset: "piano house", unix: 1798315200.0, bar: 88, bars: 16, sets: &[("x_lift", 1.0), ("x_rit", 1.0)] },
+    Passage { n: 90, preset: "dub plate", unix: 1798315200.0, bar: 146, bars: 16, sets: &[("x_rit", 1.0), ("x_steppers", 1.0)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

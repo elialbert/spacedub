@@ -196,12 +196,18 @@ impl Desk {
         d.add("x_cloud_pitch", 0.0, 1.0, 0.5, Func::Ctl(ctl::CL_PITCH, Conv::Lin), true);
         d.add("cloud.freeze", 0.0, 1.0, 0.0, Func::Freeze, false);
         d.add("cloud_freeze_now", 0.0, 1.0, 0.0, Func::Freeze, false);
+        // The conductor's too: what the cloud holds, moved by so many
+        // semitones (the held chord that leads a key change). Not saved.
+        d.add("cloud.shift", -7.0, 7.0, 0.0, Func::Ctl(ctl::CL_SHIFT, Conv::Lin), false);
         d.add("x_rumble", 0.0, 1.0, 0.0, Func::Ctl(ctl::RM_MIX, Conv::Lin), true);
         // The chorus on the chord strips, and which of its three kinds.
         d.add("x_chorus", 0.0, 1.0, 0.0, Func::Ctl(ctl::CH_MIX, Conv::Lin), true);
         d.add("x_chorus_kind", 0.0, 1.0, 0.0, Func::Ctl(ctl::CH_KIND, Conv::Lin), true);
         // The gated room on the snare's strip.
         d.add("x_gate", 0.0, 1.0, 0.0, Func::Ctl(ctl::GT_MIX, Conv::Lin), true);
+        // The ring modulator on the echo's return, and its sine's pitch.
+        d.add("x_ring", 0.0, 1.0, 0.0, Func::Ctl(ctl::RG_MIX, Conv::Lin), true);
+        d.add("x_ring_tune", 0.0, 1.0, 0.0, Func::Ctl(ctl::RG_TUNE, Conv::Lin), true);
 
         d.add("bus_sweep", 20.0, 4000.0, 20.0, Func::Ctl(ctl::D_SWEEP, Conv::Lin), false);
         d.add("bus_drive", 0.0, 18.0, 6.0, Func::Ctl(ctl::D_DRIVE, Conv::Db), true);
@@ -326,6 +332,11 @@ impl Desk {
         for k in ["x_wobble", "x_wobble_fm", "x_square_art"] {
             d.add(k, 0.0, 1.0, 0.0, Func::None, true);
         }
+        // Beatless, slowing into the wash and the tempo lift: see
+        // `beatless_at` and `warp_for` in seq.rs.
+        for k in ["x_beatless", "x_rit", "x_lift"] {
+            d.add(k, 0.0, 1.0, 0.0, Func::None, true);
+        }
         d.add("visit_horn", 0.0, 1.0, 0.0, Func::VisitHorn, false);
         for (k, v) in [("visit_melodica", 9u8), ("visit_perc", 10), ("visit_sigh", 11), ("visit_siren", 12), ("visit_drone", 14)] {
             d.add(k, 0.0, 1.0, 0.0, Func::Visit(v), false);
@@ -368,6 +379,13 @@ impl Desk {
         // Key change (`key_of` in conductor.rs): how many drops the band
         // comes back from in another key, and which move.
         for k in ["x_key", "x_key_move"] {
+            d.add(k, 0.0, 1.0, 0.0, Func::None, true);
+        }
+        // The desk decides (`key_walk`, `story_of`): the share of the tape
+        // brakes the band follows down in key, of the key changes a held
+        // chord leads, and of the dub drops the bass comes back from on the
+        // echo's rhythm. And half-time drops.
+        for k in ["x_brake_key", "x_hold_key", "x_echo_bass", "x_half_drop"] {
             d.add(k, 0.0, 1.0, 0.0, Func::None, true);
         }
         d.add("build_now", 0.0, 1.0, 0.0, Func::BuildNow, false);

@@ -123,6 +123,48 @@ what was measured):
   amounts"). It is no technique of this plan and is not in the retrofit's
   budget.
 
+- **Batch 6, 2026-12-29**: the brake decides the key (`x_brake_key`),
+  the held chord leads the key (`x_hold_key`) and the bass back on the
+  echo's rhythm (`x_echo_bass`), all in Story; the retrofit on `black
+  ark` and `space echo` (the brake's key, 40%), `zion orbit` (Key change
+  25%, every one led by the held chord), `dub plate` and `on-u live`
+  (the echo's bass, 40%). Where it left the plan: the brake's key and
+  the echo's bass work from the script's brakes and dub drops and not
+  from the builds' targets (a dub preset with no build dial up has
+  none); from D1 and Eb1 no tone down fits, and the brake takes a larger
+  move an octave up; from a key that is up a brake always goes home; the
+  held chord is a new input on the cloud (`cloud.shift`), since Cloud
+  pitch moves grains by octaves, and the cloud is emptied when it lets
+  go; how far the echo itself sinks was worked out from the brake's law
+  (eight semitones to two octaves) and not measured, and the brake's
+  bend was not changed to fit the move; `tunnel dread` has no tape
+  brake and got no brake's key; "Now playing" names the brake's move
+  from the conductor's line.
+- **Batch 7, 2026-12-29**: the ring modulator on the echo's return
+  (`x_ring`, `x_ring_tune`, Space) and Beatless (`x_beatless`, Drums);
+  `ambient dub` (from `ghost room`); the retrofit on `black ark`, `space
+  echo` and `tunnel dread` (the ring, 15 to 20%) and `zion orbit`
+  (Beatless 20%). 59 presets. Where it left the plan: the mix goes by
+  the root of the dial; the clicks and taps go out with the hand drums;
+  `on-u live` was full and got no ring; `ambient dub`'s hiss is at rest.
+- **Batch 8, 2026-12-29**: half-time drops (`x_half_drop`, Story),
+  slowing into the wash (`x_rit`) and the tempo lift (`x_lift`), both in
+  Form; the retrofit on `jungle dub`, `ragga jungle`, `techstep` and
+  `liquid` (half-time, 40%), `piano house` (the lift, 50%) and `dub
+  plate` (slowing, 50%). All three were built. Where it left the plan:
+  the slowing is over the last two bars the band is heard in (the wash's
+  last quarter has every voice out), not the last before the airlock;
+  the echo follows the lift and not the slowing; the lift is 3% on the
+  shorter side of the main drop and less on the longer; the half-time
+  dial is not in the script's key and the conductor's throws do not know
+  a half-time peak; the conductor's hour and `/sd/dev/goto` still count
+  at the riddim's own tempo.
+- **The wrap-up, 2026-12-29**: the skank goes with the kick (section
+  4.9), in both engines. Where it left the plan: four-on-the-floor
+  presets moved too (a kick on every beat is under every chop), so
+  thirty-three passages were posted again and not three. The organ's
+  bubble and the stab were not measured and are as they were.
+
 ## 1. The short version
 
 Nine batches (eight until 2026-12-29, when Eli asked for batch 6, "The desk

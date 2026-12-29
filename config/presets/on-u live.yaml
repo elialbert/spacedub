@@ -4,6 +4,7 @@
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # Gated room at 20%, 2026-12-29 (New ground, batch 4). x_gate 0 is the preset as it was. Not heard.
 # Tape hiss back in the room tone at -58 dB (2026-12-29, Eli: bring the hiss and the crackle back in small amounts for certain presets). It was a fault at -46; -70 is as it was. Not heard.
+# The bass back on the echo's rhythm at 40% (x_echo_bass 0; New ground, batch 6), 2026-12-29. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -233,6 +234,7 @@ x_drop_gap: 0.6
 x_drop_impact: 0.7
 x_drop_trip: 0.15
 x_dub_build: 0.6
+x_echo_bass: 0.4
 x_ext9: 0.0
 x_fold: 0.45
 x_freeze: 0.0
