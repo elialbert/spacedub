@@ -179,6 +179,10 @@ pub mod voice {
     pub const PIANO: u8 = 19;
     pub const VOX: u8 = 20;
     pub const SWEEP: u8 = 21;
+    /// The supersaw (`x_super`): on the stab's strip, and for the pad on
+    /// the organ's.
+    pub const SUPER: u8 = 22;
+    pub const SUPER_PAD: u8 = 23;
     pub fn of(name: &str) -> Option<u8> {
         super::BAND.iter().position(|n| *n == name).map(|i| i as u8)
     }
@@ -273,6 +277,13 @@ pub mod np {
     pub const ROOT_HZ: usize = 1;
     pub const OCTAVES: usize = 10;
     pub const NOISE_MIX: usize = 15;
+    // the supersaw (it shares AMP, DUR, CRUNCH, DEEP, PAN, the four
+    // frequencies, CUTOFF and REL): its front, where its filter ends,
+    // how far the filter snaps open at the front, and the spread
+    pub const S_ATTACK: usize = 12;
+    pub const CUT_TO: usize = 14;
+    pub const S_PLUCK: usize = 15;
+    pub const DETUNE: usize = 16;
 }
 
 pub type NoteArgs = [f32; np::N];

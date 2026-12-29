@@ -195,6 +195,12 @@ pub fn break_bar(seed: f64, cycle: i64, kind: usize, x: f64, chop: f64, mode: u8
 const MICRO_TAP: f64 = 0.48;
 /// The pad's level at full: set by measurement against the skank.
 const PAD_LEVEL: f64 = 0.3;
+/// The supersaw's levels (`x_super`), each set by measurement against
+/// what it takes over from: the stab, the organ's pad, and for the
+/// arpeggio's pluck the acid voice.
+const SUPER_LEVEL: f64 = 2.2;
+const SUPER_PAD_LEVEL: f64 = 0.34;
+const SUPER_PLUCK_LEVEL: f64 = 1.65;
 
 /// A reveal asked for by hand: a visitor, and how long it stays.
 #[derive(Clone, Debug)]
@@ -913,6 +919,11 @@ impl Controller {
         let x_hc = self.get("x_house_chords");
         let x_busy = self.get("x_riff_busy");
         let mut x_piano = self.get("x_piano");
+        // Supersaw and arpeggiator ("New ground", batch 3, in spec.md):
+        // what each dial does is said in `engine/seq.scd`. Each at 0
+        // leaves every note as it was.
+        let x_super = self.get("x_super");
+        let mut x_arp = self.get("x_arp");
         let mut x_layer = self.get("x_bass_layer");
         let x_kind = (self.get("x_bass_kind") * 2.0).round();
         let x_riser = self.get("x_riser");
@@ -931,14 +942,21 @@ impl Controller {
             let x_saved = self.get("x_saved");
             let hs = hash(r.seed, 0.0, 307.0);
             if let (true, Some(mt)) = (x_saved > 0.0 && hs < x_saved, story.main_to) {
-                let up: Vec<usize> = [x_congas, x_shaker, x_piano, x_vox, x_pad, x_layer, x_seq, x_drive_hat].iter().enumerate().filter(|(_, v)| **v > 0.05).map(|(i, _)| i).collect();
+                let up: Vec<usize> = [x_congas, x_shaker, x_piano, x_vox, x_pad, x_layer, x_seq, x_drive_hat, x_arp].iter().enumerate().filter(|(_, v)| **v > 0.05).map(|(i, _)| i).collect();
                 if !up.is_empty() && n < mt {
                     let which = up[prng::ix((hs * 61.7) % 1.0, up.len())];
                     saved = Some(which);
-                    *[&mut x_congas, &mut x_shaker, &mut x_piano, &mut x_vox, &mut x_pad, &mut x_layer, &mut x_seq, &mut x_drive_hat][which] = 0.0;
+                    *[&mut x_congas, &mut x_shaker, &mut x_piano, &mut x_vox, &mut x_pad, &mut x_layer, &mut x_seq, &mut x_drive_hat, &mut x_arp][which] = 0.0;
                 }
             }
         }
+        // The arpeggio has a share of the blocks of eight bars: three in
+        // ten with the dial just up, all of them at full. (After `saved`:
+        // an arpeggio kept for the drop has no blocks until then.)
+        // (`hash` goes up by 0.67 from one block to the next: times 29.3
+        // the step is 0.62, and the blocks under a threshold are spread
+        // without a pattern. See `engine/seq.scd`.)
+        let arp_on = x_arp > 0.0 && ((hash(r.seed, bar.div_euclid(8) as f64, 311.0) * 29.3) % 1.0) < (0.3 + (0.7 * x_arp));
         // The reese as it moves (`x_reese_move`): with the bass layer a
         // reese, its filter rides over each note on one of four shapes,
         // another every eight bars: opening, closing, one swell, or a wobble
@@ -1182,7 +1200,7 @@ impl Controller {
                         doing.push("new bass".into());
                     }
                     if let Some(w) = saved {
-                        doing.push(format!("{} saved for the drop", ["congas", "shaker", "piano", "vocal chops", "pad", "bass layer", "acid sequence", "driving hats"][w]));
+                        doing.push(format!("{} saved for the drop", ["congas", "shaker", "piano", "vocal chops", "pad", "bass layer", "acid sequence", "driving hats", "arpeggio"][w]));
                     }
                 }
                 if brk {
@@ -1198,7 +1216,14 @@ impl Controller {
                         doing.push(if ((he * 53.9) % 1.0) < 0.6 { "a ninth in the chord".into() } else { "an eleventh in the chord".into() });
                     }
                 }
-                if x_seq > 0.0 {
+                if arp_on && !in_triplet {
+                    doing.push(format!(
+                        "arpeggio {}{}",
+                        ["up", "down", "up and down", "in an order of its own"][((self.get("x_arp_shape") * 4.0).floor() as usize).min(3)],
+                        [", eighths", ", sixteenths", ", in threes"][((self.get("x_arp_rate") * 3.0).floor() as usize).min(2)]
+                    ));
+                }
+                if x_seq > 0.0 && !arp_on {
                     let len = [7, 9, 11, 13][((hash(seed, bar.div_euclid(16) as f64, 191.0) * 4.0).floor() as usize).min(3)];
                     doing.push(format!("acid sequence in {}", len));
                 }
@@ -1899,6 +1924,23 @@ impl Controller {
                 p[np::F0 + i] = *x as f32;
             }
         };
+        // The supersaw's share of a stab (`x_super`): what the piano
+        // leaves of it, by the dial. Brighter than the stab it takes over
+        // from, and its filter snaps open at the front.
+        let super_stab = |lvl: f64, decay: f64, fr: &[f64], cut: f64| -> Option<NoteArgs> {
+            if x_super <= 0.0 || x_piano >= 1.0 {
+                return None;
+            }
+            let mut p = note_args();
+            p[np::AMP] = (lvl * back * (1.0 - x_piano) * x_super * SUPER_LEVEL) as f32;
+            p[np::REL] = decay as f32;
+            freqs(&mut p, fr);
+            p[np::CUTOFF] = (cut * 1.4) as f32;
+            p[np::CUT_TO] = (cut * 1.4) as f32;
+            p[np::S_PLUCK] = 0.6;
+            tone(&mut p, false);
+            Some(p)
+        };
         // The shaker (`x_shaker`): every sixteenth, on the hat's strip and
         // out when the hat is (including the pocket's breath and missed hit),
         // locked to the hat's pocket timing.
@@ -1974,15 +2016,18 @@ impl Controller {
                         voiced(self.chord_hz(&r, &ext(&r.chords[0]), 55, 4)).iter().map(|f| f * ratio).collect()
                     };
                     let wt = 0.7 + (0.3 * e[2]);
-                    if x_piano < 1.0 {
+                    if x_piano < 1.0 && x_super < 1.0 {
                         let mut p = note_args();
-                        p[np::AMP] = (wt * back * (1.0 - x_piano)) as f32;
+                        p[np::AMP] = (wt * back * (1.0 - x_piano) * (1.0 - x_super)) as f32;
                         p[np::DECAY] = (e[1] * step_dur * 1.2) as f32;
                         freqs(&mut p, &fr);
                         p[np::CUTOFF] = (1300.0 * 2f64.powf(dr2(11.0, 32.0, 1.1)) * cut_mul) as f32;
                         tone(&mut p, true);
                         metal(&mut p);
                         self.note(voice::STAB, t + pk_skank, p);
+                    }
+                    if let Some(p) = super_stab(wt, e[1] * step_dur * 1.2, &fr, 1300.0 * 2f64.powf(dr2(11.0, 32.0, 1.1)) * cut_mul) {
+                        self.note(voice::SUPER, t + pk_skank, p);
                     }
                     if x_piano > 0.0 {
                         let mut p = note_args();
@@ -2002,15 +2047,18 @@ impl Controller {
             }
             let fr = voiced(self.chord_hz(&r, &ext(&chord), 55, 4));
             // The stab's filter opens and closes over some thirty bars.
-            if x_piano < 1.0 {
+            if x_piano < 1.0 && x_super < 1.0 {
                 let mut p = note_args();
-                p[np::AMP] = (e[1] * back * (1.0 - x_piano)) as f32;
+                p[np::AMP] = (e[1] * back * (1.0 - x_piano) * (1.0 - x_super)) as f32;
                 p[np::DECAY] = (e[2] * step_dur * 1.2) as f32;
                 freqs(&mut p, &fr);
                 p[np::CUTOFF] = (1300.0 * 2f64.powf(dr2(11.0, 32.0, 1.1)) * cut_mul) as f32;
                 tone(&mut p, true);
                 metal(&mut p);
                 self.note(voice::STAB, t, p);
+            }
+            if let Some(p) = super_stab(e[1], e[2] * step_dur * 1.2, &fr, 1300.0 * 2f64.powf(dr2(11.0, 32.0, 1.1)) * cut_mul) {
+                self.note(voice::SUPER, t, p);
             }
             if x_piano > 0.0 {
                 let mut p = note_args();
@@ -2066,8 +2114,11 @@ impl Controller {
                 let front = ([8.0, 16.0, 24.0, 32.0][((hash(seed, bar.div_euclid(8) as f64, 307.0) * 4.0).floor() as usize).min(3)] * step_dur).min(hold * 0.6);
                 let fr = self.chord_hz(&r, &ext(&chord), 53, 3);
                 for (pan, oct, lv) in [(-0.45, 1.0, 1.0), (0.45, 2.0, 0.5)] {
+                    if x_super >= 1.0 {
+                        break;
+                    }
                     let mut p = note_args();
-                    p[np::AMP] = (x_pad * PAD_LEVEL * lv * trim) as f32;
+                    p[np::AMP] = (x_pad * PAD_LEVEL * lv * trim * (1.0 - x_super)) as f32;
                     p[np::DUR] = (hold - front) as f32;
                     p[np::ATTACK] = front as f32;
                     p[np::REL] = (8.0 * step_dur) as f32;
@@ -2076,6 +2127,34 @@ impl Controller {
                     freqs(&mut p, &up);
                     tone(&mut p, true);
                     self.note(voice::ORGAN, t, p);
+                }
+                // The supersaw's share of the pad (`x_super`): one voice,
+                // the chord and its lowest note an octave up, on the
+                // organ's strip. Its filter drifts over some thirty bars,
+                // and through a breakdown it opens with the Filter build.
+                if x_super > 0.0 {
+                    let c0 = 1600.0 * 2f64.powf(dr2(16.0, 29.0, 0.9));
+                    // How far the Filter build will have the chords'
+                    // filters open at the note's end (`cut_mul` is that at
+                    // the step being played).
+                    let b = self.build_info(&r, n + (held * 16) - 1);
+                    let cut_end = if b.active && b.xf > 0.0 {
+                        let (bf, pr) = (b.xf, b.break_prog);
+                        let oc = pr * pr * (3.0 - (2.0 * pr));
+                        if b.in_break { (1.0 - (0.68 * bf)) + (1.83 * bf * oc) } else if b.in_peak { 1.0 + (0.2 * bf) } else { 1.0 }
+                    } else {
+                        1.0
+                    };
+                    let mut p = note_args();
+                    p[np::AMP] = (x_pad * SUPER_PAD_LEVEL * trim * x_super) as f32;
+                    p[np::S_ATTACK] = front as f32;
+                    p[np::DUR] = (hold - front) as f32;
+                    p[np::REL] = (8.0 * step_dur) as f32;
+                    freqs(&mut p, &[fr[0], fr[1], fr[2], fr[0] * 2.0]);
+                    p[np::CUTOFF] = (c0 * cut_mul) as f32;
+                    p[np::CUT_TO] = (c0 * cut_end) as f32;
+                    tone(&mut p, false);
+                    self.note(voice::SUPER_PAD, t, p);
                 }
             }
         }
@@ -2130,7 +2209,9 @@ impl Controller {
         // stab sitting out does not take it away. It used to, and under
         // the locked bass styles, which vary the upper layers, it was gone
         // for eight bars at a time.)
-        if x_seq > 0.0 && !in_lock {
+        // (Where the arpeggio has a block, the sequence sits it out: the
+        // two are never heard at once.)
+        if x_seq > 0.0 && !in_lock && !arp_on {
             let sec = bar.div_euclid(16);
             let k = n - (sec * 256);
             let len: i64 = [7, 9, 11, 13][((hash(seed, sec as f64, 191.0) * 4.0).floor() as usize).min(3)];
@@ -2166,6 +2247,85 @@ impl Controller {
                 p[np::ACID_VOWEL] = ((h + drift(seed, 33.0, pos, 19.0)) % 1.0) as f32;
                 tone(&mut p, false);
                 self.note(voice::ACID_STAB, t, p);
+            }
+        }
+        // The arpeggiator (`x_arp`), on the stab's strip: the bar's chord
+        // as the stab would play it, one note at a time over one to three
+        // octaves, on the acid voice or, by `x_super`, a supersaw pluck.
+        // What its dials do, where it sits out and how its filter moves
+        // are said in `engine/seq.scd`.
+        if arp_on && !in_lock && !in_triplet && !self.muted_at("stab", n) {
+            let rate = ((self.get("x_arp_rate") * 3.0).floor() as i64).clamp(0, 2);
+            let shape = ((self.get("x_arp_shape") * 4.0).floor() as i64).clamp(0, 3);
+            let span = 1 + ((self.get("x_arp_span") * 3.0).floor() as i32).clamp(0, 2);
+            if rate > 0 || step % 2 == 0 {
+                let k = n - (bar.div_euclid(16) * 256);
+                let base = voiced(self.chord_hz(&r, &ext(&chord), 55, 4));
+                let mut ladder: Vec<f64> = Vec::new();
+                for o in 0..span {
+                    for f in &base {
+                        let x = f * 2f64.powi(o);
+                        if ladder.iter().all(|y| ((x / y) - 1.0).abs() > 0.001) {
+                            ladder.push(x);
+                        }
+                    }
+                }
+                ladder.sort_by(|x, y| x.partial_cmp(y).unwrap());
+                let size = ladder.len();
+                let up: Vec<usize> = (0..size).collect();
+                let order: Vec<usize> = match shape {
+                    0 => up,
+                    1 => up.into_iter().rev().collect(),
+                    2 => {
+                        if size < 3 {
+                            up
+                        } else {
+                            up.iter().copied().chain((1..size - 1).rev()).collect()
+                        }
+                    }
+                    _ => {
+                        // (Numbers drawn one after another from one
+                        // generator: see `engine/seq.scd`.)
+                        let mut rv = Rng::new((seed * 7.0) + 313.0);
+                        let keys: Vec<f64> = (0..size).map(|_| rv.next()).collect();
+                        let mut o = up;
+                        o.sort_by(|a, b| keys[*a].partial_cmp(&keys[*b]).unwrap());
+                        o
+                    }
+                };
+                let len_o = order.len() as i64;
+                let ix = if rate == 2 { (k.div_euclid(16) + k.rem_euclid(3)).rem_euclid(len_o) } else { (if rate == 0 { k.div_euclid(2) } else { k }).rem_euclid(len_o) };
+                let hz = ladder[order[ix as usize]];
+                let first = if rate == 2 { k.rem_euclid(3) == 0 } else { ix == 0 };
+                let acc = if first { 0.85 } else if step % 4 == 0 { 0.5 } else { 0.25 };
+                let cut = 520.0 * 2f64.powf(1.0 + (drift(seed, 34.0, pos, 17.0) * 1.8) + (drift(seed, 35.0, pos, 11.0) * 0.6));
+                let lv = (0.5 + (0.4 * acc)) * trim * (0.4 + (0.6 * x_arp));
+                let len = step_dur * if rate == 0 { 2.0 } else { 1.0 } * (0.6 + (0.5 * acc));
+                let pn = if ix % 2 == 1 { 0.3 } else { -0.3 };
+                if x_super < 1.0 {
+                    let mut p = note_args();
+                    p[np::FREQ] = hz as f32;
+                    p[np::AMP] = (lv * (1.0 - x_super)) as f32;
+                    p[np::DUR] = len as f32;
+                    p[np::PAN] = pn;
+                    p[np::CUTOFF] = (cut * acid_mul) as f32;
+                    p[np::ACID_RES] = (0.35 + (0.3 * acc) + acid_res) as f32;
+                    p[np::ACID_ACCENT] = acc as f32;
+                    tone(&mut p, false);
+                    self.note(voice::ACID_STAB, t, p);
+                }
+                if x_super > 0.0 {
+                    let mut p = note_args();
+                    p[np::AMP] = (lv * x_super * SUPER_PLUCK_LEVEL) as f32;
+                    p[np::REL] = (len + 0.05) as f32;
+                    freqs(&mut p, &[hz, hz, hz * 2.0, hz * 2.0]);
+                    p[np::CUTOFF] = (cut * 1.3 * cut_mul) as f32;
+                    p[np::CUT_TO] = (cut * 1.3 * cut_mul) as f32;
+                    p[np::S_PLUCK] = (0.5 + (0.5 * acc)) as f32;
+                    p[np::PAN] = pn;
+                    tone(&mut p, false);
+                    self.note(voice::SUPER, t, p);
+                }
             }
         }
         // Forest / darkpsy duelling FM & formant squelches (`x_squelch`):
@@ -2370,15 +2530,18 @@ impl Controller {
                 3 => {
                     if gs == 0 {
                         let fr = self.chord_hz(&r, &r.chords[0], 55, 4);
-                        if x_piano < 1.0 {
+                        if x_piano < 1.0 && x_super < 1.0 {
                             let mut p = note_args();
-                            p[np::AMP] = (back * (1.0 - x_piano)) as f32;
+                            p[np::AMP] = (back * (1.0 - x_piano) * (1.0 - x_super)) as f32;
                             p[np::DECAY] = (2.0 * step_dur * 1.2) as f32;
                             freqs(&mut p, &fr);
                             p[np::CUTOFF] = 2800.0;
                             tone(&mut p, true);
                             metal(&mut p);
                             self.note(voice::STAB, t, p);
+                        }
+                        if let Some(p) = super_stab(1.0, 2.0 * step_dur * 1.2, &fr, 2800.0) {
+                            self.note(voice::SUPER, t, p);
                         }
                         if x_piano > 0.0 {
                             let mut p = note_args();

@@ -22,10 +22,11 @@
 		stab: \sdStab, skank: \sdSkank, organ: \sdOrgan,
 		melodica: \sdMelodica, perc: \sdPerc, sigh: \sdSigh, siren: \sdSiren, horn: \sdHorn, drone: \sdDrone,
 		acidStab: \sdAcid, acidPerc: \sdAcid,
-		clap: \sdClap, houseBass: \sdHouseBass, piano: \sdPiano, vox: \sdVox, sweep: \sdSweep);
+		clap: \sdClap, houseBass: \sdHouseBass, piano: \sdPiano, vox: \sdVox, sweep: \sdSweep,
+		super: \sdSuper, superPad: \sdSuper);
 	// Voices that have no strip of their own, and whose they play on.
 	var stripOf = (acidStab: \stab, acidPerc: \perc, clap: \snare, houseBass: \mid, piano: \stab, vox: \melodica,
-		sweep: \sigh);
+		sweep: \sigh, super: \stab, superPad: \organ);
 	// The lowest note the sub is allowed: nothing is played below it.
 	var lowest = ctx[\lowestHz] ? 36.7;
 	var crunchFn;
@@ -568,6 +569,47 @@
 		sig = LPF.ar(HPF.ar(sig, 180), (9000 * dark).clip(1500, 12000));
 		sig = crunchFn.(sig * env * amp, crunch, 3600);
 		Out.ar(out, sig);
+	}).add;
+
+	// Supersaw (`x_super`; "New ground", batch 3, in spec.md), on the
+	// stab's strip for stabs and the arpeggio's plucks and on the organ's
+	// for the pad: seven saws a note, four notes. The seven are spread up
+	// to 30 cents either side of the note (`detune` at 1; each of the four
+	// notes by a little less than the one before, so that four notes at
+	// one pitch are still 28 saws and not seven), and across the two
+	// sides, the flat ones and the sharp ones on both.
+	//
+	// SuperCollider's oscillators all start at the top of their wave, and
+	// 28 saws that start together are one saw 28 times as loud for the
+	// first moment. Each is held back by a part of its own period, so they
+	// start out of step.
+	//
+	// `attack`, `dur` and `rel` are the note: a stab has no `dur`, a pad a
+	// slow front and a long one. The low-pass goes from `cutoff` to
+	// `cutTo` over the front and the hold (a pad opening through a
+	// breakdown), and `pluck` snaps it open at the front, up to four times
+	// as far, and lets it fall. Nothing under 180 Hz. Its level was set by
+	// measurement against the stab it takes over from.
+	SynthDef(\sdSuper, { |out = 0, amp = 1, attack = 0.004, dur = 0, rel = 0.3, cutoff = 2400, cutTo = 2400,
+			pluck = 0, detune = 1, pan = 0, crunch = 0, deep = 0|
+		var freqs = \freqs.ir([220, 261.6, 329.6, 392]);
+		var dark = 1 - (deep * 0.5), a = attack.max(0.002), hold = dur.max(0), r = rel.max(0.02);
+		var env = EnvGen.ar(Env([0, 1, 1, 0], [a, hold, r], [\sin, \lin, -3]), doneAction: 2);
+		var fEnv = EnvGen.ar(Env.perc(0.002, (r * 0.5).clip(0.04, 0.4), 1, -4));
+		var offs = [-1, -0.57, -0.18, 0, 0.18, 0.57, 1], pans = [-0.9, 0.6, -0.3, 0, 0.3, -0.6, 0.9];
+		var phases = [0, 0.43, 0.87, 0.21, 0.64, 0.09, 0.52], less = [1, 0.86, 0.72, 0.93];
+		var sig = Mix(freqs.collect { |f, j|
+			Mix(7.collect { |k|
+				var fk = f * (1 + (offs[k] * 0.0175 * detune * less[j]));
+				var g = (pans[k] + 1) * 0.25pi;
+				DelayN.ar(Saw.ar(fk), 0.02, (((phases[k] + (j * 0.17)) % 1) / fk).min(0.02)) * [g.cos, g.sin];
+			});
+		});
+		var cut = (XLine.kr(cutoff.max(100), cutTo.max(100), a + hold) * (1 + (pluck.clip(0, 1) * 3 * fEnv)) * dark).clip(150, 14000);
+		sig = RLPF.ar(sig, cut, 0.6);
+		sig = HPF.ar(HPF.ar(sig, 180), 180);
+		sig = crunchFn.(sig * env * amp * 0.1, crunch, 3600);
+		Out.ar(out, Balance2.ar(sig[0], sig[1], pan));
 	}).add;
 
 	// Vocal chop (`x_vox`), on the melodica's strip: a syllable cut from

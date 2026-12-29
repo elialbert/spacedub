@@ -1696,6 +1696,9 @@
 			// Where step n of this riddim stands in a build: see `buildAt`.
 			// (Asked once a step by the sequencer: a build asked for by hand
 			// is forgotten here when its peak is over.)
+			// (The same for a step that is not the one being played: nothing
+			// is forgotten by the asking.)
+			ctx[\buildPeek] = { |riddim, n| buildAt.(riddim, n) };
 			ctx[\buildInfo] = { |riddim, n|
 				if(manualBuilds.notEmpty) { manualBuilds = manualBuilds.reject { |m| n >= (m[\to] + 128) } };
 				buildAt.(riddim, n);

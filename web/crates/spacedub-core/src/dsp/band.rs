@@ -2012,6 +2012,114 @@ impl Piano {
     }
 }
 
+/// Supersaw (`x_super`), on the stab's strip for stabs and the
+/// arpeggio's plucks and on the organ's for the pad: seven saws a note,
+/// four notes, spread up to 30 cents either side and across the two
+/// sides. A port of `sdSuper` in `engine/band.scd`: what each argument
+/// is, is said there. Each saw starts late by a part of its own period,
+/// as there, so that the 28 do not begin as one.
+#[derive(Clone, Default)]
+pub struct Super {
+    h: Hdr,
+    env: Env,
+    fenv: Env,
+    cut: Line,
+    saw: [[Saw; 7]; 4],
+    freq: [[f32; 7]; 4],
+    late: [[u64; 7]; 4],
+    sides: [(f32, f32); 7],
+    rl: Biquad,
+    rr: Biquad,
+    hp: [[Biquad; 2]; 2],
+    cl: Crunch,
+    cr: Crunch,
+    amp: f32,
+    pluck: f32,
+    dark: f32,
+    cut_now: f32,
+    pan: (f32, f32),
+}
+/// The supersaw's level, set by measurement against the stab it takes
+/// over from (`superLevel` in `engine/seq.scd` is the sequencer's part).
+const SUPER_GAIN: f32 = 0.1;
+const SUPER_OFFS: [f32; 7] = [-1.0, -0.57, -0.18, 0.0, 0.18, 0.57, 1.0];
+const SUPER_PANS: [f32; 7] = [-0.9, 0.6, -0.3, 0.0, 0.3, -0.6, 0.9];
+const SUPER_PHASES: [f32; 7] = [0.0, 0.43, 0.87, 0.21, 0.64, 0.09, 0.52];
+const SUPER_LESS: [f32; 4] = [1.0, 0.86, 0.72, 0.93];
+impl Super {
+    fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
+        let a = arg(p[np::S_ATTACK], 0.004).max(0.002);
+        let hold = arg(p[np::DUR], 0.0).max(0.0);
+        let r = arg(p[np::REL], 0.3).max(0.02);
+        let detune = arg(p[np::DETUNE], 1.0);
+        let def = [220.0, 261.6, 329.6, 392.0];
+        for j in 0..4 {
+            let f = arg(p[np::F0 + j], def[j]);
+            for k in 0..7 {
+                let fk = f * (1.0 + SUPER_OFFS[k] * 0.0175 * detune * SUPER_LESS[j]);
+                self.saw[j][k] = Saw::default();
+                self.freq[j][k] = fk;
+                // (`DelayN`: a whole number of samples.)
+                self.late[j][k] = ((((SUPER_PHASES[k] + j as f32 * 0.17) % 1.0) / fk).min(0.02) * cx.sr) as u64;
+            }
+        }
+        for k in 0..7 {
+            self.sides[k] = pan2(SUPER_PANS[k]);
+        }
+        self.dark = 1.0 - arg(p[np::DEEP], 0.0) * 0.5;
+        self.h.start(born, wait, a + hold + r, cx.sr);
+        self.env = Env::new(&[0.0, 1.0, 1.0, 0.0], &[a, hold, r], &[Curve::Sine, Curve::Lin, Curve::Num(-3.0)]);
+        self.fenv = Env::perc(0.002, clipf(r * 0.5, 0.04, 0.4), 1.0, -4.0);
+        let c0 = arg(p[np::CUTOFF], 2400.0).max(100.0);
+        self.cut = Line::exp(c0, arg(p[np::CUT_TO], 2400.0).max(100.0), a + hold, cx.sr / SUB as f32);
+        self.cut_now = c0;
+        self.pluck = clipf(arg(p[np::S_PLUCK], 0.0), 0.0, 1.0);
+        self.rl = Biquad::default();
+        self.rr = Biquad::default();
+        self.hp = [[Biquad::new(hpf(180.0, cx.sr)); 2]; 2];
+        let crunch = arg(p[np::CRUNCH], 0.0);
+        self.cl = Crunch::new(crunch, 3600.0, cx.sr);
+        self.cr = Crunch::new(crunch, 3600.0, cx.sr);
+        self.amp = arg(p[np::AMP], 1.0);
+        self.pan = pan2(arg(p[np::PAN], 0.0));
+    }
+    fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
+        for i in std::mem::take(&mut self.h.wait)..SUB {
+            let fe = self.fenv.next(cx.sr);
+            if self.h.k % SUB as u64 == 0 {
+                self.cut_now = self.cut.next();
+                let c = rlpf(clipf(self.cut_now * (1.0 + self.pluck * 3.0 * fe) * self.dark, 150.0, 14000.0), 0.6, cx.sr);
+                self.rl.target(c);
+                self.rr.target(c);
+            }
+            let (mut sl, mut sr_) = (0.0, 0.0);
+            for j in 0..4 {
+                for k in 0..7 {
+                    if self.h.k >= self.late[j][k] {
+                        let x = self.saw[j][k].next(self.freq[j][k], cx.isr);
+                        let (gl, gr) = self.sides[k];
+                        sl += x * gl;
+                        sr_ += x * gr;
+                    }
+                }
+            }
+            let e = self.env.next(cx.sr) * self.amp * SUPER_GAIN;
+            let sl = self.hp[0][0].next(self.rl.next(sl));
+            let sl = self.hp[0][1].next(sl);
+            let sr_ = self.hp[1][0].next(self.rr.next(sr_));
+            let sr_ = self.hp[1][1].next(sr_);
+            let tick = self.cl.will_tick();
+            l[i] += self.cl.next(sl * e) * self.pan.0;
+            r[i] += self.cr.next_with(sr_ * e, tick) * self.pan.1;
+            self.h.k += 1;
+            if self.h.k >= self.h.end {
+                self.h.on = false;
+                break;
+            }
+        }
+    }
+}
+
 /// Vocal chop (`x_vox`), on the melodica's strip: a saw and a pulse with
 /// a little air through three formants with a gentle F2 diphthong glide.
 #[derive(Clone, Default)]
@@ -2287,6 +2395,7 @@ pool!(slot_house_bass, HouseBass);
 pool!(slot_piano, Piano);
 pool!(slot_vox, Vox);
 pool!(slot_sweep, Sweep);
+pool!(slot_super, Super);
 
 pub struct Band {
     bass: Vec<Bass>,
@@ -2311,6 +2420,8 @@ pub struct Band {
     piano: Vec<Piano>,
     vox: Vec<Vox>,
     sweep: Vec<Sweep>,
+    sup: Vec<Super>,
+    sup_pad: Vec<Super>,
     born: u64,
 }
 
@@ -2343,6 +2454,10 @@ impl Band {
             piano: vec![Piano::default(); 6],
             vox: vec![Vox::default(); 4],
             sweep: vec![Sweep::default(); 4],
+            // (Twelve: the arpeggio's plucks in sixteenths over the stabs
+            // of a riff. Six pads: two held chords and the ends of two.)
+            sup: vec![Super::default(); 12],
+            sup_pad: vec![Super::default(); 6],
             born: 0,
         }
     }
@@ -2374,6 +2489,8 @@ impl Band {
             voice::PIANO => slot_piano(&mut self.piano).start(p, b, wait, cx),
             voice::VOX => slot_vox(&mut self.vox).start(p, b, wait, cx),
             voice::SWEEP => slot_sweep(&mut self.sweep).start(p, b, wait, cx),
+            voice::SUPER => slot_super(&mut self.sup).start(p, b, wait, cx),
+            voice::SUPER_PAD => slot_super(&mut self.sup_pad).start(p, b, wait, cx),
             _ => {}
         }
     }
@@ -2403,8 +2520,10 @@ impl Band {
         run!(self.stab, 6);
         run!(self.acid_stab, 6);
         run!(self.piano, 6);
+        run!(self.sup, 6);
         run!(self.skank, 7);
         run!(self.organ, 8);
+        run!(self.sup_pad, 8);
         run!(self.melodica, 9);
         run!(self.vox, 9);
         run!(self.perc, 10);
@@ -2421,6 +2540,6 @@ impl Band {
         macro_rules! off {
             ($($l:expr),*) => { $(for v in $l.iter_mut() { v.h.on = false; })* };
         }
-        off!(self.bass, self.growl, self.mid, self.kick, self.snare, self.hat, self.stab, self.skank, self.organ, self.melodica, self.perc, self.sigh, self.siren, self.horn, self.drone, self.acid_stab, self.acid_perc, self.clap, self.house_bass, self.piano, self.vox, self.sweep);
+        off!(self.bass, self.growl, self.mid, self.kick, self.snare, self.hat, self.stab, self.skank, self.organ, self.melodica, self.perc, self.sigh, self.siren, self.horn, self.drone, self.acid_stab, self.acid_perc, self.clap, self.house_bass, self.piano, self.vox, self.sweep, self.sup, self.sup_pad);
     }
 }

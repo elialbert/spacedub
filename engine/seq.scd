@@ -99,6 +99,10 @@
 	var riffNames = ["a single stab", "long chords", "three-three-two", "offbeat stabs", "dotted", "piano riff", "rave stabs", "stabs in pairs"];
 	// The pad's level at full: set by measurement against the skank.
 	var padLevel = 0.3;
+	// The supersaw's levels (`x_super`), each set by measurement against
+	// what it takes over from: the stab, the organ's pad, and for the
+	// arpeggio's pluck the acid voice.
+	var superLevel = 2.2, superPadLevel = 0.34, superPluckLevel = 1.65;
 	var voxPats = [
 		[[3, 1.5, 0, 0], [6, 1, 0, 0], [19, 1.5, 0, 0], [22, 2, 2, 1]],
 		[[10, 1, 0, 0], [11, 1, 0, 2], [14, 2, 1, 0], [30, 1.5, 0, 1]],
@@ -663,6 +667,16 @@
 		//   x_vox          vocal chops, a figure of two bars
 		var xPunch = get.(\x_kick_punch) ? 0, xClap = get.(\x_clap) ? 0, xShaker = get.(\x_shaker) ? 0, xCongas = get.(\x_congas) ? 0;
 		var xHC = get.(\x_house_chords) ? 0, xBusy = get.(\x_riff_busy) ? 0, xPiano = get.(\x_piano) ? 0;
+		// Supersaw and arpeggiator ("New ground", batch 3, in spec.md). Each
+		// at 0 leaves every note as it was.
+		//   x_super      how much of the stab and of the pad the supersaw
+		//                plays (band.scd), and of the arpeggio's notes
+		//   x_arp        the chord's notes one at a time, on the stab's
+		//                strip: how loud, and in how many blocks of eight bars
+		//   x_arp_rate   eighths, sixteenths, or sixteenths in threes
+		//   x_arp_shape  up, down, up and down, or an order of the riddim's
+		//   x_arp_span   one, two or three octaves
+		var xSuper = get.(\x_super) ? 0, xArp = get.(\x_arp) ? 0;
 		// Lighter clap (`x_clap_ease`): the backbeat's clap is quieter by up
 		// to 6 dB, the one on two a further 30% under the one on four, its
 		// tail a third shorter, and its two bands move up and down four
@@ -691,15 +705,23 @@
 		var saved = {
 			var xSaved = get.(\x_saved) ? 0, hs = hash.(riddim[\seed] ? 0, 0, 307), mt = story[\mainTo], which = nil;
 			if((xSaved > 0) and: { hs < xSaved } and: { mt.notNil }) {
-				var up = [xCongas, xShaker, xPiano, xVox, xPadS, xLayer, xSeq, xDriveHat].collect { |v, i| if(v > 0.05) { i } { nil } }.reject(_.isNil);
+				var up = [xCongas, xShaker, xPiano, xVox, xPadS, xLayer, xSeq, xDriveHat, xArp].collect { |v, i| if(v > 0.05) { i } { nil } }.reject(_.isNil);
 				if(up.notEmpty and: { n < mt }) {
 					which = up[(((hs * 61.7) % 1) * up.size).floor.asInteger.min(up.size - 1)];
 					switch(which, 0, { xCongas = 0 }, 1, { xShaker = 0 }, 2, { xPiano = 0 }, 3, { xVox = 0 },
-						4, { xPadS = 0 }, 5, { xLayer = 0 }, 6, { xSeq = 0 }, 7, { xDriveHat = 0 });
+						4, { xPadS = 0 }, 5, { xLayer = 0 }, 6, { xSeq = 0 }, 7, { xDriveHat = 0 }, 8, { xArp = 0 });
 				};
 			};
 			which;
 		}.value;
+		// The arpeggio has a share of the blocks of eight bars: three in ten
+		// with the dial just up, all of them at full. (After `saved`: an
+		// arpeggio kept for the drop has no blocks until then.)
+		// (`hash` goes up by 0.67 from one block to the next, so a plain
+		// threshold on it repeats every three blocks: one block in three,
+		// or two, whatever the dial said. Times 29.3 the step is 0.62, and
+		// the blocks under any threshold are spread without a pattern.)
+		var arpOn = (xArp > 0) and: { ((hash.(riddim[\seed] ? 0, bar div: 8, 311) * 29.3) % 1) < (0.3 + (0.7 * xArp)) };
 		var punch = if(xPunch > 0) { [\punch, xPunch] } { [] };
 		// The reese as it moves (`x_reese_move`): with the bass layer a
 		// reese, its filter rides over each note on one of four shapes,
@@ -775,6 +797,26 @@
 					f.sort;
 				};
 			};
+		};
+		// The supersaw's share of a stab (`x_super`): what the piano leaves
+		// of it, by the dial. Brighter than the stab it takes over from, and
+		// its filter snaps open at the front.
+		var superStab = { |when, lvl, decay, fr, cut|
+			if((xSuper > 0) and: { xPiano < 1 }) {
+				note.(\super, when, [\amp, lvl * back * (1 - xPiano) * xSuper * superLevel, \rel, decay, \freqs, fr,
+					\cutoff, cut * 1.4, \cutTo, cut * 1.4, \pluck, 0.6] ++ tone);
+			};
+		};
+		// How far the Filter build has the chords' filters open at a step
+		// (`cutMul` below is this at the step being played): the supersaw
+		// pad's filter goes from where it is now to where it will be at the
+		// note's end.
+		var cutAt = { |n2|
+			var b = (ctx[\buildPeek] !? { |f| f.(riddim, n2) }) ? noBi;
+			if(b[\active] and: { b[\xf] > 0 }) {
+				var bf = b[\xf], pr = b[\breakProg], oc = pr * pr * (3 - (2 * pr));
+				if(b[\inBreak]) { (1 - (0.68 * bf)) + (1.83 * bf * oc) } { if(b[\inPeak]) { 1 + (0.2 * bf) } { 1 } };
+			} { 1 };
 		};
 		// A drum hit's own unevenness: level and lateness.
 		var hand = { |salt| if(xGhost <= 0) { [1, 0] } {
@@ -883,7 +925,7 @@
 					};
 					if(story[\sw].notNil) { doing.add("new bass") };
 					if(saved.notNil) {
-						doing.add(["congas", "shaker", "piano", "vocal chops", "pad", "bass layer", "acid sequence", "driving hats"][saved] ++ " saved for the drop");
+						doing.add(["congas", "shaker", "piano", "vocal chops", "pad", "bass layer", "acid sequence", "driving hats", "arpeggio"][saved] ++ " saved for the drop");
 					};
 				};
 				if(brk) {
@@ -896,7 +938,11 @@
 					var he = hash.(seed, bar div: 4, 173);
 					if(he < xExt) { doing.add(if(((he * 53.9) % 1) < 0.6) { "a ninth in the chord" } { "an eleventh in the chord" }) };
 				};
-				if(xSeq > 0) {
+				if(arpOn and: { inTriplet.not }) {
+					doing.add("arpeggio " ++ ["up", "down", "up and down", "in an order of its own"][((get.(\x_arp_shape) ? 0) * 4).floor.asInteger.clip(0, 3)]
+						++ [", eighths", ", sixteenths", ", in threes"][((get.(\x_arp_rate) ? 0) * 3).floor.asInteger.clip(0, 2)]);
+				};
+				if((xSeq > 0) and: { arpOn.not }) {
 					doing.add("acid sequence in " ++ [7, 9, 11, 13][(hash.(seed, bar div: 16, 191) * 4).floor.asInteger.min(3)]);
 				};
 				if((xSquelch > 0) and: { hash.(seed, bar div: 2, 197) < (0.25 + (0.65 * xSquelch)) }) { doing.add("squelch burst") };
@@ -1372,10 +1418,11 @@
 							};
 						};
 						var wt = 0.7 + (0.3 * e[2]);
-						if(xPiano < 1) {
-							note.(\stab, t + pkSkank, [\amp, wt * back * (1 - xPiano), \decay, e[1] * stepDur * 1.2, \freqs, fr,
+						if((xPiano < 1) and: { xSuper < 1 }) {
+							note.(\stab, t + pkSkank, [\amp, wt * back * (1 - xPiano) * (1 - xSuper), \decay, e[1] * stepDur * 1.2, \freqs, fr,
 								\cutoff, 1300 * (2 ** dr2.(11, 32, 1.1)) * cutMul] ++ chordTone ++ fmArgs);
 						};
+						superStab.(t + pkSkank, wt, e[1] * stepDur * 1.2, fr, 1300 * (2 ** dr2.(11, 32, 1.1)) * cutMul);
 						if(xPiano > 0) {
 							note.(\piano, t + pkSkank, [\amp, wt * trim * xPiano, \decay, (e[1] * stepDur * 1.6) + 0.12, \freqs, fr,
 								\bright, (0.5 + dr2.(15, 26, 0.4) + brightAdd).clip(0, 1)] ++ tone);
@@ -1388,10 +1435,11 @@
 			if(e[0] == step) {
 				var fr = voiced.(chordHz.(ext.(chord), 55, 4));
 				// The stab's filter opens and closes over some thirty bars.
-				if(xPiano < 1) {
-					note.(\stab, t, [\amp, e[1] * back * (1 - xPiano), \decay, e[2] * stepDur * 1.2, \freqs, fr,
+				if((xPiano < 1) and: { xSuper < 1 }) {
+					note.(\stab, t, [\amp, e[1] * back * (1 - xPiano) * (1 - xSuper), \decay, e[2] * stepDur * 1.2, \freqs, fr,
 						\cutoff, 1300 * (2 ** dr2.(11, 32, 1.1)) * cutMul] ++ chordTone ++ fmArgs);
 				};
+				superStab.(t, e[1], e[2] * stepDur * 1.2, fr, 1300 * (2 ** dr2.(11, 32, 1.1)) * cutMul);
 				if(xPiano > 0) {
 					note.(\piano, t, [\amp, e[1] * trim * xPiano, \decay, (e[2] * stepDur * 1.6) + 0.12, \freqs, fr,
 						\bright, (0.5 + dr2.(15, 26, 0.4) + brightAdd).clip(0, 1)] ++ tone);
@@ -1432,9 +1480,20 @@
 				hold = held * 16 * stepDur;
 				front = ([8, 16, 24, 32][(hash.(seed, bar div: 8, 307) * 4).floor.asInteger.min(3)] * stepDur).min(hold * 0.6);
 				fr = chordHz.(ext.(chord), 53, 3);
-				[[-0.45, 1, 1], [0.45, 2, 0.5]].do { |v|
-					note.(\organ, t, [\amp, xPad * padLevel * v[2] * trim, \dur, hold - front, \attack, front, \rel, 8 * stepDur,
-						\pan, v[0], \freqs, fr * v[1]] ++ chordTone);
+				if(xSuper < 1) {
+					[[-0.45, 1, 1], [0.45, 2, 0.5]].do { |v|
+						note.(\organ, t, [\amp, xPad * padLevel * v[2] * trim * (1 - xSuper), \dur, hold - front, \attack, front, \rel, 8 * stepDur,
+							\pan, v[0], \freqs, fr * v[1]] ++ chordTone);
+					};
+				};
+				// The supersaw's share of the pad (`x_super`): one voice, the
+				// chord and its lowest note an octave up, on the organ's
+				// strip. Its filter drifts over some thirty bars, and
+				// through a breakdown it opens with the Filter build.
+				if(xSuper > 0) {
+					var c0 = 1600 * (2 ** dr2.(16, 29, 0.9));
+					note.(\superPad, t, [\amp, xPad * superPadLevel * trim * xSuper, \attack, front, \dur, hold - front, \rel, 8 * stepDur,
+						\freqs, fr.keep(3) ++ [fr[0] * 2], \cutoff, c0 * cutMul, \cutTo, c0 * cutAt.(n + (held * 16) - 1)] ++ tone);
 				};
 			};
 		};
@@ -1474,7 +1533,9 @@
 		// stab sitting out does not take it away. It used to, and under
 		// the locked bass styles, which vary the upper layers, it was gone
 		// for eight bars at a time.)
-		if((xSeq > 0) and: { inLock.not }) {
+		// (Where the arpeggio has a block, the sequence sits it out: the
+		// two are never heard at once.)
+		if((xSeq > 0) and: { inLock.not } and: { arpOn.not }) {
 			var sec = bar div: 16, k = n - (sec * 256);
 			var len = [7, 9, 11, 13][(hash.(seed, sec, 191) * 4).floor.asInteger.min(3)];
 			var posC = k % len, h = hash.(seed, (sec * 16) + posC, 193);
@@ -1495,6 +1556,62 @@
 					\squelch, xSquelch * 0.75, \fmRatio, fmR, \chirpHz, 16 + (h2 * 30),
 					\vowel, (h + drift.(seed, 33, pos, 19)) % 1
 				] ++ tone);
+			};
+		};
+		// The arpeggiator (`x_arp`), on the stab's strip: the bar's chord as
+		// the stab would play it (its voicing, its ninth or eleventh, the
+		// key the last drop left), one note at a time over one to three
+		// octaves (`x_arp_span`), on the acid voice or, by `x_super`, a
+		// supersaw pluck. `x_arp_rate`: eighths, sixteenths, or sixteenths
+		// in threes, where three notes go round against the four of the
+		// beat and the three move one note along the chord each bar.
+		// `x_arp_shape`: up, down, up and down, or an order drawn from the
+		// riddim's seed. It is a part of its own, as the sequence is: the
+		// plan's thinning of the stab does not take it away. It has the
+		// blocks `arpOn` gives it, and sits out the airlock, bars of
+		// triplets and wherever the conductor has the chords out. The
+		// Filter build opens it through a breakdown, and its filter drifts
+		// on periods of its own, seventeen bars and eleven.
+		if(arpOn and: { inLock.not } and: { inTriplet.not } and: { ctx[\mutedAt].(\stab, n).not }) {
+			var rate = ((get.(\x_arp_rate) ? 0) * 3).floor.asInteger.clip(0, 2);
+			var shape = ((get.(\x_arp_shape) ? 0) * 4).floor.asInteger.clip(0, 3);
+			var span = 1 + ((get.(\x_arp_span) ? 0) * 3).floor.asInteger.clip(0, 2);
+			if((rate > 0) or: { step.even }) {
+				var k = n - ((bar div: 16) * 256), ladder = List.new, size, order, ix, hz, acc, cut, lv, len, pn;
+				span.do { |o|
+					voiced.(chordHz.(ext.(chord), 55, 4)).do { |f|
+						var x = f * (2 ** o);
+						if(ladder.every { |y| ((x / y) - 1).abs > 0.001 }) { ladder.add(x) };
+					};
+				};
+				ladder = ladder.asArray.sort;
+				size = ladder.size;
+				order = switch(shape,
+					0, { (0..(size - 1)) },
+					1, { (0..(size - 1)).reverse },
+					2, { if(size < 3) { (0..(size - 1)) } { (0..(size - 1)) ++ (1..(size - 2)).reverse } },
+					{
+						// (Numbers drawn one after another from one generator:
+						// `hash` over 0, 1, 2... is a row of even steps, and
+						// would give every riddim one of a few orders.)
+						var rv = ctx[\rngMake].((seed * 7.0) + 313), keys = size.collect { rv.value };
+						(0..(size - 1)).sort { |a, b| keys[a] < keys[b] };
+					});
+				ix = if(rate == 2) { ((k div: 16) + (k % 3)) % order.size } { (if(rate == 0) { k div: 2 } { k }) % order.size };
+				hz = ladder[order[ix]];
+				acc = if(if(rate == 2) { (k % 3) == 0 } { ix == 0 }) { 0.85 } { if((step % 4) == 0) { 0.5 } { 0.25 } };
+				cut = 520 * (2 ** (1.0 + (drift.(seed, 34, pos, 17) * 1.8) + (drift.(seed, 35, pos, 11) * 0.6)));
+				lv = (0.5 + (0.4 * acc)) * trim * (0.4 + (0.6 * xArp));
+				len = stepDur * if(rate == 0) { 2 } { 1 } * (0.6 + (0.5 * acc));
+				pn = if(ix.odd) { 0.3 } { -0.3 };
+				if(xSuper < 1) {
+					note.(\acidStab, t, [\freq, hz, \amp, lv * (1 - xSuper), \dur, len, \pan, pn,
+						\cutoff, cut * acidMul, \res, 0.35 + (0.3 * acc) + acidRes, \accent, acc] ++ tone);
+				};
+				if(xSuper > 0) {
+					note.(\super, t, [\amp, lv * xSuper * superPluckLevel, \rel, len + 0.05, \freqs, [hz, hz, hz * 2, hz * 2],
+						\cutoff, cut * 1.3 * cutMul, \cutTo, cut * 1.3 * cutMul, \pluck, 0.5 + (0.5 * acc), \pan, pn] ++ tone);
+				};
 			};
 		};
 		// Forest / darkpsy duelling FM & formant squelches (`x_squelch`):
@@ -1635,9 +1752,10 @@
 				3, {
 					if(gs == 0) {
 						var fr = chordHz.(riddim[\chords][0], 55, 4);
-						if(xPiano < 1) {
-							note.(\stab, t, [\amp, back * (1 - xPiano), \decay, 2 * stepDur * 1.2, \freqs, fr, \cutoff, 2800] ++ chordTone ++ fmArgs);
+						if((xPiano < 1) and: { xSuper < 1 }) {
+							note.(\stab, t, [\amp, back * (1 - xPiano) * (1 - xSuper), \decay, 2 * stepDur * 1.2, \freqs, fr, \cutoff, 2800] ++ chordTone ++ fmArgs);
 						};
+						superStab.(t, 1, 2 * stepDur * 1.2, fr, 2800);
 						if(xPiano > 0) {
 							note.(\piano, t, [\amp, trim * xPiano, \decay, (2 * stepDur * 1.6) + 0.12, \freqs, fr, \bright, 0.9] ++ tone);
 						};
@@ -1813,6 +1931,8 @@
 			// The pad and the rave stabs: see playStep.
 			ctx[\deskAdd].(\x_pad, 0, 1, 0, { });
 			ctx[\deskAdd].(\x_rave, 0, 1, 0, { });
+			// The supersaw and the arpeggiator: see playStep.
+			[\x_super, \x_arp, \x_arp_rate, \x_arp_shape, \x_arp_span].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			// "Hook and answer now": the melodica and the horn together, the
 			// horn answering the hook the melodica plays. Not saved.
 			ctx[\deskAdd].(\visit_horn, 0, 1, 0, { |x|

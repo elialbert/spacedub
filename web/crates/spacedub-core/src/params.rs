@@ -301,6 +301,10 @@ impl Desk {
         // The pad and the rave stabs: see `play_step`.
         d.add("x_pad", 0.0, 1.0, 0.0, Func::None, true);
         d.add("x_rave", 0.0, 1.0, 0.0, Func::None, true);
+        // The supersaw and the arpeggiator: see `play_step`.
+        for k in ["x_super", "x_arp", "x_arp_rate", "x_arp_shape", "x_arp_span"] {
+            d.add(k, 0.0, 1.0, 0.0, Func::None, true);
+        }
         d.add("visit_horn", 0.0, 1.0, 0.0, Func::VisitHorn, false);
         for (k, v) in [("visit_melodica", 9u8), ("visit_perc", 10), ("visit_sigh", 11), ("visit_siren", 12), ("visit_drone", 14)] {
             d.add(k, 0.0, 1.0, 0.0, Func::Visit(v), false);

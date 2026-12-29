@@ -438,6 +438,18 @@ const PASSAGES: &[Passage] = &[
     // New ground, batch 2: `hip hop` and `chill hip hop`.
     Passage { n: 52, preset: "hip hop", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
     Passage { n: 53, preset: "chill hip hop", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    // New ground, batch 3. The arpeggio up and down in sixteenths over two
+    // octaves, half on the acid voice and half a supersaw pluck, with the
+    // pad half supersaw; the supersaw's stabs of a riff and its pad through
+    // a breakdown (the filter's end is the Filter build's), under an
+    // arpeggio in threes in the riddim's own order over three octaves, on
+    // half the blocks; the arpeggio and the acid sequence sharing the
+    // blocks, and bars of triplets; and the arpeggio through a key change,
+    // on chords with a ninth and another voicing.
+    Passage { n: 54, preset: "techno", unix: 1798315200.0, bar: 8, bars: 16, sets: &[("x_arp", 1.0), ("x_arp_rate", 0.5), ("x_arp_shape", 0.6), ("x_arp_span", 0.5), ("x_super", 0.5), ("x_pad", 0.6)] },
+    Passage { n: 55, preset: "piano house", unix: 1798315200.0, bar: 82, bars: 20, sets: &[("x_piano", 0.3), ("x_super", 1.0), ("x_pad", 0.8), ("x_arp", 0.5), ("x_arp_rate", 1.0), ("x_arp_shape", 1.0), ("x_arp_span", 1.0)] },
+    Passage { n: 56, preset: "forest psy", unix: 1798315200.0, bar: 8, bars: 16, sets: &[("x_arp", 0.6), ("x_arp_shape", 0.3)] },
+    Passage { n: 57, preset: "tech house", unix: 1798315200.0, bar: 44, bars: 8, sets: &[("x_key", 1.0), ("x_key_move", 0.5), ("x_arp", 1.0), ("x_arp_rate", 0.5), ("x_ext9", 1.0), ("x_voicing", 1.0), ("x_arp_span", 0.5)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.
@@ -464,7 +476,7 @@ fn slot(voice: &str, name: &str) -> usize {
         "slide" => np::SLIDE,
         "tone" => np::TONE,
         "shape" => np::SHAPE,
-        "attack" => np::ATTACK,
+        "attack" => if voice.starts_with("super") { np::S_ATTACK } else { np::ATTACK },
         "pres" => np::PRES,
         "rel" => np::REL,
         "tail" => np::TAIL,
@@ -473,7 +485,9 @@ fn slot(voice: &str, name: &str) -> usize {
         "grit" => np::GRIT,
         "pulse" => np::PULSE,
         "pulseHz" => np::PULSE_HZ,
-        "pluck" => np::PLUCK,
+        "pluck" => if voice.starts_with("super") { np::S_PLUCK } else { np::PLUCK },
+        "cutTo" => np::CUT_TO,
+        "detune" => np::DETUNE,
         "string" => np::STRING,
         "inharm" => np::INHARM,
         "tremor" => np::TREMOR,
@@ -521,6 +535,8 @@ fn voice_name(v: u8) -> &'static str {
         19 => "piano",
         20 => "vox",
         21 => "sweep",
+        22 => "super",
+        23 => "superPad",
         _ => spacedub_core::events::BAND[v as usize],
     }
 }
