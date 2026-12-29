@@ -115,6 +115,7 @@ impl Controller {
             fast: round_to(self.get("x_fast"), 0.05),
             dancehall: if self.get("x_dancehall") > 0.5 { 1.0 } else { 0.0 },
             short: round_to(self.get("feel_short"), 0.05),
+            gap: round_to(self.get("feel_gap"), 0.05),
             subject: round_to(self.get("x_subject"), 0.05),
             // (A tempo pin of 60 BPM or more rides in House tempo's slot.)
             house_bpm: if self.get("x_tempo_pin") >= 60.0 { round1(self.get("x_tempo_pin")) } else if self.get("x_house_bpm") > 0.5 { 1.0 } else { 0.0 },

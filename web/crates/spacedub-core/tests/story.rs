@@ -22,7 +22,7 @@ fn root() -> std::path::PathBuf {
 }
 /// A preset with the Story dials at rest, and then `sets`.
 fn controller(preset: &str, unix: f64, sets: &[(&str, f64)]) -> Controller {
-    let mut cfg = Config::from_repo(&root(), SR, TZ);
+    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
     cfg.preset_name = Some(preset.to_string());
     let mut c = Controller::new(cfg);
     for k in STORY_DIALS {

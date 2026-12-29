@@ -92,7 +92,7 @@
 	// preset turned over plays exactly as it did.
 	ctx[\feelFlip] = { |x| ((1 - x) * 10000).round / 10000 };
 	ctx[\feelDefault] = (slow: 0.65, sparse: 0.65, static: 0.7, bass: 0, restless: 0.5,
-		phrygian: 0.2, offbeat: 0, phrase4: 0, poly: 0, fourFloor: 0, fast: 0, dancehall: 0, houseBpm: 0);
+		phrygian: 0.2, offbeat: 0, phrase4: 0, poly: 0, fourFloor: 0, fast: 0, dancehall: 0, houseBpm: 0, gap: 1);
 
 	// `tint` is nil, or [warm, light], each 0 to 1: a lean on the key from
 	// outside (see "Outside inputs" in spec.md). Warm days lean dorian,
@@ -537,7 +537,10 @@
 		barDur = 240 / r[\bpm];
 		// Shorter songs (`feel_short`) brings that down, to 3 to 6 at 1.
 		minutes = (10 - (7 * xShort)) * (1 + rnd.value);
-		r[\airlock] = ((5 + (rnd.value * 4)) / barDur).ceil.asInteger;
+		// Gap between tracks (`feel_gap`) is the share of those 5 to 9
+		// seconds that is kept, never less than a bar: at 1 it is what it
+		// was.
+		r[\airlock] = (((5 + (rnd.value * 4)) * (feel[\gap] ? 1).clip(0, 1)) / barDur).ceil.asInteger.max(1);
 		lifeBars = ((minutes * 60 / barDur) / 16).round.asInteger * 16;
 		r[\bars] = lifeBars + r[\airlock];
 		r[\name] = "% in % %".format(
@@ -903,7 +906,7 @@
 		}.value;
 		// What the dials were, so the sequencer can tell a riddim that
 		// has been written again from the one it is playing.
-		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast, if(xDancehall) { 1 } { 0 }, xShort, xSubj, if(pin > 0) { pin } { if(xHouseBpm) { 1 } { 0 } }];
+		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast, if(xDancehall) { 1 } { 0 }, xShort, xSubj, if(pin > 0) { pin } { if(xHouseBpm) { 1 } { 0 } }, (feel[\gap] ? 1).clip(0, 1)];
 		r;
 	};
 

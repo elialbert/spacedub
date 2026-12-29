@@ -16,6 +16,15 @@ https://spacedub.elialbert.com.
 - **Eli is listening on the SC engine** (he switched it on at 18:14 on
   2026-12-28 and started `jungle dub`). It runs the code as of commit
   `e8e88ca`, the review's fixes included.
+- **Three things he asked for on the evening of 2026-12-28**, all in both
+  engines: the preset lists by genre with `e1` off them; **Gap between
+  tracks** (`feel_gap`, Form group, rests at 40%: about half the time
+  with the echo alone); **Lighter clap** (`x_clap_ease`, Drums group, 70%
+  on the five house presets). Neither of the two dials has been heard.
+- **The Rust tests hold `feel_gap` at 1** (`Config::with` in every test's
+  config): their fixtures were posted with the old gap. Post a fixture
+  again with `feel_gap=1` among its settings, except the cases that name
+  the dial themselves.
 - **The last piece of work was a review of the whole repo** (2026-12-28):
   nothing was found that gets around the sub's protection; the bugs it
   found are fixed in both engines (`git show a71c0c8 e8e88ca` has the

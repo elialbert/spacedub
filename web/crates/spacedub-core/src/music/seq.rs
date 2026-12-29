@@ -228,7 +228,7 @@ pub struct SeqState {
     /// For tests and for comparing the engines: notes are kept here, with
     /// their time in seconds, and not sent (see `perf`).
     pub trace: Option<Vec<(u8, f64, NoteArgs)>>,
-    sent_key: Option<(f64, Option<[f64; 15]>, i64, i64)>,
+    sent_key: Option<(f64, Option<[f64; 16]>, i64, i64)>,
     /// In the breath before a drop (`x_drop_gap`) nothing is played but
     /// the one sound that has it to itself: a note begun there on a cut
     /// strip would ring on over the drop when the strip opened.
@@ -844,6 +844,16 @@ impl Controller {
         // `engine/seq.scd`. Each at 0 leaves every note as it was.
         let x_punch = self.get("x_kick_punch");
         let x_clap = self.get("x_clap");
+        // Lighter clap (`x_clap_ease`): the backbeat's clap is quieter by up
+        // to 6 dB, the one on two a further 30% under the one on four, its
+        // tail a third shorter, and its two bands move up and down four
+        // semitones over eight bars. [level, tail, pitch], each 1 at 0.
+        let x_ease = self.get("x_clap_ease");
+        let ease = [
+            10f64.powf(-0.3 * x_ease) * if step < 8 { 1.0 - (0.3 * x_ease) } else { 1.0 },
+            1.0 - (0.35 * x_ease),
+            2f64.powf(x_ease * (1.0 - (4.0 * (((((bar.rem_euclid(8)) * 16) + step) as f64 / 128.0) - 0.5).abs())) / 3.0),
+        ];
         let mut x_shaker = self.get("x_shaker");
         let mut x_congas = self.get("x_congas");
         let x_hc = self.get("x_house_chords");
@@ -1495,8 +1505,11 @@ impl Controller {
             self.note(voice::SNARE, td + h.1 + pk_snare, p);
             if clapped {
                 let mut p = note_args();
-                p[np::AMP] = (lv * x_clap) as f32;
-                p[np::DECAY] = (0.15 * (1.0 + dr2(14.0, 27.0, 0.3))) as f32;
+                p[np::AMP] = (lv * x_clap * ease[0]) as f32;
+                p[np::DECAY] = (0.15 * (1.0 + dr2(14.0, 27.0, 0.3)) * ease[1]) as f32;
+                if x_ease > 0.0 {
+                    p[np::PITCH] = ease[2] as f32;
+                }
                 tone(&mut p, false);
                 self.note(voice::CLAP, td + h.1 + pk_snare, p);
             }
@@ -1710,9 +1723,9 @@ impl Controller {
                     self.note(voice::SNARE, tb, p);
                     if clapped {
                         let mut p = note_args();
-                        p[np::AMP] = (lv * x_clap) as f32;
-                        p[np::DECAY] = (0.15 / pr * (1.0 - (0.35 * grit))) as f32;
-                        p[np::PITCH] = pr as f32;
+                        p[np::AMP] = (lv * x_clap * ease[0]) as f32;
+                        p[np::DECAY] = (0.15 / pr * (1.0 - (0.35 * grit)) * ease[1]) as f32;
+                        p[np::PITCH] = (pr * ease[2]) as f32;
                         p[np::CRUNCH] = b_crunch as f32;
                         p[np::DEEP] = deep as f32;
                         self.note(voice::CLAP, tb, p);

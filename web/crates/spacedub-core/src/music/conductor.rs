@@ -1981,7 +1981,9 @@ impl Controller {
                             out.insert(id(self, &format!("{}.mute", vc)), 1.0);
                         }
                     }
-                    if x >= 0.75 {
+                    // Every voice out for the last quarter, or for that share
+                    // of a quarter that Gap between tracks keeps.
+                    if x >= 1.0 - (0.25 * self.get("feel_gap").clamp(0.0, 1.0)) {
                         for vc in BAND {
                             out.insert(id(self, &format!("{}.mute", vc)), 1.0);
                         }
@@ -2107,7 +2109,7 @@ impl Controller {
             self.get("lean_on"),
             round_to(self.get("feel_sparse"), 0.05),
         ];
-        key.extend(r.feel.unwrap_or([-1.0; 15]));
+        key.extend(r.feel.unwrap_or([-1.0; 16]));
         for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy", "x_breakdown", "x_break", "x_break_double", "x_break_kind", "x_break_chop", "x_rave", "x_mc_fast"] {
             key.push(round_to(self.get(k), 0.02));
         }
@@ -2292,7 +2294,7 @@ impl Controller {
             let x = (n - g.from) as f64 / ((g.to - g.from).max(1)) as f64;
             match g.typ {
                 GType::Mute => g.voices.iter().any(|v| *v == voice),
-                GType::Wash => x >= 0.75 || (x >= 0.5 && ["bass", "growl", "mid", "kick"].contains(&voice)),
+                GType::Wash => x >= 1.0 - (0.25 * self.get("feel_gap").clamp(0.0, 1.0)) || (x >= 0.5 && ["bass", "growl", "mid", "kick"].contains(&voice)),
                 GType::Airlock => true,
                 _ => false,
             }

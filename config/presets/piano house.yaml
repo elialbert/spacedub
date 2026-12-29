@@ -228,6 +228,7 @@ x_build_filter: 0.75
 x_causal: 1.0
 x_chord_fm: 0.0
 x_clap: 0.9
+x_clap_ease: 0.7
 x_cloud: 0.0
 x_cloud_pitch: 0.5
 x_congas: 0.3

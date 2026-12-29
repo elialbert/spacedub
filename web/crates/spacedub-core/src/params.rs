@@ -256,6 +256,8 @@ impl Desk {
         d.add("x_fast", 0.0, 1.0, 0.0, Func::None, true);
         d.add("x_dancehall", 0.0, 1.0, 0.0, Func::None, true);
         d.add("feel_short", 0.0, 1.0, 1.0, Func::None, true);
+        // Gap between tracks (riddim.rs, conductor.rs): as it was at 1.
+        d.add("feel_gap", 0.0, 1.0, 0.4, Func::None, true);
         d.add("x_subject", 0.0, 1.0, 0.0, Func::None, true);
         d.add("x_house_bpm", 0.0, 1.0, 0.0, Func::None, true);
         // The frame's tempo, pinned (riddim.rs): off under 60.
@@ -278,6 +280,8 @@ impl Desk {
         for k in ["x_shuffle", "x_kick_punch", "x_clap", "x_shaker", "x_congas", "x_house_chords", "x_riff_busy", "x_piano", "x_bass_layer", "x_bass_kind", "x_riser", "x_vox"] {
             d.add(k, 0.0, 1.0, 0.0, Func::None, true);
         }
+        // Lighter clap (seq.rs): off at 0.
+        d.add("x_clap_ease", 0.0, 1.0, 0.0, Func::None, true);
         // Builds and drops: see `play_step`. (The other three are the
         // conductor's.)
         for k in ["x_snare_build", "x_pitch_riser", "x_drop_impact"] {

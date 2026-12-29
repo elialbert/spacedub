@@ -1307,7 +1307,9 @@
 						sendKeys.do { |sk| out[sk[0]] = lerp.(out[sk[0]], -8, x * 2).round(1) };
 						out['echo.fb'] = lerp.(out['echo.fb'], 0.92, x * 2).round(0.02);
 						if(x >= 0.5) { out['bass.mute'] = 1; out['growl.mute'] = 1; out['mid.mute'] = 1; out['kick.mute'] = 1 };
-						if(x >= 0.75) {
+						// Every voice out for the last quarter, or for that
+						// share of a quarter that Gap between tracks keeps.
+						if(x >= (1 - (0.25 * (get.(\feel_gap) ? 1).clip(0, 1)))) {
 							voices.do { |vc| out[(vc ++ ".mute").asSymbol] = 1 };
 							out['echo.runaway'] = 1;
 						};
@@ -1624,7 +1626,7 @@
 							var x = (n - g[\from]) / (g[\to] - g[\from]).max(1);
 							switch(g[\type],
 								\mute, { g[\voices].includes(voice) },
-								\wash, { (x >= 0.75) or: { (x >= 0.5) and: { [\bass, \growl, \mid, \kick].includes(voice) } } },
+								\wash, { (x >= (1 - (0.25 * (get.(\feel_gap) ? 1).clip(0, 1)))) or: { (x >= 0.5) and: { [\bass, \growl, \mid, \kick].includes(voice) } } },
 								\airlock, { true },
 								{ false });
 						};

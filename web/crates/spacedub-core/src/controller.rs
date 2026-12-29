@@ -57,6 +57,15 @@ impl Config {
         }
         cfg
     }
+    /// The same with one dial held, in the saved tuning and in every
+    /// preset: for tests measured before a dial's resting place moved.
+    pub fn with(mut self, key: &str, v: f64) -> Config {
+        self.desk_yaml.insert(key.into(), v);
+        for t in self.presets.values_mut() {
+            t.insert(key.into(), v);
+        }
+        self
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -166,7 +175,7 @@ pub const ST_SNAP: [&str; 15] = ["x_tempo_pin", "x_break_double", "x_rave", "glu
 /// the melodica, the sigh, the horn and the drone.
 pub const PUMPED: [usize; 7] = [6, 7, 8, 9, 11, 13, 14];
 /// The dials that write the notes: (the generator's name, the desk's).
-pub const ST_FEEL: [(&str, &str); 15] = [
+pub const ST_FEEL: [(&str, &str); 16] = [
     ("slow", "feel_slow"),
     ("sparse", "feel_sparse"),
     ("static", "feel_melodic"),
@@ -182,6 +191,7 @@ pub const ST_FEEL: [(&str, &str); 15] = [
     ("short", "feel_short"),
     ("subject", "x_subject"),
     ("house_bpm", "x_house_bpm"),
+    ("gap", "feel_gap"),
 ];
 
 pub fn jstr(s: &str) -> String {
@@ -786,7 +796,7 @@ impl Controller {
             return None;
         }
         let x = self.night_at(t);
-        let mut v = [0.0; 15];
+        let mut v = [0.0; 16];
         for (i, (name, key)) in ST_FEEL.iter().enumerate() {
             let id = self.desk.id(key);
             let mix = self.station_mix(id, x);
@@ -797,7 +807,7 @@ impl Controller {
         if pin >= 60.0 {
             v[14] = crate::prng::round1(pin);
         }
-        Some(crate::music::riddim::Feel { slow: v[0], sparse: v[1], static_: v[2], bass: v[3], restless: v[4], phrygian: v[5], offbeat: v[6], phrase4: v[7], poly: v[8], four_floor: v[9], fast: v[10], dancehall: v[11], short: v[12], subject: v[13], house_bpm: v[14] })
+        Some(crate::music::riddim::Feel { slow: v[0], sparse: v[1], static_: v[2], bass: v[3], restless: v[4], phrygian: v[5], offbeat: v[6], phrase4: v[7], poly: v[8], four_floor: v[9], fast: v[10], dancehall: v[11], short: v[12], subject: v[13], house_bpm: v[14], gap: v[15] })
     }
 
     // ---- outside sound ---------------------------------------------------
@@ -1497,7 +1507,7 @@ pub fn deal_dial(key: &str, lo: f64, hi: f64, base: f64, r: f64, r2: f64) -> f64
     let (strip, what) = key.split_once('.').unwrap_or(("", key));
     let low = ["bass", "growl", "mid", "kick"].contains(&strip);
     let fx = FX.contains(&strip);
-    let v = if ["band_hand", "cond_auto", "mic_on", "news_on", "lean_on", "feel_short", "band_trim", "tape_trim", "tape_bpm", "bus_makeup", "dub_throw_db", "echo.run_fb", "x_tempo_pin"].contains(&key)
+    let v = if ["band_hand", "cond_auto", "mic_on", "news_on", "lean_on", "feel_short", "feel_gap", "band_trim", "tape_trim", "tape_bpm", "bus_makeup", "dub_throw_db", "echo.run_fb", "x_tempo_pin"].contains(&key)
         || key.starts_with("glue_")
         || key.starts_with("room")
         || ["tape", "tdrums", "tbass", "tvocals", "tother"].contains(&strip)

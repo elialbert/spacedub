@@ -1004,7 +1004,7 @@
 				\mic_on, \news_on, \feel_bass, \x_four_floor, \x_dancehall, \x_house_bpm, \x_tempo_pin, \x_break_double, \x_rave];
 			stFeel = (slow: \feel_slow, sparse: \feel_sparse, static: \feel_melodic, bass: \feel_bass,
 				restless: \feel_restless, phrygian: \x_phrygian, offbeat: \x_offbeat, phrase4: \x_phrase4, poly: \x_poly,
-				fourFloor: \x_four_floor, fast: \x_fast, dancehall: \x_dancehall, short: \feel_short, subject: \x_subject,
+				fourFloor: \x_four_floor, fast: \x_fast, dancehall: \x_dancehall, short: \feel_short, subject: \x_subject, gap: \feel_gap,
 				houseBpm: \x_house_bpm);
 			stRead = { |name|
 				var path = presetDir +/+ name ++ ".yaml", y, out;
@@ -1433,7 +1433,7 @@
 				var low = ["bass", "growl", "mid", "kick"].includesEqual(strip);
 				var isFx = ["echo", "spring", "chamber"].includesEqual(strip);
 				v = case
-				{ ["band_hand", "cond_auto", "mic_on", "news_on", "lean_on", "feel_short", "band_trim", "tape_trim", "tape_bpm",
+				{ ["band_hand", "cond_auto", "mic_on", "news_on", "lean_on", "feel_short", "feel_gap", "band_trim", "tape_trim", "tape_bpm",
 						"bus_makeup", "dub_throw_db", "echo.run_fb", "x_tempo_pin"].includesEqual(k)
 					or: { k.beginsWith("glue_") } or: { k.beginsWith("room") }
 					or: { ["tape", "tdrums", "tbass", "tvocals", "tother"].includesEqual(strip) }

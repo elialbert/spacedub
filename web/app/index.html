@@ -810,6 +810,7 @@ function build() {
   ctl('dForm', 'x_fast', 'Faster: tempo up by as much as a quarter (145 to 180 BPM at Slower 0)', 'pct');
   ctl('dForm', 'x_tempo_pin', 'Tempo pin: every riddim within 3% of this tempo, with Slower, Faster and House tempo left out. Under 60 is off. Under a double-time break it is the half-time tempo: 86 is 172', 'pin');
   ctl('dForm', 'feel_short', 'Shorter songs: 3 to 6 minutes at 100%, 10 to 20 at 0', 'pct');
+  ctl('dForm', 'feel_gap', 'Gap between tracks: how long the echo is left alone between two. 100% is 5 to 9 seconds and the two bars before it; it rests at 40%, about half the time', 'pct');
   ctl('dForm', 'feel_sparse', 'Sparser: fewer notes, and more of the band kept out', 'pct');
   ctl('dForm', 'feel_restless', 'Restless: how often something changes', 'pct');
   ctl('dForm', 'x_versions', 'Versions: how different the riddim\'s three thirds are (tight, dubby, deep)', 'pct');
@@ -879,6 +880,7 @@ function build() {
   ctl('dDrums', 'x_kick_ver', 'Kick by thirds: it changes in the riddim\'s second and last thirds', 'pct');
   ctl('dDrums', 'x_rumble', 'Kick rumble: a cavernous low tail under the kick', 'pct');
   ctl('dDrums', 'x_clap', 'Clap: in place of the snare on two and four', 'pct');
+  ctl('dDrums', 'x_clap_ease', 'Lighter clap: quieter (6 dB at 100%, the one on two softer still), a shorter tail, and its tone moving up and down over eight bars', 'pct');
   ctl('dDrums', 'x_drive_hat', 'Driving hats: an open hat on the offbeats and rolling sixteenths', 'pct');
   ctl('dDrums', 'x_shaker', 'Shaker: every sixteenth, on the hat\'s strip', 'pct');
   ctl('dDrums', 'x_congas', 'Congas: a two-bar loop of congas and toms', 'pct');

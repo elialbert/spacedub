@@ -20,7 +20,7 @@ struct Sim {
 impl Sim {
     fn new(preset: &str, at: f64) -> Sim {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-        let mut cfg = Config::from_repo(&root, SR, -21600.0);
+        let mut cfg = Config::from_repo(&root, SR, -21600.0).with("feel_gap", 1.0);
         cfg.preset_name = Some(preset.into());
         let mut c = Controller::new(cfg);
         c.begin(0.0, U0 + at, 0.0);

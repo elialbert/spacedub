@@ -6,6 +6,11 @@ questions each batch left open. Newest first. When he answers one, take it
 out (and put what he decided in `spec.md` if it changes what is built).
 `STATE.md` says where things stand; `spec.md` says what each dial does.
 
+## Two things he asked for, 2026-12-28 evening. Not heard.
+
+- **Gap between tracks** (`feel_gap`, Dials, with Shorter songs): "the breaks between tracks ... too long ... about half as long". It rests at 40%, on every preset: the echo alone for about 5 s where it was about 12. **Ask him**: is that short enough, and is the join rough now that the wash has less time with the band out? 100% is as it was; 0 is one bar.
+- **Lighter clap** (`x_clap_ease`, Dials, Drums): "the clap sound in house genres is too heavy ... kinda distracting". At 70% on `deep house`, `piano house`, `tech house`, `club 128` and `ukg bounce`: quieter (4 dB on four, 6 on two), a shorter tail, the tone moving over eight bars. **Ask him**: quiet enough? Does the moving tone read as variety or as a fault? He named a phaser: the hat has one (`x_phaser`), the clap's movement here is its own filter going up and down, with no notches.
+
 ## From the review of 2026-12-28
 
 Found and left, because each changes what he has tuned by ear. Ask him which to do.

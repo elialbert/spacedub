@@ -614,6 +614,14 @@
 		//   x_vox          vocal chops, a figure of two bars
 		var xPunch = get.(\x_kick_punch) ? 0, xClap = get.(\x_clap) ? 0, xShaker = get.(\x_shaker) ? 0, xCongas = get.(\x_congas) ? 0;
 		var xHC = get.(\x_house_chords) ? 0, xBusy = get.(\x_riff_busy) ? 0, xPiano = get.(\x_piano) ? 0;
+		// Lighter clap (`x_clap_ease`): the backbeat's clap is quieter by up
+		// to 6 dB, the one on two a further 30% under the one on four, its
+		// tail a third shorter, and its two bands move up and down four
+		// semitones over eight bars, so that no two in a row are the same
+		// sound. [level, tail, pitch], each 1 with the dial at 0.
+		var xEase = get.(\x_clap_ease) ? 0;
+		var ease = [(10 ** (-0.3 * xEase)) * if(step < 8) { 1 - (0.3 * xEase) } { 1 }, 1 - (0.35 * xEase),
+			2 ** (xEase * (1 - (4 * (((((bar % 8) * 16) + step) / 128) - 0.5).abs)) / 3)];
 		var xLayer = get.(\x_bass_layer) ? 0, xKind = ((get.(\x_bass_kind) ? 0) * 2).round, xRiser = get.(\x_riser) ? 0, xVox = get.(\x_vox) ? 0;
 		// The Story dials (`STORY_PLAN.md`; the conductor's `storyAt` says
 		// where a bar stands in the track): each at 0 leaves every note as
@@ -1050,7 +1058,8 @@
 			note.(\snare, td + h[1] + pkSnare, [\amp, lv * if(clapped) { 1 - (0.85 * xClap) } { 1 },
 				\tone, (e[2] + dr2.(13, 29, 0.3)).clip(0, 1)] ++ tone);
 			if(clapped) {
-				note.(\clap, td + h[1] + pkSnare, [\amp, lv * xClap, \decay, 0.15 * (1 + dr2.(14, 27, 0.3))] ++ tone);
+				note.(\clap, td + h[1] + pkSnare, [\amp, lv * xClap * ease[0], \decay, 0.15 * (1 + dr2.(14, 27, 0.3)) * ease[1]]
+					++ if(xEase > 0) { [\pitch, ease[2]] } { [] } ++ tone);
 			} } };
 		// Ghost notes (`x_ghosts`): quiet rim taps on the sixteenths between,
 		// a pattern of four bars that changes every sixteen, and from the
@@ -1183,7 +1192,7 @@
 							note.(\snare, tb, [\amp, lv * if(clapped) { 1 - (0.85 * xClap) } { 1 }, \tone, if(ghost) { 0.2 + (0.3 * xSquash) } { 0.85 },
 								\decay, if(ghost) { 0.07 } { 0.13 } / pr * (1 - (0.35 * grit)), \pitch, pr] ++ bTone);
 							if(clapped) {
-								note.(\clap, tb, [\amp, lv * xClap, \decay, 0.15 / pr * (1 - (0.35 * grit)), \pitch, pr] ++ bTone);
+								note.(\clap, tb, [\amp, lv * xClap * ease[0], \decay, 0.15 / pr * (1 - (0.35 * grit)) * ease[1], \pitch, pr * ease[2]] ++ bTone);
 							};
 						};
 					}
@@ -1731,6 +1740,8 @@
 			// House: see playStep.
 			[\x_shuffle, \x_kick_punch, \x_clap, \x_shaker, \x_congas, \x_house_chords, \x_riff_busy, \x_piano, \x_bass_layer,
 				\x_bass_kind, \x_riser, \x_vox].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
+			// Lighter clap: see playStep. Off at 0.
+			ctx[\deskAdd].(\x_clap_ease, 0, 1, 0, { });
 			// Builds and drops: see playStep. (The other three are the
 			// conductor's.)
 			[\x_snare_build, \x_pitch_riser, \x_drop_impact].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };

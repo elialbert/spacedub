@@ -47,6 +47,7 @@
 			fast: (get.(\x_fast) ? 0).round(0.05),
 			dancehall: if((get.(\x_dancehall) ? 0) > 0.5) { 1 } { 0 },
 			short: (get.(\feel_short) ? 0).round(0.05),
+			gap: (get.(\feel_gap) ? 1).round(0.05),
 			subject: (get.(\x_subject) ? 0).round(0.05),
 			// (A tempo pin of 60 BPM or more rides in House tempo's slot.)
 			houseBpm: if((get.(\x_tempo_pin) ? 0) >= 60) { get.(\x_tempo_pin).round } { if((get.(\x_house_bpm) ? 0) > 0.5) { 1 } { 0 } });
@@ -108,7 +109,7 @@
 		// (The station moves the dials at every riddim. The day it deals
 		// does not depend on where they stand, and is not dealt again.)
 		var key = if(stKey.notNil) { [tint, stKey] } { [tint, feel[\slow], feel[\sparse], feel[\static], feel[\bass], feel[\restless],
-			feel[\phrygian], feel[\offbeat], feel[\phrase4], feel[\poly], feel[\fourFloor], feel[\fast], feel[\dancehall], feel[\short], feel[\subject], feel[\houseBpm]] };
+			feel[\phrygian], feel[\offbeat], feel[\phrase4], feel[\poly], feel[\fourFloor], feel[\fast], feel[\dancehall], feel[\short], feel[\subject], feel[\houseBpm], feel[\gap]] };
 		// A dial being dragged crosses many steps, and dealing a day is
 		// some sixty riddims of work on the thread that plays the notes.
 		// So the old day plays on until the dial has rested a moment.
@@ -180,6 +181,13 @@
 			// Shorter songs: a riddim's life is 10 to 20 minutes at 0 and 3
 			// to 6 at 1, where it rests (Eli's asking, 2026-12-27).
 			ctx[\deskAdd].(\feel_short, 0, 1, 1, { });
+			// Gap between tracks: the share that is kept of the time with
+			// the echo alone between two riddims (the airlock's 5 to 9
+			// seconds, and the wash's last quarter with every voice out).
+			// At 1 it is what it was; it rests at 0.4, which is about half
+			// the time once the airlock is rounded up to whole bars (Eli's
+			// asking, 2026-12-28: "about half as long").
+			ctx[\deskAdd].(\feel_gap, 0, 1, 0.4, { });
 			// The bass's subject (riddim.scd): off at 0.
 			ctx[\deskAdd].(\x_subject, 0, 1, 0, { });
 			// House tempo (riddim.scd): off at 0.

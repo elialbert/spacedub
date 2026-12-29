@@ -341,7 +341,7 @@ fn the_band_stays_inside_the_limits() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     // (And the five presets of the contemporary batch.)
     for preset in ["e1", "pressure", "berlin chord", "tunnel dread", "broken pole", "biokinetics", "on-u live", "club 128", "acid warehouse", "ukg bounce", "techno", "darkpsy", "mc session", "dark rumble", "forest psy", "dark dancehall", "deep house", "tech house", "piano house", "jungle dub", "ragga jungle", "halftime", "techstep", "dubstep", "atmo dnb", "liquid"] {
-        let mut cfg = Config::from_repo(&root, 48000.0, -21600.0);
+        let mut cfg = Config::from_repo(&root, 48000.0, -21600.0).with("feel_gap", 1.0);
         cfg.preset_name = Some(preset.into());
         let mut m = Machine::new(cfg, 1798315200.0);
         m.p("bass_shelf_db", 6.0);
@@ -386,7 +386,7 @@ const HOUSE_BAND: &[(&str, f64)] = &[
 fn the_house_dials_at_their_most_stay_inside_the_limits() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     for (preset, kind, piano) in [("deep house", 1.0, 0.0), ("tech house", 0.5, 0.5), ("piano house", 0.0, 1.0)] {
-        let mut cfg = Config::from_repo(&root, 48000.0, -21600.0);
+        let mut cfg = Config::from_repo(&root, 48000.0, -21600.0).with("feel_gap", 1.0);
         cfg.preset_name = Some(preset.into());
         let mut m = Machine::new(cfg, 1798315200.0);
         m.p("bass_shelf_db", 6.0);
@@ -459,7 +459,7 @@ fn the_story_at_its_most_stays_inside_the_limits() {
     ];
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     for preset in ["dub plate", "pressure", "tech house", "techno", "forest psy", "jungle dub", "dubstep", "dark dancehall"] {
-        let mut cfg = Config::from_repo(&root, 48000.0, -21600.0);
+        let mut cfg = Config::from_repo(&root, 48000.0, -21600.0).with("feel_gap", 1.0);
         cfg.preset_name = Some(preset.into());
         let mut c = spacedub_core::controller::Controller::new(cfg);
         for (k, v) in most {
@@ -492,7 +492,7 @@ fn the_dub_hand_at_its_most_stays_inside_the_limits() {
 fn the_break_at_its_most_stays_inside_the_limits() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     let run = |preset: &str, dials: &[(&str, f64)]| -> (f64, f64, f64, f64) {
-        let mut cfg = Config::from_repo(&root, 48000.0, -21600.0);
+        let mut cfg = Config::from_repo(&root, 48000.0, -21600.0).with("feel_gap", 1.0);
         cfg.preset_name = Some(preset.into());
         let mut m = Machine::new(cfg, 1798315200.0);
         m.p("bass_shelf_db", 6.0);
@@ -570,7 +570,7 @@ fn builds_stay_inside_the_limits(presets: &[&str], dials: &[(&str, f64)], from_b
 fn limits_from(preset: &str, dials: &[(&str, f64)], from_bar: i64, unix: f64) {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     {
-        let mut cfg = Config::from_repo(&root, 48000.0, -21600.0);
+        let mut cfg = Config::from_repo(&root, 48000.0, -21600.0).with("feel_gap", 1.0);
         cfg.preset_name = Some(preset.into());
         let mut m = Machine::new(cfg, unix);
         m.p("bass_shelf_db", 6.0);
@@ -610,7 +610,7 @@ fn limits_from(preset: &str, dials: &[(&str, f64)], from_bar: i64, unix: f64) {
 fn the_contemporary_dials_at_their_most_stay_inside_the_limits() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     for shift in [40.0, -40.0] {
-        let mut cfg = Config::from_repo(&root, 48000.0, -21600.0);
+        let mut cfg = Config::from_repo(&root, 48000.0, -21600.0).with("feel_gap", 1.0);
         cfg.preset_name = Some("e1".into());
         let mut m = Machine::new(cfg, 1798315200.0);
         m.p("bass_shelf_db", 6.0);

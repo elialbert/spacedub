@@ -83,10 +83,18 @@ const CASES: &[Case] = &[
     Case { n: 27, preset: "techno", unix: 1798315200.0, sets: &[("x_arc", 0.6), ("x_intro", 1.0), ("x_outro", 1.0), ("x_motif", 0.5), ("x_switch", 1.0)], station: None },
     Case { n: 28, preset: "e1", unix: 1798315200.0, sets: &[("x_switch", 1.0), ("x_intro", 0.3), ("x_arc", 0.4), ("x_offbeat", 0.6), ("x_phrase4", 0.5), ("x_poly", 0.5), ("feel_restless", 1.0), ("x_drop_gap", 0.5)], station: None },
     Case { n: 29, preset: "dubstep", unix: 1798322400.0, sets: &[("x_arc", 1.0), ("x_intro", 1.0), ("x_outro", 0.6), ("x_motif", 0.3), ("x_switch", 0.9)], station: None },
+    // Gap between tracks at a half (it rests at 0.4, 2026-12-28): the day is
+    // dealt with shorter airlocks. Every case above holds it at 1, the gap
+    // their dumps were posted with (`with("feel_gap", 1.0)` below); post
+    // them again with `feel_gap=1`.
+    Case { n: 30, preset: "e1", unix: 1798315200.0, sets: &[("feel_gap", 0.5)], station: None },
+    // (14:10: at 14:00 this day is seconds from the end of a riddim, and a
+    // dump is posted some seconds after its moment.)
+    Case { n: 31, preset: "tech house", unix: 1798315800.0, sets: &[("feel_gap", 0.5)], station: None },
 ];
 
 fn dump(case: &Case) -> Vec<String> {
-    let mut cfg = Config::from_repo(&root(), 48000.0, TZ);
+    let mut cfg = Config::from_repo(&root(), 48000.0, TZ).with("feel_gap", 1.0);
     cfg.preset_name = Some(case.preset.to_string());
     let mut c = Controller::new(cfg);
     for (k, v) in case.sets {
@@ -143,9 +151,9 @@ fn no_bass_note_below_the_lowest() {
     let mut low = f64::MAX;
     let feels = [
         Feel::default(),
-        Feel { slow: 0.38, sparse: 0.32, static_: 0.29, restless: 0.89, phrygian: 0.33, offbeat: 0.5, phrase4: 0.5, poly: 0.5, bass: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0 },
-        Feel { slow: 0.0, sparse: 0.0, static_: 0.88, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 6.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0 },
-        Feel { slow: 0.0, sparse: 0.0, static_: 0.85, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 7.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0 },
+        Feel { slow: 0.38, sparse: 0.32, static_: 0.29, restless: 0.89, phrygian: 0.33, offbeat: 0.5, phrase4: 0.5, poly: 0.5, bass: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0 },
+        Feel { slow: 0.0, sparse: 0.0, static_: 0.88, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 6.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0 },
+        Feel { slow: 0.0, sparse: 0.0, static_: 0.85, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 7.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0 },
     ];
     for i in 0..500 {
         let r = generate(seed_mix(i as f64, 777.0), None, &feels[i % 4], 36.7);
@@ -177,7 +185,7 @@ fn the_generator_repeats() {
 fn four_on_the_floor_and_on_the_beat_bass() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::seed_mix;
-    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.88, bass: 6.0, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0 };
+    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.88, bass: 6.0, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0 };
     for i in 0..20 {
         let r = generate(seed_mix(i as f64, 999.0), None, &feel, 36.7);
         assert_eq!(r.skeleton, Skeleton::Steppers);
@@ -200,7 +208,7 @@ fn four_on_the_floor_and_on_the_beat_bass() {
 fn rolling_16ths_and_tempo_boost() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::seed_mix;
-    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 7.0, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0 };
+    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 7.0, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0 };
     let want = vec![1.0, 2.0, 3.0, 5.0, 6.0, 7.0, 9.0, 10.0, 11.0, 13.0, 14.0, 15.0];
     for i in 0..20 {
         let r = generate(seed_mix(i as f64, 1001.0), None, &feel, 36.7);
@@ -220,8 +228,8 @@ fn rolling_16ths_and_tempo_boost() {
 fn offbeat_pump_and_dark_gallop_bass() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::{midicps, seed_mix};
-    let f_off = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 8.0, restless: 0.4, phrygian: 0.78, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.12, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0 };
-    let f_gal = Feel { slow: 0.0, sparse: 0.0, static_: 0.86, bass: 9.0, restless: 0.52, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.62, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0 };
+    let f_off = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 8.0, restless: 0.4, phrygian: 0.78, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.12, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0 };
+    let f_gal = Feel { slow: 0.0, sparse: 0.0, static_: 0.86, bass: 9.0, restless: 0.52, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.62, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0 };
     let want_off = vec![2.0, 6.0, 10.0, 14.0];
     let want_gal = vec![2.0, 3.0, 6.0, 7.0, 10.0, 11.0, 14.0, 15.0];
     for i in 0..20 {
@@ -251,7 +259,7 @@ fn offbeat_pump_and_dark_gallop_bass() {
 fn dancehall_dembow_and_tight_bass_returns() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::{midicps, seed_mix};
-    let f_dh = Feel { slow: 0.42, sparse: 0.0, static_: 0.8, bass: 10.0, restless: 0.5, phrygian: 0.72, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 1.0, short: 0.0, subject: 0.0, house_bpm: 0.0 };
+    let f_dh = Feel { slow: 0.42, sparse: 0.0, static_: 0.8, bass: 10.0, restless: 0.5, phrygian: 0.72, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 1.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0 };
     for i in 0..20 {
         let r = generate(seed_mix(i as f64, 1004.0), None, &f_dh, 36.7);
         assert_eq!(r.skeleton, Skeleton::Steppers);
@@ -267,7 +275,7 @@ fn dancehall_dembow_and_tight_bass_returns() {
         }
     }
     // With x_tight_drops (or x_four_floor / x_dancehall), every subout drop ends on a 4-bar boundary and has no clearsub.
-    let mut cfg = Config::from_repo(&root(), 48000.0, TZ);
+    let mut cfg = Config::from_repo(&root(), 48000.0, TZ).with("feel_gap", 1.0);
     cfg.preset_name = Some("dark rumble".into());
     let mut c = Controller::new(cfg);
     c.begin(0.0, 1798315200.0, 0.0);
@@ -373,6 +381,13 @@ const PASSAGES: &[Passage] = &[
     // first beat is the phrase's, with the note on the downbeat and the
     // heavy first note (2026-12-28, from a review).
     Passage { n: 37, preset: "forest psy", unix: 1798315200.0, bar: 94, bars: 4, sets: &[] },
+    // The last bars of a riddim and its airlock, with the gap at a half.
+    Passage { n: 38, preset: "e1", unix: 1798315200.0, bar: 124, bars: 6, sets: &[("feel_gap", 0.5)] },
+    // Lighter clap (2026-12-28): on the written backbeat, and on a break's.
+    // (The five house presets have it at 70%: their passages above were
+    // posted again that day, and only clap lines moved.)
+    Passage { n: 39, preset: "tech house", unix: 1798315200.0, bar: 8, bars: 16, sets: &[("x_clap_ease", 0.6)] },
+    Passage { n: 40, preset: "ukg bounce", unix: 1798315200.0, bar: 24, bars: 16, sets: &[("x_clap_ease", 1.0)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.
@@ -467,7 +482,7 @@ fn played_notes_match_supercollider() {
       let same = std::panic::catch_unwind(|| {
         let want = std::fs::read_to_string(root().join(format!("web/crates/spacedub-core/tests/fixtures/sc_perf_{}.txt", ps.n))).unwrap();
         let want: Vec<&str> = want.lines().filter(|l| l.starts_with("PERF ") && !l.starts_with("PERF riddim")).collect();
-        let mut cfg = Config::from_repo(&root(), 48000.0, TZ);
+        let mut cfg = Config::from_repo(&root(), 48000.0, TZ).with("feel_gap", 1.0);
         cfg.preset_name = Some(ps.preset.to_string());
         let mut c = Controller::new(cfg);
         for (k, v) in ps.sets {

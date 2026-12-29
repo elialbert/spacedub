@@ -15,7 +15,7 @@ fn root() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
 }
 fn repo(preset: &str) -> Machine {
-    let mut cfg = Config::from_repo(&root(), SR, TZ);
+    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
     cfg.preset_name = Some(preset.into());
     Machine::new(cfg, 1798315200.0)
 }
@@ -126,7 +126,7 @@ fn the_pump_dips_the_chords_at_the_kick() {
 
 /// Every note of eight bars, as played.
 fn notes(preset: &str, sets: &[(&str, f64)]) -> (Vec<(u8, f64, spacedub_core::events::NoteArgs)>, f64) {
-    let mut cfg = Config::from_repo(&root(), SR, TZ);
+    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
     cfg.preset_name = Some(preset.to_string());
     let mut c = Controller::new(cfg);
     for (k, v) in sets {
@@ -197,7 +197,7 @@ fn piano_plays_without_house_chords_and_locked_subject_preserves_grid() {
 fn the_house_presets_play_house() {
     use spacedub_core::music::riddim::Skeleton;
     for (preset, style) in [("deep house", "deep sub"), ("tech house", "house roll"), ("piano house", "organ house")] {
-        let mut cfg = Config::from_repo(&root(), SR, TZ);
+        let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
         cfg.preset_name = Some(preset.to_string());
         let mut c = Controller::new(cfg);
         c.begin(0.0, 1798315200.0, 0.0);

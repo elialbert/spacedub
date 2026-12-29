@@ -69,6 +69,8 @@ pub struct Feel {
     pub dancehall: f64,
     /// Shorter songs: 0 is a life of 10 to 20 minutes, 1 of 3 to 6.
     pub short: f64,
+    /// Gap between tracks (`feel_gap`): the share of the airlock kept.
+    pub gap: f64,
     /// The bass's subject: how long a phrase's landmarks are kept.
     pub subject: f64,
     /// House tempo: the tempo is drawn from 120 to 128.
@@ -76,12 +78,12 @@ pub struct Feel {
 }
 impl Default for Feel {
     fn default() -> Feel {
-        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0 }
+        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0 }
     }
 }
 impl Feel {
-    pub fn key(&self) -> [f64; 15] {
-        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast, self.dancehall, self.short, self.subject, self.house_bpm]
+    pub fn key(&self) -> [f64; 16] {
+        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast, self.dancehall, self.short, self.subject, self.house_bpm, self.gap]
     }
 }
 
@@ -130,7 +132,7 @@ pub struct Riddim {
     pub switches: Vec<Pattern>,
     /// What the dials were, so the sequencer can tell a riddim that has
     /// been written again from the one it is playing. None for the hand's.
-    pub feel: Option<[f64; 15]>,
+    pub feel: Option<[f64; 16]>,
     pub hand: bool,
 }
 
@@ -743,7 +745,9 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     let x_short = clip(feel.short, 0.0, 1.0);
     let bar_dur = 240.0 / bpm;
     let minutes = (10.0 - (7.0 * x_short)) * (1.0 + rnd.next());
-    let airlock = ((5.0 + (rnd.next() * 4.0)) / bar_dur).ceil() as i64;
+    // Gap between tracks (`feel_gap`) is the share of those 5 to 9 seconds
+    // that is kept, never less than a bar: at 1 it is what it was.
+    let airlock = ((((5.0 + (rnd.next() * 4.0)) * clip(feel.gap, 0.0, 1.0)) / bar_dur).ceil() as i64).max(1);
     let life_bars = round1((minutes * 60.0 / bar_dur) / 16.0) as i64 * 16;
     let bars = life_bars + airlock;
     let name = format!(
@@ -1317,7 +1321,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         bass_phrases: phrases,
         mid_phrases: mids,
         switches,
-        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }, x_short, x_subj, if pin > 0.0 { pin } else if x_house_bpm { 1.0 } else { 0.0 }]),
+        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }, x_short, x_subj, if pin > 0.0 { pin } else if x_house_bpm { 1.0 } else { 0.0 }, clip(feel.gap, 0.0, 1.0)]),
         hand: false,
     }
 }
