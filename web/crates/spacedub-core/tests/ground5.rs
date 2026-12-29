@@ -330,3 +330,75 @@ fn grime_the_log_drum_and_slides_are_what_they_say() {
     assert_eq!(sl_glide, sl_notes);
 }
 
+// ---- the presets --------------------------------------------------------------
+
+const MADE_FROM: &[(&str, &str)] = &[("grime", "pressure"), ("amapiano", "deep house"), ("footwork", "jungle dub"), ("digital dub", "dub plate")];
+
+#[test]
+fn no_new_preset_leans_harder_on_the_sub_than_its_parent() {
+    for (new, parent) in MADE_FROM {
+        let (a, b) = (tuning(new), tuning(parent));
+        for k in ["bass_shelf_db", "bus_makeup", "bass.fader", "glue_makeup", "band_trim"] {
+            assert!(a[k] <= b[k], "{}: {} is {} and {}'s is {}", new, k, a[k], parent, b[k]);
+        }
+    }
+}
+
+/// `grime` is the Grime bass under a square at 140 BPM on the grime
+/// break; `amapiano` the Log drum bass under a log drum at 112 with a
+/// soft kick; `footwork` the Slides bass at 80 under the footwork break
+/// at double time, most of its notes the 808's; `digital dub` is `dub
+/// plate` with a square over its bass and the machine's drums. Counted
+/// over the first ninety-six bars of the track at 14:00.
+#[test]
+fn grime_amapiano_footwork_and_digital_dub_are_what_they_say() {
+    use spacedub_core::music::seq::{break_kind, BREAK_NAMES};
+    for (name, parent) in MADE_FROM {
+        let (n, step) = perf(name, 0, 96, &[]);
+        let (p, pstep) = perf(parent, 0, 96, &[]);
+        let bpm = 15.0 / step;
+        let kinds: Vec<usize> = (0..5).map(|k| n.iter().filter(|x| x.0 == voice::HOUSE_BASS && x.2[np::KIND] == k as f32).count()).collect();
+        let machine = n.iter().filter(|x| (x.0 == voice::SNARE || x.0 == voice::HAT) && x.2[np::MACHINE] > 0.0).count();
+        let (e, b) = (count(&n, voice::EIGHT), count(&n, voice::BASS));
+        println!(
+            "ninety-six bars of {} at {:.0} BPM: {} bass notes of the body and {} of the 808; the layer {:?} (organ, pluck, reese, square, log drum); {} kicks, {} snares, {} claps, {} hats, {} of the snares and hats the machine's. Its parent {}: {:.0} BPM, {} bass notes, {} kicks, {} of the layer",
+            name, bpm, b, e, kinds, count(&n, voice::KICK), count(&n, voice::SNARE), count(&n, voice::CLAP), count(&n, voice::HAT), machine,
+            parent, 15.0 / pstep, count(&p, voice::BASS), count(&p, voice::KICK), count(&p, voice::HOUSE_BASS)
+        );
+        assert_eq!(count(&p, voice::EIGHT), 0);
+        assert!(p.iter().filter(|x| x.0 == voice::HOUSE_BASS).all(|x| x.2[np::KIND] <= 2.0));
+        match *name {
+            "grime" => {
+                assert!((bpm - 140.0).abs() < 0.01 && e == 0 && kinds[3] > 60 && kinds[4] == 0 && machine > 100, "{:?}", kinds);
+                // Stabs and rests: fewer notes than bars times three.
+                assert!(b > 96 && b < 300);
+            }
+            "amapiano" => {
+                assert!((bpm - 112.0).abs() < 0.01 && e == 0 && kinds[4] > 200 && kinds[3] == 0, "{:?}", kinds);
+                assert!(b > 300);
+            }
+            "footwork" => {
+                assert!((bpm - 80.0).abs() < 0.01 && e > b && kinds.iter().sum::<usize>() == 0 && machine > 100);
+                // No kick with an 808, where the conductor has the bass in.
+                assert!(count(&n, voice::KICK) < count(&perf(name, 0, 96, &[("x_808", 0.0)]).0, voice::KICK));
+                assert!(b + e < 220);
+            }
+            _ => {
+                assert!((bpm - 15.0 / pstep).abs() < 0.01 && e == 0 && kinds[3] > 100 && machine > 500);
+                assert_eq!(b, count(&p, voice::BASS));
+            }
+        }
+    }
+    let (gr, am, fw, dd, el) = (tuning("grime"), tuning("amapiano"), tuning("footwork"), tuning("digital dub"), tuning("electro"));
+    let kind = |t: &spacedub_core::params::Tuning| break_kind(1.0, t["x_break_kind"], t["x_break_set"] > 0.5);
+    assert_eq!(BREAK_NAMES[kind(&gr)], "grime");
+    assert!(["footwork", "footwork in threes"].contains(&BREAK_NAMES[kind(&fw)]));
+    assert_eq!((gr["feel_bass"], am["feel_bass"], fw["feel_bass"]), (17.0, 18.0, 19.0));
+    assert_eq!((gr["x_bass_alt"], am["x_bass_alt"], dd["x_bass_alt"], el["x_bass_alt"], fw["x_808"]), (0.25, 0.75, 0.25, 0.25, 0.7));
+    assert_eq!(dd.get("x_breakdown").copied().unwrap_or(0.0), 0.0);
+    // In threes on some of footwork's tracks and not all.
+    let threes = (0..200).filter(|i| BREAK_NAMES[break_kind(seed_mix(*i as f64, 12.0), fw["x_break_kind"], true)] == "footwork in threes").count();
+    println!("of 200 riddims footwork plays {} in threes", threes);
+    assert!(threes > 30 && threes < 110);
+}
+

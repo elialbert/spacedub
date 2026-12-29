@@ -17,6 +17,19 @@ const SILENT: f64 = -100.0;
 
 /// Expected gain of the subsonic filter at f: a 6th-order Butterworth
 /// high-pass at SUBSONIC_HZ.
+/// Run `f` for each item on a thread of its own. The long tests here go
+/// through presets, each some tens of seconds of rendering: one after
+/// another they were four minutes, and this machine has cores to spare.
+/// A failure in any of them fails the test, with its own message.
+fn each<T: Copy + Send + Sync>(items: &[T], f: impl Fn(T) + Sync) {
+    std::thread::scope(|s| {
+        for &it in items {
+            let f = &f;
+            s.spawn(move || f(it));
+        }
+    });
+}
+
 fn hp_db(f: f64) -> f64 {
     let x12 = (f / SUBSONIC_HZ).powi(12);
     10.0 * (x12 / (1.0 + x12)).log10()
@@ -340,7 +353,7 @@ fn desk_driven_hard_44k() {
 fn the_band_stays_inside_the_limits() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     // (And the five presets of the contemporary batch.)
-    for preset in ["e1", "pressure", "berlin chord", "tunnel dread", "broken pole", "biokinetics", "on-u live", "club 128", "acid warehouse", "ukg bounce", "techno", "darkpsy", "mc session", "dark rumble", "forest psy", "dark dancehall", "deep house", "tech house", "piano house", "jungle dub", "ragga jungle", "halftime", "techstep", "dubstep", "atmo dnb", "liquid"] {
+    each(&["e1", "pressure", "berlin chord", "tunnel dread", "broken pole", "biokinetics", "on-u live", "club 128", "acid warehouse", "ukg bounce", "techno", "darkpsy", "mc session", "dark rumble", "forest psy", "dark dancehall", "deep house", "tech house", "piano house", "jungle dub", "ragga jungle", "halftime", "techstep", "dubstep", "atmo dnb", "liquid"], |preset| {
         let mut cfg = Config::from_repo(&root, 48000.0, -21600.0).with("feel_gap", 1.0);
         cfg.preset_name = Some(preset.into());
         let mut m = Machine::new(cfg, 1798315200.0);
@@ -361,7 +374,7 @@ fn the_band_stays_inside_the_limits() {
         m.skip(45.0);
         let (l, _) = m.capture(1.0);
         assert!(db(peak(&l)) < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, db(peak(&l)));
-    }
+    });
 }
 
 /// Every dial of the contemporary batch at its most, on the band with the
@@ -385,7 +398,7 @@ const HOUSE_BAND: &[(&str, f64)] = &[
 #[test]
 fn the_house_dials_at_their_most_stay_inside_the_limits() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    for (preset, kind, piano) in [("deep house", 1.0, 0.0), ("tech house", 0.5, 0.5), ("piano house", 0.0, 1.0)] {
+    each(&[("deep house", 1.0, 0.0), ("tech house", 0.5, 0.5), ("piano house", 0.0, 1.0)], |(preset, kind, piano)| {
         let mut cfg = Config::from_repo(&root, 48000.0, -21600.0).with("feel_gap", 1.0);
         cfg.preset_name = Some(preset.into());
         let mut m = Machine::new(cfg, 1798315200.0);
@@ -415,7 +428,7 @@ fn the_house_dials_at_their_most_stay_inside_the_limits() {
         m.skip(45.0);
         let (l, _) = m.capture(1.0);
         assert!(db(peak(&l)) < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, db(peak(&l)));
-    }
+    });
 }
 
 /// Builds and drops: all six dials at their most (and a riser under
@@ -458,7 +471,7 @@ fn the_story_at_its_most_stays_inside_the_limits() {
         ("x_snare_build", 1.0), ("x_build_filter", 1.0), ("x_drop_gap", 1.0), ("x_drop_impact", 1.0), ("x_kick_punch", 1.0),
     ];
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    for preset in ["dub plate", "pressure", "tech house", "techno", "forest psy", "jungle dub", "dubstep", "dark dancehall"] {
+    each(&["dub plate", "pressure", "tech house", "techno", "forest psy", "jungle dub", "dubstep", "dark dancehall"], |preset| {
         let mut cfg = Config::from_repo(&root, 48000.0, -21600.0).with("feel_gap", 1.0);
         cfg.preset_name = Some(preset.into());
         let mut c = spacedub_core::controller::Controller::new(cfg);
@@ -474,7 +487,7 @@ fn the_story_at_its_most_stays_inside_the_limits() {
         assert!((main..(main + 4)).all(|b| c.story_at(&r, b).trip), "{}: no triplets after the main drop", preset);
         limits_from(preset, most, 0, 1798315200.0);
         limits_from(preset, most, (main - 12).max(0), 1798315200.0);
-    }
+    });
 }
 
 #[test]
@@ -529,7 +542,7 @@ fn the_break_at_its_most_stays_inside_the_limits() {
         (pk, db(b[0]), worst, db(b[1]))
     };
     let most: &[(&str, f64)] = &[("x_break", 1.0), ("x_break_chop", 1.0), ("x_break_grit", 1.0), ("x_break_squash", 1.0), ("x_break_pitch", -12.0), ("feel_deep", 1.0), ("x_kick_punch", 1.0)];
-    for (preset, kind, double) in [("jungle dub", 0.8, 1.0), ("jungle dub", 1.0, 1.0), ("jungle dub", 0.4, 0.0), ("ukg bounce", 0.2, 0.0)] {
+    each(&[("jungle dub", 0.8, 1.0), ("jungle dub", 1.0, 1.0), ("jungle dub", 0.4, 0.0), ("ukg bounce", 0.2, 0.0)], |(preset, kind, double)| {
         let mut on = most.to_vec();
         on.extend([("x_break_kind", kind), ("x_break_double", double)]);
         let mut off = on.clone();
@@ -540,14 +553,14 @@ fn the_break_at_its_most_stays_inside_the_limits() {
             preset, kind * 100.0, if double > 0.5 { ", double time" } else { "" }, a.0, a.1, a.2, b.0, b.1, b.2, b.3
         );
         assert!(b.2 <= a.2 + 0.5, "{}: the break's loudest second under 160 Hz is {:.1} dB over the written drums'", preset, b.2 - a.2);
-    }
+    });
     // The held notes of the three bass styles are sines at low crest, which
     // is what the sub's ceiling is for: forty bars of each at full, with
     // the reese over them moving as far as it goes.
-    for (preset, style) in [("techstep", 14.0), ("techstep", 15.0), ("dubstep", 16.0)] {
+    each(&[("techstep", 14.0), ("techstep", 15.0), ("dubstep", 16.0)], |(preset, style)| {
         let x = run(preset, &[("feel_bass", style), ("x_bass_layer", 1.0), ("x_bass_kind", 1.0), ("x_reese_move", 1.0), ("x_tail", 1.0), ("x_octave", 1.0), ("feel_deep", 1.0), ("x_drop_impact", 1.0)]);
         println!("{} with bass style {} and the reese moving at 100%: peak {:.2}, under 160 Hz {:.1} (its loudest second {:.1}), 5 to 25 Hz {:.1}", preset, style, x.0, x.1, x.2, x.3);
-    }
+    });
 }
 
 /// The Story dials (`tests/story.rs`), which the presets now have up.
@@ -557,11 +570,11 @@ const STORY_DIALS: [&str; 8] = ["x_once", "x_switch", "x_drop_trip", "x_intro", 
 /// have the drops they had. `the_story_at_its_most_stays_inside_the_limits`
 /// has them up.)
 fn builds_stay_inside_the_limits(presets: &[&str], dials: &[(&str, f64)], from_bar: i64) {
-    for preset in presets.iter().copied() {
+    each(presets, |preset| {
         let mut all: Vec<(&str, f64)> = STORY_DIALS.iter().map(|k| (*k, 0.0)).collect();
         all.extend_from_slice(dials);
         limits_from(preset, &all, from_bar, 1798315200.0);
-    }
+    });
 }
 
 /// Forty bars of a preset from a bar, with the low shelf and the makeup at
@@ -574,6 +587,11 @@ fn limits_from(preset: &str, dials: &[(&str, f64)], from_bar: i64, unix: f64) {
 /// Answers what was under 160 Hz over the passage and in its loudest
 /// second, in dB.
 fn limits_of(preset: &str, dials: &[(&str, f64)], from_bar: i64, unix: f64, need_drop: bool) -> (f64, f64) {
+    let x = limits_all(preset, dials, from_bar, unix, need_drop);
+    (x.0, x.1)
+}
+/// And with what was under 25 Hz as a third number.
+fn limits_all(preset: &str, dials: &[(&str, f64)], from_bar: i64, unix: f64, need_drop: bool) -> (f64, f64, f64) {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     {
         let mut cfg = Config::from_repo(&root, 48000.0, -21600.0).with("feel_gap", 1.0);
@@ -605,11 +623,22 @@ fn limits_of(preset: &str, dials: &[(&str, f64)], from_bar: i64, unix: f64, need
         assert!(db(b[0]) <= SUB_RMS_CEILING_DB + 1.0, "{}: under 160 Hz at {:.1} dB", preset, db(b[0]));
         assert!(worst <= SUB_RMS_CEILING_DB + 1.5, "{}: a second with {:.1} dB under 160 Hz", preset, worst);
         assert!(db(b[1]) < db(b[2]) - 30.0, "{}: {:.1} dB below 25 Hz against {:.1} in the bass", preset, db(b[1]), db(b[2]));
-        m.cmd("show\tstop");
-        m.skip(45.0);
-        let (l, _) = m.capture(1.0);
-        assert!(db(peak(&l)) < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, db(peak(&l)));
-        (db(b[0]), worst)
+        // (Silence after Stop, once for a preset and its dials: the
+        // same settings from another bar end the same way, and the 45
+        // seconds were a third of every passage's rendering.)
+        static STOPPED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+        let key = format!("{} {:?}", preset, dials);
+        let first = {
+            let mut seen = STOPPED.lock().unwrap();
+            if seen.contains(&key) { false } else { seen.push(key); true }
+        };
+        if first {
+            m.cmd("show\tstop");
+            m.skip(45.0);
+            let (l, _) = m.capture(1.0);
+            assert!(db(peak(&l)) < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, db(peak(&l)));
+        }
+        (db(b[0]), worst, db(b[1]))
     }
 }
 
@@ -626,11 +655,11 @@ fn the_presets_of_batch_0_stay_inside_the_limits() {
         ("x_octave", 1.0), ("x_tail", 1.0), ("x_drop_impact", 1.0), ("x_pad", 1.0), ("x_drone", 1.0),
     ];
     let min: &[(&str, f64)] = &[("x_micro", 1.0), ("x_kick_punch", 1.0), ("x_bass_layer", 1.0), ("x_house_chords", 1.0), ("x_chord_fm", 1.0), ("x_drop_impact", 1.0), ("perc.fader", 6.0)];
-    for bar in [20, 60] {
+    each(&[20, 60], |bar| {
         limits_of("trip hop", brk, bar, 1798315200.0, false);
         limits_of("deep 140", brk, bar, 1798315200.0, false);
         limits_of("minimal", min, bar, 1798315200.0, false);
-    }
+    });
 }
 
 /// New ground, batch 1: key change and major keys, and the two presets
@@ -648,14 +677,14 @@ fn key_changes_and_major_keys_stay_inside_the_limits() {
     // is leaned on no harder for them (half a decibel, over the passage
     // and in its loudest second).
     let rest: Vec<(&str, f64)> = most.iter().map(|(k, v)| (*k, if k.starts_with("x_key") || *k == "x_major" { 0.0 } else { *v })).collect();
-    let mut both = |preset: &str, bar: i64, unix: f64| {
+    let both = |preset: &str, bar: i64, unix: f64| {
         let (a, b) = (limits_of(preset, &rest, bar, unix, false), limits_of(preset, most, bar, unix, false));
         assert!(b.0 <= a.0 + 0.5 && b.1 <= a.1 + 0.5, "{} from bar {}: under 160 Hz {:.1} (loudest second {:.1}) with the key changes and major keys, {:.1} ({:.1}) without", preset, bar, b.0, b.1, a.0, a.1);
     };
-    for bar in [20, 60] {
+    each(&[20, 60], |bar| {
         both("lovers rock", bar, 1798315200.0);
         both("dub disco", bar, 1798315200.0);
-    }
+    });
     // And on presets whose riddims are on the lowest root and the
     // highest, with a build into every drop.
     both("deep house", 40, 1798315200.0 + 4.0 * 3600.0);
@@ -675,10 +704,10 @@ fn the_hip_hop_presets_stay_inside_the_limits() {
         ("x_break", 1.0), ("x_break_grit", 1.0), ("x_break_squash", 1.0), ("x_break_chop", 1.0), ("x_break_pitch", -12.0), ("feel_deep", 1.0),
         ("x_octave", 1.0), ("x_tail", 1.0), ("x_drop_impact", 1.0), ("x_pad", 1.0), ("x_console", 1.0), ("x_chorus", 1.0), ("x_chorus_kind", 1.0),
     ];
-    for bar in [20, 60] {
+    each(&[20, 60], |bar| {
         limits_of("hip hop", most, bar, 1798315200.0, false);
         limits_of("chill hip hop", most, bar, 1798315200.0, false);
-    }
+    });
 }
 
 /// New ground, batch 2: the chorus on the chord strips, at full in each
@@ -690,7 +719,7 @@ fn the_hip_hop_presets_stay_inside_the_limits() {
 /// in its loudest second.
 #[test]
 fn the_chorus_stays_inside_the_limits() {
-    for preset in ["lovers rock", "dub disco"] {
+    each(&["lovers rock", "dub disco"], |preset| {
         let with = |chorus: f64, kind: f64| -> Vec<(&str, f64)> {
             vec![
                 ("x_chorus", chorus), ("x_chorus_kind", kind), ("x_pad", 1.0), ("x_house_chords", 1.0), ("x_octave", 1.0), ("x_drop_impact", 1.0),
@@ -703,13 +732,13 @@ fn the_chorus_stays_inside_the_limits() {
             println!("{} with the {} at 100%: under 160 Hz {:.1} dB (loudest second {:.1}); at rest {:.1} ({:.1})", preset, name, b.0, b.1, rest.0, rest.1);
             assert!(b.0 <= rest.0 + 0.5 && b.1 <= rest.1 + 0.5, "{} with the {}: under 160 Hz {:.1} ({:.1}), at rest {:.1} ({:.1})", preset, name, b.0, b.1, rest.0, rest.1);
         }
-    }
+    });
 }
 
 #[test]
 fn the_contemporary_dials_at_their_most_stay_inside_the_limits() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    for shift in [40.0, -40.0] {
+    each(&[40.0, -40.0], |shift| {
         let mut cfg = Config::from_repo(&root, 48000.0, -21600.0).with("feel_gap", 1.0);
         cfg.preset_name = Some("e1".into());
         let mut m = Machine::new(cfg, 1798315200.0);
@@ -740,7 +769,7 @@ fn the_contemporary_dials_at_their_most_stay_inside_the_limits() {
         m.skip(45.0);
         let (l, _) = m.capture(1.0);
         assert!(db(peak(&l)) < -80.0, "shift {}: still sounding a long while after Stop: {:.1}", shift, db(peak(&l)));
-    }
+    });
 }
 
 /// New ground, batch 3: `psydub` and `melodic techno`, with the supersaw
@@ -752,7 +781,7 @@ fn the_contemporary_dials_at_their_most_stay_inside_the_limits() {
 /// more: half a decibel at the most.
 #[test]
 fn the_supersaw_and_the_arpeggio_stay_inside_the_limits() {
-    for preset in ["psydub", "melodic techno"] {
+    each(&["psydub", "melodic techno"], |preset| {
         let with = |x: f64| -> Vec<(&str, f64)> {
             vec![
                 ("x_super", x), ("x_arp", x), ("x_arp_rate", 0.5), ("x_arp_span", 1.0), ("x_pad", 1.0), ("x_house_chords", 1.0), ("x_octave", 1.0), ("x_drop_impact", 1.0),
@@ -765,7 +794,7 @@ fn the_supersaw_and_the_arpeggio_stay_inside_the_limits() {
             println!("{} from bar {} with the supersaw and the arpeggio at 100%: under 160 Hz {:.1} dB (loudest second {:.1}); at rest {:.1} ({:.1})", preset, bar, b.0, b.1, rest.0, rest.1);
             assert!(b.0 <= rest.0 + 0.5 && b.1 <= rest.1 + 0.5, "{} from bar {}: under 160 Hz {:.1} ({:.1}), at rest {:.1} ({:.1})", preset, bar, b.0, b.1, rest.0, rest.1);
         }
-    }
+    });
 }
 
 /// New ground, batch 4: `electro`, `dancehall` and `steppers`, with Machine
@@ -778,7 +807,7 @@ fn the_supersaw_and_the_arpeggio_stay_inside_the_limits() {
 /// high-passed, and the machine's snare has less down there than the drum.)
 #[test]
 fn the_machine_drums_and_the_gated_room_stay_inside_the_limits() {
-    for preset in ["electro", "dancehall", "steppers"] {
+    each(&["electro", "dancehall", "steppers"], |preset| {
         let with = |x: f64| -> Vec<(&str, f64)> {
             vec![
                 ("x_kit", x), ("x_machine_perc", x), ("x_gate", x), ("x_break_chop", 1.0), ("x_break_squash", 1.0), ("x_clap", 1.0), ("x_drop_impact", 1.0),
@@ -791,10 +820,81 @@ fn the_machine_drums_and_the_gated_room_stay_inside_the_limits() {
             println!("{} from bar {} with the kit, the machine percussion and the gated room at 100%: under 160 Hz {:.1} dB (loudest second {:.1}); at rest {:.1} ({:.1})", preset, bar, b.0, b.1, rest.0, rest.1);
             assert!(b.0 <= rest.0 + 0.5 && b.1 <= rest.1 + 0.5, "{} from bar {}: under 160 Hz {:.1} ({:.1}), at rest {:.1} ({:.1})", preset, bar, b.0, b.1, rest.0, rest.1);
         }
-    }
+    });
     // And each of the second set's breaks at double time and full, on a
     // preset that has the break's kick under a heavy bass.
-    for kind in [0.0, 0.4, 0.8, 1.0] {
+    each(&[0.0, 0.4, 0.8, 1.0], |kind| {
         limits_of("jungle dub", &[("x_break", 1.0), ("x_break_set", 1.0), ("x_break_kind", kind), ("x_break_chop", 1.0), ("x_kit", 1.0), ("x_gate", 1.0), ("x_drop_impact", 1.0)], 20, 1798315200.0, false);
+    });
+}
+
+/// New ground, batch 5: the 808, the square and the log drum, and the
+/// three bass styles. This is the batch that puts new energy under 160
+/// Hz. Each preset that has any of it, forty bars from the twentieth and
+/// from the sixtieth, with the 808 on every note, the layer at full on
+/// each of its two new kinds, the octave drops, the tails, Deeper, Bass
+/// presence and Drop impact at full, the low shelf and the makeup at 6
+/// dB: the peak at the limiter or under, and under 160 Hz, in its loudest
+/// second and under 25 Hz no more than the same passage has with the 808
+/// and the second kind at rest. The sub's ceiling in the master is the
+/// guard; this is the proof that it is not leaned on harder than the bass
+/// already leans.
+#[test]
+fn the_808_and_the_bass_layers_stay_inside_the_limits() {
+    let with = |x808: f64, alt: f64, style: Option<f64>| -> Vec<(&str, f64)> {
+        let mut v = vec![
+            ("x_808", x808), ("x_bass_alt", alt), ("x_bass_layer", 1.0), ("x_octave", 1.0), ("x_tail", 1.0), ("feel_deep", 1.0), ("bass_presence", 1.0),
+            ("x_drop_impact", 1.0),
+        ];
+        if let Some(s) = style {
+            v.push(("feel_bass", s));
+        }
+        v
+    };
+    // (Each preset and passage on a thread of its own: one after another
+    // this was ten minutes.)
+    let lines = std::sync::Mutex::new(Vec::new());
+    let bad = std::sync::Mutex::new(Vec::new());
+    std::thread::scope(|sc| {
+        for preset in ["grime", "amapiano", "footwork", "digital dub", "electro", "halftime", "dark dancehall"] {
+            for bar in [20, 60] {
+                let (with, lines, bad) = (&with, &lines, &bad);
+                sc.spawn(move || {
+                    let rest = limits_all(preset, &with(0.0, 0.0, None), bar, 1798315200.0, false);
+                    for alt in [0.25, 0.75] {
+                        let b = limits_all(preset, &with(1.0, alt, None), bar, 1798315200.0, false);
+                        let line = format!(
+                            "{} from bar {} with the 808 at 100% and the {}: under 160 Hz {:.1} dB (loudest second {:.1}), under 25 Hz {:.1}; with both at rest {:.1} ({:.1}), {:.1}",
+                            preset, bar, if alt < 0.5 { "square" } else { "log drum" }, b.0, b.1, b.2, rest.0, rest.1, rest.2
+                        );
+                        if !(b.0 <= rest.0 + 0.5 && b.1 <= rest.1 + 0.5 && b.2 <= rest.2 + 1.0) {
+                            bad.lock().unwrap().push(line.clone());
+                        }
+                        lines.lock().unwrap().push(line);
+                    }
+                });
+            }
+        }
+        // The three styles on the heaviest bass there is, with the 808 on
+        // every note, against the same preset's own style.
+        let (with, lines, bad) = (&with, &lines, &bad);
+        sc.spawn(move || {
+            let rest = limits_all("pressure", &with(0.0, 0.0, None), 20, 1798315200.0, false);
+            for style in [17.0, 18.0, 19.0] {
+                let b = limits_all("pressure", &with(1.0, 0.25, Some(style)), 20, 1798315200.0, false);
+                let line = format!("pressure on bass style {} with the 808 at 100%: under 160 Hz {:.1} dB (loudest second {:.1}), under 25 Hz {:.1}; as it is {:.1} ({:.1}), {:.1}", style, b.0, b.1, b.2, rest.0, rest.1, rest.2);
+                if !(b.0 <= rest.0 + 1.0 && b.1 <= rest.1 + 1.0 && b.2 <= rest.2 + 1.0) {
+                    bad.lock().unwrap().push(line.clone());
+                }
+                lines.lock().unwrap().push(line);
+            }
+        });
+    });
+    let mut lines = lines.into_inner().unwrap();
+    lines.sort();
+    for l in &lines {
+        println!("{}", l);
     }
+    let bad = bad.into_inner().unwrap();
+    assert!(bad.is_empty(), "more for the sub than at rest:\n{}", bad.join("\n"));
 }

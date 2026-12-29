@@ -133,6 +133,11 @@ const CASES: &[Case] = &[
     Case { n: 51, preset: "pressure", unix: 1798315200.0, sets: &[("feel_bass", 17.0)], station: None },
     Case { n: 52, preset: "deep house", unix: 1798315200.0, sets: &[("feel_bass", 18.0), ("x_subject", 0.6)], station: None },
     Case { n: 53, preset: "jungle dub", unix: 1798315200.0, sets: &[("feel_bass", 19.0), ("x_switch", 1.0)], station: None },
+    // And the four presets of the batch.
+    Case { n: 54, preset: "grime", unix: 1798315200.0, sets: &[], station: None },
+    Case { n: 55, preset: "amapiano", unix: 1798315200.0, sets: &[], station: None },
+    Case { n: 56, preset: "footwork", unix: 1798315200.0, sets: &[], station: None },
+    Case { n: 57, preset: "digital dub", unix: 1798315200.0, sets: &[], station: None },
 ];
 
 fn dump(case: &Case) -> Vec<String> {
@@ -497,11 +502,17 @@ const PASSAGES: &[Passage] = &[
     // drop; the log drum bass and its layer; the grime bass under the
     // square with a third of the 808 on a steppers' kick by thirds; and
     // the 808 under the boom bap, whose kick goes with the bass.
+    // (`sc_perf_66`, `electro`, was posted again: its layer is the square.)
     Passage { n: 69, preset: "pressure", unix: 1798315200.0, bar: 24, bars: 16, sets: &[("x_808", 0.7), ("feel_bass", 19.0), ("x_octave", 1.0), ("x_tail", 1.0)] },
     Passage { n: 70, preset: "jungle dub", unix: 1798315200.0, bar: 24, bars: 16, sets: &[("x_808", 1.0), ("x_break_set", 1.0), ("x_break_kind", 0.8), ("x_drop_impact", 1.0)] },
     Passage { n: 71, preset: "deep house", unix: 1798315200.0, bar: 8, bars: 16, sets: &[("feel_bass", 18.0), ("x_bass_layer", 1.0), ("x_bass_alt", 0.9)] },
     Passage { n: 72, preset: "dub plate", unix: 1798315200.0, bar: 44, bars: 16, sets: &[("feel_bass", 17.0), ("x_bass_layer", 0.7), ("x_bass_alt", 0.25), ("x_808", 0.33), ("x_steppers", 1.0), ("x_kick_ver", 1.0)] },
     Passage { n: 73, preset: "chill hip hop", unix: 1798315200.0, bar: 24, bars: 16, sets: &[("x_808", 0.5), ("x_ghosts", 0.5)] },
+    // And sixteen bars of each preset of the batch.
+    Passage { n: 74, preset: "grime", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    Passage { n: 75, preset: "amapiano", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    Passage { n: 76, preset: "footwork", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    Passage { n: 77, preset: "digital dub", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

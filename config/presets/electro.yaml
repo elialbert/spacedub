@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # Electro: machine funk at 126 BPM. The electro break at sixteenths (the second set: the kick on the one, before three and after it, the snare on two and four, sixteenth hats with an open one) in place of the four on the floor, on the machine's snare and hats (Machine drums 90%), with a cowbell, a clave and toms (Machine percussion 60%); a plucked layer on the on-the-beat bass, a quiet arpeggio up and down in sixteenths in one block in five, a little clap on the backbeat, fewer clicks, more of the vocoder's lines. Four on the floor stays on for its straight time, no swing and no lag: under the break its kick is not played. Made from techno by an agent, 2026-12-29 (docs/NEW_GROUND_PLAN.md, batch 4). Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# The bass layer is the square since 2026-12-29 (batch 5; the second kind at 25%): with that dial at 0 it is the pluck it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -220,6 +221,7 @@ x_arp_shape: 0.6
 x_arp_span: 0.0
 x_aux_catch: 0.39
 x_b2_bass: 0.48
+x_bass_alt: 0.25
 x_bass_kind: 0.5
 x_bass_layer: 0.45
 x_bass_throw: 0.22
