@@ -1775,6 +1775,7 @@
 		now: { wallNow.() },
 		// When the riddim in play began, as the sequencer has it.
 		riddimStart: { riddimStart },
+		stepDur: { stepDur },
 		// The next step to be played, for what is asked for "at the next bar line".
 		nextStep: { nextStep },
 		// A hook is called for every step as hook.(riddim, n, when), with

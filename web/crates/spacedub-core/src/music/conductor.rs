@@ -382,6 +382,9 @@ const SEND_KEYS: [(&str, f64, f64); 10] = [
 /// How far ahead of its step a cut on the bass, its character, the second
 /// bass or the kick is opened.
 const UNMUTE_EARLY: f64 = 0.02;
+/// How far ahead of its step the whole mix's high-pass lets go: the
+/// time the desk's filter takes to come down.
+const SWEEP_EARLY: f64 = 0.08;
 const THROW_VOICES: [&str; 7] = ["snare", "stab", "skank", "hat", "growl", "kick", "mid"];
 const CHORDS: [&str; 3] = ["stab", "skank", "organ"];
 const DRUMS: [&str; 3] = ["kick", "snare", "hat"];
@@ -2284,6 +2287,7 @@ impl Controller {
                     self.ensure(r, start);
                     let want = self.desired(r, start, n);
                     // Put the desk where the script says, `when` from now.
+                    let sweep_id = self.desk.index.get("bus_sweep").copied();
                     for (key, val) in want.iter() {
                         self.cond.owned.insert(*key);
                         if !self.cond.overrides.contains(key) && self.cond.applied.get(key) != Some(val) {
@@ -2291,8 +2295,14 @@ impl Controller {
                             // before their step: a cut that opens with the
                             // note takes the front off it.
                             let early = *val == 0.0 && self.cond.applied.get(key) == Some(&1.0) && ["bass.mute", "growl.mute", "mid.mute", "kick.mute"].contains(&self.desk.params[*key].key.as_str());
+                            // The whole mix's high-pass lets go ahead of
+                            // its step too, by the time the desk's filter
+                            // takes to come down: let go on the step, it
+                            // took the front off the one (conductor.scd).
+                            let open = Some(*key) == sweep_id && *val <= 20.0 && self.cond.applied.get(key).is_some_and(|was| *was > 20.0);
+                            let ahead = if early { UNMUTE_EARLY } else if open { SWEEP_EARLY.min(self.seq.step_dur * 0.75) } else { 0.0 };
                             self.cond.applied.insert(*key, *val);
-                            self.sched(if early { (when - UNMUTE_EARLY).max(0.0) } else { when }, Action::CondSet { id: *key, val: *val, epoch });
+                            self.sched((when - ahead).max(0.0), Action::CondSet { id: *key, val: *val, epoch });
                         }
                     }
                     if !self.cond.base.is_empty() {

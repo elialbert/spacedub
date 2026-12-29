@@ -1525,9 +1525,19 @@
 				// step: a cut that opens with the note takes the front off
 				// it (and here the note is stamped and the cut is not).
 				var early = (val == 0) and: { applied[key] == 1 } and: { ['bass.mute', 'growl.mute', 'mid.mute', 'kick.mute'].includes(key) };
+				// The whole mix's high-pass lets go ahead of its step for the
+				// same reason, and by more: the desk's filter takes 80 ms to
+				// come down, and let go on the step it took the front off
+				// the kick and the bass of the one the sweep was leading to
+				// (the first 60 ms of it were 30 dB down; Eli's mark of
+				// 2026-12-29, "thin": the bass came back and sounded off the
+				// beat). Never by more than three quarters of a step, so
+				// that it lands after the step before's own move.
+				var open = (key == \bus_sweep) and: { val <= 20 } and: { (applied[key] ? 20) > 20 };
+				var ahead = if(early) { 0.02 } { if(open) { 0.08.min((seq.stepDur ? 0.1) * 0.75) } { 0 } };
 				applied[key] = val;
 				// Not after Stop, or after the conductor is switched off.
-				SystemClock.sched(if(early) { (when - 0.02).max(0) } { when }, { if((e == epoch) and: { overrides.includes(key).not }) { set.(key, val) }; nil });
+				SystemClock.sched((when - ahead).max(0), { if((e == epoch) and: { overrides.includes(key).not }) { set.(key, val) }; nil });
 			};
 		};
 	};

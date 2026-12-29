@@ -708,3 +708,32 @@ fn the_rewind_brakes_the_tape_into_the_drop() {
     println!("(without it the echo's time got no further than {:.2} times)", most[0]);
     assert!(most[0] < 1.6);
 }
+
+/// The whole mix's high-pass lets go before the one it was leading to
+/// (Eli's mark of 2026-12-29, "thin": the bass came back and sounded off
+/// the beat). The desk's filter takes 80 ms to come down, and let go on
+/// the step it took the front off that beat's kick and bass: the first
+/// sixteenth was 8 dB under the same sixteenth a bar later. Here: `dark
+/// dancehall`, a sweep into the return at bar 84.
+#[test]
+fn the_sweep_lets_go_before_the_one() {
+    // (The preset's own Gap between tracks: the riddim was found with it.)
+    let mut cfg = Config::from_repo(&root(), SR, TZ);
+    cfg.preset_name = Some("dark dancehall".into());
+    let mut m = Machine::new(cfg, 1798551841.0);
+    let r = m.c.seq.riddim.clone().unwrap();
+    let sc = m.c.make_script(&r, m.c.seq.riddim_start);
+    assert!(sc.iter().any(|g| g.typ == GType::Sweep && g.to == 84 * 16 && g.to - g.from >= 32), "the riddim's sweep has moved");
+    let (bar, step) = (240.0 / r.bpm, 15.0 / r.bpm);
+    m.c.goto_bar(81.0);
+    m.cmd("show\tstart");
+    // (Under 110 Hz by a filter: a sixteenth is too short for `band`.)
+    let mut lp = [spacedub_core::dsp::ugens::Biquad::new(spacedub_core::dsp::ugens::lpf(110.0, SR as f32)); 2];
+    let x: Vec<f32> = mono(&m.capture(6.0 * bar)).iter().map(|v| { let a = lp[0].next(*v); lp[1].next(a) }).collect();
+    let low = |from: f64, len: f64| db(rms(cut(&x, from, from + len)));
+    let (ret, next, before) = (low(3.0 * bar, step), low(4.0 * bar, step), low(3.0 * bar - step, step));
+    println!("under 110 Hz: the sixteenth before the return {:.1} dB, the return's first sixteenth {:.1}, the same a bar later {:.1}", before, ret, next);
+    assert!(ret > next - 1.5, "the one after a sweep is {:.1} dB under the next bar's", next - ret);
+    // And the sweep is still a sweep: the bottom is out until then.
+    assert!(before < next - 12.0, "the sweep let go a step early: {:.1} against {:.1}", before, next);
+}
