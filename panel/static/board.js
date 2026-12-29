@@ -429,7 +429,7 @@ function layout() {
   for (const k in boxes) delete boxes[k];
   const strips = st.strips || [], spec = st.spec || {};
   [S.dials, S.rack, S.strips].forEach(e => e.textContent = '');
-  S.reels = null; presetSig = ''; S.lv = []; S.lvHold = []; S.vis = {};
+  S.reels = null; presetSig = ''; S.lv = []; S.lvHold = []; S.vis = {}; S.say = null;
   if (!strips.length) { S.dials.appendChild(el('div', 'bd-wait', (st.power || {}).off ? 'THE ENGINE IS OFF' : 'WAITING FOR THE ENGINE')); return; }
 
   // Each parameter once: the desk's own units first, then the music dials.
@@ -472,6 +472,8 @@ function layout() {
     if (spec['x_' + v]) g.appendChild(S.vis[v] = push(name + ' now', () => send({ cmd: 'p', k: 'visit_' + v, v: 1 })));
   });
   dials[9][2] = g => { if (dk.cond_auto !== undefined) g.appendChild(lamp('cond_auto', 'Conductor on')); };
+  // The page's own "Say one now" (From outside): a headline through the vocoder at once.
+  dials[13][2] = g => { if ($('newsPlay')) g.appendChild(S.say = push('Say one now', press('newsPlay'))); };
   const rest = [...new Set(cat.map(c => c.parent).filter(p => !where[p] && !/^ks[rb]_|^dMutes$|^dVisitLv$/.test(p)))];
   if (rest.length) dials.push(['More', rest]);
   fill(S.dials, dials, 2);
@@ -630,6 +632,7 @@ function tick() {
   // A visitor's button is lit while the conductor says it is playing.
   const doing = playing ? String(c.gestures || '') : '';
   for (const v in S.vis) S.vis[v].classList.toggle('lit', (VIS[v] || new RegExp('\\b' + v + '\\b')).test(doing));
+  if (S.say) S.say.classList.toggle('off', $('newsPlay').disabled);
   if (/\bbuild/.test(doing)) S.drop.classList.add('on'); else if (!S.drop._pressed) S.drop.classList.remove('on');
   if (S.reels) {
     S.reels.classList.toggle('run', !!on);
@@ -844,6 +847,7 @@ html.bd-open { overflow: hidden; }
 .bd-key { width: calc(var(--ks) * .8); height: calc(var(--ks) * .62); margin: calc(var(--ks) * .19) 0; border-radius: 3px; background: linear-gradient(#4a4d4b, #2a2c2b); box-shadow: 0 2px 0 #0c0d0c, 0 3px 4px #000a, inset 0 1px 0 #ffffff30, inset 0 -3px 0 var(--c); }
 .bd-push:active .bd-key { transform: translateY(2px); box-shadow: 0 0 0 #0c0d0c, inset 0 1px 0 #ffffff30, inset 0 -3px 0 var(--c); }
 .bd-push.hot .bd-key { filter: brightness(1.5); }
+.bd-push.off { opacity: .45; cursor: default; }
 .bd-push.lit .bd-key { box-shadow: 0 2px 0 #0c0d0c, 0 0 9px var(--c), inset 0 1px 0 #ffffff30, inset 0 -8px 0 var(--c); }
 .bd-push.lit label { color: #fff; }
 .bd-sel label { color: var(--c); font-weight: 700; }

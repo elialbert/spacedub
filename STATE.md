@@ -5,7 +5,7 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
-## The board (branch `board`, not yet in `main`)
+## The board (in `main` since 2026-12-29)
 
 (2026-12-29.) A view of the whole machine for a desktop screen, at
 `/board` and behind a BOARD button in the header, in both pages: every
@@ -34,7 +34,11 @@ needs both engines to report more.
   is restarted**, start the band, and see that `/sd/meter` arrives with
   32 numbers and that the levels move. `/board` and `/board.js` are new
   routes in `panel/server.py`, so the panel needs a restart too.
-- **Eli has not looked at it yet.**
+- **Say one now** is a button in the board's Headlines module
+  (2026-12-29, his ask): it presses the page's own. Checked on the
+  browser version; every dial of batches 1 to 5 was found on the board
+  there (the page's parameters against the board's controls, one by one).
+- **Eli has looked at it** and asked for the button above.
 
 ## Now
 

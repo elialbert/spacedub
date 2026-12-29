@@ -3286,8 +3286,9 @@ open on a monitor while the phone drives.
   and glows for a moment. Drag a knob or a fader up and down (Shift for a
   fine hand); press a lamp to turn a switch over; hold a throw or the
   runaway. Start, Hold, Skip, Mark, Conductor, Give back, Build & drop,
-  Strike the spring, a button for each visitor and the presets are
-  buttons. A label by the pointer names the control and gives its value,
+  Strike the spring, a button for each visitor, Say one now (a headline
+  at once, in the Headlines module; dim while none are ready) and the
+  presets are buttons. A label by the pointer names the control and gives its value,
   and follows the value while it is dragged. A double click puts a knob
   or a fader back to what the loaded preset has (it asks the engine for
   the list of changes, so a change past the engine's first 80 is not
