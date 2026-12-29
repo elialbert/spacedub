@@ -113,6 +113,9 @@ const CASES: &[Case] = &[
     // New ground, batch 2: the two presets Eli asked for beside it.
     Case { n: 42, preset: "hip hop", unix: 1798315200.0, sets: &[], station: None },
     Case { n: 43, preset: "chill hip hop", unix: 1798315200.0, sets: &[], station: None },
+    // New ground, batch 3: `psydub` and `melodic techno`.
+    Case { n: 44, preset: "psydub", unix: 1798315200.0, sets: &[], station: None },
+    Case { n: 45, preset: "melodic techno", unix: 1798315200.0, sets: &[], station: None },
 ];
 
 fn dump(case: &Case) -> Vec<String> {
@@ -450,6 +453,9 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 55, preset: "piano house", unix: 1798315200.0, bar: 82, bars: 20, sets: &[("x_piano", 0.3), ("x_super", 1.0), ("x_pad", 0.8), ("x_arp", 0.5), ("x_arp_rate", 1.0), ("x_arp_shape", 1.0), ("x_arp_span", 1.0)] },
     Passage { n: 56, preset: "forest psy", unix: 1798315200.0, bar: 8, bars: 16, sets: &[("x_arp", 0.6), ("x_arp_shape", 0.3)] },
     Passage { n: 57, preset: "tech house", unix: 1798315200.0, bar: 44, bars: 8, sets: &[("x_key", 1.0), ("x_key_move", 0.5), ("x_arp", 1.0), ("x_arp_rate", 0.5), ("x_ext9", 1.0), ("x_voicing", 1.0), ("x_arp_span", 0.5)] },
+    // Its two presets, sixteen bars of each.
+    Passage { n: 58, preset: "psydub", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    Passage { n: 59, preset: "melodic techno", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

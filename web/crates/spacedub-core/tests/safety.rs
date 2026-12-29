@@ -742,3 +742,28 @@ fn the_contemporary_dials_at_their_most_stay_inside_the_limits() {
         assert!(db(peak(&l)) < -80.0, "shift {}: still sounding a long while after Stop: {:.1}", shift, db(peak(&l)));
     }
 }
+
+/// New ground, batch 3: `psydub` and `melodic techno`, with the supersaw
+/// and the arpeggio at their most (the arpeggio in sixteenths over three
+/// octaves in every block, all of it and of the stab and the pad on the
+/// supersaw), the pad, House chords, the octave drops and Drop impact at
+/// full, the organ up 6 dB beside the stab, the low shelf and the makeup
+/// at 6 dB. Against the same passage with the two at rest the sub sees no
+/// more: half a decibel at the most.
+#[test]
+fn the_supersaw_and_the_arpeggio_stay_inside_the_limits() {
+    for preset in ["psydub", "melodic techno"] {
+        let with = |x: f64| -> Vec<(&str, f64)> {
+            vec![
+                ("x_super", x), ("x_arp", x), ("x_arp_rate", 0.5), ("x_arp_span", 1.0), ("x_pad", 1.0), ("x_house_chords", 1.0), ("x_octave", 1.0), ("x_drop_impact", 1.0),
+                ("organ.fader", 6.0), ("x_key", 1.0),
+            ]
+        };
+        for bar in [20, 60] {
+            let rest = limits_of(preset, &with(0.0), bar, 1798315200.0, false);
+            let b = limits_of(preset, &with(1.0), bar, 1798315200.0, false);
+            println!("{} from bar {} with the supersaw and the arpeggio at 100%: under 160 Hz {:.1} dB (loudest second {:.1}); at rest {:.1} ({:.1})", preset, bar, b.0, b.1, rest.0, rest.1);
+            assert!(b.0 <= rest.0 + 0.5 && b.1 <= rest.1 + 0.5, "{} from bar {}: under 160 Hz {:.1} ({:.1}), at rest {:.1} ({:.1})", preset, bar, b.0, b.1, rest.0, rest.1);
+        }
+    }
+}

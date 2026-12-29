@@ -401,3 +401,57 @@ fn the_arpeggio_goes_to_the_supersaw_by_its_dial() {
         assert!(x.1 == y.1 && x.2[np::FREQ] == y.2[np::F0] && y.2[np::F0 + 2] == y.2[np::F0] * 2.0 && x.2[np::PAN] == y.2[np::PAN]);
     }
 }
+
+// ---- the presets --------------------------------------------------------------
+
+const MADE_FROM: &[(&str, &str)] = &[("psydub", "zion orbit"), ("melodic techno", "techno")];
+
+#[test]
+fn no_new_preset_leans_harder_on_the_sub_than_its_parent() {
+    for (new, parent) in MADE_FROM {
+        let (a, b) = (tuning(new), tuning(parent));
+        for k in ["bass_shelf_db", "bus_makeup", "bass.fader", "glue_makeup", "band_trim"] {
+            assert!(a[k] <= b[k], "{}: {} is {} and {}'s is {}", new, k, a[k], parent, b[k]);
+        }
+    }
+}
+
+/// `psydub` is a slow track near 92 BPM with an arpeggio in threes and a
+/// supersaw pad; `melodic techno` is four on the floor at its parent's
+/// tempo with an arpeggio up and down in sixteenths, half of it on the
+/// acid voice and half on the supersaw, and the offbeat bass. Counted over
+/// the first ninety-six bars of the track at 14:00.
+#[test]
+fn psydub_and_melodic_techno_are_what_they_say() {
+    for (name, parent) in MADE_FROM {
+        let (n, step) = perf(name, 0, 96, &[]);
+        let (p, pstep) = perf(parent, 0, 96, &[]);
+        let bpm = 15.0 / step;
+        let plucks = n.iter().filter(|x| x.0 == voice::SUPER && x.2[np::F0] == x.2[np::F0 + 1]).count();
+        // (The acid voice's notes without a squelch are the arpeggio's.)
+        let acid = n.iter().filter(|x| x.0 == voice::ACID_STAB && x.2[np::ACID_SQUELCH].is_nan()).count();
+        let blocks = (0..12).filter(|b| n.iter().any(|x| x.0 == voice::SUPER && x.2[np::F0] == x.2[np::F0 + 1] && x.1 >= *b as f64 * 128.0 * step - 0.001 && x.1 < (*b + 1) as f64 * 128.0 * step - 0.01)).count();
+        println!(
+            "ninety-six bars of {} at {:.0} BPM: the arpeggio in {} of 12 blocks, {} notes on the acid voice and {} supersaw plucks; {} supersaw pads and {} organs of the pad; {} stabs and {} supersaw stabs; {} kicks, {} bass notes. Its parent {}: {:.0} BPM, {} kicks, {} bass notes, {} stabs",
+            name, bpm, blocks, acid, plucks, count(&n, voice::SUPER_PAD), n.iter().filter(|x| x.0 == voice::ORGAN && x.2[np::DUR] as f64 > step * 4.0).count(),
+            count(&n, voice::STAB), count(&n, voice::SUPER) - plucks, count(&n, voice::KICK), count(&n, voice::BASS),
+            parent, 15.0 / pstep, count(&p, voice::KICK), count(&p, voice::BASS), count(&p, voice::STAB)
+        );
+        assert!(plucks > 300 && count(&n, voice::SUPER_PAD) >= 8, "{}: {} plucks, {} pads", name, plucks, count(&n, voice::SUPER_PAD));
+        assert!((4..=11).contains(&blocks), "{}: the arpeggio in {} of 12 blocks", name, blocks);
+        assert_eq!(count(&p, voice::SUPER) + count(&p, voice::SUPER_PAD), 0);
+        if *name == "psydub" {
+            assert!((bpm - 92.0).abs() <= 3.3, "psydub at {} BPM", bpm);
+        } else {
+            assert!((bpm - 15.0 / pstep).abs() < 0.01, "melodic techno at {} BPM, techno at {}", bpm, 15.0 / pstep);
+            // Four on the floor: as many kicks as its parent, to within the drops.
+            assert!(count(&n, voice::KICK) as f64 > count(&p, voice::KICK) as f64 * 0.8);
+        }
+    }
+    let kind = |v: f64, k: f64| ((v.clamp(0.0, 1.0) * k).floor().min(k - 1.0)) as usize;
+    let (pd, mt) = (tuning("psydub"), tuning("melodic techno"));
+    // In threes, up, two octaves; sixteenths, up and down, two octaves.
+    assert_eq!((pd["x_arp"], kind(pd["x_arp_rate"], 3.0), kind(pd["x_arp_shape"], 4.0), kind(pd["x_arp_span"], 3.0)), (0.6, 2, 0, 1));
+    assert_eq!((mt["x_arp"], kind(mt["x_arp_rate"], 3.0), kind(mt["x_arp_shape"], 4.0), kind(mt["x_arp_span"], 3.0)), (0.7, 1, 2, 1));
+    assert_eq!((pd["x_key"], mt["x_key"], mt["feel_bass"], pd["x_tempo_pin"]), (0.3, 0.4, 8.0, 92.0));
+}
