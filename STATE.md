@@ -36,7 +36,12 @@ ground", has what was measured and the table of retrofits.
 - **"Kitchen only"** (2026-12-28, his ask; the SuperCollider panel only):
   a button in Output that has the kitchen laptop play the phone stream,
   with its own volume. The command is `kitchen_cmd` in
-  `config/local.yaml`. No music has been played through it yet.
+  `config/local.yaml`. He heard it on 2026-12-29: it works, and was too
+  quiet with its slider at the top. The stream is the limiter's output,
+  near full scale, but mostly sub-bass (three marks: -17 to -20 LUFS, -26
+  to -29 above 120 Hz). The kitchen laptop's player now adds 10 dB ahead
+  of its own limiters (its files are in his vault, not here); the slider
+  was left at 68, about the old top. The boost has not been heard.
 - **The station has a length of turn** (2026-12-28, his ask): 20 minutes
   to a day, under the two presets on both pages. Not heard.
 - **The Rust tests hold `feel_gap` at 1** (`Config::with` in every test's
