@@ -197,6 +197,9 @@ impl Desk {
         d.add("cloud.freeze", 0.0, 1.0, 0.0, Func::Freeze, false);
         d.add("cloud_freeze_now", 0.0, 1.0, 0.0, Func::Freeze, false);
         d.add("x_rumble", 0.0, 1.0, 0.0, Func::Ctl(ctl::RM_MIX, Conv::Lin), true);
+        // The chorus on the chord strips, and which of its three kinds.
+        d.add("x_chorus", 0.0, 1.0, 0.0, Func::Ctl(ctl::CH_MIX, Conv::Lin), true);
+        d.add("x_chorus_kind", 0.0, 1.0, 0.0, Func::Ctl(ctl::CH_KIND, Conv::Lin), true);
 
         d.add("bus_sweep", 20.0, 4000.0, 20.0, Func::Ctl(ctl::D_SWEEP, Conv::Lin), false);
         d.add("bus_drive", 0.0, 18.0, 6.0, Func::Ctl(ctl::D_DRIVE, Conv::Db), true);

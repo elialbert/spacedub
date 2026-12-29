@@ -14,7 +14,7 @@
 //!   master: the safety bus                   -> out
 
 use super::band::{Band, Cx};
-use super::desk::{Chamber, Clip, Cloud, DeskOut, DevIn, Echo, MicPlay, News, Room, Rumble, Spring, Stereo, Strip, Tape, Tunnel, ZERO};
+use super::desk::{Chamber, Chorus, Clip, Cloud, DeskOut, DevIn, Echo, MicPlay, News, Room, Rumble, Spring, Stereo, Strip, Tape, Tunnel, ZERO};
 use super::master::{Master, Meter, Tone};
 use super::ugens::SUB;
 use crate::events::{ctl, Event, NSTRIP, S_CHAMBER, S_ECHO, S_MIC, S_NEWS, S_ROOM, S_SPRING, S_TAPE};
@@ -22,6 +22,8 @@ use crate::prng::Xo;
 use crate::safety;
 
 const RING_SECONDS: usize = 30;
+/// The strips the chorus is on (`x_chorus`): stab, skank, organ, melodica.
+const CHORUSED: [usize; 4] = [6, 7, 8, 9];
 
 /// A band note more than this late is not played.
 const LATE_NOTE_S: f32 = 0.06;
@@ -42,6 +44,8 @@ pub struct Engine {
     cloud: Cloud,
     tunnels: [Tunnel; 2],
     rumble: Rumble,
+    /// On the stab, the skank, the organ and the melodica.
+    chorus: [Chorus; 4],
     room: Room,
     desk_out: DeskOut,
     master: Master,
@@ -90,6 +94,7 @@ impl Engine {
             cloud: Cloud::new(sr),
             tunnels: [Tunnel::new(sr), Tunnel::new(sr)],
             rumble: Rumble::new(sr),
+            chorus: [Chorus::new(sr), Chorus::new(sr), Chorus::new(sr), Chorus::new(sr)],
             room,
             desk_out: DeskOut::new(sr),
             master: Master::new(sr),
@@ -314,6 +319,10 @@ impl Engine {
         // Kick rumble in place ahead of the kick strip (index 3).
         if self.rumble.process(&mut self.in_bus[3], &self.ctl) {
             self.live[3] = true;
+        }
+        // The chorus in place ahead of the chord strips, in the same way.
+        for (k, s) in CHORUSED.into_iter().enumerate() {
+            self.live[s] = self.chorus[k].process(&mut self.in_bus[s], self.live[s], &self.ctl);
         }
 
         // ---- source strips ----------------------------------------------

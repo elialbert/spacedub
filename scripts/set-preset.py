@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""scripts/set-preset.py NAME "a line for the header" key=value...
+
+Change dials in a preset file that is there (a retrofit, or a technique
+turned on in a preset of an earlier batch): the named dials are set or
+added, the lines stay sorted, and the line is added to the end of the
+header. Nothing else in the file moves.
+"""
+import sys
+from pathlib import Path
+
+D = Path(__file__).resolve().parent.parent / "config/presets"
+name, what = sys.argv[1:3]
+sets = dict(kv.split("=") for kv in sys.argv[3:])
+if name in ("e1", "plain", "bare", "biokinetics", "dubstep"):
+    sys.exit(f"{name} is not to be touched (docs/NEW_GROUND_PLAN.md, section 2)")
+
+
+def num(x):
+    s = f"{round(float(x), 4):.4f}".rstrip("0")
+    return s + "0" if s.endswith(".") else s
+
+
+path = D / f"{name}.yaml"
+head, vals = [], {}
+for line in path.read_text().splitlines():
+    if line.startswith("#"):
+        head.append(line)
+    elif ":" in line:
+        k, v = line.rsplit(":", 1)
+        vals[k.strip()] = v.strip()
+for k, v in sets.items():
+    vals[k] = num(v)
+out = head + [f"# {what}"] + [f"{k}: {v}" for k, v in sorted(vals.items())]
+path.write_text("\n".join(out) + "\n")
+print(name, "now has", ", ".join(f"{k} {vals[k]}" for k in sets))

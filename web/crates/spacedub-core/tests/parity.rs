@@ -110,6 +110,9 @@ const CASES: &[Case] = &[
     // And the two presets of the batch.
     Case { n: 40, preset: "lovers rock", unix: 1798318800.0, sets: &[], station: None },
     Case { n: 41, preset: "dub disco", unix: 1798318800.0, sets: &[], station: None },
+    // New ground, batch 2: the two presets Eli asked for beside it.
+    Case { n: 42, preset: "hip hop", unix: 1798315200.0, sets: &[], station: None },
+    Case { n: 43, preset: "chill hip hop", unix: 1798315200.0, sets: &[], station: None },
 ];
 
 fn dump(case: &Case) -> Vec<String> {
@@ -432,6 +435,9 @@ const PASSAGES: &[Passage] = &[
     // comes back from the main drop at bar 94 a tone up, the pad with it.
     // (`sc_dump_23` was posted again for the same: one line more.)
     Passage { n: 51, preset: "liquid", unix: 1798315200.0, bar: 90, bars: 8, sets: &[] },
+    // New ground, batch 2: `hip hop` and `chill hip hop`.
+    Passage { n: 52, preset: "hip hop", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
+    Passage { n: 53, preset: "chill hip hop", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

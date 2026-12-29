@@ -666,6 +666,46 @@ fn key_changes_and_major_keys_stay_inside_the_limits() {
     both("liquid", 80, 1798315200.0);
 }
 
+/// `hip hop` and `chill hip hop` (made beside batch 2, from `trip hop`):
+/// with what they lean on at its most, as `trip hop` is held in batch 0's
+/// test, and the chorus at full.
+#[test]
+fn the_hip_hop_presets_stay_inside_the_limits() {
+    let most: &[(&str, f64)] = &[
+        ("x_break", 1.0), ("x_break_grit", 1.0), ("x_break_squash", 1.0), ("x_break_chop", 1.0), ("x_break_pitch", -12.0), ("feel_deep", 1.0),
+        ("x_octave", 1.0), ("x_tail", 1.0), ("x_drop_impact", 1.0), ("x_pad", 1.0), ("x_console", 1.0), ("x_chorus", 1.0), ("x_chorus_kind", 1.0),
+    ];
+    for bar in [20, 60] {
+        limits_of("hip hop", most, bar, 1798315200.0, false);
+        limits_of("chill hip hop", most, bar, 1798315200.0, false);
+    }
+}
+
+/// New ground, batch 2: the chorus on the chord strips, at full in each
+/// of its three kinds, in the two presets that have it, with the pad, the
+/// house chords, the octave drops and Drop impact at full, the skank and
+/// the organ up 6 dB beside the stab and the melodica, the low shelf and
+/// the makeup at 6 dB. Against the same passage with the chorus at rest
+/// the sub sees no more: half a decibel at the most, over the passage and
+/// in its loudest second.
+#[test]
+fn the_chorus_stays_inside_the_limits() {
+    for preset in ["lovers rock", "dub disco"] {
+        let with = |chorus: f64, kind: f64| -> Vec<(&str, f64)> {
+            vec![
+                ("x_chorus", chorus), ("x_chorus_kind", kind), ("x_pad", 1.0), ("x_house_chords", 1.0), ("x_octave", 1.0), ("x_drop_impact", 1.0),
+                ("skank.fader", 6.0), ("organ.fader", 6.0), ("x_melodica", 1.0),
+            ]
+        };
+        let rest = limits_of(preset, &with(0.0, 0.0), 20, 1798315200.0, false);
+        for (name, kind) in [("chorus", 0.0), ("ensemble", 0.5), ("flanger", 1.0)] {
+            let b = limits_of(preset, &with(1.0, kind), 20, 1798315200.0, false);
+            println!("{} with the {} at 100%: under 160 Hz {:.1} dB (loudest second {:.1}); at rest {:.1} ({:.1})", preset, name, b.0, b.1, rest.0, rest.1);
+            assert!(b.0 <= rest.0 + 0.5 && b.1 <= rest.1 + 0.5, "{} with the {}: under 160 Hz {:.1} ({:.1}), at rest {:.1} ({:.1})", preset, name, b.0, b.1, rest.0, rest.1);
+        }
+    }
+}
+
 #[test]
 fn the_contemporary_dials_at_their_most_stay_inside_the_limits() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");

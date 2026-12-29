@@ -112,7 +112,12 @@ pub mod ctl {
     pub const D_CONSOLE: usize = B + 50;
     /// Kick rumble: cavernous sidechained low-end techno rumble on the kick strip.
     pub const RM_MIX: usize = B + 51;
-    pub const N: usize = B + 52;
+    /// The chorus on the chord strips (New ground, batch 2), which kind,
+    /// and a bar of the riddim in seconds, from the sequencer: not a dial.
+    pub const CH_MIX: usize = B + 52;
+    pub const CH_KIND: usize = B + 53;
+    pub const CH_BAR: usize = B + 54;
+    pub const N: usize = B + 55;
 
     /// What every control is before the desk has set it: the SynthDefs'
     /// own defaults.
@@ -141,6 +146,7 @@ pub mod ctl {
         c[T_TRIM] = 0.5;
         c[TN_TUNE] = 0.35;
         c[TN_ROOT] = 49.0;
+        c[CH_BAR] = 2.5;
         c[CL_PITCH] = 0.5;
         c
     }

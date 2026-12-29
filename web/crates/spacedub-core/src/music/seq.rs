@@ -776,6 +776,8 @@ impl Controller {
         let bpm = r.bpm;
         // The tunnel is tuned to the riddim's key.
         self.ctl(crate::events::ctl::TN_ROOT, midicps(r.root as f64));
+        // The flanger (`x_chorus_kind`) sweeps over eight bars of it.
+        self.ctl(crate::events::ctl::CH_BAR, self.seq.step_dur * 16.0);
         self.seq.tuned_key = 0;
         self.seq.riddim = Some(r);
         // The echo is in time with the riddim: three sixteenths.

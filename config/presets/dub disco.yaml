@@ -2,6 +2,7 @@
 # Dub disco: deep house's floor at 112 BPM in a major key (60% of riddims), the Organ house bass with its octave jump under a plucked layer, congas, shaker and open hats up, the clap, the dub hand on the builds (the breath keeps its echo and the last beat is thrown into it), a longer and louder echo, and the band back from the main drop in another key four tracks in five.
 # Made from deep house by an agent, 2026-12-29 (docs/NEW_GROUND_PLAN.md, batch 1: key change and major keys). Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# Ensemble at 35% (2026-12-29; New ground, batch 2): the string machine's three wavering copies on the stab, the skank and the organ. x_chorus at 0 is the preset as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -226,6 +227,8 @@ x_breakdown: 0.4
 x_build_filter: 0.7
 x_causal: 1.0
 x_chord_fm: 0.15
+x_chorus: 0.35
+x_chorus_kind: 0.5
 x_clap: 0.8
 x_clap_ease: 0.7
 x_cloud: 0.25

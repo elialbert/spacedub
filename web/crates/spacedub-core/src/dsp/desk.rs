@@ -787,6 +787,183 @@ impl Rumble {
     }
 }
 
+// ---- the chorus ---------------------------------------------------------
+
+/// The chorus (`x_chorus`, `x_chorus_kind`): a chorus, an ensemble or a
+/// flanger in place on a chord strip's input bus, ahead of the strip. See
+/// `sdChorus` in desk.scd, which says what each kind is. Only what is above
+/// 160 Hz goes through it, and noise comes out as loud as it went in. At 0
+/// it does not run, and with nothing on the strip it rests once its lines
+/// are empty.
+pub struct Chorus {
+    hp: [[Biquad; 2]; 2],
+    lo: [[Biquad; 2]; 2],
+    /// Once more on the way into the lines.
+    feed_hp: [Biquad; 2],
+    dl: [[Delay; 3]; 2],
+    /// The sweeps, in turns: the chorus's two, the ensemble's slow and
+    /// fast, the flanger's.
+    ph: [f64; 5],
+    mix_lag: Lag,
+    feed_lag: Lag,
+    is: [Lag; 3],
+    mix_r: Ramp,
+    feed_r: Ramp,
+    g_r: Ramp,
+    w0_r: Ramp,
+    w12_r: Ramp,
+    t_r: [[Ramp; 3]; 2],
+    /// Blocks left to run after the strip has gone quiet.
+    tail: u32,
+    on: bool,
+    sr: f32,
+}
+impl Chorus {
+    pub fn new(sr: f32) -> Chorus {
+        let kr = krate(sr);
+        let line = || [Delay::new(0.02, sr), Delay::new(0.02, sr), Delay::new(0.02, sr)];
+        Chorus {
+            hp: [[Biquad::new(hpf(160.0, sr)); 2]; 2],
+            lo: [[Biquad::new(lpf(160.0, sr)); 2]; 2],
+            feed_hp: [Biquad::new(hpf(160.0, sr)); 2],
+            dl: [line(), line()],
+            ph: [0.0; 5],
+            mix_lag: Lag::new(0.1, kr),
+            feed_lag: Lag::new(0.02, kr),
+            is: [Lag::new(0.2, kr); 3],
+            mix_r: Ramp::default(),
+            feed_r: Ramp::default(),
+            g_r: Ramp::default(),
+            w0_r: Ramp::default(),
+            w12_r: Ramp::default(),
+            t_r: [[Ramp::default(); 3]; 2],
+            tail: 0,
+            on: false,
+            sr,
+        }
+    }
+    fn clear(&mut self) {
+        for ch in 0..2 {
+            for k in 0..2 {
+                self.hp[ch][k].clear();
+                self.lo[ch][k].clear();
+            }
+            self.feed_hp[ch].clear();
+            for d in self.dl[ch].iter_mut() {
+                d.clear();
+            }
+        }
+    }
+    /// `live` says the strip has sound this block. Answers whether it has
+    /// any after the chorus.
+    pub fn process(&mut self, io: &mut Stereo, live: bool, c: &[f32]) -> bool {
+        let sr = self.sr;
+        let want = clipf(c[ctl::CH_MIX], 0.0, 1.0);
+        let m = self.mix_lag.next(want);
+        if m <= 1e-4 && want <= 1e-4 {
+            if self.on {
+                self.on = false;
+                self.tail = 0;
+                self.clear();
+                self.feed_lag = Lag::new(0.02, krate(sr));
+            }
+            self.mix_r.snap(0.0);
+            self.feed_r.snap(0.0);
+            return live;
+        }
+        self.on = true;
+        let feed = self.feed_lag.next(if want > 1e-4 { 1.0 } else { 0.0 });
+        let k = (clipf(c[ctl::CH_KIND], 0.0, 1.0) * 3.0).floor().min(2.0) as usize;
+        let mut is = [0.0f32; 3];
+        for (j, v) in is.iter_mut().enumerate() {
+            *v = self.is[j].next(if j == k { 1.0 } else { 0.0 });
+        }
+        let g = clipf(m * is[2] * 0.6, 0.0, 0.6);
+        let r3 = 1.0 / 3.0f32.sqrt();
+        let (w0, w12) = (1.0 + is[1] * (r3 - 1.0), is[1] * r3);
+        // The delay times now, and the sweeps moved on a block.
+        let tau = 2.0 * PI;
+        let s = |turns: f64| (tau * turns).sin() as f32;
+        let mut t = [[0.0f32; 3]; 2];
+        for ch in 0..2 {
+            let cf = ch as f64;
+            let mut ens = [0.0f32; 3];
+            for (i, e) in ens.iter_mut().enumerate() {
+                let off = (i as f64 / 3.0) + (cf / 6.0);
+                *e = 0.006 + s(self.ph[2] + off) * 0.0009 + s(self.ph[3] + off) * 0.00008;
+            }
+            let cho = 0.0095 + s(self.ph[ch]) * 0.0025;
+            let fla = 0.001 * 5.0f32.powf((s(self.ph[4] + cf * 0.25) + 1.0) * 0.5);
+            t[ch] = [((cho * is[0]) + (ens[0] * is[1]) + (fla * is[2])) * sr, ens[1] * sr, ens[2] * sr];
+        }
+        let bar = clipf(c[ctl::CH_BAR], 0.5, 8.0);
+        let block = SUB as f64 / sr as f64;
+        for (p, hz) in self.ph.iter_mut().zip([0.3, 0.5, 0.6, 6.0, 1.0 / (bar as f64 * 8.0)]) {
+            *p += hz * block;
+            *p -= p.floor();
+        }
+        // Awake while the strip sounds and until the lines have emptied.
+        if live {
+            self.tail = (0.25 * krate(sr)) as u32 + 2;
+        } else if self.tail == 0 {
+            self.mix_r.snap(m);
+            self.feed_r.snap(feed);
+            self.g_r.snap(g);
+            self.w0_r.snap(w0);
+            self.w12_r.snap(w12);
+            for ch in 0..2 {
+                for i in 0..3 {
+                    self.t_r[ch][i].snap(t[ch][i]);
+                }
+            }
+            return false;
+        } else {
+            self.tail -= 1;
+            if self.tail == 0 {
+                self.clear();
+                return false;
+            }
+        }
+        self.mix_r.target(m);
+        self.feed_r.target(feed);
+        self.g_r.target(g);
+        self.w0_r.target(w0);
+        self.w12_r.target(w12);
+        for ch in 0..2 {
+            for i in 0..3 {
+                self.t_r[ch][i].target(t[ch][i]);
+            }
+        }
+        for i in 0..SUB {
+            let mix = self.mix_r.next();
+            let feed = self.feed_r.next();
+            let g = self.g_r.next();
+            let (w0, w12) = (self.w0_r.next(), self.w12_r.next());
+            // (By the root of the dial: see `sdChorus`.)
+            let th = mix.max(0.0).sqrt() * std::f32::consts::FRAC_PI_4;
+            let (dry_g, wet_g) = (th.cos() - 1.0, th.sin() * (1.0 - g * g).sqrt());
+            for ch in 0..2 {
+                let dry = io[ch][i];
+                let x = self.hp[ch][0].next(dry);
+                let x = self.hp[ch][1].next(x);
+                let low = self.lo[ch][0].next(dry);
+                let low = self.lo[ch][1].next(low);
+                let f = self.feed_hp[ch].next(x) * feed;
+                // The first line is a comb: what it plays goes round again.
+                let a = self.dl[ch][0].tap_c(self.t_r[ch][0].next() - 1.0);
+                self.dl[ch][0].write(f + a * g);
+                let b = self.dl[ch][1].tap_c(self.t_r[ch][1].next() - 1.0);
+                self.dl[ch][1].write(f);
+                let d = self.dl[ch][2].tap_c(self.t_r[ch][2].next() - 1.0);
+                self.dl[ch][2].write(f);
+                let wet = sanitize((a * w0) + ((b + d) * w12));
+                io[ch][i] = dry + ((low + x) - dry) * (mix * 20.0).min(1.0) + (x * dry_g) + (wet * wet_g);
+            }
+        }
+        true
+    }
+}
+
 // ---- the cloud ----------------------------------------------------------
 
 #[derive(Clone, Copy, Default)]

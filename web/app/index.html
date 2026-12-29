@@ -873,6 +873,8 @@ function build() {
   ctl('dChords', 'x_pad', 'Pad: the chord held on the organ with a slow front, from one chord to the next', 'pct');
   sw('dChordsSw', 'x_rave', 'Rave stabs (with House chords up): ');
   ctl('dChords', 'x_pump', 'Pump: the kick ducks the chords', 'db');
+  ctl('dChords', 'x_chorus', 'Chorus: delayed, wavering copies of the stab, the skank, the organ and the melodica beside the dry ones', 'pct');
+  ctl('dChords', 'x_chorus_kind', 'Chorus is: chorus, ensemble (from 33%, a string machine), flanger (from 67%, a slow sweep over eight bars)', 'pct');
   ctl('dChords', 'x_seq', 'Hypnotic sequence: a dark acid line of 7, 9, 11 or 13 steps against the bar', 'pct');
   // Drums and groove
   ctl('dDrums', 'x_ghosts', 'The drummer\'s hands: ghost notes on the rim, uneven hits, a late kick', 'pct');
@@ -1269,7 +1271,7 @@ async function randomPreset() {
 const GENRES = [
   ['Roots dub', ['dub plate', 'black ark', 'nyabinghi', 'on-u live', 'mc session', 'call and answer', 'melodic', 'phrygian', 'odd time', 'plain', 'bare', 'lovers rock']],
   ['Deep dub and dub techno', ['deep night', 'ghost room', 'space echo', 'zion orbit', 'tunnel dread', 'pressure', 'berlin chord', 'broken pole', 'biokinetics']],
-  ['Downtempo and ambient', ['trip hop']],
+  ['Downtempo and ambient', ['trip hop', 'hip hop', 'chill hip hop']],
   ['House and garage', ['deep house', 'piano house', 'tech house', 'club 128', 'ukg bounce', 'minimal', 'dub disco']],
   ['Techno', ['techno', 'dark rumble', 'acid warehouse']],
   ['Psytrance', ['darkpsy', 'forest psy']],

@@ -527,6 +527,8 @@
 		if(changed) { manual = List.new };
 		// The tunnel is tuned to the riddim's key.
 		ctx[\tunnelRoot] !? { |f| f.(r[\root].midicps) };
+		// The flanger (`x_chorus_kind`) sweeps over eight bars of it.
+		ctx[\chorusBar] !? { |f| f.(stepDur * 16) };
 		tunedKey = 0;
 		// The echo is in time with the riddim: three sixteenths.
 		if(moved) {

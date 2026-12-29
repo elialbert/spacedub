@@ -2,6 +2,7 @@
 # Lovers rock: melodic's roots harmony in a major key (85% of riddims; two in three of those with the flat seventh). The chords on the electric piano (Synth down), the organ bubble up, the melodica and the horn, a few vocal chops, a short warm room. Soft: little crunch, no Drop impact, fewer drops, brakes and sirens.
 # Made from melodic by an agent, 2026-12-29 (docs/NEW_GROUND_PLAN.md, batch 1: major keys). Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# Chorus at 45% (2026-12-29; New ground, batch 2): the chorus on the electric piano, the skank, the organ and the melodica. x_chorus at 0 is the preset as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -221,6 +222,8 @@ x_bass_throw: 0.196
 x_brake: 0.05
 x_causal: 1.0
 x_chord_fm: 0.0
+x_chorus: 0.45
+x_chorus_kind: 0.0
 x_cloud: 0.0
 x_cloud_pitch: 0.5
 x_console: 0.0

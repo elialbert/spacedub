@@ -62,6 +62,8 @@
 	// tunnel (a pair of damped combs) across the echo's and the chamber's
 	// returns. See "Contemporary dub" in spec.md.
 	var cloud, cloudBuf, cloudAwake = false, tunnels, freezeSet, rumble;
+	// New ground, batch 2: the chorus on the chord strips.
+	var choruses;
 	// The strips the kick pumps (`x_pump`).
 	var pumped = [\stab, \skank, \organ, \melodica, \sigh, \horn, \drone];
 
@@ -464,6 +466,68 @@
 		ReplaceOut.ar(bus, in + wet);
 	}).add;
 
+	// The chorus (`x_chorus`, `x_chorus_kind`): one effect in three kinds, in
+	// place on a chord strip's input bus ahead of the strip, so that the
+	// strip's fader, mute, high-pass and sends have it too. One synth each
+	// for the stab, the skank, the organ (which carries the pad) and the
+	// melodica.
+	//   kind under a third   chorus: one delay line a side, 7 to 12 ms,
+	//                        swept at 0.3 Hz on the left and 0.5 on the right
+	//   kind to two thirds   ensemble: three lines a side a third of a turn
+	//                        apart, 6 ms moved at two rates at once (0.9 ms
+	//                        at 0.6 Hz, 0.08 ms at 6 Hz), the right side's a
+	//                        sixth of a turn from the left's: a string machine
+	//   kind above           flanger: one line a side, 1 to 5 ms and back
+	//                        over eight bars of the riddim (`bar` is a bar in
+	//                        seconds, from the sequencer), the right side a
+	//                        quarter turn behind, with feedback of 0.6 of
+	//                        the dial
+	// Only what is above 160 Hz goes through it. The strip is split in two
+	// at 160 Hz and put together again (all of it by a twentieth of the
+	// dial, as the tunnel does); the bottom half is left as it is, and the
+	// top half is mixed with the delayed top (high-passed once more on its
+	// way into the lines: without that a tone at 100 Hz lost a decibel and
+	// a half to the ensemble) by the cosine and the sine of
+	// an eighth of a turn at the most, so that noise comes out as loud as it
+	// went in: at 100% the dry and the delayed are equal. The angle goes by
+	// the root of the dial, so that the delayed copy is 15 dB under the dry
+	// at 5%, 9 under at 20%, 5 under at 45% and level with it at 100%: in a
+	// straight line 20% was 16 dB under, which is next to nothing. The three lines of
+	// the ensemble are each brought down by the root of three, and the
+	// flanger's line by what its feedback adds, for the same reason. The
+	// loudest a steady tone can come out is 3 dB over what went in with the
+	// chorus, 5.7 with the ensemble and 6.5 with the flanger, all at 100%.
+	// The flanger's loop is inside `CombC`, a sample at a time, so its
+	// shortest delay is not a control block long: the decay time asked for
+	// is the one that makes the loop's gain what is wanted, whatever the
+	// delay. At 0 the synth pauses itself and the bus is not touched; it
+	// pauses a second and a half after its input is closed, as the tunnel
+	// does, so that the lines are empty by then.
+	SynthDef(\sdChorus, { |bus = 0, mix = 0, kind = 0, bar = 2.5|
+		var in = In.ar(bus, 2), m = Lag.kr(mix.clip(0, 1), 0.1);
+		var off = (m <= 0.0001) * (mix <= 0.0001);
+		var x = HPF.ar(HPF.ar(in, 160), 160), split = LPF.ar(LPF.ar(in, 160), 160) + x;
+		var k = (kind.clip(0, 1) * 3).floor.min(2);
+		var isC = Lag.kr(k < 0.5, 0.2), isE = Lag.kr((k > 0.5) * (k < 1.5), 0.2), isF = Lag.kr(k > 1.5, 0.2);
+		var g = (m * isF * 0.6).clip(0, 0.6), th = m.sqrt * 0.25pi, feed = HPF.ar(x, 160) * Lag.kr(mix > 0.0001, 0.02);
+		var w0 = 1 + (isE * (3.sqrt.reciprocal - 1)), w12 = isE * 3.sqrt.reciprocal;
+		var wet = 2.collect { |c|
+			var ens = 3.collect { |i|
+				var ph = 2pi * ((i / 3) + (c / 6));
+				0.006 + (SinOsc.kr(0.6, ph) * 0.0009) + (SinOsc.kr(6, ph) * 0.00008);
+			};
+			var cho = 0.0095 + (SinOsc.kr([0.3, 0.5][c]) * 0.0025);
+			var fla = 0.001 * (5 ** ((SinOsc.kr((bar.clip(0.5, 8) * 8).reciprocal, c * 0.5pi) + 1) * 0.5));
+			var t0 = (cho * isC) + (ens[0] * isE) + (fla * isF);
+			// A loop gain of g: 60 dB down in log(0.001) / log(g) trips.
+			var first = CombC.ar(feed[c], 0.02, t0, t0 * (0.001.log / g.max(0.000001).log));
+			var rest = DelayC.ar(feed[c], 0.02, ens[1]) + DelayC.ar(feed[c], 0.02, ens[2]);
+			((first * w0) + (rest * w12)) * (1 - (g * g)).sqrt;
+		};
+		PauseSelf.kr(off * (Sweep.kr(off) > 1.5));
+		ReplaceOut.ar(bus, in + ((split - in) * (m * 20).min(1)) + (x * (th.cos - 1)) + (Sanitize.ar(wet) * th.sin));
+	}).add;
+
 	// Room tone: mains hum (50 Hz, as in Kingston), air and hiss. Quiet.
 	// It is there to give the echo something to chew on when the band is
 	// muted. Off when the engine starts.
@@ -667,6 +731,9 @@
 			};
 			// In-place ahead of the kick strip so kick.mute and kick.hpf govern the rumble too.
 			rumble = Synth(\sdRumble, [\bus, inBus[\kick]], strips[\kick], \addBefore);
+			// The chorus, ahead of each chord strip in the same way.
+			choruses = [\stab, \skank, \organ, \melodica].select { |n| strips[n].notNil }
+				.collect { |n| Synth(\sdChorus, [\bus, inBus[n]], strips[n], \addBefore) };
 			fx = IdentityDictionary.new;
 			fxNames.do { |n, i|
 				fx[n] = Synth((echo: \sdEcho, spring: \sdSpring, chamber: \sdChamber)[n], [
@@ -812,6 +879,13 @@
 			add.(\cloud_freeze_now, 0, 1, 0, { freezeSet.() }, false);
 			// Kick rumble: cavernous sidechained low-end techno rumble on the kick strip.
 			add.(\x_rumble, 0, 1, 0, { |v| rumble.set(\mix, v); if(v > 0.0001) { rumble.run(true) } });
+			// The chorus on the chord strips (stab, skank, organ, melodica),
+			// and which of its three kinds: chorus, ensemble (from a third),
+			// flanger (from two thirds). Each synth pauses itself at 0.
+			add.(\x_chorus, 0, 1, 0, { |v| choruses.do { |c| c.set(\mix, v); if(v > 0.0001) { c.run(true) } } });
+			add.(\x_chorus_kind, 0, 1, 0, { |v| choruses.do { |c| c.set(\kind, v) } });
+			// The sequencer says how long a bar is: the flanger's sweep.
+			ctx[\chorusBar] = { |secs| choruses.do { |c| c.set(\bar, secs) } };
 
 			add.(\bus_sweep, 20, 4000, 20, { |v| deskOut.set(\sweep, v) }, false);
 			add.(\bus_drive, 0, 18, 6, { |v| deskOut.set(\drive, v.dbamp) });
@@ -1001,7 +1075,7 @@
 			// turns the station off.
 			stSkip = IdentitySet[\band_hand, \cond_auto, \tape_bpm, 'echo.time'];
 			stSnap = IdentitySet[\glue_on, \glue_sc_hpf, \x_causal, \x_news_drops, \x_mono_bass, \lean_on,
-				\mic_on, \news_on, \feel_bass, \x_four_floor, \x_dancehall, \x_house_bpm, \x_tempo_pin, \x_break_double, \x_rave];
+				\mic_on, \news_on, \feel_bass, \x_four_floor, \x_dancehall, \x_house_bpm, \x_tempo_pin, \x_break_double, \x_rave, \x_chorus_kind];
 			stFeel = (slow: \feel_slow, sparse: \feel_sparse, static: \feel_melodic, bass: \feel_bass,
 				restless: \feel_restless, phrygian: \x_phrygian, offbeat: \x_offbeat, phrase4: \x_phrase4, poly: \x_poly,
 				fourFloor: \x_four_floor, fast: \x_fast, dancehall: \x_dancehall, short: \feel_short, subject: \x_subject, gap: \feel_gap,
@@ -1471,7 +1545,7 @@
 				{ k == "bus_drive" } { 2 + (r * 10) }
 				{ k == "feel_bass" } { (r * 17).floor }
 				{ k.beginsWith("cond_") } { (r - 0.5) * 0.7 }
-				{ k == "x_bass_kind" } { (r * 3).floor * 0.5 }
+				{ (k == "x_bass_kind") or: { k == "x_chorus_kind" } } { (r * 3).floor * 0.5 }
 				{ ["x_four_floor", "x_house_bpm", "x_dancehall", "x_mono_bass", "x_tight_drops", "x_causal", "x_news_drops", "x_break_double", "x_rave"].includesEqual(k) } {
 					if(r < 0.3) { 1 } { 0 } }
 				{ (k.beginsWith("x_") or: { k == "echo.head2" } or: { k == "duck_db" }) and: { base <= lo } } {
