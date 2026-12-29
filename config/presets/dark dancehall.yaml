@@ -3,6 +3,7 @@
 # Tuned to showcase the Lab and Desk controls. Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # Machine drums at 33%, 2026-12-29 (New ground, batch 4). x_kit 0 is the preset as it was. Not heard.
+# The 808 at 25%, 2026-12-29 (batch 5's retrofit): a quarter of the bass's notes, the downbeats first, are a kick whose tail is the note, in place of the dembow's kick there. With the dial at 0 it is as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.55
@@ -215,6 +216,7 @@ tvocals.pre: 0.0
 tvocals.send_chamber: -60.0
 tvocals.send_echo: -60.0
 tvocals.send_spring: -60.0
+x_808: 0.25
 x_arc: 0.5
 x_aux_catch: 0.55
 x_b2_bass: 0.68

@@ -402,3 +402,71 @@ fn grime_amapiano_footwork_and_digital_dub_are_what_they_say() {
     assert!(threes > 30 && threes < 110);
 }
 
+// ---- the retrofit -------------------------------------------------------------
+
+/// One strip of a preset alone, its sends shut and the conductor off: a
+/// minute from bar 8, with dials moved.
+fn solo(preset: &str, strip: &str, sets: &[(&str, f64)]) -> Pair {
+    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+    cfg.preset_name = Some(preset.into());
+    let mut m = spacedub_core::machine::Machine::new(cfg, UNIX);
+    m.p("cond_auto", 0.0);
+    m.p("x_saved", 0.0);
+    for n in spacedub_core::events::BAND.iter().chain(spacedub_core::events::FX.iter()) {
+        m.p(&format!("{}.fader", n), if *n == strip { 0.0 } else { -60.0 });
+    }
+    for k in ["send_echo", "send_spring", "send_chamber"] {
+        m.p(&format!("{}.{}", strip, k), -60.0);
+    }
+    for (k, v) in sets {
+        m.p(k, *v);
+    }
+    m.c.goto_bar(8.0);
+    m.cmd("band\tplay");
+    m.skip(1.0);
+    m.capture(60.0)
+}
+
+/// The retrofit: `halftime` has the 808 at 30% and `dark dancehall` at
+/// 25%, less than half of `footwork`'s 70%. Each with the dial at 0 is
+/// the preset as it was (their fixtures were posted so from the dev
+/// engine before the dial was raised). What the dial did: which notes
+/// are the 808's, how many kicks stood down, and what the bass's strip
+/// and the kick's have under 160 Hz, alone and together.
+#[test]
+fn the_retrofit_is_light_and_says_what_it_did() {
+    let (ht, dd, fw) = (tuning("halftime"), tuning("dark dancehall"), tuning("footwork"));
+    assert_eq!((ht["x_808"], dd["x_808"]), (0.3, 0.25));
+    assert!(ht["x_808"] <= fw["x_808"] / 2.0 && dd["x_808"] <= fw["x_808"] / 2.0);
+    for t in [&ht, &dd] {
+        assert_eq!(t.get("x_bass_alt").copied().unwrap_or(0.0), 0.0);
+    }
+    for preset in ["halftime", "dark dancehall"] {
+        let (was, step) = perf(preset, 0, 96, &[("x_808", 0.0)]);
+        let (is, _) = perf(preset, 0, 96, &[]);
+        let e = count(&is, voice::EIGHT);
+        for v in 0..26u8 {
+            if v != voice::BASS && v != voice::EIGHT && v != voice::KICK {
+                assert_eq!(count(&is, v), count(&was, v), "{}: voice {} moved", preset, v);
+            }
+        }
+        assert_eq!(count(&is, voice::BASS) + e, count(&was, voice::BASS));
+        let downs = is.iter().filter(|x| x.0 == voice::EIGHT && ((x.1 / step / 16.0).fract() * 16.0).round() % 16.0 == 0.0).count();
+        let (ba, bb) = (solo(preset, "bass", &[("x_808", 0.0)]), solo(preset, "bass", &[]));
+        let (ka, kb) = (solo(preset, "kick", &[("x_808", 0.0)]), solo(preset, "kick", &[]));
+        let sum = |a: &Pair, b: &Pair| -> Pair { (a.0.iter().zip(b.0.iter()).map(|(x, y)| x + y).collect(), a.1.clone()) };
+        let (ta, tb) = (sum(&ba, &ka), sum(&bb, &kb));
+        println!(
+            "ninety-six bars of {}: {} of its {} bass notes are the 808's ({} on a downbeat), and {} kicks of {} stand down; every other voice as it was. A minute from bar 8, under 160 Hz: the bass's strip alone {:.1} dB as it was and {:.1} now, the kick's {:.1} and {:.1}, the two together {:.1} and {:.1}; the bass strip's peak {:.1} and {:.1}",
+            preset, e, count(&was, voice::BASS), downs, count(&was, voice::KICK) - count(&is, voice::KICK), count(&was, voice::KICK),
+            band_db(&ba, 20.0, 160.0), band_db(&bb, 20.0, 160.0), band_db(&ka, 20.0, 160.0), band_db(&kb, 20.0, 160.0), band_db(&ta, 20.0, 160.0), band_db(&tb, 20.0, 160.0), pk(&ba), pk(&bb)
+        );
+        assert!(e > 10 && e * 2 < count(&was, voice::BASS), "{}: {} of the 808", preset, e);
+        assert!(count(&is, voice::KICK) < count(&was, voice::KICK));
+        // No more under 160 Hz than it had with the kick's strip (the
+        // bass's has a little more: it carries those kicks now).
+        assert!(band_db(&bb, 20.0, 160.0) <= band_db(&ba, 20.0, 160.0) + 1.0);
+        assert!(band_db(&tb, 20.0, 160.0) <= band_db(&ta, 20.0, 160.0) + 0.3);
+    }
+}
+

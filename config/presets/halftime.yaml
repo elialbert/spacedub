@@ -3,6 +3,7 @@
 # Written by an agent. Not heard.
 # Break squash at 60% (2026-12-28; Eli, hearing the break: the smaller drums between the big hits were quiet in the mix).
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# The 808 at 30%, 2026-12-29 (batch 5's retrofit): three in ten of the bass's notes, the downbeats first, are a kick whose tail is the note, and the break's kick stands down there. With the dial at 0 it is as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -215,6 +216,7 @@ tvocals.pre: 0.0
 tvocals.send_chamber: -60.0
 tvocals.send_echo: -60.0
 tvocals.send_spring: -60.0
+x_808: 0.3
 x_arc: 0.7
 x_aux_catch: 0.0
 x_b2_bass: 0.0
