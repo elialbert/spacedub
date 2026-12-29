@@ -67,12 +67,9 @@ bug and what was left for his ear. Nothing found reaches the sub.
   the repo's), passed `scripts/check-safety.py` and kept a Mark's clip
   with sound in it. `web/test/browser.mjs` passes. The dev engine was
   stopped afterwards.
-- **The live engine and panel run the code of before this** (the engine
-  since 14:59, the show playing; the panel since 12:54). Neither was
-  restarted, since he was listening: the engine needs one for every fix
-  in `engine/` (Marks keep no clip until then), the panel for
-  `board.js`'s caching only. The board's own fixes are live: the page
-  is read from disk.
+- **The engine is off** (`state/off`, his switch at 15:14) and loads
+  every fix in `engine/` when he switches it on: Marks keep a clip
+  again from then. The panel was restarted at 15:50 and has its own.
 
 **The new-ground plan is built: all nine batches and the wrap-up.**
 (2026-12-29.) [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md) opens
@@ -111,8 +108,8 @@ last three batches has been heard.
   `web/test/browser.mjs` passes, with a check that the nine new dials
   are on the page and on the board. The dev engine was stopped
   afterwards.
-- **The SC engine was switched on at 14:59** and runs all of this, the
-  board's meter changes too.
+- **The SC engine ran all of this from 14:59 to 15:14**, the board's
+  meter changes too, and is off again (above).
 - **`bass_panel` is in `main`** (his ask, 2026-12-29; a fast-forward):
   the board's Bass style keys. Its browser check pressed a key before
   the check of the preset's name, which then read "with changes since":
