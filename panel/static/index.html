@@ -972,6 +972,7 @@ function build() {
     ['Log drum', 'Amapiano: short notes off the beat that answer each other across two bars, with the octave and the fifth.'],
     ['Slides', 'Footwork and trap: one or two long notes a bar, each sliding into the next, up or down a fourth, a fifth or an octave.'],
     ['Deep space', 'Deep dubstep: one held anchor, an answer after the snare or on a pickup, and the end of the second bar left empty. The answers have more of their harmonics.']];
+  window.BASS_STYLES = BASS;   // the board's Bass style module reads them (board.js)
   if (has('feel_bass')) BASS.forEach(([name], i) => {
     const b = document.createElement('button'); b.textContent = name;
     b.onclick = () => { P('feel_bass', i); draw('feel_bass'); };

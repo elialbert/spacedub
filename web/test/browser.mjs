@@ -115,8 +115,11 @@ try {
   check(info.presets.length >= 10 && info.preset === 'e1', 'the presets came with the page', `${info.presets.length}, "${info.preset}" loaded`);
   check(await js(`return document.getElementById('kStrips').children.length === 26 && document.getElementById('pList').children.length >= 10;`), 'the page built its controls');
   // The board (panel/static/board.js): the same controls as a desk, over the page.
-  const brd = await js(`spacedubBoard(true); const q = s => document.querySelectorAll('#board ' + s).length; const say = [...document.querySelectorAll('#board .bd-push label')].some(l => l.textContent === 'Say one now'); const r = [q('.bd-strip'), q('.bd-mod'), q('.bd-k'), q('.bd-pre'), say]; spacedubBoard(false); return r;`);
+  const brd = await js(`spacedubBoard(true); const q = s => document.querySelectorAll('#board ' + s).length; const say = [...document.querySelectorAll('#board .bd-push label')].filter(l => l.textContent === 'Say one now').length === 2; const r = [q('.bd-strip'), q('.bd-mod'), q('.bd-k'), q('.bd-pre'), say, q('.bd-style'), q('.bd-style.lit')]; spacedubBoard(false); return r;`);
   check(brd[0] === 26 && brd[1] >= 15 && brd[2] > 350 && brd[3] >= 10 && brd[4], 'the board shows every strip and dial', `${brd[0]} strips, ${brd[1]} modules, ${brd[2]} knobs and lamps, ${brd[3]} presets`);
+  // The bass's styles are keys in a module of their own, and pressing one sets the style.
+  const sty = await js(`spacedubBoard(true); const k = [...document.querySelectorAll('#board .bd-style')]; const was = SD.st.desk.feel_bass; k[16].click(); await new Promise(r => setTimeout(r, 500)); const r = [SD.st.desk.feel_bass, k.filter(b => b.classList.contains('lit')).map(b => b.textContent)]; P('feel_bass', was); spacedubBoard(false); return r;`);
+  check(brd[5] >= 21 && brd[6] === 1 && sty[0] === 16 && sty[1].join() === 'Wobble', 'the board has a key for every bass style', `${brd[5]} keys; a press of the seventeenth plays "${sty[1].join()}"`);
   check(await js(`return document.querySelectorAll('#pList h3').length >= 7 && ![...document.querySelectorAll('#pList button, #stDay option')].some(b => b.textContent === 'e1') && document.getElementById('pNow').textContent === 'Preset: the starting tuning';`), 'the presets are under genres, and the starting tuning is in no list');
 
   // START

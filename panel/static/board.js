@@ -52,12 +52,15 @@ window.meters = function (v) {
 // The page's groups, as modules. A group this list does not know goes
 // into "More", so nothing the page has is left off the board.
 const DIALS = [
-  ['Tone', ['dTone']], ['Tempo & form', ['dForm', 'dFormSw']], ['Bass', ['dBass', 'dBassSw']],
+  ['Tone', ['dTone']], ['Tempo & form', ['dForm', 'dFormSw']], ['Bass', ['dBass', 'dBassSw']], ['Bass style', []],
   ['Chords & melody', ['dChords', 'dChordsSw']], ['Drums & groove', ['dDrums']], ['The break', ['dBreak', 'dBreakSw']],
   ['Visitors', ['dVisit']], ['Space', ['dSpace', 'dSpaceSw']], ['Phaser', ['dPhase']],
   ['Conductor', ['cBias', 'dCond', 'dCondSw']], ['Builds & drops', ['dBuild']], ['Story', ['dStory']],
-  ['Your voice', ['oMicSw', 'oMicCtl']], ['Headlines', ['oNewsSw', 'oNewsCtl']], ['The day', ['oLeanSw']],
+  ['Your voice', ['oMicSw', 'oMicCtl']], ['Headlines', ['oNewsSw', 'oNewsCtl']],
 ];
+// Groups of the page that are left off the board: the day's lean on the
+// keys (Eli, 2026-12-29: it does not need to be here).
+const LEFT_OFF = ['oLeanSw'];
 const RACK = [
   ['Tape echo', ['kEcho']], ['Spring', ['kSpring']], ['Chamber', ['kChamber']],
   ['Bus', ['kBus', 'dRide', 'dMix', 'dMixSw']], ['Room tone', ['kRoom']],
@@ -429,7 +432,7 @@ function layout() {
   for (const k in boxes) delete boxes[k];
   const strips = st.strips || [], spec = st.spec || {};
   [S.dials, S.rack, S.strips].forEach(e => e.textContent = '');
-  S.reels = null; presetSig = ''; S.lv = []; S.lvHold = []; S.vis = {}; S.say = null;
+  S.reels = null; presetSig = ''; S.lv = []; S.lvHold = []; S.vis = {}; S.say = null; S.rec = null;
   if (!strips.length) { S.dials.appendChild(el('div', 'bd-wait', (st.power || {}).off ? 'THE ENGINE IS OFF' : 'WAITING FOR THE ENGINE')); return; }
 
   // Each parameter once: the desk's own units first, then the music dials.
@@ -460,21 +463,42 @@ function layout() {
   rack[1][2] = g => g.appendChild(push('Strike the spring', () => send({ cmd: 'strike' })));
   rack[4][2] = g => { if (dk.room_on !== undefined) g.appendChild(lamp('room_on', 'Room tone')); };
   fill(S.rack, rack, 0);
-  const dials = DIALS.map(r => r.slice());
-  dials[2][2] = g => {   // the bass's style: a switch with a place for each
-    if (!spec.feel_bass) return;
-    const k = knob({ key: 'feel_bass', label: 'Bass style', step: true }), lab = k.querySelector('label');
-    k.classList.add('bd-sel');
-    bind('feel_bass', () => { lab.textContent = valText('feel_bass'); });
-    g.appendChild(k);
+  const dials = DIALS.map(r => r.slice()), mod = title => dials.find(r => r[0] === title);
+  // The bass's style, a module of its own beside the bass's dials: a key
+  // for each style, as the page's Bass buttons are, and the one that is
+  // playing lit. The names and what each one is are the page's own
+  // (`BASS_STYLES`), so a style added there turns up here.
+  mod('Bass style')[2] = g => {
+    const list = window.BASS_STYLES || [];
+    if (!spec.feel_bass || !list.length) return;
+    g.classList.add('bd-styles');
+    const keys = list.map(([name, what], i) => {
+      const b = el('div', 'bd-k bd-style bd-live');
+      b.appendChild(el('label', '', name));
+      b.onclick = () => { P('feel_bass', i); draw('feel_bass'); took('feel_bass'); tick(); };
+      b.addEventListener('mouseenter', () => { if (!tipAt || !tipAt.stay) tipShow(b, 'feel_bass', what, name); });
+      b.addEventListener('mouseleave', () => tipHide(b));
+      g.appendChild(b);
+      return b;
+    });
+    let last = null;
+    bind('feel_bass', () => {
+      const on = Math.round(dk.feel_bass || 0);
+      if (on === last) return;
+      keys.forEach((b, i) => b.classList.toggle('lit', i === on));
+      if (last !== null && keys[on]) touched(keys[on], 'feel_bass');
+      last = on;
+    });
   };
-  dials[6][2] = g => [['melodica', 'Melodica'], ['horn', 'Hook & answer'], ['perc', 'Hand drums'], ['sigh', 'Sigh'], ['siren', 'Siren'], ['drone', 'Drone']].forEach(([v, name]) => {
+  mod('Visitors')[2] = g => [['melodica', 'Melodica'], ['horn', 'Hook & answer'], ['perc', 'Hand drums'], ['sigh', 'Sigh'], ['siren', 'Siren'], ['drone', 'Drone']].forEach(([v, name]) => {
     if (spec['x_' + v]) g.appendChild(S.vis[v] = push(name + ' now', () => send({ cmd: 'p', k: 'visit_' + v, v: 1 })));
   });
-  dials[9][2] = g => { if (dk.cond_auto !== undefined) g.appendChild(lamp('cond_auto', 'Conductor on')); };
+  mod('Conductor')[2] = g => { if (dk.cond_auto !== undefined) g.appendChild(lamp('cond_auto', 'Conductor on')); };
   // The page's own "Say one now" (From outside): a headline through the vocoder at once.
-  dials[13][2] = g => { if ($('newsPlay')) g.appendChild(S.say = push('Say one now', press('newsPlay'))); };
-  const rest = [...new Set(cat.map(c => c.parent).filter(p => !where[p] && !/^ks[rb]_|^dMutes$|^dVisitLv$/.test(p)))];
+  // And its "Play one now" (Your voice): one of the recordings into the echo at once.
+  mod('Your voice')[2] = g => { if ($('recPlay')) g.appendChild(S.rec = push('Say one now', press('recPlay'))); };
+  mod('Headlines')[2] = g => { if ($('newsPlay')) g.appendChild(S.say = push('Say one now', press('newsPlay'))); };
+  const rest = [...new Set(cat.map(c => c.parent).filter(p => !where[p] && !LEFT_OFF.includes(p) && !/^ks[rb]_|^dMutes$|^dVisitLv$/.test(p)))];
   if (rest.length) dials.push(['More', rest]);
   fill(S.dials, dials, 2);
 
@@ -633,6 +657,7 @@ function tick() {
   const doing = playing ? String(c.gestures || '') : '';
   for (const v in S.vis) S.vis[v].classList.toggle('lit', (VIS[v] || new RegExp('\\b' + v + '\\b')).test(doing));
   if (S.say) S.say.classList.toggle('off', $('newsPlay').disabled);
+  if (S.rec) S.rec.classList.toggle('off', $('recPlay').disabled);
   if (/\bbuild/.test(doing)) S.drop.classList.add('on'); else if (!S.drop._pressed) S.drop.classList.remove('on');
   if (S.reels) {
     S.reels.classList.toggle('run', !!on);
@@ -851,6 +876,14 @@ html.bd-open { overflow: hidden; }
 .bd-push.lit .bd-key { box-shadow: 0 2px 0 #0c0d0c, 0 0 9px var(--c), inset 0 1px 0 #ffffff30, inset 0 -8px 0 var(--c); }
 .bd-push.lit label { color: #fff; }
 .bd-sel label { color: var(--c); font-weight: 700; }
+/* the bass's styles: two keys to a knob's height, the one playing lit */
+.bd-styles { grid-template-rows: repeat(calc(var(--rows) * 2), calc((var(--ks) + 27px) / 2)); grid-auto-columns: calc(var(--cw) * 1.3); }
+.bd-style { justify-content: center; margin: 2px; border-radius: 3px; cursor: pointer; background: linear-gradient(#4a4d4b, #2a2c2b); box-shadow: 0 1px 0 #0c0d0c, 0 2px 3px #0008, inset 0 1px 0 #ffffff30, inset 0 -2px 0 var(--c); }
+.bd-style label { margin: 0; cursor: pointer; pointer-events: none; }
+.bd-style:active { transform: translateY(1px); }
+.bd-style.lit { background: var(--c); box-shadow: 0 1px 0 #0c0d0c, 0 0 9px var(--c), inset 0 1px 0 #ffffff60; }
+.bd-style.lit label { color: #101110; font-weight: 700; }
+.bd-style.hot { filter: brightness(1.35); }
 .bd-sw .bd-led { margin: calc((var(--ks) - 11px) / 2) 0; width: 11px; height: 11px; --c: var(--mc, #5dfc9a); }
 .bd-mod .bd-sw .bd-led { --c: #5dfc9a; }
 .bd-reels { grid-column: span 2; }

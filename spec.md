@@ -3359,8 +3359,13 @@ open on a monitor while the phone drives.
   fine hand); press a lamp to turn a switch over; hold a throw or the
   runaway. Start, Hold, Skip, Mark, Conductor, Give back, Build & drop,
   Strike the spring, a button for each visitor, Say one now (a headline
-  at once, in the Headlines module; dim while none are ready) and the
-  presets are buttons. A label by the pointer names the control and gives its value,
+  at once, in the Headlines module, and a piece of a recording at once,
+  in Your voice; each dim while there is none) and the presets are
+  buttons. **Bass style** is a module of its own beside Bass: a key for
+  each of the bass's styles, the page's Bass buttons, with the one
+  playing lit and what each is in the label by the pointer (it was one
+  stepped knob among the bass's dials, named by its value, and Eli did
+  not find it: 2026-12-29). A label by the pointer names the control and gives its value,
   and follows the value while it is dragged. A double click puts a knob
   or a fader back to what the loaded preset has (it asks the engine for
   the list of changes, so a change past the engine's first 80 is not
@@ -3398,9 +3403,11 @@ open on a monitor while the phone drives.
   `build()`, so it learns every control the page makes, with its name,
   range and group: a dial added to the page is on the board with nothing
   done here. A group the board does not know goes into a module called
-  More. It sets a parameter through the page's `P()` and redraws through
+  More, but for the ones it leaves off on purpose (`LEFT_OFF`: the day's
+  lean on the keys, which Eli did not want on the board). The bass's
+  styles come from the page too (`BASS_STYLES`). It sets a parameter through the page's `P()` and redraws through
   the page's `reg()`.
-- **Not on it:** the echo-time pads and tap tempo, the tape's transport,
+- **Not on it:** the day's lean (The day), the echo-time pads and tap tempo, the tape's transport,
   saving and deleting presets, the station, the output switch and the
   power button, and Calibrate, which stays behind its lock on the page.
   What comes next is in [`docs/BOARD_NEXT.md`](docs/BOARD_NEXT.md).
