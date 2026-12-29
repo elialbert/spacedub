@@ -22,6 +22,10 @@ pub enum Mode {
     Aeolian,
     Dorian,
     Phrygian,
+    /// Major keys (`x_major`): the major scale, and the major scale with
+    /// a flat seventh.
+    Ionian,
+    Mixolydian,
     /// The hand-written riddim has none.
     None,
 }
@@ -31,7 +35,31 @@ impl Mode {
             Mode::Aeolian => "aeolian",
             Mode::Dorian => "dorian",
             Mode::Phrygian => "phrygian",
+            Mode::Ionian => "ionian",
+            Mode::Mixolydian => "mixolydian",
             Mode::None => "nil",
+        }
+    }
+    pub fn is_major(self) -> bool {
+        self == Mode::Ionian || self == Mode::Mixolydian
+    }
+    /// The five notes the hooks, the chops, the pings and the creatures
+    /// are made of: the major pentatonic in a major key.
+    pub fn penta(self) -> [f64; 5] {
+        match self {
+            Mode::Phrygian => [0.0, 1.0, 5.0, 7.0, 10.0],
+            Mode::Ionian | Mode::Mixolydian => [0.0, 2.0, 4.0, 7.0, 9.0],
+            _ => [0.0, 3.0, 5.0, 7.0, 10.0],
+        }
+    }
+    /// The seven notes of the scale.
+    pub fn scale(self) -> [i32; 7] {
+        match self {
+            Mode::Dorian => [0, 2, 3, 5, 7, 9, 10],
+            Mode::Phrygian => [0, 1, 3, 5, 7, 8, 10],
+            Mode::Ionian => [0, 2, 4, 5, 7, 9, 11],
+            Mode::Mixolydian => [0, 2, 4, 5, 7, 9, 10],
+            _ => [0, 2, 3, 5, 7, 8, 10],
         }
     }
 }
@@ -75,15 +103,17 @@ pub struct Feel {
     pub subject: f64,
     /// House tempo: the tempo is drawn from 120 to 128.
     pub house_bpm: f64,
+    /// Major keys (`x_major`): the odds a riddim is major.
+    pub major: f64,
 }
 impl Default for Feel {
     fn default() -> Feel {
-        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0 }
+        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0 }
     }
 }
 impl Feel {
-    pub fn key(&self) -> [f64; 16] {
-        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast, self.dancehall, self.short, self.subject, self.house_bpm, self.gap]
+    pub fn key(&self) -> [f64; 17] {
+        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast, self.dancehall, self.short, self.subject, self.house_bpm, self.gap, self.major]
     }
 }
 
@@ -132,8 +162,12 @@ pub struct Riddim {
     pub switches: Vec<Pattern>,
     /// What the dials were, so the sequencer can tell a riddim that has
     /// been written again from the one it is playing. None for the hand's.
-    pub feel: Option<[f64; 16]>,
+    pub feel: Option<[f64; 17]>,
     pub hand: bool,
+    /// Key change (`x_key`): the root of the riddim this is a copy of,
+    /// where the sequencer is playing a step from a copy with its root
+    /// moved. None on every riddim's own record.
+    pub home_root: Option<i32>,
 }
 
 impl Riddim {
@@ -552,11 +586,16 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
             mode = Mode::Phrygian;
         }
     }
-    let scale: [i32; 7] = match mode {
-        Mode::Dorian => [0, 2, 3, 5, 7, 9, 10],
-        Mode::Phrygian => [0, 1, 3, 5, 7, 8, 10],
-        _ => [0, 2, 3, 5, 7, 8, 10],
-    };
+    // Major keys (`x_major`): the odds that the riddim is major, whatever
+    // minor it had drawn: ionian one time in three, mixolydian two. One
+    // number from a generator of its own, and the choice of the two made
+    // out of it, so at 0 nothing else about any riddim moves.
+    let x_major = clip(feel.major, 0.0, 1.0);
+    let hm = Rng::new(seed_mix(seed, 6163.0)).next();
+    if hm < x_major {
+        mode = if ((hm * 61.7) % 1.0) < (1.0 / 3.0) { Mode::Ionian } else { Mode::Mixolydian };
+    }
+    let scale: [i32; 7] = mode.scale();
     let x_fast = clip(feel.fast, 0.0, 1.0);
     // (House tempo, `x_house_bpm`: the same draw gives 120 to 128.)
     // (A tempo pin, `x_tempo_pin`, rides in the same slot: 60 or more is
@@ -595,7 +634,12 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
             .collect()
     };
     let u = rnd.next();
-    let degree2 = [3usize, 3, 6, 6, 4, 5][ix(rnd.next(), 6)];
+    let mut degree2 = [3usize, 3, 6, 6, 4, 5][ix(rnd.next(), 6)];
+    // (In ionian the chord on the seventh degree is diminished: the
+    // second's, a minor chord, is played in its place.)
+    if mode == Mode::Ionian && degree2 == 6 {
+        degree2 = 1;
+    }
     let bars2: Vec<usize> = [[0usize, 0, 1, 1], [0, 0, 0, 1], [0, 1, 0, 1], [0, 0, 1, 0]][ix(rnd.next(), 4)].to_vec();
     // Below the default the odds of a single chord fall away to none.
     let single = u < if still >= 0.7 { 0.4 + (0.55 * still) } else { 0.785 * (still / 0.7).powf(1.5) };
@@ -761,6 +805,8 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         match mode {
             Mode::Dorian => "minor (dorian)",
             Mode::Phrygian => "phrygian",
+            Mode::Ionian => "major",
+            Mode::Mixolydian => "major (mixolydian)",
             _ => "minor",
         }
     );
@@ -1300,6 +1346,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         name,
         seed,
         script_seed: None,
+        home_root: None,
         root,
         mode,
         bpm,
@@ -1321,7 +1368,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         bass_phrases: phrases,
         mid_phrases: mids,
         switches,
-        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }, x_short, x_subj, if pin > 0.0 { pin } else if x_house_bpm { 1.0 } else { 0.0 }, clip(feel.gap, 0.0, 1.0)]),
+        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }, x_short, x_subj, if pin > 0.0 { pin } else if x_house_bpm { 1.0 } else { 0.0 }, clip(feel.gap, 0.0, 1.0), x_major]),
         hand: false,
     }
 }
@@ -1336,6 +1383,7 @@ pub fn hand() -> Riddim {
         name: "hand one-drop in G minor".into(),
         seed: 0.0,
         script_seed: None,
+        home_root: None,
         root: 31,
         mode: Mode::None,
         bpm: 132.0,

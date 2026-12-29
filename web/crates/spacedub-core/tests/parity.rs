@@ -96,6 +96,17 @@ const CASES: &[Case] = &[
     Case { n: 32, preset: "trip hop", unix: 1798315200.0, sets: &[], station: None },
     Case { n: 33, preset: "deep 140", unix: 1798315200.0, sets: &[], station: None },
     Case { n: 34, preset: "minimal", unix: 1798315200.0, sets: &[], station: None },
+    // Key change (`x_key`, batch 1): the bars the key changes at are
+    // posted after the gestures. Every drop with the move a tone where the
+    // root is A1 and a minor third is asked; every drop a fourth, an octave
+    // down; and the main drop alone.
+    Case { n: 35, preset: "tech house", unix: 1798315200.0, sets: &[("x_key", 1.0), ("x_key_move", 0.5)], station: None },
+    Case { n: 36, preset: "dub plate", unix: 1798315200.0, sets: &[("x_key", 1.0), ("x_key_move", 1.0)], station: None },
+    Case { n: 37, preset: "melodic", unix: 1798315200.0, sets: &[("x_key", 0.5), ("x_key_move", 0.25)], station: None },
+    // Major keys (`x_major`, batch 1): a day of major riddims with the
+    // hook and its answer in the script, and a day half major.
+    Case { n: 38, preset: "melodic", unix: 1798315200.0, sets: &[("x_major", 1.0), ("x_melodica", 1.0), ("x_horn", 1.0)], station: None },
+    Case { n: 39, preset: "piano house", unix: 1798315200.0, sets: &[("x_major", 0.5)], station: None },
 ];
 
 fn dump(case: &Case) -> Vec<String> {
@@ -156,9 +167,9 @@ fn no_bass_note_below_the_lowest() {
     let mut low = f64::MAX;
     let feels = [
         Feel::default(),
-        Feel { slow: 0.38, sparse: 0.32, static_: 0.29, restless: 0.89, phrygian: 0.33, offbeat: 0.5, phrase4: 0.5, poly: 0.5, bass: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0 },
-        Feel { slow: 0.0, sparse: 0.0, static_: 0.88, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 6.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0 },
-        Feel { slow: 0.0, sparse: 0.0, static_: 0.85, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 7.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0 },
+        Feel { slow: 0.38, sparse: 0.32, static_: 0.29, restless: 0.89, phrygian: 0.33, offbeat: 0.5, phrase4: 0.5, poly: 0.5, bass: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0 },
+        Feel { slow: 0.0, sparse: 0.0, static_: 0.88, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 6.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0 },
+        Feel { slow: 0.0, sparse: 0.0, static_: 0.85, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 7.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0 },
     ];
     for i in 0..500 {
         let r = generate(seed_mix(i as f64, 777.0), None, &feels[i % 4], 36.7);
@@ -190,7 +201,7 @@ fn the_generator_repeats() {
 fn four_on_the_floor_and_on_the_beat_bass() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::seed_mix;
-    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.88, bass: 6.0, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0 };
+    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.88, bass: 6.0, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0 };
     for i in 0..20 {
         let r = generate(seed_mix(i as f64, 999.0), None, &feel, 36.7);
         assert_eq!(r.skeleton, Skeleton::Steppers);
@@ -213,7 +224,7 @@ fn four_on_the_floor_and_on_the_beat_bass() {
 fn rolling_16ths_and_tempo_boost() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::seed_mix;
-    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 7.0, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0 };
+    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 7.0, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0 };
     let want = vec![1.0, 2.0, 3.0, 5.0, 6.0, 7.0, 9.0, 10.0, 11.0, 13.0, 14.0, 15.0];
     for i in 0..20 {
         let r = generate(seed_mix(i as f64, 1001.0), None, &feel, 36.7);
@@ -233,8 +244,8 @@ fn rolling_16ths_and_tempo_boost() {
 fn offbeat_pump_and_dark_gallop_bass() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::{midicps, seed_mix};
-    let f_off = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 8.0, restless: 0.4, phrygian: 0.78, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.12, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0 };
-    let f_gal = Feel { slow: 0.0, sparse: 0.0, static_: 0.86, bass: 9.0, restless: 0.52, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.62, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0 };
+    let f_off = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 8.0, restless: 0.4, phrygian: 0.78, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.12, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0 };
+    let f_gal = Feel { slow: 0.0, sparse: 0.0, static_: 0.86, bass: 9.0, restless: 0.52, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.62, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0 };
     let want_off = vec![2.0, 6.0, 10.0, 14.0];
     let want_gal = vec![2.0, 3.0, 6.0, 7.0, 10.0, 11.0, 14.0, 15.0];
     for i in 0..20 {
@@ -264,7 +275,7 @@ fn offbeat_pump_and_dark_gallop_bass() {
 fn dancehall_dembow_and_tight_bass_returns() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::{midicps, seed_mix};
-    let f_dh = Feel { slow: 0.42, sparse: 0.0, static_: 0.8, bass: 10.0, restless: 0.5, phrygian: 0.72, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 1.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0 };
+    let f_dh = Feel { slow: 0.42, sparse: 0.0, static_: 0.8, bass: 10.0, restless: 0.5, phrygian: 0.72, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 1.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0 };
     for i in 0..20 {
         let r = generate(seed_mix(i as f64, 1004.0), None, &f_dh, 36.7);
         assert_eq!(r.skeleton, Skeleton::Steppers);
@@ -397,6 +408,19 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 41, preset: "trip hop", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
     Passage { n: 42, preset: "deep 140", unix: 1798315200.0, bar: 24, bars: 16, sets: &[] },
     Passage { n: 43, preset: "minimal", unix: 1798315200.0, bar: 8, bars: 16, sets: &[] },
+    // Key change (`x_key`): the bars either side of a drop the band comes
+    // back from in another key. A house floor a tone up; a pad and a drone
+    // that end at the change and begin again; a minor third up from D1
+    // under the tunnel's presets.
+    Passage { n: 44, preset: "tech house", unix: 1798315200.0, bar: 44, bars: 8, sets: &[("x_key", 1.0), ("x_key_move", 0.5)] },
+    Passage { n: 45, preset: "melodic", unix: 1798315200.0, bar: 118, bars: 8, sets: &[("x_key", 1.0), ("x_key_move", 0.5), ("x_pad", 1.0), ("x_drone", 1.0)] },
+    Passage { n: 46, preset: "tunnel dread", unix: 1798315200.0, bar: 34, bars: 6, sets: &[("x_key", 1.0), ("x_key_move", 0.5), ("x_drone", 1.0)] },
+    // Major keys (`x_major`): everything that is built on the scale, in a
+    // major riddim. The hook and its answer, the hand drums, the vocal
+    // chops, the pings and the ninths; and the diatonic piano riff, the
+    // acid sequence and the creatures.
+    Passage { n: 47, preset: "melodic", unix: 1798315200.0, bar: 24, bars: 16, sets: &[("x_major", 1.0), ("x_melodica", 1.0), ("x_horn", 1.0), ("x_perc", 1.0), ("x_vox", 0.8), ("x_micro", 0.6), ("x_ext9", 1.0)] },
+    Passage { n: 48, preset: "piano house", unix: 1798315200.0, bar: 8, bars: 16, sets: &[("x_major", 1.0), ("x_seq", 0.7), ("x_squelch", 0.5)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

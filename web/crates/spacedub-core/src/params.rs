@@ -262,6 +262,8 @@ impl Desk {
         d.add("x_house_bpm", 0.0, 1.0, 0.0, Func::None, true);
         // The frame's tempo, pinned (riddim.rs): off under 60.
         d.add("x_tempo_pin", 0.0, 180.0, 0.0, Func::None, true);
+        // Major keys (riddim.rs): the odds a riddim is major. Off at 0.
+        d.add("x_major", 0.0, 1.0, 0.0, Func::None, true);
         d.add("lean_on", 0.0, 1.0, 1.0, Func::None, true);
         d.add("lean_warm", -1.0, 1.0, -1.0, Func::None, false);
         d.add("lean_light", -1.0, 1.0, -1.0, Func::None, false);
@@ -334,6 +336,11 @@ impl Desk {
         }
         for k in ["x_switch", "x_intro", "x_arc", "x_outro", "x_motif"] {
             d.add(k, 0.0, 1.0, 0.0, Func::Regen, true);
+        }
+        // Key change (`key_of` in conductor.rs): how many drops the band
+        // comes back from in another key, and which move.
+        for k in ["x_key", "x_key_move"] {
+            d.add(k, 0.0, 1.0, 0.0, Func::None, true);
         }
         d.add("build_now", 0.0, 1.0, 0.0, Func::BuildNow, false);
         for k in ["lean_density", "lean_wetness", "lean_tension"] {

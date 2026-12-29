@@ -228,11 +228,16 @@ pub struct SeqState {
     /// For tests and for comparing the engines: notes are kept here, with
     /// their time in seconds, and not sent (see `perf`).
     pub trace: Option<Vec<(u8, f64, NoteArgs)>>,
-    sent_key: Option<(f64, Option<[f64; 16]>, i64, i64)>,
+    sent_key: Option<(f64, Option<[f64; 17]>, i64, i64)>,
     /// In the breath before a drop (`x_drop_gap`) nothing is played but
     /// the one sound that has it to itself: a note begun there on a cut
     /// strip would ring on over the drop when the strip opened.
     hush: bool,
+    /// Key change (`x_key`): the copy of the riddim a step in another key
+    /// is played from (the riddim, the key, the copy), and the key the
+    /// tunnel is tuned to.
+    keyed: Option<(Rc<Riddim>, i32, Rc<Riddim>)>,
+    tuned_key: i32,
 }
 
 //          level shape open  res   grit  pulse pluck string inharm tremor swell bloom ghost attack glide
@@ -292,7 +297,7 @@ fn at(pattern: Option<&Pattern>, bar: i64) -> &[[f64; 5]] {
 /// semitones above the key's root, length in steps, level].
 pub fn motif_of(r: &Riddim, a: f64) -> Vec<[f64; 4]> {
     let mut rn = Rng::new(seed_mix(r.seed, (a * 999983.0).floor() + 5.0));
-    let penta: [f64; 5] = if r.mode == Mode::Phrygian { [0.0, 1.0, 5.0, 7.0, 10.0] } else { [0.0, 3.0, 5.0, 7.0, 10.0] };
+    let penta: [f64; 5] = r.mode.penta();
     let all: [[f64; 5]; 6] = [
         [0.0, 6.0, 12.0, 20.0, 24.0],
         [2.0, 8.0, 14.0, 16.0, 26.0],
@@ -324,7 +329,7 @@ pub fn motif_of(r: &Riddim, a: f64) -> Vec<[f64; 4]> {
 /// The horn's answer to that hook: one to three notes an octave under it.
 pub fn answer_of(r: &Riddim, a: f64, motif: &[[f64; 4]]) -> Vec<[f64; 4]> {
     let mut rn = Rng::new(seed_mix(r.seed, (a * 999983.0).floor() + 6.0));
-    let penta: [f64; 5] = if r.mode == Mode::Phrygian { [0.0, 1.0, 5.0, 7.0, 10.0] } else { [0.0, 3.0, 5.0, 7.0, 10.0] };
+    let penta: [f64; 5] = r.mode.penta();
     let last_note = motif.last().unwrap();
     let start = ((last_note[0] + 2.0) / 2.0).ceil() * 2.0;
     let space = 32.0 - start;
@@ -506,7 +511,13 @@ impl Controller {
             None => vec![110.0, 130.8, 164.8, 196.0],
             Some(r) => {
                 let bar = (((self.seq_now() - self.seq.riddim_start) / (self.seq.step_dur * 16.0)).floor() as i64).max(0);
-                self.chord_hz(r, r.chord_at(bar), low_midi, count)
+                let k = self.key_at(r, bar);
+                if k == 0 {
+                    self.chord_hz(r, r.chord_at(bar), low_midi, count)
+                } else {
+                    let moved: Vec<i32> = r.chord_at(bar).iter().map(|s| s + k).collect();
+                    self.chord_hz(r, &moved, low_midi, count)
+                }
             }
         }
     }
@@ -595,7 +606,7 @@ impl Controller {
                 }
                 if [3, 5, 6, 7, 11, 13, 14, 15].contains(&step) && h < 0.35 {
                     let mut p = note_args();
-                    p[np::FREQ] = midicps(r.root as f64 + 36.0 + [0.0, 3.0, 7.0, 5.0][((h * 11.43).floor() as usize).min(3)]) as f32;
+                    p[np::FREQ] = midicps(r.root as f64 + 36.0 + [0.0, if r.mode.is_major() { 4.0 } else { 3.0 }, 7.0, 5.0][((h * 11.43).floor() as usize).min(3)]) as f32;
                     p[np::AMP] = ((0.5 + (h * 0.8)) * trim) as f32;
                     p[np::DECAY] = 0.1;
                     p[np::SLAP] = 0.35;
@@ -646,14 +657,23 @@ impl Controller {
             voice::DRONE => {
                 // One note for the whole visit, on the root two octaves
                 // up, its fifth, and the ninth (the flat second in
-                // Phrygian).
-                if rel == 0 {
+                // Phrygian). (A key change inside the visit ends the
+                // note, and it begins again in the new key.)
+                if rel == 0 || (step == 0 && self.key_at(r, bar) != self.key_at(r, bar - 1)) {
                     let hz = midicps(r.root as f64) * 4.0;
+                    let (mut end, mut b) = (vz.to, bar + 1);
+                    while (b * 16) < end {
+                        if self.key_at(r, b) != self.key_at(r, b - 1) {
+                            end = b * 16;
+                        } else {
+                            b += 1;
+                        }
+                    }
                     let mut p = note_args();
                     p[np::F0] = hz as f32;
                     p[np::F0 + 1] = (hz * 1.5) as f32;
                     p[np::F0 + 2] = (hz * if r.mode == Mode::Phrygian { 16.0 / 15.0 } else { 9.0 / 8.0 }) as f32;
-                    p[np::DUR] = ((vz.to - vz.from) as f64 * step_dur) as f32;
+                    p[np::DUR] = ((end - n) as f64 * step_dur) as f32;
                     p[np::AMP] = trim as f32;
                     p[np::DEEP] = deep as f32;
                     self.note(voice::DRONE, when, p);
@@ -756,6 +776,7 @@ impl Controller {
         let bpm = r.bpm;
         // The tunnel is tuned to the riddim's key.
         self.ctl(crate::events::ctl::TN_ROOT, midicps(r.root as f64));
+        self.seq.tuned_key = 0;
         self.seq.riddim = Some(r);
         // The echo is in time with the riddim: three sixteenths.
         if moved {
@@ -770,8 +791,39 @@ impl Controller {
 
     /// Schedule everything that happens on one step. n counts sixteenths
     /// from the start of the riddim; `when` is seconds from now.
+    ///
+    /// Key change (`x_key`): where the conductor has the band in another
+    /// key, the step is played from a copy of the riddim with its root
+    /// moved, so that every voice that finds its pitch from the root
+    /// follows, and the riddim's own record, which the generator, the plan
+    /// and the clock read, is not touched. With the dial at rest the copy
+    /// is never made. The tunnel is tuned again where the key changes.
     fn play_step(&mut self, n: i64, when: f64) {
-        let r = self.seq.riddim.clone().unwrap();
+        let home = self.seq.riddim.clone().unwrap();
+        self.cond_ensure(&home);
+        let k = self.key_at(&home, n.div_euclid(16));
+        let r = if k == 0 {
+            home.clone()
+        } else {
+            let fresh = match &self.seq.keyed {
+                Some((h, was, _)) => !Rc::ptr_eq(h, &home) || *was != k,
+                None => true,
+            };
+            if fresh {
+                let mut c = (*home).clone();
+                c.home_root = Some(home.root);
+                c.root = home.root + k;
+                self.seq.keyed = Some((home.clone(), k, Rc::new(c)));
+            }
+            self.seq.keyed.as_ref().unwrap().2.clone()
+        };
+        self.play_step_in(r, n, when);
+        if self.seq.trace.is_none() && k != self.seq.tuned_key {
+            self.seq.tuned_key = k;
+            self.ctl(crate::events::ctl::TN_ROOT, midicps((home.root + k) as f64));
+        }
+    }
+    fn play_step_in(&mut self, r: Rc<Riddim>, n: i64, when: f64) {
         let step_dur = self.seq.step_dur;
         let bar = n.div_euclid(16);
         let step = n.rem_euclid(16);
@@ -942,11 +994,7 @@ impl Controller {
             if x_ext <= 0.0 || he >= x_ext || c.is_empty() {
                 return c;
             }
-            let scale: [i32; 7] = match r.mode {
-                Mode::Phrygian => [0, 1, 3, 5, 7, 8, 10],
-                Mode::Dorian => [0, 2, 3, 5, 7, 9, 10],
-                _ => [0, 2, 3, 5, 7, 8, 10],
-            };
+            let scale: [i32; 7] = r.mode.scale();
             if ((he * 53.9) % 1.0) < 0.6 {
                 c[0] += if scale.contains(&(c[0] + 2).rem_euclid(12)) { 2 } else { 1 };
             } else if c.len() > 1 {
@@ -1105,6 +1153,15 @@ impl Controller {
                     doing.push("triplet drop".into());
                 } else if in_triplet {
                     doing.push("triplet bars".into());
+                }
+                // (Key change: the copy the step is played from knows home.)
+                if let Some(h) = r.home_root {
+                    let by = match (r.root - h).rem_euclid(12) {
+                        2 => "a tone",
+                        3 => "a minor third",
+                        _ => "a fourth",
+                    };
+                    doing.push(format!("in {}, up {} from home", NOTE_NAMES[r.root.rem_euclid(12) as usize], by));
                 }
                 if story.on {
                     if story.intro {
@@ -1889,12 +1946,11 @@ impl Controller {
                 let pick5 = ((hs * 5.0).floor() as usize).min(4);
                 let sh: [f64; 2] = [[-2.0, 3.0], [5.0, 3.0], [-2.0, -5.0], [3.0, 5.0], [7.0, 5.0]][pick5];
                 let degs: [usize; 2] = [[5, 6], [3, 6], [2, 3], [6, 5], [4, 3]][pick5];
-                let scale: [i32; 7] = match r.mode {
-                    Mode::Phrygian => [0, 1, 3, 5, 7, 8, 10],
-                    Mode::Dorian => [0, 2, 3, 5, 7, 9, 10],
-                    _ => [0, 2, 3, 5, 7, 8, 10],
-                };
-                let dia_chord = |d: usize| -> Vec<i32> {
+                let scale: [i32; 7] = r.mode.scale();
+                // (In a major key the chord on the seventh degree is
+                // diminished: the second's is played in its place.)
+                let dia_chord = |d0: usize| -> Vec<i32> {
+                    let d = if r.mode == Mode::Ionian && d0 == 6 { 1 } else { d0 };
                     (0..4)
                         .map(|i| {
                             let ix = d + (i * 2);
@@ -1997,9 +2053,11 @@ impl Controller {
         // and not in the airlock.
         if x_pad > 0.0 && step == 0 && !in_lock {
             let cb = |b: i64| r.chord_bars[b.rem_euclid(r.chord_bars.len() as i64) as usize];
-            if bar.rem_euclid(4) == 0 || cb(bar) != cb(bar - 1) {
+            // (A key change ends the held chord: it begins again in the
+            // new key.)
+            if bar.rem_euclid(4) == 0 || cb(bar) != cb(bar - 1) || self.key_at(&r, bar) != self.key_at(&r, bar - 1) {
                 let mut held = 1;
-                while held < 4 && (bar + held).rem_euclid(4) != 0 && cb(bar + held) == cb(bar + held - 1) {
+                while held < 4 && (bar + held).rem_euclid(4) != 0 && cb(bar + held) == cb(bar + held - 1) && self.key_at(&r, bar + held) == self.key_at(&r, bar + held - 1) {
                     held += 1;
                 }
                 let hold = held as f64 * 16.0 * step_dur;
@@ -2036,7 +2094,7 @@ impl Controller {
             if hp < (0.08 + (0.3 * x_micro)) {
                 // A ping on a note of the riddim's pentatonic, three or
                 // four octaves over the root, a little late, to the right.
-                let penta: [f64; 5] = if r.mode == Mode::Phrygian { [0.0, 1.0, 5.0, 7.0, 10.0] } else { [0.0, 3.0, 5.0, 7.0, 10.0] };
+                let penta: [f64; 5] = r.mode.penta();
                 let h2 = (hp * 71.3) % 1.0;
                 let mut hz = midicps(r.root as f64 + 48.0 + penta[((h2 * 5.0).floor() as usize).min(4)] + if kp % 2 == 1 { 12.0 } else { 0.0 });
                 while hz < 800.0 {
@@ -2077,7 +2135,12 @@ impl Controller {
             let pos_c = k.rem_euclid(len);
             let h = hash(seed, (sec * 16 + pos_c) as f64, 193.0);
             if pos_c == 0 || h < (0.22 + (0.58 * x_seq)) {
-                let cell: [f64; 5] = if r.mode == Mode::Phrygian { [0.0, 1.0, 7.0, 10.0, 12.0] } else { [0.0, 3.0, 7.0, 10.0, 12.0] };
+                let cell: [f64; 5] = match r.mode {
+                    Mode::Phrygian => [0.0, 1.0, 7.0, 10.0, 12.0],
+                    Mode::Ionian => [0.0, 4.0, 7.0, 11.0, 12.0],
+                    Mode::Mixolydian => [0.0, 4.0, 7.0, 10.0, 12.0],
+                    _ => [0.0, 3.0, 7.0, 10.0, 12.0],
+                };
                 let h2 = (h * 73.1) % 1.0;
                 let semi = if pos_c == 0 { 0.0 } else { cell[((h2 * 5.0).floor() as usize).min(4)] };
                 let mut hz = midicps(r.root as f64 + 24.0 + semi + if ((h * 31.7) % 1.0) < 0.28 { 12.0 } else { 0.0 });
@@ -2117,7 +2180,7 @@ impl Controller {
                     let idx = rel - b_start;
                     let hs = hash(seed, (ph * 32 + rel) as f64, 199.0);
                     let side: f64 = if (ph + idx.div_euclid(2)).rem_euclid(2) == 1 { 1.0 } else { -1.0 };
-                    let penta: [f64; 5] = if r.mode == Mode::Phrygian { [0.0, 1.0, 5.0, 7.0, 10.0] } else { [0.0, 3.0, 5.0, 7.0, 10.0] };
+                    let penta: [f64; 5] = r.mode.penta();
                     let oct = if side > 0.0 { 36.0 } else { 24.0 };
                     let mut hz = midicps(r.root as f64 + oct + penta[((hs * 5.0).floor() as usize).min(4)]);
                     while hz < 220.0 {
@@ -2246,7 +2309,7 @@ impl Controller {
         if x_vox > 0.0 && !in_lock && !self.muted_at("stab", n) && hash(seed, bar.div_euclid(4) as f64, 271.0) < (0.25 + (0.6 * x_vox) + peak_vox) {
             let hv = hash(seed, bar.div_euclid(16) as f64, 269.0);
             let rel = (bar.rem_euclid(2) * 16 + step) as f64;
-            let penta: [f64; 5] = if r.mode == Mode::Phrygian { [0.0, 1.0, 5.0, 7.0, 10.0] } else { [0.0, 3.0, 5.0, 7.0, 10.0] };
+            let penta: [f64; 5] = r.mode.penta();
             let h2 = (hv * 61.7) % 1.0;
             for (i, e) in VOX_PATS[((hv * 4.0).floor() as usize).min(3)].iter().enumerate() {
                 if e[0] != rel {
@@ -2437,7 +2500,7 @@ impl Controller {
             bar,
             r.bars,
             jnum(r.bpm),
-            jstr(&format!("{}{}", NOTE_NAMES[r.root.rem_euclid(12) as usize], if r.mode == Mode::Phrygian { " phrygian" } else { " minor" })),
+            jstr(&format!("{}{}", NOTE_NAMES[(r.root + self.key_at(&r, bar.max(0))).rem_euclid(12) as usize], if r.mode == Mode::Phrygian { " phrygian" } else if r.mode.is_major() { " major" } else { " minor" })),
             jstr(r.skeleton.name()),
             jstr(&format!("{}{}", r.name, label)),
             jstr(&format!("{}", r.seed as i64)),

@@ -15,6 +15,18 @@
 	var lookahead = 0.15, noteNames = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 	var hooks = List.new, json, sendRiddim, sentKey = nil, drift, blockAt, character, persons, personKeys, lastMid = nil;
 	var sentNow = nil;
+	// Key change (`x_key`; the conductor's `keyAt` says which key a bar is
+	// in): see `playStep`.
+	var keyed = nil, tunedKey = 0, keyAtBar, playStepIn;
+	// Major keys (`x_major`, the generator's): what the sequencer builds on
+	// the scale. For the three minor modes each is what it was.
+	//   pentaOf  the five notes the hooks, the chops, the pings and the
+	//            creatures are made of: the major pentatonic in a major key
+	//   scaleOf  the seven, for the ninths and the diatonic chord riffs
+	var isMajor = { |mode| (mode == \ionian) or: { mode == \mixolydian } };
+	var pentaOf = { |mode| if(mode == \phrygian) { [0, 1, 5, 7, 10] } { if(isMajor.(mode)) { [0, 2, 4, 7, 9] } { [0, 3, 5, 7, 10] } } };
+	var scaleOf = { |mode| switch(mode, \phrygian, { [0, 1, 3, 5, 7, 8, 10] }, \dorian, { [0, 2, 3, 5, 7, 9, 10] },
+		\ionian, { [0, 2, 4, 5, 7, 9, 11] }, \mixolydian, { [0, 2, 4, 5, 7, 9, 10] }, { [0, 2, 3, 5, 7, 8, 10] }) };
 	// Every note of the band goes through `note`. In the breath before a
 	// drop (`x_drop_gap`) nothing is played but the one sound that has it
 	// to itself: a note begun there on a cut strip would ring on over the
@@ -272,7 +284,7 @@
 	// riddim is phrygian), mostly falling, ending on the root or the fifth.
 	motifOf = { |r, a|
 		var rn = ctx[\rngMake].(ctx[\seedMix].(r[\seed] ? 0, (a * 999983).floor + 5));
-		var penta = if(r[\mode] == \phrygian) { [0, 1, 5, 7, 10] } { [0, 3, 5, 7, 10] };
+		var penta = pentaOf.(r[\mode]);
 		var steps = [[0, 6, 12, 20, 24], [2, 8, 14, 16, 26], [0, 3, 6, 16, 22], [4, 10, 12, 22, 28], [0, 8, 11, 14, 24],
 			[2, 6, 16, 19, 22]][(rn.value * 6).floor.asInteger.min(5)];
 		var k = 3 + (rn.value * 3).floor.asInteger.min(2), idx = 2 + (rn.value * 3).floor.asInteger.min(2);
@@ -295,7 +307,7 @@
 	// of the root and the fifth the hook did not.
 	answerOf = { |r, a, motif|
 		var rn = ctx[\rngMake].(ctx[\seedMix].(r[\seed] ? 0, (a * 999983).floor + 6));
-		var penta = if(r[\mode] == \phrygian) { [0, 1, 5, 7, 10] } { [0, 3, 5, 7, 10] };
+		var penta = pentaOf.(r[\mode]);
 		var start = ((motif.last[0] + 2) / 2).ceil.asInteger * 2, space = 32 - start;
 		var k = if(space >= 12) { 3 } { if(space >= 6) { 2 } { 1 } };
 		var v1 = rn.value, v2 = rn.value, v3 = rn.value;
@@ -380,7 +392,7 @@
 					if(e[0] == step) { note.(\perc, when, [\freq, low, \amp, e[1] * trim, \decay, 0.2, \slap, 0.1, \pan, -0.2] ++ tone) };
 				};
 				if([3, 5, 6, 7, 11, 13, 14, 15].includes(step) and: { h < 0.35 }) {
-					note.(\perc, when, [\freq, (r[\root] + 36 + [0, 3, 7, 5][(h * 11.43).floor.asInteger.min(3)]).midicps,
+					note.(\perc, when, [\freq, (r[\root] + 36 + [0, if(isMajor.(r[\mode])) { 4 } { 3 }, 7, 5][(h * 11.43).floor.asInteger.min(3)]).midicps,
 						\amp, (0.5 + (h * 0.8)) * trim, \decay, 0.1, \slap, 0.35, \pan, 0.3] ++ tone);
 				};
 				if([2, 6, 10, 14].includes(step)) {
@@ -411,10 +423,14 @@
 			\drone, {
 				// One note for the whole visit, on the root two octaves up,
 				// its fifth, and the ninth (the flat second in Phrygian).
-				if(rel == 0) {
-					var hz = r[\root].midicps * 4;
+				// (A key change inside the visit ends the note, and it
+				// begins again in the new key.)
+				var kb = { |b| keyAtBar.(r, b) };
+				if((rel == 0) or: { (step == 0) and: { kb.(bar) != kb.(bar - 1) } }) {
+					var hz = r[\root].midicps * 4, end = vz[\to], b = bar + 1;
+					while { (b * 16) < end } { if(kb.(b) != kb.(b - 1)) { end = b * 16 } { b = b + 1 } };
 					note.(\drone, when, [\freqs, [hz, hz * 1.5, hz * if(r[\mode] == \phrygian) { 16 / 15 } { 9 / 8 }],
-						\dur, (vz[\to] - vz[\from]) * stepDur, \amp, trim, \deep, tone[3]]);
+						\dur, (end - n) * stepDur, \amp, trim, \deep, tone[3]]);
 				};
 			},
 			\siren, {
@@ -436,10 +452,14 @@
 	// behind, and a clock set by it would send its first notes late.)
 	wallNow = { wall0 + (thisThread.seconds - logical0) + offset };
 
-	chordHz = { |chord, lowMidi, count|
+	// The key a bar of a riddim is in, in semitones from its own: 0 with
+	// `x_key` at rest, with the conductor off, and before any drop.
+	keyAtBar = { |r, bar| (ctx[\keyAt] !? { |f| f.(r, bar) }) ? 0 };
+
+	chordHz = { |chord, lowMidi, count, shift = 0|
 		// Each chord note, moved into the octave starting at lowMidi.
 		var notes = chord.collect { |semi|
-			var m = riddim[\root] + semi;
+			var m = riddim[\root] + semi + shift;
 			while { m < lowMidi } { m = m + 12 };
 			while { m >= (lowMidi + 12) } { m = m - 12 };
 			m;
@@ -452,7 +472,7 @@
 	ctx[\chordNow] = { |lowMidi = 55, count = 4|
 		if(riddim.isNil) { [110, 130.8, 164.8, 196] } {
 			var bar = ((wallNow.() - riddimStart) / (stepDur * 16)).floor.asInteger.max(0);
-			chordHz.(riddim[\chords][riddim[\chordBars][bar % riddim[\chordBars].size]], lowMidi, count);
+			chordHz.(riddim[\chords][riddim[\chordBars][bar % riddim[\chordBars].size]], lowMidi, count, keyAtBar.(riddim, bar));
 		};
 	};
 	ctx[\chordHz] = { |chord, lowMidi, count| chordHz.(chord, lowMidi, count) };
@@ -507,6 +527,7 @@
 		if(changed) { manual = List.new };
 		// The tunnel is tuned to the riddim's key.
 		ctx[\tunnelRoot] !? { |f| f.(r[\root].midicps) };
+		tunedKey = 0;
 		// The echo is in time with the riddim: three sixteenths.
 		if(moved) {
 			ctx[\deskSet].(\tape_bpm, r[\bpm]);
@@ -517,7 +538,33 @@
 
 	// Schedule everything that happens on one step. n counts sixteenths
 	// from the start of the riddim; `when` is seconds from now.
+	//
+	// Key change (`x_key`): where the conductor has the band in another key,
+	// the step is played from a copy of the riddim with its root moved, so
+	// that every voice that finds its pitch from the root follows, and the
+	// riddim's own record, which the generator, the plan and the clock
+	// read, is not touched. With the dial at rest the copy is never made.
+	// The tunnel is tuned again where the key changes.
 	playStep = { |n, when|
+		var home = riddim, k;
+		ctx[\condEnsure] !? { |f| f.(riddim, riddimStart) };
+		k = keyAtBar.(home, n div: 16);
+		if(k == 0) { playStepIn.(n, when) } {
+			if(keyed.isNil or: { keyed[0] !== home } or: { keyed[1] != k }) {
+				var c = home.copy;
+				c[\homeRoot] = home[\root];
+				c[\root] = home[\root] + k;
+				keyed = [home, k, c];
+			};
+			riddim = keyed[2];
+			protect { playStepIn.(n, when) } { riddim = home };
+		};
+		if(tracing.not and: { k != tunedKey }) {
+			tunedKey = k;
+			ctx[\tunnelRoot] !? { |f| f.((home[\root] + k).midicps) };
+		};
+	};
+	playStepIn = { |n, when|
 		var bar = n div: 16, step = n % 16, p = riddim[\patterns];
 		var chord = riddim[\chords][riddim[\chordBars][bar % riddim[\chordBars].size]];
 		// (`x_shuffle`: the odd sixteenths later still, by up to a fifth of
@@ -702,8 +749,7 @@
 			// generator with seeds a fixed step apart would move together.)
 			var he = hash.(seed, bar div: 4, 173);
 			if((xExt <= 0) or: { he >= xExt }) { ch } {
-				var c = ch.copy, scale = switch(riddim[\mode], \phrygian, { [0, 1, 3, 5, 7, 8, 10] },
-					\dorian, { [0, 2, 3, 5, 7, 9, 10] }, { [0, 2, 3, 5, 7, 8, 10] });
+				var c = ch.copy, scale = scaleOf.(riddim[\mode]);
 				if(((he * 53.9) % 1) < 0.6) {
 					c[0] = c[0] + if(scale.includes((c[0] + 2) % 12)) { 2 } { 1 };
 				} { if(c.size > 1) { c[1] = c[0] + 5 } };
@@ -818,6 +864,11 @@
 			} {
 				if(off.notEmpty) { doing.add(off.collect(_.asString).join(" and ") ++ " sitting out") };
 				if(dropTrip) { doing.add("triplet drop") } { if(inTriplet) { doing.add("triplet bars") } };
+				// (Key change: the copy the step is played from knows home.)
+				if(riddim[\homeRoot].notNil) {
+					doing.add("in " ++ noteNames[riddim[\root] % 12] ++ ", up "
+						++ (2: "a tone", 3: "a minor third", 5: "a fourth")[(riddim[\root] - riddim[\homeRoot]) % 12] ++ " from home");
+				};
 				if(story[\on]) {
 					case
 					{ story[\intro] } { doing.add("intro") }
@@ -1302,9 +1353,11 @@
 				var pick5 = (hs * 5).floor.asInteger.min(4);
 				var sh = [[-2, 3], [5, 3], [-2, -5], [3, 5], [7, 5]][pick5];
 				var degs = [[5, 6], [3, 6], [2, 3], [6, 5], [4, 3]][pick5];
-				var scale = switch(riddim[\mode], \phrygian, { [0, 1, 3, 5, 7, 8, 10] },
-					\dorian, { [0, 2, 3, 5, 7, 9, 10] }, { [0, 2, 3, 5, 7, 8, 10] });
-				var diaChord = { |d| 4.collect { |i| var ix = d + (i * 2); scale[ix % 7] + (12 * (ix div: 7)) } };
+				var scale = scaleOf.(riddim[\mode]);
+				// (In a major key the chord on the seventh degree is diminished:
+				// the second's is played in its place.)
+				var diaChord = { |d0| var d = if((riddim[\mode] == \ionian) and: { d0 == 6 }) { 1 } { d0 };
+					4.collect { |i| var ix = d + (i * 2); scale[ix % 7] + (12 * (ix div: 7)) } };
 				houseRiffs[riffIx].do { |e|
 					if((e[0] == rel) and: { e[2] >= (1 - xHC) }) {
 						var fr = if(e[3] == 0) {
@@ -1367,9 +1420,13 @@
 		// pad was then played at no level.)
 		if((xPadS > 0) and: { step == 0 } and: { inLock.not }) {
 			var xPad = xPadS, cbs = riddim[\chordBars], cb = { |b| cbs[b % cbs.size] };
-			if(((bar % 4) == 0) or: { cb.(bar) != cb.(bar - 1) }) {
+			// (A key change ends the held chord: it begins again in the new
+			// key.)
+			var kb = { |b| keyAtBar.(riddim, b) };
+			if(((bar % 4) == 0) or: { cb.(bar) != cb.(bar - 1) } or: { kb.(bar) != kb.(bar - 1) }) {
 				var held = 1, hold, front, fr;
-				while { (held < 4) and: { ((bar + held) % 4) != 0 } and: { cb.(bar + held) == cb.(bar + held - 1) } } { held = held + 1 };
+				while { (held < 4) and: { ((bar + held) % 4) != 0 } and: { cb.(bar + held) == cb.(bar + held - 1) }
+						and: { kb.(bar + held) == kb.(bar + held - 1) } } { held = held + 1 };
 				hold = held * 16 * stepDur;
 				front = ([8, 16, 24, 32][(hash.(seed, bar div: 8, 307) * 4).floor.asInteger.min(3)] * stepDur).min(hold * 0.6);
 				fr = chordHz.(ext.(chord), 53, 3);
@@ -1394,7 +1451,7 @@
 			var per = if(hash.(seed, sec, 149) < 0.5) { 5 } { 7 }, kp = k % per, kq = k % (12 - per);
 			var hp = hash.(seed, (sec * 16) + kp, 149.5), hq = hash.(seed, (sec * 16) + kq, 151.5);
 			if(hp < (0.08 + (0.3 * xMicro))) {
-				var penta = if(riddim[\mode] == \phrygian) { [0, 1, 5, 7, 10] } { [0, 3, 5, 7, 10] };
+				var penta = pentaOf.(riddim[\mode]);
 				var h2 = (hp * 71.3) % 1;
 				var hz = (riddim[\root] + 48 + penta[(h2 * 5).floor.asInteger.min(4)] + if(kp.odd) { 12 } { 0 }).midicps;
 				while { hz < 800 } { hz = hz * 2 };
@@ -1420,7 +1477,8 @@
 			var len = [7, 9, 11, 13][(hash.(seed, sec, 191) * 4).floor.asInteger.min(3)];
 			var posC = k % len, h = hash.(seed, (sec * 16) + posC, 193);
 			if((posC == 0) or: { h < (0.22 + (0.58 * xSeq)) }) {
-				var cell = if(riddim[\mode] == \phrygian) { [0, 1, 7, 10, 12] } { [0, 3, 7, 10, 12] };
+				var cell = switch(riddim[\mode], \phrygian, { [0, 1, 7, 10, 12] }, \ionian, { [0, 4, 7, 11, 12] },
+					\mixolydian, { [0, 4, 7, 10, 12] }, { [0, 3, 7, 10, 12] });
 				var h2 = (h * 73.1) % 1;
 				var semi = if(posC == 0) { 0 } { cell[(h2 * 5).floor.asInteger.min(4)] };
 				var hz = (riddim[\root] + 24 + semi + if(((h * 31.7) % 1) < 0.28) { 12 } { 0 }).midicps;
@@ -1449,7 +1507,7 @@
 				if((rel >= bStart) and: { rel < (bStart + bLen) }) {
 					var idx = rel - bStart, hs = hash.(seed, (ph * 32) + rel, 199);
 					var side = if((ph + (idx div: 2)).odd) { 1 } { -1 };
-					var penta = if(riddim[\mode] == \phrygian) { [0, 1, 5, 7, 10] } { [0, 3, 5, 7, 10] };
+					var penta = pentaOf.(riddim[\mode]);
 					var oct = if(side > 0) { 36 } { 24 };
 					var hz = (riddim[\root] + oct + penta[(hs * 5).floor.asInteger.min(4)]).midicps;
 					var fmR = [1.414, 2.0, 2.76, 3.5, 5.13][(((hs * 41.9) % 1) * 5).floor.asInteger.min(4)];
@@ -1542,7 +1600,7 @@
 		// dropped by the conductor.
 		if((xVox > 0) and: { inLock.not } and: { ctx[\mutedAt].(\stab, n).not } and: { hash.(seed, bar div: 4, 271) < (0.25 + (0.6 * xVox) + peakVox) }) {
 			var hv = hash.(seed, bar div: 16, 269), rel = ((bar % 2) * 16) + step;
-			var penta = if(riddim[\mode] == \phrygian) { [0, 1, 5, 7, 10] } { [0, 3, 5, 7, 10] };
+			var penta = pentaOf.(riddim[\mode]);
 			voxPats[(hv * 4).floor.asInteger.min(3)].do { |e, i|
 				if(e[0] == rel) {
 					var h2 = (hv * 61.7) % 1;
@@ -1683,7 +1741,7 @@
 			// and the plan's block.
 			if(sentKey != [r[\seed], r[\feel], r[\bars], bar.max(0) div: 8]) { sendRiddim.() };
 			panelAddr.sendMsg('/sd/band', if(running) { 1 } { 0 }, bar, r[\bars], r[\bpm].asFloat,
-				noteNames[r[\root] % 12] ++ if(r[\mode] == \phrygian) { " phrygian" } { " minor" }, r[\skeleton].asString,
+				noteNames[(r[\root] + keyAtBar.(r, bar.max(0))) % 12] ++ if(r[\mode] == \phrygian) { " phrygian" } { if(isMajor.(r[\mode])) { " major" } { " minor" } }, r[\skeleton].asString,
 				r[\name].asString ++ if(r[\plan].notNil) { ", " ++ blockAt.(r, bar.max(0))[\label] } { "" },
 				r[\seed].asInteger.asString,
 				if(ctx[\clock].held) { 1 } { 0 }, offset.asFloat);

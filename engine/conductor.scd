@@ -40,7 +40,7 @@
 	// script was written for, its breakdowns and the dub drops a build may
 	// lead out of, and the builds asked for by hand ("Build & drop now").
 	var scriptRiddim = nil, bdList = [], secList = [], subList = [], manualBuilds = [];
-	var candsOf, mainOf, removeDrops, storyOf, secNamesNow;
+	var candsOf, mainOf, removeDrops, storyOf, secNamesNow, keyOf;
 	var lifeEnd, buildAt, targetMute, noBuild, fxNames = [\echo, \spring, \chamber], floorVoices = [\kick, \bass, \growl, \mid];
 
 	// A random generator that depends on nothing outside itself: the
@@ -1090,6 +1090,56 @@
 		};
 		st;
 	};
+	// Key change (`x_key`; "New ground", batch 1, in spec.md): the key a bar
+	// is in, in semitones from the riddim's own, of a list of targets. The
+	// band comes back from a drop in another key. A share of the drops equal
+	// to the dial draw a change, the main drop first, as Switch-up's do, each
+	// out of its one number, so it is the same on every hearing; and since
+	// it is worked out from the script and the bar and nothing remembered,
+	// joining half way lands in the right key.
+	//   The move (`x_key_move`): up a tone at 0, up a minor third at a half,
+	// up a fourth at 1; between two the drop's own number picks.
+	//   The sub: the riddim's root was drawn between the lowest note the sub
+	// is allowed and A1. The move is up where the new root is at or under
+	// B1; otherwise the same move an octave down, where that is at or over
+	// the lowest note; otherwise the next smaller move. (Up a tone always
+	// fits a root the generator drew.)
+	//   How long: until the next drop that draws a change. From another key
+	// that one goes home half the time and moves again the other half (home
+	// too where the move it drew is the key it is in), so the band is never
+	// further than a fourth from home. The wash and the airlock are in
+	// whatever key the last drop left.
+	//   A build asked for by hand is played as a main drop: its change lasts
+	// its eight bars of peak, and from the key it found it goes home if it
+	// drew that key again.
+	keyOf = { |ts, riddim, bar|
+		var xK = get.(\x_key) ? 0, key = 0;
+		if((xK > 0) and: { riddim[\root].notNil }) {
+			var life = lifeEnd.(riddim), mainTo = mainOf.(ts, life, (get.(\x_arc) ? 0) >= 0.5);
+			var dial = (get.(\x_key_move) ? 0).clip(0, 1), root = riddim[\homeRoot] ? riddim[\root];
+			var low = ctx[\band][\lowest].cpsmidi.ceil.asInteger;
+			var fit = { |i| var sm = [2, 3, 5][i]; if((root + sm) <= 35) { sm } { if((root + sm - 12) >= low) { sm - 12 } { nil } } };
+			// [the move in semitones or nil, a number for "home or on"].
+			var draw = { |c, main|
+				var hb = rngMake.(((riddim[\scriptSeed] ? riddim[\seed]) * 71.0) + 4817 + (c[\to] * 7919.0)).value;
+				if(((hb * 91.7) % 1) < if(main) { (2 * xK).min(1) } { ((2 * xK) - 1).max(0) }) {
+					var i = ((dial * 2) + 0.01 + (((hb * 59.9) % 1) * 0.98)).floor.asInteger.clip(0, 2), sm = nil;
+					while { sm.isNil and: { i >= 0 } } { sm = fit.(i); i = i - 1 };
+					[sm, (hb * 43.3) % 1];
+				} { [nil, 0] };
+			};
+			var past = ts.select { |c| c[\intro].not and: { c[\to] < life } and: { bar >= (c[\to] div: 16) } };
+			past.select { |c| c[\manual].not }.asArray.sort { |a, b| a[\to] < b[\to] }.do { |c|
+				var d = draw.(c, mainTo == c[\to]);
+				if(d[0].notNil) { key = if(key == 0) { d[0] } { if((d[1] < 0.5) or: { d[0] == key }) { 0 } { d[0] } } };
+			};
+			past.select { |c| c[\manual] and: { bar < ((c[\to] div: 16) + 8) } }.do { |c|
+				var d = draw.(c, true);
+				if(d[0].notNil) { key = if(d[0] == key) { 0 } { d[0] } };
+			};
+		};
+		key;
+	};
 
 	// Where a riddim's wash begins, in sixteenths: nothing of a build
 	// happens from there on.
@@ -1654,6 +1704,13 @@
 					st;
 				};
 			};
+			// The key a bar of the riddim in play is in, in semitones from
+			// the riddim's own (`x_key`): see `keyOf`. At rest, 0.
+			ctx[\keyAt] = { |riddim, bar|
+				if(((get.(\x_key) ? 0) <= 0) or: { isAuto.().not } or: { script.isNil }) { 0 } {
+					keyOf.(candsOf.(riddim, bdList, if((get.(\x_dub_build) ? 0) >= 0.5) { subList } { secList }, true), riddim, bar);
+				};
+			};
 			// The script for the riddim in play, without playing the desk.
 			ctx[\condEnsure] = { |riddim, start| if(isAuto.()) { ensure.(riddim, start) } };
 			// True in the first beat after a bass drop ends, for "Now playing".
@@ -1710,6 +1767,10 @@
 			// points at it. The five that write the script deal it again.
 			[\x_once, \x_drop_trip, \x_saved].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			[\x_switch, \x_intro, \x_arc, \x_outro, \x_motif].do { |k| ctx[\deskAdd].(k, 0, 1, 0, regen) };
+			// Key change (`keyOf`): how many drops the band comes back from
+			// in another key, and which move. Read at every step from the
+			// script as it stands, so nothing is dealt again.
+			[\x_key, \x_key_move].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			// "Build & drop now": four bars of breakdown and build from the
 			// next bar line, the breath, the drop, and eight bars of peak.
 			// With every build dial at rest it plays a build of its own
@@ -1836,7 +1897,19 @@
 							// (A breakdown's build and flavour: nothing more on any other line.)
 							++ if(g[\buildFrom].notNil) { " build " ++ g[\buildFrom] ++ " flavor " ++ g[\flavor] } { "" }).postln;
 					};
-					"DUMP end".postln;
+					// (Key change, `x_key`: every bar the key changes at, and
+				// the key from there. Nothing is posted with the dial at
+				// rest.)
+				if(((get.(\x_key) ? 0) > 0) and: { isAuto.() }) {
+					var bds = sc.select { |g| g[\type] == \breakdown };
+					var secs = sc.select { |g| (g[\type] == \mute) and: { secNamesNow.().includes(g[\name]) } and: { (g[\to] - g[\from]) >= 64 } };
+					var ts = candsOf.(r, bds, secs, false), was = 0;
+					r[\bars].do { |b|
+						var k = keyOf.(ts, r, b);
+						if(k != was) { "DUMP key bar % semis %".format(b, k).postln; was = k };
+					};
+				};
+				"DUMP end".postln;
 				});
 				ctx[\onDesk].('/sd/dev/script', {
 					var pick = ctx[\schedule].(seq.now), r = pick[\riddim];

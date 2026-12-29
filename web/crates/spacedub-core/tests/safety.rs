@@ -568,10 +568,12 @@ fn builds_stay_inside_the_limits(presets: &[&str], dials: &[(&str, f64)], from_b
 /// 6 dB and five faders up 6 dB: the peak, the sub's ceiling, what is
 /// under the subsonic filter, and silence after Stop.
 fn limits_from(preset: &str, dials: &[(&str, f64)], from_bar: i64, unix: f64) {
-    limits_of(preset, dials, from_bar, unix, true)
+    limits_of(preset, dials, from_bar, unix, true);
 }
 /// The same, with or without asking that a drop be in the forty bars.
-fn limits_of(preset: &str, dials: &[(&str, f64)], from_bar: i64, unix: f64, need_drop: bool) {
+/// Answers what was under 160 Hz over the passage and in its loudest
+/// second, in dB.
+fn limits_of(preset: &str, dials: &[(&str, f64)], from_bar: i64, unix: f64, need_drop: bool) -> (f64, f64) {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     {
         let mut cfg = Config::from_repo(&root, 48000.0, -21600.0).with("feel_gap", 1.0);
@@ -607,6 +609,7 @@ fn limits_of(preset: &str, dials: &[(&str, f64)], from_bar: i64, unix: f64, need
         m.skip(45.0);
         let (l, _) = m.capture(1.0);
         assert!(db(peak(&l)) < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, db(peak(&l)));
+        (db(b[0]), worst)
     }
 }
 
@@ -628,6 +631,30 @@ fn the_presets_of_batch_0_stay_inside_the_limits() {
         limits_of("deep 140", brk, bar, 1798315200.0, false);
         limits_of("minimal", min, bar, 1798315200.0, false);
     }
+}
+
+/// New ground, batch 1: key change and major keys. Every drop changes key by a fourth, which from a low
+/// root is the highest the bass is taken and from A1 is down to D1, the
+/// lowest; every riddim is major; with the octave drops, the tails,
+/// Deeper and Drop impact at full, the low shelf and the makeup at 6 dB.
+#[test]
+fn key_changes_and_major_keys_stay_inside_the_limits() {
+    let most: &[(&str, f64)] = &[
+        ("x_key", 1.0), ("x_key_move", 1.0), ("x_major", 1.0), ("x_octave", 1.0), ("x_tail", 1.0), ("feel_deep", 1.0), ("x_drop_impact", 1.0),
+        ("x_bass_layer", 1.0), ("x_pad", 1.0), ("x_drone", 1.0),
+    ];
+    // The same passage with the two dials at rest is the measure: the sub
+    // is leaned on no harder for them (half a decibel, over the passage
+    // and in its loudest second).
+    let rest: Vec<(&str, f64)> = most.iter().map(|(k, v)| (*k, if k.starts_with("x_key") || *k == "x_major" { 0.0 } else { *v })).collect();
+    let mut both = |preset: &str, bar: i64, unix: f64| {
+        let (a, b) = (limits_of(preset, &rest, bar, unix, false), limits_of(preset, most, bar, unix, false));
+        assert!(b.0 <= a.0 + 0.5 && b.1 <= a.1 + 0.5, "{} from bar {}: under 160 Hz {:.1} (loudest second {:.1}) with the key changes and major keys, {:.1} ({:.1}) without", preset, bar, b.0, b.1, a.0, a.1);
+    };
+    // On presets whose riddims are on the lowest root and the highest,
+    // with a build into every drop.
+    both("deep house", 40, 1798315200.0 + 4.0 * 3600.0);
+    both("tech house", 40, 1798315200.0);
 }
 
 #[test]

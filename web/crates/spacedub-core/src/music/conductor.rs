@@ -308,6 +308,21 @@ fn remove_drops(out: &mut Vec<Gesture>, pred: &dyn Fn(&Gesture) -> bool) {
 
 const FLOOR: [&str; 4] = ["kick", "bass", "growl", "mid"];
 
+/// Key change (`x_key`): the semitones a move takes a root by, where the
+/// sub allows it. Move 0 is a tone, 1 a minor third, 2 a fourth. Up where
+/// the new root is at or under B1 (35); otherwise the same an octave
+/// down, where that is at or over the lowest note; otherwise none.
+pub fn key_fit(root: i32, low: i32, i: usize) -> Option<i32> {
+    let sm = [2, 3, 5][i];
+    if (root + sm) <= 35 {
+        Some(sm)
+    } else if (root + sm - 12) >= low {
+        Some(sm - 12)
+    } else {
+        None
+    }
+}
+
 /// Where a riddim's wash begins, in sixteenths: nothing of a build happens
 /// from there on.
 pub fn life_end(r: &Riddim) -> i64 {
@@ -1745,6 +1760,69 @@ impl Controller {
         st
     }
 
+    /// Key change (`x_key`; "New ground", batch 1, in spec.md, and
+    /// `keyOf` in `engine/conductor.scd` says the whole of it): the key a
+    /// bar is in, in semitones from the riddim's own, of a list of
+    /// targets. A share of the drops equal to the dial draw a change, the
+    /// main drop first, each out of its one number. The move
+    /// (`x_key_move`) is up a tone, a minor third or a fourth, taken an
+    /// octave down where the new root would be over B1, and the next
+    /// smaller move where that would be under the lowest note. From
+    /// another key a drop that draws goes home half the time and moves
+    /// again the other half. A build asked for by hand changes key for
+    /// its eight bars of peak.
+    fn key_of(&self, ts: &[Target], r: &Riddim, bar: i64) -> i32 {
+        let x_k = self.get("x_key");
+        if x_k <= 0.0 {
+            return 0;
+        }
+        let life = life_end(r);
+        let main_to = main_of(ts, life, self.get("x_arc") >= 0.5);
+        let dial = self.get("x_key_move").clamp(0.0, 1.0);
+        let root = r.home_root.unwrap_or(r.root);
+        let low = prng::cpsmidi(self.lowest).ceil() as i32;
+        let fit = |i: usize| key_fit(root, low, i);
+        // (The move in semitones if the drop draws one, and a number for
+        // "home or on".)
+        let draw = |c: &Target, main: bool| -> (Option<i32>, f64) {
+            let hb = prng::first((r.script_seed() * 71.0) + 4817.0 + (c.to as f64 * 7919.0));
+            if ((hb * 91.7) % 1.0) < if main { (2.0 * x_k).min(1.0) } else { ((2.0 * x_k) - 1.0).max(0.0) } {
+                let mut i = (((dial * 2.0) + 0.01 + (((hb * 59.9) % 1.0) * 0.98)).floor() as i64).clamp(0, 2);
+                let mut sm = None;
+                while sm.is_none() && i >= 0 {
+                    sm = fit(i as usize);
+                    i -= 1;
+                }
+                (sm, (hb * 43.3) % 1.0)
+            } else {
+                (None, 0.0)
+            }
+        };
+        let mut past: Vec<&Target> = ts.iter().filter(|c| !c.intro && c.to < life && bar >= c.to.div_euclid(16)).collect();
+        past.sort_by_key(|c| c.to);
+        let mut key = 0;
+        for c in past.iter().filter(|c| !c.manual) {
+            if let (Some(sm), h) = draw(c, main_to == Some(c.to)) {
+                key = if key == 0 { sm } else if h < 0.5 || sm == key { 0 } else { sm };
+            }
+        }
+        for c in past.iter().filter(|c| c.manual && bar < (c.to.div_euclid(16) + 8)) {
+            if let (Some(sm), _) = draw(c, true) {
+                key = if sm == key { 0 } else { sm };
+            }
+        }
+        key
+    }
+
+    /// The key a bar of the riddim in play is in, in semitones from the
+    /// riddim's own (`x_key`). At rest, 0.
+    pub fn key_at(&self, r: &Riddim, bar: i64) -> i32 {
+        if self.get("x_key") <= 0.0 || !self.auto() {
+            return 0;
+        }
+        self.key_of(&self.targets(&self.cond.script, r, true), r, bar)
+    }
+
     /// The main drop of a script that is not the one in play: the step
     /// the band is back on. For the tests.
     pub fn main_drop_of(&self, script: &[Gesture], r: &Riddim) -> Option<i64> {
@@ -2109,7 +2187,7 @@ impl Controller {
             self.get("lean_on"),
             round_to(self.get("feel_sparse"), 0.05),
         ];
-        key.extend(r.feel.unwrap_or([-1.0; 16]));
+        key.extend(r.feel.unwrap_or([-1.0; 17]));
         for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy", "x_breakdown", "x_break", "x_break_double", "x_break_kind", "x_break_chop", "x_rave", "x_mc_fast"] {
             key.push(round_to(self.get(k), 0.02));
         }
@@ -2520,6 +2598,19 @@ impl Controller {
                 g.b.map(sc_float).unwrap_or_default(),
                 more
             ));
+        }
+        // (Key change, `x_key`: every bar the key changes at, and the key
+        // from there. Nothing is posted with the dial at rest.)
+        if self.get("x_key") > 0.0 && self.auto() {
+            let ts = self.targets(&sc, &r, false);
+            let mut was = 0;
+            for b in 0..r.bars {
+                let k = self.key_of(&ts, &r, b);
+                if k != was {
+                    out.push(format!("DUMP key bar {} semis {}", b, k));
+                    was = k;
+                }
+            }
         }
         out.push("DUMP end".into());
         out

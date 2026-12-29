@@ -86,13 +86,15 @@
 	//   fast      tempo boost up to +25% (up to 145-180 BPM at Slower 0)
 	//   dancehall dembow 3-3-2 snare (3, 6, 11, 14), 4/4 kick, tight bounce
 	//   houseBpm  the tempo is drawn from 120 to 128 and not 116 to 144
+	//   major     how many riddims are in a major key (`x_major`): ionian one
+	//             time in three, mixolydian two
 	// Two dials read the other way up from what the code calls them:
 	// Synth (`feel_synth`) is 1 less `organic`, and Melodic (`feel_melodic`)
 	// 1 less `static`. To four places, as a preset is written, so that a
 	// preset turned over plays exactly as it did.
 	ctx[\feelFlip] = { |x| ((1 - x) * 10000).round / 10000 };
 	ctx[\feelDefault] = (slow: 0.65, sparse: 0.65, static: 0.7, bass: 0, restless: 0.5,
-		phrygian: 0.2, offbeat: 0, phrase4: 0, poly: 0, fourFloor: 0, fast: 0, dancehall: 0, houseBpm: 0, gap: 1);
+		phrygian: 0.2, offbeat: 0, phrase4: 0, poly: 0, fourFloor: 0, fast: 0, dancehall: 0, houseBpm: 0, gap: 1, major: 0);
 
 	// `tint` is nil, or [warm, light], each 0 to 1: a lean on the key from
 	// outside (see "Outside inputs" in spec.md). Warm days lean dorian,
@@ -108,7 +110,7 @@
 		var cycle, barDur, minutes, lifeBars, rhythm, contour, tones;
 		var stabSteps, hatBar, kickBar, snareBars, organBar, skankBar, low;
 		var u, bars2, vary, restOdd, top, fill, asked, choose, fit, ix, altOf, basePhrase, render;
-		var xPhryg, xOff, xFour, xPoly, xFourFloor, xFast, xDancehall, xShort, xSubj, xHouseBpm, offbeat, pin;
+		var xPhryg, xOff, xFour, xPoly, xFourFloor, xFast, xDancehall, xShort, xSubj, xHouseBpm, offbeat, pin, xMajor, hm;
 		// The bass style's own random numbers.
 		var rb = rngMake.(ctx[\seedMix].(seed, 7270)), q = 8.collect { rb.value };
 
@@ -123,6 +125,7 @@
 		xShort = (feel[\short] ? 0).clip(0, 1);
 		xSubj = (feel[\subject] ? 0).clip(0, 1);
 		xDancehall = (feel[\dancehall] ? 0) > 0.5;
+		xMajor = (feel[\major] ? 0).clip(0, 1);
 		// (A tempo pin, `x_tempo_pin`, rides in House tempo's slot: 60 or
 		// more is a tempo in BPM, and Slower, Faster and House tempo are
 		// then left out.)
@@ -153,9 +156,18 @@
 		// that Sparser had thinned, and hardly any was a steppers.)
 		if((r[\mode] == \aeolian) and: { rngMake.(ctx[\seedMix].(seed, 6161)).value
 				< if(tint.notNil) { xPhryg * (0.5 + (1.5 * (1 - tint[0].clip(0, 1)))) } { xPhryg } }) { r[\mode] = \phrygian };
+		// Major keys (`x_major`): the odds that the riddim is major, whatever
+		// minor it had drawn: ionian one time in three, mixolydian (the flat
+		// seventh: the major key of reggae and of disco) two. One number
+		// from a generator of its own, and the choice of the two made out
+		// of it, so at 0 nothing else about any riddim moves.
+		hm = rngMake.(ctx[\seedMix].(seed, 6163)).value;
+		if(hm < xMajor) { r[\mode] = if(((hm * 61.7) % 1) < (1 / 3)) { \ionian } { \mixolydian } };
 		scale = switch(r[\mode],
 			\dorian, { [0, 2, 3, 5, 7, 9, 10] },
 			\phrygian, { [0, 1, 3, 5, 7, 8, 10] },
+			\ionian, { [0, 2, 4, 5, 7, 9, 11] },
+			\mixolydian, { [0, 2, 4, 5, 7, 9, 10] },
 			{ [0, 2, 3, 5, 7, 8, 10] });
 		// (House tempo, `x_house_bpm`: the same draw gives 120 to 128.)
 		r[\bpm] = rnd.value;
@@ -182,6 +194,9 @@
 		} };
 		u = rnd.value;
 		degree2 = pick.([3, 3, 6, 6, 4, 5]);
+		// (In ionian the chord on the seventh degree is diminished: the
+		// second's, a minor chord, is played in its place.)
+		if((r[\mode] == \ionian) and: { degree2 == 6 }) { degree2 = 1 };
 		bars2 = pick.([[0, 0, 1, 1], [0, 0, 0, 1], [0, 1, 0, 1], [0, 0, 1, 0]]);
 		// Below the default the odds of a single chord fall away to none.
 		if(u < if(still >= 0.7) { 0.4 + (0.55 * still) } { 0.785 * ((still / 0.7) ** 1.5) }) {
@@ -545,7 +560,7 @@
 		r[\bars] = lifeBars + r[\airlock];
 		r[\name] = "% in % %".format(
 			(onedrop: "one-drop", rockers: "rockers", steppers: "steppers")[r[\skeleton]],
-			names[r[\root] % 12], (dorian: "minor (dorian)", phrygian: "phrygian")[r[\mode]] ? "minor");
+			names[r[\root] % 12], (dorian: "minor (dorian)", phrygian: "phrygian", ionian: "major", mixolydian: "major (mixolydian)")[r[\mode]] ? "minor");
 		// ---- the plan -------------------------------------------------
 		// The riddim is planned in blocks of eight bars. The plan is the
 		// machine's model of boredom. It keeps, for six dimensions of the
@@ -906,7 +921,7 @@
 		}.value;
 		// What the dials were, so the sequencer can tell a riddim that
 		// has been written again from the one it is playing.
-		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast, if(xDancehall) { 1 } { 0 }, xShort, xSubj, if(pin > 0) { pin } { if(xHouseBpm) { 1 } { 0 } }, (feel[\gap] ? 1).clip(0, 1)];
+		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast, if(xDancehall) { 1 } { 0 }, xShort, xSubj, if(pin > 0) { pin } { if(xHouseBpm) { 1 } { 0 } }, (feel[\gap] ? 1).clip(0, 1), xMajor];
 		r;
 	};
 

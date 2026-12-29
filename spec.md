@@ -1686,6 +1686,136 @@ SuperCollider engine), on the riddim at 14:00 on 2026-12-26:
   under "Yours" as if Eli had saved it. `trip hop` is under a new
   heading, Downtempo and ambient.
 
+#### Batch 1: key change at a drop, and major keys
+
+Built 2026-12-29. Two things that are both harmony. Three dials, each at
+rest at 0, where every riddim, script, note and sample is what it was
+(no fixture from before the batch moved; the dev SuperCollider engine
+posted ten of them again as they are). Nothing has been heard.
+
+| Control | Name | What it does |
+| --- | --- | --- |
+| Key change | `x_key` | 0 to 1, in Story. The band comes back from a drop in another key. The dial is the share of drops that draw a change, the main drop first, as Switch-up's are counted: the main drop's odds are twice the dial and a lesser drop's twice the dial less one. So up to 50% it is the odds for the main drop alone, at 50% the main drop of every track, and at 100% every drop. Each drop's choice is made from its own number, so it is the same on every hearing. The key holds until the next drop that draws a change. |
+| Key change is | `x_key_move` | 0 to 1, in Story. Up a tone at 0, up a minor third at 50%, up a fourth at 100%; between two of them each drop's own number picks. |
+| Major keys | `x_major` | 0 to 1, in Chords & melody. The odds that a riddim is in a major key, whatever minor it had drawn: ionian one time in three, mixolydian (the flat seventh: the major key of reggae and of disco) two. An input to the generator, like Phrygian: the day is dealt again. |
+
+How the key change is put together:
+
+- **The conductor decides** (`keyOf` in `conductor.scd`, `key_of` in
+  `conductor.rs`), from the same list of targets `storyOf` reads: the
+  script's breakdowns, and its dub drops of four bars or more where a
+  build dial is up (the sub's own return too from half the dub hand).
+  **A preset with no breakdowns and no build dial has no targets, and
+  the dial does nothing on it.** It is a function of the script and the
+  bar and nothing remembered, so joining half way lands in the right
+  key. Exported as `keyAt` (`key_at`): the semitones to add at a bar.
+- **Going home.** From another key, a drop that draws a change goes home
+  half the time and moves again the other half, and goes home too where
+  the move it drew is the key it is in. So the band is never further
+  than a fourth from home, and with the move's dial on one move (0, 50%
+  or 100%) the drops go away and home by turns. The wash and the airlock
+  are in whatever key the last drop left; the next riddim starts in its
+  own.
+- **The sub.** The riddim's root is between D1 and A1. The move is up
+  where the new root is at or under B1; otherwise the same move an
+  octave down, where that is at or over the lowest note; otherwise the
+  next smaller move. (The plan had "otherwise no change": a dial that
+  does nothing on some riddims is what made Eli doubt the dials.) From
+  roots D1 to F#1 every move is up. From G1 and Ab1 a fourth does not
+  fit and a minor third is played. From A1 a minor third does not fit
+  and a tone is played, and a fourth is seven semitones down, to D1.
+  `band.safeHz` is still on every bass note: a note the phrase has under
+  the root, moved down with it, is raised an octave.
+- **How it reaches the notes.** For the length of a step the sequencer
+  plays from a copy of the riddim with its root moved (`playStep` in
+  `seq.scd`, `play_step` in `seq.rs`), so that every voice that finds
+  its pitch from the root follows: the bass, its character and its
+  layer, the second bass, the chords, the pad, the melodica and the
+  horn, the hand drums and the congas, the pings, the acid sequence, the
+  creatures, the vocal chops, the pitched riser, the drone, the spoken
+  lines' chord. The chords stay in their octave (each voice folds its
+  notes into its own register), so a chord a tone up is the same shape
+  with one note turned under. The riddim's own record is not touched,
+  so the generator, the plan and the clock know nothing of it. With the
+  dial at rest the copy is never made.
+- **What rings across the change.** A held chord of the pad and a
+  drone's note end at the change and begin again in the new key. The
+  tunnel is tuned again there. The echo's tail is left as it falls: a
+  breath before the drop empties it, and with the dub hand on the builds
+  it hangs through the breath in the old key (a question for Eli's ear).
+- **A build asked for by hand** ("Build & drop now") is played as a main
+  drop, so it is the quick way to hear the dial: its change lasts its
+  eight bars of peak, and then the key is the script's again.
+- **The pages**: "Now playing" says "in F#, up a tone from home", and
+  the key beside the tempo is the key now.
+- **Not in the script's key** (`ensure`), where the plan had it: the
+  script has nothing in it that depends on the key. The two dials are
+  read at every step and nothing is dealt again when they move.
+- **The station and Totally random**: both dials are mixed and dealt as
+  any other. The move's dial is not a switch: half way between two moves
+  is some drops one and some the other.
+
+How major keys are put together:
+
+- **The generator** (`riddim.scd`, `riddim.rs`) draws one number from a
+  generator of its own and makes the choice of the two scales out of it,
+  so at 0 no other draw moves, and a riddim made major is the riddim it
+  was in everything but its scale: over 400 riddims the root, tempo,
+  skeleton, swing, length, drums and the bass's rhythm are the same.
+  The chords are built in thirds on the scale as before, so the tonic is
+  a major chord (a major seventh in ionian, a dominant seventh in
+  mixolydian) and the second chord is on the fourth, fifth, sixth or
+  seventh degree. In ionian the seventh's chord is diminished: the
+  second's, a minor chord, is played in its place. The dial rides at the
+  end of the riddim's record of its dials (`feel`, now seventeen).
+- **The sequencer** (`pentaOf` and `scaleOf` in `seq.scd`, `Mode::penta`
+  and `Mode::scale` in `riddim.rs`): the melodica's hook, the horn's
+  answer, the vocal chops, the pings and the creatures are on the major
+  pentatonic (0, 2, 4, 7, 9); the hand drum that talks has a major
+  third; the acid sequence's cell has the major third and the scale's
+  seventh; Ninths and elevenths and the diatonic piano riff read the
+  major scale. The flat second (`x_b2_bass`) is Phrygian's alone and
+  stays off. The drone's ninth is a whole tone, as it was in minor.
+- **The pages** say "A major"; a riddim is named "rockers in D major
+  (mixolydian)".
+- **Major is not retrofitted to anything**: it would rewrite every note
+  of a preset.
+
+What was measured (`tests/ground1.rs`, `tests/parity.rs`,
+`tests/safety.rs`, the dev SuperCollider engine):
+
+- **The two engines agree with the dials up**: the bars the key changes
+  at are posted in a dump after the gestures ("DUMP key bar 48 semis
+  2"), and three dumps match (`sc_dump_35` to `37`); three passages
+  across a change match note for note (`sc_perf_44` to `46`: a house
+  floor a tone up, a pad and a drone that end and begin again, a minor
+  third up from D1); two dumps and two passages in major (`sc_dump_38`,
+  `39`, `sc_perf_47`, `48`).
+- **Across the drop at bar 48 of `tech house`** (14:00, eight bars from
+  bar 44, the dial at 100% and the move a tone): the 317 notes before
+  the drop are what they were, the 104 pitched notes after it are a tone
+  up, and the 164 drum hits after it are what they were. No note is
+  added or lost.
+- **The share of drops**, over eight tracks of `tech house`, `deep
+  house`, `piano house`, `liquid`, `melodic`, `club 128` and `forest
+  psy`: none at rest whatever the move's dial says; at 50% one change a
+  track, at the main drop, in all eight; at 100% 22 changes, away and
+  home by turns. No bass note of any of those tracks is under D1.
+- **Major**, 400 riddims: at 50%, 184 are major; at 100%, 138 are ionian
+  and 262 mixolydian, and no chord is diminished. Thirty-two bars of
+  `melodic` in A mixolydian: every note of the hook, the answer, the
+  vocal chops and the pings is on 0, 2, 4, 7 or 9 semitones from the
+  root; the same bars in minor have 8 minor thirds among them.
+- **The limits hold, and the sub sees no more**
+  (`key_changes_and_major_keys_stay_inside_the_limits`): forty bars with
+  every drop changing key by a fourth and every riddim major, the octave
+  drops, the tails, Deeper, Drop impact, the layer, the pad and the
+  drone at full, the low shelf and the makeup at 6 dB, against the same
+  passage with the three dials at rest. Under 160 Hz the passage moves
+  by 0.5 dB at the most either way and its loudest second by 0.4 at the
+  most up (`deep house`, -8.7 to -8.3) and 0.7 down. The peak is -1.00
+  dBFS throughout.
+
 ### The bass is the protagonist
 
 Built on 2026-12-26 from a note Eli passed on: "hypnotic without being

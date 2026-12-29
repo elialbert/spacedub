@@ -864,6 +864,7 @@ function build() {
   // Chords and melody
   ctl('dChords', 'feel_melodic', 'Melodic: from one chord and a bass on its root to more chords and a bass that roams', 'pct');
   ctl('dChords', 'x_phrygian', 'Phrygian: how many minor riddims take the flat second', 'pct');
+  ctl('dChords', 'x_major', 'Major keys: how many riddims are in a major key (two in three of those with the flat seventh, reggae\'s and disco\'s major)', 'pct');
   ctl('dChords', 'x_voicing', 'Voicings: how many four-bar stretches spread the chord another way', 'pct');
   ctl('dChords', 'x_ext9', 'Ninths and elevenths: how many four-bar stretches suspend the chord', 'pct');
   ctl('dChords', 'x_house_chords', 'House chords: the stab plays a two-bar riff, some chords moved whole', 'pct');
@@ -975,6 +976,8 @@ function build() {
   ctl('dStory', 'x_saved', 'Saved for the drop: on this share of the tracks one voice the preset has (congas, shaker, piano, chops, pad, bass layer, acid, driving hats) waits for the main drop', 'pct');
   ctl('dStory', 'x_outro', 'Outro: over the last 8 or 16 bars before the wash the band leaves a voice at a time', 'pct');
   ctl('dStory', 'x_motif', 'Signature move: one throw belongs to the track and comes back in the same bar of every sixteen', 'pct');
+  ctl('dStory', 'x_key', 'Key change: the band comes back from a drop in another key, and stays there until a later drop takes it home or on. The main drop first: up to 50% it is the odds for the main drop alone', 'pct');
+  ctl('dStory', 'x_key_move', 'Key change is: up a tone, up a minor third (at 50%), up a fourth (at 100%); between two, each drop picks', 'pct');
   ctl('dMix', 'duck_db', 'The kick ducks the bass', 'db');
   ctl('dMix', 'bass_shelf_db', 'Low shelf on the bass: 80 Hz and under (more into the sub)', 'db');
   ctl('dMix', 'bus_makeup', 'Makeup after the bus drive: the whole mix louder', 'db');
