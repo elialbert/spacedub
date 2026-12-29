@@ -76,6 +76,15 @@
   .pads { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; margin-bottom: 8px; }
   .pads button { min-height: 64px; padding: 8px 4px; touch-action: none; }
   .pads button.held { background: var(--warn); border-color: var(--warn); color: #06120c; font-weight: 600; }
+  /* The presets, a genre to a heading. Columns of one width, so a genre of
+     two is not two wide buttons. */
+  #pList h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--dim); font-weight: 600; margin: 12px 0 6px; display: flex; align-items: center; gap: 8px; }
+  #pList h3:first-child { margin-top: 0; }
+  #pList h3::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+  #pList h3.on { color: var(--go); }
+  #pList .pads { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); margin-bottom: 0; }
+  #pList .pads button { min-height: 48px; font-size: 14px; }
+  #pList { margin-bottom: 10px; }
   .pads.tall button { min-height: 76px; font-size: 18px; }
   .ctl { margin: 10px 0 2px; }
   .ctl .kv { margin: 0; }
@@ -154,7 +163,7 @@
   <section>
     <h2>Presets</h2>
     <div class="status" id="pNow">–</div>
-    <div class="pads" id="pList"></div>
+    <div id="pList"></div>
     <div class="dim">A preset is every dial on every tab. Tap one to load it. Slower differs between them, so the music may jump to another riddim.</div>
     <div class="row" style="margin-top:8px"><button id="abBtn" class="nowait" disabled>Load another preset first</button><button id="pRandom" class="nowait">Totally random</button></div>
     <div class="dim" id="pRandomTxt">Totally random deals every dial afresh into a preset called "random". Press it again for another deal. To keep one, save it under a name below.</div>
@@ -1123,7 +1132,7 @@ function renderDockLine() {
   const t = st.tape || {}, b = st.band || {}, pr = st.preset || {}, stn = st.station || {};
   $('nowShort').textContent = b.name === undefined ? 'No band' : b.playing ? b.name : t.playing ? 'The tape is playing' : 'Stopped';
   $('nowShort').classList.toggle('live', !!b.playing);
-  const bits = [stn.on ? 'station' : pr.name ? pr.name + (pr.dirty ? ' *' : '') : ''];
+  const bits = [stn.on ? 'station' : pr.name ? presetLabel(pr.name) + (pr.dirty ? ' *' : '') : ''];
   if (b.playing && b.bpm) bits.push(heardBpm(b) + ' BPM', 'bar ' + (b.bar + 1) + ' of ' + b.bars);
   $('nowSub').textContent = bits.filter(Boolean).join(' · ');
 }
@@ -1247,11 +1256,37 @@ async function randomPreset() {
   if (pr.dirty && pr.name !== 'random' && !(await ask('Deal every dial at random? The changes since "' + pr.name + '" are not saved.', 'Deal'))) return;
   send({ cmd: 'preset_random' });
 }
+// The presets by genre, in the order the list shows them. A preset is a
+// file and a file has no genre, so the names are here; one that is not
+// (a save of your own, "random") goes under Yours. The same list is in the
+// other page (panel/static/index.html, web/app/index.html).
+const GENRES = [
+  ['Roots dub', ['dub plate', 'black ark', 'nyabinghi', 'on-u live', 'mc session', 'call and answer', 'melodic', 'phrygian', 'odd time', 'plain', 'bare']],
+  ['Deep dub and dub techno', ['deep night', 'ghost room', 'space echo', 'zion orbit', 'tunnel dread', 'pressure', 'berlin chord', 'broken pole', 'biokinetics']],
+  ['House and garage', ['deep house', 'piano house', 'tech house', 'club 128', 'ukg bounce']],
+  ['Techno', ['techno', 'dark rumble', 'acid warehouse']],
+  ['Psytrance', ['darkpsy', 'forest psy']],
+  ['Jungle and drum & bass', ['jungle dub', 'ragga jungle', 'atmo dnb', 'liquid', 'techstep', 'halftime']],
+  ['Dubstep and dancehall', ['dubstep', 'dark dancehall']],
+];
+// `e1` is the tuning a fresh engine starts from (config/desk.yaml holds the
+// same) and the one the tests play. It is in no list and cannot be saved
+// over or deleted here (Eli, 2026-12-28); where it is loaded the page calls
+// it the starting tuning.
+const START = 'e1';
+const presetList = () => (st.presets || []).filter(n => n !== START);
+const presetLabel = n => n === START ? 'the starting tuning' : n;
+function presetGroups(list) {
+  const known = new Set(GENRES.flatMap(g => g[1]));
+  const out = GENRES.map(([title, names]) => [title, names.filter(n => list.includes(n))]);
+  out.push(['Yours', list.filter(n => !known.has(n))]);
+  return out.filter(g => g[1].length);
+}
 function renderPresets() {
-  const pr = st.preset || {}, list = st.presets || [];
-  const gone = pr.name && list.length && !list.includes(pr.name);
+  const pr = st.preset || {}, list = presetList();
+  const gone = pr.name && pr.name !== START && list.length && !list.includes(pr.name);
   const txt = !pr.name ? 'Loading…'
-    : 'Preset: ' + pr.name + (gone ? ' (deleted: the dials are as it left them)' : pr.dirty ? ', with changes since' : '');
+    : 'Preset: ' + presetLabel(pr.name) + (gone ? ' (deleted: the dials are as it left them)' : pr.dirty ? ', with changes since' : '');
   const stn = st.station || {};
   const shown = stn.on ? 'Station: "' + stn.day + '" by day, "' + stn.night + '" by night (' + Math.round((stn.mix || 0) * 100) + '% night)' : txt;
   $('pNow').textContent = shown;
@@ -1270,23 +1305,27 @@ function renderPresets() {
   const sig = JSON.stringify([pr.name, pr.dirty, list, presetWait.name, Date.now() < presetWait.until]);
   if (sig !== presetSig) {
     presetSig = sig;
-    ['pList'].forEach(id => {
-      const box = $(id); box.textContent = '';
-      list.forEach(name => {
+    const box = $('pList'); box.textContent = '';
+    presetGroups(list).forEach(([title, names]) => {
+      const h = document.createElement('h3'); h.textContent = title;
+      h.classList.toggle('on', names.includes(pr.name));
+      const pads = document.createElement('div'); pads.className = 'pads';
+      names.forEach(name => {
         const b = document.createElement('button');
         b.className = 'nowait';
         b.textContent = name + (name === pr.name && pr.dirty ? ' *' : '');
         b.classList.toggle('on', name === pr.name);
         b.classList.toggle('wait', name === presetWait.name && Date.now() < presetWait.until);
         b.onclick = () => loadPreset(name);
-        box.appendChild(b);
+        pads.appendChild(b);
       });
+      box.appendChild(h); box.appendChild(pads);
     });
   }
-  if ($('pChg').open) changesSoon(); else $('pChgSum').textContent = pr.name ? 'What has changed since "' + pr.name + '" was saved' : 'What has changed since it was saved';
-  $('pSave').disabled = !pr.name; $('pDel').disabled = !pr.name || list.length < 2;
-  $('pSave').textContent = pr.name ? 'Save over "' + pr.name + '"' : 'Save over this one';
-  $('pDel').textContent = pr.name ? 'Delete "' + pr.name + '"' : 'Delete this one';
+  if ($('pChg').open) changesSoon(); else $('pChgSum').textContent = pr.name === START ? 'What has changed from the starting tuning' : pr.name ? 'What has changed since "' + pr.name + '" was saved' : 'What has changed since it was saved';
+  $('pSave').disabled = !pr.name || pr.name === START; $('pDel').disabled = !pr.name || pr.name === START || list.length < 2;
+  $('pSave').textContent = pr.name && pr.name !== START ? 'Save over "' + pr.name + '"' : 'Save over this one';
+  $('pDel').textContent = pr.name && pr.name !== START ? 'Delete "' + pr.name + '"' : 'Delete this one';
   $('pExport').disabled = !pr.name || !list.includes(pr.name);
   $('pExport').textContent = pr.name ? 'Save "' + pr.name + '" as a file' : 'Save this one as a file';
 }
@@ -1324,7 +1363,7 @@ function dialVal(k, v) {
 function renderChanges(m) {
   const box = $('pChgList'), rows = m.changes || [];
   box.textContent = '';
-  $('pChgSum').textContent = (m.total ? m.total + ' change' + (m.total > 1 ? 's' : '') : 'No changes') + ' since "' + m.preset + '" was saved';
+  $('pChgSum').textContent = (m.total ? m.total + ' change' + (m.total > 1 ? 's' : '') : 'No changes') + (m.preset === START ? ' from the starting tuning' : ' since "' + m.preset + '" was saved');
   if ((st.station || {}).on) {
     const d = document.createElement('div'); d.className = 'dim';
     d.textContent = 'The station is on: the dials are its mix of two presets, and this is how that mix differs.';
@@ -1348,14 +1387,18 @@ $('pChg').addEventListener('toggle', askChanges);
 // ---- the station: two presets mixed by the clock ----
 let stSig = '';
 function renderStation() {
-  const s = st.station || {}, list = st.presets || [];
+  const s = st.station || {}, list = presetList();
   const sig = JSON.stringify([list, s.day, s.night]);
   // Only when the lists change: a rebuild closes an open picker.
   if (sig !== stSig) {
     stSig = sig;
-    [['stDay', s.day || 'e1'], ['stNight', s.night || 'deep night']].forEach(([id, want]) => {
+    [['stDay', s.day || 'dub plate'], ['stNight', s.night || 'deep night']].forEach(([id, want]) => {
       const sel = $(id); sel.textContent = '';
-      list.forEach(name => { const o = document.createElement('option'); o.value = o.textContent = name; sel.appendChild(o); });
+      presetGroups(list).forEach(([title, names]) => {
+        const g = document.createElement('optgroup'); g.label = title;
+        names.forEach(name => { const o = document.createElement('option'); o.value = o.textContent = name; g.appendChild(o); });
+        sel.appendChild(g);
+      });
       if (list.includes(want)) sel.value = want;
     });
   }
@@ -1385,6 +1428,7 @@ $('pSave').onclick = async () => {
 $('pSaveAs').onclick = async () => {
   const name = cleanName($('pName').value);
   if (!name) { $('pTxt').textContent = 'Give it a name: letters, digits, spaces, - and _.'; return; }
+  if (name === START) { $('pTxt').textContent = 'That name is the starting tuning\'s. Pick another.'; return; }
   if ((st.presets || []).includes(name) && !(await ask('"' + name + '" exists. Save over it?', 'Save over it'))) return;
   send({ cmd: 'preset_save', name }); $('pName').value = ''; $('pTxt').textContent = 'Saved "' + name + '" in this browser. Save it as a file to keep it anywhere else.';
 };

@@ -1934,6 +1934,17 @@ of this document says "the Sound tab" or "the Lab", read "the Dials tab":
   "Reset every dial") returns there. `e1` is Eli's own; `config/desk.yaml`
   is what a fresh engine starts from and holds the same. Names are
   lower-case letters, digits, spaces, `-` and `_`, 24 at most.
+  **The list is by genre** (2026-12-28): Roots dub, Deep dub and dub
+  techno, House and garage, Techno, Psytrance, Jungle and drum & bass,
+  Dubstep and dancehall, then Yours for any name the pages do not know (a
+  save of his own, `random`). Which preset is in which genre is `GENRES`
+  in both pages (`panel/static/index.html`, `web/app/index.html`): a new
+  preset in the repository is added there, in both. The station's two
+  pickers have the same headings. **`e1` is in no list** (his word, the
+  same day): the file stays, because a fresh engine and a new visitor to
+  the browser version start on it and the tests play it, and where it is
+  loaded the pages call it "the starting tuning". It cannot be saved over
+  or deleted from a page.
   Under the save buttons a folded list, **What has changed since it was
   saved**, names every dial a save would now write differently, with the
   saved value and the present one (`/sd/preset/changes`; the page asks

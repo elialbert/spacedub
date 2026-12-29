@@ -114,6 +114,7 @@ try {
   check(info.strips === 26 && info.params > 250, 'the desk is laid out', `${info.strips} strips, ${info.params} controls`);
   check(info.presets.length >= 10 && info.preset === 'e1', 'the presets came with the page', `${info.presets.length}, "${info.preset}" loaded`);
   check(await js(`return document.getElementById('kStrips').children.length === 26 && document.getElementById('pList').children.length >= 10;`), 'the page built its controls');
+  check(await js(`return document.querySelectorAll('#pList h3').length >= 7 && ![...document.querySelectorAll('#pList button, #stDay option')].some(b => b.textContent === 'e1') && document.getElementById('pNow').textContent === 'Preset: the starting tuning';`), 'the presets are under genres, and the starting tuning is in no list');
 
   // START
   await js(`document.getElementById('show').click(); return true;`);
@@ -255,12 +256,12 @@ try {
   // never with the browser's own box, which stops the page (and on a
   // phone, the sound).
   await js(`window.confirm = () => { window.__boxed = true; return true; }; SD.send({ cmd: 'p', k: 'feel_deep', v: 0.7 }); return true;`);
-  await until(`SD.st.preset.dirty === true && [...document.querySelectorAll('#pList button')].some(b => b.textContent === 'e1')`, 5000, 'the preset to show its changes');
-  await js(`[...document.querySelectorAll('#pList button')].find(b => b.textContent === 'e1').click(); return true;`);
+  await until(`SD.st.preset.dirty === true && [...document.querySelectorAll('#pList button')].some(b => b.textContent === 'plain')`, 5000, 'the preset to show its changes');
+  await js(`[...document.querySelectorAll('#pList button')].find(b => b.textContent === 'plain').click(); return true;`);
   await until(`document.querySelector('#askBox button.on')`, 3000, 'the page to ask');
   const stayed = await js(`return SD.st.preset.name;`);
   await js(`document.querySelector('#askBox button.on').click(); return true;`);
-  await until(`SD.st.preset.name === 'e1'`, 5000, 'the preset to load once agreed');
+  await until(`SD.st.preset.name === 'plain'`, 5000, 'the preset to load once agreed');
   check(stayed === 'from a file' && !(await js(`return window.__boxed === true || !!document.getElementById('askBox');`)), 'a question is asked in the page, and nothing loads until it is answered');
   await js(`SD.send({ cmd: 'preset_load', name: 'from a file' }); return true;`);
   await until(`SD.st.preset.name === 'from a file' && SD.st.preset.dirty === false`, 5000, 'the file\'s preset again');

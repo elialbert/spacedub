@@ -43,6 +43,10 @@ range, or take a thing out. Rules that stand:
   playing is what made him doubt all of them.
 - **`e1` is his.** No change to a default or a preset may move it without
   his word; `plain`, `bare` and `biokinetics` are left alone too.
+- **`e1` is off the preset lists** (his word, 2026-12-28) but the file
+  stays: it is what a fresh start loads and what the tests play. The
+  pages call it "the starting tuning". The lists are by genre: a new
+  preset goes in `GENRES` in both pages, or it shows under Yours.
 - **Do not restart the engine while the show plays** unless he says so.
   The panel log's last `"show"` command says whether it is playing. A
   fault he reports can often be fixed at once without a restart:
