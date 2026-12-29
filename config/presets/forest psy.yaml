@@ -3,6 +3,7 @@
 # Tuned to showcase the Lab and Desk controls. Not heard.
 # Builds and drops (2026-12-28): one or two breakdowns a riddim (Breakdowns 50%), the filters opening, a snare build and a pitched riser, a breath of a beat and a hard drop. Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# Arpeggio at 20% (2026-12-29; New ground, batch 3): in one block of eight bars in five the chord goes round in sixteenths over two octaves, in an order of the track's own, on the acid voice, and the acid sequence sits those bars out (not the bars of triplets). x_arp at 0 is the preset as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.5
@@ -216,6 +217,10 @@ tvocals.send_chamber: -60.0
 tvocals.send_echo: -60.0
 tvocals.send_spring: -60.0
 x_arc: 0.8
+x_arp: 0.2
+x_arp_rate: 0.5
+x_arp_shape: 1.0
+x_arp_span: 0.5
 x_aux_catch: 0.65
 x_b2_bass: 0.88
 x_bass_throw: 0.35

@@ -3,6 +3,7 @@
 # Written by an agent. Not heard.
 # Break squash at 60% (2026-12-28; Eli, hearing the break: the smaller drums between the big hits were quiet in the mix).
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# Supersaw at 25% (2026-12-29; New ground, batch 3): a quarter of the pad, and of the stab, is a stack of detuned saws. x_super at 0 is the preset as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -290,6 +291,7 @@ x_space_duck: 4.0
 x_strip_sweep: 0.65
 x_stutter: 0.0
 x_subject: 0.6
+x_super: 0.25
 x_switch: 0.7
 x_tail: 0.85
 x_tempo_pin: 82.0

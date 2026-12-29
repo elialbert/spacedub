@@ -170,7 +170,7 @@ fn the_supersaw_is_as_loud_as_what_it_takes_over_from() {
 #[test]
 fn at_rest_nothing_moves() {
     let kinds = [("x_arp_rate", 1.0), ("x_arp_shape", 1.0), ("x_arp_span", 1.0)];
-    for (preset, bar) in [("piano house", 82), ("forest psy", 8), ("melodic", 24)] {
+    for (preset, bar) in [("piano house", 82), ("acid warehouse", 8), ("melodic", 24)] {
         let (a, _) = perf(preset, bar, 16, &[]);
         let (b, _) = perf(preset, bar, 16, &kinds);
         assert!(a.len() > 200 && a.len() == b.len());
@@ -203,7 +203,8 @@ fn at_rest_nothing_moves() {
 
 /// The supersaw takes the dial's share of every stab the piano leaves,
 /// note for note, and of every held chord of the pad: at a half both
-/// play at half level, at full the stab and the organ's pad are gone.
+/// play 3 dB down (the dial goes by its root, so the two together are as
+/// loud as either alone), at full the stab and the organ's pad are gone.
 #[test]
 fn the_supersaw_takes_its_share_of_the_stab_and_the_pad() {
     let base = [("x_piano", 0.0), ("x_pad", 1.0)];
@@ -220,11 +221,12 @@ fn the_supersaw_takes_its_share_of_the_stab_and_the_pad() {
     assert_eq!((count(&f, voice::STAB), count(&f, voice::SUPER)), (0, stabs));
     assert_eq!((pads(&h), count(&h, voice::SUPER_PAD)), (pads(&a), pads(&a) / 2));
     assert_eq!((pads(&f), count(&f, voice::SUPER_PAD)), (0, pads(&a) / 2));
-    // The same chords at the same moments, the stab at half its level.
+    // The same chords at the same moments, the stab at the root of a half
+    // of its level.
     let of = |n: &[Note], v: u8| n.iter().filter(|x| x.0 == v).cloned().collect::<Vec<Note>>();
     for ((x, y), z) in of(&a, voice::STAB).iter().zip(of(&h, voice::STAB).iter()).zip(of(&h, voice::SUPER).iter()) {
         assert!(x.1 == y.1 && x.1 == z.1);
-        assert!((y.2[np::AMP] - x.2[np::AMP] * 0.5).abs() < 1e-6);
+        assert!((y.2[np::AMP] - x.2[np::AMP] * 0.5f32.sqrt()).abs() < 1e-6);
         assert!((0..4).all(|j| x.2[np::F0 + j] == z.2[np::F0 + j]));
         assert!(z.2[np::CUTOFF] > x.2[np::CUTOFF] && z.2[np::S_PLUCK] > 0.0);
     }
@@ -339,8 +341,8 @@ fn in_threes_three_notes_go_round_against_the_beat() {
 }
 
 /// The dial is also how much of the track has it: every block of eight
-/// bars at full, about half of them at 30% and in no pattern, and none of
-/// the airlock or of an intro that has the chords out. With
+/// bars at full, about a third of them at 30% and in no pattern, and none
+/// of the airlock or of an intro that has the chords out. With
 /// the acid sequence up too, a block has the one or the other and never
 /// both.
 #[test]
@@ -366,7 +368,7 @@ fn the_arpeggio_has_a_share_of_the_blocks_and_never_plays_over_the_sequence() {
     // (The first block is the intro: the conductor has the chords out.)
     assert!(full.iter().skip(1).all(|x| x.0 > 60), "a block without it at 100%");
     let have = some.iter().filter(|x| x.0 > 0).count();
-    assert!((3..=9).contains(&have), "{} of 12 blocks at 30%", have);
+    assert!((2..=6).contains(&have), "{} of 12 blocks at 30%", have);
     assert!(both.iter().all(|x| x.0 == 0 || x.1 == 0), "the arpeggio and the sequence in one block");
     assert!(both.iter().any(|x| x.0 > 0) && both.iter().any(|x| x.1 > 0));
     // Where the arpeggio has no block the sequence is what it was alone.
@@ -438,7 +440,7 @@ fn psydub_and_melodic_techno_are_what_they_say() {
             parent, 15.0 / pstep, count(&p, voice::KICK), count(&p, voice::BASS), count(&p, voice::STAB)
         );
         assert!(plucks > 300 && count(&n, voice::SUPER_PAD) >= 8, "{}: {} plucks, {} pads", name, plucks, count(&n, voice::SUPER_PAD));
-        assert!((4..=11).contains(&blocks), "{}: the arpeggio in {} of 12 blocks", name, blocks);
+        assert!((4..=10).contains(&blocks), "{}: the arpeggio in {} of 12 blocks", name, blocks);
         assert_eq!(count(&p, voice::SUPER) + count(&p, voice::SUPER_PAD), 0);
         if *name == "psydub" {
             assert!((bpm - 92.0).abs() <= 3.3, "psydub at {} BPM", bpm);
@@ -454,4 +456,78 @@ fn psydub_and_melodic_techno_are_what_they_say() {
     assert_eq!((pd["x_arp"], kind(pd["x_arp_rate"], 3.0), kind(pd["x_arp_shape"], 4.0), kind(pd["x_arp_span"], 3.0)), (0.6, 2, 0, 1));
     assert_eq!((mt["x_arp"], kind(mt["x_arp_rate"], 3.0), kind(mt["x_arp_shape"], 4.0), kind(mt["x_arp_span"], 3.0)), (0.7, 1, 2, 1));
     assert_eq!((pd["x_key"], mt["x_key"], mt["feel_bass"], pd["x_tempo_pin"]), (0.3, 0.4, 8.0, 92.0));
+}
+
+// ---- the retrofit -------------------------------------------------------------
+
+/// The retrofit: `atmo dnb` has the supersaw at 25% (under its pad and its
+/// stabs, 6 dB down beside them) and `forest psy` the arpeggio at 20%, in sixteenths
+/// over two octaves in the riddim's own order, on the acid voice. Each
+/// with its dial at 0 is the preset as it was (the fixtures say so: they
+/// were posted with the dial at 0 before it was raised). What the dial
+/// did, counted and measured.
+#[test]
+fn the_retrofit_is_light_and_says_what_it_did() {
+    let (ad, fp) = (tuning("atmo dnb"), tuning("forest psy"));
+    assert_eq!(ad["x_super"], 0.25);
+    assert!(ad.get("x_arp").copied().unwrap_or(0.0) == 0.0);
+    assert_eq!((fp["x_arp"], fp["x_arp_rate"], fp["x_arp_shape"], fp["x_arp_span"]), (0.2, 0.5, 1.0, 0.5));
+    assert!(fp.get("x_super").copied().unwrap_or(0.0) == 0.0);
+    // Half the new presets' amounts or less.
+    assert!(ad["x_super"] <= tuning("melodic techno")["x_super"] / 2.0 && fp["x_arp"] <= tuning("psydub")["x_arp"] / 2.0);
+
+    // `atmo dnb`: the notes of ninety-six bars, and its organ strip alone.
+    let (was, step) = perf("atmo dnb", 0, 96, &[("x_super", 0.0)]);
+    let (is, _) = perf("atmo dnb", 0, 96, &[]);
+    let pads = |n: &[Note]| n.iter().filter(|x| x.0 == voice::ORGAN && x.2[np::DUR] as f64 > step * 4.0).count();
+    println!(
+        "ninety-six bars of atmo dnb: {} organs of the pad and {} stabs as it was; now the same {} and {} 1.2 dB down, with {} supersaw pads and {} supersaw stabs; {} notes in all, where there were {}",
+        pads(&was), count(&was, voice::STAB), pads(&is), count(&is, voice::STAB), count(&is, voice::SUPER_PAD), count(&is, voice::SUPER), is.len(), was.len()
+    );
+    assert_eq!((pads(&is), count(&is, voice::STAB)), (pads(&was), count(&was, voice::STAB)));
+    assert_eq!((count(&is, voice::SUPER_PAD), count(&is, voice::SUPER)), (pads(&was) / 2, count(&was, voice::STAB)));
+    assert_eq!(is.len(), was.len() + pads(&was) / 2 + count(&was, voice::STAB));
+    let solo = |x: f64| {
+        let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+        cfg.preset_name = Some("atmo dnb".into());
+        let mut m = spacedub_core::machine::Machine::new(cfg, UNIX);
+        m.p("cond_auto", 0.0);
+        m.p("x_saved", 0.0);
+        for n in spacedub_core::events::BAND.iter().chain(spacedub_core::events::FX.iter()) {
+            m.p(&format!("{}.fader", n), if *n == "organ" { 0.0 } else { -60.0 });
+        }
+        m.p("x_super", x);
+        m.c.goto_bar(8.0);
+        m.cmd("band\tplay");
+        m.skip(1.0);
+        m.capture(60.0)
+    };
+    let (a, b) = (solo(0.0), solo(0.25));
+    let bands = [(160.0, 1000.0), (1000.0, 8000.0), (20.0, 160.0)];
+    let mono = |x: &(Vec<f32>, Vec<f32>)| x.0.iter().zip(x.1.iter()).map(|(l, r)| (l + r) * 0.5).collect::<Vec<f32>>();
+    let side = |x: &(Vec<f32>, Vec<f32>)| db(rms(&x.0.iter().zip(x.1.iter()).map(|(l, r)| (l - r) * 0.5).collect::<Vec<f32>>()));
+    let (ba, bb) = (band_rms(&mono(&a), SR, &bands), band_rms(&mono(&b), SR, &bands));
+    println!(
+        "atmo dnb's organ strip alone, a minute from bar 8: 160 Hz to 1 kHz {:+.1} dB, 1 to 8 kHz {:+.1}, under 160 Hz {:+.1}; the sides {:+.1}; the whole {:+.1}",
+        db(bb[0]) - db(ba[0]), db(bb[1]) - db(ba[1]), db(bb[2]) - db(ba[2]), side(&b) - side(&a), db(rms(&mono(&b))) - db(rms(&mono(&a)))
+    );
+    // A colour and not another level: the whole within a decibel, wider,
+    // nothing more under 160 Hz.
+    assert!((db(rms(&mono(&b))) - db(rms(&mono(&a)))).abs() < 1.0);
+    assert!(side(&b) > side(&a) && db(bb[2]) <= db(ba[2]) + 0.5);
+
+    // `forest psy`: the sequence and the arpeggio over ninety-six bars.
+    let acid = |n: &[Note], seq: bool| n.iter().filter(|x| x.0 == voice::ACID_STAB && x.2[np::ACID_SQUELCH].is_nan() != seq).count();
+    let (was, step) = perf("forest psy", 0, 96, &[("x_arp", 0.0)]);
+    let (is, _) = perf("forest psy", 0, 96, &[]);
+    let blocks = (0..12).filter(|b| is.iter().any(|x| x.0 == voice::ACID_STAB && x.2[np::ACID_SQUELCH].is_nan() && x.1 >= *b as f64 * 128.0 * step - 0.001 && x.1 < (*b + 1) as f64 * 128.0 * step - 0.01)).count();
+    let other = |n: &[Note]| n.iter().filter(|x| x.0 != voice::ACID_STAB).count();
+    println!(
+        "ninety-six bars of forest psy: {} notes of the acid sequence as it was; now {} of them and {} of the arpeggio, in {} of 12 blocks; every other voice has the {} notes it had",
+        acid(&was, true), acid(&is, true), acid(&is, false), blocks, other(&is)
+    );
+    assert_eq!(acid(&was, false), 0);
+    assert_eq!(other(&is), other(&was));
+    assert!(acid(&is, false) > 100 && acid(&is, true) > acid(&was, true) / 2, "the arpeggio took the sequence's place");
+    assert!((1..=4).contains(&blocks));
 }

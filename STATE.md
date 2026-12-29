@@ -7,11 +7,17 @@ Eli has heard and what to ask him is in
 
 ## Now
 
-**The new-ground plan is being built; batches 0 to 2 of 8 are done.**
+**The new-ground plan is being built; batches 0 to 3 of 8 are done.**
 (2026-12-29.) [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md) opens
 with what is built and where each batch left the plan; `spec.md`, "New
 ground", has what was measured and the table of retrofits.
 
+- **Batch 3**: the supersaw (`x_super`, a voice on the stab's and the
+  organ's strips) and the arpeggiator (`x_arp`, `x_arp_rate`,
+  `x_arp_shape`, `x_arp_span`), all in Chords & melody, in both engines;
+  `psydub` (from `zion orbit`, under Downtempo and ambient) and `melodic
+  techno` (from `techno`); the retrofit on `atmo dnb` (Supersaw 25%) and
+  `forest psy` (Arpeggio 20%). 48 presets. Not heard.
 - **Batch 2**: the chorus, the ensemble and the flanger on the stab, the
   skank, the organ and the melodica (`x_chorus`, `x_chorus_kind`, Chords
   & melody), in both engines; on in `lovers rock` (chorus 45%) and `dub
@@ -27,9 +33,10 @@ ground", has what was measured and the table of retrofits.
   Not heard.
 - **The SC engine is off** (`state/off`; he switched it off at 08:01 on
   2026-12-29, before the fix and the batch were finished). It loads the
-  new code when he switches it on. **Two dials were added in batch 2: if
-  the engine is ever found running code from before this batch, it has
-  to be restarted before he saves a preset, or the save loses them.**
+  new code when he switches it on. **Two dials were added in batch 2 and
+  five in batch 3: if the engine is ever found running code from before
+  them, it has to be restarted before he saves a preset, or the save
+  loses them.**
 - **Batch 1**: key change at a drop (`x_key`, `x_key_move`, Story
   group) and major keys (`x_major`, Chords & melody), in both engines;
   `lovers rock` (from `melodic`) and `dub disco` (from `deep house`); and
@@ -67,28 +74,33 @@ ground", has what was measured and the table of retrofits.
   it's awesome"; Break squash at 60% was the answer to his one note), and
   the house builds once on the web version ("too many drops": Breakdowns
   came down). `dubstep` is his own save from the panel: leave the file.
-- **148 Rust tests pass** (`cd web && cargo test --release`, about seven
+- **160 Rust tests pass** (`cd web && cargo test --release`, about eight
   minutes), and `web/test/browser.mjs` passes. `scripts/check-safety.py`
   passed its 29 checks on the dev engine on 2026-12-29, with the chorus
-  synths in the desk.
+  synths in the desk; batch 3 touched neither the desk nor the master,
+  and it was not run again.
 
 ## Next
 
-**Batch 3 of [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md)**:
-the supersaw (`x_super`, a voice on the stab's and the organ's strips)
-and the arpeggiator (`x_arp` and its three dials), then `psydub` and
-`melodic techno`, then the retrofit. Finish each batch (both engines,
-tests, `spec.md`, `LISTENING.md`, this file, commit and push) before the
-next. The plan's section 2, on keeping the character of what is there,
-is the part Eli called the key. How a batch is laid out:
+**Batch 4 of [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md)**:
+machine drums (`x_kit`), machine percussion, the gated room on the
+snare's strip, a second set of breaks behind a switch, and the dial
+that weights the skeleton's draw (batch 0's `steppers` waits for it);
+then `electro`, `dancehall` and `steppers`; `trip hop`, `hip hop` and
+`chill hip hop` move to the boom bap break if it reads better on paper;
+then the retrofit. It touches the desk's signal path (the gated room):
+`scripts/check-safety.py` on the dev engine. Finish each batch (both
+engines, tests, `spec.md`, `LISTENING.md`, this file, commit and push)
+before the next. The plan's section 2, on keeping the character of what
+is there, is the part Eli called the key. How a batch is laid out:
 
 - Tests go in `tests/groundN.rs`; a new preset goes in `MADE_FROM`
   there, in `GENRES` on both pages, in `parity.rs` (a dump and a
   passage) and in a limits test in `safety.rs`.
 - Three commits a batch: the technique, the presets, the retrofit.
 - The retrofit budget so far is in `spec.md`, "Who has what": `piano
-  house`, `club 128`, `liquid`, `berlin chord` and `deep house` each have
-  one technique of their two.
+  house`, `club 128`, `liquid`, `berlin chord`, `deep house`, `atmo dnb`
+  and `forest psy` each have one technique of their two.
 - `scripts/make-preset.py PARENT NAME "what it is" key=value...` writes
   a preset from its parent's dials. `scripts/set-preset.py NAME "a line
   for the header" key=value...` changes dials in one that is there (a
@@ -98,6 +110,15 @@ is the part Eli called the key. How a batch is laid out:
   20% was a copy 16 dB under the dry sound: nothing. And the levels of
   the whole mix do not show an effect on the chords: measure the chord
   strips alone (every other fader at -60).
+- **A dial that shares a part between two sounds goes by its root**
+  too (batch 3's supersaw): two different sounds at a half each are 3 dB
+  less than either. And measure a retrofit before writing it up: that
+  is how both of these were found.
+- **A new voice is compared between the engines over the same bars**:
+  its strip alone, the dial at 100%, the dev engine captured and
+  `spacedub-cli render` (rebuild the CLI first), band by band.
+  `scripts/dev-compare.py` does the whole of it in one go (its top says
+  how).
 - **A sound effect on a strip is compared between the engines with a
   tone**: `/sd/dev/in strip freq db` on the dev engine and `dev_in` in a
   test (`tones_for_comparing_the_engines` in `tests/ground2.rs` writes
@@ -265,6 +286,12 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
   same sum in the browser engine** (2026-12-27; not run to ground). The
   clicks avoid it. The snare's rim and the hand drums feed `Ringz` noise
   and were matched by measurement.
+- **The sequencer's `hash` goes up by 0.67 from one block to the next**
+  (the generator is linear), so `hash.(seed, bar div: 8, salt) < dial`
+  repeats every three blocks: one block in three or two, whatever the
+  dial says. Most of the older dials that draw by block do this. For a
+  share that follows the dial, take it times 29.3 (`arpOn` in
+  `seq.scd`); for several numbers, one generator's in a row.
 - **Two numbers from the sequencer's `hash` with salts a fixed step apart
   move together** (the generator is linear). For choices that go
   together, take one number and make the others out of it
@@ -388,6 +415,10 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
   the repo.
 - **`pkill -f "python server.py"` matches the real panel too.** Stop a dev
   panel by its PID.
+- **Saved for the drop picks one of the voices a preset has up**, and
+  can hide the very voice a test or a listener is after until the main
+  drop (the piano on `piano house`, the pad on `psydub`, the sequence on
+  `techno`). Set `x_saved` to 0 to count a voice's notes.
 - **A preset Eli saves from an engine that does not know a new dial
   loses that dial.** After adding one, the live engine has to be
   restarted before he saves (`dubstep` lost Break squash that way once).

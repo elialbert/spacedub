@@ -57,6 +57,27 @@ what was measured):
   `trip hop`, under Downtempo and ambient. Batch 4's boom bap break is
   for them as well as for `trip hop`. 46 presets.
 
+- **Batch 3, 2026-12-29**: the supersaw (`x_super`) and the arpeggiator
+  (`x_arp`, `x_arp_rate`, `x_arp_shape`, `x_arp_span`); `psydub` and
+  `melodic techno`; the retrofit on `atmo dnb` (Supersaw 25%) and `forest
+  psy` (Arpeggio 20%). 48 presets. Where it left the plan: the
+  arpeggio's dial is its share of the blocks of eight bars and its
+  level; the acid sequence never had blocks of its own, so the arpeggio
+  takes its share and the sequence has the rest, and keeps the bars of
+  triplets, where the arpeggio sits out; the supersaw's share goes by
+  its root (in a straight line a quarter of it made `atmo dnb`'s pad
+  quieter and no brighter); one dial is the supersaw's share of the
+  stab, the pad and the arpeggio's pluck together; the pad's filter
+  runs from where the Filter build has the chords at the chord's start
+  to where it will have them at its end; `psydub` keeps its parent's
+  drums (the plan allowed the slow one-drop or the halftime break);
+  `melodic techno` has the organ's strip up for the pad, and the organ's
+  bubble with it; the retrofit is two presets and not five (`liquid`
+  keeps its slot for batch 7's half-time drops; `acid warehouse`'s
+  sequence is the preset and the arpeggio would take blocks from it; on
+  `berlin chord` the arpeggio cannot be put in the echo without the
+  chord going with it).
+
 ## 1. The short version
 
 Eight batches. Each is three steps, each step its own commit or commits:

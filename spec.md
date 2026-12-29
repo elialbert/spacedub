@@ -1632,6 +1632,8 @@ most five presets a technique and two techniques a preset.
 | `liquid` | Key change | `x_key` 0.2, a tone or a minor third | batch 1 |
 | `berlin chord` | Chorus | `x_chorus` 0.2, the chorus | batch 2 |
 | `deep house` | Chorus | `x_chorus` 0.2, the chorus | batch 2 |
+| `atmo dnb` | Supersaw | `x_super` 0.25 | batch 3 |
+| `forest psy` | Arpeggio | `x_arp` 0.2, sixteenths, its own order, two octaves | batch 3 |
 
 #### Batch 0: presets from what was there
 
@@ -2029,6 +2031,197 @@ What was measured (`tests/ground2.rs`, `tests/safety.rs`,
   its first 60 ms 32 dB under; it is now 0.7 dB under (-15.8). The
   sixteenth before the return is still out. The same passage captured
   from the dev SuperCollider engine with the fix: -13.9 against -13.6.
+
+#### Batch 3: supersaw and arpeggiator
+
+Built 2026-12-29. A voice and a part. Five dials, at rest at 0, where
+every note and sample is what it was: no fixture moved in either engine,
+seven posted again from the dev SuperCollider engine are byte for byte
+the repo's, and the three dials that pick a kind leave the Rust engine
+sample for sample itself with the arpeggio at 0. Nothing has been heard.
+
+| Control | Name | What it does |
+| --- | --- | --- |
+| Supersaw | `x_super` | 0 to 1, in Chords & melody. How much of every stab the piano leaves, of every held chord of the pad and of every note of the arpeggio is played by a stack of detuned saws. The dial goes by its root, and what it takes over from by the root of the rest, so the two together are as loud as either alone: at 25% the supersaw is 6 dB down beside the other 1.2 dB down, at 50% both are 3 dB down, at 100% the other is gone. |
+| Arpeggio | `x_arp` | 0 to 1. The chord's notes one at a time, on the stab's strip. The dial is its share of the blocks of eight bars (one in five at 20%, all at 100%) and its level (40% of full just above 0). |
+| Arpeggio is in | `x_arp_rate` | By thirds: eighths; sixteenths; sixteenths in threes, where three notes go round against the four of the beat and the three move one note along the chord each bar. |
+| Arpeggio goes | `x_arp_shape` | By quarters: up; down; up and down; an order drawn for the riddim from its seed, which stays for the riddim. |
+| Arpeggio covers | `x_arp_span` | By thirds: one octave, two, three, from 196 Hz up. (With Voicing up one note of the chord may be an octave under its place; both voices are high-passed at 180 to 190 Hz.) |
+
+How it is put together:
+
+- **The voice** (`sdSuper` in `band.scd`, `Super` in `dsp/band.rs`) has
+  no strip of its own: it plays on the stab's strip for stabs and the
+  arpeggio's plucks and on the organ's for the pad, as the piano plays
+  on the stab's. Seven saws a note, four notes. The seven are spread up
+  to 30 cents either side of the note and across the two sides, the flat
+  ones and the sharp ones on both; each of the four notes is spread a
+  little less than the one before, so that four notes at one pitch (the
+  arpeggio's pluck is the note twice and its octave twice) are still 28
+  saws. Then a low-pass, two high-passes at 180 Hz and the character's
+  crunch.
+- **The saws start out of step.** SuperCollider's oscillators all start
+  at the top of their wave, and 28 that start together are one saw 28
+  times as loud for the first moment. Each is held back by a part of its
+  own period (a delay line there; in the Rust engine the saw starts that
+  many samples late).
+- **A stab**: the stab's chord, moment and length; the filter at 1.4
+  times the stab's cutoff, snapped open at the front to 2.8 times that
+  and let fall; 2.2 times the stab's level, by measurement. With House
+  chords and Rave stabs it plays those riffs.
+- **The pad**: one voice where the organ has two, the chord and its
+  lowest note an octave up, with the pad's own front and length. Its
+  filter rests near 1600 Hz and drifts over some thirty bars (`x_drift`).
+  **Through a breakdown it opens with the Filter build**: each chord's
+  filter goes from where the build has the chords' filters when it
+  begins to where it will have them when it ends.
+- **The arpeggio** is a part of its own on the stab's strip, as the acid
+  sequence is: the plan's thinning of the stab does not take it away.
+  Its notes are the bar's chord as the stab would play it (the voicing,
+  the ninth or eleventh, the key the last drop left) laid out over the
+  octaves it covers. On the acid voice, or by `x_super` a supersaw
+  pluck. The first note of a round is accented, and each beat a little.
+  Its filter drifts on periods of its own, seventeen bars and eleven,
+  and the Filter build opens it through a breakdown.
+- **Where it sits out**: the airlock, the breath before a drop, bars of
+  triplets, wherever the conductor has the chords out (an intro), and
+  the blocks it does not have.
+- **It and the acid sequence are never heard at once.** Where the
+  arpeggio has a block the sequence sits out, but for the bars of
+  triplets, which stay the sequence's.
+- **Saved for the drop** (`x_saved`) can keep the arpeggio out until the
+  main drop, as it can the sequence. It is the ninth voice on that list,
+  so with the arpeggio up a track may save another voice than it did.
+- **The station and Totally random**: Supersaw and Arpeggio are mixed
+  and dealt as any `x_` dial that rests at 0. The three that pick a kind
+  jump at the half-way point of a station mix and are dealt as one of
+  their kinds, as the bass layer's kind is.
+- **Read in the sequencer** at every step: neither the generator's cache
+  key nor the script's knows of them.
+
+Where it left the plan:
+
+- **The dial of the arpeggio is its share of the blocks**, and its
+  level. It was first three blocks in ten with the dial just up, and a
+  retrofit could not have a little of it.
+- **The sequence does not have "the blocks it already takes"**: it takes
+  all of them. So the arpeggio has its share and the sequence the rest.
+- **The supersaw goes by its root.** In a straight line a quarter of it
+  under `atmo dnb`'s pad made the pad 0.7 dB quieter and no brighter:
+  two different sounds at a half each are 3 dB less than either.
+- **One dial for the three things the supersaw plays.** A preset cannot
+  have the supersaw's pad without its stabs and plucks.
+- **`hash` goes up by 0.67 from one block to the next** (the generator
+  is linear), so a plain threshold on it repeats every three blocks: one
+  block in three, or two, whatever the dial says. The arpeggio's blocks
+  are drawn from it times 29.3 (a step of 0.62: no pattern, and the
+  share is the dial's), and its own order from one generator's numbers
+  in a row. The older dials that draw by block are as they were.
+
+The presets, 48 in all, neither raising `bass_shelf_db`, `bus_makeup`,
+`bass.fader`, `glue_makeup` or `band_trim` above its parent's:
+
+| Preset | From | What it has |
+| --- | --- | --- |
+| `psydub` | `zion orbit` | Pin 92. The arpeggio at 60% in threes, up, over two octaves, with the stab's strip sent to the echo at -9 dB and the chamber at -8; Supersaw 70% (most of the arpeggio is the pluck) with the pad at 60%; Squelch 20%, the drone 70%, the cloud 70%; Breakdowns 50%; Key change 30%, a minor third. Its drums, bass, room and conductor are its parent's: the plan's halftime break was weighed and left, since the parent's slow one-drop is the other thing the plan allowed. Under Downtempo and ambient. |
+| `melodic techno` | `techno` | Its parent's tempo and four on the floor. The arpeggio at 70% in sixteenths, up and down, over two octaves, half acid line and half pluck (Supersaw 50%), the stab's strip sent to the echo at -14 dB and the chamber at -12; the pad at 60%, with the organ's strip up to -4 dB for it (its parent has it shut; the organ's bubble comes with it); the Offbeat pump bass; Pump 4 dB; Pitched riser 50%, Filter build 85%, Riser 30%; Melodic 50%, Phrygian 25%, the metal chord 35%; Key change 40%, a tone or a minor third; the squelch out, and the clicks, the stutter, the fold and the tunnel down. Under Techno. |
+
+The retrofit (its own commit; each file's header says so, and the dial
+at 0 in the file is the preset as it was):
+
+| Preset | Why this one | What the dial did |
+| --- | --- | --- |
+| `atmo dnb`: Supersaw 25% | Its sound is the pad (70%, under a phaser at 85%): the one preset whose chords are mostly held, which is where a stack of saws is heard as a pad and not as a lead. Batch 2 left it with both its slots. | Ninety-six bars: the 192 organs of the pad and the 28 stabs 1.2 dB down, with 96 supersaw pads and 28 supersaw stabs 6 dB under them. The organ's strip alone over a minute from bar 8: 1.4 dB up between 1 and 8 kHz, 0.2 down under 1 kHz, nothing under 160 Hz, the whole level where it was. |
+| `forest psy`: Arpeggio 20%, sixteenths, its own order, two octaves | Batch 1 kept its budget for this. The acid voice is already its lead, and its chords are the metal chord, which gives the arpeggio something to spell. No supersaw: the notes are the acid voice's. | Ninety-six bars: 2 of 12 blocks have the arpeggio, 192 notes; the acid sequence has 688 of its 785 notes; every other voice has the 5086 notes it had. |
+
+Weighed and left: `liquid` (it has one technique of its two and batch 7
+names it for half-time drops, a move of its genre), `acid warehouse` (its
+sequence at 80% is the preset, and an arpeggio would take blocks from
+it), `berlin chord` (the plan wanted the arpeggio far back in the echo;
+it shares the stab's strip, so the send that put it there would put the
+chord there too, and that is more than one dial to take back).
+
+What was measured (`tests/ground3.rs`, `tests/safety.rs`,
+`tests/parity.rs`, the dev SuperCollider engine):
+
+- **As loud as what it takes over from**, a note of each on its own:
+
+  | | As it was | On the supersaw |
+  | --- | --- | --- |
+  | A stab | -37.1 dB, peak -15.7 | -37.2, peak -16.6 |
+  | A chord of the pad (two organs) | -33.6, peak -18.1 | -33.5, peak -18.1 |
+  | A note of the arpeggio (the acid voice) | -38.6, peak -16.0 | -38.7, peak -17.3 |
+
+  Under 160 Hz the supersaw has 70 dB less than it has above. Its two
+  sides differ: the side is 3 to 7 dB under either side.
+- **The two engines agree**: the strip alone over the same eighteen
+  seconds, captured from the dev SuperCollider engine and rendered by
+  the Rust one, with Supersaw at 100%. Rust less SuperCollider, in dB:
+
+  | Band | Stabs (`piano house`) | Plucks (`techno`) | Pad (`melodic`) |
+  | --- | --- | --- | --- |
+  | 160 to 400 Hz | -0.1 | -0.1 | +0.1 |
+  | 400 Hz to 1 kHz | -0.1 | -0.2 | +0.1 |
+  | 1 to 2.5 kHz | -0.1 | -0.2 | -0.3 |
+  | 2.5 to 6 kHz | -0.4 | -0.3 | -0.2 |
+  | 6 to 16 kHz | -0.2 | -0.4 | -0.1 |
+  | The side | -0.2 | -0.2 | 0.0 |
+  | Peak | -0.1 | -0.1 | +0.2 |
+
+  (`scripts/dev-compare.py`. The pad again on another riddim: within 0.6
+  dB in every band, the peak 1.8 dB apart. The two engines' saws are
+  band-limited in different ways, so their harmonics do not line up
+  sample for sample and a peak can differ where the levels do not.)
+
+- **The share** (`piano house`, the piano off and the pad up, sixteen
+  bars): 96 stabs and 8 organs of the pad; at 50% the same 96 and 8 with
+  96 supersaws and 4 supersaw pads, each stab at the root of a half of
+  its level; at 100% no stab and no organ of the pad.
+- **The pad through a breakdown** (`piano house` from bar 82, Filter
+  build as the preset has it): the filter of five chords in a row goes
+  1321 to 2191 Hz, 2201 to 3072, 3065 to 3464, then 2113 and 2081 after
+  the drop.
+- **The arpeggio** (`techno`): eight bars are 63 notes in eighths and
+  126 in sixteenths and in threes (two short for a breath before a
+  drop). One octave covers 196 to 330 Hz, two to 659, three to 1319. Of
+  63 steps from one note to the next over two octaves: up, 56 rise and 7
+  fall; down, 7 and 56; up and down, 33 and 30; its own order, 39 and
+  24, the same on every hearing. In threes every note of a bar is the
+  note three before it, the accent is every third sixteenth, and the
+  three notes are others in the next bar. Every note is a note of the
+  bar's chord.
+- **The blocks** (`techno`, ninety-six bars, Saved for the drop off): at
+  100% every block of eight bars but the intro's; at 30% four of twelve,
+  the second, fourth, ninth and eleventh. With the sequence at 70% as
+  well, no block has both, and the sequence in the blocks it keeps has
+  the notes it had alone. None in the airlock.
+- **The presets**, ninety-six bars of the track at 14:00: `psydub` at 93
+  BPM has the arpeggio in 8 of 12 blocks (954 notes on the acid voice
+  and as many plucks), 32 supersaw pads beside 64 organs, 72 stabs and
+  as many supersaw stabs, 122 kicks, 311 bass notes. `melodic techno`
+  at 134 BPM, its parent's tempo: the arpeggio in 8 of 12 blocks (1020
+  and 1020), 24 supersaw pads beside 48 organs, 384 kicks as its parent
+  has, 381 bass notes. A dump and sixteen bars of each from the dev
+  SuperCollider engine (`sc_dump_44`, `45`, `sc_perf_58`, `59`), and
+  four passages of the dials on older presets (`sc_perf_54` to `57`: the
+  arpeggio on both voices, the supersaw's riff and its pad through a
+  breakdown under an arpeggio in threes in its own order, the arpeggio
+  and the sequence sharing blocks round bars of triplets, the arpeggio
+  through a key change on re-voiced ninth chords), note for note.
+- **The limits hold, and the sub sees no more**
+  (`the_supersaw_and_the_arpeggio_stay_inside_the_limits`): forty bars
+  of each preset from bar 20 and from bar 60 with Supersaw and Arpeggio
+  at 100% (sixteenths over three octaves in every block), the pad, House
+  chords, the octave drops, Drop impact and Key change at full, the
+  organ up 6 dB beside the stab, the low shelf and the makeup at 6 dB.
+  The peak is -1.00 dBFS. Under 160 Hz the passage is 0.1 to 0.3 dB
+  under the same with the two at rest (-14.0 against -13.9 and -12.8
+  against -12.5 on `psydub`; -10.5 against -10.3 and -12.2 against -11.9
+  on `melodic techno`), and its loudest second within 0.2 dB. From 5 to
+  25 Hz it is 2 to 4 dB up on the same passage at rest (-43 to -49 dB
+  against -47 to -51), still 30 dB and more under the bass: the limiter
+  works harder with that much more above it. The desk and the master
+  were not touched, so `scripts/check-safety.py` was not run again.
 
 ### The bass is the protagonist
 
