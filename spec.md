@@ -1616,8 +1616,9 @@ Where the build left the plan:
 
 Built from [`NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md) (Eli,
 2026-12-29: "why don't we build it all, eh? the key is to not lose the
-essential character of what we have so far"). Eight batches, numbered 0
-to 7 as the plan numbers them, each a technique, the presets it unlocks,
+essential character of what we have so far"). Nine batches, numbered 0
+to 8 as the plan numbers them (eight until batch 6, "The desk decides",
+was added on 2026-12-29 and the two after it moved down one), each a technique, the presets it unlocks,
 and a light retrofit to a few presets that were there. The plan's section
 2 is the rule for all of it: at rest nothing moves; `e1`, `plain`,
 `bare`, `biokinetics` and `dubstep` are never touched; a retrofit is at
@@ -1943,7 +1944,7 @@ half of `lovers rock`'s 45%: a copy 9 dB under the dry sound.
 Weighed and left: `atmo dnb` (the ensemble at 15% under its phaser at
 85% moved the sides by 0.2 dB: a slot spent on nothing), `liquid` (it
 has one technique of its two, and batches 3 and 7 both name it), `zion
-orbit` (its chords are its phaser; batch 6 has it down for beatless) and
+orbit` (its chords are its phaser; batch 7 has it down for beatless) and
 `deep night` (the station's night preset, and the nearest thing to `e1`
 that is not `e1`).
 
@@ -2138,7 +2139,7 @@ at 0 in the file is the preset as it was):
 | `atmo dnb`: Supersaw 25% | Its sound is the pad (70%, under a phaser at 85%): the one preset whose chords are mostly held, which is where a stack of saws is heard as a pad and not as a lead. Batch 2 left it with both its slots. | Ninety-six bars: the 192 organs of the pad and the 28 stabs 1.2 dB down, with 96 supersaw pads and 28 supersaw stabs 6 dB under them. The organ's strip alone over a minute from bar 8: 1.4 dB up between 1 and 8 kHz, 0.2 down under 1 kHz, nothing under 160 Hz, the whole level where it was. |
 | `forest psy`: Arpeggio 20%, sixteenths, its own order, two octaves | Batch 1 kept its budget for this. The acid voice is already its lead, and its chords are the metal chord, which gives the arpeggio something to spell. No supersaw: the notes are the acid voice's. | Ninety-six bars: 2 of 12 blocks have the arpeggio, 192 notes; the acid sequence has 688 of its 785 notes; every other voice has the 5086 notes it had. |
 
-Weighed and left: `liquid` (it has one technique of its two and batch 7
+Weighed and left: `liquid` (it has one technique of its two and batch 8
 names it for half-time drops, a move of its genre), `acid warehouse` (its
 sequence at 80% is the preset, and an arpeggio would take blocks from
 it), `berlin chord` (the plan wanted the arpeggio far back in the echo;
@@ -2389,7 +2390,7 @@ at 0 in the file is the preset as it was):
 | `on-u live`: Gated room 20% | It is that desk's sound: a room that is cut off, not left to ring. A roots preset may have it, since a dub desk could. | No note moves. Its snare strip alone over a minute from bar 8: 0.9 dB up from 160 Hz to 1 kHz, 1.0 up from 1 to 8 kHz, nothing more under 160 Hz, and sides at -43.6 dB where the strip had none. 375 snares and claps in ninety-six bars. |
 | `mc session`: Gated room 20% | The vocoder has the middle of that mix nearly all the time. A gated room gives the backbeat size without a tail under the voice, which is what it was first used for. | No note moves. Its snare strip alone: 0.7 dB up from 160 Hz to 1 kHz, 0.9 up from 1 to 8 kHz, nothing more under 160 Hz, sides at -44.9 dB. 212 snares in ninety-six bars. |
 | `dark dancehall`: Machine drums 33% | Dancehall's drums have been a machine's since the riddims went digital, and it is the parent of `dancehall`, which has 70%. | Ninety-six bars: the same 5598 notes, 1985 snares and hats a third the machine's. Its snare strip alone: 1.3 dB up from 1 to 8 kHz, 0.1 down under 1 kHz, the whole 0.1 up. Its hat strip did not change in level (Synth is at 90% there: its hats were nearly all squares); they are a ninth shorter. |
-| `club 128`: Machine percussion 30% | A club track at 128 with no hand percussion of its own but the shaker; the cowbell and the toms are that floor's percussion. It takes the second of its two slots (Key change has the first), so batch 7's lift is `piano house`'s alone. | Ninety-six bars: 166 hits (80 cowbell, 20 clave, 66 toms), the figure's main hits only; every other voice has the 4256 notes it had. Its hand drums' strip alone: 6.5 dB up from 160 Hz to 1 kHz, 1.1 up from 1 to 8 kHz, 3.8 up in all; under 160 Hz -88 dB where the strip has -43. |
+| `club 128`: Machine percussion 30% | A club track at 128 with no hand percussion of its own but the shaker; the cowbell and the toms are that floor's percussion. It takes the second of its two slots (Key change has the first), so batch 8's lift is `piano house`'s alone. | Ninety-six bars: 166 hits (80 cowbell, 20 clave, 66 toms), the figure's main hits only; every other voice has the 4256 notes it had. Its hand drums' strip alone: 6.5 dB up from 160 Hz to 1 kHz, 1.1 up from 1 to 8 kHz, 3.8 up in all; under 160 Hz -88 dB where the strip has -43. |
 
 Their fixtures: `dark dancehall`'s passage (`sc_perf_2`) was posted from
 the dev engine with `x_kit` at 0, byte for byte as it was, and then

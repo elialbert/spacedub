@@ -7,7 +7,7 @@ Eli has heard and what to ask him is in
 
 ## Now
 
-**The new-ground plan is being built; batches 0 to 4 of 8 are done.**
+**The new-ground plan is being built; batches 0 to 4 of 9 are done.**
 (2026-12-29.) [`docs/NEW_GROUND_PLAN.md`](docs/NEW_GROUND_PLAN.md) opens
 with what is built and where each batch left the plan; `spec.md`, "New
 ground", has what was measured and the table of retrofits.
@@ -101,7 +101,13 @@ the square layer for `electro`; then the retrofit. **It puts new energy
 under 160 Hz: read `spec.md`, "Protecting the sub", write the safety
 tests first, and run `scripts/check-safety.py` before and after.** The
 grime and footwork breaks it needs are batch 4's second set. But first,
-if he has said more about the hip hop beat, that. Finish each batch (both
+if he has said more about the hip hop beat, that. **Batch 6 is new
+(2026-12-29, his ask): "The desk decides"**, section 4.6 of the plan: a
+key change the tape brake leads (the one he named), one a held chord
+leads, and the bass back on the echo's rhythm. Its three rules are his:
+it reads the script and never the sound, the clock is not touched, and
+the dance presets' drops are left alone. The ring modulator and beatless
+are batch 7 now, and time is batch 8. Finish each batch (both
 engines, tests, `spec.md`, `LISTENING.md`, this file, commit and push)
 before the next. The plan's section 2, on keeping the character of what
 is there, is the part Eli called the key. How a batch is laid out:
@@ -154,8 +160,8 @@ is there, is the part Eli called the key. How a batch is laid out:
   post a few existing fixtures to a scratch folder with
   `scripts/dev-post.py` and `cmp` them with the repo's.
 - The key change is the pattern for a choice the conductor makes at a
-  drop (`keyOf` beside `storyOf`); batch 7's half-time drops are one
-  more. Batches 3 and 6 want the key now playing: the sequencer's
+  drop (`keyOf` beside `storyOf`); batch 8's half-time drops are one
+  more, and batch 6's brake key another. Batches 3 and 7 want the key now playing: the sequencer's
   riddim inside `playStep` already has its root moved.
 
 Meanwhile Eli listens, one thing at a time (`docs/LISTENING.md` says where to start
