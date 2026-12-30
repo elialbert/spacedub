@@ -410,7 +410,10 @@ drive and Kick rumble wait for his word before they lean.
 question of the last batches is whether a key the tape brake took down
 is right on the roots presets at all. Then, by what he says: raise a
 default, change a range, or take a thing out. What is left unbuilt:
-steps 2 and 3 of [`MORE_BASS.md`](MORE_BASS.md); what
+[`NEXT_GEN_SOUNDS.md`](NEXT_GEN_SOUNDS.md) (2026-12-30, Eli's ask:
+sample-free creative upgrades for the melodica and the rest of the
+non-bass voices, in four DSP batches plus offline A/B renders and a
+preset retrofit); steps 2 and 3 of [`MORE_BASS.md`](MORE_BASS.md); what
 [`docs/BOARD_NEXT.md`](docs/BOARD_NEXT.md) lists; and from the plan's
 conversation, only if he asks, a runaway echo that forces the drop,
 hands that miss, a gesture that opens the ring modulator for one throw,
