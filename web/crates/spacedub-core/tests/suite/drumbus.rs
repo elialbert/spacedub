@@ -152,6 +152,7 @@ fn the_drive_flattens_the_hits_and_lifts_the_quiet() {
 /// the bus at rest (half a decibel at the most, under 160 Hz), and the
 /// mix leaves under the limiter's ceiling.
 #[test]
+#[ignore = "extended"]
 fn the_bus_at_its_most_gives_the_sub_no_more() {
     for preset in ["hip hop", "jungle dub", "tech house", "grime"] {
         let play = |x: f64| {

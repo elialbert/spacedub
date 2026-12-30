@@ -44,10 +44,17 @@ impl Config {
     /// The machine as the repository's config has it: `config/desk.yaml`
     /// and every preset in `config/presets`. For the CLI and the tests.
     pub fn from_repo(root: &std::path::Path, sr: f64, tz: f64) -> Config {
+        Config::from_repo_with(root, &root.join("config/presets"), sr, tz)
+    }
+    /// The same with the presets of another folder: the parity tests read
+    /// the presets as they were when their fixtures were posted
+    /// (`tests/fixtures/presets`), so that a preset saved since does not
+    /// fail them.
+    pub fn from_repo_with(root: &std::path::Path, presets: &std::path::Path, sr: f64, tz: f64) -> Config {
         let mut cfg = Config::new(sr, tz);
         let read = |p: &std::path::Path| std::fs::read_to_string(p).map(|s| parse_tuning(&s)).unwrap_or_default();
         cfg.desk_yaml = read(&root.join("config/desk.yaml"));
-        if let Ok(dir) = std::fs::read_dir(root.join("config/presets")) {
+        if let Ok(dir) = std::fs::read_dir(presets) {
             for f in dir.flatten() {
                 let p = f.path();
                 // (What "Totally random" last dealt here is not the repo's.)

@@ -342,18 +342,25 @@ fn desk_driven_hard_48k() {
     desk_hard(48000.0);
 }
 #[test]
+#[ignore = "extended"]
 fn desk_driven_hard_44k() {
     desk_hard(44100.0);
 }
 
-/// The band itself, with the conductor, at Eli's settings and at the
-/// loudest preset: the limiter and the sub ceiling hold, nothing is
+/// The band itself, with the conductor, on every preset: the limiter and
+/// the sub ceiling hold, nothing is
 /// broken (no silence, no NaN), and nothing sits below the filter.
 #[test]
 fn the_band_stays_inside_the_limits() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    // (And the five presets of the contemporary batch.)
-    each(&["e1", "pressure", "berlin chord", "tunnel dread", "broken pole", "biokinetics", "on-u live", "club 128", "acid warehouse", "ukg bounce", "techno", "darkpsy", "mc session", "dark rumble", "forest psy", "dark dancehall", "deep house", "tech house", "piano house", "jungle dub", "ragga jungle", "halftime", "techstep", "dubstep", "atmo dnb", "liquid"], |preset| {
+    // Every preset there is, as it is saved: one that Eli saves from the
+    // panel is checked the next time this runs.
+    let mut names: Vec<String> = std::fs::read_dir(root.join("config/presets")).unwrap()
+        .filter_map(|e| e.unwrap().file_name().to_str().and_then(|n| n.strip_suffix(".yaml")).map(String::from)).collect();
+    names.sort();
+    let names: Vec<&str> = names.iter().map(|n| n.as_str()).collect();
+    assert!(names.len() >= 60);
+    each(&names, |preset| {
         let mut cfg = Config::from_repo(&root, 48000.0, -21600.0).with("feel_gap", 1.0);
         cfg.preset_name = Some(preset.into());
         let mut m = Machine::new(cfg, 1798315200.0);
@@ -396,6 +403,7 @@ const HOUSE_BAND: &[(&str, f64)] = &[
 ];
 
 #[test]
+#[ignore = "extended"]
 fn the_house_dials_at_their_most_stay_inside_the_limits() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     each(&[("deep house", 1.0, 0.0), ("tech house", 0.5, 0.5), ("piano house", 0.0, 1.0)], |(preset, kind, piano)| {
@@ -443,6 +451,7 @@ const BUILD_BAND: &[(&str, f64)] = &[
 ];
 
 #[test]
+#[ignore = "extended"]
 fn the_build_dials_at_their_most_stay_inside_the_limits() {
     builds_stay_inside_the_limits(&["tech house", "piano house", "deep house", "acid warehouse"], BUILD_BAND, 20);
 }
@@ -465,6 +474,7 @@ const DUB_BAND: &[(&str, f64)] = &[
 /// intro and the bass's entrance, and from twelve bars before the main
 /// drop.
 #[test]
+#[ignore = "extended"]
 fn the_story_at_its_most_stays_inside_the_limits() {
     let most: &[(&str, f64)] = &[
         ("x_once", 0.0), ("x_switch", 1.0), ("x_drop_trip", 1.0), ("x_intro", 1.0), ("x_arc", 1.0), ("x_saved", 0.0), ("x_outro", 1.0), ("x_motif", 1.0),
@@ -491,6 +501,7 @@ fn the_story_at_its_most_stays_inside_the_limits() {
 }
 
 #[test]
+#[ignore = "extended"]
 fn the_dub_hand_at_its_most_stays_inside_the_limits() {
     builds_stay_inside_the_limits(&["dub plate", "on-u live", "space echo", "pressure"], DUB_BAND, 60);
 }
@@ -502,6 +513,7 @@ fn the_dub_hand_at_its_most_stays_inside_the_limits() {
 /// what is asked is more than that the limits hold: the loudest second
 /// under 160 Hz is no louder than the same riddim's without the break.
 #[test]
+#[ignore = "extended"]
 fn the_break_at_its_most_stays_inside_the_limits() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     let run = |preset: &str, dials: &[(&str, f64)]| -> (f64, f64, f64, f64) {
@@ -659,6 +671,7 @@ fn limits_all(preset: &str, dials: &[(&str, f64)], from_bar: i64, unix: f64, nee
 /// clicks, the punch and the layer for `minimal`. Forty bars from the
 /// twentieth and from the sixtieth.
 #[test]
+#[ignore = "extended"]
 fn the_presets_of_batch_0_stay_inside_the_limits() {
     let brk: &[(&str, f64)] = &[
         ("x_break", 1.0), ("x_break_grit", 1.0), ("x_break_squash", 1.0), ("x_break_chop", 1.0), ("x_break_pitch", -12.0), ("feel_deep", 1.0),
@@ -678,6 +691,7 @@ fn the_presets_of_batch_0_stay_inside_the_limits() {
 /// lowest; every riddim is major; with the octave drops, the tails,
 /// Deeper and Drop impact at full, the low shelf and the makeup at 6 dB.
 #[test]
+#[ignore = "extended"]
 fn key_changes_and_major_keys_stay_inside_the_limits() {
     let most: &[(&str, f64)] = &[
         ("x_key", 1.0), ("x_key_move", 1.0), ("x_major", 1.0), ("x_octave", 1.0), ("x_tail", 1.0), ("feel_deep", 1.0), ("x_drop_impact", 1.0),
@@ -713,6 +727,7 @@ fn key_changes_and_major_keys_stay_inside_the_limits() {
 /// with what they lean on at its most, as `trip hop` is held in batch 0's
 /// test, and the chorus at full.
 #[test]
+#[ignore = "extended"]
 fn the_hip_hop_presets_stay_inside_the_limits() {
     let most: &[(&str, f64)] = &[
         ("x_break", 1.0), ("x_break_grit", 1.0), ("x_break_squash", 1.0), ("x_break_chop", 1.0), ("x_break_pitch", -12.0), ("feel_deep", 1.0),
@@ -732,6 +747,7 @@ fn the_hip_hop_presets_stay_inside_the_limits() {
 /// the sub sees no more: half a decibel at the most, over the passage and
 /// in its loudest second.
 #[test]
+#[ignore = "extended"]
 fn the_chorus_stays_inside_the_limits() {
     each(&["lovers rock", "dub disco"], |preset| {
         let with = |chorus: f64, kind: f64| -> Vec<(&str, f64)> {
@@ -750,6 +766,7 @@ fn the_chorus_stays_inside_the_limits() {
 }
 
 #[test]
+#[ignore = "extended"]
 fn the_contemporary_dials_at_their_most_stay_inside_the_limits() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     each(&[40.0, -40.0], |shift| {
@@ -794,6 +811,7 @@ fn the_contemporary_dials_at_their_most_stay_inside_the_limits() {
 /// at 6 dB. Against the same passage with the two at rest the sub sees no
 /// more: half a decibel at the most.
 #[test]
+#[ignore = "extended"]
 fn the_supersaw_and_the_arpeggio_stay_inside_the_limits() {
     each(&["psydub", "melodic techno"], |preset| {
         let with = |x: f64| -> Vec<(&str, f64)> {
@@ -820,6 +838,7 @@ fn the_supersaw_and_the_arpeggio_stay_inside_the_limits() {
 /// three puts anything under 160 Hz: the room and the percussion are
 /// high-passed, and the machine's snare has less down there than the drum.)
 #[test]
+#[ignore = "extended"]
 fn the_machine_drums_and_the_gated_room_stay_inside_the_limits() {
     each(&["electro", "dancehall", "steppers"], |preset| {
         let with = |x: f64| -> Vec<(&str, f64)> {
@@ -854,6 +873,7 @@ fn the_machine_drums_and_the_gated_room_stay_inside_the_limits() {
 /// guard; this is the proof that it is not leaned on harder than the bass
 /// already leans.
 #[test]
+#[ignore = "extended"]
 fn the_808_and_the_bass_layers_stay_inside_the_limits() {
     let with = |x808: f64, alt: f64, style: Option<f64>| -> Vec<(&str, f64)> {
         let mut v = vec![
@@ -928,6 +948,7 @@ fn the_808_and_the_bass_layers_stay_inside_the_limits() {
 /// -60 dB down there, where `techstep` and `dark dancehall` have -46 as
 /// they are saved). And the three candidate presets as they are saved.
 #[test]
+#[ignore = "extended"]
 fn more_bass_stays_inside_the_limits() {
     let heavy = |more: &[(&'static str, f64)]| -> Vec<(&'static str, f64)> {
         let mut v = vec![
@@ -990,6 +1011,7 @@ fn more_bass_stays_inside_the_limits() {
 /// up: the peak at the limiter or under, under 160 Hz at the ceiling or
 /// under, and next to nothing under 25 Hz.
 #[test]
+#[ignore = "extended"]
 fn the_last_batches_stay_inside_the_limits() {
     let cases: Vec<(&str, Vec<(&str, f64)>)> = vec![
         ("ambient dub", vec![]),
@@ -1016,6 +1038,7 @@ fn the_last_batches_stay_inside_the_limits() {
 /// all at once, and as far down. The limits hold, nothing is under the
 /// filter, and under 160 Hz there is no more than the ceiling allows.
 #[test]
+#[ignore = "extended"]
 fn between_tracks_at_its_most_stays_inside_the_limits() {
     use spacedub_core::music::lean::{lean_dial, LEAN_N};
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");

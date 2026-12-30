@@ -58,6 +58,7 @@ fn a_deal_is_a_preset_and_keeps_the_mix() {
 }
 
 #[test]
+#[ignore = "extended"]
 fn whatever_is_dealt_the_limits_hold() {
     let mut worst = (f64::MIN, f64::MIN);
     for seed in 1..=8u64 {

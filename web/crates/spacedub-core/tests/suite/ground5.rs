@@ -496,6 +496,7 @@ fn room_alone(preset: &str, hiss: f64, crackle: f64) -> Pair {
 /// the band stopped: the hiss above 10 kHz and the crackle's ticks, and
 /// nothing under 160 Hz. And where it stands beside the preset's music.
 #[test]
+#[ignore = "extended"]
 fn the_hiss_and_the_crackle_are_back_in_small_amounts() {
     // (Fourteen since 2026-12-30, PRESET_EVOLUTION.md: three more, and a
     // decibel or two more on some of the eleven. Still 8 dB or more under

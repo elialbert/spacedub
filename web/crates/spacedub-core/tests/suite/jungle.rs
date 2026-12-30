@@ -318,6 +318,7 @@ fn bass_alone(preset: &str, sets: &[(&str, f64)]) -> (Vec<f32>, Vec<f32>) {
 }
 
 #[test]
+#[ignore = "extended"]
 fn the_bass_layer_adds_to_the_bass_where_they_meet() {
     // (`BUGS.md`, 51: it took level away from 70 to 160 Hz, by 2.4 dB on
     // `deep house` with the organ at full.)

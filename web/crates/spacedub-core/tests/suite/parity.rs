@@ -162,12 +162,21 @@ const CASES: &[Case] = &[
     Case { n: 66, preset: "jungle dub", unix: 1798322400.0, sets: &[("x_between", 1.0)], station: None },
 ];
 
+/// The repository's config with the presets as they were when the
+/// fixtures were posted (`tests/fixtures/presets`, copied from
+/// `config/presets` by whoever posts fixtures again): a preset saved from
+/// the panel since is another preset, and SuperCollider has not been asked
+/// about it.
+fn posted() -> Config {
+    Config::from_repo_with(&root(), &root().join("web/crates/spacedub-core/tests/fixtures/presets"), 48000.0, TZ)
+}
+
 // (Every fixture is posted with Between tracks at 0, which the presets
 // have had at 50% since 2026-12-29, unless its case names the dial: the
 // fixtures of before that are the presets without it, and a case of
 // `x_between` says how much.)
 fn dump(case: &Case) -> Vec<String> {
-    let mut cfg = Config::from_repo(&root(), 48000.0, TZ).with("feel_gap", 1.0).with("x_between", 0.0);
+    let mut cfg = posted().with("feel_gap", 1.0).with("x_between", 0.0);
     cfg.preset_name = Some(case.preset.to_string());
     let mut c = Controller::new(cfg);
     for (k, v) in case.sets {
@@ -194,7 +203,7 @@ fn dump(case: &Case) -> Vec<String> {
 
 #[test]
 fn dumps_match_supercollider_line_for_line() {
-    assert!(root().join("config/presets/e1.yaml").exists(), "the repository's presets are not where the test expects them");
+    assert!(root().join("web/crates/spacedub-core/tests/fixtures/presets/e1.yaml").exists(), "the repository's presets are not where the test expects them");
     // Every case is tried, so that one run says all the fixtures a change
     // moved (each has to be posted again by the SuperCollider engine).
     let mut moved = Vec::new();
@@ -348,7 +357,7 @@ fn dancehall_dembow_and_tight_bass_returns() {
         }
     }
     // With x_tight_drops (or x_four_floor / x_dancehall), every subout drop ends on a 4-bar boundary and has no clearsub.
-    let mut cfg = Config::from_repo(&root(), 48000.0, TZ).with("feel_gap", 1.0).with("x_between", 0.0);
+    let mut cfg = posted().with("feel_gap", 1.0).with("x_between", 0.0);
     cfg.preset_name = Some("dark rumble".into());
     let mut c = Controller::new(cfg);
     c.begin(0.0, 1798315200.0, 0.0);
@@ -588,7 +597,7 @@ fn played_notes_match_supercollider() {
       let same = std::panic::catch_unwind(|| {
         let want = std::fs::read_to_string(root().join(format!("web/crates/spacedub-core/tests/fixtures/sc_perf_{}.txt", ps.n))).unwrap();
         let want: Vec<&str> = want.lines().filter(|l| l.starts_with("PERF ") && !l.starts_with("PERF riddim")).collect();
-        let mut cfg = Config::from_repo(&root(), 48000.0, TZ).with("feel_gap", 1.0).with("x_between", 0.0);
+        let mut cfg = posted().with("feel_gap", 1.0).with("x_between", 0.0);
         cfg.preset_name = Some(ps.preset.to_string());
         let mut c = Controller::new(cfg);
         for (k, v) in ps.sets {

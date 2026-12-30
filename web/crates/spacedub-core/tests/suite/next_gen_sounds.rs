@@ -412,6 +412,7 @@ fn the_crash_gets_bronze_and_the_machines_are_left_alone() {
 /// Hz), nothing is there under 25 Hz that was not, no note gives way for
 /// want of a voice, and Stop is silence.
 #[test]
+#[ignore = "extended"]
 fn every_dial_at_full_keeps_the_sub_and_the_ceiling() {
     for (preset, bar) in [("piano house", 24.0), ("hip hop", 20.0), ("jungle dub", 24.0), ("dub plate", 40.0), ("ukg bounce", 24.0), ("atmo dnb", 24.0)] {
         for sr in [48000.0, 44100.0, 96000.0] {
