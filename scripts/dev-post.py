@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
-"""Post a parity fixture from the private development engine.
+"""Post one dump or passage from the private development engine.
 
 The dev engine posts what it would play to its log; this asks it and cuts
-the lines out. Start the engine with its output in a file:
-
-    SPACEDUB_INSTANCE=dev scripts/run-engine.sh > /tmp/dev.log 2>&1 &
-    export SPACEDUB_DEV_LOG=/tmp/dev.log
+the lines out. Start the engine with `scripts/dev-engine.sh start` (its
+log is state/dev.log; SPACEDUB_DEV_LOG names another).
 
     scripts/dev-post.py perf OUT.txt PRESET UNIX BAR BARS [key=value ...]
     scripts/dev-post.py dump OUT.txt PRESET UNIX [key=value ...]
     scripts/dev-post.py send /address [argument ...]
 
-`perf` is a passage as played (`/sd/dev/perf`, tests/fixtures/sc_perf_N),
-`dump` the day and everything decided ahead for the riddim at that moment
-(`/sd/dev/day` and `/sd/dev/dump`, sc_dump_N). The preset is loaded, the
-clock set, the dials set, and seven seconds given for the day to be dealt
-again. A fixture with the station on is not covered: do that one by hand
-(`STATE.md`, "How to post fixtures again").
+`perf` is a passage as played (`/sd/dev/perf`), `dump` the day and
+everything decided ahead for the riddim at that moment (`/sd/dev/day`
+and `/sd/dev/dump`). The preset is loaded, the clock set and the dials
+set; the engine deals the day for the dials as they stand when it is
+asked, and this waits for its last line, not for a count of seconds.
+
+The parity fixtures (tests/fixtures/sc_dump_N, sc_perf_N) are posted by
+`scripts/post-fixtures.py`, which reads the cases out of the test and
+uses what is here.
 
 It only talks to the dev engine (port 57151), which has no route to the
 speakers. Python's standard library is all it needs.
@@ -64,69 +65,104 @@ def num(x):
     return x
 
 
-def setup(preset, unix, sets):
-    send("/sd/band", "stop")
-    send("/sd/preset/load", preset)
-    time.sleep(0.5)
-    send("/sd/dev/clock", float(unix) - time.time())
-    for kv in sets:
-        k, v = kv.split("=")
-        send("/sd/p", k, float(v))
-    time.sleep(7)
+def log_size():
+    return os.path.getsize(LOG)
 
 
 def log_from(pos):
     with open(LOG, errors="replace") as f:
-        return f.read()[pos:]
+        f.seek(pos)
+        return f.read()
+
+
+def wait_for(pos, marks, what, secs=45):
+    """The log from `pos`, once a line of it is one of `marks`."""
+    end = time.time() + secs
+    while True:
+        data = log_from(pos)
+        lines = data.splitlines()
+        if any(m in lines for m in marks):
+            return data
+        if time.time() > end:
+            raise RuntimeError("the engine did not answer (%s); the end of its log:\n%s" % (what, data[-1200:]))
+        time.sleep(0.03)
+
+
+def clean_name(n):
+    return "".join(c for c in n.lower() if c.isalnum() or c in "-_ ")[:24].strip()
+
+
+def setup(preset, unix, sets, station=None):
+    """The band stopped, the preset loaded, the clock at `unix`, the dials
+    of `sets` (pairs, or "key=value") set, and the station on between two
+    presets where `station` names them. Nothing is waited for but the
+    engine's word that the preset is loaded."""
+    pos = log_size()
+    name = clean_name(preset)
+    send("/sd/band", "stop")
+    send("/sd/preset/load", preset)
+    data = wait_for(pos, ["DESK preset %s loaded" % name, "DESK no preset %s" % name], "loading " + preset)
+    if "DESK no preset %s" % name in data.splitlines():
+        raise RuntimeError("the engine has no preset called " + preset)
+    send("/sd/dev/clock", float(unix) - time.time())
+    # (A dev panel gives the dev engine today's lean on the keys.)
+    pairs = [("lean_warm", -1.0), ("lean_light", -1.0)] + [kv.split("=") if isinstance(kv, str) else kv for kv in sets]
+    for k, v in pairs:
+        send("/sd/p", k, float(v))
+    if station:
+        # The clock goes before the station, or it mixes for the wrong
+        # hour. The station takes the dials of the notes for itself, so
+        # what the hand set of those is set again after it.
+        send("/sd/station/set", 1, station[0], station[1])
+        for k, v in pairs:
+            send("/sd/p", k, float(v))
 
 
 def errors(data):
     return [line for line in data.splitlines() if "ERROR" in line or "not understood" in line]
 
 
+def take_dump():
+    pos = log_size()
+    send("/sd/dev/day")
+    send("/sd/dev/dump")
+    data = wait_for(pos, ["DUMP end"], "a dump")
+    return [line for line in data.splitlines() if line.startswith("DAY") or line.startswith("DUMP")], errors(data)
+
+
+def take_perf(bar, bars):
+    pos = log_size()
+    send("/sd/dev/perf", int(bar), int(bars))
+    data = wait_for(pos, ["PERF end"], "a passage")
+    return [line for line in data.splitlines() if line.startswith("PERF") and line != "PERF end"], errors(data)
+
+
+def write(out, lines):
+    with open(out, "w") as f:
+        f.write("\n".join(lines) + "\n")
+
+
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else ""
-    if mode == "send":
-        send(sys.argv[2], *[num(x) for x in sys.argv[3:]])
-    elif mode == "perf":
-        out, preset, unix, bar, bars = sys.argv[2:7]
-        setup(preset, unix, sys.argv[7:])
-        pos = os.path.getsize(LOG)
-        send("/sd/dev/perf", int(bar), int(bars))
-        data = ""
-        for _ in range(100):
-            data = log_from(pos)
-            if "PERF end" in data:
-                break
-            time.sleep(0.3)
+    try:
+        if mode == "send":
+            send(sys.argv[2], *[num(x) for x in sys.argv[3:]])
+        elif mode == "perf":
+            out, preset, unix, bar, bars = sys.argv[2:7]
+            setup(preset, unix, sys.argv[7:])
+            lines, errs = take_perf(bar, bars)
+            write(out, lines)
+            print(out, len(lines), "lines", errs[:3])
+        elif mode == "dump":
+            out, preset, unix = sys.argv[2:5]
+            setup(preset, unix, sys.argv[5:])
+            lines, errs = take_dump()
+            write(out, lines)
+            print(out, len(lines), "lines", errs[:3])
         else:
-            sys.exit("the engine posted no passage; the end of its log:\n" + data[-1500:])
-        lines = [line for line in data.splitlines() if line.startswith("PERF") and line != "PERF end"]
-        with open(out, "w") as f:
-            f.write("\n".join(lines) + "\n")
-        print(out, len(lines), "lines", errors(data)[:3])
-    elif mode == "dump":
-        out, preset, unix = sys.argv[2:5]
-        setup(preset, unix, sys.argv[5:])
-        pos = os.path.getsize(LOG)
-        send("/sd/dev/day")
-        time.sleep(1.5)
-        send("/sd/dev/dump")
-        time.sleep(3)
-        # (sclang's output comes in blocks: a second listing pushes the
-        # dump's last lines out, and is cut off below.)
-        send("/sd/dev/day")
-        time.sleep(1.5)
-        data = log_from(pos)
-        lines = [line for line in data.splitlines() if line.startswith("DAY") or line.startswith("DUMP")]
-        heads = [i for i, line in enumerate(lines) if line.startswith("DAY ") and line.endswith("riddims")]
-        if len(heads) > 1:
-            lines = lines[: heads[1]]
-        with open(out, "w") as f:
-            f.write("\n".join(lines) + "\n")
-        print(out, len(lines), "lines", errors(data)[:3])
-    else:
-        sys.exit(__doc__)
+            sys.exit(__doc__)
+    except RuntimeError as e:
+        sys.exit(str(e))
 
 
 if __name__ == "__main__":

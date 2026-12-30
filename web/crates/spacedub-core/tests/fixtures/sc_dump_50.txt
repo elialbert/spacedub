@@ -404,7 +404,6 @@ DUMP gesture reveal sigh  1024-1088   0.63632260897957
 DUMP gesture sweep sweep  1056-1088  1603.7064876582  
 DUMP gesture throw growl to echo growl.throw_echo 1071-1074    
 DUMP gesture stripsweep hat sweep hat.hpf 1088-1152  885.05508411892  
-DUMP gesture reveal horn  1088-1152   0.20286246771126 
 DUMP gesture reveal melodica  1088-1152   0.20286246771126 
 DUMP gesture recede recede  1088-1216 [ stab ]   
 DUMP gesture set kick thinned kick.hpf 1103-1109    
@@ -466,7 +465,6 @@ DUMP gesture throw brake feed snare.throw_echo 1772-1780
 DUMP gesture set kick thinned kick.hpf 1775-1781    
 DUMP gesture throw kick to chamber kick.throw_chamber 1775-1778    
 DUMP gesture brake tape brake  1776-1792  1.7773211364529  
-DUMP gesture reveal horn  1792-1856   0.30367766940206 
 DUMP gesture reveal melodica  1792-1856   0.30367766940206 
 DUMP gesture throw skank to chamber skank.throw_chamber 1827-1830    
 DUMP gesture ghost snare ghost  1831-1836    

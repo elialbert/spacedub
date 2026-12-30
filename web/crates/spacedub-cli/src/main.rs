@@ -7,6 +7,17 @@ use spacedub_core::machine::Machine;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+/// A line to the standard output. Into a pipe that has shut (`| head`)
+/// it ends the run quietly, where `println!` panicked.
+macro_rules! say {
+    ($($a:tt)*) => {{
+        use std::io::Write;
+        if writeln!(std::io::stdout(), $($a)*).is_err() {
+            std::process::exit(0);
+        }
+    }};
+}
+
 pub struct Args {
     pub cmd: String,
     pub flags: BTreeMap<String, Vec<String>>,
@@ -105,10 +116,10 @@ fn dump(args: &Args) {
     c.mono = 5.0;
     if args.one("day").is_some() {
         let list = c.day_list(unix);
-        println!("DAY {} riddims", list.len());
+        say!("DAY {} riddims", list.len());
         for (i, e) in list.iter().enumerate() {
             let r = &e.riddim;
-            println!(
+            say!(
                 "DAY {} +{}min {} bpm {} bars {} seed {}",
                 i,
                 spacedub_core::prng::sc_float(spacedub_core::prng::round_to((e.start - list[0].start) / 60.0, 0.1)),
@@ -121,7 +132,7 @@ fn dump(args: &Args) {
     }
     let now = c.seq_now();
     for line in c.dump(now) {
-        println!("{}", line);
+        say!("{}", line);
     }
 }
 
@@ -153,14 +164,14 @@ fn report(name: &str, l: &[f32], r: &[f32], sr: f64) {
     let mono: Vec<f32> = l.iter().zip(r.iter()).map(|(a, b)| (a + b) * 0.5).collect();
     let pk = peak(l).max(peak(r));
     let side: Vec<f32> = l.iter().zip(r.iter()).map(|(a, b)| (a - b) * 0.5).collect();
-    println!("{}: {:.1} s, peak {:.1} dBFS, rms L {:.1} R {:.1} dBFS, side {:.1} dB", name, l.len() as f64 / sr, db(pk), db(rms(l)), db(rms(r)), db(rms(&side)));
+    say!("{}: {:.1} s, peak {:.1} dBFS, rms L {:.1} R {:.1} dBFS, side {:.1} dB", name, l.len() as f64 / sr, db(pk), db(rms(l)), db(rms(r)), db(rms(&side)));
     let b = band_rms(&mono, sr, &BANDS);
     let names = ["35-70 Hz", "70-160 Hz", "160-1k Hz", "1-8 kHz", "8-20 kHz"];
     for (n, v) in names.iter().zip(b.iter()) {
-        println!("  {:>10}  {:6.1} dB", n, db(*v));
+        say!("  {:>10}  {:6.1} dB", n, db(*v));
     }
     // What is under the subsonic filter: there should be next to nothing.
-    println!("  {:>10}  {:6.1} dB", "5-25 Hz", db(band_rms(&mono, sr, &[(5.0, 25.0)])[0]));
+    say!("  {:>10}  {:6.1} dB", "5-25 Hz", db(band_rms(&mono, sr, &[(5.0, 25.0)])[0]));
 }
 
 /// Render a stretch of the broadcast, faster than real time.
@@ -191,14 +202,17 @@ fn render(args: &Args) {
         std::fs::write(out, spacedub_core::wav::encode(&l, &r, sr as u32)).expect("could not write the file");
     }
     report(args.one("out").unwrap_or("render"), &l, &r, sr);
-    println!("  rendered in {:.2} s: {:.0} times real time", took, seconds / took);
+    say!("  rendered in {:.2} s: {:.0} times real time", took, seconds / took);
 }
 
 /// The levels of a WAV file, by band: for comparing a render of this
 /// engine with one of the SuperCollider engine.
 fn bands(args: &Args) {
     for f in &args.rest {
-        let bytes = std::fs::read(f).expect("could not read the file");
+        let Ok(bytes) = std::fs::read(f) else {
+            eprintln!("{}: could not read the file", f);
+            continue;
+        };
         let Some((ch, sr)) = spacedub_core::wav::decode(&bytes) else {
             eprintln!("{}: not a PCM WAV file", f);
             continue;
@@ -216,7 +230,10 @@ fn bands(args: &Args) {
 /// (nine tenths bass) hardly show.
 fn diff(args: &Args) {
     let read = |f: &String| {
-        let bytes = std::fs::read(f).expect("could not read the file");
+        let Ok(bytes) = std::fs::read(f) else {
+            eprintln!("{}: could not read the file", f);
+            std::process::exit(2);
+        };
         spacedub_core::wav::decode(&bytes).expect("not a PCM WAV file")
     };
     if args.rest.len() < 2 {
@@ -229,7 +246,7 @@ fn diff(args: &Args) {
     let sub = |x: &[f32], y: &[f32]| -> Vec<f32> { x[..n].iter().zip(y[..n].iter()).map(|(p, q)| q - p).collect() };
     let l = sub(&a[0], &b[0]);
     let r = sub(&a[a.len().min(2) - 1], &b[b.len().min(2) - 1]);
-    println!("the first file: rms {:.1} dBFS", spacedub_core::analysis::db(spacedub_core::analysis::rms(&a[0][..n])));
+    say!("the first file: rms {:.1} dBFS", spacedub_core::analysis::db(spacedub_core::analysis::rms(&a[0][..n])));
     report("the second less the first", &l, &r, sr as f64);
 }
 
@@ -259,8 +276,8 @@ fn lost(args: &Args) {
             }
         }
     }
-    println!("{} riddims in the day; {} lose gestures ({} gestures in all).", list.len(), hit, gestures);
-    println!("{} of the day's {} reveals are lost; {} riddims lose their wash-out or their airlock.", reveals, all_reveals, washes);
+    say!("{} riddims in the day; {} lose gestures ({} gestures in all).", list.len(), hit, gestures);
+    say!("{} of the day's {} reveals are lost; {} riddims lose their wash-out or their airlock.", reveals, all_reveals, washes);
 }
 
 /// One note at a time from the band's voices, to files: `name_rs.wav` in
@@ -318,6 +335,78 @@ fn voices(args: &Args) {
     }
 }
 
+/// A passage as the band would play it, without sound and without a test:
+/// every note started over some bars of the riddim at `--unix`, or with
+/// `--count` how many notes each voice starts, a few bars to the line.
+/// That is the answer to "where does this voice play?".
+fn perf(args: &Args) {
+    use spacedub_core::events::{np, voice_name};
+    use std::io::Write;
+    let mut c = controller(args, 48000.0);
+    c.begin(0.0, args.num("unix", 0.0), 0.0);
+    c.send_band();
+    // The dials have rested: a changed day is dealt again.
+    c.mono = 5.0;
+    let now = c.seq_now();
+    let pick = c.schedule(now);
+    let total = pick.riddim.bars as i64;
+    let bar = (args.num("bar", 0.0) as i64).clamp(0, total - 1);
+    let bars = (args.num("bars", (total - bar) as f64) as i64).clamp(1, total - bar);
+    let only: Vec<&str> = args.flags.get("voice").map(|v| v.iter().map(|s| s.as_str()).collect()).unwrap_or_default();
+    for v in &only {
+        if spacedub_core::events::voice_named(v).is_none() {
+            let all: Vec<&str> = (0..26u8).map(voice_name).collect();
+            eprintln!("no voice called {:?}. The voices: {}", v, all.join(" "));
+            std::process::exit(2);
+        }
+    }
+    let wanted = |v: u8| only.is_empty() || only.contains(&voice_name(v));
+    let mut out = std::io::stdout().lock();
+    let head = format!("{}, {} bars at {} bpm: bars {} to {}", pick.riddim.name, total, pick.riddim.bpm, bar, bar + bars);
+    if args.one("count").is_none() {
+        let _ = writeln!(out, "# {}. Seconds from bar {}, voice, Hz, seconds long, level.", head, bar);
+        for (v, when, p) in c.perf(bar, bars).into_iter().filter(|n| wanted(n.0)) {
+            // A chord's notes are where another voice has other things.
+            let hz = if p[np::FREQ].is_finite() {
+                format!("{:.3}", p[np::FREQ])
+            } else if !["stab", "skank", "organ", "piano", "super", "superPad", "sigh", "drone"].contains(&voice_name(v)) {
+                "-".to_string()
+            } else {
+                let f: Vec<String> = (0..4).map(|j| p[np::F0 + j]).filter(|x| x.is_finite() && *x > 0.0).map(|x| format!("{:.1}", x)).collect();
+                if f.is_empty() { "-".to_string() } else { f.join("/") }
+            };
+            let dur = if p[np::DUR].is_finite() { format!("{:.3}", p[np::DUR]) } else { "-".to_string() };
+            if writeln!(out, "{:9.4} {:10} {:>9} {:>7} {:6.3}", when, voice_name(v), hz, dur, p[np::AMP]).is_err() {
+                return;
+            }
+        }
+        return;
+    }
+    // Counted a few bars at a time (each stretch is played from its own
+    // first bar, so a note slid into from the bar before counts the same).
+    let by = (args.num("by", 4.0) as i64).max(1);
+    let mut rows: Vec<(i64, [usize; 26])> = Vec::new();
+    let mut b = bar;
+    while b < bar + bars {
+        let mut n = [0usize; 26];
+        for (v, _, _) in c.perf(b, by.min(bar + bars - b)) {
+            n[v as usize] += 1;
+        }
+        rows.push((b, n));
+        b += by;
+    }
+    let cols: Vec<u8> = (0..26u8).filter(|v| wanted(*v) && rows.iter().any(|r| r.1[*v as usize] > 0)).collect();
+    let _ = writeln!(out, "# {}. Notes started, {} bars to the line.", head, by);
+    let names: Vec<String> = cols.iter().map(|v| format!("{:>5}", voice_name(*v).chars().take(5).collect::<String>())).collect();
+    let _ = writeln!(out, "  bar {}", names.join(" "));
+    for (b, n) in rows {
+        let cells: Vec<String> = cols.iter().map(|v| if n[*v as usize] == 0 { "    .".to_string() } else { format!("{:5}", n[*v as usize]) }).collect();
+        if writeln!(out, "{:5} {}", b, cells.join(" ")).is_err() {
+            return;
+        }
+    }
+}
+
 /// Every dial the engine has, one a line: name, range, resting value,
 /// then `nosave`, `riddim` or `time`, and `snap` where they hold. The
 /// SuperCollider engine posts the same lines for `/sd/dev/dials`.
@@ -349,6 +438,7 @@ fn main() {
     let args = parse_args();
     match args.cmd.as_str() {
         "dials" => dials(),
+        "perf" => perf(&args),
         "voices" => voices(&args),
         "dump" => dump(&args),
         "render" => render(&args),
@@ -363,6 +453,7 @@ fn main() {
             eprintln!("  spacedub-cli bands FILE.wav... [--skip SECONDS]");
             eprintln!("  spacedub-cli diff A.wav B.wav");
             eprintln!("  spacedub-cli voices CASES --out FOLDER [--sr RATE]");
+            eprintln!("  spacedub-cli perf --unix T --tz OFFSET [--preset NAME] [--set key=value]... [--bar B] [--bars N] [--voice NAME]... [--count [--by BARS]]");
             eprintln!("  spacedub-cli dials");
             eprintln!("  spacedub-cli lost --unix T --tz OFFSET [--preset NAME] [--set key=value]...");
             std::process::exit(2);

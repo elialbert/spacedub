@@ -2092,7 +2092,10 @@
 				// of the same moment that match line for line are the same
 				// music.
 				ctx[\onDesk].('/sd/dev/dump', {
-					var pick = ctx[\schedule].(seq.now), r = pick[\riddim];
+					// (Dealt for the dials as they stand: a dump asked for
+					// straight after a dial moved was the day before it,
+					// whenever the engine was a quarter of a second late.)
+					var pick = ctx[\schedule].(seq.now, seq.running.not), r = pick[\riddim];
 					// (Between tracks: the riddim's lean goes on the desk for
 					// the dump, as it does when the riddim starts, and is
 					// posted at the end. Nothing with the dial at rest.)

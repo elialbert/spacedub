@@ -2555,7 +2555,7 @@
 				// engines that post the same lines play the same notes.
 				ctx[\onDesk].('/sd/dev/perf', { |msg|
 					if(running.not) {
-						var pick = ctx[\schedule].(wallNow.()), from = msg[1].asInteger * 16, to = from + (msg[2].asInteger * 16);
+						var pick = ctx[\schedule].(wallNow.(), true), from = msg[1].asInteger * 16, to = from + (msg[2].asInteger * 16);
 						var keep = band[\note], lines = List.new;
 						// (Between tracks: this riddim's lean, as when it starts.)
 						ctx[\riddimDials] !? { |f| f.(pick, true, false) };

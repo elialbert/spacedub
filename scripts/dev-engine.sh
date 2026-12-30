@@ -25,7 +25,10 @@ complaints() { grep -E "^ERROR|not understood|^DIALS:|^WARNING" "$log" | sort | 
 start() {
   if running; then echo "the dev engine is running already (log: $log)"; return 0; fi
   mkdir -p "$(dirname "$log")"
-  SPACEDUB_INSTANCE=dev setsid nohup "$root/scripts/run-engine.sh" > "$log" 2>&1 < /dev/null &
+  # (A line at a time: left alone, sclang's output to a file comes in
+  # blocks, and the last lines of a listing wait for the next.)
+  buf=""; command -v stdbuf >/dev/null && buf="stdbuf -oL -eL"
+  SPACEDUB_INSTANCE=dev setsid nohup $buf "$root/scripts/run-engine.sh" > "$log" 2>&1 < /dev/null &
   i=0
   while ! grep -q "ENGINE READY" "$log" 2>/dev/null; do
     sleep 0.5; i=$((i + 1))

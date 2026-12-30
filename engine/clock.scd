@@ -119,7 +119,9 @@
 		out.asArray;
 	};
 
-	find = { |now|
+	// `force` (the dev engine's dump and passage): the day is dealt for the
+	// dials as they stand, now, however lately they moved.
+	find = { |now, force = false|
 		var day = dayOf.(now), list = cache[day], tint = tintNow.(), feel = feelNow.();
 		var stKey = ctx[\stationKey] !? { |fn| fn.value };
 		// Between tracks: each riddim's feel has its lean in, less what a
@@ -143,7 +145,7 @@
 		// after each move.) With the band stopped it is dealt at once, as
 		// it was, so that a dump asked for after a dial is the new day's.
 		if(list.notNil and: { key == cacheKey } and: { dealKey.notNil }) { dealKey = nil; dealGen = dealGen + 1 };
-		if(list.notNil and: { key != cacheKey }) {
+		if(list.notNil and: { key != cacheKey } and: { force.not }) {
 			if(key != pendKey) { pendKey = key; pendAt = Main.elapsedTime };
 			if((Main.elapsedTime - pendAt) < 0.25) { key = cacheKey } {
 				if((ctx[\seqRunning] !? { |f| f.value }) == true) {
@@ -189,7 +191,7 @@
 		list.detect { |e| (now >= e[\start]) and: { now < e[\end] } } ? list.last;
 	};
 
-	ctx[\schedule] = { |now|
+	ctx[\schedule] = { |now, force = false|
 		case
 		{ ctx[\deskGet].(\band_hand) > 0.5 } {
 			var hand = riddims.hand, life = hand[\bars] * 240 / hand[\bpm];
@@ -199,7 +201,7 @@
 			var life = held[\end] - held[\start];
 			(riddim: held[\riddim], start: held[\start] + (((now - held[\start]) / life).floor * life), dk: held[\dk]);
 		}
-		{ find.(now) };
+		{ find.(now, force) };
 	};
 
 	(

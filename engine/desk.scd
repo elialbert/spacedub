@@ -2201,6 +2201,14 @@
 					};
 					"DIALS END".postln;
 				});
+				// /sd/dev/rest name value: where a dial rests, for this run
+				// of the dev engine. (The station gives a dial that neither
+				// of its presets names its resting value, and the parity
+				// fixtures are posted with `feel_gap` at 1.)
+				onDesk.('/sd/dev/rest', { |msg|
+					var key = msg[1].asSymbol, p = params[key];
+					if(p.notNil and: { msg[2].isNumber }) { p[\def] = msg[2].asFloat.clip(p[\lo], p[\hi]); "REST % %".format(key, p[\def]).postln };
+				});
 				// /sd/dev/in strip freq db. db below -100 stops it.
 				onDesk.('/sd/dev/in', { |msg|
 					var n = msg[1].asSymbol;
