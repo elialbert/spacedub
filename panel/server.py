@@ -52,6 +52,7 @@ sockets: set[web.WebSocketResponse] = set()
 engine_state: dict = {}
 desk: dict = {}    # parameter name -> value
 spec: dict = {}    # parameter name -> [lo, hi]
+kinds: dict = {}   # parameter name -> 1 (writes the riddim) or 2 (moves the timetable)
 strips: list = []  # strip names, in desk order
 tape = {"files": 0, "playing": 0, "pos": 0.0, "dur": 0.0}
 band: dict = {}    # what the band is playing: see on_band
@@ -291,13 +292,14 @@ def snapshot() -> dict:
         "stream_port": int(system["stream_port"]),
         "desk": desk,
         "spec": spec,
+        "kinds": kinds,
         "strips": strips,
         "tape": tape,
         "band": band,
         "now": now_doing.get("now", ""),
         "cond": cond,
         "outside": {
-            "mic": len(mic_files), "mic_hours": outside.REC_HOURS,
+            "mic": len(mic_files), "mic_list": outside.recording_list(),
             "news": len(outside.news_files), "lean": outside.lean,
         },
     }
@@ -339,6 +341,22 @@ def on_desk(_addr: str, *args) -> None:
             desk[k] = changed[k] = v
     if changed and sockets:
         asyncio.ensure_future(broadcast({"t": "desk", "p": changed}))
+
+
+def on_kinds(_addr: str, *args) -> None:
+    """Which dials write the riddim and which move the timetable: a count
+    of the first, their names, then the names of the second."""
+    try:
+        n = int(args[0])
+    except (IndexError, TypeError, ValueError):
+        return
+    names = [str(a) for a in args[1:]]
+    new = {**{k: 1 for k in names[:n]}, **{k: 2 for k in names[n:]}}
+    if new != kinds:
+        kinds.clear()
+        kinds.update(new)
+        if sockets:
+            asyncio.ensure_future(broadcast(snapshot()))
 
 
 spec_pending = False
@@ -767,8 +785,19 @@ async def delete_recordings(_request: web.Request) -> web.Response:
     return web.json_response({"ok": True, "forgotten": n})
 
 
+async def delete_recording(request: web.Request) -> web.Response:
+    """One recording, by the name the page's list gave it."""
+    if not outside.forget_recording(request.match_info.get("name", "")):
+        return web.json_response({"ok": False, "why": "no such recording"}, status=404)
+    send_clips()
+    log.info("a recording deleted (%d held)", len(mic_files))
+    await broadcast(snapshot())
+    return web.json_response({"ok": True, "held": len(mic_files)})
+
+
 async def clip_keeper() -> None:
-    """Recordings age out, and the page should say so."""
+    """A recording put in the folder or taken out of it by hand is found
+    here. (Nothing ages out: recordings are kept until they are deleted.)"""
     while True:
         await asyncio.sleep(300)
         before = list(mic_files)
@@ -898,6 +927,7 @@ async def main() -> None:
     disp.map("/sd/meter", on_meter)
     disp.map("/sd/desk", on_desk)
     disp.map("/sd/spec", on_spec)
+    disp.map("/sd/kinds", on_kinds)
     disp.map("/sd/strips", on_strips)
     disp.map("/sd/tape", on_tape)
     disp.map("/sd/band", on_band)
@@ -920,6 +950,7 @@ async def main() -> None:
     app.router.add_get("/stream.mp3", stream_proxy)
     app.router.add_post("/api/record", post_record)
     app.router.add_delete("/api/recordings", delete_recordings)
+    app.router.add_delete("/api/recordings/{name}", delete_recording)
     for name in ("board.js", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png"):
         app.router.add_get("/" + name, lambda _r, n=name: web.FileResponse(
             STATIC / n, headers={"Cache-Control": "no-cache"}))

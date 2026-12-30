@@ -71,6 +71,33 @@ pub struct Desk {
     pub momentary: Vec<usize>,
 }
 
+/// What kind of dial each one is (2026-12-29), for the pages' marking and
+/// for the conductor, which wanders only on dials of sound. The
+/// timetable's deal another riddim, so the music jumps; the riddim's write
+/// what is played, so the pattern changes under the listener; every other
+/// dial is sound, or what the conductor does with it. The same two lists
+/// are in `engine/desk.scd` (`kindTime`, `kindRiddim`).
+pub const KIND_TIME: [&str; 6] = ["feel_slow", "x_fast", "x_tempo_pin", "x_house_bpm", "feel_short", "feel_gap"];
+pub const KIND_RIDDIM: [&str; 45] = [
+    "feel_sparse", "feel_restless", "feel_melodic", "feel_bass", "x_phrygian", "x_major", "x_offbeat",
+    "x_phrase4", "x_poly", "x_subject", "x_four_floor", "x_dancehall", "x_steppers", "x_grime_ab",
+    "x_triplets", "x_octave", "x_b2_bass", "x_voicing", "x_ext9", "x_house_chords", "x_riff_busy", "x_rave",
+    "x_seq", "x_pad", "x_arp", "x_arp_rate", "x_arp_shape", "x_arp_span", "x_ghosts", "x_pocket",
+    "x_shuffle", "x_drive_hat", "x_shaker", "x_congas", "x_machine_perc", "x_beatless", "x_stutter",
+    "x_micro", "x_break", "x_break_kind", "x_break_chop", "x_break_double", "x_break_set", "x_break_swing",
+    "x_vox",
+];
+/// 2 for a dial of the timetable, 1 for one of the riddim, 0 for sound.
+pub fn dial_kind(key: &str) -> u8 {
+    if KIND_TIME.contains(&key) {
+        2
+    } else if KIND_RIDDIM.contains(&key) {
+        1
+    } else {
+        0
+    }
+}
+
 /// Below -60 dB a level is off.
 pub fn db_off(db: f64) -> f64 {
     if db <= -59.9 {

@@ -1351,7 +1351,9 @@ impl Controller {
         let strips: Vec<String> = strip_names().iter().map(|s| jstr(s)).collect();
         let spec: Vec<String> = self.desk.params.iter().map(|p| format!("{}:[{},{}]", jstr(&p.key), jnum(p.lo), jnum(p.hi))).collect();
         let desk: Vec<String> = self.desk.params.iter().enumerate().map(|(i, p)| format!("{}:{}", jstr(&p.key), jnum(round_to(self.desk.values[i], 0.0001)))).collect();
-        self.msgs.push(format!("{{\"t\":\"spec\",\"strips\":[{}],\"spec\":{{{}}},\"desk\":{{{}}}}}", strips.join(","), spec.join(","), desk.join(",")));
+        // Which dials write the riddim (1) and which move the timetable (2).
+        let kinds: Vec<String> = self.desk.params.iter().filter(|p| crate::params::dial_kind(&p.key) > 0).map(|p| format!("{}:{}", jstr(&p.key), crate::params::dial_kind(&p.key))).collect();
+        self.msgs.push(format!("{{\"t\":\"spec\",\"strips\":[{}],\"spec\":{{{}}},\"kinds\":{{{}}},\"desk\":{{{}}}}}", strips.join(","), spec.join(","), kinds.join(","), desk.join(",")));
         self.dirty.clear();
         self.sent_preset.clear();
         self.sent_station.clear();

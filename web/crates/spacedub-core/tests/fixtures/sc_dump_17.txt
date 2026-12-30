@@ -344,6 +344,7 @@ DUMP gesture news mc  64-88   0.42587382692186 0.35549934504344
 DUMP gesture news mc  84-108   0.79587382692186 0.53471033015973
 DUMP gesture news mc  128-152   0.16544912390665 0.39466009773065
 DUMP gesture news mc  148-172   0.53544912390665 0.81392649681956
+DUMP gesture swell hat phaser swell x_phase_hat 160-192  0.54  
 DUMP gesture news mc  216-240   0.91762601394096 0.72531894395376
 DUMP gesture throw mc to echo news.throw_echo 230-244    
 DUMP gesture news mc  236-260   0.28762601394096 0.17152407039028
@@ -384,6 +385,7 @@ DUMP gesture mute subout  640-736 [ bass ]
 DUMP gesture news mc  648-672   0.5726860815532 0.12984265439671
 DUMP gesture throw mc to echo news.throw_echo 662-676    
 DUMP gesture news mc  668-692   0.9426860815532 0.92577812584852
+DUMP gesture swell chords phaser swell x_phase_chords 672-704  0.52  
 DUMP gesture throw growl to echo growl.throw_echo 672-675    
 DUMP gesture set kick thinned kick.hpf 703-709    
 DUMP gesture throw kick to spring kick.throw_spring 703-706    
@@ -407,6 +409,7 @@ DUMP gesture news mc  832-856   0.29742024713076 0.77274924878625
 DUMP gesture reveal melodica  832-896   0.14216398500938 
 DUMP gesture throw mc to echo news.throw_echo 846-860    
 DUMP gesture mic recording  888-912   0.95734177062164 0.84460967725357
+DUMP gesture swell hat phaser swell x_phase_hat 896-960  0.61  
 DUMP gesture recede recede  896-1024 [ stab, skank, organ, hat ]   
 DUMP gesture news mc  904-928   0.042901064289222 0.87727430503688
 DUMP gesture throw growl to spring growl.throw_spring 912-915    
@@ -431,6 +434,7 @@ DUMP gesture throw stab to echo stab.throw_echo 1094-1097
 DUMP gesture throw mid to echo mid.throw_echo 1153-1156    
 DUMP gesture news mc  1168-1192   0.68450115373568 0.5551919748798
 DUMP gesture throw mc to echo news.throw_echo 1182-1196    
+DUMP gesture swell hat phaser swell x_phase_hat 1184-1216  0.68  
 DUMP gesture news mc  1188-1212   0.054501153735677 0.95851878089296
 DUMP gesture mic recording  1196-1220   0.0063589843950975 0.95453573574989
 DUMP gesture throw mid to spring mid.throw_spring 1201-1204    
@@ -489,6 +493,7 @@ DUMP gesture news mc  1680-1704   0.72922547055838 0.4426893235383
 DUMP gesture throw mc to echo news.throw_echo 1694-1708    
 DUMP gesture stripsweep hat sweep hat.hpf 1696-1728  918.66445800746  
 DUMP gesture news mc  1700-1724   0.099225470558379 0.15637487682811
+DUMP gesture swell chords phaser swell x_phase_chords 1728-1792  0.87  
 DUMP gesture reveal sigh  1728-1792   0.65595859366281 
 DUMP gesture news mc  1736-1760   0.50416519982003 0.55836051262839
 DUMP gesture smear smear  1744-1760  0.5  

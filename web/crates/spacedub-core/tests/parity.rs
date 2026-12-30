@@ -191,7 +191,7 @@ fn dumps_match_supercollider_line_for_line() {
       let same = std::panic::catch_unwind(|| {
         let want = std::fs::read_to_string(root().join(format!("web/crates/spacedub-core/tests/fixtures/sc_dump_{}.txt", case.n))).unwrap();
         let want: Vec<&str> = want.lines().collect();
-        let got = dump(case);
+        let got: Vec<String> = dump(case);
         for (i, (w, g)) in want.iter().zip(got.iter()).enumerate() {
             assert_eq!(w, g, "case {} ({} at {}), line {}", case.n, case.preset, case.unix, i + 1);
         }

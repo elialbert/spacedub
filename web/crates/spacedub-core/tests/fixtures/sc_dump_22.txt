@@ -340,6 +340,7 @@ DUMP gesture news mc  64-100   0.42587382692186 0.35549934504344
 DUMP gesture news mc  96-120   0.79587382692186 0.53471033015973
 DUMP gesture throw stab to chamber stab.throw_chamber 105-108    
 DUMP gesture news headline  128-176   0.87301755224961 
+DUMP gesture swell chords phaser swell x_phase_chords 160-192  0.54  
 DUMP gesture reveal horn  256-320   0.067617237133727 
 DUMP gesture reveal melodica  256-320   0.067617237133727 
 DUMP gesture throw stab to echo stab.throw_echo 297-300    
@@ -358,6 +359,7 @@ DUMP gesture strike strike  512-513
 DUMP gesture throw mc to echo news.throw_echo 634-648    
 DUMP gesture throw growl to echo growl.throw_echo 639-642    
 DUMP gesture reveal sigh  640-704   0.26551446284424 
+DUMP gesture swell chords phaser swell x_phase_chords 672-704  0.52  
 DUMP gesture set kick thinned kick.hpf 703-709    
 DUMP gesture throw kick to spring kick.throw_spring 703-706    
 DUMP gesture reveal drone  704-832   0.48667450039027 
@@ -372,6 +374,7 @@ DUMP gesture throw growl to echo growl.throw_echo 799-802
 DUMP gesture stripsweep snare sweep snare.hpf 800-832  2202.545430702  
 DUMP gesture reveal melodica  832-896   0.14216398500938 
 DUMP gesture mic recording  888-912   0.95734177062164 0.84460967725357
+DUMP gesture swell hat phaser swell x_phase_hat 896-960  0.61  
 DUMP gesture reveal sigh  896-960   0.40409098258433 
 DUMP gesture throw growl to echo growl.throw_echo 927-930    
 DUMP gesture stripsweep stab sweep stab.hpf 992-1024  2041.4162429296  
@@ -389,6 +392,7 @@ DUMP gesture ghost snare ghost  1105-1110
 DUMP gesture throw snare to chamber snare.throw_chamber 1105-1108    
 DUMP gesture throw snare to spring snare.throw_spring 1105-1108    
 DUMP gesture throw skank to echo skank.throw_echo 1155-1158    
+DUMP gesture swell hat phaser swell x_phase_hat 1184-1216  0.68  
 DUMP gesture news headline  1216-1264   0.041130395159652 
 DUMP gesture reveal sigh  1216-1280   0.079035188573895 
 DUMP gesture stripsweep snare sweep snare.hpf 1216-1280  746.12829249298  

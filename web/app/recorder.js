@@ -3,26 +3,28 @@
 // What panel/outside.py did with ffmpeg on the server is done here: the
 // microphone is read as plain samples (an AudioWorklet, so no browser's
 // own file format comes into it), high-passed at 120 Hz, brought to an
-// even level, and kept in this browser: twelve at most, for a day each.
+// even level, and kept in this browser until it is deleted (2026-12-29:
+// they used to go after a day). The engine holds the newest twelve.
 // Nothing leaves the device.
 
 window.SDRec = (() => {
-  const KEEP = 12, HOURS = 24, SECONDS = 10;
+  const PLAY = 12, SECONDS = 10;
   let state = 'idle', note = '', stream = null, src = null, cap = null, chunks = [], timer = null, onchange = () => {};
   const set = (s, n) => { state = s; if (n !== undefined) note = n; onchange(); };
 
-  // The recordings in play, newest first, after dropping the old ones.
-  async function recordings() {
+  // Every recording kept, newest first. None is dropped for its age.
+  let listed = [];
+  async function kept() {
     let all = [];
     try { all = await SD.idb.all('recordings'); } catch (e) { return []; }
     all.sort((a, b) => b.createdAt - a.createdAt);
-    const keep = [];
-    for (const [i, r] of all.entries()) {
-      if (i >= KEEP || Date.now() - r.createdAt > HOURS * 3600e3) await SD.idb.del('recordings', r.id).catch(() => {});
-      else keep.push(r);
-    }
-    return keep;
+    // For the page's list: a name to delete it by, when it was taken, how
+    // long it is, and whether the engine holds it.
+    listed = all.map((r, i) => ({ id: r.id, at: Math.round(r.createdAt / 1000), secs: Math.round(r.pcm.length / r.sampleRate * 10) / 10, play: i < PLAY }));
+    return all;
   }
+  // The recordings in play: the newest of them.
+  async function recordings() { return (await kept()).slice(0, PLAY); }
   // Tell the engine which it holds.
   // (`ifChanged`: the five-minute look for aged recordings. Sending the
   // same ones again copied every recording to the sound thread, enough to
@@ -39,6 +41,12 @@ window.SDRec = (() => {
   async function forget() {
     for (const r of await SD.idb.all('recordings').catch(() => [])) await SD.idb.del('recordings', r.id).catch(() => {});
     await sync();
+  }
+  // Delete one, by the name the list gave it.
+  async function forgetOne(id) {
+    await SD.idb.del('recordings', id).catch(() => {});
+    await sync();
+    onchange();
   }
 
   // A second-order high-pass at 120 Hz, then an even level: -18 dBFS RMS,
@@ -115,13 +123,13 @@ window.SDRec = (() => {
     timer = setTimeout(finish, SECONDS * 1000);
   }
 
-  // Recordings age out, and the page should say so.
+  // One taken or deleted in another tab of this browser is found here.
   setInterval(() => { if (state === 'idle' && SD.context()) sync(true); }, 300e3);
 
   return {
-    toggle, sync, forget,
+    toggle, sync, forget, forgetOne, list: () => listed,
     can: () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioWorkletNode),
     state: () => state, note: () => note, setNote(n) { note = n; },
-    onchange(f) { onchange = f; }, hours: HOURS,
+    onchange(f) { onchange = f; },
   };
 })();

@@ -356,6 +356,7 @@ DUMP gesture throw kick to spring kick.throw_spring 311-314
 DUMP gesture mute bassroom  448-512 [ kick, snare, hat ]   
 DUMP gesture reveal hand drums  448-512   0.55955698367188 
 DUMP gesture news headline  448-496   0.78444528662807 
+DUMP gesture swell second head swell echo.head2 448-512  0.45  
 DUMP gesture stripsweep skank sweep skank.hpf 448-512  1795.2678413634  
 DUMP gesture throw feed skank.throw_echo 496-507    
 DUMP gesture runaway runaway into the return  504-512    
@@ -416,6 +417,7 @@ DUMP gesture mute drumsbass  1600-1664 [ stab, skank, organ, hat ]
 DUMP gesture reveal sigh  1600-1664   0.059217736618229 
 DUMP gesture stripsweep skank sweep skank.hpf 1600-1664  987.92930214192  
 DUMP gesture smear smear  1616-1632  0.66666666666667  
+DUMP gesture swell hat phaser swell x_phase_hat 1632-1664  0.45  
 DUMP gesture strike strike  1664-1665    
 DUMP gesture throw skank to echo skank.throw_echo 1715-1718    
 DUMP gesture mute chordsout  1728-1792 [ stab, skank, organ ]   

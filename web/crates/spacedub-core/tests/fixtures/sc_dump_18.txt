@@ -340,6 +340,7 @@ DUMP gesture throw feed snare.throw_echo 176-187
 DUMP gesture runaway runaway  184-192    
 DUMP gesture ghost snare ghost  211-216    
 DUMP gesture throw snare to spring snare.throw_spring 211-214    
+DUMP gesture swell chords phaser swell x_phase_chords 256-320  0.67  
 DUMP gesture recede recede  320-448 [ hat ]   
 DUMP gesture mute subout  352-480 [ bass ]   
 DUMP gesture throw signature: snare to chamber snare.throw_chamber 435-438    
@@ -349,6 +350,7 @@ DUMP gesture sweep sweep into the return  448-480  711.06259020971
 DUMP gesture reveal siren  464-480   0.44005734819922 
 DUMP gesture mute clearsub  480-512 [ growl, mid ]   
 DUMP gesture recede recede  512-640 [ snare ]   
+DUMP gesture swell echo phaser swell x_phase_echo 544-576  0.43  
 DUMP gesture set kick thinned kick.hpf 559-565    
 DUMP gesture throw kick to echo kick.throw_echo 559-562    
 DUMP gesture smear smear  560-576  0.66666666666667  
@@ -367,6 +369,7 @@ DUMP gesture strike strike  768-769
 DUMP gesture throw growl to echo growl.throw_echo 783-786    
 DUMP gesture set kick thinned kick.hpf 847-853    
 DUMP gesture throw kick to echo kick.throw_echo 847-850    
+DUMP gesture swell hat phaser swell x_phase_hat 896-960  0.7  
 DUMP gesture reveal sigh  896-960   0.51766765653978 
 DUMP gesture stripsweep stab sweep stab.hpf 896-960  1070.8667407349  
 DUMP gesture mute subout  896-992 [ bass ]   

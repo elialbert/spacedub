@@ -120,6 +120,15 @@ try {
   // The bass's styles are keys in a module of their own, and pressing one sets the style.
   const sty = await js(`spacedubBoard(true); const k = [...document.querySelectorAll('#board .bd-style')]; const was = SD.st.desk.feel_bass; k[16].click(); await new Promise(r => setTimeout(r, 500)); const r = [SD.st.desk.feel_bass, k.filter(b => b.classList.contains('lit')).map(b => b.textContent)]; P('feel_bass', was); spacedubBoard(false); return r;`);
   check(brd[5] >= 21 && brd[6] === 1 && sty[0] === 16 && sty[1].join() === 'Wobble', 'the board has a key for every bass style', `${brd[5]} keys; a press of the seventeenth plays "${sty[1].join()}"`);
+  // The kinds of the dials: marked on the page and on the board, and inside
+  // a group the timetable's come first, then the riddim's, then sound.
+  const kd = await js(`spacedubBoard(true); const n = s => document.querySelectorAll(s).length;
+    const ord = id => [...document.getElementById(id).children].map(c => +c.dataset.kind);
+    const sorted = a => a.every((k, i) => !i || a[i - 1] >= k);
+    const r = [n('.dial.k2'), n('.dial.k1'), n('#board .bd-k.k2'), n('#board .bd-k.k1'), sorted(ord('dForm')) && sorted(ord('dBass')) && sorted(ord('dBreak')), ord('dForm').slice(0, 5).join(''),
+      ['x_phase_hat', 'x_cloud', 'x_ring', 'echo.head2'].every(k => !SD.st.kinds[k]), n('#board .bd-bpm'), document.getElementById('dTone').querySelectorAll('.k1, .k2').length];
+    spacedubBoard(false); return r;`);
+  check(kd[0] === 6 && kd[1] >= 40 && kd[2] >= 6 && kd[3] >= 40 && kd[4] && kd[5] === '22222' && kd[6] && kd[7] === 1 && kd[8] === 0, 'the dials are marked by kind and put in that order, on the page and on the board', JSON.stringify(kd));
   const gl = await js(`return [document.querySelectorAll('#pList h3').length, [...document.querySelectorAll('#pList button, #stDay option')].some(b => b.textContent === 'e1'), document.getElementById('pNow').textContent];`);
   // (The board's bass key above was a hand on a dial: the preset has changes since.)
   check(gl[0] >= 7 && !gl[1] && gl[2].startsWith('Preset: the starting tuning'), 'the presets are under genres, and the starting tuning is in no list', JSON.stringify(gl));
@@ -208,6 +217,17 @@ try {
   if (load1) check(load1.avg < 0.5 && load1.under === 0, 'the audio thread keeps up', `average load ${(load1.avg * 100).toFixed(0)}%, peak ${(load1.peak * 100).toFixed(0)}%, underruns ${load1.under}`);
   else console.log('      (this Chrome does not report render capacity)');
 
+  // The tempo: read on the page and on the board, and the pin by steps.
+  const bp = await js(`spacedubBoard(true); await new Promise(r => setTimeout(r, 500));
+    const was = Math.round(SD.st.band.bpm), txt = document.getElementById('bpmNow').textContent, brd = document.querySelector('#board .bd-bpmnum').textContent;
+    document.getElementById('bpmUp').click(); const up = SD.st.desk.x_tempo_pin;
+    [...document.querySelectorAll('#board .bd-push')].find(b => b.textContent === 'BPM \u2212').dispatchEvent(new PointerEvent('pointerdown', { button: 0 })); const down = SD.st.desk.x_tempo_pin;
+    await new Promise(r => setTimeout(r, 300)); const lit = [...document.querySelectorAll('#board .bd-push.lit')].some(b => b.textContent === 'Pin tempo');
+    document.getElementById('bpmPin').click(); const off = SD.st.desk.x_tempo_pin; spacedubBoard(false);
+    return [was, txt, brd, up, down, lit, off, document.getElementById('bpmPin').textContent];`);
+  check(bp[1] === bp[0] + ' BPM' && bp[2] === String(bp[0]) && bp[3] === bp[0] + 1 && bp[4] === bp[0] && bp[5] && bp[6] === 0 && bp[7] === 'Pin', 'the tempo is shown, and the pin moves by a BPM and lets go', JSON.stringify(bp));
+  await until(`(SD.st.band || {}).playing === 1`, 8000, 'the band to play on after the pin');
+
   // Presets, the station, a visitor, a hold.
   await js(`SD.send({ cmd: 'preset_load', name: 'deep night' }); return true;`);
   await until(`SD.st.preset.name === 'deep night' && !SD.st.preset.dirty`, 5000, 'the preset to load');
@@ -253,10 +273,25 @@ try {
   await until(`SDRec.state() === 'idle'`, 8000, 'the recording to be kept');
   check(await js(`return SD.st.outside.mic;`) === 1, 'a recording is kept', await js(`return SDRec.note();`));
   await sleep(8000);
-  await js(`window.__peak = 0; SD.send({ cmd: 'mic_play', newest: true }); return true;`);
+  await js(`window.__peak = 0; window.__lit = false; spacedubBoard(true); SD.send({ cmd: 'mic_play', newest: true });
+    const t = setInterval(() => { if (document.querySelector('#board .bd-sname.on') && [...document.querySelectorAll('#board .bd-push.lit')].some(b => b.textContent === 'Say one now')) window.__lit = true; }, 100);
+    setTimeout(() => clearInterval(t), 2400); return true;`);
   await sleep(2500);
+  check(await js(`spacedubBoard(false); return window.__lit;`), 'and the board lights its key and its strip while it sounds');
   const micPk = await js(`return ${PEAK};`);
   check(micPk > 0.0005, 'a piece of it plays', `peak ${(20 * Math.log10(Math.max(micPk, 1e-9))).toFixed(1)} dBFS (it sits low, in the echo)`);
+  // Recordings are kept until they are deleted: one of three days ago is
+  // still there, both are listed with when they were taken, and the key
+  // beside one deletes that one alone.
+  const rl = await js(`await SD.idb.put('recordings', { id: 'old-one', createdAt: Date.now() - 3 * 86400e3, sampleRate: 48000, pcm: new Float32Array(48000).fill(0.01) });
+    await SDRec.sync(); renderOutside();
+    const rows = () => [...document.querySelectorAll('#recList .rl')];
+    const a = [SD.st.outside.mic, rows().length, rows()[1].textContent];
+    rows()[1].querySelector('button').click();
+    for (let i = 0; i < 40 && rows().length !== 1; i++) await new Promise(r => setTimeout(r, 100));
+    return [...a, SD.st.outside.mic, rows().length, (await SD.idb.all('recordings')).length, document.getElementById('recTxt').textContent];`);
+  check(rl[0] === 2 && rl[1] === 2 && / 1 s/.test(rl[2]) && rl[3] === 1 && rl[4] === 1 && rl[5] === 1 && /One recording kept in this browser until you delete it/.test(rl[6]),
+    'a recording of three days ago is kept and listed, and its key deletes it alone', JSON.stringify(rl));
 
   // A tape from a file: one second of a tone, made here.
   const tape = await js(`const sr = 48000, n = sr * 2, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf);
@@ -354,6 +389,28 @@ try {
     await js(`for (const k of ['formant', 'smear', 'carrier', 'freeze', 'ensemble', 'voices']) SD.send({ cmd: 'p', k: 'x_news_' + k, v: 0 }); return true;`);
   } else console.log('      (no speech synthesizer in this build: headlines not tried)');
   check(errors.length === 0, 'no error so far', errors.join(' | '));
+  // SHOTS=folder: pictures of the board and of two tabs of the page, for
+  // whoever changed how they look.
+  if (process.env.SHOTS) {
+    const shot = async (name, w, h) => {
+      await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+      await sleep(900);
+      const r = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: name !== 'board' });
+      fs.writeFileSync(path.join(process.env.SHOTS, name + '.png'), Buffer.from(r.result.data, 'base64'));
+    };
+    fs.mkdirSync(process.env.SHOTS, { recursive: true });
+    await js(`document.getElementById('show').click(); return true;`);
+    await until(`(SD.st.band || {}).playing === 1`, 8000, 'the band to play for the pictures');
+    await js(`spacedubBoard(true); return true;`);
+    await shot('board', 1920, 1080);
+    await js(`spacedubBoard(false); [...document.querySelectorAll('nav button')].find(b => /dials/i.test(b.textContent)).click();
+      ['g_form', 'g_bass'].forEach(id => document.getElementById(id).open = true); return true;`);
+    await shot('dials', 430, 2600);
+    await js(`[...document.querySelectorAll('nav button')].find(b => /outside/i.test(b.textContent)).click(); return true;`);
+    await shot('voice', 430, 1600);
+    await cdp('Emulation.clearDeviceMetricsOverride');
+    await js(`document.getElementById('show').click(); return true;`);
+  }
 
   // Load again with the network down: the page keeps a copy of itself,
   // and remembers its dials, its preset and its recording.

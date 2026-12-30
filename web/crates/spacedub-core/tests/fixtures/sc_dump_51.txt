@@ -342,6 +342,7 @@ DUMP gesture throw signature: snare to chamber snare.throw_chamber 183-186
 DUMP gesture runaway runaway  184-192    
 DUMP gesture strike strike  192-193    
 DUMP gesture throw snare to spring snare.throw_spring 215-218    
+DUMP gesture swell chords phaser swell x_phase_chords 256-320  0.67  
 DUMP gesture reveal hand drums  256-384   0.82630969762165 
 DUMP gesture sweep sweep  320-384  2420.7734248322  
 DUMP gesture throw roll to echo snare.throw_echo 382-385    
@@ -351,6 +352,7 @@ DUMP gesture strike strike  480-481
 DUMP gesture mute bassdrop  512-640 [ bass, growl, mid ]   
 DUMP gesture set kick thinned kick.hpf 519-525    
 DUMP gesture throw kick to spring kick.throw_spring 519-522    
+DUMP gesture swell echo phaser swell x_phase_echo 544-576  0.43  
 DUMP gesture throw roll to echo snare.throw_echo 572-577    
 DUMP gesture stripsweep snare sweep snare.hpf 576-640  2478.7800205505  
 DUMP gesture sweep sweep  576-640  1063.9940768241  
@@ -373,6 +375,7 @@ DUMP gesture news headline  784-832   0.25458705343985
 DUMP gesture strike strike  800-801    
 DUMP gesture set kick thinned kick.hpf 871-877    
 DUMP gesture throw kick to chamber kick.throw_chamber 871-874    
+DUMP gesture swell hat phaser swell x_phase_hat 896-960  0.7  
 DUMP gesture stripsweep stab sweep stab.hpf 896-960  1070.8667407349  
 DUMP gesture strike strike  928-929    
 DUMP gesture mic recording  934-958   0.5617562171825 0.53435961647628

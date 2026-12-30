@@ -328,6 +328,7 @@ DUMP gesture mic recording  182-206   0.94331090335888 0.56061603667243
 DUMP gesture reveal drone  192-320   0.76130869926946 
 DUMP gesture throw stab to echo stab.throw_echo 198-201    
 DUMP gesture throw snare to chamber snare.throw_chamber 199-202    
+DUMP gesture swell second head swell echo.head2 288-320  0.56  
 DUMP gesture sweep sweep  304-320  1400.0  
 DUMP gesture throw signature: snare to chamber snare.throw_chamber 311-314    
 DUMP gesture reveal sigh  320-384   0.4666260105868 
@@ -348,6 +349,7 @@ DUMP gesture throw stab to echo stab.throw_echo 646-649
 DUMP gesture throw skank to echo skank.throw_echo 675-678    
 DUMP gesture mute bassdrop  704-832 [ bass, growl, mid ]   
 DUMP gesture smear smear  720-736  1.3333333333333  
+DUMP gesture swell echo phaser swell x_phase_echo 736-768  0.46  
 DUMP gesture throw hat to echo hat.throw_echo 737-740    
 DUMP gesture sweep sweep into the return  800-832  1195.2980641325  
 DUMP gesture throw signature: snare to chamber snare.throw_chamber 823-826    
@@ -383,11 +385,13 @@ DUMP gesture throw feed snare.throw_echo 1392-1403
 DUMP gesture brake tape brake  1392-1408  1.831400471661  
 DUMP gesture throw snare to echo snare.throw_echo 1399-1402    
 DUMP gesture runaway runaway into the return  1400-1408    
+DUMP gesture swell hat phaser swell x_phase_hat 1408-1472  0.84  
 DUMP gesture mute bassdrop  1472-1536 [ bass, growl, mid ]   
 DUMP gesture throw skank to echo skank.throw_echo 1507-1510    
 DUMP gesture strike strike  1536-1537    
 DUMP gesture mute chordsout  1632-1664 [ stab, skank, organ ]   
 DUMP gesture sweep sweep into the return  1632-1664  1325.6388218677  
+DUMP gesture swell echo phaser swell x_phase_echo 1664-1728  0.64  
 DUMP gesture reveal melodica  1664-1792   0.64684204088843 
 DUMP gesture throw hat to spring hat.throw_spring 1665-1668    
 DUMP gesture throw snare to chamber snare.throw_chamber 1687-1690    
@@ -403,6 +407,7 @@ DUMP gesture mute subout  1856-2000 [ bass ]
 DUMP gesture ghost snare ghost  1863-1868    
 DUMP gesture throw snare to spring snare.throw_spring 1863-1866    
 DUMP gesture smear smear  1904-1920  0.66666666666667  
+DUMP gesture swell chords phaser swell x_phase_chords 1920-1984  0.89  
 DUMP gesture reveal sigh  1920-1984   0.23833102371466 
 DUMP gesture throw growl to spring growl.throw_spring 1935-1938    
 DUMP gesture ghost skank ghost  1971-1976    
@@ -482,6 +487,7 @@ DUMP gesture stripsweep stab sweep stab.hpf 3232-3264  673.90638694017
 DUMP gesture recede recede  3264-3392 [ hat ]   
 DUMP gesture throw skank to echo skank.throw_echo 3267-3270    
 DUMP gesture stripsweep hat sweep hat.hpf 3328-3392  747.79333411317  
+DUMP gesture swell second head swell echo.head2 3360-3392  0.68  
 DUMP gesture sweep sweep  3376-3392  1400.0  
 DUMP gesture throw signature: snare to chamber snare.throw_chamber 3383-3386    
 DUMP gesture reveal sigh  3392-3456   0.43975068788964 
@@ -495,6 +501,7 @@ DUMP gesture set kick thinned kick.hpf 3575-3581
 DUMP gesture throw kick to spring kick.throw_spring 3575-3578    
 DUMP gesture ghost stab ghost  3581-3586    
 DUMP gesture throw stab to chamber stab.throw_chamber 3581-3584    
+DUMP gesture swell chords phaser swell x_phase_chords 3584-3648  0.9  
 DUMP gesture throw growl to echo growl.throw_echo 3615-3618    
 DUMP gesture throw hat to echo hat.throw_echo 3617-3620    
 DUMP gesture sweep sweep  3632-3648  1400.0  
@@ -515,6 +522,7 @@ DUMP gesture sweep sweep into the return  3872-3904  1291.946172419
 DUMP gesture throw brake feed snare.throw_echo 3884-3892    
 DUMP gesture brake tape brake  3888-3904  1.4408940591108  
 DUMP gesture throw signature: snare to chamber snare.throw_chamber 3895-3898    
+DUMP gesture swell echo phaser swell x_phase_echo 3904-3968  0.69  
 DUMP gesture recede recede  3904-3968 [ hat ]   
 DUMP gesture mic recording  3928-3952   0.39280068799518 0.88201021537278
 DUMP gesture throw growl to echo growl.throw_echo 3935-3938    
@@ -530,6 +538,7 @@ DUMP gesture sweep sweep into the return  4128-4160  1190.972510011
 DUMP gesture throw brake feed snare.throw_echo 4140-4148    
 DUMP gesture brake tape brake  4144-4160  1.7102408184252  
 DUMP gesture throw signature: snare to chamber snare.throw_chamber 4151-4154    
+DUMP gesture swell hat phaser swell x_phase_hat 4160-4224  0.66  
 DUMP gesture reveal melodica  4160-4288   0.50161768053734 
 DUMP gesture strike strike  4160-4161    
 DUMP gesture recede recede  4224-4352 [ hat ]   
@@ -550,6 +559,7 @@ DUMP gesture mute bassdrop  4480-4544 [ bass, growl, mid ]
 DUMP gesture throw feed snare.throw_echo 4528-4539    
 DUMP gesture runaway runaway into the return  4536-4544    
 DUMP gesture strike strike  4544-4545    
+DUMP gesture swell chords phaser swell x_phase_chords 4576-4608  0.75  
 DUMP gesture ghost snare ghost  4583-4588    
 DUMP gesture throw snare to chamber snare.throw_chamber 4583-4586    
 DUMP gesture throw snare to echo snare.throw_echo 4583-4586    
@@ -566,6 +576,7 @@ DUMP gesture throw growl to echo growl.throw_echo 4815-4818
 DUMP gesture set kick thinned kick.hpf 4823-4829    
 DUMP gesture throw kick to spring kick.throw_spring 4823-4826    
 DUMP gesture sweep sweep into the return  4832-4864  1588.4835435247  
+DUMP gesture swell chords phaser swell x_phase_chords 4864-4928  0.82  
 DUMP gesture reveal melodica  4864-4928   0.14893866616717 
 DUMP gesture strike strike  4864-4865    
 DUMP gesture set kick thinned kick.hpf 4887-4893    
@@ -588,6 +599,7 @@ DUMP gesture throw skank to chamber skank.throw_chamber 5155-5158
 DUMP gesture set kick thinned kick.hpf 5175-5181    
 DUMP gesture throw kick to echo kick.throw_echo 5175-5178    
 DUMP gesture mute drumsonly  5184-5248 [ bass, growl, mid, stab, skank, organ ]   
+DUMP gesture swell second head swell echo.head2 5184-5248  0.72  
 DUMP gesture sweep sweep into the return  5216-5248  1874.606429852  
 DUMP gesture set kick thinned kick.hpf 5223-5229    
 DUMP gesture throw kick to echo kick.throw_echo 5223-5226    
@@ -630,6 +642,7 @@ DUMP gesture reveal horn  5824-5888   0.2867359930122
 DUMP gesture reveal melodica  5824-5888   0.2867359930122 
 DUMP gesture reveal sigh  5824-5888   0.67237074192258 
 DUMP gesture throw growl to spring growl.throw_spring 5855-5858    
+DUMP gesture swell chords phaser swell x_phase_chords 5856-5888  0.53  
 DUMP gesture throw growl to echo growl.throw_echo 5935-5938    
 DUMP gesture throw growl to chamber growl.throw_chamber 5951-5954    
 DUMP gesture mute outro  5968-6096 [ stab, skank, organ ]   

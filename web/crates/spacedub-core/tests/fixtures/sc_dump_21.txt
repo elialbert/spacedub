@@ -340,6 +340,7 @@ DUMP gesture news mc  16-52   0.059259100379077 0.49603439844029
 DUMP gesture throw mc to echo news.throw_echo 42-56    
 DUMP gesture throw stab to chamber stab.throw_chamber 105-108    
 DUMP gesture news headline  128-176   0.87301755224961 
+DUMP gesture swell tunnel swell x_tunnel 160-192  0.54  
 DUMP gesture throw skank to echo skank.throw_echo 275-278    
 DUMP gesture throw skank to echo skank.throw_echo 323-326    
 DUMP gesture throw mic to spring mic.throw_spring 328-340    
@@ -357,6 +358,7 @@ DUMP gesture mute clearsub  544-576 [ growl, mid ]
 DUMP gesture throw snare to echo snare.throw_echo 561-564    
 DUMP gesture throw snare to echo snare.throw_echo 577-580    
 DUMP gesture news mc  648-684   0.5726860815532 0.12984265439671
+DUMP gesture swell tunnel swell x_tunnel 672-704  0.52  
 DUMP gesture throw mc to echo news.throw_echo 674-688    
 DUMP gesture throw skank to echo skank.throw_echo 675-678    
 DUMP gesture throw growl to echo growl.throw_echo 687-690    
@@ -372,6 +374,7 @@ DUMP gesture throw skank to chamber skank.throw_chamber 819-822
 DUMP gesture throw feed snare.throw_echo 880-891    
 DUMP gesture mic recording  888-912   0.95734177062164 0.84460967725357
 DUMP gesture recede recede  896-1024 [ stab, skank, organ, hat ]   
+DUMP gesture swell tunnel swell x_tunnel 896-960  0.61  
 DUMP gesture news mc  904-940   0.042901064289222 0.87727430503688
 DUMP gesture throw snare to echo snare.throw_echo 913-916    
 DUMP gesture mute subout  960-1120 [ bass ]   
@@ -389,6 +392,7 @@ DUMP gesture catchcut catch cut  1120-1123
 DUMP gesture mute clearsub  1120-1152 [ growl, mid ]   
 DUMP gesture strike strike  1152-1153    
 DUMP gesture throw hat to spring hat.throw_spring 1167-1170    
+DUMP gesture swell tunnel swell x_tunnel 1184-1216  0.68  
 DUMP gesture stripsweep snare sweep snare.hpf 1216-1280  746.12829249298  
 DUMP gesture mute bassdrop  1248-1280 [ bass, growl, mid ]   
 DUMP gesture mic recording  1248-1272   0.63642875227911 0.052301264858014
@@ -418,6 +422,7 @@ DUMP gesture news mc  1680-1716   0.72922547055838 0.4426893235383
 DUMP gesture stripsweep hat sweep hat.hpf 1696-1728  918.66445800746  
 DUMP gesture throw mc to echo news.throw_echo 1706-1720    
 DUMP gesture news mc  1712-1736   0.099225470558379 0.15637487682811
+DUMP gesture swell tunnel swell x_tunnel 1728-1792  0.87  
 DUMP gesture throw mic to echo mic.throw_echo 1766-1778    
 DUMP gesture mic recording  1766-1790   0.45806793889872 0.39747858019428
 DUMP gesture ghost snare ghost  1777-1782    

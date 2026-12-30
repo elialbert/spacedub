@@ -147,6 +147,24 @@
   .sw { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin: 10px 0 2px; }
   .sw button { font-size: 14px; padding: 10px 8px; }
   #dFind { margin-bottom: 10px; min-height: 46px; }
+  /* The recordings kept, each with when it was taken and a key to delete it. */
+  #recList { margin: 8px 0 2px; }
+  #recList .rl { display: flex; align-items: center; gap: 8px; padding: 3px 0; border-top: 1px solid #ffffff14; font-size: 14px; font-variant-numeric: tabular-nums; }
+  #recList .rl span { flex: 1; }
+  #recList .rl small { color: var(--dim); }
+  #recList .rl.rest span { color: var(--dim); }
+  #recList .rl button { flex: none; min-height: 34px; min-width: 40px; padding: 0 10px; font-size: 16px; line-height: 1; }
+  /* What kind of dial: one that writes the riddim, one that moves the timetable. The rest is sound. */
+  .dial.k1, .dial.k2 { border-left: 3px solid var(--k); padding-left: 9px; }
+  .dial.k1 { --k: #c58af9; } .dial.k2 { --k: #f2674e; }
+  .klegend { margin: 0 2px 10px; font-size: 12px; line-height: 1.5; color: var(--dim); }
+  .klegend i { display: inline-block; width: 3px; height: 12px; margin-right: 5px; vertical-align: -2px; background: #c58af9; }
+  .klegend i.t { background: #f2674e; }
+  .finding .klegend { display: none; }
+  #bpmRow { align-items: center; }
+  #bpmRow > button { flex: 0 0 56px; }
+  #bpmRow > #bpmPin { flex: 1; }
+  #bpmNow { flex: 1; text-align: center; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -237,12 +255,15 @@
 
 <div id="dials" class="hidden">
   <input id="dFind" type="text" placeholder="Find a dial: echo, kick, phaser…" autocapitalize="none" autocomplete="off" spellcheck="false">
+  <div class="klegend"><i class="t"></i>Moves the timetable: the music jumps to another riddim. <i></i>Writes the riddim: the pattern changes as it plays. The rest is sound, and the conductor may play it.</div>
   <section class="card"><details class="grp" id="g_tone" data-open="1" open><summary>Tone<small></small></summary>
     <details class="help"><summary>What these do</summary><div class="dim">How every voice sounds, whatever is playing: heard on the next note. Crunchier clips each voice and plays it back at a low sample rate. Deeper tunes the kick and the drums down and lowers every filter. Synth at 100% is saws, pulses and square hats; turned down, the stab becomes struck tines, the skank plucked strings and the hat noise. Metal chords turn the stab (and a little of the skank) into a struck, glassy tone with a puff of noise on the front, made to burst in the echo. The console is the whole mix into a preamp that is being pushed: a little second harmonic, more middle, less top, at the same level.</div></details>
     <div id="dTone"></div>
   </details></section>
   <section class="card"><details class="grp" id="g_form"><summary>Tempo &amp; form<small></small></summary>
     <details class="help"><summary>What these do</summary><div class="dim">Slower, Faster, Shorter songs, House tempo and the Tempo pin move the day's timetable, so the music jumps to another riddim. House tempo deals every riddim between 120 and 128 BPM (Slower and Faster still move it from there). The Tempo pin deals every riddim within 3% of one tempo, and the other three then do nothing. Sparser and Restless write the playing riddim again in place. A riddim has three thirds: Versions is how different they are (tight, dubby, deep). Triplets are four-bar sections of eighth-note triplets inside the 4/4.</div></details>
+    <div class="row" id="bpmRow"><button id="bpmDown" class="nowait">&minus;</button><div id="bpmNow"></div><button id="bpmUp" class="nowait">+</button><button id="bpmPin" class="nowait">Pin</button></div>
+    <div class="dim" id="bpmTxt" style="margin-bottom:8px"></div>
     <div id="dForm"></div>
     <div class="sw" id="dFormSw"></div>
   </details></section>
@@ -316,6 +337,7 @@
     <h3 style="margin-top:0">YOUR VOICE</h3>
     <div class="row"><button id="recBtn" class="rec" style="min-height:64px;font-weight:600">Record</button></div>
     <div class="dim" id="recTxt"></div>
+    <div id="recList"></div>
     <div class="row" style="margin-top:8px"><button id="recPlay">Play a piece now</button><button id="recForget" class="nowait">Forget them all</button></div>
     <div class="row" id="oMicSw"></div>
     <div id="oMicCtl"></div>
@@ -475,11 +497,11 @@ function connect() {
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
-    if (m.t === 'state') { st = m; eng = m.engine || {}; dk = m.desk || {}; build(); render(); renderDesk(); renderPresets(); renderStation(); renderPower(); }
+    if (m.t === 'state') { st = m; eng = m.engine || {}; dk = m.desk || {}; build(); markKinds(); renderBpm(); render(); renderDesk(); renderPresets(); renderStation(); renderPower(); }
     else if (m.t === 'desk') { Object.assign(dk, m.p); renderDesk(Object.keys(m.p)); changesSoon(); }
     else if (m.t === 'changes') renderChanges(m);
     else if (m.t === 'tape') { st.tape = m.tape; renderTape(); }
-    else if (m.t === 'band') { st.band = m.band; renderTape(); }
+    else if (m.t === 'band') { st.band = m.band; renderTape(); renderBpm(); }
     else if (m.t === 'cond') { st.cond = m.cond; renderTape(); }
     else if (m.t === 'now') { st.now = m.now; renderNow(); }
     else if (m.t === 'marked') $('mTxt').textContent = 'Marked ' + m.id + '. Tell the agent to look at the marks.';
@@ -783,6 +805,51 @@ renderDock();
 // ---- the groups of dials: which are open is remembered, and a search ----
 let grpOpen = {};
 try { grpOpen = JSON.parse(localStorage.getItem('sd_groups') || '{}') || {}; } catch (e) {}
+// What kind of dial each one is, as the engine says (`kinds`): 2 moves the
+// timetable, 1 writes the riddim, and the rest are sound. Each is marked,
+// and inside a group the timetable's come first, then the riddim's, then
+// sound, each in the order they were made in.
+let kindSig = '';
+function markKinds() {
+  const kinds = st.kinds || {}, sig = builtFor + '|' + Object.keys(kinds).length;
+  if (sig === kindSig) return;
+  kindSig = sig;
+  const groups = new Set();
+  document.querySelectorAll('.dial[data-key]').forEach(d => {
+    const k = kinds[d.dataset.key] || 0;
+    d.classList.toggle('k1', k === 1); d.classList.toggle('k2', k === 2);
+    d.dataset.kind = k;
+    groups.add(d.parentNode);
+  });
+  groups.forEach(p => {
+    const kids = [...p.children];
+    if (!kids.every(c => c.classList.contains('dial') && c.dataset.key)) return;
+    kids.forEach((c, i) => { if (c.dataset.ord === undefined) c.dataset.ord = i; });
+    const want = kids.slice().sort((a, b) => (b.dataset.kind - a.dataset.kind) || (a.dataset.ord - b.dataset.ord));
+    if (want.some((c, i) => c !== kids[i])) want.forEach(c => p.appendChild(c));
+  });
+}
+// The tempo, and the Tempo pin by steps of one BPM. A step from a riddim
+// that is not pinned starts at its own tempo. The pin is the riddim's
+// tempo: under a double-time break the drums are heard at twice that.
+function bpmStep(d) {
+  const sp = (st.spec || {}).x_tempo_pin, b = st.band || {};
+  if (!sp) return;
+  const pin = dk.x_tempo_pin || 0, from = pin >= 60 ? pin : Math.round(b.bpm || 100);
+  // No step: the pin is turned over, on at the tempo playing or off.
+  const v = d ? Math.max(60, Math.min(sp[1], Math.round(from) + d)) : (pin >= 60 ? 0 : Math.max(60, Math.min(sp[1], from)));
+  dk.x_tempo_pin = v; P('x_tempo_pin', v); draw('x_tempo_pin'); renderBpm();
+}
+function renderBpm() {
+  if (!$('bpmRow')) return;
+  const b = st.band || {}, has = !!(st.spec || {}).x_tempo_pin, pin = dk.x_tempo_pin || 0, dbl = dk.x_break > 0 && dk.x_break_double > 0.5;
+  $('bpmRow').classList.toggle('hidden', !has); $('bpmTxt').classList.toggle('hidden', !has);
+  $('bpmNow').textContent = b.playing && b.bpm ? heardBpm(b) + ' BPM' : pin >= 60 ? Math.round(pin) * (dbl ? 2 : 1) + ' BPM' : '\u2014';
+  $('bpmPin').textContent = pin >= 60 ? 'Pinned' : 'Pin';
+  $('bpmPin').classList.toggle('on', pin >= 60);
+  $('bpmTxt').textContent = (pin >= 60 ? 'Every riddim is within 3% of ' + Math.round(pin) + ' BPM' + (dbl ? ' (heard as ' + Math.round(pin) * 2 + ')' : '') + '.' : 'The tempo is each riddim\'s own.')
+    + ' A step or the pin deals the day again: the music jumps to another riddim.';
+}
 const grpWant = g => grpOpen[g.id] !== undefined ? !!grpOpen[g.id] : g.dataset.open === '1';
 function applyFind() {
   const q = $('dFind').value.trim().toLowerCase();
@@ -807,6 +874,9 @@ document.querySelectorAll('#dials details.grp').forEach(g => {
   });
 });
 $('dFind').addEventListener('input', applyFind);
+$('bpmDown').onclick = () => bpmStep(-1);
+$('bpmUp').onclick = () => bpmStep(1);
+$('bpmPin').onclick = () => bpmStep(0);
 
 // ---- Dub and Desk ----
 // Every control is one engine parameter. The engine sends each one's range
@@ -838,7 +908,7 @@ function ctl(parent, key, label, unit, log) {
   if (!sp) return;
   NAMES[key] = { label, unit };
   const [lo, hi] = sp;
-  const box = document.createElement('div'); box.className = 'ctl dial';
+  const box = document.createElement('div'); box.className = 'ctl dial'; box.dataset.key = key;
   box.innerHTML = '<div class="kv"><span></span><b></b></div><input type="range" min="0" max="1000" step="1">';
   // "Name: what it does" is shown as the name with the rest under it.
   const cut = label.indexOf(': '), nameEl = box.querySelector('span');
@@ -890,7 +960,7 @@ function hold(btn, down, up) {
 
 function toggle(parent, key, label, onTxt, offTxt, lit) {
   NAMES[key] = { label, on: onTxt, off: offTxt };
-  const b = document.createElement('button'); b.className = 'dial';
+  const b = document.createElement('button'); b.className = 'dial'; b.dataset.key = key;
   b.onclick = () => { P(key, dk[key] ? 0 : 1); draw(key); };
   reg(key, () => {
     const on = !!dk[key];
@@ -942,6 +1012,7 @@ function build() {
   ctl('dForm', 'feel_slow', 'Slower: tempo, down to 55% of the first range', 'pct');
   ctl('dForm', 'x_fast', 'Faster: tempo up by as much as a quarter (145 to 180 BPM at Slower 0)', 'pct');
   ctl('dForm', 'x_tempo_pin', 'Tempo pin: every riddim within 3% of this tempo, with Slower, Faster and House tempo left out. Under 60 is off. Under a double-time break it is the half-time tempo: 86 is 172', 'pin');
+  ['x_tempo_pin', 'x_break', 'x_break_double'].forEach(k => reg(k, renderBpm));
   ctl('dForm', 'feel_short', 'Shorter songs: 3 to 6 minutes at 100%, 10 to 20 at 0', 'pct');
   ctl('dForm', 'feel_gap', 'Gap between tracks: how long the echo is left alone between two. 100% is 5 to 9 seconds and the two bars before it; it rests at 40%, about half the time', 'pct');
   ctl('dForm', 'x_rit', 'Slowing into the wash: the last two bars before the band is out slow down, to 70% of the tempo at 100%. The time comes out of the gap between tracks, so the next track starts when it would have', 'pct');
@@ -1371,9 +1442,11 @@ function renderOutside() {
   $('recBtn').disabled = !canRec || recState === 'asking' || recState === 'sending';
   $('recTxt').textContent = !canRec
     ? 'The microphone needs the HTTPS address of this page (see STATE.md). This address is plain HTTP.'
-    : (recNote ? recNote + ' ' : '') + (o.mic ? o.mic + ' recording' + (o.mic > 1 ? 's' : '') + ' held, for ' + o.mic_hours + ' hours each. '
+    : (recNote ? recNote + ' ' : '') + ((o.mic_list || []).length ? (o.mic_list.length > 1 ? o.mic_list.length + ' recordings' : 'One recording') + ' kept until you delete ' + (o.mic_list.length > 1 ? 'them' : 'it')
+        + (o.mic_list.length > o.mic ? ' (the engine plays the newest ' + o.mic + ')' : '') + '. '
       : 'Nothing recorded. ') + 'Up to ten seconds. Pieces of it turn up in the echo, quietly, now and then.';
-  $('recPlay').disabled = $('recForget').disabled = !o.mic;
+  $('recPlay').disabled = !o.mic; $('recForget').disabled = !(o.mic_list || []).length;
+  renderRecList(o.mic_list);
   $('newsTxt').textContent = o.news ? o.news + ' of today\'s article and episode titles are ready, spoken through the chord.'
     : 'No headlines ready. They are made within a minute of the panel starting, and hourly.';
   $('newsPlay').disabled = !o.news;
@@ -1594,6 +1667,33 @@ $('pDel').onclick = () => {
   const pr = st.preset || {};
   if (pr.name && confirm('Delete the preset "' + pr.name + '"? The dials stay where they are.')) send({ cmd: 'preset_delete', name: pr.name });
 };
+// The recordings kept: when each was taken, how long it is, and a key to
+// delete it. The engine holds the newest; an older one waits its turn.
+let recListSig = '';
+function renderRecList(list) {
+  const box = $('recList'), sig = JSON.stringify(list || []);
+  if (!box || sig === recListSig) return;
+  recListSig = sig;
+  box.textContent = '';
+  (list || []).forEach(r => {
+    const row = document.createElement('div'); row.className = 'rl' + (r.play ? '' : ' rest');
+    const when = new Date(r.at * 1000);
+    const txt = document.createElement('span');
+    txt.textContent = when.toLocaleDateString([], { day: 'numeric', month: 'short', year: when.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })
+      + ', ' + when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const more = document.createElement('small'); more.textContent = ' \u00b7 ' + Math.round(r.secs) + ' s' + (r.play ? '' : ' \u00b7 kept, not in play');
+    txt.appendChild(more);
+    const del = document.createElement('button'); del.className = 'nowait'; del.textContent = '\u00d7'; del.title = 'Delete this recording';
+    del.setAttribute('aria-label', 'Delete the recording of ' + txt.textContent);
+    del.onclick = () => recDelete(r.id);
+    row.appendChild(txt); row.appendChild(del); box.appendChild(row);
+  });
+}
+async function recDelete(id) {
+  let ok = false;
+  try { ok = (await fetch('/api/recordings/' + encodeURIComponent(id), { method: 'DELETE' })).ok; } catch (e) { /* the panel is away */ }
+  recNote = ok ? 'Deleted.' : 'Could not reach the panel: nothing was deleted.'; renderOutside();
+}
 $('recPlay').onclick = () => send({ cmd: 'mic_play' });
 $('newsPlay').onclick = () => send({ cmd: 'news_play' });
 $('recForget').onclick = async () => {
@@ -1661,8 +1761,8 @@ $('mMark').onclick = () => {
   tags.clear(); $('mNote').value = '';
   document.querySelectorAll('#mTags button').forEach(b => b.classList.remove('on'));
 };
-$('padBand').onclick = () => { padsTape = false; send({ cmd: 'release' }); build(); renderDesk(); };
-$('padTape').onclick = () => { padsTape = true; send({ cmd: 'release' }); build(); renderDesk(); };
+$('padBand').onclick = () => { padsTape = false; send({ cmd: 'release' }); build(); markKinds(); renderDesk(); };
+$('padTape').onclick = () => { padsTape = true; send({ cmd: 'release' }); build(); markKinds(); renderDesk(); };
 $('tPlay').onclick = () => send({ cmd: 'tape', op: (st.tape || {}).playing ? 'stop' : 'play' });
 $('tRew').onclick = () => send({ cmd: 'tape', op: 'seek', pos: 0 });
 $('tSeek').addEventListener('input', () => dragging.tSeek = true);

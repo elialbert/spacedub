@@ -360,6 +360,7 @@ DUMP gesture throw signature: stab to spring stab.throw_spring 250-253
 DUMP gesture mute subout  256-320 [ bass ]   
 DUMP gesture stripsweep organ sweep organ.hpf 288-320  687.77966048766  
 DUMP gesture sweep sweep into the return  288-320  858.89577979034  
+DUMP gesture swell hat phaser swell x_phase_hat 320-384  0.57  
 DUMP gesture strike strike  320-321    
 DUMP gesture strike strike  448-449    
 DUMP gesture throw feed snare.throw_echo 496-507    
@@ -372,6 +373,7 @@ DUMP gesture set kick thinned kick.hpf 599-605
 DUMP gesture throw kick to spring kick.throw_spring 599-602    
 DUMP gesture set kick thinned kick.hpf 615-621    
 DUMP gesture throw kick to echo kick.throw_echo 615-618    
+DUMP gesture swell chords phaser swell x_phase_chords 640-704  0.43  
 DUMP gesture smear smear  688-704  0.66666666666667  
 DUMP gesture set kick thinned kick.hpf 695-701    
 DUMP gesture throw kick to chamber kick.throw_chamber 695-698    
@@ -408,6 +410,7 @@ DUMP gesture set kick thinned kick.hpf 1047-1053
 DUMP gesture throw kick to chamber kick.throw_chamber 1047-1050    
 DUMP gesture set kick thinned kick.hpf 1079-1085    
 DUMP gesture throw kick to spring kick.throw_spring 1079-1082    
+DUMP gesture swell chords phaser swell x_phase_chords 1088-1152  0.46  
 DUMP gesture stripsweep hat sweep hat.hpf 1088-1152  652.38433114264  
 DUMP gesture throw roll to echo snare.throw_echo 1148-1153    
 DUMP gesture mute drumsbass  1152-1216 [ stab, skank, organ, hat ]   
@@ -433,6 +436,7 @@ DUMP gesture strike strike  1344-1345
 DUMP gesture smear smear  1360-1376  0.5  
 DUMP gesture set kick thinned kick.hpf 1399-1405    
 DUMP gesture throw kick to echo kick.throw_echo 1399-1402    
+DUMP gesture swell echo phaser swell x_phase_echo 1408-1472  0.48  
 DUMP gesture recede recede  1472-1600 [ skank, organ ]   
 DUMP gesture reveal sigh  1472-1536   0.22443155489137 
 DUMP gesture stripsweep skank sweep skank.hpf 1472-1536  2495.3139573239  
@@ -464,6 +468,7 @@ DUMP gesture smear smear  1776-1792  1.3333333333333
 DUMP gesture sweep sweep  1776-1792  1400.0  
 DUMP gesture throw signature: stab to spring stab.throw_spring 1786-1789    
 DUMP gesture mute chordsout  1792-1920 [ stab, skank, organ ]   
+DUMP gesture swell hat phaser swell x_phase_hat 1792-1856  0.55  
 DUMP gesture recede recede  1856-1984 [ snare ]   
 DUMP gesture stripsweep stab sweep stab.hpf 1856-1920  1862.9609128038  
 DUMP gesture throw brake feed snare.throw_echo 1900-1908    
@@ -493,6 +498,7 @@ DUMP gesture stripsweep organ sweep organ.hpf 2112-2176  2161.7691744177
 DUMP gesture reveal sigh  2112-2176   0.67444603968153 
 DUMP gesture set kick thinned kick.hpf 2119-2125    
 DUMP gesture throw kick to chamber kick.throw_chamber 2119-2122    
+DUMP gesture swell chords phaser swell x_phase_chords 2176-2240  0.41  
 DUMP gesture mute drumsbass  2176-2240 [ stab, skank, organ, hat ]   
 DUMP gesture throw brake feed snare.throw_echo 2220-2228    
 DUMP gesture reveal siren  2224-2240   0.62837087997625 

@@ -5,6 +5,44 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
+## More of the effects move, the kinds of dial, the board's tempo, recordings kept (in `main` since the evening of 2026-12-29)
+
+Made on the branch `worktree-wander-board` in a worktree, because another
+agent had `main`'s working tree, and merged at Eli's word. All in both
+engines and both pages; `spec.md` and `docs/LISTENING.md` have each.
+
+- **More wanders under "Effects change colour", and swells**
+  (`engine/conductor.scd` `wanderKeys`, `desired`, `makeScript`;
+  `conductor.rs` `WANDER`, `GType::Swell`; `tests/wander.rs`).
+- **The kinds of dial**: a list in each engine, sent to the page
+  (`/sd/kinds`, with the spec, on `/sd/desk/hello`), marked and ordered
+  on the page and the board.
+- **The board**: the tempo and the pin's keys, and a light for a
+  recording or a headline that is sounding.
+- **Recordings are kept** until deleted, with a list and a key for each
+  (`panel/outside.py`, `DELETE /api/recordings/{name}`,
+  `web/app/recorder.js`).
+
+What the branch owed, done at the merge:
+
+- **Run on the dev engine**: `space echo` with the colour at 100% and two
+  phasers up. In a hundred seconds the hat's phaser took 24 values
+  between 0.3 and 0.5, `/sd/cond` named a swell in 21 of 204 messages
+  ("chords phaser swell"), and `/sd/kinds` came with 45 dials of the
+  riddim's and 6 of the timetable's. No error in the log.
+- **Every dump fixture posted again** (63 of the 64 had swell lines) and
+  the filter that left the swells out of `tests/parity.rs` taken out:
+  SuperCollider's swells are the browser engine's, line for line.
+- The panel was restarted for `/sd/kinds`, the list of recordings and
+  the new route.
+- `web/test/browser.mjs`'s check that the board lights a recording's
+  key while it sounds failed once in three runs after the merge and
+  passed twice: it watches for 2.4 s and the recording sits low.
+
+**Planned next, not built**: each riddim leaning a few of the preset's
+dials when it starts ([`docs/BETWEEN_TRACKS_PLAN.md`](docs/BETWEEN_TRACKS_PLAN.md),
+his ask of 2026-12-29). See "Next".
+
 ## The board (in `main` since 2026-12-29)
 
 (2026-12-29.) A view of the whole machine for a desktop screen, at
@@ -290,6 +328,42 @@ last three batches has been heard.
 
 ## Next
 
+**Build [`docs/BETWEEN_TRACKS_PLAN.md`](docs/BETWEEN_TRACKS_PLAN.md)**
+(Eli, 2026-12-29: "we'll do the work in" it). One dial, Between tracks
+(`x_between`): each riddim leans a few of the preset's dials when it
+starts. The plan has the rules, the lists, the formula, the tests and the
+order to build in. What the day before it left that the plan does not
+know, for whoever builds it:
+
+- **The clock deals a new day behind the band now** (`find` in
+  `engine/clock.scd`, BUGS 64). The plan's `leanFeel` goes into `layout`,
+  which that routine calls with the `feel` it was started with: give it
+  the day and `k` there too, and put `x_between` in the day's key beside
+  the others, or a move of the dial deals nothing. A day dealt with the
+  band stopped is still dealt at once.
+- **Four dials are newer than the plan's lists**: `x_drum_squash`,
+  `x_drum_drive`, `x_drum_snap` and `x_melodica_mellow`, all of sound.
+  Drum squash and Drum drive are a track's character and take less from
+  the sub the higher they go (`spec.md`, "The drum bus"), so they could
+  lean; the plan's "never" has everything that reaches the sub, and its
+  safety test is to prove a list and not take its word. His call.
+- **The lists of kinds** (`kindTime`, `kindRiddim`; `KIND_TIME`,
+  `KIND_RIDDIM`) came in with the merge above and are where the plan
+  starts. A dial in neither is of sound.
+- **Only `e1` is never touched** (the plan's "Presets" names `plain` and
+  `bare` as exact ideas to leave at 0, which still holds as a choice).
+- **Fixtures**: "Posting fixtures and comparing levels" below has what
+  this day learned (`feel_gap=1`, the station's three, all the dumps at
+  once). The dev engine is free and stopped.
+- **A preset saved from the panel on an engine older than a dial loses
+  that dial.** Restart the engine before he is asked to listen to a new
+  one, and look at `git status` for his saves before posting fixtures.
+- **The engine is off** (`state/off`, his switch). Everything in `main`
+  loads when he switches it on; nothing of the day's SuperCollider work
+  has been heard on it.
+
+After that, as before:
+
 **Eli listens.** The plan is built and most of it has not been heard:
 `docs/LISTENING.md` has where to start him, newest first, and the first
 question of the last batches is whether a key the tape brake took down
@@ -471,6 +545,16 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
   `Passage` in `tests/parity.rs`. Start the dev engine with its output in
   a file and name it in `SPACEDUB_DEV_LOG`. Sixty fixtures take a quarter
   of an hour. If the Rust engine then matches, the two engines agree.
+- **To post every dump at once**: a loop over the `Case`s of
+  `tests/parity.rs` doing what `dev-post.py dump` does, each with
+  `feel_gap=1`; sixty take seventeen minutes. Take
+  `cargo test --release --test parity dumps` first: its last line names
+  the ones that differ.
+- **The three station fixtures** (`sc_dump_5`, `6`, `7`) mix two preset
+  files that do not name `feel_gap`, so the dial cannot give it to them:
+  start the dev engine with `feel_gap`'s resting value at 1
+  (`engine/clock.scd`, the `deskAdd` line; put it back before anything
+  else reads the file), then post as below.
 - **A fixture with the station on is posted by hand**: load the preset,
   `/sd/dev/clock unix-minus-now`, `/sd/station/set 1 day night` (a
   fourth argument is the turn in seconds, a day without it), wait

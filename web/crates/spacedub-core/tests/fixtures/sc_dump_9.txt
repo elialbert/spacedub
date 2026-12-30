@@ -343,6 +343,7 @@ DUMP gesture mute intro  0-128 [ bass, growl, mid ]
 DUMP gesture mute intro layers  0-64 [ organ, stab ]   
 DUMP gesture set kick thinned kick.hpf 15-21    
 DUMP gesture throw kick to echo kick.throw_echo 15-18    
+DUMP gesture swell hat phaser swell x_phase_hat 192-256  0.62  
 DUMP gesture set kick thinned kick.hpf 223-229    
 DUMP gesture throw kick to echo kick.throw_echo 223-226    
 DUMP gesture set kick thinned kick.hpf 335-341    
@@ -365,6 +366,7 @@ DUMP gesture throw skank to echo skank.throw_echo 723-726
 DUMP gesture sweep sweep  752-768  1400.0  
 DUMP gesture throw signature: skank to chamber skank.throw_chamber 755-758    
 DUMP gesture recede recede  832-960 [ stab ]   
+DUMP gesture swell hat phaser swell x_phase_hat 864-896  0.62  
 DUMP gesture stripsweep skank sweep skank.hpf 896-960  1009.6408041148  
 DUMP gesture throw snare to echo snare.throw_echo 903-906    
 DUMP gesture throw feed snare.throw_echo 992-1003    
@@ -398,6 +400,7 @@ DUMP gesture set kick thinned kick.hpf 1583-1589
 DUMP gesture throw kick to echo kick.throw_echo 1583-1586    
 DUMP gesture ghost skank ghost  1587-1592    
 DUMP gesture throw skank to chamber skank.throw_chamber 1587-1590    
+DUMP gesture swell chords phaser swell x_phase_chords 1600-1664  0.57  
 DUMP gesture reveal sigh  1600-1664   0.34260252646292 
 DUMP gesture throw snare to echo snare.throw_echo 1767-1770    
 DUMP gesture throw feed snare.throw_echo 1776-1787    

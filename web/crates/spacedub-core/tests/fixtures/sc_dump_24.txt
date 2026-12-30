@@ -345,6 +345,7 @@ DUMP gesture arrive arrive  0-64
 DUMP gesture mute intro  0-256 [ bass, growl, mid, snare ]   
 DUMP gesture mute intro layers  0-128 [ stab, skank, organ ]   
 DUMP gesture news mc  64-100   0.42587382692186 0.35549934504344
+DUMP gesture swell hat phaser swell x_phase_hat 160-192  0.54  
 DUMP gesture throw signature: stab to echo stab.throw_echo 242-245    
 DUMP gesture throw snare to echo snare.throw_echo 299-302    
 DUMP gesture sweep sweep  352-384  1389.7803179532  
@@ -359,6 +360,7 @@ DUMP gesture sweep sweep into the return  544-576  1670.4690869808
 DUMP gesture breakdown breakdown  640-768 [ kick, bass, growl, mid ]    build 704 flavor 0
 DUMP gesture throw skank to chamber skank.throw_chamber 643-646    
 DUMP gesture news headline  648-696   0.80348909730254 
+DUMP gesture swell chords phaser swell x_phase_chords 672-704  0.52  
 DUMP gesture throw roll to echo snare.throw_echo 702-705    
 DUMP gesture throw growl to echo growl.throw_echo 754-757    
 DUMP gesture peak drop peak  768-1024    
@@ -367,12 +369,14 @@ DUMP gesture mic recording  806-830   0.66648734298837 0.010533391502934
 DUMP gesture set kick thinned kick.hpf 815-821    
 DUMP gesture throw kick to echo kick.throw_echo 815-818    
 DUMP gesture throw skank to echo skank.throw_echo 835-838    
+DUMP gesture swell hat phaser swell x_phase_hat 896-960  0.61  
 DUMP gesture throw growl to echo growl.throw_echo 977-980    
 DUMP gesture stripsweep stab sweep stab.hpf 992-1024  2041.4162429296  
 DUMP gesture throw mic to spring mic.throw_spring 1024-1036    
 DUMP gesture mic recording  1024-1048   0.22506873785754 0.29304512138155
 DUMP gesture strike strike  1024-1025    
 DUMP gesture stripsweep hat sweep hat.hpf 1088-1152  885.05508411892  
+DUMP gesture swell hat phaser swell x_phase_hat 1184-1216  0.68  
 DUMP gesture stripsweep snare sweep snare.hpf 1216-1280  746.12829249298  
 DUMP gesture mic recording  1248-1272   0.63642875227911 0.052301264858014
 DUMP gesture breakdown breakdown  1280-1536 [ kick, bass, growl, mid ]    build 1408 flavor 0
@@ -389,6 +393,7 @@ DUMP gesture news mc  1680-1716   0.72922547055838 0.4426893235383
 DUMP gesture set kick thinned kick.hpf 1695-1701    
 DUMP gesture throw kick to echo kick.throw_echo 1695-1698    
 DUMP gesture stripsweep skank sweep skank.hpf 1760-1792  2701.4465279699  
+DUMP gesture swell hat phaser swell x_phase_hat 1792-1856  0.76  
 DUMP gesture ghost snare ghost  1851-1856    
 DUMP gesture throw snare to echo snare.throw_echo 1851-1854    
 DUMP gesture mute bassroom  1856-1984 [ kick, snare, hat ]   

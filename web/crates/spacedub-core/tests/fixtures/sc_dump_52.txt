@@ -340,6 +340,7 @@ DUMP gesture mute intro layers  0-128 [ stab, skank, organ ]
 DUMP gesture mic recording  64-88   0.22059436152717 0.31042527794392
 DUMP gesture throw mic to echo mic.throw_echo 214-226    
 DUMP gesture mic recording  214-238   0.26768113452368 0.23604459233398
+DUMP gesture swell cloud swell x_cloud 256-320  0.67  
 DUMP gesture throw roll to echo snare.throw_echo 382-385    
 DUMP gesture throw snare to chamber snare.throw_chamber 395-398    
 DUMP gesture stripsweep skank sweep skank.hpf 448-512  684.64937375495  
@@ -349,6 +350,7 @@ DUMP gesture news headline  480-528   0.25458705343985
 DUMP gesture throw snare to spring snare.throw_spring 491-494    
 DUMP gesture ghost hat ghost  513-518    
 DUMP gesture throw hat to spring hat.throw_spring 513-516    
+DUMP gesture swell cloud swell x_cloud 544-576  0.43  
 DUMP gesture throw feed snare.throw_echo 544-555    
 DUMP gesture runaway runaway  552-576    
 DUMP gesture throw roll to echo snare.throw_echo 572-577    
@@ -369,6 +371,7 @@ DUMP gesture throw snare to chamber snare.throw_chamber 811-814
 DUMP gesture throw growl to echo growl.throw_echo 879-882    
 DUMP gesture ghost skank ghost  883-888    
 DUMP gesture throw skank to chamber skank.throw_chamber 883-886    
+DUMP gesture swell hat phaser swell x_phase_hat 896-960  0.7  
 DUMP gesture stripsweep stab sweep stab.hpf 896-960  1070.8667407349  
 DUMP gesture mic recording  934-958   0.5617562171825 0.53435961647628
 DUMP gesture throw signature: snare to chamber snare.throw_chamber 955-958    

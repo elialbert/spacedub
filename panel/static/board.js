@@ -224,6 +224,16 @@ function grab(box, key, toX, toV, redraw, span) {
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => box.addEventListener(n, end));
   });
 }
+// What kind of dial a parameter is, as the engine says: 2 moves the
+// timetable (the music jumps to another riddim), 1 writes the riddim (the
+// pattern changes as it plays), 0 is sound. The first two are marked.
+const kindOf = key => (st.kinds || {})[key] || 0;
+const KIND_TIP = ['', 'Writes the riddim: the pattern changes as it plays. ', 'Moves the timetable: the music jumps to another riddim. '];
+function kindMark(box, key) {
+  const k = kindOf(key);
+  if (k) box.classList.add('k' + k);
+  return box;
+}
 // A knob for one parameter: a pointer and a lit arc. A parameter that
 // goes both ways from nought is lit from the middle.
 function knob(c, cls) {
@@ -253,7 +263,7 @@ function knob(c, cls) {
   bind(c.key, redraw);
   grab(ring, c.key, toX, toV, redraw);
   reset(ring, c.key);
-  hover(ring, c.key, (c.label && c.label.includes(': ') ? c.label.slice(c.label.indexOf(': ') + 2) + '. ' : '') + 'Drag up or down, Shift for a fine hand. Double click: back to the preset.');
+  hover(ring, c.key, KIND_TIP[kindOf(c.key)] + (c.label && c.label.includes(': ') ? c.label.slice(c.label.indexOf(': ') + 2) + '. ' : '') + 'Drag up or down, Shift for a fine hand. Double click: back to the preset.');
   (boxes[c.key] = boxes[c.key] || []).push(box);
   return box;
 }
@@ -275,7 +285,7 @@ function lamp(key, label, cls, colour, held) {
   });
   if (held) hold(box, () => { P(key, 1); draw(key); }, () => { P(key, 0); draw(key); });
   else box.onclick = () => { P(key, dk[key] > 0.5 ? 0 : 1); draw(key); took(key); tick(); };
-  hover(box, key, held ? 'Hold it down.' : 'Press to turn it over.');
+  hover(box, key, KIND_TIP[kindOf(key)] + (held ? 'Hold it down.' : 'Press to turn it over.'));
   (boxes[key] = boxes[key] || []).push(box);
   return box;
 }
@@ -376,6 +386,12 @@ function frame() {
     S.out.blur();
   };
   brand.appendChild(S.outBox);
+  // What the two colours on the dials' names mean.
+  const legend = el('div', 'bd-legend');
+  [['k2', 'TIMETABLE', 'Moves the timetable: the music jumps to another riddim.'], ['k1', 'RIDDIM', 'Writes the riddim: the pattern changes as it plays.']].forEach(([c, t, more]) => {
+    const e = el('span', c, t); e.title = more + ' Every other dial is sound, and the conductor may play it.'; legend.appendChild(e);
+  });
+  brand.appendChild(legend);
   const foot = el('div', 'bd-foot');
   S.tips = el('div', 'bd-back bd-tips'); S.tips.appendChild(el('i', 'bd-led')); S.tips.appendChild(el('span', '', 'TIPS'));
   S.tips.onclick = () => { tipsOn = !tipsOn; try { localStorage.setItem('sd_board_tips', tipsOn ? '1' : '0'); } catch (e) {} tipDraw(); };
@@ -446,7 +462,8 @@ function layout() {
   for (const k in boxes) delete boxes[k];
   const strips = st.strips || [], spec = st.spec || {};
   [S.dials, S.rack, S.strips].forEach(e => e.textContent = '');
-  S.reels = null; presetSig = ''; S.lv = []; S.lvHold = []; S.vis = {}; S.say = null; S.rec = null;
+  S.reels = null; presetSig = ''; S.lv = []; S.lvHold = []; S.vis = {}; S.say = null; S.rec = null; S.bpm = null; S.pin = null; S.sname = {};
+  S.kindN = Object.keys(st.kinds || {}).length;
   if (!strips.length) { S.dials.appendChild(el('div', 'bd-wait', (st.power || {}).off ? 'THE ENGINE IS OFF' : 'WAITING FOR THE ENGINE')); return; }
 
   // Each parameter once: the desk's own units first, then the music dials.
@@ -463,8 +480,10 @@ function layout() {
     if (!items.length && !extra) return;
     const { m, g } = module(title, HUES[(n + hue0) % HUES.length]);
     if (extra) extra(g);
-    items.filter(c => !c.sw).forEach(c => g.appendChild(knob(c)));
-    items.filter(c => c.sw).forEach(c => g.appendChild(lamp(c.key, shortName(c))));
+    // The timetable's dials first, then the riddim's, then sound (`kinds`).
+    const byKind = l => l.map((c, i) => [c, i]).sort((a, b) => (kindOf(b[0].key) - kindOf(a[0].key)) || (a[1] - b[1])).map(x => x[0]);
+    byKind(items.filter(c => !c.sw)).forEach(c => g.appendChild(kindMark(knob(c), c.key)));
+    byKind(items.filter(c => c.sw)).forEach(c => g.appendChild(kindMark(lamp(c.key, shortName(c)), c.key)));
     if (g.children.length) into.appendChild(m);
   });
   const rack = RACK.map(r => r.slice());
@@ -487,7 +506,7 @@ function layout() {
     if (!spec.feel_bass || !list.length) return;
     g.classList.add('bd-styles');
     const keys = list.map(([name, what], i) => {
-      const b = el('div', 'bd-k bd-style bd-live');
+      const b = kindMark(el('div', 'bd-k bd-style bd-live'), 'feel_bass');
       b.appendChild(el('label', '', name));
       b.onclick = () => { P('feel_bass', i); draw('feel_bass'); took('feel_bass'); tick(); };
       b.addEventListener('mouseenter', () => { if (!tipAt || !tipAt.stay) tipShow(b, 'feel_bass', what, name); });
@@ -502,6 +521,23 @@ function layout() {
       keys.forEach((b, i) => b.classList.toggle('lit', i === on));
       if (last !== null && keys[on]) touched(keys[on], 'feel_bass');
       last = on;
+    });
+  };
+  // The tempo as heard, and the Tempo pin by steps of one BPM: the page's
+  // own row (Tempo & form). The pin's key is lit while it is on.
+  mod('Tempo & form')[2] = g => {
+    if (!spec.x_tempo_pin || typeof bpmStep !== 'function') return;
+    const d = el('div', 'bd-k bd-bpm k2');
+    d.appendChild(S.bpm = el('div', 'bd-bpmnum', '')); d.appendChild(el('label', '', 'BPM'));
+    g.appendChild(d);
+    const more = 'Deals the day again at that tempo: the music jumps to another riddim.';
+    [['BPM \u2212', -1], ['BPM +', 1], ['Pin tempo', 0]].forEach(([name, step]) => {
+      const b = push(name, () => { bpmStep(step); took('x_tempo_pin'); tick(); });
+      b.classList.add('k2');
+      b.addEventListener('mouseenter', () => { if (!tipAt || !tipAt.stay) tipShow(b, 'x_tempo_pin', more); });
+      b.addEventListener('mouseleave', () => tipHide(b));
+      g.appendChild(b);
+      if (!step) S.pin = b;
     });
   };
   mod('Visitors')[2] = g => [['melodica', 'Melodica'], ['horn', 'Hook & answer'], ['perc', 'Hand drums'], ['sigh', 'Sigh'], ['siren', 'Siren'], ['drone', 'Drone']].forEach(([v, name]) => {
@@ -524,7 +560,7 @@ function layout() {
   const kind = n => FX.includes(n) ? 'fx' : n === 'room' ? 'room' : TAPE.includes(n) ? 'tape' : OUTSIDE[n] ? 'out' : 'band';
   strips.forEach((n, i) => {
     const s = el('div', 'bd-strip ' + kind(n) + (i && kind(strips[i - 1]) !== kind(n) ? ' gap' : ''));
-    s.appendChild(el('div', 'bd-sname', stripName(n).replace(' return', ' rtn').replace('Room tone', 'Room').replace('Your voice', 'Voice').replace('Headlines', 'News')));
+    s.appendChild(S.sname[n] = el('div', 'bd-sname', stripName(n).replace(' return', ' rtn').replace('Room tone', 'Room').replace('Your voice', 'Voice').replace('Headlines', 'News')));
     FX.forEach(f => { const k = knob({ key: n + '.send_' + f }, 'mini'); k.style.setProperty('--c', SEND[f]); s.appendChild(k); });
     const h = knob({ key: n + '.hpf', log: true }, 'mini'); h.style.setProperty('--c', '#d8d2c0'); s.appendChild(h);
     const th = el('div', 'bd-throws');
@@ -628,6 +664,8 @@ const put = (node, t) => { if (node.textContent !== t) node.textContent = t; };
 function tick() {
   if (!open) return;
   const b = st.band || {}, c = st.cond || {}, alive = !!st.engine_alive, playing = !!b.playing;
+  // The kinds of the dials can arrive after the dials: laid out again then.
+  if (root && S.kindN !== undefined && S.kindN !== Object.keys(st.kinds || {}).length) { try { layout(); } catch (e) { console.error('board', e); } }
   put(S.title, txt('nowShort')); put(S.sub, txt('nowSub'));
   S.title.classList.toggle('live', playing);
   put(S.line, txt('nowTxt'));
@@ -672,6 +710,18 @@ function tick() {
   for (const v in S.vis) S.vis[v].classList.toggle('lit', (VIS[v] || new RegExp('\\b' + v + '\\b')).test(doing));
   if (S.say) S.say.classList.toggle('off', $('newsPlay').disabled);
   if (S.rec) S.rec.classList.toggle('off', $('recPlay').disabled);
+  // A headline or a recording that is sounding: its key and its strip's
+  // name are lit while the conductor names one or its strip's meter moves
+  // (over -70 dB: the recordings sit low, most of them in their sends), which is how one asked for by hand is seen too.
+  const strips = st.strips || [];
+  [['news', S.say, /\b(headline|mc)\b/], ['mic', S.rec, /\brecording\b|\bmic to\b/]].forEach(([n, key, re]) => {
+    const i = strips.indexOf(n), lv = meterV && i >= 0 ? meterV[6 + i] || 0 : 0;
+    const on = alive && (lv > 0.0003 || re.test(doing));
+    if (key) key.classList.toggle('lit', on);
+    if (S.sname[n]) S.sname[n].classList.toggle('on', on);
+  });
+  if (S.bpm) put(S.bpm, playing && b.bpm && typeof heardBpm === 'function' ? String(heardBpm(b)) : dk.x_tempo_pin >= 60 ? String(Math.round(dk.x_tempo_pin)) : '\u2014');
+  if (S.pin) S.pin.classList.toggle('lit', dk.x_tempo_pin >= 60);
   if (/\bbuild/.test(doing)) S.drop.classList.add('on'); else if (!S.drop._pressed) S.drop.classList.remove('on');
   if (S.reels) {
     S.reels.classList.toggle('run', !!on);
@@ -869,6 +919,15 @@ html.bd-open { overflow: hidden; }
 .bd-cap { width: 76%; height: 76%; border-radius: 50%; position: relative; transform: rotate(calc(-135deg + var(--r) * 270deg)); transition: transform .18s ease-out;
   background: radial-gradient(circle at 50% 28%, #5a5d5b, #2a2c2b 55%, #171817); box-shadow: 0 2px 3px #000c, inset 0 1px 0 #ffffff33, 0 0 0 1.5px #1c1e1d; }
 .bd-cap i { position: absolute; left: 50%; top: 5%; width: 2px; height: 40%; margin-left: -1px; border-radius: 1px; background: #f5efe0; }
+.bd-k.k1 > label { color: #d9b9ff; } .bd-k.k2 > label { color: #ff9f8c; }
+.bd-k.k1 .bd-cap i { background: #c58af9; } .bd-k.k2 .bd-cap i { background: #f2674e; }
+.bd-legend { display: flex; gap: 9px; margin: 0 0 4px 6px; font: 700 7px/10px "Helvetica Neue", Arial, sans-serif; letter-spacing: .14em; }
+.bd-legend span::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 3px; border-radius: 50%; background: currentColor; }
+.bd-legend .k1 { color: #c58af9; } .bd-legend .k2 { color: #f2674e; }
+.bd-bpm { justify-content: center; }
+.bd-bpmnum { min-width: 86%; padding: 2px 3px; border-radius: 3px; text-align: center; background: #07160e; box-shadow: inset 0 1px 3px #000, 0 1px 0 #ffffff1c; color: #7dffb0; text-shadow: 0 0 6px #37e08666;
+  font: 700 calc(var(--ks) * .52)/1.25 ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.bd-sname.on { color: #fff; text-shadow: 0 0 6px #ffb640, 0 0 2px #ffb640; }
 .bd-k.hot .bd-ring { filter: drop-shadow(0 0 5px var(--c)) brightness(1.35); }
 .bd-k.hot label { color: #fff; }
 .bd-k.none { visibility: hidden; }

@@ -351,6 +351,7 @@ DUMP gesture set kick thinned kick.hpf 271-277
 DUMP gesture set kick thinned kick.hpf 271-277    
 DUMP gesture throw kick to echo kick.throw_echo 271-274    
 DUMP gesture throw kick to spring kick.throw_spring 271-274    
+DUMP gesture swell chorus swell x_chorus 288-320  0.78  
 DUMP gesture set kick thinned kick.hpf 335-341    
 DUMP gesture throw kick to spring kick.throw_spring 335-338    
 DUMP gesture mic recording  358-382   0.68946958318794 0.38625006488815
@@ -394,6 +395,7 @@ DUMP gesture stripsweep skank sweep skank.hpf 1184-1216  2179.377105294
 DUMP gesture set kick thinned kick.hpf 1215-1221    
 DUMP gesture throw kick to chamber kick.throw_chamber 1215-1218    
 DUMP gesture throw growl to chamber growl.throw_chamber 1231-1234    
+DUMP gesture swell second head swell echo.head2 1248-1280  0.82  
 DUMP gesture sweep sweep  1328-1344  1400.0  
 DUMP gesture throw signature: stab to echo stab.throw_echo 1333-1336    
 DUMP gesture mute subout  1344-1504 [ bass ]   
@@ -415,6 +417,7 @@ DUMP gesture reveal melodica  1600-1728   0.5407898382008
 DUMP gesture mute subout  1600-1760 [ bass ]   
 DUMP gesture smear smear  1648-1664  0.66666666666667  
 DUMP gesture throw stab to chamber stab.throw_chamber 1701-1704    
+DUMP gesture swell second head swell echo.head2 1728-1792  0.49  
 DUMP gesture strike strike  1728-1729    
 DUMP gesture sweep sweep into the return  1728-1760  985.20668041802  
 DUMP gesture set kick thinned kick.hpf 1759-1765    

@@ -339,6 +339,7 @@ DUMP gesture arrive arrive  0-64
 DUMP gesture mute intro  0-256 [ bass, growl, mid ]   
 DUMP gesture mute intro layers  0-128 [ kick ]   
 DUMP gesture throw stab to chamber stab.throw_chamber 105-108    
+DUMP gesture swell hat phaser swell x_phase_hat 160-192  0.54  
 DUMP gesture reveal horn  256-320   0.067617237133727 
 DUMP gesture reveal melodica  256-320   0.067617237133727 
 DUMP gesture ghost snare ghost  289-294    
@@ -362,6 +363,7 @@ DUMP gesture throw kick to chamber kick.throw_chamber 575-578
 DUMP gesture reveal horn  576-704   0.86521068674755 
 DUMP gesture reveal melodica  576-704   0.86521068674755 
 DUMP gesture strike strike  576-577    
+DUMP gesture swell chords phaser swell x_phase_chords 672-704  0.52  
 DUMP gesture recede recede  704-832 [ skank, organ ]   
 DUMP gesture set kick thinned kick.hpf 735-741    
 DUMP gesture throw kick to echo kick.throw_echo 735-738    
@@ -387,6 +389,7 @@ DUMP gesture reveal melodica  1088-1152   0.20286246771126
 DUMP gesture strike strike  1120-1121    
 DUMP gesture throw hat to echo hat.throw_echo 1151-1154    
 DUMP gesture stripsweep skank sweep skank.hpf 1152-1216  1985.7671854926  
+DUMP gesture swell chords phaser swell x_phase_chords 1216-1280  0.66  
 DUMP gesture reveal hand drums  1216-1344   0.36347575921727 
 DUMP gesture news headline  1248-1296   0.041130395159652 
 DUMP gesture mic recording  1248-1272   0.63642875227911 0.052301264858014
@@ -415,6 +418,7 @@ DUMP gesture reveal sigh  1728-1792   0.65595859366281
 DUMP gesture mute clearsub  1744-1776 [ growl, mid ]   
 DUMP gesture strike strike  1744-1745    
 DUMP gesture throw skank to echo skank.throw_echo 1747-1750    
+DUMP gesture swell hat phaser swell x_phase_hat 1792-1856  0.76  
 DUMP gesture mute outro  1792-1920 [ bass, growl, mid ]   
 DUMP gesture throw snare to echo snare.throw_echo 1825-1828    
 DUMP gesture mute outro layers  1856-1920 [ kick ]   

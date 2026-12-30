@@ -340,6 +340,7 @@ DUMP gesture mute intro layers  0-128 [ kick ]
 DUMP gesture news mc  64-100   0.42587382692186 0.35549934504344
 DUMP gesture news mc  96-120   0.79587382692186 0.53471033015973
 DUMP gesture throw stab to chamber stab.throw_chamber 105-108    
+DUMP gesture swell hat phaser swell x_phase_hat 160-192  0.54  
 DUMP gesture reveal horn  256-320   0.067617237133727 
 DUMP gesture reveal melodica  256-320   0.067617237133727 
 DUMP gesture throw snare to spring snare.throw_spring 257-260    
@@ -362,6 +363,7 @@ DUMP gesture throw kick to echo kick.throw_echo 559-562
 DUMP gesture news mc  608-644   0.68692351257751 0.48487562895048
 DUMP gesture throw growl to echo growl.throw_echo 632-635    
 DUMP gesture throw mc to echo news.throw_echo 634-648    
+DUMP gesture swell chords phaser swell x_phase_chords 672-704  0.52  
 DUMP gesture smear smear  688-704  0.5  
 DUMP gesture throw growl to echo growl.throw_echo 692-695    
 DUMP gesture set kick thinned kick.hpf 703-709    
@@ -378,6 +380,7 @@ DUMP gesture stripsweep stab sweep stab.hpf 832-896  907.06344171374
 DUMP gesture throw growl to spring growl.throw_spring 865-868    
 DUMP gesture mic recording  888-912   0.95734177062164 0.84460967725357
 DUMP gesture mute drumsonly  896-1024 [ bass, growl, mid, stab, skank, organ ]   
+DUMP gesture swell hat phaser swell x_phase_hat 896-960  0.61  
 DUMP gesture recede recede  896-1024 [ stab, skank, organ, hat ]   
 DUMP gesture strike strike  896-897    
 DUMP gesture throw snare to echo snare.throw_echo 913-916    
@@ -399,6 +402,7 @@ DUMP gesture mute drumsbass  1152-1280 [ stab, skank, organ, hat ]
 DUMP gesture reveal horn  1152-1216   0.089586453088367 
 DUMP gesture reveal melodica  1152-1216   0.089586453088367 
 DUMP gesture throw mid to spring mid.throw_spring 1153-1156    
+DUMP gesture swell hat phaser swell x_phase_hat 1184-1216  0.68  
 DUMP gesture throw mid to echo mid.throw_echo 1185-1188    
 DUMP gesture reveal hand drums  1216-1344   0.36347575921727 
 DUMP gesture stripsweep snare sweep snare.hpf 1216-1280  746.12829249298  
@@ -442,6 +446,7 @@ DUMP gesture news mc  1712-1736   0.099225470558379 0.15637487682811
 DUMP gesture smear smear  1744-1760  0.5  
 DUMP gesture throw mic to echo mic.throw_echo 1766-1778    
 DUMP gesture mic recording  1766-1790   0.45806793889872 0.39747858019428
+DUMP gesture swell hat phaser swell x_phase_hat 1792-1856  0.76  
 DUMP gesture mute outro  1792-1920 [ bass, growl, mid ]   
 DUMP gesture throw hat to echo hat.throw_echo 1839-1842    
 DUMP gesture mute outro layers  1856-1920 [ kick ]   

@@ -46,6 +46,15 @@
 	// whole of how the key got where it is (`keyWalk`).
 	var brakeList = [], keyWalk;
 	var lifeEnd, buildAt, targetMute, noBuild, fxNames = [\echo, \spring, \chamber], floorVoices = [\kick, \bass, \growl, \mid];
+	// More of the desk under "Effects change colour" (`x_fx_colour`,
+	// 2026-12-29): the dials of sound that wander with it where a hand has
+	// them up, each with the channel of its own slow noise and the name
+	// its swell is given. None of them writes a note.
+	var wanderKeys = [[\x_phase_hat, 11, "hat phaser"], [\x_phase_chords, 12, "chords phaser"], [\x_phase_echo, 13, "echo phaser"],
+		[\x_tunnel, 14, "tunnel"], [\x_cloud, 15, "cloud"], [\x_ring, 16, "ring"], [\x_chorus, 17, "chorus"],
+		['echo.head2', 18, "second head"], [\x_phase_fb, 19, nil]];
+	// A dial a hand has up: under a twentieth it is off, and stays off.
+	var wanderOn = { |key| baseOf.(key) >= 0.05 };
 
 	// A random generator that depends on nothing outside itself: the
 	// Park-Miller sequence, in floats, which are exact at this size.
@@ -959,6 +968,30 @@
 			};
 		}.value;
 
+		// Swells (with `x_fx_colour`, 2026-12-29): one of the effects a hand
+		// has up (a phaser, the tunnel, the cloud, the ring modulator, the
+		// chorus, the second head) rides up over two or four bars into a
+		// line of four and drops back. More of them with the dial and with
+		// tension, never two within sixteen bars, none in the first eight.
+		// Random numbers of its own, and nothing drawn with the dial at 0
+		// or with all of them off.
+		{
+			var colour = get.(\x_fx_colour) ? 0, ons = wanderKeys.select { |wk| wk[2].notNil and: { wanderOn.(wk[0]) } };
+			if((colour > 0) and: { ons.notEmpty }) {
+				var rSwell = rngMake.((sSeed * 79.0) + 5717), coolSw = 8, b0 = 0;
+				while { (b0 + 4) <= washStart } {
+					var z = 4.collect { rSwell.value };
+					if((z[0] < (colour * 0.3 * (0.5 + varsAt.(riddim, start, b0)[\t]))) and: { b0 >= coolSw }) {
+						var wk = ons[ix.(z[1], ons.size)], len = [2, 4, 4][ix.(z[2], 3)];
+						out.add((type: \swell, name: (wk[2] ++ " swell").asSymbol, key: wk[0],
+							from: stp.(b0 + 4 - len, 0), to: stp.(b0 + 4, 0), top: (0.4 + (0.5 * z[3])).round(0.01)));
+						coolSw = b0 + 16;
+					};
+					b0 = b0 + 4;
+				};
+			};
+		}.value;
+
 		// Wash out, then the airlock: the band is gone and the echo is left
 		// turning until the next riddim comes in under it.
 		out.add((type: \wash, name: \washout, from: stp.(washStart, 0), to: stp.(total, 0)));
@@ -1378,6 +1411,20 @@
 			if(baseOf.('echo.shift_hz').abs >= 0.5) {
 				out['echo.shift_hz'] = (lend.('echo.shift_hz') * (1 + (colour * 0.6 * (noise.(seed, 8, bar) - 0.5)))).clip(-40, 40).round(0.1);
 			};
+			// And the phasers, the tunnel, the cloud, the ring modulator,
+			// the chorus and the second head, where a hand has them up: up
+			// to 40% either way, each on a slow noise of its own. One that
+			// is off stays off.
+			wanderKeys.do { |wk|
+				if(wanderOn.(wk[0])) {
+					out[wk[0]] = (lend.(wk[0]) * (1 + (colour * 0.8 * (noise.(seed, wk[1], bar) - 0.5)))).clip(0.03, 1).round(0.01);
+				};
+			};
+			// The phasers' speed, with any of the three up: from half to
+			// twice where the hand left it.
+			if([\x_phase_hat, \x_phase_chords, \x_phase_echo].any { |k| wanderOn.(k) }) {
+				out[\x_phase_rate] = (lend.(\x_phase_rate) * (2 ** (colour * 2 * (noise.(seed, 20, bar) - 0.5)))).clip(0.03, 2).round(0.01);
+			};
 		};
 		// With the versions pulled apart, the last third is in a longer room.
 		if(((get.(\x_versions) ? 0) > 0) and: { v[\version] == 2 }) {
@@ -1411,6 +1458,13 @@
 					\stripsweep, {
 						var b = lend.(g[\key]).max(40);
 						out[g[\key]] = (b * ((g[\top].max(b) / b) ** x)).round(1);
+					},
+					// A swell: the dial rides up from where it is, by the
+					// square of the way, to `top` of the way from where the
+					// hand left it to full, and drops back.
+					\swell, {
+						var b = lend.(g[\key]), cur = out[g[\key]] ? b;
+						out[g[\key]] = lerp.(cur, cur.max(b + ((1 - b) * g[\top])), x.squared).round(0.01);
 					},
 					\recede, {
 						var env = (x * 4).min((1 - x) * 4).min(1);
@@ -1574,7 +1628,11 @@
 		var reads = ((get.(\x_arc) ? 0) > 0) or: { (get.(\x_switch) ? 0) > 0 };
 		key = key ++ [\x_intro, \x_arc, \x_outro, \x_motif, \x_switch].collect { |k| (get.(k) ? 0).round(0.02) }
 			++ [reads and: { [\x_snare_build, \x_build_filter, \x_pitch_riser, \x_drop_gap, \x_drop_impact].any { |k| (get.(k) ? 0) > 0 } },
-				reads and: { (get.(\x_dub_build) ? 0) >= 0.5 }, if(reads) { (get.(\x_drop_trip) ? 0).round(0.02) } { 0 }];
+				reads and: { (get.(\x_dub_build) ? 0) >= 0.5 }, if(reads) { (get.(\x_drop_trip) ? 0).round(0.02) } { 0 }]
+			// The swells: the colour dial, and which of the effects are up.
+			++ if((get.(\x_fx_colour) ? 0) > 0) {
+				[(get.(\x_fx_colour) ? 0).round(0.02)] ++ wanderKeys.collect { |wk| wk[2].notNil and: { wanderOn.(wk[0]) } }
+			} { [0] };
 		if(key != scriptKey) {
 			// The lean is read here and held for the life of the script:
 			// it changes by the hour, and a script should not be rewritten
@@ -1887,6 +1945,10 @@
 			ctx[\deskAdd].(\x_causal, 0, 1, 0, regen);
 			ctx[\deskAdd].(\x_news_drops, 0, 1, 0, regen);
 			ctx[\deskAdd].(\x_fx_colour, 0, 1, 0, { });
+			// What wanders with it is sound and nothing else (desk.scd, `dialKind`).
+			wanderKeys.do { |wk|
+				if(((ctx[\dialKind] !? { |f| f.(wk[0]) }) ? 0) != 0) { ("conductor: " ++ wk[0] ++ " is not a dial of sound and must not wander").warn };
+			};
 			// The second batch: how often each visitor is let in, how
 			// often a drop ends in a tape brake, and how far apart the
 			// riddim's three thirds are. All off at 0.
