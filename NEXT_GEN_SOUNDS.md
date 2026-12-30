@@ -809,3 +809,155 @@ verifying the old fixture passes with `x_lead_feel=0`! Pure desk dials
    - Run full `cargo test --release --no-fail-fast`, `web/build-web.sh`, silent `browser.mjs`.
    - Note in `STATE.md` that the live SC engine must be restarted before Eli saves any preset from it (otherwise a save drops the 6 new dials).
    - Commit & push.
+
+---
+
+## 7. Source review before build (2026-12-30)
+
+This review covered the current code and test harnesses. The causes of the
+reported sounds and the proposed level, spectrum and CPU targets still need
+offline measurements. Eli's listening notes record the questions about the
+melodica, piano and pad. They do not establish the DSP causes.
+
+1. **Correct the crunch diagnosis and define the warm dial at zero Crunch.**
+   The wet mix reaches 100% at internal `crunch = 0.25`, but the quantizer
+   step there is about `1/1288`. It reaches `1/40` at internal `1.0`
+   (about 6.3 bits over `[-1, 1]`). Melodica, horn, vox and acid receive
+   half strength. `dub plate` and `steppers` save `feel_crunch: 0.4`, so
+   their lead and horn are 80% wet at those saved settings. Quiet tails
+   can still use very few steps. Treat crunch as one hypothesis alongside
+   the uncrunched voice, and measure a held note and its tail separately.
+   Give `x_warm_crunch` an explicit dry endpoint at `feel_crunch = 0`
+   if its job is to change the *kind* of grit. The proposed expression
+   still applies `tanh` and a 14 kHz low-pass there, and it reduces the
+   legacy crunch twice during the blend. Saturation can also alias. Decide
+   explicitly that the acid voices keep their existing grit, or include
+   them in scope. See [`engine/band.scd`](engine/band.scd#L76).
+
+2. **Use the legacy signals as the actual comparison.** The horn already
+   opens its filter with a breath envelope and has a scoop, delayed
+   vibrato and a final fall. The drone already has stereo pitch drift,
+   and the stab, sigh, clap and sweep already have stereo sources. The
+   clap has three short bursts followed by a separate tail at 24 ms.
+   Snares and claps already use gain before `tanh`, and lead note levels
+   already vary inside a phrase. The proposed changes add different
+   motion and articulation. Measure them against these existing features.
+   Treat alternating formant polarity as a voicing choice and check the
+   summed response and vowel sweep. The signs alone cannot guarantee the
+   intended response. See [`engine/band.scd`](engine/band.scd) and
+   [`engine/seq.scd`](engine/seq.scd#L357).
+
+3. **Branch outside the legacy SC graph.** An audio-rate `Select` or a
+   crossfade inside one SynthDef still runs both inputs. Choose the legacy
+   or upgraded SynthDef in `band.note` if zero at rest must preserve the
+   old graph, lifetime and CPU cost. Freeze the settings for that note at
+   the same dispatch point in both engines. In Rust, allocate delay and
+   pluck storage before processing audio and keep new RNG draws out of the
+   legacy path, including during pool construction. `cx.rng` is shared
+   across voices, including bass and kick noise. Use an independent stream
+   for added variation if comparisons need the other voices' noise to stay
+   fixed. Check zero-setting audio within each engine alongside event parity.
+   See [`engine/band.scd`](engine/band.scd#L869),
+   [`dsp/engine.rs`](web/crates/spacedub-core/src/dsp/engine.rs#L185) and
+   [`dsp/band.rs`](web/crates/spacedub-core/src/dsp/band.rs#L2775).
+
+4. **Specify how phrasing reaches the instrument.** Batch 1 needs to say
+   which slide and slur behavior the legacy melodica and horn use before
+   Batch 2. Their current SynthDefs have no such inputs. For mallet and
+   kora, define how breath phrasing affects struck and plucked attacks.
+   A fresh note with a glide and reduced transient is a retriggered slur.
+   Decide whether that is the intended result. Carry the motif's `e[3]`
+   as velocity before `band_trim`. Chord and drum models that need velocity
+   also need a defined pre-trim source. Give reused slots lead-specific
+   aliases and teach `parity.rs` to read any new argument names such as
+   `vel` and `slur`. Emit the new sequencer args only on the opt-in path if
+   old fixture text must stay identical. Keep the final-lap omissions and
+   horn fall, and choose the previous note from the notes actually played.
+   Schedule grace notes early enough to make their deadline. A 45–65 ms
+   pickup plus rubato can exceed the 50 ms lead time at a late tick. Test
+   start, skip, reveal boundaries and `timeOf` under tempo changes.
+   See [`engine/seq.scd`](engine/seq.scd#L444),
+   [`music/seq.rs`](web/crates/spacedub-core/src/music/seq.rs#L764) and
+   [`tests/parity.rs`](web/crates/spacedub-core/tests/parity.rs#L572).
+
+5. **Spell out the control behavior and fixture scope.** Add `x_lead_feel`
+   to both dial-kind lists (`kindRiddim` and `KIND_RIDDIM`). `stSnap` and
+   `ST_SNAP` only govern station interpolation. `ctl()` creates a continuous
+   slider and the board mirrors it as a knob. A five-choice picker needs
+   named choices and board support in both views. Keep the preset value
+   mapping consistent across both engines and the UI. Desk-only DSP dials
+   can leave event fixtures unchanged when read after the trace point.
+   Sequencer-side velocity, strum order or pad-role arguments can change
+   `PERF` even when pitch and onset stay put. The Rust parity test compares
+   timestamps and argument values with tolerances. Use the SC fixture text
+   for byte-for-byte checks of old cases, then add a matching Rust passage
+   that actually exercises each new phrasing argument.
+   See [`engine/desk.scd`](engine/desk.scd#L1260),
+   [`panel/static/index.html`](panel/static/index.html#L910) and
+   [`tests/parity.rs`](web/crates/spacedub-core/tests/parity.rs#L672).
+
+6. **Cover both routes for pads and shakers.** `x_pad` uses `sdOrgan` and
+   can move its entire share to `sdSuper` (`superPad`) at `x_super = 1`.
+   It can hold for one to four bars, and `sdOrgan` takes three chord
+   tones. Test the organ bubble and both pad paths. Likewise,
+   `x_shaker` plays `sdHat` with `organic = 1`. The `sdPerc` `shake > 0`
+   upgrade reaches the visitor's shaker. If the main shaker should get
+   beads too, explicitly wire and test that path. Define the hat's bronze
+   blend against the existing `x_kit`, `organic` and ride controls, and
+   keep the crash layer proportional to `impact`.
+   See [`engine/seq.scd`](engine/seq.scd#L1732) and
+   [`engine/seq.scd`](engine/seq.scd#L1846).
+
+7. **Check the actual DSP primitives and register limits.** SC's band-limited
+   `Saw` and `Pulse` have no initial-phase input. Use a phase-capable
+   band-limited design or a delayed onset with the intended latency in both
+   engines. The Rust UGens supply fractional `Delay` and `Pluck`, with no
+   reusable `CombC` type in that module. Use the existing delay primitive
+   for the flute's comb and size storage for the supported pitch range.
+   Fade out high modes near Nyquist, especially the mallet's `21×` mode
+   and the keys' upper partials. A low-pass after synthesis cannot remove
+   an alias already folded into the passband. Damped cosines and noise
+   excitation avoid the documented single-impulse `Ringz` discrepancy.
+   The proposed dB tolerances still need to be measured.
+   See [`dsp/ugens.rs`](web/crates/spacedub-core/src/dsp/ugens.rs#L625).
+
+8. **Verify the new audio paths directly.** `dev-compare.py` captures a
+   preset passage near bar 12 with the conductor off. Its strip is shared
+   in several cases (`melodica`/vox, `stab`/piano/supersaw, `snare`/clap,
+   `sigh`/sweep). Add deterministic voice triggers or select and verify
+   passages containing the intended notes. Take matched onset, body and
+   tail windows across several hits and report peak, RMS, stereo and low
+   bands. Compare parity above a measurement floor and check leakage below
+   it separately. The smoke script reports host WASM timing and does not
+   assert 15% or prove a branch ran. Use verified busy passages, run each
+   lead mode, check missed audio deadlines and measure `cut_short()` as
+   the counter's change during each stress case. The stock safety scripts
+   also need explicit new-voice coverage. Exercise the upgraded paths at
+   44.1, 48 and 96 kHz in Rust, include sends and drum bus in full mixes,
+   and check the existing low-band and limiter limits plus post-Stop decay
+   on the private dev engine and offline. Keep the master protection settings.
+   See [`scripts/dev-compare.py`](scripts/dev-compare.py),
+   [`web/test/smoke.mjs`](web/test/smoke.mjs) and
+   [`tests/safety.rs`](web/crates/spacedub-core/tests/safety.rs).
+
+9. **Give Eli isolated A/Bs before the preset retrofit.** The listed
+   multi-dial pairs compare complete treatments. Add single-dial pairs
+   for diagnosis and match `--tz`, `--sr`, conductor state and Between
+   tracks as well as the seed, bar and gain. Verify that each intended
+   voice actually appears. Stock `zion orbit` has `x_pad` at zero, so use
+   the same explicit pad override on both sides or use `atmo dnb` for that
+   comparison. Stock `chill hip hop` has `x_melodica: 0`. Its `x_horn: 0.15`
+   alone does not schedule an automatic answer. A flute there needs an
+   audition that explicitly enables the visitor. Let the listening decision
+   resolve the ordering conflict between the introduction and Commit 5.
+   See [`config/presets`](config/presets) and
+   [`music/conductor.rs`](web/crates/spacedub-core/src/music/conductor.rs#L862).
+
+The optional Faust section also has a file-map correction. SC uses the
+installed `SdSpring` plugin and calls `JPverb` for the chamber. The browser
+build generates Rust for `SdSpring` and `SdChamber`. The existing SC install
+script expects a matching `.sc` class file for every `.dsp`, and the repo
+has one only for `SdSpring`. Phase 2 would need explicit build and install
+wiring. See [`scripts/build-dsp.sh`](scripts/build-dsp.sh),
+[`web/build-faust.sh`](web/build-faust.sh) and
+[`engine/desk.scd`](engine/desk.scd#L371).
