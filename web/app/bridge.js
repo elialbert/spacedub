@@ -367,7 +367,7 @@ window.SD = (() => {
       case 'release': case 'giveback': case 'desk_save': case 'desk_reset': case 'cal_stop': cmd(o.cmd); break;
       case 'strike': resume(); cmd('strike'); break;
       case 'news_play': resume(); cmd('news_play'); break;
-      case 'mic_play': resume(); cmd('mic_play', o.newest ? 1 : 0); break;
+      case 'mic_play': resume(); cmd('mic_play', o.newest ? 1 : 0, o.index >= 0 ? o.index + 1 : 0); break;
       case 'preset_load': case 'preset_save': case 'preset_delete': cmd(o.cmd, o.name); break;
       case 'preset_changes': cmd('preset_changes'); break;
       case 'preset_random': cmd('preset_random'); break;

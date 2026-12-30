@@ -287,11 +287,12 @@ try {
     await SDRec.sync(); renderOutside();
     const rows = () => [...document.querySelectorAll('#recList .rl')];
     const a = [SD.st.outside.mic, rows().length, rows()[1].textContent];
-    rows()[1].querySelector('button').click();
+    const keys = rows()[1].querySelectorAll('button').length;
+    rows()[1].querySelector('button:last-child').click();
     for (let i = 0; i < 40 && rows().length !== 1; i++) await new Promise(r => setTimeout(r, 100));
-    return [...a, SD.st.outside.mic, rows().length, (await SD.idb.all('recordings')).length, document.getElementById('recTxt').textContent];`);
-  check(rl[0] === 2 && rl[1] === 2 && / 1 s/.test(rl[2]) && rl[3] === 1 && rl[4] === 1 && rl[5] === 1 && /One recording kept in this browser until you delete it/.test(rl[6]),
-    'a recording of three days ago is kept and listed, and its key deletes it alone', JSON.stringify(rl));
+    return [...a, SD.st.outside.mic, rows().length, (await SD.idb.all('recordings')).length, document.getElementById('recTxt').textContent, keys];`);
+  check(rl[0] === 2 && rl[1] === 2 && / 1 s/.test(rl[2]) && rl[3] === 1 && rl[4] === 1 && rl[5] === 1 && /One recording kept in this browser until you delete it/.test(rl[6]) && rl[7] === 2,
+    'a recording of three days ago is kept and listed with a key to play it, and its key deletes it alone', JSON.stringify(rl));
 
   // A tape from a file: one second of a tone, made here.
   const tape = await js(`const sr = 48000, n = sr * 2, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf);

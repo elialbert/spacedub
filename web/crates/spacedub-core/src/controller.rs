@@ -1081,8 +1081,13 @@ impl Controller {
         });
     }
 
-    pub fn mic_play_now(&mut self, newest: bool) {
-        let a = if newest { 0.0 } else { self.rng.f() as f64 };
+    /// (`which`: that one of the recordings held, counted from the newest.)
+    pub fn mic_play_now(&mut self, newest: bool, which: Option<usize>) {
+        let a = match which {
+            Some(i) => (i as f64 + 0.5) / self.mic_clips.len().max(1) as f64,
+            None if newest => 0.0,
+            None => self.rng.f() as f64,
+        };
         let b = self.rng.f() as f64;
         self.mic_play(a, b, 0.05, None);
     }
@@ -1488,7 +1493,7 @@ impl Controller {
             "preset_random" => self.preset_random(),
             "preset_import" => self.preset_import(s(1), &s(2).replace("\\n", "\n")),
             "station" => self.station_set(num(1) > 0.5, s(2), s(3), num(4)),
-            "mic_play" => self.mic_play_now(num(1) > 0.5),
+            "mic_play" => self.mic_play_now(num(1) > 0.5, if num(2) >= 1.0 { Some(num(2) as usize - 1) } else { None }),
             "news_play" => self.news_play_now(),
             "tape" => self.tape_op(s(1), num(2)),
             "tape_loaded" => self.tape_loaded(num(1) as u32, num(2)),

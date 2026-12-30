@@ -574,7 +574,12 @@ def handle_cmd(msg: dict) -> None:
         if msg.get("op") in ("start", "stop"):
             engine.send_message("/sd/show", [msg["op"]])
     elif cmd == "mic_play":
-        engine.send_message("/sd/mic/play", [0])
+        # One by name (a key in the page's list), or one the engine picks.
+        stems = [Path(f).stem for f in mic_files]
+        if msg.get("id") in stems:
+            engine.send_message("/sd/mic/play", [0, (stems.index(msg["id"]) + 0.5) / len(stems)])
+        else:
+            engine.send_message("/sd/mic/play", [0])
     elif cmd == "news_play":
         engine.send_message("/sd/news/play", [])
     elif cmd == "giveback":

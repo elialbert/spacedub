@@ -1557,15 +1557,17 @@ $('pDel').onclick = async () => {
   const pr = st.preset || {};
   if (pr.name && await ask('Delete the preset "' + pr.name + '"? The dials stay where they are.', 'Delete')) send({ cmd: 'preset_delete', name: pr.name });
 };
-// The recordings kept: when each was taken, how long it is, and a key to
-// delete it. The engine holds the newest; an older one waits its turn.
+// The recordings kept: when each was taken, how long it is, a key to play
+// it now (a slice of it into the echo, as "Play one now" does with one it
+// picks) and a key to delete it. The engine holds the newest; an older one
+// waits its turn and has no key to play it.
 let recListSig = '';
 function renderRecList(list) {
   const box = $('recList'), sig = JSON.stringify(list || []);
   if (!box || sig === recListSig) return;
   recListSig = sig;
   box.textContent = '';
-  (list || []).forEach(r => {
+  (list || []).forEach((r, i) => {
     const row = document.createElement('div'); row.className = 'rl' + (r.play ? '' : ' rest');
     const when = new Date(r.at * 1000);
     const txt = document.createElement('span');
@@ -1576,7 +1578,14 @@ function renderRecList(list) {
     const del = document.createElement('button'); del.className = 'nowait'; del.textContent = '\u00d7'; del.title = 'Delete this recording';
     del.setAttribute('aria-label', 'Delete the recording of ' + txt.textContent);
     del.onclick = () => recDelete(r.id);
-    row.appendChild(txt); row.appendChild(del); box.appendChild(row);
+    row.appendChild(txt);
+    if (r.play) {
+      const play = document.createElement('button'); play.className = 'nowait'; play.textContent = '\u25b6'; play.title = 'Play this one now';
+      play.setAttribute('aria-label', 'Play the recording of ' + txt.textContent + ' now');
+      play.onclick = () => send({ cmd: 'mic_play', index: i });
+      row.appendChild(play);
+    }
+    row.appendChild(del); box.appendChild(row);
   });
 }
 async function recDelete(id) {

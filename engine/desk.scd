@@ -1635,8 +1635,9 @@
 			onDesk.('/sd/news/alt', { |msg| setClips.(\newsAlt, msg.drop(1)) });
 			// Play one now, for trying them from the panel.
 			// With an argument of 1 it is the newest recording (the first in the list).
+			// A second argument picks one: its place in the list, from 0 to 1.
 			onDesk.('/sd/mic/play', { |msg|
-				ctx[\micPlay].(if((msg[1] ? 0).asFloat > 0.5) { 0 } { 1.0.rand }, 1.0.rand);
+				ctx[\micPlay].(if(msg[2].notNil) { msg[2].asFloat.clip(0, 0.9999) } { if((msg[1] ? 0).asFloat > 0.5) { 0 } { 1.0.rand } }, 1.0.rand);
 			});
 			onDesk.('/sd/news/play', { ctx[\newsPlay].(1.0.rand, ctx[\chordNow].(55, 4), 0.05, 1.0.rand) });
 

@@ -3924,8 +3924,11 @@ go to the engine. They lean the day; the clock still drives it.
   at an even level in `recordings/`.
 - They are kept until Eli deletes them (2026-12-29, his ask: they used to
   go after a day, and he lost ones he liked). Under Record is a list of
-  them, newest first, each with when it was taken, how long it is and a
-  key that deletes that one; "Forget them all" deletes every one. The
+  them, newest first, each with when it was taken, how long it is, a key
+  that plays that one now (2026-12-29, his ask: a slice of it into the
+  echo, as "Play one now" does with one it picks; `/sd/mic/play` with a
+  second number, the recording's place in the list) and a key that
+  deletes that one; "Forget them all" deletes every one. The
   engine holds the newest 24 (12 in the browser version, where each is
   copied to the sound thread); an older one is kept and listed as "not
   in play" until newer ones are deleted.

@@ -775,7 +775,7 @@ fn voice_and_vocoder_variety_shape_clips_cleanly_inside_limits() {
     // Trigger both manually and let the conducted MC session run 30 s.
     m.cmd("show\tstart");
     m.c.news_play_now();
-    m.c.mic_play_now(false);
+    m.c.mic_play_now(false, None);
     m.pump();
     let (l, r) = m.capture(30.0);
     assert!(l.iter().chain(r.iter()).all(|x| x.is_finite()));
