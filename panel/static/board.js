@@ -612,8 +612,9 @@ function frame() {
   S.help = el('div', 'bd-focus bd-help'); S.help.innerHTML = HELP; stage.appendChild(S.help);
   S.help.querySelector('.bd-fx').onclick = () => helpShow(false);
   S.find = el('div', 'bd-find');
-  S.find.innerHTML = '<span>FIND</span><input type="text" spellcheck="false" autocomplete="off" placeholder="a few letters of a name"><em></em>';
+  S.find.innerHTML = '<span>FIND</span><input type="text" spellcheck="false" autocomplete="off" placeholder="a few letters of a name"><em></em><i class="bd-fnav bd-fx"></i>';
   S.findIn = S.find.querySelector('input'); S.findN = S.find.querySelector('em');
+  S.findX = S.find.querySelector('.bd-fx'); S.findX.onclick = findShut;
   S.findIn.addEventListener('input', findApply);
   S.findIn.addEventListener('keydown', e => {
     e.stopPropagation();
@@ -1051,7 +1052,7 @@ function shade() { S.shade.classList.toggle('on', !!foc || helpOn || !!sheet); }
 // them stays lit, with the keys and the presets that match, and the rest
 // of the desk goes dim. Enter looks closer at the first.
 let findFirst = null;
-function findOpen() { if (!open) return; focusShut(); helpShow(false); sheetShut(); S.find.classList.add('on'); S.findIn.focus(); S.findIn.select(); findApply(); }
+function findOpen() { if (!open) return; focusShut(); helpShow(false); sheetShut(); S.find.classList.add('on'); put(S.findX, phone ? 'CLOSE' : 'ESC'); S.findIn.focus(); S.findIn.select(); findApply(); }
 function findShut() { S.findIn.value = ''; S.find.classList.remove('on'); S.findIn.blur(); findApply(); }
 function findApply() {
   if (!root) return;
@@ -1059,7 +1060,7 @@ function findApply() {
   root.querySelectorAll('.hit').forEach(n => n.classList.remove('hit'));
   root.classList.toggle('finding', !!q);
   findFirst = null;
-  if (!q) { put(S.findN, 'Esc to shut'); return; }
+  if (!q) { put(S.findN, ''); return; }
   let n = 0, firstStrip = null;
   const names = {}, inMod = new Set(), inStrip = new Set();
   cat.forEach(c => { names[c.key] = (names[c.key] || '') + ' ' + c.label; });
@@ -1787,7 +1788,7 @@ html.bd-open { overflow: hidden; }
 .phone .bd-ffader { width: 96px; } .phone .bd-ffader .bd-fader { height: 340px; width: 80px; --fh: 328px; } .phone .bd-fcap { width: 34px; height: 17px; margin-left: -17px; }
 .phone .bd-hcols { grid-template-columns: 1fr; } .phone .bd-help p { font-size: 14px; }
 .phone .bd-find { position: fixed; left: 8px; right: 8px; top: calc(env(safe-area-inset-top) + 8px); transform: none; } .phone .bd-find input { flex: 1; width: auto; min-width: 0; }
-.phone .bd-find em { font-size: 10px; }
+.phone .bd-find em { font-size: 10px; } .phone .bd-find { gap: 8px; padding: 6px 6px 6px 14px; } .phone .bd-find em:empty { display: none; }
 `;
 
 // ---- the way in ----

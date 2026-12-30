@@ -3902,7 +3902,8 @@ open on a monitor while the phone drives.
   - **Find.** `/` (or Ctrl F, or the FIND key) and a few letters: every
     control whose name or description has them stays lit, with the keys
     and presets that match, and the rest goes dim. Enter looks closer at
-    the first.
+    the first. Esc shuts it, and so does the key at the bar's end (ESC
+    on the desk, CLOSE on a phone, which has no Esc).
   - **Keys.** Space is Start and Stop; H hold, N next (skip), M mark, C
     the conductor, G give back, B build and drop, A the preset before,
     T tips. With the pointer on a control the up and down arrows step it
