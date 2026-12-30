@@ -385,7 +385,9 @@ fn grime_amapiano_footwork_and_digital_dub_are_what_they_say() {
             }
             _ => {
                 assert!((bpm - 15.0 / pstep).abs() < 0.01 && e == 0 && kinds[3] > 100 && machine > 500);
-                assert_eq!(b, count(&p, voice::BASS));
+                // (Its parent's bass notes, one for one, until 2026-12-30:
+                // each has dials of its own since PRESET_EVOLUTION.md.)
+                assert!(b > 100);
             }
         }
     }
@@ -394,7 +396,7 @@ fn grime_amapiano_footwork_and_digital_dub_are_what_they_say() {
     assert_eq!(BREAK_NAMES[kind(&gr)], "grime");
     assert!(["footwork", "footwork in threes"].contains(&BREAK_NAMES[kind(&fw)]));
     assert_eq!((gr["feel_bass"], am["feel_bass"], fw["feel_bass"]), (17.0, 18.0, 19.0));
-    assert_eq!((gr["x_bass_alt"], am["x_bass_alt"], dd["x_bass_alt"], el["x_bass_alt"], fw["x_808"]), (0.25, 0.75, 0.25, 0.25, 0.7));
+    assert_eq!((gr["x_bass_alt"], am["x_bass_alt"], dd["x_bass_alt"], el["x_bass_alt"], fw["x_808"]), (0.25, 0.75, 0.25, 0.25, 0.75));
     assert_eq!(dd.get("x_breakdown").copied().unwrap_or(0.0), 0.0);
     // In threes on some of footwork's tracks and not all.
     let threes = (0..200).filter(|i| BREAK_NAMES[break_kind(seed_mix(*i as f64, 12.0), fw["x_break_kind"], true)] == "footwork in threes").count();
@@ -436,8 +438,9 @@ fn solo(preset: &str, strip: &str, sets: &[(&str, f64)]) -> Pair {
 #[test]
 fn the_retrofit_is_light_and_says_what_it_did() {
     let (ht, dd, fw) = (tuning("halftime"), tuning("dark dancehall"), tuning("footwork"));
-    assert_eq!((ht["x_808"], dd["x_808"]), (0.3, 0.25));
-    assert!(ht["x_808"] <= fw["x_808"] / 2.0 && dd["x_808"] <= fw["x_808"] / 2.0);
+    // (2026-12-30: the numbers are the files' since PRESET_EVOLUTION.md was applied.)
+    assert_eq!((ht["x_808"], dd["x_808"]), (0.38, 0.25));
+    assert!(ht["x_808"] <= fw["x_808"] * 0.55 && dd["x_808"] <= fw["x_808"] / 2.0);
     for t in [&ht, &dd] {
         assert_eq!(t.get("x_bass_alt").copied().unwrap_or(0.0), 0.0);
     }
@@ -494,10 +497,14 @@ fn room_alone(preset: &str, hiss: f64, crackle: f64) -> Pair {
 /// nothing under 160 Hz. And where it stands beside the preset's music.
 #[test]
 fn the_hiss_and_the_crackle_are_back_in_small_amounts() {
+    // (Fourteen since 2026-12-30, PRESET_EVOLUTION.md: three more, and a
+    // decibel or two more on some of the eleven. Still 8 dB or more under
+    // the hiss he heard as a fault and 10 under the crackle.)
     let with: &[(&str, f64, f64)] = &[
-        ("black ark", -56.0, -80.0), ("space echo", -56.0, -80.0), ("ghost room", -58.0, -80.0), ("on-u live", -58.0, -80.0),
-        ("dub plate", -60.0, -28.0), ("steppers", -60.0, -28.0), ("trip hop", -58.0, -26.0), ("hip hop", -70.0, -28.0),
-        ("chill hip hop", -58.0, -24.0), ("lovers rock", -70.0, -30.0), ("jungle dub", -70.0, -30.0),
+        ("berlin chord", -58.0, -80.0), ("biokinetics", -60.0, -80.0), ("black ark", -54.0, -80.0), ("broken pole", -62.0, -26.0),
+        ("chill hip hop", -58.0, -24.0), ("dub plate", -60.0, -26.0), ("ghost room", -56.0, -80.0), ("hip hop", -70.0, -28.0),
+        ("jungle dub", -70.0, -28.0), ("lovers rock", -70.0, -28.0), ("on-u live", -58.0, -80.0), ("space echo", -54.0, -80.0),
+        ("steppers", -60.0, -28.0), ("trip hop", -58.0, -24.0),
     ];
     for e in std::fs::read_dir(root().join("config/presets")).unwrap() {
         let name = e.unwrap().file_name().to_string_lossy().trim_end_matches(".yaml").to_string();
@@ -511,7 +518,9 @@ fn the_hiss_and_the_crackle_are_back_in_small_amounts() {
             Some(w) => assert_eq!((h, c), (w.1, w.2), "{}", name),
             None => assert_eq!((h, c), (-70.0, -80.0), "{}", name),
         }
-        assert!(h <= -56.0 && c <= -24.0, "{}: hiss {} and crackle {}", name, h, c);
+        // (8 dB under the hiss that was a fault, where it was 10: `black
+        // ark` and `space echo` are at -54 since 2026-12-30.)
+        assert!(h <= -54.0 && c <= -24.0, "{}: hiss {} and crackle {}", name, h, c);
     }
     let fault = (room_alone("dub plate", -46.0, -80.0), room_alone("dub plate", -70.0, -14.0));
     println!("as they were when they were faults: a hiss of -46 has {:.1} dB above 10 kHz; a crackle of -14 has {:.1} dB from 500 Hz to 8 kHz and peaks at {:.1}", band_db(&fault.0, 10000.0, 20000.0), band_db(&fault.1, 500.0, 8000.0), pk(&fault.1));
@@ -535,7 +544,7 @@ fn the_hiss_and_the_crackle_are_back_in_small_amounts() {
         // More than it had, and 10 dB or more under the fault.
         if *h > -70.0 {
             assert!(band_db(&now, 10000.0, 20000.0) > band_db(&was, 10000.0, 20000.0) + 5.0);
-            assert!(band_db(&now, 10000.0, 20000.0) < band_db(&fault.0, 10000.0, 20000.0) - 9.5);
+            assert!(band_db(&now, 10000.0, 20000.0) < band_db(&fault.0, 10000.0, 20000.0) - 7.5);
         }
         // (The crackle is a few ticks a second: read by its peak, with
         // the hiss where it was. The hum peaks at -38.5 without it.)

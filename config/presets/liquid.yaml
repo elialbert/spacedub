@@ -7,6 +7,8 @@
 # Half-time drops at 40% (x_half_drop 0; New ground, batch 8), 2026-12-29. Not heard.
 # The drum bus (2026-12-29, Eli: hip hop's drums "sound a lot more compressed than what we currently have"): Drum squash 35%, Drum drive 10%, Drum snap 40%. All at 0 is the drums as they were. The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
 # Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
+# More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): x_piano 0.68 (was 0.6), x_vox 0.38 (was 0.25), x_ext9 0.62 (was 0.5), x_pad 0.48 (was 0.4), x_chorus 0.2 (was 0, not in the file), x_sigh 0.6 (was 0.52), x_key 0.28 (was 0.2), x_drum_snap 0.48 (was 0.4), x_break_chop 0.15 (was 0.2), chamber.time 5.2 (was 4.5), echo.hi 3800.0 (was 3400.0), x_melodica 0.45 (was 0.72), x_horn 0.6 (was 0.78). Not heard.
+# Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a flute (x_lead_voice 0.45), Lead phrasing 0.65, Warm grit 0.65, Living visitors 0.75, Living keys 0.8, Living drums 0.7. All six at 0 is the preset without them.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -30,7 +32,7 @@ chamber.send_chamber: -60.0
 chamber.send_echo: -60.0
 chamber.send_spring: -60.0
 chamber.size: 3.0
-chamber.time: 4.5
+chamber.time: 5.2
 cond_auto: 1.0
 cond_density: 0.05
 cond_tension: -0.05
@@ -49,7 +51,7 @@ echo.fb: 0.55
 echo.flutter: 0.2
 echo.head2: 0.55
 echo.head2_ratio: 1.3333
-echo.hi: 3400.0
+echo.hi: 3800.0
 echo.hpf: 150.0
 echo.in_hpf: 180.0
 echo.lo: 200.0
@@ -226,13 +228,14 @@ x_bass_throw: 0.196
 x_between: 0.5
 x_brake: 0.15
 x_break: 0.8
-x_break_chop: 0.2
+x_break_chop: 0.15
 x_break_double: 1.0
 x_break_grit: 0.15
 x_break_kind: 0.4
 x_break_squash: 0.6
 x_causal: 1.0
 x_chord_fm: 0.0
+x_chorus: 0.2
 x_cloud: 0.0
 x_cloud_pitch: 0.5
 x_console: 0.0
@@ -242,22 +245,24 @@ x_drop_gap: 0.25
 x_drop_impact: 0.35
 x_drop_trip: 0.2
 x_drum_drive: 0.1
-x_drum_snap: 0.4
+x_drum_snap: 0.48
 x_drum_squash: 0.35
 x_dub_build: 1.0
-x_ext9: 0.5
+x_ext9: 0.62
 x_fold: 0.0
 x_freeze: 0.0
 x_fx_colour: 0.5
 x_ghosts: 0.45
 x_half_drop: 0.4
-x_horn: 0.78
+x_horn: 0.6
 x_intro: 0.9
-x_key: 0.2
+x_key: 0.28
 x_key_move: 0.25
 x_kick_throw: 0.321
 x_kick_ver: 0.55
-x_melodica: 0.72
+x_lead_feel: 0.65
+x_lead_voice: 0.45
+x_melodica: 0.45
 x_melodica_mellow: 0.7
 x_mic_stretch: 0.3
 x_micro: 0.0
@@ -268,8 +273,11 @@ x_news_pulse: 0.35
 x_octave: 0.35
 x_offbeat: 0.2
 x_once: 1.0
+x_organic_drums: 0.7
+x_organic_keys: 0.8
+x_organic_vox: 0.75
 x_outro: 0.6
-x_pad: 0.4
+x_pad: 0.48
 x_perc: 0.45
 x_persona: 0.5
 x_phase_chords: 0.35
@@ -280,14 +288,14 @@ x_phase_rate: 0.12
 x_phaser: 0.154
 x_phrase4: 0.15
 x_phrygian: 0.0
-x_piano: 0.6
+x_piano: 0.68
 x_pocket: 0.75
 x_poly: 0.15
 x_recede: 0.25
 x_reverse: 0.15
 x_saved: 0.6
 x_shaker: 0.3
-x_sigh: 0.52
+x_sigh: 0.6
 x_siren: 0.1
 x_space_duck: 0.0
 x_strip_sweep: 0.256
@@ -301,4 +309,5 @@ x_tunnel_tune: 0.35
 x_varispeed: 0.45
 x_versions: 0.55
 x_voicing: 0.85
-x_vox: 0.25
+x_vox: 0.38
+x_warm_crunch: 0.65

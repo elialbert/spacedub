@@ -160,7 +160,8 @@ fn the_flanger_sweeps_over_eight_bars() {
 /// off, with the pad on the organ.
 fn solo(strip: &str, sets: &[(&str, f64)]) -> (Vec<f32>, Vec<f32>) {
     let mut m = repo("melodic");
-    for (k, v) in [("cond_auto", 0.0), ("feel_sparse", 0.0), ("x_pad", 0.6), ("x_phase_chords", 0.0)] {
+    // (`melodic` has the chorus up since 2026-12-30: it starts from none.)
+    for (k, v) in [("cond_auto", 0.0), ("feel_sparse", 0.0), ("x_pad", 0.6), ("x_phase_chords", 0.0), ("x_chorus", 0.0)] {
         m.p(k, v);
     }
     for n in BAND.iter().chain(FX.iter()) {
@@ -238,6 +239,8 @@ fn the_chorus_is_on_the_melodica() {
 fn at_rest_it_is_not_there_and_it_goes_away_when_turned_down() {
     let play = |kind: f64, up_for: f64| {
         let mut m = repo("melodic");
+        // (`melodic` has the chorus up since 2026-12-30: at rest is said.)
+        m.p("x_chorus", 0.0);
         m.p("x_chorus_kind", kind);
         m.cmd("show\tstart");
         if up_for > 0.0 {
@@ -265,8 +268,9 @@ fn at_rest_it_is_not_there_and_it_goes_away_when_turned_down() {
 fn lovers_rock_has_the_chorus_and_dub_disco_the_ensemble() {
     let kind = |v: f64| ((v.clamp(0.0, 1.0) * 3.0).floor().min(2.0)) as usize;
     let (lr, dd) = (tuning("lovers rock"), tuning("dub disco"));
-    assert_eq!((lr["x_chorus"], kind(lr["x_chorus_kind"])), (0.45, 0));
-    assert_eq!((dd["x_chorus"], kind(dd["x_chorus_kind"])), (0.35, 1));
+    // (2026-12-30: the numbers are the files' since PRESET_EVOLUTION.md was applied.)
+    assert_eq!((lr["x_chorus"], kind(lr["x_chorus_kind"])), (0.52, 0));
+    assert_eq!((dd["x_chorus"], kind(dd["x_chorus_kind"])), (0.42, 1));
 }
 
 // ---- the presets Eli asked for while the batch was built --------------------
@@ -324,7 +328,8 @@ fn hip_hop_and_chill_hip_hop_are_what_they_say() {
     let (hh, ch) = (tuning("hip hop"), tuning("chill hip hop"));
     // (The siren was pinned at 0 here until Eli saved the preset with it at
     // 23%, 2026-12-29.)
-    assert_eq!((ch["x_chorus"], ch["x_mc"], ch["x_drop_impact"]), (0.55, 0.0, 0.0));
+    // (2026-12-30: the numbers are the files' since PRESET_EVOLUTION.md was applied.)
+    assert_eq!((ch["x_chorus"], ch["x_mc"], ch["x_drop_impact"]), (0.6, 0.0, 0.0));
     assert!(hh.get("x_chorus").copied().unwrap_or(0.0) == 0.0 && hh["x_mc"] > 0.5);
 }
 

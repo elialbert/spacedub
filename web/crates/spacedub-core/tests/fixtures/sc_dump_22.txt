@@ -372,7 +372,6 @@ DUMP gesture set kick thinned kick.hpf 783-789
 DUMP gesture throw kick to echo kick.throw_echo 783-786    
 DUMP gesture throw growl to echo growl.throw_echo 799-802    
 DUMP gesture stripsweep snare sweep snare.hpf 800-832  2202.545430702  
-DUMP gesture reveal melodica  832-896   0.14216398500938 
 DUMP gesture mic recording  888-912   0.95734177062164 0.84460967725357
 DUMP gesture swell hat phaser swell x_phase_hat 896-960  0.61  
 DUMP gesture reveal sigh  896-960   0.40409098258433 
@@ -388,6 +387,7 @@ DUMP gesture throw kick to chamber kick.throw_chamber 1039-1042
 DUMP gesture news mc  1044-1080   0.7300641675154 0.92743013609547
 DUMP gesture throw mc to echo news.throw_echo 1070-1084    
 DUMP gesture stripsweep hat sweep hat.hpf 1088-1152  885.05508411892  
+DUMP gesture reveal melodica  1088-1152   0.20286246771126 
 DUMP gesture ghost snare ghost  1105-1110    
 DUMP gesture throw snare to chamber snare.throw_chamber 1105-1108    
 DUMP gesture throw snare to spring snare.throw_spring 1105-1108    
@@ -417,4 +417,5 @@ DUMP gesture throw snare to echo snare.throw_echo 1633-1636
 DUMP gesture throw mc to echo news.throw_echo 1654-1664    
 DUMP gesture wash washout  1664-1792    
 DUMP gesture airlock airlock  1792-1840    
+DUMP key bar 64 semis 2
 DUMP end

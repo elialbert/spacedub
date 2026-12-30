@@ -385,7 +385,6 @@ DUMP gesture runaway runaway into the return  792-800
 DUMP gesture mute clearsub  800-832 [ growl, mid ]   
 DUMP gesture throw growl to echo growl.throw_echo 832-835    
 DUMP gesture mute bassroom  896-960 [ kick, snare, hat, stab, skank, organ ]   
-DUMP gesture reveal hand drums  896-960   0.44880653659292 
 DUMP gesture swell hat phaser swell x_phase_hat 896-960  0.61  
 DUMP gesture recede recede  896-1024 [ stab, skank, organ, hat ]   
 DUMP gesture sweep sweep into the return  896-960  1754.6812250349  
@@ -471,12 +470,12 @@ DUMP gesture throw growl to echo growl.throw_echo 2079-2082
 DUMP gesture throw feed snare.throw_echo 2096-2107    
 DUMP gesture runaway runaway into the return  2104-2112    
 DUMP gesture throw growl to echo growl.throw_echo 2111-2114    
-DUMP gesture reveal horn  2112-2240   0.67932354085116 
-DUMP gesture reveal melodica  2112-2240   0.67932354085116 
 DUMP gesture strike strike  2112-2113    
 DUMP gesture stripsweep snare sweep snare.hpf 2144-2176  2112.9786289287  
 DUMP gesture set kick thinned kick.hpf 2151-2157    
 DUMP gesture throw kick to spring kick.throw_spring 2151-2154    
+DUMP gesture reveal horn  2176-2304   0.96140219735047 
+DUMP gesture reveal melodica  2176-2304   0.96140219735047 
 DUMP gesture set kick thinned kick.hpf 2183-2189    
 DUMP gesture throw kick to chamber kick.throw_chamber 2183-2186    
 DUMP gesture throw mic to spring mic.throw_spring 2198-2210    

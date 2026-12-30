@@ -3574,6 +3574,63 @@ presets are byte for byte the render of the commit before the work.
 for his ear, and `PRESET_EVOLUTION.md` (his, the same day) places the
 dials for then.
 
+### The presets, more of themselves (2026-12-30)
+
+His ask to a reading agent ("make each preset 10-30% more of what it is")
+became [`PRESET_EVOLUTION.md`](PRESET_EVOLUTION.md): 720 rows over 55
+presets, each with its reason, and his answers to its seven questions.
+The builder applied it the same day, and with it, at his word after he
+had heard them ("bring in the new stuff too. i really liked it"), the six
+next-generation dials. **Where another section of this file quotes a
+preset's dial, the file is what is true now**: each preset's header has a
+line naming every dial that moved and what it was.
+
+- **Applied as written**, to 55 presets and, value for value, to the
+  three candidates from their parents. One row was not: `footwork`'s
+  Triplets stays at 0 (with it at 20% the body has 156 of the bass's
+  notes in 96 bars and the 808 has 115, where 32 and 135: the 808 on
+  most notes is what the preset is). `e1`, `plain` and `random` are not
+  touched.
+- **The next-generation dials** by family, from the plan's own table and
+  the reading's (`docs/LISTENING.md` has every preset's): roots dub the
+  reed, phrasing 70%, warm grit 75%, the three Living dials 75 to 80%;
+  deep and ambient dub the mallet (the kora on `zion orbit` and
+  `psydub`), 85%; downtempo the flute or the mallet, the warm grit 70%
+  to all of it; house the newer keys and drums at 80 to 85% (and no warm
+  grit on `piano house`); jungle the flute or the reed, 65 to 80%; and
+  the machine presets (techno, psytrance, dubstep, grime, `techstep`,
+  `halftime`, `footwork`, `digital dub`) a little of each, 35 to 60%,
+  with no new lead. `bare` has none. `deep night` has no phrasing,
+  because the station mixes it.
+- **Both engines play the new presets the same**: every dump and
+  passage but those of `e1` and `plain` was posted again from the dev
+  engine (150, and the three station dumps by hand, of which one moved:
+  the night preset's effect dials change which effect swells), and the
+  browser engine matches all of them. Posting while the test suite was
+  running gave stale fixtures (the engine's seven-second wait for the
+  day is not enough on a busy machine): post on a quiet one.
+- **Tests that pinned a preset's old number** were given the new one,
+  each with a dated note. Five say something more:
+  - the 30 dB that 5 to 25 Hz must be under the bass, with the story at
+    its most, is 29.5 (`jungle dub` is at 29.7; it is the bass's own,
+    under the subsonic filter, and no dial that moved changes it by
+    more than 0.2 dB);
+  - under 25 Hz with the 808 and a bass layer may be a decibel over
+    the preset at rest or 55 dB down (`grime` with its MC: -59.0
+    against -60.4, and less under 160 Hz than at rest);
+  - `hip hop`'s bass notes with no drum under them may be a seventh of
+    them, where a tenth: its conductor is drier (`cond_wetness` -0.05)
+    and cuts the drums from under more of them, 43 of 320 where 20 of
+    326; the riddim's notes are the same;
+  - hiss is 8 dB or more under the level he heard as a fault, where it
+    was 10 (`black ark` and `space echo` at -54);
+  - a preset made from another no longer plays its parent's notes with
+    its own dial at 0 (`jungle dub` and `dub plate`, `digital dub`'s
+    bass), and the retrofits' rule of half a new preset's amount and
+    one technique each is not kept: the document says both on purpose.
+- **Nothing that reaches the sub was raised**, as the document held
+  itself to, and the limits' tests pass on the new files.
+
 ## 7. The riddim
 
 A riddim is the unit of composition. It is generated whole from a single seed

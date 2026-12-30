@@ -361,7 +361,7 @@ fn ambient_dub_and_the_retrofits_are_what_they_say() {
     let drums = count(&notes, voice::KICK) + count(&notes, voice::SNARE) + count(&notes, voice::HAT);
     println!("ambient dub, 64 bars: {} drum notes, {} bass notes, {} pad or organ notes", drums, count(&notes, voice::BASS), count(&notes, voice::ORGAN) + count(&notes, voice::SUPER_PAD));
     assert!(count(&notes, voice::BASS) > 0);
-    for (p, k, most) in [("black ark", "x_brake_key", 0.5), ("space echo", "x_brake_key", 0.5), ("black ark", "x_ring", 0.2), ("space echo", "x_ring", 0.2), ("tunnel dread", "x_ring", 0.2), ("zion orbit", "x_beatless", 0.2), ("zion orbit", "x_key", 0.3), ("dub plate", "x_echo_bass", 0.5), ("on-u live", "x_echo_bass", 0.5), ("dub plate", "x_rit", 0.5), ("jungle dub", "x_half_drop", 0.5), ("ragga jungle", "x_half_drop", 0.5), ("techstep", "x_half_drop", 0.5), ("liquid", "x_half_drop", 0.5), ("piano house", "x_lift", 0.5)] {
+    for (p, k, most) in [("black ark", "x_brake_key", 0.5), ("space echo", "x_brake_key", 0.5), ("black ark", "x_ring", 0.2), ("space echo", "x_ring", 0.25), ("tunnel dread", "x_ring", 0.2), ("zion orbit", "x_beatless", 0.3), ("zion orbit", "x_key", 0.3), ("dub plate", "x_echo_bass", 0.6), ("on-u live", "x_echo_bass", 0.5), ("dub plate", "x_rit", 0.7), ("jungle dub", "x_half_drop", 0.5), ("ragga jungle", "x_half_drop", 0.5), ("techstep", "x_half_drop", 0.5), ("liquid", "x_half_drop", 0.5), ("piano house", "x_lift", 0.7)] {
         let t = tuning(p);
         assert!(t[k] > 0.0 && t[k] <= most, "{} has {} at {}", p, k, t[k]);
     }

@@ -472,8 +472,8 @@ DUMP gesture throw brake feed stab.throw_echo 1708-1716
 DUMP gesture throw feed snare.throw_echo 1712-1723    
 DUMP gesture brake tape brake  1712-1728  1.7773211364529  
 DUMP gesture runaway runaway into the return  1720-1728    
-DUMP gesture swell echo phaser swell x_phase_echo 1728-1792  0.87  
 DUMP gesture strike strike  1728-1729    
+DUMP gesture swell tunnel swell x_tunnel 1728-1792  0.87  
 DUMP gesture news mc  1736-1760   0.50416519982003 0.55836051262839
 DUMP gesture throw mc to echo news.throw_echo 1750-1764    
 DUMP gesture news mc  1756-1780   0.87416519982003 0.98111045504041

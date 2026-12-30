@@ -2,6 +2,8 @@
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # The drum bus (2026-12-29, Eli: "adjust dubstep, no reason to keep that sacrosanct"): Drum squash 40%, Drum drive 25%, Drum snap 35%, as dubstep wobble has it. All at 0 is the drums as they were. The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"; this file was on the list of five that are never touched until he took it off the same evening). 0 is the melodica it was. Not heard.
 # Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
+# More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): x_fold 0.62 (was 0.55), x_space_duck 7.0 (was 6.0), x_drop_gap 0.7 (was 0.6), x_snare_build 0.3 (was 0.2). Not heard.
+# Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on the melodica (x_lead_voice 0.0), Lead phrasing 0.4, Warm grit 0.35, Living visitors 0.6, Living keys 0.45, Living drums 0.35. All six at 0 is the preset without them.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -244,7 +246,7 @@ x_dancehall: 0.0
 x_drift: 0.605
 x_drive_hat: 0.0
 x_drone: 0.0
-x_drop_gap: 0.6
+x_drop_gap: 0.7
 x_drop_impact: 0.8
 x_drop_trip: 0.5
 x_drum_drive: 0.25
@@ -253,7 +255,7 @@ x_drum_squash: 0.4
 x_dub_build: 0.7
 x_ext9: 0.0
 x_fast: 0.0
-x_fold: 0.55
+x_fold: 0.62
 x_four_floor: 0.0
 x_freeze: 0.0
 x_fx_colour: 0.65
@@ -265,6 +267,8 @@ x_intro: 1.0
 x_kick_punch: 0.3
 x_kick_throw: 0.65
 x_kick_ver: 0.85
+x_lead_feel: 0.4
+x_lead_voice: 0.0
 x_mc: 0.0
 x_mc_fast: 0.0
 x_melodica: 0.22
@@ -287,6 +291,9 @@ x_news_voices: 0.0
 x_octave: 0.55
 x_offbeat: 0.099
 x_once: 1.0
+x_organic_drums: 0.35
+x_organic_keys: 0.45
+x_organic_vox: 0.6
 x_outro: 0.6
 x_pad: 0.0
 x_perc: 0.42
@@ -318,8 +325,8 @@ x_shaker: 0.0
 x_shuffle: 0.0
 x_sigh: 0.1
 x_siren: 0.75
-x_snare_build: 0.2
-x_space_duck: 6.0
+x_snare_build: 0.3
+x_space_duck: 7.0
 x_squelch: 0.093
 x_strip_sweep: 0.65
 x_stutter: 0.45
@@ -335,3 +342,4 @@ x_varispeed: 0.45
 x_versions: 0.7
 x_voicing: 0.133
 x_vox: 0.0
+x_warm_crunch: 0.35

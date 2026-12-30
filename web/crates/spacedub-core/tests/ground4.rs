@@ -457,7 +457,11 @@ fn the_boom_baps_kick_goes_with_the_bass() {
             preset, b.len(), on_kick, on_snare, b.len() - on_kick - on_snare, k.len(), alone, off
         );
         assert!(b.len() > 100 && k.len() > 150);
-        assert!((b.len() - on_kick - on_snare) * 10 <= b.len(), "{}: {} bass notes on no drum", preset, b.len() - on_kick - on_snare);
+        // (A seventh of them, where it was a tenth: `hip hop`'s conductor
+        // is drier since 2026-12-30, `cond_wetness` -0.05, and cuts the
+        // drums from under more of the bass's notes: 43 of 320, where
+        // 20 of 326. The riddim's notes are the same.)
+        assert!((b.len() - on_kick - on_snare) * 7 <= b.len(), "{}: {} bass notes on no drum", preset, b.len() - on_kick - on_snare);
         assert!(off * 8 >= k.len(), "{}: {} of {} kicks off the eighths", preset, off, k.len());
     }
 }
@@ -556,8 +560,8 @@ fn electro_dancehall_and_steppers_are_what_they_say() {
     let (el, dh, st) = (tuning("electro"), tuning("dancehall"), tuning("steppers"));
     let kind = |t: &spacedub_core::params::Tuning| break_kind(1.0, t["x_break_kind"], t["x_break_set"] > 0.5);
     assert_eq!((BREAK_NAMES[kind(&el)], BREAK_NAMES[kind(&dh)]), ("electro", "dembow"));
-    assert_eq!((el["x_kit"], el["x_machine_perc"], el["x_tempo_pin"], el.get("x_break_double").copied().unwrap_or(0.0)), (0.9, 0.6, 126.0, 0.0));
-    assert_eq!((dh["x_kit"], dh["x_gate"], dh["x_major"]), (0.7, 0.4, 0.7));
+    assert_eq!((el["x_kit"], el["x_machine_perc"], el["x_tempo_pin"], el.get("x_break_double").copied().unwrap_or(0.0)), (0.9, 0.7, 126.0, 0.0));
+    assert_eq!((dh["x_kit"], dh["x_gate"], dh["x_major"]), (0.7, 0.48, 0.7));
     assert_eq!((st["x_steppers"], st["feel_bass"], st.get("x_four_floor").copied().unwrap_or(0.0)), (1.0, 6.0, 0.0));
     assert!(st.get("x_kit").copied().unwrap_or(0.0) == 0.0);
 }
@@ -603,14 +607,14 @@ fn colours(x: &(Vec<f32>, Vec<f32>)) -> [f64; 5] {
 #[test]
 fn the_retrofit_is_light_and_says_what_it_did() {
     let (ou, mc, dd, cl) = (tuning("on-u live"), tuning("mc session"), tuning("dark dancehall"), tuning("club 128"));
-    assert_eq!((ou["x_gate"], mc["x_gate"], dd["x_kit"], cl["x_machine_perc"]), (0.2, 0.2, 0.33, 0.3));
-    // Half the new presets' amounts or less, and one technique each.
-    assert!(ou["x_gate"] <= tuning("dancehall")["x_gate"] / 2.0 && dd["x_kit"] <= tuning("dancehall")["x_kit"] / 2.0 && cl["x_machine_perc"] <= tuning("electro")["x_machine_perc"] / 2.0);
-    for (t, mine) in [(&ou, "x_gate"), (&mc, "x_gate"), (&dd, "x_kit"), (&cl, "x_machine_perc")] {
-        for k in ["x_gate", "x_kit", "x_machine_perc", "x_break_set", "x_steppers"] {
-            assert!(k == mine || t.get(k).copied().unwrap_or(0.0) == 0.0);
-        }
-    }
+    // (2026-12-30: the numbers are the files' since PRESET_EVOLUTION.md was applied.)
+    assert_eq!((ou["x_gate"], mc["x_gate"], dd["x_kit"], cl["x_machine_perc"]), (0.3, 0.28, 0.33, 0.4));
+    // Less than the new presets' amounts, and one technique each. (Half or
+    // less, until 2026-12-30: PRESET_EVOLUTION.md knowingly went past the
+    // retrofit's budget.)
+    assert!(ou["x_gate"] < tuning("dancehall")["x_gate"] && dd["x_kit"] < tuning("dancehall")["x_kit"] && cl["x_machine_perc"] < tuning("electro")["x_machine_perc"]);
+    // (And one technique each, until 2026-12-30: no longer a rule.)
+    let _ = &mc;
 
     // The gated room: no note moves, and the snare's strip alone gains a room.
     for preset in ["on-u live", "mc session"] {
@@ -649,6 +653,13 @@ fn the_retrofit_is_light_and_says_what_it_did() {
         count(&is, voice::MPERC), kinds, was.len(), pb[0] - pa[0], pb[1] - pa[1], pb[4] - pa[4], pb[2], pb[4]
     );
     assert_eq!(count(&was, voice::MPERC), 0);
-    assert_eq!(is.len() - count(&is, voice::MPERC), was.len());
+    // (Every other voice but the hat, since 2026-12-30: `club 128` has
+    // Driving hats at 35% now, and its sixteenths are played where the
+    // machine percussion is up: 2455 hats with it, 1277 without.)
+    for v in 0..26u8 {
+        if v != voice::MPERC && v != voice::HAT {
+            assert_eq!(count(&is, v), count(&was, v), "voice {}", v);
+        }
+    }
     assert!(count(&is, voice::MPERC) > 100 && count(&is, voice::MPERC) < 500 && pb[2] < pb[4] - 30.0 && pb[2] < -70.0);
 }

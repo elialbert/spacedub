@@ -413,6 +413,7 @@ DUMP gesture reveal melodica  1344-1472   0.66921050225813
 DUMP gesture stripsweep snare sweep snare.hpf 1344-1408  892.59865833794  
 DUMP gesture sweep sweep into the return  1376-1408  837.26699853673  
 DUMP gesture reveal drone  1408-1536   0.5391189006805 
+DUMP gesture reveal hand drums  1408-1536   0.85944526403185 
 DUMP gesture recede recede  1408-1472 [ stab ]   
 DUMP gesture strike strike  1408-1409    
 DUMP gesture throw stab to chamber stab.throw_chamber 1418-1421    
@@ -420,11 +421,10 @@ DUMP gesture set kick thinned kick.hpf 1447-1453
 DUMP gesture throw kick to echo kick.throw_echo 1447-1450    
 DUMP gesture throw mic to spring mic.throw_spring 1460-1472    
 DUMP gesture mic recording  1460-1484   0.28371188942516 0.0566144418235
-DUMP gesture swell chords phaser swell x_phase_chords 1472-1536  0.45  
+DUMP gesture swell echo phaser swell x_phase_echo 1472-1536  0.45  
 DUMP gesture throw stab to chamber stab.throw_chamber 1506-1509    
 DUMP gesture throw hat to echo hat.throw_echo 1517-1520    
 DUMP gesture mute chordsout  1536-1600 [ stab, skank, organ ]   
-DUMP gesture reveal hand drums  1536-1664   0.10849354747147 
 DUMP gesture news headline  1536-1584   0.73588669427479 
 DUMP gesture set kick thinned kick.hpf 1543-1549    
 DUMP gesture throw kick to chamber kick.throw_chamber 1543-1546    
@@ -443,9 +443,9 @@ DUMP gesture throw kick to echo kick.throw_echo 1607-1610
 DUMP gesture news mc  1632-1668   0.70206144717618 0.20811664136505
 DUMP gesture sweep sweep  1712-1728  1400.0  
 DUMP gesture throw signature: snare to spring snare.throw_spring 1719-1722    
-DUMP gesture swell echo phaser swell x_phase_echo 1728-1792  0.67  
 DUMP gesture reveal horn  1728-1856   0.74466076434807 
 DUMP gesture reveal melodica  1728-1856   0.74466076434807 
+DUMP gesture swell tunnel swell x_tunnel 1728-1792  0.67  
 DUMP gesture mic recording  1734-1758   0.046267667341171 0.38657022564978
 DUMP gesture mute chordsout  1760-1792 [ stab, skank, organ ]   
 DUMP gesture sweep sweep into the return  1760-1792  1289.3678170662  

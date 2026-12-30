@@ -2,6 +2,8 @@
 # Jazz techno: minimal at 130 with a played feel. An electric piano riff with ninths, an arpeggio in threes for the beeps, a square bass layer under the house roll, and the vocoder often, on one note and in held vowels. After Cobblestone Jazz's Lime in da Coconut, from what is written of it. Made from minimal by an agent, 2026-12-29 (existing dials only). Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
+# More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): x_ghosts 0.5 (was 0.35), x_arp 0.68 (was 0.6), x_ext9 0.95 (was 0.9), x_voicing 0.88 (was 0.8), x_riff_busy 0.6 (was 0.5), x_chorus 0.25 (was 0, not in the file), x_mc 0.78 (was 0.7), x_news_carrier 0.45 (was 0.3), x_news_freeze 0.68 (was 0.6), x_square_art 0.3 (was 0, not in the file), x_phaser 0.4 (was 0.6), x_phase_hat 0.5 (was 0.7), x_micro 0.35 (was 0.5), x_riser 0.15 (was 0.3), x_snare_build 0.25 (was 0.4). Not heard.
+# Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a mallet (x_lead_voice 0.7), Lead phrasing 0.8, Warm grit 0.0, Living visitors 0.7, Living keys 0.85, Living drums 0.8. All six at 0 is the preset without them.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -216,7 +218,7 @@ tvocals.send_chamber: -60.0
 tvocals.send_echo: -60.0
 tvocals.send_spring: -60.0
 x_arc: 0.8
-x_arp: 0.6
+x_arp: 0.68
 x_arp_rate: 0.9
 x_arp_shape: 0.9
 x_arp_span: 0.5
@@ -232,6 +234,7 @@ x_breakdown: 0.25
 x_build_filter: 0.65
 x_causal: 1.0
 x_chord_fm: 0.0
+x_chorus: 0.25
 x_clap: 0.6
 x_clap_ease: 0.7
 x_cloud: 0.0
@@ -248,13 +251,13 @@ x_drop_trip: 0.15
 x_drum_drive: 0.0
 x_drum_snap: 0.5
 x_drum_squash: 0.2
-x_ext9: 0.9
+x_ext9: 0.95
 x_fast: 0.05
 x_fold: 0.15
 x_four_floor: 1.0
 x_freeze: 0.0
 x_fx_colour: 0.6
-x_ghosts: 0.35
+x_ghosts: 0.5
 x_horn: 0.0
 x_house_bpm: 1.0
 x_house_chords: 0.7
@@ -262,32 +265,37 @@ x_intro: 0.8
 x_kick_punch: 0.6
 x_kick_throw: 0.2
 x_kick_ver: 0.8
-x_mc: 0.7
+x_lead_feel: 0.8
+x_lead_voice: 0.7
+x_mc: 0.78
 x_melodica: 0.0
 x_melodica_mellow: 0.7
 x_mic_more: 0.35
 x_mic_vary: 0.8
-x_micro: 0.5
+x_micro: 0.35
 x_mono_bass: 1.0
 x_motif: 0.3
-x_news_carrier: 0.3
+x_news_carrier: 0.45
 x_news_drops: 1.0
 x_news_ensemble: 0.2
-x_news_freeze: 0.6
+x_news_freeze: 0.68
 x_news_pulse: 0.7
 x_news_vary: 0.85
 x_octave: 0.2
 x_offbeat: 0.0
 x_once: 1.0
+x_organic_drums: 0.8
+x_organic_keys: 0.85
+x_organic_vox: 0.7
 x_outro: 0.8
 x_perc: 0.0
 x_persona: 0.75
 x_phase_chords: 0.3
 x_phase_echo: 0.0
 x_phase_fb: 0.4
-x_phase_hat: 0.7
+x_phase_hat: 0.5
 x_phase_rate: 0.55
-x_phaser: 0.6
+x_phaser: 0.4
 x_phrase4: 0.0
 x_phrygian: 0.15
 x_piano: 0.0
@@ -297,8 +305,8 @@ x_poly: 0.0
 x_pump: 4.0
 x_recede: 0.1
 x_reverse: 0.2
-x_riff_busy: 0.5
-x_riser: 0.3
+x_riff_busy: 0.6
+x_riser: 0.15
 x_rumble: 0.0
 x_saved: 0.7
 x_seq: 0.0
@@ -306,8 +314,9 @@ x_shaker: 0.0
 x_shuffle: 0.6
 x_sigh: 0.0
 x_siren: 0.0
-x_snare_build: 0.4
+x_snare_build: 0.25
 x_space_duck: 8.0
+x_square_art: 0.3
 x_squelch: 0.0
 x_strip_sweep: 0.8
 x_stutter: 0.2
@@ -321,5 +330,6 @@ x_tunnel: 0.0
 x_tunnel_tune: 0.35
 x_varispeed: 0.3
 x_versions: 0.7
-x_voicing: 0.8
+x_voicing: 0.88
 x_vox: 0.0
+x_warm_crunch: 0.0

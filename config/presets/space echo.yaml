@@ -6,6 +6,8 @@
 # The brake decides the key at 40% (x_brake_key 0; New ground, batch 6) and the ring modulator on the echo at 20%, fixed (x_ring 0; batch 7), 2026-12-29. Not heard.
 # The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
 # Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
+# More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): echo.fb 0.6 (was 0.55), echo.wow 0.62 (was 0.55), echo.flutter 0.5 (was 0.45), echo.drive 11.5 (was 10.5), x_echo_bass 0.35 (was 0, not in the file), x_brake_key 0.5 (was 0.4), x_kick_throw 0.6 (was 0.5), x_bass_throw 0.47 (was 0.42), x_recede 0.72 (was 0.65), x_phase_echo 0.8 (was 0.75), x_ring 0.25 (was 0.2), cond_wetness 0.32 (was 0.26), room_hiss -54.0 (was -56.0), x_melodica 0.3 (was 0.4), x_sigh 0.25 (was 0.35). Not heard.
+# Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a mallet (x_lead_voice 0.7), Lead phrasing 0.6, Warm grit 0.85, Living visitors 0.85, Living keys 0.85, Living drums 0.6. All six at 0 is the preset without them.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -33,7 +35,7 @@ chamber.time: 6.5
 cond_auto: 1.0
 cond_density: -0.12
 cond_tension: 0.15
-cond_wetness: 0.26
+cond_wetness: 0.32
 drone.fader: -14.0
 drone.hpf: 180.0
 drone.pre: 0.0
@@ -42,10 +44,10 @@ drone.send_echo: -16.0
 drone.send_spring: -60.0
 dub_throw_db: 6.0
 duck_db: 2.8
-echo.drive: 10.5
+echo.drive: 11.5
 echo.fader: 4.5
-echo.fb: 0.55
-echo.flutter: 0.45
+echo.fb: 0.6
+echo.flutter: 0.5
 echo.head2: 0.9
 echo.head2_ratio: 1.3333
 echo.hi: 3600.0
@@ -61,7 +63,7 @@ echo.shift_hz: 0.0
 echo.smear: 1.25
 echo.time: 0.31
 echo.width: 1.0
-echo.wow: 0.55
+echo.wow: 0.62
 feel_bass: 0.0
 feel_crunch: 0.38
 feel_deep: 0.62
@@ -147,7 +149,7 @@ room.send_echo: -60.0
 room.send_spring: -60.0
 room_air: -40.0
 room_crackle: -80.0
-room_hiss: -56.0
+room_hiss: -54.0
 room_hum: -48.0
 sigh.fader: -12.0
 sigh.hpf: 200.0
@@ -221,10 +223,10 @@ tvocals.send_spring: -60.0
 x_arc: 0.5
 x_aux_catch: 0.0
 x_b2_bass: 0.0
-x_bass_throw: 0.42
+x_bass_throw: 0.47
 x_between: 0.5
 x_brake: 0.95
-x_brake_key: 0.4
+x_brake_key: 0.5
 x_build_filter: 0.5
 x_causal: 1.0
 x_chord_fm: 0.0
@@ -237,6 +239,7 @@ x_drop_gap: 0.75
 x_drop_impact: 0.4
 x_drop_trip: 0.1
 x_dub_build: 1.0
+x_echo_bass: 0.35
 x_ext9: 0.0
 x_fold: 0.0
 x_freeze: 0.0
@@ -244,10 +247,12 @@ x_fx_colour: 0.85
 x_ghosts: 0.022
 x_horn: 0.45
 x_intro: 0.6
-x_kick_throw: 0.5
+x_kick_throw: 0.6
 x_kick_ver: 0.204
+x_lead_feel: 0.6
+x_lead_voice: 0.7
 x_mc: 0.4
-x_melodica: 0.4
+x_melodica: 0.3
 x_melodica_mellow: 0.7
 x_mic_more: 0.6
 x_mic_vary: 0.75
@@ -262,11 +267,14 @@ x_news_vary: 0.65
 x_octave: 0.157
 x_offbeat: 0.099
 x_once: 1.0
+x_organic_drums: 0.6
+x_organic_keys: 0.85
+x_organic_vox: 0.85
 x_outro: 0.6
 x_perc: 0.25
 x_persona: 0.778
 x_phase_chords: 0.2
-x_phase_echo: 0.75
+x_phase_echo: 0.8
 x_phase_fb: 0.6
 x_phase_hat: 0.3
 x_phase_rate: 0.12
@@ -275,13 +283,13 @@ x_phrase4: 0.65
 x_phrygian: 0.33
 x_pocket: 0.55
 x_poly: 0.414
-x_recede: 0.65
+x_recede: 0.72
 x_reverse: 0.65
-x_ring: 0.2
+x_ring: 0.25
 x_ring_tune: 0.3
 x_riser: 0.25
 x_saved: 0.4
-x_sigh: 0.35
+x_sigh: 0.25
 x_siren: 0.7
 x_space_duck: 3.0
 x_strip_sweep: 0.45
@@ -294,3 +302,4 @@ x_tunnel_tune: 0.35
 x_varispeed: 0.75
 x_versions: 0.6
 x_voicing: 0.133
+x_warm_crunch: 0.85

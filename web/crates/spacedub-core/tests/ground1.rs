@@ -311,8 +311,9 @@ fn unused(_: &spacedub_core::params::Tuning) {
 /// fixtures of `piano house` and `liquid` in `parity.rs` hold.
 #[test]
 fn the_retrofit_changes_key_at_the_main_drop_two_tracks_in_five() {
-    for name in ["piano house", "club 128", "liquid"] {
-        assert_eq!(tuning(name)["x_key"], 0.2, "{}", name);
+    // (2026-12-30: the numbers are the files' since PRESET_EVOLUTION.md was applied.)
+    for (name, key) in [("piano house", 0.3), ("club 128", 0.25), ("liquid", 0.28)] {
+        assert_eq!(tuning(name)["x_key"], key, "{}", name);
     }
     for name in ["e1", "plain", "bare", "biokinetics", "dubstep", "dub plate", "black ark", "nyabinghi", "on-u live", "mc session", "call and answer", "melodic", "phrygian", "odd time", "lovers rock"] {
         assert_eq!(tuning(name).get("x_key").copied().unwrap_or(0.0), 0.0, "{} is not to have a key change", name);

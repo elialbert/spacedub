@@ -1,11 +1,11 @@
 DAY 308 riddims
 DAY 0 +0.0min 88.0 bpm 99 bars rockers in D minor seed 906639792
 DAY 1 +4.5min 86.0 bpm 67 bars steppers in A minor seed 227158468
-DAY 2 +7.6min 87.0 bpm 115 bars one-drop in F minor seed 544396686
+DAY 2 +7.6min 87.0 bpm 115 bars one-drop in F phrygian seed 544396686
 DAY 3 +12.9min 88.0 bpm 114 bars one-drop in Eb minor (dorian), recut seed 2124284137
 DAY 4 +18.1min 85.0 bpm 115 bars one-drop in D minor seed 2021548100
 DAY 5 +23.5min 88.0 bpm 99 bars rockers in F# minor seed 990898468
-DAY 6 +28.0min 86.0 bpm 83 bars one-drop in F minor seed 131202403
+DAY 6 +28.0min 86.0 bpm 83 bars one-drop in F phrygian seed 131202403
 DAY 7 +31.9min 86.0 bpm 131 bars one-drop in F minor (dorian) seed 268225880
 DAY 8 +38.0min 88.0 bpm 115 bars one-drop in G minor (dorian) seed 1401968898
 DAY 9 +43.2min 89.0 bpm 83 bars one-drop in E minor seed 1384947812
@@ -29,7 +29,7 @@ DAY 26 +122.0min 89.0 bpm 115 bars steppers in G minor seed 1573939473
 DAY 27 +127.1min 86.0 bpm 130 bars one-drop in F phrygian seed 1449155810
 DAY 28 +133.2min 90.0 bpm 115 bars one-drop in Ab minor, recut seed 1394448705
 DAY 29 +138.3min 88.0 bpm 67 bars rockers in F minor (dorian) seed 2042263463
-DAY 30 +141.3min 89.0 bpm 132 bars one-drop in E minor seed 612671133
+DAY 30 +141.3min 89.0 bpm 132 bars one-drop in E phrygian seed 612671133
 DAY 31 +147.3min 86.0 bpm 115 bars rockers in D minor seed 179798344
 DAY 32 +152.6min 90.0 bpm 115 bars one-drop in Ab minor (dorian) seed 743645097
 DAY 33 +157.7min 88.0 bpm 83 bars one-drop in F# phrygian, recut seed 1059900813
@@ -41,8 +41,8 @@ DAY 38 +181.7min 89.0 bpm 131 bars steppers in D phrygian seed 1611465155
 DAY 39 +187.5min 88.0 bpm 131 bars rockers in F minor seed 1841052604
 DAY 40 +193.5min 86.0 bpm 115 bars one-drop in Ab minor (dorian) seed 919875949
 DAY 41 +198.9min 90.0 bpm 99 bars one-drop in A minor seed 995418835
-DAY 42 +203.3min 91.0 bpm 100 bars rockers in G minor seed 2067681262
-DAY 43 +207.6min 90.0 bpm 83 bars rockers in D minor seed 1989179585
+DAY 42 +203.3min 91.0 bpm 100 bars rockers in G phrygian seed 2067681262
+DAY 43 +207.6min 90.0 bpm 83 bars rockers in D phrygian seed 1989179585
 DAY 44 +211.3min 87.0 bpm 115 bars one-drop in Eb minor seed 759913804
 DAY 45 +216.6min 86.0 bpm 99 bars one-drop in Eb minor seed 527367564
 DAY 46 +221.2min 86.0 bpm 84 bars rockers in F minor seed 1291540865
@@ -58,7 +58,7 @@ DAY 55 +262.2min 88.0 bpm 131 bars steppers in Eb minor, recut seed 2066303631
 DAY 56 +268.2min 88.0 bpm 115 bars one-drop in A phrygian seed 458018703
 DAY 57 +273.4min 89.0 bpm 84 bars one-drop in F minor seed 579843575
 DAY 58 +277.2min 86.0 bpm 82 bars one-drop in Ab minor (dorian), recut seed 798630762
-DAY 59 +281.0min 87.0 bpm 98 bars one-drop in D minor seed 1666168297
+DAY 59 +281.0min 87.0 bpm 98 bars one-drop in D phrygian seed 1666168297
 DAY 60 +285.5min 85.0 bpm 131 bars one-drop in F# minor (dorian), recut seed 116534121
 DAY 61 +291.6min 87.0 bpm 131 bars one-drop in F# minor seed 296920248
 DAY 62 +297.7min 89.0 bpm 115 bars one-drop in G minor, recut seed 1333333806
@@ -83,7 +83,7 @@ DAY 80 +391.7min 90.0 bpm 115 bars rockers in Eb minor seed 468841023
 DAY 81 +396.8min 87.0 bpm 99 bars one-drop in F minor (dorian) seed 20769629
 DAY 82 +401.3min 87.0 bpm 83 bars one-drop in E minor seed 569417777
 DAY 83 +405.1min 89.0 bpm 83 bars steppers in F phrygian seed 2114785466
-DAY 84 +408.9min 90.0 bpm 115 bars one-drop in E minor seed 361905405
+DAY 84 +408.9min 90.0 bpm 115 bars one-drop in E phrygian seed 361905405
 DAY 85 +414.0min 91.0 bpm 99 bars rockers in Eb phrygian seed 134866095
 DAY 86 +418.3min 86.0 bpm 115 bars one-drop in D minor (dorian) seed 1654063606
 DAY 87 +423.7min 86.0 bpm 99 bars rockers in Ab minor (dorian) seed 2022497013
@@ -94,7 +94,7 @@ DAY 91 +441.5min 88.0 bpm 115 bars rockers in E minor (dorian), recut seed 13777
 DAY 92 +446.7min 86.0 bpm 100 bars rockers in Eb phrygian seed 1635588002
 DAY 93 +451.4min 91.0 bpm 68 bars steppers in D phrygian seed 1541887720
 DAY 94 +454.4min 88.0 bpm 100 bars one-drop in Ab phrygian seed 297423334
-DAY 95 +458.9min 88.0 bpm 132 bars one-drop in E minor seed 49678489
+DAY 95 +458.9min 88.0 bpm 132 bars one-drop in E phrygian seed 49678489
 DAY 96 +464.9min 90.0 bpm 99 bars one-drop in D phrygian seed 798653186
 DAY 97 +469.3min 90.0 bpm 83 bars one-drop in Ab minor, recut seed 73906677
 DAY 98 +473.0min 86.0 bpm 83 bars one-drop in F# phrygian seed 991793912
@@ -118,7 +118,7 @@ DAY 115 +552.4min 86.0 bpm 99 bars one-drop in F phrygian, recut seed 2029641821
 DAY 116 +557.0min 88.0 bpm 83 bars rockers in F# minor seed 528750556
 DAY 117 +560.8min 86.0 bpm 84 bars one-drop in D phrygian seed 1482148833
 DAY 118 +564.7min 88.0 bpm 84 bars one-drop in D minor seed 946426671
-DAY 119 +568.5min 90.0 bpm 114 bars one-drop in A minor seed 1407424049
+DAY 119 +568.5min 90.0 bpm 114 bars one-drop in A phrygian seed 1407424049
 DAY 120 +573.6min 87.0 bpm 98 bars one-drop in D minor (dorian) seed 717657324
 DAY 121 +578.1min 90.0 bpm 116 bars rockers in F phrygian seed 1024610140
 DAY 122 +583.2min 91.0 bpm 114 bars steppers in F minor (dorian) seed 180798851
@@ -166,7 +166,7 @@ DAY 163 +772.0min 87.0 bpm 132 bars one-drop in F phrygian seed 122692736
 DAY 164 +778.1min 86.0 bpm 116 bars one-drop in G minor (dorian) seed 748706251
 DAY 165 +783.5min 91.0 bpm 99 bars one-drop in F minor (dorian), recut seed 440445792
 DAY 166 +787.9min 89.0 bpm 83 bars steppers in A minor, recut seed 29212073
-DAY 167 +791.6min 89.0 bpm 132 bars one-drop in A minor seed 1528244395
+DAY 167 +791.6min 89.0 bpm 132 bars one-drop in A phrygian seed 1528244395
 DAY 168 +797.5min 86.0 bpm 132 bars one-drop in F phrygian seed 977323628
 DAY 169 +803.7min 89.0 bpm 83 bars steppers in F minor seed 1423122401
 DAY 170 +807.4min 86.0 bpm 131 bars one-drop in Eb minor (dorian) seed 718157071
@@ -198,17 +198,17 @@ DAY 195 +930.6min 87.0 bpm 83 bars one-drop in F minor (dorian) seed 156557873
 DAY 196 +934.4min 86.0 bpm 99 bars one-drop in E minor, recut seed 34465400
 DAY 197 +939.0min 88.0 bpm 67 bars one-drop in F# minor seed 484660314
 DAY 198 +942.0min 88.0 bpm 100 bars one-drop in D minor seed 180348081
-DAY 199 +946.6min 88.0 bpm 83 bars one-drop in Eb minor, recut seed 1806837100
+DAY 199 +946.6min 88.0 bpm 83 bars one-drop in Eb phrygian, recut seed 1806837100
 DAY 200 +950.3min 90.0 bpm 100 bars rockers in Ab minor (dorian) seed 414398594
 DAY 201 +954.8min 87.0 bpm 115 bars steppers in F minor seed 952761340
 DAY 202 +960.1min 87.0 bpm 67 bars one-drop in E minor seed 340359981
 DAY 203 +963.1min 89.0 bpm 99 bars one-drop in Eb minor (dorian) seed 724678164
 DAY 204 +967.6min 88.0 bpm 116 bars one-drop in F phrygian seed 2105715888
 DAY 205 +972.9min 86.0 bpm 115 bars one-drop in E minor (dorian) seed 188505862
-DAY 206 +978.2min 90.0 bpm 84 bars one-drop in G minor seed 1415499023
+DAY 206 +978.2min 90.0 bpm 84 bars one-drop in G phrygian seed 1415499023
 DAY 207 +982.0min 87.0 bpm 83 bars rockers in F# minor (dorian) seed 1491728080
 DAY 208 +985.8min 89.0 bpm 99 bars one-drop in D minor (dorian), recut seed 780973450
-DAY 209 +990.2min 90.0 bpm 82 bars one-drop in Eb minor seed 339377527
+DAY 209 +990.2min 90.0 bpm 82 bars one-drop in Eb phrygian seed 339377527
 DAY 210 +993.9min 88.0 bpm 83 bars one-drop in F phrygian seed 1258281562
 DAY 211 +997.6min 86.0 bpm 67 bars one-drop in F minor (dorian) seed 1026421494
 DAY 212 +1000.8min 90.0 bpm 83 bars one-drop in A minor (dorian) seed 1791280966
@@ -218,13 +218,13 @@ DAY 215 +1012.1min 87.0 bpm 116 bars one-drop in F# minor (dorian) seed 32420011
 DAY 216 +1017.4min 89.0 bpm 115 bars one-drop in F phrygian, recut seed 577691472
 DAY 217 +1022.6min 87.0 bpm 115 bars one-drop in E minor (dorian) seed 496770038
 DAY 218 +1027.9min 89.0 bpm 84 bars rockers in D minor, recut seed 474843586
-DAY 219 +1031.7min 88.0 bpm 115 bars one-drop in F# minor seed 361250834
+DAY 219 +1031.7min 88.0 bpm 115 bars one-drop in F# phrygian seed 361250834
 DAY 220 +1036.9min 86.0 bpm 100 bars one-drop in F minor, recut seed 1678011402
 DAY 221 +1041.6min 87.0 bpm 131 bars one-drop in D minor, recut seed 1118830341
 DAY 222 +1047.6min 89.0 bpm 100 bars one-drop in A minor (dorian) seed 1190917651
 DAY 223 +1052.1min 88.0 bpm 84 bars rockers in Eb phrygian seed 1313428694
 DAY 224 +1055.9min 90.0 bpm 115 bars one-drop in E minor (dorian) seed 285175633
-DAY 225 +1061.0min 89.0 bpm 83 bars one-drop in E minor seed 253642113
+DAY 225 +1061.0min 89.0 bpm 83 bars one-drop in E phrygian seed 253642113
 DAY 226 +1064.7min 90.0 bpm 83 bars one-drop in F minor (dorian) seed 1218828134
 DAY 227 +1068.4min 90.0 bpm 100 bars rockers in F minor seed 1033250052
 DAY 228 +1072.9min 90.0 bpm 83 bars one-drop in Ab minor (dorian) seed 1844391510
@@ -244,7 +244,7 @@ DAY 241 +1128.2min 87.0 bpm 99 bars steppers in A minor seed 1452355282
 DAY 242 +1132.7min 86.0 bpm 131 bars steppers in Ab minor, recut seed 295323134
 DAY 243 +1138.8min 87.0 bpm 115 bars one-drop in F minor (dorian) seed 177043547
 DAY 244 +1144.1min 90.0 bpm 131 bars one-drop in D phrygian seed 1034466992
-DAY 245 +1149.9min 88.0 bpm 83 bars one-drop in F minor seed 267164681
+DAY 245 +1149.9min 88.0 bpm 83 bars one-drop in F phrygian seed 267164681
 DAY 246 +1153.7min 89.0 bpm 114 bars one-drop in Ab minor (dorian) seed 101698406
 DAY 247 +1158.8min 86.0 bpm 84 bars one-drop in Ab phrygian seed 932951673
 DAY 248 +1162.7min 86.0 bpm 99 bars one-drop in E phrygian seed 613440835
@@ -257,7 +257,7 @@ DAY 254 +1191.3min 90.0 bpm 115 bars one-drop in A minor (dorian) seed 300133366
 DAY 255 +1196.5min 88.0 bpm 130 bars one-drop in G minor seed 515208381
 DAY 256 +1202.4min 87.0 bpm 67 bars one-drop in D minor seed 1727002937
 DAY 257 +1205.4min 89.0 bpm 67 bars rockers in F minor seed 1788033389
-DAY 258 +1208.5min 90.0 bpm 115 bars one-drop in E minor seed 698299737
+DAY 258 +1208.5min 90.0 bpm 115 bars one-drop in E phrygian seed 698299737
 DAY 259 +1213.6min 88.0 bpm 115 bars one-drop in E minor (dorian) seed 605285626
 DAY 260 +1218.8min 87.0 bpm 116 bars one-drop in G minor (dorian) seed 1508991056
 DAY 261 +1224.1min 87.0 bpm 68 bars one-drop in D minor (dorian) seed 1331907539
@@ -269,15 +269,15 @@ DAY 266 +1244.8min 87.0 bpm 82 bars steppers in F# minor seed 2113246926
 DAY 267 +1248.6min 87.0 bpm 99 bars one-drop in Ab minor, recut seed 270194985
 DAY 268 +1253.1min 89.0 bpm 130 bars rockers in Eb minor (dorian) seed 2101375075
 DAY 269 +1259.0min 89.0 bpm 98 bars rockers in F minor seed 369292993
-DAY 270 +1263.4min 87.0 bpm 83 bars rockers in F minor, recut seed 1931626827
+DAY 270 +1263.4min 87.0 bpm 83 bars rockers in F phrygian, recut seed 1931626827
 DAY 271 +1267.2min 90.0 bpm 83 bars steppers in E phrygian seed 2042771099
 DAY 272 +1270.9min 87.0 bpm 114 bars one-drop in F# minor seed 1153363995
-DAY 273 +1276.1min 86.0 bpm 83 bars rockers in F minor seed 1260676433
+DAY 273 +1276.1min 86.0 bpm 83 bars rockers in F phrygian seed 1260676433
 DAY 274 +1280.0min 90.0 bpm 83 bars one-drop in Ab minor, recut seed 73906677
 DAY 275 +1283.7min 88.0 bpm 84 bars one-drop in Eb minor (dorian) seed 170492642
 DAY 276 +1287.5min 89.0 bpm 132 bars steppers in F# minor seed 1120480058
 DAY 277 +1293.4min 86.0 bpm 84 bars rockers in F minor seed 1533615335
-DAY 278 +1297.3min 90.0 bpm 131 bars one-drop in Eb minor, recut seed 353183548
+DAY 278 +1297.3min 90.0 bpm 131 bars one-drop in Eb phrygian, recut seed 353183548
 DAY 279 +1303.2min 87.0 bpm 99 bars one-drop in F minor seed 237046625
 DAY 280 +1307.7min 86.0 bpm 83 bars one-drop in E phrygian seed 10099759
 DAY 281 +1311.6min 88.0 bpm 131 bars one-drop in A minor seed 779872435
@@ -290,7 +290,7 @@ DAY 287 +1342.4min 88.0 bpm 115 bars rockers in Eb minor (dorian) seed 559815109
 DAY 288 +1347.6min 86.0 bpm 83 bars one-drop in D phrygian seed 1864173637
 DAY 289 +1351.4min 87.0 bpm 99 bars rockers in A minor (dorian) seed 2017768061
 DAY 290 +1356.0min 86.0 bpm 67 bars one-drop in D minor (dorian), recut seed 829752208
-DAY 291 +1359.1min 89.0 bpm 115 bars rockers in Ab minor, recut seed 1881063286
+DAY 291 +1359.1min 89.0 bpm 115 bars rockers in Ab phrygian, recut seed 1881063286
 DAY 292 +1364.3min 91.0 bpm 131 bars rockers in Ab minor seed 2016417644
 DAY 293 +1370.0min 86.0 bpm 66 bars one-drop in D phrygian seed 1861922942
 DAY 294 +1373.1min 86.0 bpm 100 bars one-drop in E minor seed 845667752
@@ -299,11 +299,11 @@ DAY 296 +1380.8min 90.0 bpm 68 bars one-drop in E minor, recut seed 599625855
 DAY 297 +1383.8min 88.0 bpm 99 bars rockers in Eb minor seed 303673112
 DAY 298 +1388.3min 88.0 bpm 131 bars steppers in F phrygian seed 2116447315
 DAY 299 +1394.3min 87.0 bpm 115 bars rockers in F minor seed 630973768
-DAY 300 +1399.6min 87.0 bpm 132 bars rockers in Ab minor seed 142219762
+DAY 300 +1399.6min 87.0 bpm 132 bars rockers in Ab phrygian seed 142219762
 DAY 301 +1405.6min 89.0 bpm 115 bars rockers in F minor, recut seed 906788953
 DAY 302 +1410.8min 86.0 bpm 131 bars one-drop in E minor (dorian), recut seed 277299817
 DAY 303 +1416.9min 89.0 bpm 83 bars one-drop in G phrygian seed 361307702
-DAY 304 +1420.6min 89.0 bpm 83 bars rockers in D minor seed 1711948216
+DAY 304 +1420.6min 89.0 bpm 83 bars rockers in D phrygian seed 1711948216
 DAY 305 +1424.4min 87.0 bpm 83 bars one-drop in E minor (dorian) seed 1911824626
 DAY 306 +1428.2min 88.0 bpm 131 bars one-drop in D minor seed 960936932
 DAY 307 +1434.1min 86.0 bpm 126 bars one-drop in A minor seed 1006768779
@@ -368,7 +368,6 @@ DUMP gesture set kick thinned kick.hpf 559-565
 DUMP gesture throw kick to echo kick.throw_echo 559-562    
 DUMP gesture throw growl to spring growl.throw_spring 575-578    
 DUMP gesture freeze cloud freeze  576-672    
-DUMP gesture reveal melodica  576-640   0.10868441784227 
 DUMP gesture stripsweep snare sweep snare.hpf 576-640  2478.7800205505  
 DUMP gesture ghost snare ghost  627-632    
 DUMP gesture throw snare to echo snare.throw_echo 627-630    

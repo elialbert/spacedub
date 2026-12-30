@@ -9,9 +9,9 @@ Eli has heard and what to ask him is in
 
 His ask: "build the NEXT_GEN_SOUNDS.md plan". `spec.md`, "Next-generation
 sounds", has what each part is and what was measured;
-`docs/LISTENING.md` where to start him. None of it has been heard, and
-**no preset has any of it**: every dial is at 0 until he has listened
-(the plan's rule, and its review's).
+`docs/LISTENING.md` where to start him. He heard the dials the same day
+("i really liked it") and asked for them in the presets, which was done.
+The presets as they are now have not been heard.
 
 - **How it is made**: a newer instrument is a SynthDef and a voice of
   its own (`engine/band.scd`, "the next-generation voices";
@@ -29,12 +29,13 @@ sounds", has what each part is and what was measured;
   & melody: the piano, the stab, the skank, the organ, the pad, the
   supersaw) and Living drums (`x_organic_drums`, Drums & groove: the
   snare, the hat, the clap, the hand drums, the crash; not the kick).
-- **The plan's preset retrofit (its section 5) is not done, on
-  purpose**: no preset has a next-generation dial up until he has
-  listened.
-- **`PRESET_EVOLUTION.md` is not applied** (his ask the same morning:
-  apply it "whenever the time is right"). It goes in after the sound
-  batches, as work of its own: it moves many fixtures.
+- **`PRESET_EVOLUTION.md` is applied**, and with it, at his word after
+  he had heard them, the six new dials are on in 57 presets. `spec.md`,
+  "The presets, more of themselves", has what was done, the one row
+  left out and the five tests whose rule moved. 150 fixtures were
+  posted again and the two engines agree on all of them.
+- **`docs/LISTENING.md` is new and short** (his ask); the old one is
+  `docs/LISTENING_ARCHIVE.md`.
 - **To compare a voice between the engines**:
   `cd panel && uv run --frozen python ../scripts/dev-voices.py
   ../scripts/voices/batch1.txt OUTDIR` (`batch1` to `batch4`; offline, no engine, no sound;

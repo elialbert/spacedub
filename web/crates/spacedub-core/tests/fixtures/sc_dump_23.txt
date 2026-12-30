@@ -360,8 +360,6 @@ DUMP gesture throw feed snare.throw_echo 560-571
 DUMP gesture runaway runaway  568-576    
 DUMP gesture set kick thinned kick.hpf 575-581    
 DUMP gesture throw kick to chamber kick.throw_chamber 575-578    
-DUMP gesture reveal horn  576-704   0.86521068674755 
-DUMP gesture reveal melodica  576-704   0.86521068674755 
 DUMP gesture strike strike  576-577    
 DUMP gesture swell chords phaser swell x_phase_chords 672-704  0.52  
 DUMP gesture recede recede  704-832 [ skank, organ ]   
@@ -371,6 +369,7 @@ DUMP gesture throw growl to echo growl.throw_echo 751-754
 DUMP gesture set kick thinned kick.hpf 799-805    
 DUMP gesture throw kick to echo kick.throw_echo 799-802    
 DUMP gesture strike strike  800-801    
+DUMP gesture reveal melodica  832-896   0.14216398500938 
 DUMP gesture sweep sweep into the return  832-896  1468.8230791077  
 DUMP gesture mute bassdrop  864-896 [ bass, growl, mid ]   
 DUMP gesture recede recede  896-1024 [ stab, skank, organ, hat ]   
@@ -384,12 +383,10 @@ DUMP gesture set kick thinned kick.hpf 1055-1061
 DUMP gesture throw kick to chamber kick.throw_chamber 1055-1058    
 DUMP gesture throw feed snare.throw_echo 1056-1067    
 DUMP gesture runaway runaway  1064-1088    
-DUMP gesture reveal horn  1088-1152   0.20286246771126 
-DUMP gesture reveal melodica  1088-1152   0.20286246771126 
 DUMP gesture strike strike  1120-1121    
 DUMP gesture throw hat to echo hat.throw_echo 1151-1154    
 DUMP gesture stripsweep skank sweep skank.hpf 1152-1216  1985.7671854926  
-DUMP gesture swell chords phaser swell x_phase_chords 1216-1280  0.66  
+DUMP gesture swell chorus swell x_chorus 1216-1280  0.66  
 DUMP gesture reveal hand drums  1216-1344   0.36347575921727 
 DUMP gesture news headline  1248-1296   0.041130395159652 
 DUMP gesture mic recording  1248-1272   0.63642875227911 0.052301264858014
@@ -409,8 +406,6 @@ DUMP gesture throw brake feed snare.throw_echo 1484-1492
 DUMP gesture brake tape brake  1488-1504  1.1930114506711  
 DUMP gesture mute clearsub  1504-1536 [ growl, mid ]   
 DUMP gesture stripsweep stab sweep stab.hpf 1536-1600  833.91049865618  
-DUMP gesture reveal horn  1600-1664   0.27998880775645 
-DUMP gesture reveal melodica  1600-1664   0.27998880775645 
 DUMP gesture mute subout  1600-1744 [ bass ]   
 DUMP gesture sweep sweep into the return  1680-1744  1110.1067374896  
 DUMP gesture stripsweep hat sweep hat.hpf 1696-1728  918.66445800746  

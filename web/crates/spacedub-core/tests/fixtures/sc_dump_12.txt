@@ -349,7 +349,7 @@ DUMP gesture throw kick to chamber kick.throw_chamber 183-186
 DUMP gesture sweep sweep  224-256  2692.4022985104  
 DUMP gesture throw feed snare.throw_echo 240-251    
 DUMP gesture runaway runaway  248-256    
-DUMP gesture swell second head swell echo.head2 288-320  0.4  
+DUMP gesture swell chorus swell x_chorus 288-320  0.4  
 DUMP gesture throw growl to spring growl.throw_spring 319-322    
 DUMP gesture mute drumsonly  384-512 [ bass, growl, mid, stab, skank, organ ]   
 DUMP gesture news headline  384-432   0.94527445870697 
@@ -364,7 +364,7 @@ DUMP gesture throw growl to echo growl.throw_echo 687-690
 DUMP gesture ghost stab ghost  701-706    
 DUMP gesture throw stab to echo stab.throw_echo 701-704    
 DUMP gesture throw growl to echo growl.throw_echo 719-722    
-DUMP gesture swell hat phaser swell x_phase_hat 736-768  0.72  
+DUMP gesture swell chords phaser swell x_phase_chords 736-768  0.72  
 DUMP gesture strike strike  768-769    
 DUMP gesture throw hat to echo hat.throw_echo 769-772    
 DUMP gesture stripsweep skank sweep skank.hpf 800-832  2864.3362668513  
@@ -393,7 +393,6 @@ DUMP gesture reveal hand drums  1216-1344   0.5259904654352
 DUMP gesture strike strike  1216-1217    
 DUMP gesture ghost hat ghost  1249-1254    
 DUMP gesture throw hat to echo hat.throw_echo 1249-1252    
-DUMP gesture stripsweep skank sweep skank.hpf 1280-1344  2320.0267969689  
 DUMP gesture set kick thinned kick.hpf 1287-1293    
 DUMP gesture throw kick to echo kick.throw_echo 1287-1290    
 DUMP gesture mute chordsout  1312-1344 [ stab, skank, organ ]   
@@ -433,7 +432,6 @@ DUMP gesture reveal sigh  1920-1984   0.3099963726988
 DUMP gesture mute subout  1920-2016 [ bass ]   
 DUMP gesture set kick thinned kick.hpf 1975-1981    
 DUMP gesture throw kick to chamber kick.throw_chamber 1975-1978    
-DUMP gesture stripsweep skank sweep skank.hpf 1984-2048  1104.494565735  
 DUMP gesture sweep sweep into the return  1984-2016  976.01279198039  
 DUMP gesture set kick thinned kick.hpf 2007-2013    
 DUMP gesture throw kick to echo kick.throw_echo 2007-2010    

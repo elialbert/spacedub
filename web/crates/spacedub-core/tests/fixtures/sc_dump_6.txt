@@ -421,7 +421,7 @@ DUMP gesture smear smear  1520-1536  0.66666666666667
 DUMP gesture throw growl to spring growl.throw_spring 1535-1538    
 DUMP gesture throw growl to spring growl.throw_spring 1535-1538    
 DUMP gesture mute outro  1536-1664 [ stab, skank, organ ]   
-DUMP gesture swell echo phaser swell x_phase_echo 1600-1664  0.57  
+DUMP gesture swell cloud swell x_cloud 1600-1664  0.57  
 DUMP gesture wash washout  1664-1792    
 DUMP gesture airlock airlock  1792-1840    
 DUMP end

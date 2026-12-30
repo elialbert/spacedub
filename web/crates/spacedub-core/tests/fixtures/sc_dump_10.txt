@@ -391,7 +391,7 @@ DUMP gesture throw skank to echo skank.throw_echo 1507-1510
 DUMP gesture strike strike  1536-1537    
 DUMP gesture mute chordsout  1632-1664 [ stab, skank, organ ]   
 DUMP gesture sweep sweep into the return  1632-1664  1325.6388218677  
-DUMP gesture swell echo phaser swell x_phase_echo 1664-1728  0.64  
+DUMP gesture swell cloud swell x_cloud 1664-1728  0.64  
 DUMP gesture reveal melodica  1664-1792   0.64684204088843 
 DUMP gesture throw hat to spring hat.throw_spring 1665-1668    
 DUMP gesture throw snare to chamber snare.throw_chamber 1687-1690    
@@ -487,7 +487,7 @@ DUMP gesture stripsweep stab sweep stab.hpf 3232-3264  673.90638694017
 DUMP gesture recede recede  3264-3392 [ hat ]   
 DUMP gesture throw skank to echo skank.throw_echo 3267-3270    
 DUMP gesture stripsweep hat sweep hat.hpf 3328-3392  747.79333411317  
-DUMP gesture swell second head swell echo.head2 3360-3392  0.68  
+DUMP gesture swell cloud swell x_cloud 3360-3392  0.68  
 DUMP gesture sweep sweep  3376-3392  1400.0  
 DUMP gesture throw signature: snare to chamber snare.throw_chamber 3383-3386    
 DUMP gesture reveal sigh  3392-3456   0.43975068788964 
@@ -522,7 +522,7 @@ DUMP gesture sweep sweep into the return  3872-3904  1291.946172419
 DUMP gesture throw brake feed snare.throw_echo 3884-3892    
 DUMP gesture brake tape brake  3888-3904  1.4408940591108  
 DUMP gesture throw signature: snare to chamber snare.throw_chamber 3895-3898    
-DUMP gesture swell echo phaser swell x_phase_echo 3904-3968  0.69  
+DUMP gesture swell cloud swell x_cloud 3904-3968  0.69  
 DUMP gesture recede recede  3904-3968 [ hat ]   
 DUMP gesture mic recording  3928-3952   0.39280068799518 0.88201021537278
 DUMP gesture throw growl to echo growl.throw_echo 3935-3938    
@@ -576,7 +576,7 @@ DUMP gesture throw growl to echo growl.throw_echo 4815-4818
 DUMP gesture set kick thinned kick.hpf 4823-4829    
 DUMP gesture throw kick to spring kick.throw_spring 4823-4826    
 DUMP gesture sweep sweep into the return  4832-4864  1588.4835435247  
-DUMP gesture swell chords phaser swell x_phase_chords 4864-4928  0.82  
+DUMP gesture swell echo phaser swell x_phase_echo 4864-4928  0.82  
 DUMP gesture reveal melodica  4864-4928   0.14893866616717 
 DUMP gesture strike strike  4864-4865    
 DUMP gesture set kick thinned kick.hpf 4887-4893    

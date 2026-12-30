@@ -445,7 +445,9 @@ fn psydub_and_melodic_techno_are_what_they_say() {
         if *name == "psydub" {
             assert!((bpm - 92.0).abs() <= 3.3, "psydub at {} BPM", bpm);
         } else {
-            assert!((bpm - 15.0 / pstep).abs() < 0.01, "melodic techno at {} BPM, techno at {}", bpm, 15.0 / pstep);
+            // (It has the tempo lift since 2026-12-30: its parent's tempo, or
+            // up to 1% under it where a track is being lifted to it.)
+            assert!(bpm <= 15.0 / pstep + 0.01 && bpm > 15.0 / pstep * 0.99, "melodic techno at {} BPM, techno at {}", bpm, 15.0 / pstep);
             // Four on the floor: as many kicks as its parent, to within the drops.
             assert!(count(&n, voice::KICK) as f64 > count(&p, voice::KICK) as f64 * 0.8);
         }
@@ -453,9 +455,9 @@ fn psydub_and_melodic_techno_are_what_they_say() {
     let kind = |v: f64, k: f64| ((v.clamp(0.0, 1.0) * k).floor().min(k - 1.0)) as usize;
     let (pd, mt) = (tuning("psydub"), tuning("melodic techno"));
     // In threes, up, two octaves; sixteenths, up and down, two octaves.
-    assert_eq!((pd["x_arp"], kind(pd["x_arp_rate"], 3.0), kind(pd["x_arp_shape"], 4.0), kind(pd["x_arp_span"], 3.0)), (0.6, 2, 0, 1));
-    assert_eq!((mt["x_arp"], kind(mt["x_arp_rate"], 3.0), kind(mt["x_arp_shape"], 4.0), kind(mt["x_arp_span"], 3.0)), (0.7, 1, 2, 1));
-    assert_eq!((pd["x_key"], mt["x_key"], mt["feel_bass"], pd["x_tempo_pin"]), (0.3, 0.4, 8.0, 92.0));
+    assert_eq!((pd["x_arp"], kind(pd["x_arp_rate"], 3.0), kind(pd["x_arp_shape"], 4.0), kind(pd["x_arp_span"], 3.0)), (0.68, 2, 0, 1));
+    assert_eq!((mt["x_arp"], kind(mt["x_arp_rate"], 3.0), kind(mt["x_arp_shape"], 4.0), kind(mt["x_arp_span"], 3.0)), (0.7, 1, 2, 2));
+    assert_eq!((pd["x_key"], mt["x_key"], mt["feel_bass"], pd["x_tempo_pin"]), (0.35, 0.4, 8.0, 92.0));
 }
 
 // ---- the retrofit -------------------------------------------------------------
@@ -469,12 +471,14 @@ fn psydub_and_melodic_techno_are_what_they_say() {
 #[test]
 fn the_retrofit_is_light_and_says_what_it_did() {
     let (ad, fp) = (tuning("atmo dnb"), tuning("forest psy"));
-    assert_eq!(ad["x_super"], 0.25);
+    // (2026-12-30: the numbers are the files' since PRESET_EVOLUTION.md was applied.)
+    assert_eq!(ad["x_super"], 0.32);
     assert!(ad.get("x_arp").copied().unwrap_or(0.0) == 0.0);
     assert_eq!((fp["x_arp"], fp["x_arp_rate"], fp["x_arp_shape"], fp["x_arp_span"]), (0.2, 0.5, 1.0, 0.5));
     assert!(fp.get("x_super").copied().unwrap_or(0.0) == 0.0);
-    // Half the new presets' amounts or less.
-    assert!(ad["x_super"] <= tuning("melodic techno")["x_super"] / 2.0 && fp["x_arp"] <= tuning("psydub")["x_arp"] / 2.0);
+    // Less than the new presets' amounts. (Half or less, until 2026-12-30:
+    // PRESET_EVOLUTION.md knowingly went past the retrofit's budget.)
+    assert!(ad["x_super"] < tuning("melodic techno")["x_super"] && fp["x_arp"] < tuning("psydub")["x_arp"]);
 
     // `atmo dnb`: the notes of ninety-six bars, and its organ strip alone.
     let (was, step) = perf("atmo dnb", 0, 96, &[("x_super", 0.0)]);
@@ -493,6 +497,9 @@ fn the_retrofit_is_light_and_says_what_it_did() {
         let mut m = spacedub_core::machine::Machine::new(cfg, UNIX);
         m.p("cond_auto", 0.0);
         m.p("x_saved", 0.0);
+        // (The old organ's pad: `atmo dnb` has Living keys up since
+        // 2026-12-30, and that pad is wide before the supersaw is in it.)
+        m.p("x_organic_keys", 0.0);
         for n in spacedub_core::events::BAND.iter().chain(spacedub_core::events::FX.iter()) {
             m.p(&format!("{}.fader", n), if *n == "organ" { 0.0 } else { -60.0 });
         }

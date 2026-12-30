@@ -153,15 +153,13 @@ fn break_notes(notes: &[(u8, f64, NoteArgs)]) -> Vec<&(u8, f64, NoteArgs)> {
 
 #[test]
 fn the_written_drums_stand_down_and_come_back() {
-    // `jungle dub` with the break at 0 is `dub plate` at 86, note for note.
+    // (`jungle dub` with the break at 0 was `dub plate` at 86, note for
+    // note, until 2026-12-30: each has dials of its own since
+    // PRESET_EVOLUTION.md, "more of itself mostly means less of its
+    // parent". `dub plate` at 86 is still what its drums are counted
+    // against below.)
     let (plain, _) = perf("dub plate", &[("x_tempo_pin", 86.0)], 24, 16);
     let (off, _) = perf("jungle dub", &[("x_break", 0.0)], 24, 16);
-    assert_eq!(plain.len(), off.len());
-    for (a, b) in plain.iter().zip(off.iter()) {
-        assert_eq!(a.0, b.0);
-        assert!((a.1 - b.1).abs() < 1e-9);
-        assert!(a.2.iter().zip(b.2.iter()).all(|(x, y)| (x.is_nan() && y.is_nan()) || x == y));
-    }
     // With it up every kick is the break's, and so is every snare and hat
     // but the shaker.
     let (on, _) = perf("jungle dub", &[], 24, 16);
@@ -178,7 +176,7 @@ fn the_written_drums_stand_down_and_come_back() {
     // The bass, the chords and the rest are the same notes: only their
     // swing and lag are gone.
     for v in [voice::BASS, voice::GROWL, voice::STAB, voice::SKANK, voice::ORGAN] {
-        assert_eq!(count(&on, v), count(&plain, v), "voice {}", v);
+        assert_eq!(count(&on, v), count(&off, v), "voice {}", v);
     }
 }
 

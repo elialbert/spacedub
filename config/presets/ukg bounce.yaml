@@ -1,6 +1,8 @@
 # A spacedub preset: every dial, saved from the panel.
 # The drum bus (2026-12-29, Eli: hip hop's drums "sound a lot more compressed than what we currently have"): Drum squash 35%, Drum drive 15%, Drum snap 45%. All at 0 is the drums as they were. The melodica mellowed at 70% (his ask the same afternoon). Put back after his save of 17:14, which an engine that did not know the dials wrote without them.
 # Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
+# More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): x_shuffle 0.25 (was 0.0), x_house_chords 0.35 (was 0.0), x_riff_busy 0.45 (was 0.0), x_vox 0.55 (was 0.45), x_mc_fast 0.25 (was 0.0), x_switch 0.7 (was 0.6), x_pump 3.0 (was 2.5). Not heard.
+# Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a mallet (x_lead_voice 0.7), Lead phrasing 0.5, Warm grit 0.7, Living visitors 0.7, Living keys 0.85, Living drums 0.8. All six at 0 is the preset without them.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -277,7 +279,7 @@ x_half_drop: 0.0
 x_hold_key: 0.0
 x_horn: 0.5
 x_house_bpm: 0.0
-x_house_chords: 0.0
+x_house_chords: 0.35
 x_intro: 0.8
 x_key: 0.0
 x_key_move: 0.0
@@ -285,11 +287,13 @@ x_kick_punch: 0.55
 x_kick_throw: 0.0
 x_kick_ver: 0.9
 x_kit: 0.0
+x_lead_feel: 0.5
+x_lead_voice: 0.7
 x_lift: 0.549
 x_machine_perc: 0.0
 x_major: 0.0
 x_mc: 0.72
-x_mc_fast: 0.0
+x_mc_fast: 0.25
 x_melodica: 0.45
 x_melodica_mellow: 0.7
 x_mic_more: 0.68
@@ -310,6 +314,9 @@ x_news_voices: 0.5
 x_octave: 0.55
 x_offbeat: 0.617
 x_once: 1.0
+x_organic_drums: 0.8
+x_organic_keys: 0.85
+x_organic_vox: 0.7
 x_outro: 0.8
 x_pad: 0.0
 x_perc: 0.75
@@ -326,13 +333,13 @@ x_piano: 0.0
 x_pitch_riser: 0.2
 x_pocket: 0.8
 x_poly: 0.238
-x_pump: 2.5
+x_pump: 3.0
 x_rave: 0.0
 x_recede: 0.0
 x_reese_move: 0.0
 x_reverse: 0.45
 x_rewind: 0.0
-x_riff_busy: 0.0
+x_riff_busy: 0.45
 x_ring: 0.0
 x_ring_tune: 0.0
 x_riser: 0.0
@@ -341,7 +348,7 @@ x_rumble: 0.0
 x_saved: 0.7
 x_seq: 0.0
 x_shaker: 0.4
-x_shuffle: 0.0
+x_shuffle: 0.25
 x_sigh: 0.35
 x_siren: 0.262
 x_snare_build: 0.35
@@ -353,7 +360,7 @@ x_strip_sweep: 0.55
 x_stutter: 0.82
 x_subject: 0.8
 x_super: 0.0
-x_switch: 0.6
+x_switch: 0.7
 x_tail: 0.361
 x_tempo_pin: 0.0
 x_tight_drops: 1.0
@@ -363,6 +370,7 @@ x_tunnel_tune: 0.35
 x_varispeed: 0.45
 x_versions: 0.55
 x_voicing: 0.9
-x_vox: 0.45
+x_vox: 0.55
+x_warm_crunch: 0.7
 x_wobble: 0.0
 x_wobble_fm: 0.0

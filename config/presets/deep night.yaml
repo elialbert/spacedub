@@ -4,6 +4,8 @@
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
 # Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
+# More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): chamber.time 11.5 (was 10.5), echo.smear 0.95 (was 0.85), x_phase_echo 0.52 (was 0.45), x_space_duck 4.5 (was 3.5), x_cloud 0.15 (was 0.0), x_cloud_pitch 0.2 (was 0.5), x_tail 0.72 (was 0.65). Not heard.
+# Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a mallet (x_lead_voice 0.7), Lead phrasing 0 (it moves notes, and this is the station's night preset, whose fixtures are posted by hand), Warm grit 0.85, Living visitors 0.85, Living keys 0.85, Living drums 0.6. All six at 0 is the preset without them.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -27,7 +29,7 @@ chamber.send_chamber: -60.0
 chamber.send_echo: -60.0
 chamber.send_spring: -60.0
 chamber.size: 4.5
-chamber.time: 10.5
+chamber.time: 11.5
 cond_auto: 1.0
 cond_density: -0.15
 cond_tension: -0.15
@@ -56,7 +58,7 @@ echo.send_chamber: -60.0
 echo.send_echo: -60.0
 echo.send_spring: -60.0
 echo.shift_hz: 0.0
-echo.smear: 0.85
+echo.smear: 0.95
 echo.time: 0.31
 echo.width: 0.85
 echo.wow: 0.62
@@ -225,8 +227,8 @@ x_brake: 0.35
 x_build_filter: 0.3
 x_causal: 1.0
 x_chord_fm: 0.0
-x_cloud: 0.0
-x_cloud_pitch: 0.5
+x_cloud: 0.15
+x_cloud_pitch: 0.2
 x_console: 0.0
 x_drift: 0.85
 x_drone: 0.45
@@ -243,6 +245,8 @@ x_horn: 0.45
 x_intro: 0.6
 x_kick_throw: 0.2
 x_kick_ver: 0.3
+x_lead_feel: 0.0
+x_lead_voice: 0.7
 x_mc: 0.0
 x_melodica: 0.35
 x_melodica_mellow: 0.7
@@ -259,11 +263,14 @@ x_news_vary: 0.55
 x_octave: 0.65
 x_offbeat: 0.3
 x_once: 1.0
+x_organic_drums: 0.6
+x_organic_keys: 0.85
+x_organic_vox: 0.85
 x_outro: 0.6
 x_perc: 0.2
 x_persona: 0.9
 x_phase_chords: 0.28
-x_phase_echo: 0.45
+x_phase_echo: 0.52
 x_phase_fb: 0.35
 x_phase_hat: 0.2
 x_phase_rate: 0.06
@@ -278,14 +285,15 @@ x_rumble: 0.35
 x_saved: 0.4
 x_sigh: 0.72
 x_siren: 0.1
-x_space_duck: 3.5
+x_space_duck: 4.5
 x_strip_sweep: 0.2
 x_stutter: 0.0
 x_subject: 0.65
 x_switch: 0.25
-x_tail: 0.65
+x_tail: 0.72
 x_tunnel: 0.0
 x_tunnel_tune: 0.35
 x_varispeed: 0.75
 x_versions: 0.65
 x_voicing: 0.5
+x_warm_crunch: 0.85
