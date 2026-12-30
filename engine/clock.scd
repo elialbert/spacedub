@@ -19,6 +19,9 @@
 	var riddims = ctx[\riddims], mix = ctx[\seedMix];
 	var tz, dayOf, layout, cache = IdentityDictionary.new, held = nil, epochHand = 1767225600;
 	var daySeed, riddimFor, find, tintNow, feelNow, cacheKey = nil, pendKey = nil, pendAt = 0;
+	// A day being dealt behind the band: its key, and a count that says
+	// which deal is the one wanted (see `find`).
+	var dealKey = nil, dealGen = 0;
 
 	// The lean on the day's keys, or nil. See riddim.scd.
 	tintNow = {
@@ -86,7 +89,9 @@
 	};
 
 	// The day's riddims with their start times.
-	layout = { |day, tint, feel|
+	// (`pause` is called after each riddim: a deal behind the band waits a
+	// moment there, so that the notes go out between two riddims.)
+	layout = { |day, tint, feel, pause|
 		var start = (day * 86400) + 14400 - tz, end = start + 86400, t = start, k = 0, out = List.new;
 		while { t < end } {
 			// With the station on (desk.scd), each riddim is written with
@@ -102,6 +107,7 @@
 			out.add((riddim: r, start: t, end: t + len));
 			t = t + len;
 			k = k + 1;
+			pause.value;
 		};
 		out.asArray;
 	};
@@ -116,9 +122,47 @@
 		// A dial being dragged crosses many steps, and dealing a day is
 		// some sixty riddims of work on the thread that plays the notes.
 		// So the old day plays on until the dial has rested a moment.
+		//
+		// And while the band plays the new day is dealt behind it, a riddim
+		// at a time with the notes going out between, and the old day plays
+		// until it is whole. Dealt in one go it held this thread for 1.3 to
+		// 2.2 seconds, every step due in that time was left out, and the
+		// band stopped for as long. (Eli, 2026-12-29, on `ukg bounce`:
+		// "marked pauses in the music when i adjust off the one, odd
+		// cycles". The dev engine's capture had 1.0 to 2.2 s of nothing
+		// after each move.) With the band stopped it is dealt at once, as
+		// it was, so that a dump asked for after a dial is the new day's.
+		if(list.notNil and: { key == cacheKey } and: { dealKey.notNil }) { dealKey = nil; dealGen = dealGen + 1 };
 		if(list.notNil and: { key != cacheKey }) {
 			if(key != pendKey) { pendKey = key; pendAt = Main.elapsedTime };
-			if((Main.elapsedTime - pendAt) < 0.25) { key = cacheKey };
+			if((Main.elapsedTime - pendAt) < 0.25) { key = cacheKey } {
+				if((ctx[\seqRunning] !? { |f| f.value }) == true) {
+					if(key != dealKey) {
+						var gen = dealGen + 1, wanted = key;
+						dealKey = key;
+						dealGen = gen;
+						Routine {
+							// (Each wait is to a few milliseconds past the real
+							// clock. A riddim takes longer to write than any
+							// short wait, and a routine that waits less than it
+							// worked is always the one most overdue: it ran
+							// before every tick of the band's, which fell 0.85 s
+							// behind in a deal of a second and a half.)
+							var made = layout.(day, tint, feel, {
+								((Main.elapsedTime - thisThread.seconds).max(0) + 0.004).wait;
+								if(gen != dealGen) { nil.alwaysYield };
+							});
+							if(gen == dealGen) {
+								cache = IdentityDictionary.new;
+								cacheKey = wanted;
+								cache[day] = made;
+								dealKey = nil;
+							};
+						}.play(SystemClock);
+					};
+					key = cacheKey;
+				};
+			};
 		};
 		if(list.isNil or: { key != cacheKey }) {
 			// Keep today and drop the rest. A new lean on the keys moves

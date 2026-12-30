@@ -125,7 +125,16 @@ pub mod ctl {
     /// The cloud's grains moved by so many semitones: the conductor's
     /// (the held chord that leads a key change, `x_hold_key`).
     pub const CL_SHIFT: usize = B + 58;
-    pub const N: usize = B + 59;
+    /// The drum bus (`x_drum_squash`, `x_drum_drive`, `x_drum_snap`): the
+    /// kick's, the snare's, the hat's and the hand drums' strips through
+    /// one drive and one compressor.
+    pub const DB_SQUASH: usize = B + 59;
+    pub const DB_DRIVE: usize = B + 60;
+    pub const DB_SNAP: usize = B + 61;
+    /// The melodica mellowed (`x_melodica_mellow`): read by the voice as a
+    /// note starts.
+    pub const ML_MELLOW: usize = B + 62;
+    pub const N: usize = B + 63;
 
     /// What every control is before the desk has set it: the SynthDefs'
     /// own defaults.
@@ -156,6 +165,7 @@ pub mod ctl {
         c[TN_ROOT] = 49.0;
         c[CH_BAR] = 2.5;
         c[CL_PITCH] = 0.5;
+        c[DB_SNAP] = 0.3;
         c
     }
 }

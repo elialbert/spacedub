@@ -2,6 +2,7 @@
 # Desert-space mysticism: every minor riddim takes the flat second, gliding slide bass with b2 pickups and sagging tails, Phrygian melodica/horn, dark chord phaser and bowed-glass drone.
 # Tuned to showcase the Lab and Desk controls. Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 0.2
@@ -242,6 +243,7 @@ x_kick_throw: 0.321
 x_kick_ver: 0.45
 x_mc: 0.0
 x_melodica: 0.82
+x_melodica_mellow: 0.7
 x_mic_more: 0.0
 x_mic_vary: 0.5
 x_micro: 0.0

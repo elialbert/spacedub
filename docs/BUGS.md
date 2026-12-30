@@ -736,6 +736,53 @@ What was a bug is below; what was left is at the end.
       `scripts/make-preset.py` would write over a preset, his four among
       them.
 
+64. **FIXED. The band stopped for a second or two after a character dial was moved** (`engine/clock.scd`, `find`; SuperCollider only)
+    - Eli, 2026-12-29, on `ukg bounce`: "i'm getting marked pauses in the
+      music when i adjust off the one, odd cycles, tempo lift- is this
+      expected?"
+    - Off the one and Odd cycles are character dials: when one comes to
+      rest the day's riddims are written again (some three hundred of
+      them). That was done in one go on the thread that plays the notes,
+      which it held for 1.3 to 2.2 seconds; every step due in that time
+      was left out as late, and the band stopped for as long. The dev
+      engine's capture had 1.0 to 2.2 s of nothing after each of four
+      moves.
+    - While the band plays the new day is now dealt behind it, a riddim
+      at a time, with each wait taken to a few milliseconds past the real
+      clock; the old day plays until the new one is whole (about two
+      seconds after the dial rests) and is then swapped in. With the band
+      stopped the day is dealt at once, as it was, so a dump asked for
+      after a dial is the new day's. The same four moves leave no gap and
+      the tick is never 30 ms behind.
+    - A first try waited 2 ms after each riddim. A riddim takes longer
+      than that to write, so the routine was always the most overdue
+      thing on the clock and ran ahead of every tick: the band fell 0.85
+      s behind and still dropped out.
+    - Not the tempo map, which was the first suspect (the lift was at
+      55%): the gaps are there with the lift at 0. The browser engine
+      deals a day in a few milliseconds and has no gap
+      (`tests/keepplace.rs`).
+    - **The clip of his mark at 17:06 is not this.** The same thirteen
+      quiet seconds come out of the browser engine at that moment with
+      the mark's dials and nothing moved: it is the script's outro on
+      that track (the bass out from bar 120, the kick from 128, the wash
+      from 136). Whether sixteen bars without the bass is too long an
+      ending is a question for him (`docs/LISTENING.md`).
+    - Tempo lift is a dial of time and not a character dial: moving it
+      moves the map under the band, which can still jump or wait a beat
+      or two (53, 55, and the dial's own line on the page). Not changed.
+
+65. **FIXED. The board's strip meters stood at nought** (`engine/desk.scd`, `sdStrip`; SuperCollider only; found by another session reading the code)
+    - Since the review's commit of 15:44 (63), on any engine started
+      after it. The reading was latched by an audio-rate impulse one
+      sample long, read once a control block of 64 samples: the latch
+      fired only if the impulse fell on that sample, which it did not.
+    - The trigger is at control rate now, and the peak is put back to the
+      signal one sample after the block's reading is taken. On the dev
+      engine the kick's strip read above nought in 359 of 400 readings
+      over forty seconds of `ukg bounce`, and every strip that played had
+      a level. Nothing in the signal path.
+
 **Left, for his ear or for another day:**
 
 - Footwork in threes on a swung riddim: the hits that fall inside an odd

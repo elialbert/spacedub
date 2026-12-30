@@ -2381,6 +2381,8 @@
 			// For the desk, after a preset is loaded: the tempo dial back
 			// on the riddim in play (the spoken lines' pulse and a
 			// recording's stutter go by it).
+			// (The clock deals a new day behind the band while it plays.)
+			ctx[\seqRunning] = { running };
 			ctx[\bandTempo] = { if(running and: { riddim.notNil }) { ctx[\deskSet].(\tape_bpm, riddim[\bpm]) } };
 			pick = ctx[\schedule].(wallNow.());
 			riddim = pick[\riddim];

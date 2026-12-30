@@ -205,6 +205,12 @@ impl Desk {
         d.add("x_chorus_kind", 0.0, 1.0, 0.0, Func::Ctl(ctl::CH_KIND, Conv::Lin), true);
         // The gated room on the snare's strip.
         d.add("x_gate", 0.0, 1.0, 0.0, Func::Ctl(ctl::GT_MIX, Conv::Lin), true);
+        // The drum bus: one drive and one compressor over the drum strips.
+        d.add("x_drum_squash", 0.0, 1.0, 0.0, Func::Ctl(ctl::DB_SQUASH, Conv::Lin), true);
+        d.add("x_drum_drive", 0.0, 1.0, 0.0, Func::Ctl(ctl::DB_DRIVE, Conv::Lin), true);
+        d.add("x_drum_snap", 0.0, 1.0, 0.3, Func::Ctl(ctl::DB_SNAP, Conv::Lin), true);
+        // The melodica mellowed: a rounder, darker, quieter reed.
+        d.add("x_melodica_mellow", 0.0, 1.0, 0.0, Func::Ctl(ctl::ML_MELLOW, Conv::Lin), true);
         // The ring modulator on the echo's return, and its sine's pitch.
         d.add("x_ring", 0.0, 1.0, 0.0, Func::Ctl(ctl::RG_MIX, Conv::Lin), true);
         d.add("x_ring_tune", 0.0, 1.0, 0.0, Func::Ctl(ctl::RG_TUNE, Conv::Lin), true);

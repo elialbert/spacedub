@@ -67,6 +67,11 @@
 	// New ground, batch 4: the gated room on the snare's strip, and its
 	// level at full (set by measurement against the snare).
 	var gateRoom, gateLevel = 3.0;
+	// The drum bus (`x_drum_squash`, `x_drum_drive`, `x_drum_snap`): the
+	// strips on it, and what a drum's loudest hits reach on the desk (the
+	// snare's are 0.3 to 0.6 over the presets, the kick's 0.23 to 0.55),
+	// which the bus's figures are set against.
+	var drumNames = [\kick, \snare, \hat, \perc], drumBus, drumSynth, drumRef = 0.5;
 	// The strips the kick pumps (`x_pump`).
 	var pumped = [\stab, \skank, \organ, \melodica, \sigh, \horn, \drone];
 
@@ -251,8 +256,15 @@
 		// It is read ten times a second, so it is the peak of the tenth of
 		// a second before (a hat between two readings is not missed, as
 		// the browser engine's is not), over a fall of 0.3 s.
-		lvTr = Impulse.ar(10);
-		Out.kr(lvBus, Latch.kr(A2K.kr(Peak.ar(Amplitude.ar(max(toDesk[0].abs, toDesk[1].abs), 0.0005, 0.3), Delay1.ar(lvTr))), A2K.kr(lvTr)));
+		// (The reading is latched by a control-rate trigger. It was an
+		// audio-rate impulse one sample long read once a control block,
+		// which is seen only if it lands on that sample: the latch never
+		// fired and every strip's meter on the board stood at nought from
+		// the engine's start of 2026-12-29 after 15:44. The peak is put
+		// back to the signal one sample after the block's reading is
+		// taken, so nothing between two readings is lost.)
+		lvTr = Impulse.kr(10);
+		Out.kr(lvBus, Latch.kr(A2K.kr(Peak.ar(Amplitude.ar(max(toDesk[0].abs, toDesk[1].abs), 0.0005, 0.3), T2A.ar(lvTr, 1))), lvTr));
 		Out.ar(busE, src * Lag.kr((sendE + (throwE.clip(0, 1) * throwLvl)).clip(0, 2), 0.02));
 		Out.ar(busS, src * Lag.kr((sendS + (throwS.clip(0, 1) * throwLvl)).clip(0, 2), 0.02));
 		Out.ar(busC, src * Lag.kr((sendC + (throwC.clip(0, 1) * throwLvl)).clip(0, 2), 0.02));
@@ -611,6 +623,43 @@
 		ReplaceOut.ar(bus, in + wet);
 	}).add;
 
+	// The drum bus (`x_drum_squash`, `x_drum_drive`, `x_drum_snap`): the
+	// kick's, the snare's (which has the clap), the hat's and the hand
+	// drums' (which has the machine percussion) strips go to a bus of
+	// their own on the way to the desk, and through one drive and one
+	// compressor there, as the drums of a hip hop record are. The strips
+	// are as they were, their sends too.
+	//   drive    into a soft clip whose knee is at the loudest hits, up to
+	//            15.6 dB harder, and brought back down by six tenths of
+	//            that: at full the quiet is 6.2 dB up and a hit at the
+	//            reference 9.4 dB down, with a flat top. All of it from
+	//            20% of the dial; under that it is mixed in.
+	//   squash   a compressor, the two sides moved together by the louder:
+	//            the threshold 30 dB under the loudest hits, the slope 1
+	//            less 0.75 of the dial (4 to 1 at full), out in 100 ms;
+	//            then everything up by 14 dB times the dial. So the
+	//            tails, the ghost notes and the hats come up and the hits
+	//            are held where they were.
+	//   snap     how long the compressor takes to close: 2 ms at 0, when
+	//            the front of each hit is flattened with the rest, to 30
+	//            ms at full, when it gets through whole.
+	//   ceiling  after the makeup, a soft clip at 3.5 dB over the loudest
+	//            hits (all of it from 20% of Squash), so the fronts that
+	//            get through are clipped and no louder than that.
+	// With both dials at 0 the drums go across the bus as they are: what
+	// the bus makes, less what went in, is added by nothing.
+	SynthDef(\sdDrumBus, { |in = 0, out = 0, squash = 0, drive = 0, snap = 0.3|
+		var dry = In.ar(in, 2);
+		var s = Lag.kr(squash.clip(0, 1), 0.1), d = Lag.kr(drive.clip(0, 1), 0.1);
+		var on = Lag.kr(((squash > 0.0001) + (drive > 0.0001)).min(1), 0.05);
+		var g = 1 + (5 * d), slope = 1 - (0.75 * s), ceil = drumRef * 1.5;
+		var x = dry + (((((dry * (g / drumRef)).tanh * (drumRef / (g ** 0.6)))) - dry) * (d * 5).min(1));
+		var wet = Compander.ar(x, max(x[0].abs, x[1].abs), drumRef * 0.0316, 1, slope,
+			0.002 + (0.028 * snap.clip(0, 1)), 0.1) * (14 * s).dbamp;
+		wet = wet + ((((wet / ceil).tanh * ceil) - wet) * (s * 5).min(1));
+		Out.ar(out, dry + (Sanitize.ar(wet - dry) * on));
+	}).add;
+
 	// Room tone: mains hum (50 Hz, as in Kingston), air and hiss. Quiet.
 	// It is there to give the echo something to chew on when the band is
 	// muted. Off when the engine starts.
@@ -779,6 +828,7 @@
 			outGroup = Group.after(retGroup);
 
 			deskBus = Bus.audio(s, 2);
+			drumBus = Bus.audio(s, 2);
 			inBus = IdentityDictionary.new;
 			stripNames.do { |n| inBus[n] = Bus.audio(s, 2) };
 			ctx[\inBus] = inBus;
@@ -811,11 +861,13 @@
 				var isRet = fxNames.includes(n);
 				var buses = if(isRet) { fbBus } { sendBus };
 				strips[n] = Synth(\sdStrip, [
-					\in, inBus[n], \out, deskBus,
+					\in, inBus[n], \out, if(drumNames.includes(n)) { drumBus } { deskBus },
 					\busE, buses[0], \busS, buses[1], \busC, buses[2],
 					\lvBus, levelBus.index + i
 				], if(isRet) { retGroup } { stripGroup });
 			};
+			// The drum bus, after every source strip and before the effects.
+			drumSynth = Synth(\sdDrumBus, [\in, drumBus, \out, deskBus], stripGroup, \addToTail);
 			// In-place ahead of the kick strip so kick.mute and kick.hpf govern the rumble too.
 			rumble = Synth(\sdRumble, [\bus, inBus[\kick]], strips[\kick], \addBefore);
 			// The chorus, ahead of each chord strip in the same way.
@@ -993,6 +1045,12 @@
 			ctx[\gateOpen] = { |when|
 				if((values[\x_gate] ? 0) > 0) { s.sendBundle(when.max(0.01), gateRoom.setMsg(\t_open, 1)) };
 			};
+			// The drum bus: one drive and one compressor over the drum strips.
+			add.(\x_drum_squash, 0, 1, 0, { |v| drumSynth.set(\squash, v) });
+			add.(\x_drum_drive, 0, 1, 0, { |v| drumSynth.set(\drive, v) });
+			add.(\x_drum_snap, 0, 1, 0.3, { |v| drumSynth.set(\snap, v) });
+			// The melodica mellowed (band.scd reads it as a note starts).
+			add.(\x_melodica_mellow, 0, 1, 0, { |v| ctx[\melodicaMellow] = v });
 			// The ring modulator on the echo's return, and its sine's pitch:
 			// fixed under a half, tuned to the key from a half. The synth
 			// pauses itself at 0 and is started again here.

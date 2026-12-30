@@ -337,6 +337,10 @@ so the kick and sub stay out of each other's way.
 | Chamber | Long, dark, for the far distance | SuperCollider built-ins or sc3-plugins |
 | Phaser | Mainly for hats | SuperCollider |
 
+The four drum strips (kick, snare, hat, hand drums) go to the desk across
+a bus of their own, which has a drive and a compressor (`x_drum_squash`,
+`x_drum_drive`, `x_drum_snap`; "The drum bus" below). At 0 it adds nothing.
+
 The master bus, in strict order: shared saturation → mono below ~100 Hz →
 steep subsonic HPF (36 dB/oct in all) + DC blocker → glue compression → gentle
 sub-band RMS ceiling → final safety HPF + DC blocker + brickwall true-peak
@@ -1349,6 +1353,9 @@ needs tables in triplets), a bus for the break (the kick's, the snare's
 and the hat's strips through one drive and one compressor: the only thing
 in the plan that would touch the signal path), and a hoover. Grit's "a few
 dB further into the chamber" waits for that bus too.
+(The bus was built on 2026-12-29, when he asked for hip hop's compressed
+drums: "The drum bus" below. The sends are still taken ahead of it, so
+Grit's few dB into the chamber are still not there.)
 
 What was measured (`tests/jungle.rs`, `tests/drops.rs`, `tests/safety.rs`,
 the dev SuperCollider engine):
@@ -3041,6 +3048,111 @@ at -26, -36 at -28 and -37.1 at -30, where they peaked at -23.5 as a
 fault and the hum alone peaks at -38.5. Nothing changes under 160 Hz
 (-46.7 dB, the hum), and the whole tone is more than 20 dB under the
 music. The dials at -70 and -80 in a file are the preset as it was.
+
+### The drum bus, and the melodica mellowed
+
+Built 2026-12-29 in both engines, each behind dials that rest at 0. Eli,
+listening to hip hop: "isn't it a thing that the drums sound a lot more
+compressed than what we currently have?" It is. Until now each drum had
+its own soft clip and the whole mix one gentle compressor (the glue), and
+Break squash only lifts the quiet hits' levels in the score: there was no
+compressor on the drums, so every hit died away to nothing before the
+next. Not heard.
+
+The kick's, the snare's (which has the clap), the hat's and the hand
+drums' (which has the machine percussion) strips go to a bus of their own
+on the way to the desk (`sdDrumBus` in `engine/desk.scd`, `DrumBus` in
+`dsp/desk.rs`). The strips are as they were, and their sends are taken
+before the bus as before: the echo and the chamber get the drums dry.
+
+| Control | Name | What it does |
+| --- | --- | --- |
+| Drum squash | `x_drum_squash` | 0 to 1, in Drums & groove. A compressor over the four strips together, both sides moved by the louder. The threshold is 30 dB under the drums' loudest hits (0.5 on the desk, which the snare's peaks are near on every preset), the ratio goes from 1 to 4 with the dial, it lets go in 100 ms, and everything after it is turned up by 14 dB times the dial. Then a soft clip 3.5 dB over the loudest hits (all of it from 20% of the dial), so that the fronts the compressor lets through are clipped and nothing leaves the bus louder than that. The hits stay about where they were and what is between them comes up. |
+| Drum drive | `x_drum_drive` | 0 to 1. Ahead of the compressor, the drums pushed up to 15.6 dB into a soft clip whose knee is at the loudest hits, and brought back down by six tenths of that: a sampler turned up too far. At full a hit at the reference is flat on top and 9 dB down, and the quiet is 6 dB up. All of it from 20% of the dial; under that it is mixed in. Works with Squash at 0. |
+| Drum snap | `x_drum_snap` | 0 to 1, resting at 30%. How long the compressor takes to close: 2 ms at 0, when the front of each hit is flattened with the rest, to 30 ms at full, when the whole crack gets through (and meets the clip). Does nothing with Squash at 0. |
+
+With Squash and Drive both at 0 the bus adds nothing: in the browser
+engine none of it runs and a render is the same sample for sample
+(`tests/drumbus.rs`); in SuperCollider the drums cross the bus as they
+are.
+
+What was measured (`tests/drumbus.rs`, renders of each engine's drums
+alone, and the dev SuperCollider engine):
+
+- **A hit at the reference with one 26 dB under it between**: at 25% the
+  loud hit's body is 0.9 dB down and the quiet one 3.5 up; at 50%, 1.7
+  down and 7.0 up; at 100%, 3.2 down and 14.0 up.
+- **`hip hop`'s drums alone, forty seconds**: the loud tenth of the 10 ms
+  windows that have sound in them is at -16.1 dB at rest, -16.6 at 50%
+  and -16.8 at 100%; the quiet quarter at -40.5, -37.6 and -35.5. So the
+  two are 24.4 dB apart at rest, 21.1 at 50% and 18.7 at 100%. On
+  `jungle dub` 27.1 dB at rest and 14.4 at 100%; on `tech house` 26.7 and
+  14.3; on `grime` with Drive at 100% too, 31.6 and 18.2.
+- **Snap**: at 100% of Squash the front of a hit is 5 dB louder with Snap
+  at 100% than at 0. The loudest sample of `hip hop`'s drums is 3.6 dB up
+  at 100% with Snap at 30% and 4.7 with Snap at 100%; the bus's clip is
+  what holds it there.
+- **The sub gets less, not more.** The compressor is hardest on the
+  kick, which is the loudest thing on the bus. With Squash and Drive at
+  100%, Snap at 100% and the four drums' faders at the top, sixty seconds
+  from bar 20: under 160 Hz 1.4 dB less on `hip hop` than with the bus
+  at rest, 3.3 less on `jungle dub`, 2.6 on `tech house`, 3.1 on `grime`.
+  The master's ceilings and limiter are after it as they were.
+- **The two engines**: `hip hop`'s drums alone at the same moment, each
+  engine, at rest, Squash 100%, Drive 100%, and 50% with 40%: the level,
+  the peak, the quarter and the tenth above, and the bands under 160 Hz,
+  to 1 kHz and to 8 kHz agree within 1.1 dB in all four (above 8 kHz
+  within 2, where the hats' noise differs from run to run).
+
+Who has it. The amounts are a guess at the style, for his ear:
+
+| Presets | Squash | Drive | Snap |
+| --- | --- | --- | --- |
+| `hip hop` | 60% | 40% | 40% |
+| `trip hop` | 50% | 35% | 35% |
+| `chill hip hop` | 45% | 20% | 40% |
+| `ragga jungle` | 50% | 35% | 30% |
+| `techstep` | 50% | 40% | 25% |
+| `jungle dub` | 45% | 25% | 30% |
+| `footwork` | 45% | 30% | 30% |
+| `grime`, `grime hook` | 45% | 35% | 30% |
+| `halftime` | 40% | 20% | 30% |
+| `dubstep wobble` | 40% | 25% | 35% |
+| `atmo dnb`, `liquid` | 35% | 10% | 35%, 40% |
+| `dancehall`, `dark dancehall` | 35% | 20%, 25% | 35%, 30% |
+| `electro` | 35% | 25% | 30% |
+| `ukg bounce` | 35% | 15% | 45% |
+| `deep 140`, `deep 140 space` | 30% | 10% | 35% |
+| `on-u live` | 30% | 20% | 35% |
+| `tech house`, `club 128` | 30% | 0 | 50% |
+| `techno`, `acid warehouse` | 30% | 15%, 20% | 45% |
+| `darkpsy` | 30% | 15% | 40% |
+| `mc session`, `dark rumble`, `forest psy` | 25% | 10% | 35%, 45%, 40% |
+| `melodic techno`, `piano house` | 25% | 0 | 50% |
+| `deep house`, `dub disco`, `amapiano`, `minimal` | 20% | 0 | 50% |
+
+The roots dub presets do not have it (their drums are a drummer in a
+room, and the desk's drive is theirs already), nor the five files that
+are never touched (`e1`, `plain`, `bare`, `biokinetics`, `dubstep`).
+
+**The melodica mellowed** (`x_melodica_mellow`, 0 to 1, in Visitors).
+Eli, the same afternoon: "i'm not loving the melodica sound ... make it
+sound less cheesy. maybe quieter overall". What made it a synthesizer's
+lead was the scoop up into every note, the vibrato, the narrow pulse's
+buzz with a saw beside it, and a hard band at 2.5 kHz. With the dial up
+the scoop goes (none at 100%), the vibrato comes down to a third, the
+first pulse goes from a third wide toward a square and is quieter, the
+saw goes from 0.3 to 0.05, the 2.5 kHz band from 0.4 to 0.12, the
+low-pass from 4.2 kHz to 2.1, the front takes 35 to 80 ms and the way out
+140 to 340, and the voice's level comes down by up to 4.4 dB. Measured on
+one A4 (`tests/drumbus.rs`): 2.5 dB quieter at 35%, 5.3 at 70%, 8.1 at
+100% (the darker tone is the rest of it); what is above 2 kHz is 10.5 dB
+under what is below it at rest, 13.8 at 70% and 16.4 at 100%; the note is
+at half its loudest after 23 ms at rest and 46 at 70%. The vocal chops,
+which play on the melodica's strip, are not touched: the dial is on the
+voice and not the strip. It is the desk's and not the sequencer's, so no
+note changes. Every preset but the five that are never touched has it at
+70%. At 0 it is the melodica it was.
 
 ### More bass: the first pair and a control
 

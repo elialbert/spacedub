@@ -14,9 +14,9 @@
 //!   master: the safety bus                   -> out
 
 use super::band::{Band, Cx};
-use super::desk::{Chamber, Chorus, Clip, Cloud, DeskOut, DevIn, Echo, Gate, MicPlay, News, Ring, Room, Rumble, Spring, Stereo, Strip, Tape, Tunnel, ZERO};
+use super::desk::{Chamber, Chorus, Clip, Cloud, DeskOut, DevIn, DrumBus, Echo, Gate, MicPlay, News, Ring, Room, Rumble, Spring, Stereo, Strip, Tape, Tunnel, DRUM_STRIPS, ZERO};
 use super::master::{Master, Meter, Tone};
-use super::ugens::SUB;
+use super::ugens::{clipf, SUB};
 use crate::events::{ctl, Event, NSTRIP, S_CHAMBER, S_ECHO, S_MIC, S_NEWS, S_ROOM, S_SPRING, S_TAPE};
 use crate::prng::Xo;
 use crate::safety;
@@ -49,6 +49,8 @@ pub struct Engine {
     chorus: [Chorus; 4],
     /// The gated room, on the snare's strip.
     gate: Gate,
+    /// The drum bus, over the four drum strips.
+    drum_bus: DrumBus,
     room: Room,
     desk_out: DeskOut,
     master: Master,
@@ -116,6 +118,7 @@ impl Engine {
             rumble: Rumble::new(sr),
             chorus: [Chorus::new(sr), Chorus::new(sr), Chorus::new(sr), Chorus::new(sr)],
             gate: Gate::new(sr),
+            drum_bus: DrumBus::new(sr),
             room,
             desk_out: DeskOut::new(sr),
             master: Master::new(sr),
@@ -187,6 +190,7 @@ impl Engine {
                 }
             }
             Event::Note { voice, p, .. } => {
+                self.band.mellow = clipf(self.ctl[ctl::ML_MELLOW], 0.0, 1.0);
                 let mut cx = Cx { sr: self.sr, isr: 1.0 / self.sr, lowest: safety::LOWEST_HZ as f32, rng: &mut self.rng };
                 self.band.note(voice, &p, wait, &mut cx);
             }
@@ -359,11 +363,25 @@ impl Engine {
         // ---- source strips ----------------------------------------------
         let mut desk: Stereo = ZERO;
         let mut sends: [Stereo; 3] = [ZERO; 3];
+        // (What the drum strips put on the desk is kept beside it while
+        // the drum bus runs: the bus adds what it makes of that, less it.)
+        let bussed = self.drum_bus.wanted(&self.ctl);
+        let mut drums: Stereo = ZERO;
         for i in 0..S_ECHO {
             let c = &self.ctl[ctl::strip(i, 0)..ctl::strip(i + 1, 0)];
             let was = desk;
             self.strips[i].process(&self.in_bus[i], self.live[i], c, &mut desk, &mut sends, sr);
             self.level_pk[i] = self.level_pk[i].max(added(&was, &desk));
+            if bussed && DRUM_STRIPS.contains(&i) {
+                for ch in 0..2 {
+                    for k in 0..SUB {
+                        drums[ch][k] += desk[ch][k] - was[ch][k];
+                    }
+                }
+            }
+        }
+        if bussed {
+            self.drum_bus.process(&drums, &mut desk, &self.ctl);
         }
 
         // ---- effects: each reads its send bus, and what the return

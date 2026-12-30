@@ -424,18 +424,26 @@
 
 	// Melodica: a reed. Two pulses and a saw a little apart, a breath of
 	// noise, a scoop up into the note and a vibrato that arrives late.
-	SynthDef(\sdMelodica, { |out = 0, freq = 440, amp = 1, dur = 0.5, pan = -0.12, deep = 0, crunch = 0, scoop = 0.4|
-		var hold = dur.max(0.08);
-		var env = EnvGen.ar(Env([0, 1, 0.8, 0], [0.035, hold, 0.14], [2, 0, -3]), doneAction: 2);
-		var vib = SinOsc.kr(5.2 + Rand(-0.4, 0.4)) * EnvGen.kr(Env([0, 0, 1], [0.18, 0.3])) * 0.006;
-		var f = freq * (1 - (scoop * 0.03 * EnvGen.kr(Env([1, 0], [0.07], -3)))) * (1 + vib);
+	// `mellow` (`x_melodica_mellow`) takes the synthesizer out of it: the
+	// scoop goes, the vibrato is a third of what it was, the first pulse
+	// is nearer a square (hollow, where the narrow one buzzes) and
+	// quieter, the saw is nearly gone, the band at 2.5 kHz that makes it
+	// honk is down, the low-pass comes down to half, the front is slower
+	// and the way out longer, and the whole voice is up to 4.4 dB
+	// quieter. At 0 it is the melodica it was.
+	SynthDef(\sdMelodica, { |out = 0, freq = 440, amp = 1, dur = 0.5, pan = -0.12, deep = 0, crunch = 0, scoop = 0.4, mellow = 0|
+		var hold = dur.max(0.08), m = mellow.clip(0, 1);
+		var env = EnvGen.ar(Env([0, 1, 0.8, 0], [0.035 + (0.045 * m), hold, 0.14 + (0.2 * m)], [2, 0, -3]), doneAction: 2);
+		var vib = SinOsc.kr(5.2 + Rand(-0.4, 0.4)) * EnvGen.kr(Env([0, 0, 1], [0.18, 0.3])) * 0.006 * (1 - (0.67 * m));
+		var f = freq * (1 - (scoop * 0.03 * (1 - m) * EnvGen.kr(Env([1, 0], [0.07], -3)))) * (1 + vib);
 		var breath = EnvGen.kr(Env([0.6, 1, 0.9], [0.05, hold]));
-		var reed = (Pulse.ar(f, 0.32 + (breath * 0.1)) * 0.6) + (Saw.ar(f * 1.003) * 0.3) + (Pulse.ar(f * 0.997, 0.5) * 0.25);
+		var reed = (Pulse.ar(f, 0.32 + (0.12 * m) + (breath * 0.1 * (1 - m))) * (0.6 - (0.2 * m)))
+			+ (Saw.ar(f * 1.003) * (0.3 - (0.25 * m))) + (Pulse.ar(f * 0.997, 0.5) * 0.25);
 		var sig = reed + (BPF.ar(WhiteNoise.ar, (f * 3).clip(400, 9000), 0.6) * 0.06 * breath);
 		// The box it sounds in.
-		sig = BPF.ar(sig, 1100, 1.4) + (BPF.ar(sig, 2500, 0.8) * 0.4) + (sig * 0.15);
-		sig = LPF.ar(HPF.ar(sig, 250), 4200 * (1 - (deep * 0.45)));
-		sig = crunchFn.(sig * env * amp * 0.7, crunch * 0.5, 4500);
+		sig = BPF.ar(sig, 1100, 1.4) + (BPF.ar(sig, 2500, 0.8) * (0.4 - (0.28 * m))) + (sig * 0.15);
+		sig = LPF.ar(HPF.ar(sig, 250), 4200 * (1 - (deep * 0.45)) * (1 - (0.5 * m)));
+		sig = crunchFn.(sig * env * amp * (1 - (0.4 * m)) * 0.7, crunch * 0.5, 4500);
 		Out.ar(out, Pan2.ar(sig, pan));
 	}).add;
 
@@ -863,6 +871,9 @@
 		note: { |self, voice, when, args|
 			var strip = stripOf[voice] ? voice;
 			var bus = ctx[\inBus][strip];
+			// (The melodica mellowed is the desk's dial, `x_melodica_mellow`,
+			// and not the sequencer's: the note is the same note.)
+			if(voice == \melodica) { args = args ++ [\mellow, ctx[\melodicaMellow] ? 0] };
 			if(bus.notNil) {
 				s.sendBundle(when.max(0.01), Synth.basicNew(defs[voice], s)
 					.newMsg(ctx[\srcGroup], [\out, bus.index] ++ args, \addToHead));

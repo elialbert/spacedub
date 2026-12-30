@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # Deep 140 space: a candidate for Eli to compare with deep 140 (MORE_BASS.md). deep 140 with the Deep space bass in place of the sub roller: one held anchor, an answer after the snare or on a pickup with more of its harmonics, and the end of the second bar left empty. Made from deep 140 by an agent, 2026-12-29. Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# The drum bus (2026-12-29, Eli: hip hop's drums "sound a lot more compressed than what we currently have"): Drum squash 30%, Drum drive 10%, Drum snap 35%. All at 0 is the drums as they were. The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -236,6 +237,9 @@ x_drone: 0.5
 x_drop_gap: 0.6
 x_drop_impact: 0.2
 x_drop_trip: 0.1
+x_drum_drive: 0.1
+x_drum_snap: 0.35
+x_drum_squash: 0.3
 x_dub_build: 0.7
 x_ext9: 0.0
 x_fold: 0.0
@@ -249,6 +253,7 @@ x_kick_throw: 0.4
 x_kick_ver: 0.85
 x_mc: 0.0
 x_melodica: 0.22
+x_melodica_mellow: 0.7
 x_mic_more: 0.0
 x_mic_vary: 0.65
 x_micro: 0.0

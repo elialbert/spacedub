@@ -3,6 +3,7 @@
 # Tuned to showcase the Lab and Desk controls. Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # Tape hiss back in the room tone at -58 dB (2026-12-29, Eli: bring the hiss and the crackle back in small amounts for certain presets). It was a fault at -46; -70 is as it was. Not heard.
+# The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -243,6 +244,7 @@ x_kick_throw: 0.55
 x_kick_ver: 0.4
 x_mc: 0.42
 x_melodica: 0.28
+x_melodica_mellow: 0.7
 x_mic_more: 0.65
 x_mic_vary: 0.82
 x_micro: 0.0

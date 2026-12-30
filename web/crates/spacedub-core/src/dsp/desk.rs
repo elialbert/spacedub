@@ -1604,6 +1604,140 @@ impl Room {
     }
 }
 
+// ---- the drum bus -------------------------------------------------------
+
+/// The strips on the drum bus: the kick, the snare (which has the clap),
+/// the hat and the hand drums (which has the machine percussion).
+pub const DRUM_STRIPS: [usize; 4] = [3, 4, 5, 10];
+/// What a drum's loudest hits reach on the desk: the snare's are 0.3 to 0.6
+/// over the presets, the kick's 0.23 to 0.55. The bus's figures are set
+/// against it. The same number as desk.scd's `drumRef`.
+pub const DRUM_REF: f32 = 0.5;
+/// The compressor's threshold, 30 dB under that.
+const DRUM_THRESH: f32 = DRUM_REF * 0.0316;
+/// And the most the bus lets out with Squash up: 3.5 dB over it.
+const DRUM_CEIL: f32 = DRUM_REF * 1.5;
+
+/// The drum bus (`x_drum_squash`, `x_drum_drive`, `x_drum_snap`): what the
+/// four drum strips put on the desk, through one drive and one compressor,
+/// as the drums of a hip hop record are. See `sdDrumBus` in desk.scd.
+///
+///   drive    into a soft clip whose knee is at the loudest hits, up to
+///            15.6 dB harder, and brought back down by six tenths of
+///            that: at full the quiet is 6.2 dB up and a hit at the
+///            reference 9.4 dB down, with a flat top. All of it from 20%
+///            of the dial; under that it is mixed in.
+///   squash   a compressor, the two sides moved together by the louder:
+///            the threshold 30 dB under the loudest hits, the slope 1
+///            less 0.75 of the dial (4 to 1 at full), out in 100 ms; then
+///            everything up by 14 dB times the dial. So the tails, the
+///            ghost notes and the hats come up and the hits are held
+///            where they were.
+///   snap     how long the compressor takes to close: 2 ms at 0, when the
+///            front of each hit is flattened with the rest, to 30 ms at
+///            full, when it gets through whole.
+///   ceiling  after the makeup, a soft clip at 3.5 dB over the loudest
+///            hits (all of it from 20% of Squash), so the fronts that get
+///            through are clipped and no louder than that.
+///
+/// The strips are as they were (their sends too): the bus adds what it
+/// makes less what went in. With both dials at 0 none of it runs.
+pub struct DrumBus {
+    sq_lag: Lag,
+    dr_lag: Lag,
+    on_lag: Lag,
+    pre_r: Ramp,
+    post_r: Ramp,
+    bd_r: Ramp,
+    mk_r: Ramp,
+    bc_r: Ramp,
+    on_r: Ramp,
+    comp: Compander,
+    snap: f32,
+    live: bool,
+    x: Stereo,
+    sr: f32,
+}
+impl DrumBus {
+    pub fn new(sr: f32) -> DrumBus {
+        let kr = krate(sr);
+        DrumBus {
+            sq_lag: Lag::new(0.1, kr),
+            dr_lag: Lag::new(0.1, kr),
+            on_lag: Lag::new(0.05, kr),
+            pre_r: Ramp::default(),
+            post_r: Ramp::default(),
+            bd_r: Ramp::default(),
+            mk_r: Ramp::default(),
+            bc_r: Ramp::default(),
+            on_r: Ramp::default(),
+            comp: Compander::new(0.011, 0.1, sr),
+            snap: -1.0,
+            live: false,
+            x: ZERO,
+            sr,
+        }
+    }
+    /// Whether the bus will run this block: the engine keeps what the drum
+    /// strips put on the desk only then.
+    pub fn wanted(&self, c: &[f32]) -> bool {
+        self.live || c[ctl::DB_SQUASH] > 1e-4 || c[ctl::DB_DRIVE] > 1e-4
+    }
+    /// `drums` is what the drum strips put on the desk this block, which
+    /// is in `desk` already.
+    pub fn process(&mut self, drums: &Stereo, desk: &mut Stereo, c: &[f32]) {
+        let (sq, dr) = (clipf(c[ctl::DB_SQUASH], 0.0, 1.0), clipf(c[ctl::DB_DRIVE], 0.0, 1.0));
+        let s = self.sq_lag.next(sq);
+        let d = self.dr_lag.next(dr);
+        let on = self.on_lag.next(if sq > 1e-4 || dr > 1e-4 { 1.0 } else { 0.0 });
+        let g = 1.0 + 5.0 * d;
+        let slope = 1.0 - 0.75 * s;
+        let (pre, post, bd) = (g / DRUM_REF, DRUM_REF / g.powf(0.6), (d * 5.0).min(1.0));
+        let (mk, bc) = (dbamp(14.0 * s), (s * 5.0).min(1.0));
+        if on <= 0.0 && self.on_r.cur <= 0.0 {
+            if self.live {
+                self.live = false;
+                self.comp = Compander::new(0.011, 0.1, self.sr);
+                self.snap = -1.0;
+            }
+            for (r, v) in [(&mut self.pre_r, pre), (&mut self.post_r, post), (&mut self.bd_r, bd), (&mut self.mk_r, mk), (&mut self.bc_r, bc), (&mut self.on_r, 0.0)] {
+                r.snap(v);
+            }
+            return;
+        }
+        self.live = true;
+        let snap = clipf(c[ctl::DB_SNAP], 0.0, 1.0);
+        if snap != self.snap {
+            self.snap = snap;
+            self.comp.set_times(0.002 + 0.028 * snap, 0.1, self.sr);
+        }
+        for (r, v) in [(&mut self.pre_r, pre), (&mut self.post_r, post), (&mut self.bd_r, bd), (&mut self.mk_r, mk), (&mut self.bc_r, bc), (&mut self.on_r, on)] {
+            r.target(v);
+        }
+        for i in 0..SUB {
+            let (pre, post, bd) = (self.pre_r.next(), self.post_r.next(), self.bd_r.next());
+            let mut det = 0.0f32;
+            for ch in 0..2 {
+                let dry = drums[ch][i];
+                let x = dry + ((dry * pre).tanh() * post - dry) * bd;
+                self.x[ch][i] = x;
+                det = det.max(x.abs());
+            }
+            self.comp.detect(det);
+        }
+        self.comp.block(DRUM_THRESH, 1.0, slope);
+        for i in 0..SUB {
+            let gain = self.comp.gain() * self.mk_r.next();
+            let (bc, on) = (self.bc_r.next(), self.on_r.next());
+            for ch in 0..2 {
+                let mut wet = self.x[ch][i] * gain;
+                wet += (DRUM_CEIL * (wet / DRUM_CEIL).tanh() - wet) * bc;
+                desk[ch][i] += sanitize(wet - drums[ch][i]) * on;
+            }
+        }
+    }
+}
+
 // ---- desk out -----------------------------------------------------------
 
 /// A high-pass to sweep over the whole mix, then the shared saturation and

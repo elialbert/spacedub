@@ -3,6 +3,7 @@
 # Tuned to showcase the Lab and Desk controls. Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # Gated room at 20%, 2026-12-29 (New ground, batch 4). x_gate 0 is the preset as it was. Not heard.
+# The drum bus (2026-12-29, Eli: hip hop's drums "sound a lot more compressed than what we currently have"): Drum squash 25%, Drum drive 10%, Drum snap 35%. All at 0 is the drums as they were. The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -230,6 +231,9 @@ x_drone: 0.15
 x_drop_gap: 0.6
 x_drop_impact: 0.5
 x_drop_trip: 0.15
+x_drum_drive: 0.1
+x_drum_snap: 0.35
+x_drum_squash: 0.25
 x_dub_build: 0.8
 x_ext9: 0.25
 x_fast: 0.0
@@ -245,6 +249,7 @@ x_kick_throw: 0.35
 x_kick_ver: 0.8
 x_mc: 0.92
 x_melodica: 0.18
+x_melodica_mellow: 0.7
 x_mic_more: 0.75
 x_mic_vary: 0.82
 x_micro: 0.35

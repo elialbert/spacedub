@@ -956,6 +956,12 @@ impl Compander {
     pub fn new(clamp: f32, relax: f32, sr: f32) -> Compander {
         Compander { det: Amplitude::new(clamp, relax, sr), gain: 1.0, step: 0.0 }
     }
+    /// Other times for the detector, from here on (what it holds stays).
+    pub fn set_times(&mut self, clamp: f32, relax: f32, sr: f32) {
+        let y = self.det.y;
+        self.det = Amplitude::new(clamp, relax, sr);
+        self.det.y = y;
+    }
     /// Feed the detector one sample of the control signal.
     #[inline]
     pub fn detect(&mut self, c: f32) {

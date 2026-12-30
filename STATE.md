@@ -42,6 +42,45 @@ needs both engines to report more.
 
 ## Now
 
+**The drum bus, the melodica mellowed, and two fixes** (2026-12-29, late
+afternoon; his asks, all four). `spec.md`, "The drum bus, and the
+melodica mellowed", has what each does and what was measured;
+`docs/LISTENING.md` where to start him; `docs/BUGS.md` 64 and 65 the
+fixes. None of it has been heard.
+
+- **The drum bus** (`x_drum_squash`, `x_drum_drive`, `x_drum_snap`, in
+  Drums & groove on both pages and on the board): the kick's, the
+  snare's, the hat's and the hand drums' strips through one drive and one
+  compressor, in both engines. 34 presets have it; the roots dub presets
+  and the five untouched files do not. The sub gets less from the drums
+  with it up, not more.
+- **The melodica mellowed** (`x_melodica_mellow`, in Visitors): at 70% on
+  every preset but the five untouched. It is the desk's dial and the
+  voice reads it as a note starts, so no note and no fixture moves.
+- **The band stopped for a second or two after Off the one or Odd cycles
+  was moved** (64, SuperCollider only): the day is dealt behind the band
+  now. **The board's strip meters stood at nought** (65, SuperCollider
+  only): fixed.
+- **He saved `chill hip hop` and `ukg bounce` from the panel while this
+  was built**, from an engine that did not know the new dials. Both
+  files have them again. A panel save writes every dial and drops the
+  file's header, and it moved five fixtures (`sc_dump_43`, `sc_perf_21`,
+  `40`, `53` and `73`), posted again from the dev engine.
+- **`jazz techno`** is a new preset another session made the same
+  afternoon (his ask there), from `minimal`. It has a file and a line in
+  each page's list and nothing else yet: no ground test, no parity
+  passage, no limits test, no line in `spec.md`.
+- **Checked**: `cargo test --release --no-fail-fast`; the dev engine
+  loaded all of it, passed `scripts/check-safety.py` with the drums
+  crossing the bus, posted `sc_dump_0`, `sc_perf_2` and `sc_perf_19`
+  byte for byte the repo's (with `feel_gap=1`, as every fixture is
+  posted), and its drums alone agree with the browser engine's within
+  1.1 dB at four settings of the bus. `web/test/browser.mjs`.
+- **One limit loosened**: the key changes' test in `tests/safety.rs`
+  allows 0.6 dB over the passage at rest where it allowed 0.5 (`deep
+  house` from bar 40 is at 0.5 with Drum squash at 20%, and both
+  passages have less under 160 Hz than they had).
+
 **A review of the day's work, and its fixes** (2026-12-29, afternoon; his
 ask). Six readers, one each for the sequencer, the conductor, the voices,
 the desk, the pages and the presets. `docs/BUGS.md`, 54 to 63, has each
@@ -427,6 +466,10 @@ pkill -f "main.scd dev"; pkill -f "H spacedub_dev"               # stop it
   fourth argument is the turn in seconds, a day without it), wait
   seven seconds, then `/sd/dev/day` and `/sd/dev/dump`. The clock goes
   before the station, or the station mixes for the wrong hour.
+- **Every fixture is posted with `feel_gap=1`** (the tests' `Config` has
+  it; the dial rests at 0.4). Without it every riddim is two bars short
+  and nothing matches. **And only with the band stopped**: while it
+  plays, a new day is dealt behind it and is not there for two seconds.
 - **A dev panel gives the dev engine today's lean on the keys**: after
   running one, dumps come out in other keys until `lean_warm` and
   `lean_light` are set back to -1 or the dev engine is restarted.

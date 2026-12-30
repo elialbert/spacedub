@@ -1219,6 +1219,14 @@ impl Organ {
 
 /// Melodica: a reed. Two pulses and a saw a little apart, a breath of
 /// noise, a scoop up into the note and a vibrato that arrives late.
+///
+/// `mellow` (`x_melodica_mellow`) takes the synthesizer out of it: the
+/// scoop goes, the vibrato is a third of what it was, the first pulse is
+/// nearer a square (hollow, where the narrow one buzzes) and quieter, the
+/// saw is nearly gone, the band at 2.5 kHz that makes it honk is down, the
+/// low-pass comes down to half, the front is slower and the way out
+/// longer, and the whole voice is up to 4.4 dB quieter. At 0 it is the
+/// melodica it was.
 #[derive(Clone, Default)]
 pub struct Melodica {
     h: Hdr,
@@ -1240,12 +1248,15 @@ pub struct Melodica {
     freq: f32,
     amp: f32,
     pan: (f32, f32),
+    mellow: f32,
 }
 impl Melodica {
-    fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
+    fn start(&mut self, p: &NoteArgs, m: f32, born: u64, wait: usize, cx: &mut Cx) {
         let hold = arg(p[np::DUR], 0.5).max(0.08);
-        self.h.start(born, wait, 0.035 + hold + 0.14, cx.sr);
-        self.env = Env::new(&[0.0, 1.0, 0.8, 0.0], &[0.035, hold, 0.14], &[Curve::Num(2.0), Curve::Lin, Curve::Num(-3.0)]);
+        let (att, rel) = (0.035 + 0.045 * m, 0.14 + 0.2 * m);
+        self.mellow = m;
+        self.h.start(born, wait, att + hold + rel, cx.sr);
+        self.env = Env::new(&[0.0, 1.0, 0.8, 0.0], &[att, hold, rel], &[Curve::Num(2.0), Curve::Lin, Curve::Num(-3.0)]);
         self.vib = Sine::new(0.0);
         self.vib_hz = 5.2 + cx.rng.range(-0.4, 0.4);
         self.vib_env = Env::new(&[0.0, 0.0, 1.0], &[0.18, 0.3], &[Curve::Lin]);
@@ -1259,20 +1270,23 @@ impl Melodica {
         self.b1 = Biquad::new(bpf(1100.0, 1.4, cx.sr));
         self.b2 = Biquad::new(bpf(2500.0, 0.8, cx.sr));
         self.hp = Biquad::new(hpf(250.0, cx.sr));
-        self.lp = Biquad::new(lpf(4200.0 * (1.0 - arg(p[np::DEEP], 0.0) * 0.45), cx.sr));
+        self.lp = Biquad::new(lpf(4200.0 * (1.0 - arg(p[np::DEEP], 0.0) * 0.45) * (1.0 - 0.5 * m), cx.sr));
         self.crunch = Crunch::new(arg(p[np::CRUNCH], 0.0) * 0.5, 4500.0, cx.sr);
-        self.amp = arg(p[np::AMP], 1.0);
+        self.amp = arg(p[np::AMP], 1.0) * (1.0 - 0.4 * m);
         self.pan = pan2(arg(p[np::PAN], -0.12));
     }
     fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
         for i in std::mem::take(&mut self.h.wait)..SUB {
-            let vib = self.vib.next(self.vib_hz, cx.isr) * self.vib_env.next(cx.sr) * 0.006;
-            let f = self.freq * (1.0 - 0.4 * 0.03 * self.scoop.next(cx.sr)) * (1.0 + vib);
+            let m = self.mellow;
+            let vib = self.vib.next(self.vib_hz, cx.isr) * self.vib_env.next(cx.sr) * 0.006 * (1.0 - 0.67 * m);
+            let f = self.freq * (1.0 - 0.4 * 0.03 * (1.0 - m) * self.scoop.next(cx.sr)) * (1.0 + vib);
             let breath = self.breath.next(cx.sr);
-            let reed = self.p1.next(f, 0.32 + breath * 0.1, cx.isr) * 0.6 + self.saw.next(f * 1.003, cx.isr) * 0.3 + self.p2.next(f * 0.997, 0.5, cx.isr) * 0.25;
+            let reed = self.p1.next(f, 0.32 + 0.12 * m + breath * 0.1 * (1.0 - m), cx.isr) * (0.6 - 0.2 * m)
+                + self.saw.next(f * 1.003, cx.isr) * (0.3 - 0.25 * m)
+                + self.p2.next(f * 0.997, 0.5, cx.isr) * 0.25;
             let mut sig = reed + self.nbp.next(cx.rng.bi()) * 0.06 * breath;
             // The box it sounds in.
-            sig = self.b1.next(sig) + self.b2.next(sig) * 0.4 + sig * 0.15;
+            sig = self.b1.next(sig) + self.b2.next(sig) * (0.4 - 0.28 * m) + sig * 0.15;
             sig = self.lp.next(self.hp.next(sig));
             sig = self.crunch.next(sig * self.env.next(cx.sr) * self.amp * 0.7);
             l[i] += sig * self.pan.0;
@@ -2731,6 +2745,8 @@ pool!(slot_super, Super);
 pool!(slot_mperc, MPerc);
 
 pub struct Band {
+    /// `x_melodica_mellow`, set by the engine before a note starts.
+    pub mellow: f32,
     bass: Vec<Bass>,
     growl: Vec<Growl>,
     mid: Vec<Growl>,
@@ -2764,6 +2780,7 @@ impl Band {
     pub fn new(sr: f32, rng: &mut Xo) -> Band {
         warm();
         Band {
+            mellow: 0.0,
             bass: vec![Bass::default(); 4],
             growl: (0..8).map(|_| Growl::new(sr, rng)).collect(),
             mid: (0..4).map(|_| Growl::new(sr, rng)).collect(),
@@ -2813,7 +2830,7 @@ impl Band {
             voice::STAB => slot_stab(&mut self.stab).start(p, b, wait, cx),
             voice::SKANK => slot_skank(&mut self.skank).start(p, b, wait, cx),
             voice::ORGAN => slot_organ(&mut self.organ).start(p, b, wait, cx),
-            voice::MELODICA => slot_melodica(&mut self.melodica).start(p, b, wait, cx),
+            voice::MELODICA => slot_melodica(&mut self.melodica).start(p, self.mellow, b, wait, cx),
             voice::PERC => slot_perc(&mut self.perc).start(p, b, wait, cx),
             voice::SIGH => slot_sigh(&mut self.sigh).start(p, b, wait, cx),
             voice::SIREN => slot_siren(&mut self.siren).start(p, b, wait, cx),

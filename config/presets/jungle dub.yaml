@@ -5,6 +5,7 @@
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # Record crackle in the room tone at -30 dB (2026-12-29, Eli: bring the hiss and the crackle back in small amounts for certain presets). It was a fault at -14; -80 is without. Not heard.
 # Half-time drops at 40% (x_half_drop 0; New ground, batch 8), 2026-12-29. Not heard.
+# The drum bus (2026-12-29, Eli: hip hop's drums "sound a lot more compressed than what we currently have"): Drum squash 45%, Drum drive 25%, Drum snap 30%. All at 0 is the drums as they were. The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -240,6 +241,9 @@ x_drone: 0.0
 x_drop_gap: 0.45
 x_drop_impact: 0.5
 x_drop_trip: 0.2
+x_drum_drive: 0.25
+x_drum_snap: 0.3
+x_drum_squash: 0.45
 x_dub_build: 1.0
 x_ext9: 0.0
 x_fold: 0.0
@@ -253,6 +257,7 @@ x_kick_throw: 0.45
 x_kick_ver: 1.0
 x_mc: 0.45
 x_melodica: 0.75
+x_melodica_mellow: 0.7
 x_mic_more: 0.48
 x_mic_vary: 0.58
 x_micro: 0.0

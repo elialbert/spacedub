@@ -4,6 +4,7 @@
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # Tape hiss back in the room tone at -56 dB (2026-12-29, Eli: bring the hiss and the crackle back in small amounts for certain presets). It was a fault at -46; -70 is as it was. Not heard.
 # The brake decides the key at 40% (x_brake_key 0; New ground, batch 6) and the ring modulator on the echo at 15%, fixed (x_ring 0; batch 7), 2026-12-29. Not heard.
+# The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 0.5
@@ -246,6 +247,7 @@ x_kick_throw: 0.45
 x_kick_ver: 0.7
 x_mc: 0.55
 x_melodica: 0.5
+x_melodica_mellow: 0.7
 x_mic_more: 0.75
 x_mic_vary: 0.88
 x_micro: 0.0

@@ -2,6 +2,7 @@
 # Deep 140: dubstep's quiet sibling. Pressure's desk at 140 BPM under the halftime break at sixteenths (the snare on three), the sub roller bass as a nearly bare sine with no layer, no fold and no wobble, sparse, long echo, a longer room with a little cloud, the drone, a soft drop. Space, not weight.
 # Made from pressure by an agent, 2026-12-29 (docs/NEW_GROUND_PLAN.md, batch 0: existing dials only). Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# The drum bus (2026-12-29, Eli: hip hop's drums "sound a lot more compressed than what we currently have"): Drum squash 30%, Drum drive 10%, Drum snap 35%. All at 0 is the drums as they were. The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -237,6 +238,9 @@ x_drone: 0.5
 x_drop_gap: 0.6
 x_drop_impact: 0.2
 x_drop_trip: 0.1
+x_drum_drive: 0.1
+x_drum_snap: 0.35
+x_drum_squash: 0.3
 x_dub_build: 0.7
 x_ext9: 0.0
 x_fold: 0.0
@@ -250,6 +254,7 @@ x_kick_throw: 0.4
 x_kick_ver: 0.85
 x_mc: 0.0
 x_melodica: 0.22
+x_melodica_mellow: 0.7
 x_mic_more: 0.0
 x_mic_vary: 0.65
 x_micro: 0.0

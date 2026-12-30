@@ -322,7 +322,9 @@ fn hip_hop_and_chill_hip_hop_are_what_they_say() {
     assert!(drums[1].0 < drums[0].0, "chill hip hop has as many drum hits as hip hop: {} and {}", drums[1].0, drums[0].0);
     assert!(drums[0].1 == 0 && drums[1].1 >= 4, "the pads: {} in hip hop, {} in chill hip hop", drums[0].1, drums[1].1);
     let (hh, ch) = (tuning("hip hop"), tuning("chill hip hop"));
-    assert_eq!((ch["x_chorus"], ch["x_mc"], ch["x_drop_impact"], ch["x_siren"]), (0.55, 0.0, 0.0, 0.0));
+    // (The siren was pinned at 0 here until Eli saved the preset with it at
+    // 23%, 2026-12-29.)
+    assert_eq!((ch["x_chorus"], ch["x_mc"], ch["x_drop_impact"]), (0.55, 0.0, 0.0));
     assert!(hh.get("x_chorus").copied().unwrap_or(0.0) == 0.0 && hh["x_mc"] > 0.5);
 }
 

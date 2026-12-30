@@ -2,6 +2,7 @@
 # Steppers: the sound-system four to the floor at dub tempo. Every riddim has four kicks to the bar (Steppers 100%) with the rim still on three and the riddim's own swing and lag, which Four on the floor would take away; the bass on the beat with the kick; the siren and the melodica up. The kick keeps its four in every third of the track (Kick by thirds 60%: a pickup, a soft hit before the drop). Its tempo, desk, visitors and versions are dub plate's. Made from dub plate by an agent, 2026-12-29 (docs/NEW_GROUND_PLAN.md, batch 4; batch 0 could not make it without a dial that only weights the skeleton's draw). Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # Record crackle in the room tone at -28 dB and a little hiss at -60 (2026-12-29, Eli: bring the hiss and the crackle back in small amounts for certain presets). They were faults at -14 and -46; -80 and -70 are without. Not heard.
+# The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -242,6 +243,7 @@ x_kick_throw: 0.45
 x_kick_ver: 0.6
 x_mc: 0.45
 x_melodica: 0.8
+x_melodica_mellow: 0.7
 x_mic_more: 0.48
 x_mic_vary: 0.58
 x_micro: 0.0

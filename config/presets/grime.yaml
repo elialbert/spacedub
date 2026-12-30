@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # Grime: 140 BPM, the grime break at sixteenths (the second set: the kick on the one, the fourth sixteenth and after three, the snare on three, claps answering late in the bar, few hats) on the machine's snare and hats (Machine drums 70%); the Grime bass, two or three short stabs of one note and then a bar of rest or one held note, a new figure every eight bars, under a square layer at 85%; Switch-up at 80% (the eight-bar switch is the genre); the rave stabs, low; half the effects of its parent. Its desk, kick-ducked bass, sirens and tape brakes are pressure's. Made from pressure by an agent, 2026-12-29 (docs/NEW_GROUND_PLAN.md, batch 5). Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# The drum bus (2026-12-29, Eli: hip hop's drums "sound a lot more compressed than what we currently have"): Drum squash 45%, Drum drive 35%, Drum snap 30%. All at 0 is the drums as they were. The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -238,6 +239,9 @@ x_drone: 0.0
 x_drop_gap: 0.6
 x_drop_impact: 0.7
 x_drop_trip: 0.1
+x_drum_drive: 0.35
+x_drum_snap: 0.3
+x_drum_squash: 0.45
 x_dub_build: 0.7
 x_ext9: 0.0
 x_fold: 0.3
@@ -253,6 +257,7 @@ x_kick_ver: 0.85
 x_kit: 0.7
 x_mc: 0.0
 x_melodica: 0.22
+x_melodica_mellow: 0.7
 x_mic_more: 0.0
 x_mic_vary: 0.65
 x_micro: 0.0

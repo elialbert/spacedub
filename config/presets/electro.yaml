@@ -2,6 +2,7 @@
 # Electro: machine funk at 126 BPM. The electro break at sixteenths (the second set: the kick on the one, before three and after it, the snare on two and four, sixteenth hats with an open one) in place of the four on the floor, on the machine's snare and hats (Machine drums 90%), with a cowbell, a clave and toms (Machine percussion 60%); a plucked layer on the on-the-beat bass, a quiet arpeggio up and down in sixteenths in one block in five, a little clap on the backbeat, fewer clicks, more of the vocoder's lines. Four on the floor stays on for its straight time, no swing and no lag: under the break its kick is not played. Made from techno by an agent, 2026-12-29 (docs/NEW_GROUND_PLAN.md, batch 4). Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # The bass layer is the square since 2026-12-29 (batch 5; the second kind at 25%): with that dial at 0 it is the pluck it was. Not heard.
+# The drum bus (2026-12-29, Eli: hip hop's drums "sound a lot more compressed than what we currently have"): Drum squash 35%, Drum drive 25%, Drum snap 30%. All at 0 is the drums as they were. The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -244,6 +245,9 @@ x_drone: 0.645
 x_drop_gap: 0.45
 x_drop_impact: 0.4
 x_drop_trip: 0.25
+x_drum_drive: 0.25
+x_drum_snap: 0.3
+x_drum_squash: 0.35
 x_ext9: 0.82
 x_fast: 0.08
 x_fold: 0.35
@@ -259,6 +263,7 @@ x_kit: 0.9
 x_machine_perc: 0.6
 x_mc: 0.5
 x_melodica: 0.0
+x_melodica_mellow: 0.7
 x_mic_more: 0.45
 x_mic_vary: 0.7
 x_micro: 0.15
