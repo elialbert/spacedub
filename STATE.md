@@ -33,6 +33,10 @@ heard.
   from the dev engine and matched by the browser engine unchanged; the
   dev engine played it (six dials leant, a hand kept the one it took,
   Stop put them back); `web/test/browser.mjs` with a check for it.
+- **The engine is on** (his switch, 19:04) and was restarted at 19:40 with
+  all of this, the band stopped; the panel too. Where the sections below
+  say it is off, that was earlier in the day: everything in `main` is
+  loaded.
 - **Also that evening**: a key beside each recording in the list that
   plays that one now (his ask), on both pages. `/sd/mic/play` takes a
   second number, the recording's place in the list.
