@@ -136,18 +136,14 @@ pub mod ctl {
     pub const ML_MELLOW: usize = B + 62;
     /// The next-generation sounds (NEXT_GEN_SOUNDS.md), each the desk's
     /// dial, read by the band as a note starts: the warm grit in place of
-    /// the crunch on the tonal voices, which lead instrument the melodica
-    /// is, and how far the visitors, the keys and the drums are the newer
-    /// instruments.
+    /// the crunch on the tonal voices, and which lead instrument the
+    /// melodica is.
     pub const NG_WARM: usize = B + 63;
     pub const NG_LEAD: usize = B + 64;
-    pub const NG_VOX: usize = B + 65;
-    pub const NG_KEYS: usize = B + 66;
-    pub const NG_DRUMS: usize = B + 67;
     /// The band's trim as an amplitude (`band_trim`): the newer voices
     /// take how hard a note is played from its level over this.
-    pub const BAND_TRIM: usize = B + 68;
-    pub const N: usize = B + 69;
+    pub const BAND_TRIM: usize = B + 65;
+    pub const N: usize = B + 66;
 
     /// What every control is before the desk has set it: the SynthDefs'
     /// own defaults.

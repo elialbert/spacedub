@@ -21,16 +21,12 @@ pub struct Dials {
     /// `x_lead_voice`: 0 the melodica; to a quarter the reed, to a half
     /// the flute, to three quarters the mallet, above that the kora.
     pub lead: f32,
-    /// `x_organic_vox`, `x_organic_keys`, `x_organic_drums`.
-    pub vox: f32,
-    pub keys: f32,
-    pub drums: f32,
     /// The band's trim as an amplitude (`band_trim`).
     pub trim: f32,
 }
 impl Default for Dials {
     fn default() -> Dials {
-        Dials { warm: 0.0, lead: 0.0, vox: 0.0, keys: 0.0, drums: 0.0, trim: 0.398_107_17 }
+        Dials { warm: 0.0, lead: 0.0, trim: 0.398_107_17 }
     }
 }
 impl Dials {
@@ -2377,17 +2373,17 @@ impl Organic {
             _ => slot(&mut self.kora, |v| &v.h).start(p, mellow, d, born, wait, &mut cx),
         }
     }
-    /// Whether a voice of the band has a newer one, and the dial that asks
-    /// for it.
-    pub fn has(v: u8, p: &NoteArgs, d: &Dials) -> f32 {
+    /// How much of a note of the band is played here: all of a visitor's,
+    /// a key's or a clap's.
+    pub fn has(v: u8, p: &NoteArgs) -> f32 {
         match v {
-            // (Less of the newer drums the more a drum is a machine's, and
-            // the clicks and taps stay the old voice's.)
-            voice::SNARE | voice::HAT => d.drums * (1.0 - clipf(arg(p[np::MACHINE], 0.0), 0.0, 1.0)),
+            // (Less of these drums the more a drum is a machine's, and the
+            // clicks and taps are the old hand drum's.)
+            voice::SNARE | voice::HAT => 1.0 - clipf(arg(p[np::MACHINE], 0.0), 0.0, 1.0),
             voice::PERC if arg(p[np::MODE], 0.0) > 0.5 => 0.0,
-            voice::CLAP | voice::PERC => d.drums,
-            voice::HORN | voice::SIGH | voice::VOX | voice::SIREN | voice::DRONE => d.vox,
-            voice::PIANO | voice::STAB | voice::SKANK | voice::ORGAN | voice::SUPER | voice::SUPER_PAD => d.keys,
+            voice::CLAP | voice::PERC => 1.0,
+            voice::HORN | voice::SIGH | voice::VOX | voice::SIREN | voice::DRONE => 1.0,
+            voice::PIANO | voice::STAB | voice::SKANK | voice::ORGAN | voice::SUPER | voice::SUPER_PAD => 1.0,
             _ => 0.0,
         }
     }

@@ -6,7 +6,7 @@
 # The drum bus (2026-12-29, Eli: hip hop's drums "sound a lot more compressed than what we currently have"): Drum squash 25%, Drum drive 10%, Drum snap 35%. All at 0 is the drums as they were. The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
 # Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
 # More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): x_news_voices 0.65 (was 0.5), x_news_pulse 0.8 (was 0.72), x_mc_fast 0.3 (was 0, not in the file), x_mic_more 0.8 (was 0.75), x_recede 0.5 (was 0.4), cond_density 0.08 (was 0.15), x_gate 0.28 (was 0.2), x_siren 0.62 (was 0.55), x_stutter 0.7 (was 0.65), x_rewind 0.25 (was 0, not in the file), news.send_echo -6.0 (was -7.0), x_melodica 0.08 (was 0.18), x_horn 0.15 (was 0.25), x_sigh 0.08 (was 0.15), x_vox 0.2 (was 0.3). Not heard.
-# Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a reed (x_lead_voice 0.2), Lead phrasing 0.7, Warm grit 0.75, Living visitors 0.8, Living keys 0.75, Living drums 0.75. All six at 0 is the preset without them.
+# Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a reed (x_lead_voice 0.2), Lead phrasing 0.7, Warm grit 0.75. All three at 0 is the preset without them. (The visitors, the keys and the drums had a dial each for the newer instruments; since later that day they are the only ones, his word: "just remove the old ones".)
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -274,9 +274,6 @@ x_news_voices: 0.65
 x_octave: 0.35
 x_offbeat: 0.15
 x_once: 1.0
-x_organic_drums: 0.75
-x_organic_keys: 0.75
-x_organic_vox: 0.8
 x_outro: 0.5
 x_perc: 0.55
 x_persona: 0.8

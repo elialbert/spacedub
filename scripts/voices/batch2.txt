@@ -1,27 +1,15 @@
-# NEXT_GEN_SOUNDS.md, batch 2: the newer visitors (`x_organic_vox`).
+# NEXT_GEN_SOUNDS.md, batch 2: the visitors. (The voices they took over from are gone, and their lines with them.)
 # name | voice | seconds | dials | arguments [| like OTHER]
-horn_old     | horn | 2.0x6 | | freq=220 dur=0.6 amp=0.4
-horn_new     | horn | 2.0x6 | vox=1 | freq=220 dur=0.6 amp=0.4 | like horn_old
-horn_old_hi  | horn | 2.0x6 | | freq=392 dur=0.4 amp=0.34
-horn_new_hi  | horn | 2.0x6 | vox=1 | freq=392 dur=0.4 amp=0.34 | like horn_old_hi
-horn_old_lo  | horn | 2.0x6 | | freq=147 dur=0.8 amp=0.4 fall=1
-horn_new_lo  | horn | 2.0x6 | vox=1 | freq=147 dur=0.8 amp=0.4 fall=1 | like horn_old_lo
-horn_half    | horn | 2.0x6 | vox=0.5 | freq=220 dur=0.6 amp=0.4 | like horn_old
-horn_slur    | horn | 2.0x6 | vox=1 | freq=220 dur=0.6 amp=0.4 from=196 slide=0.06 slur=1 | like horn_old
-horn_soft    | horn | 2.0x6 | vox=1 | freq=220 dur=0.6 amp=0.2
-sigh_old     | sigh | 5.0x4 | | freqs=196/293.7 dur=3 amp=0.4
-sigh_new     | sigh | 5.0x4 | vox=1 | freqs=196/293.7 dur=3 amp=0.4 | like sigh_old
-sigh_old_hi  | sigh | 5.0x4 | | freqs=261.6/392 dur=3 amp=0.4
-sigh_new_hi  | sigh | 5.0x4 | vox=1 | freqs=261.6/392 dur=3 amp=0.4 | like sigh_old_hi
-vox_old      | vox | 0.6x12 | | freq=260 amp=0.4 dur=0.15
-vox_new      | vox | 0.6x12 | vox=1 | freq=260 amp=0.4 dur=0.15 | like vox_old
-vox_old_eh   | vox | 0.6x12 | | freq=392 amp=0.4 dur=0.2 vowel=1
-vox_new_eh   | vox | 0.6x12 | vox=1 | freq=392 amp=0.4 dur=0.2 vowel=1 | like vox_old_eh
-vox_old_oh   | vox | 0.6x12 | | freq=196 amp=0.4 dur=0.2 vowel=2
-vox_new_oh   | vox | 0.6x12 | vox=1 | freq=196 amp=0.4 dur=0.2 vowel=2 | like vox_old_oh
-siren_old    | siren | 3.0x3 | | dur=2.5 amp=0.4 lo=520 hi=1150 rate=4
-siren_new    | siren | 3.0x3 | vox=1 | dur=2.5 amp=0.4 lo=520 hi=1150 rate=4 | like siren_old
-siren_old_2  | siren | 3.0x3 | | dur=2.5 amp=0.4 lo=450 hi=900 rate=2 shape=2 fall=1
-siren_new_2  | siren | 3.0x3 | vox=1 | dur=2.5 amp=0.4 lo=450 hi=900 rate=2 shape=2 fall=1 | like siren_old_2
-drone_old    | drone | 14.0x2 | | freqs=147/220/165 dur=12 amp=0.4
-drone_new    | drone | 14.0x2 | vox=1 | freqs=147/220/165 dur=12 amp=0.4 | like drone_old
+horn_new | horn | 2.0x6 |  | freq=220 dur=0.6 amp=0.4
+horn_new_hi | horn | 2.0x6 |  | freq=392 dur=0.4 amp=0.34
+horn_new_lo | horn | 2.0x6 |  | freq=147 dur=0.8 amp=0.4 fall=1
+horn_slur | horn | 2.0x6 |  | freq=220 dur=0.6 amp=0.4 from=196 slide=0.06 slur=1
+horn_soft | horn | 2.0x6 |  | freq=220 dur=0.6 amp=0.2
+sigh_new | sigh | 5.0x4 |  | freqs=196/293.7 dur=3 amp=0.4
+sigh_new_hi | sigh | 5.0x4 |  | freqs=261.6/392 dur=3 amp=0.4
+vox_new | vox | 0.6x12 |  | freq=260 amp=0.4 dur=0.15
+vox_new_eh | vox | 0.6x12 |  | freq=392 amp=0.4 dur=0.2 vowel=1
+vox_new_oh | vox | 0.6x12 |  | freq=196 amp=0.4 dur=0.2 vowel=2
+siren_new | siren | 3.0x3 |  | dur=2.5 amp=0.4 lo=520 hi=1150 rate=4
+siren_new_2 | siren | 3.0x3 |  | dur=2.5 amp=0.4 lo=450 hi=900 rate=2 shape=2 fall=1
+drone_new | drone | 14.0x2 |  | freqs=147/220/165 dur=12 amp=0.4

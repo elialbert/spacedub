@@ -901,368 +901,6 @@ impl Hat {
     }
 }
 
-// ---- chord stab ---------------------------------------------------------
-// (Every oscillator starts at the top of its wave, as SuperCollider's do:
-// the detuned saws of a stab begin together, and that is its attack.)
-
-#[derive(Clone, Default)]
-pub struct Stab {
-    h: Hdr,
-    env: Env,
-    fenv: Env,
-    saw_l: [Saw; 4],
-    saw_r: [Saw; 4],
-    saw_c: [Saw; 4],
-    rl: Biquad,
-    rr: Biquad,
-    wob: Sine,
-    wv: f32,
-    car: [Sine; 4],
-    modu: [Sine; 4],
-    body: [Sine; 4],
-    mod_env: Env,
-    body_env: Env,
-    tl: Biquad,
-    tr: Biquad,
-    hl: Biquad,
-    hr: Biquad,
-    cl: Crunch,
-    cr: Crunch,
-    freqs: [f32; 4],
-    amp: f32,
-    dark: f32,
-    organic: f32,
-    res: f32,
-    // The metal chord (`x_chord_fm`).
-    fm: f32,
-    fm_ratio: f32,
-    fm_car: [[Sine; 2]; 4],
-    fm_mod: [Sine; 4],
-    fm_idx: Env,
-    fm_snap: Env,
-    fm_bp: Biquad,
-    fm_breath: Env,
-    fm_hp: [Biquad; 2],
-}
-
-/// The metal chord's level against the saws', set by measurement so that
-/// a stab peaks within 2 dB of where it did (the four colours are not
-/// equally loud).
-const STAB_FM: f32 = 0.2;
-const SKANK_FM: f32 = 0.12;
-
-impl Stab {
-    fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
-        let organic = arg(p[np::ORGANIC], 0.0);
-        let decay = arg(p[np::DECAY], 0.22).max(0.001);
-        let cutoff = arg(p[np::CUTOFF], 1300.0);
-        let crunch = arg(p[np::CRUNCH], 0.0);
-        let def = [220.0, 261.6, 329.6, 392.0];
-        for j in 0..4 {
-            self.freqs[j] = arg(p[np::F0 + j], def[j]);
-            self.saw_l[j] = Saw::default();
-            self.saw_r[j] = Saw::default();
-            self.saw_c[j] = Saw::default();
-            self.car[j] = Sine::new(0.0);
-            self.modu[j] = Sine::new(0.0);
-            self.body[j] = Sine::new(0.0);
-        }
-        self.dark = 1.0 - arg(p[np::DEEP], 0.0) * 0.55;
-        self.h.start(born, wait, 0.004 + decay * (1.0 + organic), cx.sr);
-        self.env = Env::perc(0.004, decay * (1.0 + organic), 1.0, -4.0);
-        self.fenv = Env::new(&[cutoff * 3.5, cutoff, cutoff * 0.6], &[0.05, decay], &[Curve::Exp]);
-        self.rl = Biquad::default();
-        self.rr = Biquad::default();
-        self.wob = Sine::new(cx.rng.range(0.0, std::f32::consts::TAU));
-        self.wv = 1.0;
-        self.mod_env = Env::perc(0.001, 0.05, 1.0, -4.0);
-        self.body_env = Env::perc(0.001, 0.3, 1.0, -4.0);
-        let t = lpf(clipf(2400.0 * self.dark, 200.0, 12000.0), cx.sr);
-        self.tl = Biquad::new(t);
-        self.tr = Biquad::new(t);
-        let h = hpf(150.0, cx.sr);
-        self.hl = Biquad::new(h);
-        self.hr = Biquad::new(h);
-        self.cl = Crunch::new(crunch, 3200.0, cx.sr);
-        self.cr = Crunch::new(crunch, 3200.0, cx.sr);
-        self.amp = arg(p[np::AMP], 1.0);
-        self.organic = organic;
-        self.res = clipf(0.35, 0.1, 1.0);
-        self.fm = clipf(arg(p[np::FM], 0.0), 0.0, 1.0);
-        if self.fm > 0.0 {
-            self.fm_ratio = arg(p[np::FM_RATIO], 2.0);
-            self.fm_car = [[Sine::new(0.0); 2]; 4];
-            self.fm_mod = [Sine::new(0.0); 4];
-            self.fm_idx = Env::perc(0.001, 0.09, 1.0, -5.0);
-            self.fm_snap = Env::perc(0.001, (decay * 0.7).max(0.06), 1.0, -5.0);
-            self.fm_bp = Biquad::new(bpf(clipf(cutoff * 1.4, 200.0, 9000.0), 0.45, cx.sr));
-            self.fm_breath = Env::perc(0.002, 0.055, 1.0, -4.0);
-            // (A bending sine that is no harmonic of the note makes tones
-            // under it: they are taken off here, and again with the rest.)
-            self.fm_hp = [Biquad::new(hpf(150.0, cx.sr)); 2];
-        }
-    }
-    fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
-        let kr = cx.sr / SUB as f32;
-        let detune = 0.006;
-        for i in std::mem::take(&mut self.h.wait)..SUB {
-            let fenv = self.fenv.next(cx.sr) * self.dark;
-            if self.h.k % SUB as u64 == 0 {
-                let c = rlpf(clipf(fenv, 100.0, 12000.0), self.res, cx.sr);
-                self.rl.target(c);
-                self.rr.target(c);
-                self.wv = 1.0 + self.wob.next(0.7, 1.0 / kr) * 0.003;
-            }
-            let (mut sl, mut sr_) = (0.0, 0.0);
-            if self.organic < 1.0 {
-                let (mut a, mut b, mut c) = (0.0, 0.0, 0.0);
-                for j in 0..4 {
-                    let f = self.freqs[j];
-                    a += self.saw_l[j].next(f * (1.0 - detune), cx.isr);
-                    b += self.saw_r[j].next(f * (1.0 + detune), cx.isr);
-                    c += self.saw_c[j].next(f, cx.isr);
-                }
-                sl = self.rl.next(a + c * 0.5) * 0.18;
-                sr_ = self.rr.next(b + c * 0.5) * 0.18;
-            }
-            if self.organic > 0.0 {
-                // An electric piano: a struck tine for each note, with a
-                // slow wobble as if off tape.
-                let me = self.mod_env.next(cx.sr) * 1.2;
-                let be = self.body_env.next(cx.sr) * 0.35;
-                let (mut tl, mut tr) = (0.0, 0.0);
-                for j in 0..4 {
-                    let f = self.freqs[j] * self.wv;
-                    let pm = self.modu[j].next(f * 7.01, cx.isr) * me + self.body[j].next(f * 2.0, cx.isr) * be;
-                    let s = self.car[j].next_pm(f, pm, cx.isr);
-                    let (pl, pr) = pan2((j as f32 - 1.5) * 0.3);
-                    tl += s * pl;
-                    tr += s * pr;
-                }
-                let tl = self.tl.next(tl * 0.22);
-                let tr = self.tr.next(tr * 0.22);
-                sl += (tl - sl) * self.organic;
-                sr_ += (tr - sr_) * self.organic;
-            }
-            if self.fm > 0.0 {
-                // A struck metal chord: for each note a sine whose phase
-                // another sine bends, hard at first and then not at all, a
-                // pair a little apart on the two sides, and a puff of
-                // noise on the front.
-                let idx = self.fm * 3.2 * self.fm_idx.next(cx.sr);
-                let (mut ml, mut mr) = (0.0, 0.0);
-                for j in 0..4 {
-                    let f = self.freqs[j];
-                    let pm = self.fm_mod[j].next(f * self.fm_ratio, cx.isr) * idx;
-                    ml += self.fm_car[j][0].next_pm(f * 0.996, pm, cx.isr);
-                    mr += self.fm_car[j][1].next_pm(f * 1.004, pm, cx.isr);
-                }
-                let snap = self.fm_snap.next(cx.sr) * STAB_FM;
-                let breath = self.fm_bp.next(cx.rng.bi()) * self.fm_breath.next(cx.sr) * 0.28;
-                sl += ((self.fm_hp[0].next(ml) * snap + breath) - sl) * self.fm * 0.85;
-                sr_ += ((self.fm_hp[1].next(mr) * snap + breath) - sr_) * self.fm * 0.85;
-            }
-            let e = self.env.next(cx.sr) * self.amp;
-            let tick = self.cl.will_tick();
-            l[i] += self.cl.next(self.hl.next(sl) * e);
-            r[i] += self.cr.next_with(self.hr.next(sr_) * e, tick);
-            self.h.k += 1;
-            if self.h.k >= self.h.end {
-                self.h.on = false;
-                break;
-            }
-        }
-    }
-}
-
-// ---- skank --------------------------------------------------------------
-
-#[derive(Clone)]
-pub struct Skank {
-    h: Hdr,
-    env: Env,
-    pul: [Pulse; 4],
-    tri: [Lfo; 4],
-    pluck: [Pluck; 4],
-    pink: [Pink; 4],
-    hp: Biquad,
-    lp: Biquad,
-    crunch: Crunch,
-    freqs: [f32; 4],
-    amp: f32,
-    organic: f32,
-    pan: (f32, f32),
-    fm: f32,
-    fm_ratio: f32,
-    fm_car: [Sine; 4],
-    fm_mod: [Sine; 4],
-    fm_idx: Env,
-}
-impl Skank {
-    fn new(sr: f32, rng: &mut Xo) -> Skank {
-        Skank {
-            h: Hdr::default(),
-            env: Env::default(),
-            pul: [Pulse::default(); 4],
-            tri: [Lfo::default(); 4],
-            pluck: [Pluck::new(0.05, sr), Pluck::new(0.05, sr), Pluck::new(0.05, sr), Pluck::new(0.05, sr)],
-            pink: [Pink::new(rng), Pink::new(rng), Pink::new(rng), Pink::new(rng)],
-            hp: Biquad::default(),
-            lp: Biquad::default(),
-            crunch: Crunch::default(),
-            freqs: [220.0; 4],
-            amp: 0.0,
-            organic: 0.0,
-            pan: (0.7, 0.7),
-            fm: 0.0,
-            fm_ratio: 2.0,
-            fm_car: [Sine::default(); 4],
-            fm_mod: [Sine::default(); 4],
-            fm_idx: Env::default(),
-        }
-    }
-    fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
-        let organic = arg(p[np::ORGANIC], 0.0);
-        let decay = 0.06;
-        let sus = 0.025 + organic * 0.04;
-        let dark = 1.0 - arg(p[np::DEEP], 0.0) * 0.5;
-        self.h.start(born, wait, 0.002 + sus + decay, cx.sr);
-        self.env = Env::linen(0.002, sus, decay, 1.0, Curve::Num(-4.0));
-        let def = [220.0, 261.6, 329.6, 392.0];
-        for j in 0..4 {
-            self.freqs[j] = arg(p[np::F0 + j], def[j]);
-            self.pul[j] = Pulse::default();
-            self.tri[j] = Lfo::default();
-            self.pluck[j].trigger(1.0 / self.freqs[j].max(21.0), 0.35, 0.45, cx.sr);
-            // Strummed a few milliseconds apart.
-            self.pluck[j].hold();
-        }
-        self.hp = Biquad::new(hpf(320.0, cx.sr));
-        self.lp = Biquad::new(lpf(clipf(2600.0 * dark, 200.0, 12000.0), cx.sr));
-        self.crunch = Crunch::new(arg(p[np::CRUNCH], 0.0), 3600.0, cx.sr);
-        self.amp = arg(p[np::AMP], 1.0);
-        self.organic = organic;
-        self.pan = pan2(arg(p[np::PAN], -0.25));
-        self.fm = clipf(arg(p[np::FM], 0.0), 0.0, 1.0);
-        if self.fm > 0.0 {
-            self.fm_ratio = arg(p[np::FM_RATIO], 2.0);
-            self.fm_car = [Sine::new(0.0); 4];
-            self.fm_mod = [Sine::new(0.0); 4];
-            self.fm_idx = Env::perc(0.001, 0.04, 1.0, -5.0);
-        }
-    }
-    fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
-        for i in std::mem::take(&mut self.h.wait)..SUB {
-            let mut sig = 0.0;
-            if self.organic < 1.0 {
-                for j in 0..4 {
-                    let f = self.freqs[j];
-                    sig += self.pul[j].next(f, 0.28, cx.isr) + Lfo::tri(self.tri[j].step(f * 2.0, cx.isr)) * 0.4;
-                }
-                sig *= 0.17;
-            }
-            if self.organic > 0.0 {
-                let mut pl = 0.0;
-                for j in 0..4 {
-                    if self.h.k == (j as f32 * 0.006 * cx.sr) as u64 {
-                        self.pluck[j].pluck();
-                    }
-                    let n = self.pink[j].next(cx.rng);
-                    pl += self.pluck[j].next(n);
-                }
-                sig += (pl * 0.5 - sig) * self.organic;
-            }
-            if self.fm > 0.0 {
-                // Two fifths of the way to the stab's metal chord.
-                let idx = self.fm * 2.4 * self.fm_idx.next(cx.sr);
-                let mut m = 0.0;
-                for j in 0..4 {
-                    let f = self.freqs[j];
-                    let pm = self.fm_mod[j].next(f * self.fm_ratio, cx.isr) * idx;
-                    m += self.fm_car[j].next_pm(f, pm, cx.isr);
-                }
-                sig += (m * SKANK_FM - sig) * self.fm * 0.4;
-            }
-            sig = self.lp.next(self.hp.next(sig));
-            sig = self.crunch.next(sig * self.env.next(cx.sr) * self.amp);
-            l[i] += sig * self.pan.0;
-            r[i] += sig * self.pan.1;
-            self.h.k += 1;
-            if self.h.k >= self.h.end {
-                self.h.on = false;
-                break;
-            }
-        }
-    }
-}
-
-// ---- organ bubble -------------------------------------------------------
-
-#[derive(Clone, Default)]
-pub struct Organ {
-    h: Hdr,
-    env: Env,
-    osc: [[Sine; 5]; 3],
-    click: Env,
-    chp: Biquad,
-    hp: Biquad,
-    lp: Biquad,
-    crunch: Crunch,
-    freqs: [f32; 3],
-    amp: f32,
-    upper: f32,
-    pan: (f32, f32),
-}
-impl Organ {
-    fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
-        let dur = arg(p[np::DUR], 0.08).max(0.02);
-        // (`attack` and `rel` are the pad's, `x_pad`: a slow front and a
-        // long way out. As they rest the organ is the organ it was.)
-        let attack = arg(p[np::ATTACK], 0.004).max(0.001);
-        let rel = arg(p[np::REL], 0.035).max(0.005);
-        self.h.start(born, wait, attack + dur + rel, cx.sr);
-        self.env = Env::linen(attack, dur, rel, 1.0, Curve::Sine);
-        let def = [220.0, 261.6, 329.6];
-        for j in 0..3 {
-            self.freqs[j] = arg(p[np::F0 + j], def[j]);
-            self.osc[j] = [Sine::default(); 5];
-        }
-        self.click = Env::perc(0.0005, 0.004, 1.0, -4.0);
-        self.chp = Biquad::new(hpf(2500.0, cx.sr));
-        self.hp = Biquad::new(hpf(260.0, cx.sr));
-        self.lp = Biquad::new(lpf(3200.0 * (1.0 - arg(p[np::DEEP], 0.0) * 0.5), cx.sr));
-        self.crunch = Crunch::new(arg(p[np::CRUNCH], 0.0), 3600.0, cx.sr);
-        self.amp = arg(p[np::AMP], 1.0);
-        self.upper = 1.0 - arg(p[np::ORGANIC], 0.0) * 0.85;
-        self.pan = pan2(arg(p[np::PAN], 0.3));
-    }
-    fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
-        let m = [1.0, 2.0, 3.0, 4.0, 6.0];
-        let a = [1.0, 0.55, 0.4 * self.upper, 0.2 * self.upper, 0.08 * self.upper];
-        for i in std::mem::take(&mut self.h.wait)..SUB {
-            let mut sig = 0.0;
-            for j in 0..3 {
-                for k in 0..5 {
-                    sig += self.osc[j][k].next(self.freqs[j] * m[k], cx.isr) * a[k];
-                }
-            }
-            sig *= 0.07;
-            if !self.click.done {
-                sig += self.chp.next(cx.rng.bi()) * self.click.next(cx.sr) * 0.03;
-            }
-            sig = self.lp.next(self.hp.next(sig));
-            sig = self.crunch.next(sig * self.env.next(cx.sr) * self.amp);
-            l[i] += sig * self.pan.0;
-            r[i] += sig * self.pan.1;
-            self.h.k += 1;
-            if self.h.k >= self.h.end {
-                self.h.on = false;
-                break;
-            }
-        }
-    }
-}
-
 // ---- the visitors -------------------------------------------------------
 
 /// Melodica: a reed. Two pulses and a saw a little apart, a breath of
@@ -1548,309 +1186,6 @@ impl MPerc {
     }
 }
 
-/// Sigh: a wordless voice. Two chord notes in saws with some air, through
-/// three formants that move from "ah" to "oo" while the pitch sags.
-#[derive(Clone, Default)]
-pub struct Sigh {
-    h: Hdr,
-    env: Env,
-    m: Line,
-    mv: f32,
-    saws: [[Saw; 2]; 2],
-    vib: [Sine; 2],
-    vibv: [f32; 2],
-    pink: Option<[Pink; 2]>,
-    f1: [Biquad; 2],
-    f2: [Biquad; 2],
-    f3: [Biquad; 2],
-    hp: [Biquad; 2],
-    lp: [Biquad; 2],
-    freqs: [f32; 2],
-    amp: f32,
-}
-impl Sigh {
-    fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
-        let hold = arg(p[np::DUR], 3.0).max(0.5);
-        let kr = cx.sr / SUB as f32;
-        self.h.start(born, wait, hold + 0.4, cx.sr);
-        self.env = Env::new(&[0.0, 1.0, 0.7, 0.0], &[hold * 0.35, hold * 0.35, hold * 0.3 + 0.4], &[Curve::Num(2.0), Curve::Lin, Curve::Num(-2.0)]);
-        self.m = Line::lin(0.0, 1.0, hold, kr);
-        self.freqs = [arg(p[np::F0], 196.0), arg(p[np::F0 + 1], 293.7)];
-        for j in 0..2 {
-            self.saws[j] = [Saw::default(), Saw::default()];
-            self.vib[j] = Sine::new(cx.rng.range(0.0, std::f32::consts::TAU));
-            self.f1[j] = Biquad::default();
-            self.f2[j] = Biquad::default();
-            self.f3[j] = Biquad::new(bpf(2600.0, 0.08, cx.sr));
-            self.hp[j] = Biquad::new(hpf(200.0, cx.sr));
-            self.lp[j] = Biquad::new(lpf(3500.0 * (1.0 - arg(p[np::DEEP], 0.0) * 0.4), cx.sr));
-        }
-        if self.pink.is_none() {
-            self.pink = Some([Pink::new(cx.rng), Pink::new(cx.rng)]);
-        }
-        self.amp = arg(p[np::AMP], 1.0);
-    }
-    fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
-        let kr = cx.sr / SUB as f32;
-        for i in std::mem::take(&mut self.h.wait)..SUB {
-            if self.h.k % SUB as u64 == 0 {
-                self.mv = self.m.next();
-                for j in 0..2 {
-                    self.vibv[j] = 1.0 + self.vib[j].next(4.6 + j as f32, 1.0 / kr) * 0.004;
-                    self.f1[j].target(bpf(linexp(self.mv, 0.0, 1.0, 750.0, 320.0), 0.12, cx.sr));
-                    self.f2[j].target(bpf(linexp(self.mv, 0.0, 1.0, 1200.0, 800.0), 0.1, cx.sr));
-                }
-            }
-            let fall = 1.0 - 0.02 * self.mv * self.mv;
-            let e = self.env.next(cx.sr) * self.amp * 6.0;
-            let pink = self.pink.as_mut().unwrap();
-            let mut out = [0.0f32; 2];
-            for (c, o) in out.iter_mut().enumerate() {
-                let det = if c == 0 { 1.0 } else { 1.004 };
-                let mut src = 0.0;
-                for j in 0..2 {
-                    src += self.saws[j][c].next(self.freqs[j] * fall * self.vibv[j] * det, cx.isr);
-                }
-                let x = src * 0.2 + pink[c].next(cx.rng) * 0.08;
-                let mut sig = self.f1[c].next(x) + self.f2[c].next(x) * 0.6 + self.f3[c].next(x) * 0.15;
-                sig = self.lp[c].next(self.hp[c].next(sig));
-                *o = (sig * e).tanh();
-            }
-            l[i] += out[0];
-            r[i] += out[1];
-            self.h.k += 1;
-            if self.h.k >= self.h.end {
-                self.h.on = false;
-                break;
-            }
-        }
-    }
-}
-
-/// Siren: a square wave whose pitch an LFO sweeps between two notes.
-#[derive(Clone, Default)]
-pub struct Siren {
-    h: Hdr,
-    env: Env,
-    lfo: Lfo,
-    sink: Line,
-    f: Ramp,
-    pul: Pulse,
-    saw: Saw,
-    lp: Biquad,
-    amp: f32,
-    lo: f32,
-    hi: f32,
-    rate: f32,
-    shape: usize,
-}
-impl Siren {
-    fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
-        let hold = arg(p[np::DUR], 2.0).max(0.2);
-        let kr = cx.sr / SUB as f32;
-        self.h.start(born, wait, 0.01 + hold + 0.08, cx.sr);
-        self.env = Env::linen(0.01, hold, 0.08, 1.0, Curve::Lin);
-        self.lfo = Lfo::default();
-        self.sink = Line::lin(1.0, 1.0 - clipf(arg(p[np::FALL], 0.0), 0.0, 1.0) * 0.5, hold, kr);
-        self.f = Ramp::default();
-        self.pul = Pulse::default();
-        self.saw = Saw::default();
-        self.lp = Biquad::new(lpf(2800.0, cx.sr));
-        self.amp = arg(p[np::AMP], 1.0);
-        self.lo = clipf(arg(p[np::LO], 520.0), 200.0, 3000.0);
-        self.hi = clipf(arg(p[np::HI], 1150.0), 200.0, 4000.0);
-        self.rate = arg(p[np::RATE], 4.0);
-        self.shape = clipf(arg(p[np::SHAPE], 0.0), 0.0, 2.0) as usize;
-    }
-    fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
-        let kr = cx.sr / SUB as f32;
-        for i in std::mem::take(&mut self.h.wait)..SUB {
-            if self.h.k % SUB as u64 == 0 {
-                let ph = self.lfo.step(self.rate, 1.0 / kr);
-                let lfo = match self.shape {
-                    0 => Lfo::tri(ph),
-                    1 => Lfo::saw(ph),
-                    _ => Lfo::pulse(ph, 0.5) * 2.0 - 1.0,
-                };
-                let f = linexp(lfo, -1.0, 1.0, self.lo, self.hi) * self.sink.next();
-                // Two notes in turn step; the others glide.
-                if self.shape == 2 {
-                    self.f = Ramp::default();
-                }
-                self.f.target(f);
-            }
-            let f = self.f.next();
-            let sig = self.lp.next(self.pul.next(f, 0.5, cx.isr) + self.saw.next(f, cx.isr) * 0.3) * 0.34;
-            let out = sig * self.env.next(cx.sr) * self.amp;
-            l[i] += out;
-            r[i] += out;
-            self.h.k += 1;
-            if self.h.k >= self.h.end {
-                self.h.on = false;
-                break;
-            }
-        }
-    }
-}
-
-/// Horn: the counter-line. Two saws a little apart through a low-pass
-/// that opens with the tongue and closes as the note is held.
-#[derive(Clone, Default)]
-pub struct Horn {
-    h: Hdr,
-    env: Env,
-    vib: Sine,
-    vib_hz: f32,
-    vib_env: Env,
-    drop: Env,
-    up: Env,
-    blow: Env,
-    s1: Saw,
-    s2: Saw,
-    rlpf: Biquad,
-    nbp: Biquad,
-    hp1: Biquad,
-    hp2: Biquad,
-    lp: Biquad,
-    crunch: Crunch,
-    freq: f32,
-    amp: f32,
-    fall: f32,
-    deep: f32,
-    pan: (f32, f32),
-}
-impl Horn {
-    fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
-        let hold = arg(p[np::DUR], 0.5).max(0.08);
-        self.h.start(born, wait, 0.045 + hold + 0.16, cx.sr);
-        self.env = Env::new(&[0.0, 1.0, 0.75, 0.0], &[0.045, hold, 0.16], &[Curve::Num(2.0), Curve::Num(-1.0), Curve::Num(-3.0)]);
-        self.vib = Sine::new(0.0);
-        self.vib_hz = 4.6 + cx.rng.range(-0.3, 0.3);
-        self.vib_env = Env::new(&[0.0, 0.0, 1.0], &[0.25, 0.35], &[Curve::Lin]);
-        self.drop = Env::new(&[0.0, 0.0, 1.0], &[hold * 0.6, hold * 0.4 + 0.16], &[Curve::Num(2.0)]);
-        self.up = Env::new(&[1.0, 0.0], &[0.06], &[Curve::Num(-3.0)]);
-        self.blow = Env::new(&[0.2, 1.0, 0.5], &[0.07, hold], &[Curve::Num(2.0), Curve::Num(-2.0)]);
-        self.s1 = Saw::default();
-        self.s2 = Saw::default();
-        self.freq = arg(p[np::FREQ], 220.0);
-        self.rlpf = Biquad::default();
-        self.nbp = Biquad::new(bpf(clipf(self.freq * 4.0, 500.0, 6000.0), 0.8, cx.sr));
-        let h = hpf(130.0, cx.sr);
-        self.hp1 = Biquad::new(h);
-        self.hp2 = Biquad::new(h);
-        self.lp = Biquad::new(lpf(4800.0, cx.sr));
-        self.crunch = Crunch::new(arg(p[np::CRUNCH], 0.0) * 0.5, 4500.0, cx.sr);
-        self.amp = arg(p[np::AMP], 1.0);
-        self.fall = clipf(arg(p[np::FALL], 0.0), 0.0, 1.0);
-        self.deep = arg(p[np::DEEP], 0.0);
-        self.pan = pan2(arg(p[np::PAN], 0.18));
-    }
-    fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
-        for i in std::mem::take(&mut self.h.wait)..SUB {
-            let vib = self.vib.next(self.vib_hz, cx.isr) * self.vib_env.next(cx.sr) * 0.005;
-            let drop = 1.0 - self.fall * 0.11 * self.drop.next(cx.sr);
-            // It comes up into the note from a little under.
-            let f = self.freq * (1.0 - 0.02 * self.up.next(cx.sr)) * (1.0 + vib) * drop;
-            let blow = self.blow.next(cx.sr);
-            if self.h.k % SUB as u64 == 0 {
-                self.rlpf.target(rlpf(clipf(f * (3.0 + 6.0 * blow) * (1.0 - self.deep * 0.4), 200.0, 6500.0), 0.65, cx.sr));
-            }
-            let saw = self.s1.next(f, cx.isr) * 0.55 + self.s2.next(f * 1.006, cx.isr) * 0.45;
-            let mut sig = self.rlpf.next(saw);
-            sig += self.nbp.next(cx.rng.bi()) * 0.06 * blow;
-            sig = self.lp.next(self.hp2.next(self.hp1.next(sig)));
-            sig = self.crunch.next(sig * self.env.next(cx.sr) * self.amp * 0.6);
-            l[i] += sig * self.pan.0;
-            r[i] += sig * self.pan.1;
-            self.h.k += 1;
-            if self.h.k >= self.h.end {
-                self.h.on = false;
-                break;
-            }
-        }
-    }
-}
-
-/// Makes the drone, through its strip, 16 to 18 dB under the dry band.
-const DRONE_GAIN: f32 = 0.17;
-
-/// Drone: the sixth visitor. Bowed glass: three pitches, each a pair of
-/// tones a third of a percent apart on the two sides, with two faint upper
-/// partials that are not quite harmonics, a slow unsteadiness as of a bow,
-/// and a narrow band of noise at the pitch for the rosin. See `sdDrone`.
-#[derive(Clone, Default)]
-pub struct Drone {
-    h: Hdr,
-    env: Env,
-    osc: [[[Sine; 3]; 2]; 3],
-    drift: [[LfNoise; 2]; 3],
-    dv: [[f32; 2]; 3],
-    pink: Option<[[Pink; 2]; 3]>,
-    air: [[Biquad; 2]; 3],
-    hp: [[Biquad; 2]; 2],
-    lp: [Biquad; 2],
-    freqs: [f32; 3],
-    amp: f32,
-}
-impl Drone {
-    fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
-        let hold = arg(p[np::DUR], 20.0).max(1.0);
-        self.h.start(born, wait, hold + 1.2, cx.sr);
-        self.env = Env::new(&[0.0, 1.0, 1.0, 0.0], &[hold * 0.4, hold * 0.25, hold * 0.35 + 1.2], &[Curve::Num(2.0), Curve::Lin, Curve::Num(-2.0)]);
-        let def = [147.0, 220.0, 165.0];
-        if self.pink.is_none() {
-            self.pink = Some(std::array::from_fn(|_| [Pink::new(cx.rng), Pink::new(cx.rng)]));
-        }
-        for j in 0..3 {
-            self.freqs[j] = arg(p[np::F0 + j], def[j]);
-            for c in 0..2 {
-                self.osc[j][c] = [Sine::new(0.0); 3];
-                self.drift[j][c] = LfNoise::new(cx.rng);
-                self.dv[j][c] = 1.0;
-                self.air[j][c] = Biquad::new(bpf(self.freqs[j], 0.06, cx.sr));
-            }
-        }
-        let h = hpf(180.0, cx.sr);
-        self.hp = [[Biquad::new(h); 2]; 2];
-        self.lp = [Biquad::new(lpf(3200.0 * (1.0 - 0.45 * clipf(arg(p[np::DEEP], 0.0), 0.0, 1.0)), cx.sr)); 2];
-        self.amp = arg(p[np::AMP], 1.0);
-    }
-    fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
-        let kr = cx.sr / SUB as f32;
-        let w = [1.0, 0.8, 0.6];
-        let pink = self.pink.as_mut().unwrap();
-        for i in std::mem::take(&mut self.h.wait)..SUB {
-            if self.h.k % SUB as u64 == 0 {
-                for j in 0..3 {
-                    for c in 0..2 {
-                        self.dv[j][c] = 1.0 + self.drift[j][c].step1(0.15, kr, cx.rng) * 0.004;
-                    }
-                }
-            }
-            let e = self.env.next(cx.sr) * self.amp;
-            let mut out = [0.0f32; 2];
-            for (c, o) in out.iter_mut().enumerate() {
-                let mut sig = 0.0;
-                for j in 0..3 {
-                    let f = self.freqs[j] * self.dv[j][c] * if c == 0 { 1.0 } else { 1.0035 };
-                    let tone = self.osc[j][c][0].next(f, cx.isr) + self.osc[j][c][1].next(f * 2.003, cx.isr) * 0.25 + self.osc[j][c][2].next(f * 3.011, cx.isr) * 0.1;
-                    sig += tone * w[j] + self.air[j][c].next(pink[j][c].next(cx.rng)) * 2.0;
-                }
-                let sig = self.hp[c][0].next(sig * DRONE_GAIN);
-                let sig = self.hp[c][1].next(sig);
-                *o = self.lp[c].next(sig) * e;
-            }
-            l[i] += out[0];
-            r[i] += out[1];
-            self.h.k += 1;
-            if self.h.k >= self.h.end {
-                self.h.on = false;
-                break;
-            }
-        }
-    }
-}
-
 /// Acid / darkpsy squelch voice (`x_seq` on stab, `x_squelch` bursts on perc).
 /// Mirrors `sdAcid` in `engine/band.scd`.
 #[derive(Clone, Default)]
@@ -1977,79 +1312,6 @@ impl Acid {
 // Five voices for house music, none with a strip of its own. Ports of
 // `sdClap`, `sdHouseBass`, `sdPiano`, `sdVox` and `sdSweep` in
 // `engine/band.scd`: what each is, is said there.
-
-/// Clap (`x_clap`), on the snare's strip: three short bursts of
-/// band-passed noise 8 ms apart with slight stereo spread and a stereo tail.
-#[derive(Clone, Default)]
-pub struct Clap {
-    h: Hdr,
-    bursts: [Env; 3],
-    tail: Env,
-    bp1l: Biquad,
-    bp1r: Biquad,
-    bp2l: Biquad,
-    bp2r: Biquad,
-    hpl: Biquad,
-    hpr: Biquad,
-    cl: Crunch,
-    cr: Crunch,
-    amp: f32,
-    pan: (f32, f32),
-}
-impl Clap {
-    fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
-        // (`pitch`, the build roll's, moves both bands by that much.)
-        let dark = (1.0 - arg(p[np::DEEP], 0.0) * 0.3) * clipf(arg(p[np::PITCH], 1.0), 0.5, 2.5);
-        let d = arg(p[np::DECAY], 0.15).max(0.03);
-        let crunch = arg(p[np::CRUNCH], 0.0);
-        self.h.start(born, wait, 0.045 + d, cx.sr);
-        let late = [Curve::Lin, Curve::Lin, Curve::Num(-4.0)];
-        self.bursts = [
-            Env::perc(0.0005, 0.008, 1.0, -4.0),
-            Env::new(&[0.0, 0.0, 1.0, 0.0], &[0.008, 0.0005, 0.008], &late),
-            Env::new(&[0.0, 0.0, 1.0, 0.0], &[0.016, 0.0005, 0.008], &late),
-        ];
-        self.tail = Env::new(&[0.0, 0.0, 1.0, 0.0], &[0.024, 0.0005, d], &[Curve::Lin, Curve::Lin, Curve::Num(-5.0)]);
-        let b1 = bpf(1250.0 * dark, 0.55, cx.sr);
-        let b2 = bpf(2600.0 * dark, 0.9, cx.sr);
-        let hp = hpf(400.0, cx.sr);
-        self.bp1l = Biquad::new(b1);
-        self.bp1r = Biquad::new(b1);
-        self.bp2l = Biquad::new(b2);
-        self.bp2r = Biquad::new(b2);
-        self.hpl = Biquad::new(hp);
-        self.hpr = Biquad::new(hp);
-        self.cl = Crunch::new(crunch, 4200.0, cx.sr);
-        self.cr = Crunch::new(crunch, 4200.0, cx.sr);
-        self.amp = arg(p[np::AMP], 1.0);
-        // (`Balance2`, equal power, at a level of the square root of two:
-        // in the middle each side is as it came.)
-        let pan = clipf(arg(p[np::PAN], 0.0), -1.0, 1.0);
-        self.pan = if pan == 0.0 { (0.5f32.sqrt(), 0.5f32.sqrt()) } else { pan2(pan) };
-    }
-    fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
-        for i in std::mem::take(&mut self.h.wait)..SUB {
-            let nl = cx.rng.bi();
-            let nr = cx.rng.bi();
-            let b1 = self.bursts[0].next(cx.sr);
-            let b2 = self.bursts[1].next(cx.sr);
-            let b3 = self.bursts[2].next(cx.sr);
-            let tail = self.tail.next(cx.sr);
-            let sl = self.hpl.next(self.bp1l.next(nl) * (b1 * 1.15 + b2 * 0.85 + b3 + tail) * 1.6 + self.bp2l.next(nl) * tail * 0.35);
-            let sr_ = self.hpr.next(self.bp1r.next(nr) * (b1 * 0.85 + b2 * 1.15 + b3 + tail) * 1.6 + self.bp2r.next(nr) * tail * 0.35);
-            let tick = self.cl.will_tick();
-            let sl = self.cl.next((sl * self.amp * 0.9).tanh());
-            let sr_ = self.cr.next_with((sr_ * self.amp * 0.9).tanh(), tick);
-            l[i] += sl * self.pan.0 * std::f32::consts::SQRT_2;
-            r[i] += sr_ * self.pan.1 * std::f32::consts::SQRT_2;
-            self.h.k += 1;
-            if self.h.k >= self.h.end {
-                self.h.on = false;
-                break;
-            }
-        }
-    }
-}
 
 /// House bass (`x_bass_layer`), on the second bass's strip: an M1-style
 /// percussive organ, a tech-house pluck or a stereo-widened reese over the
@@ -2327,266 +1589,6 @@ impl HouseBass {
     }
 }
 
-/// Piano (`x_piano`), on the stab's strip: for each of four notes a sine
-/// bent by another at the same pitch, hard at the hammer, with an octave
-/// string over it and the hammer's knock.
-#[derive(Clone, Default)]
-pub struct Piano {
-    h: Hdr,
-    env: Env,
-    idx: Env,
-    car: [Sine; 4],
-    modu: [Sine; 4],
-    car2: [Sine; 4],
-    mod2: [Sine; 4],
-    hammer_bp: Biquad,
-    hammer: Env,
-    hl: Biquad,
-    hr: Biquad,
-    ll: Biquad,
-    lr: Biquad,
-    cl: Crunch,
-    cr: Crunch,
-    freqs: [f32; 4],
-    amp: f32,
-    depth: f32,
-}
-impl Piano {
-    fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
-        let d = arg(p[np::DECAY], 0.4).max(0.08);
-        let dark = 1.0 - arg(p[np::DEEP], 0.0) * 0.45;
-        let crunch = arg(p[np::CRUNCH], 0.0);
-        let def = [220.0, 261.6, 329.6, 392.0];
-        for j in 0..4 {
-            self.freqs[j] = arg(p[np::F0 + j], def[j]);
-        }
-        self.car = [Sine::new(0.0); 4];
-        self.modu = [Sine::new(0.0); 4];
-        self.car2 = [Sine::new(0.0); 4];
-        self.mod2 = [Sine::new(0.0); 4];
-        self.h.start(born, wait, 0.002 + d, cx.sr);
-        self.env = Env::perc(0.002, d, 1.0, -4.0);
-        self.idx = Env::perc(0.001, (d * 0.6).max(0.05), 1.0, -5.0);
-        self.depth = (1.6 + 2.2 * clipf(arg(p[np::BRIGHT], 0.5), 0.0, 1.0)) * dark;
-        self.hammer_bp = Biquad::new(bpf(2400.0, 0.7, cx.sr));
-        self.hammer = Env::perc(0.0005, 0.012, 1.0, -4.0);
-        let h = hpf(180.0, cx.sr);
-        self.hl = Biquad::new(h);
-        self.hr = Biquad::new(h);
-        let lp = lpf(clipf(9000.0 * dark, 1500.0, 12000.0), cx.sr);
-        self.ll = Biquad::new(lp);
-        self.lr = Biquad::new(lp);
-        self.cl = Crunch::new(crunch, 3600.0, cx.sr);
-        self.cr = Crunch::new(crunch, 3600.0, cx.sr);
-        self.amp = arg(p[np::AMP], 1.0);
-    }
-    fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
-        for i in std::mem::take(&mut self.h.wait)..SUB {
-            let idx = self.idx.next(cx.sr) * self.depth;
-            let (mut sl, mut sr_) = (0.0, 0.0);
-            for j in 0..4 {
-                let f = self.freqs[j];
-                let a = self.car[j].next_pm(f, self.modu[j].next(f, cx.isr) * idx, cx.isr);
-                let b = self.car2[j].next_pm(f * 2.003, self.mod2[j].next(f * 2.0, cx.isr) * idx * 0.5, cx.isr) * 0.35;
-                let (pl, pr) = pan2((j as f32 - 1.5) * 0.28);
-                sl += (a + b) * pl;
-                sr_ += (a + b) * pr;
-            }
-            let hammer = if self.hammer.done { 0.0 } else { self.hammer_bp.next(cx.rng.bi()) * self.hammer.next(cx.sr) * 0.25 };
-            let e = self.env.next(cx.sr) * self.amp;
-            let tick = self.cl.will_tick();
-            l[i] += self.cl.next(self.ll.next(self.hl.next(sl * 0.16 + hammer)) * e);
-            r[i] += self.cr.next_with(self.lr.next(self.hr.next(sr_ * 0.16 + hammer)) * e, tick);
-            self.h.k += 1;
-            if self.h.k >= self.h.end {
-                self.h.on = false;
-                break;
-            }
-        }
-    }
-}
-
-/// Supersaw (`x_super`), on the stab's strip for stabs and the
-/// arpeggio's plucks and on the organ's for the pad: seven saws a note,
-/// four notes, spread up to 30 cents either side and across the two
-/// sides. A port of `sdSuper` in `engine/band.scd`: what each argument
-/// is, is said there. Each saw starts late by a part of its own period,
-/// as there, so that the 28 do not begin as one.
-#[derive(Clone, Default)]
-pub struct Super {
-    h: Hdr,
-    env: Env,
-    fenv: Env,
-    cut: Line,
-    saw: [[Saw; 7]; 4],
-    freq: [[f32; 7]; 4],
-    late: [[u64; 7]; 4],
-    sides: [(f32, f32); 7],
-    rl: Biquad,
-    rr: Biquad,
-    hp: [[Biquad; 2]; 2],
-    cl: Crunch,
-    cr: Crunch,
-    amp: f32,
-    pluck: f32,
-    dark: f32,
-    cut_now: f32,
-    pan: (f32, f32),
-}
-/// The supersaw's level, set by measurement against the stab it takes
-/// over from (`superLevel` in `engine/seq.scd` is the sequencer's part).
-const SUPER_GAIN: f32 = 0.1;
-const SUPER_OFFS: [f32; 7] = [-1.0, -0.57, -0.18, 0.0, 0.18, 0.57, 1.0];
-const SUPER_PANS: [f32; 7] = [-0.9, 0.6, -0.3, 0.0, 0.3, -0.6, 0.9];
-const SUPER_PHASES: [f32; 7] = [0.0, 0.43, 0.87, 0.21, 0.64, 0.09, 0.52];
-const SUPER_LESS: [f32; 4] = [1.0, 0.86, 0.72, 0.93];
-impl Super {
-    fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
-        let a = arg(p[np::S_ATTACK], 0.004).max(0.002);
-        let hold = arg(p[np::DUR], 0.0).max(0.0);
-        let r = arg(p[np::REL], 0.3).max(0.02);
-        let detune = arg(p[np::DETUNE], 1.0);
-        let def = [220.0, 261.6, 329.6, 392.0];
-        for j in 0..4 {
-            let f = arg(p[np::F0 + j], def[j]);
-            for k in 0..7 {
-                let fk = f * (1.0 + SUPER_OFFS[k] * 0.0175 * detune * SUPER_LESS[j]);
-                self.saw[j][k] = Saw::default();
-                self.freq[j][k] = fk;
-                // (`DelayN`: a whole number of samples.)
-                self.late[j][k] = ((((SUPER_PHASES[k] + j as f32 * 0.17) % 1.0) / fk).min(0.02) * cx.sr) as u64;
-            }
-        }
-        for k in 0..7 {
-            self.sides[k] = pan2(SUPER_PANS[k]);
-        }
-        self.dark = 1.0 - arg(p[np::DEEP], 0.0) * 0.5;
-        self.h.start(born, wait, a + hold + r, cx.sr);
-        self.env = Env::new(&[0.0, 1.0, 1.0, 0.0], &[a, hold, r], &[Curve::Sine, Curve::Lin, Curve::Num(-3.0)]);
-        self.fenv = Env::perc(0.002, clipf(r * 0.5, 0.04, 0.4), 1.0, -4.0);
-        let c0 = arg(p[np::CUTOFF], 2400.0).max(100.0);
-        self.cut = Line::exp(c0, arg(p[np::CUT_TO], 2400.0).max(100.0), a + hold, cx.sr / SUB as f32);
-        self.cut_now = c0;
-        self.pluck = clipf(arg(p[np::S_PLUCK], 0.0), 0.0, 1.0);
-        self.rl = Biquad::default();
-        self.rr = Biquad::default();
-        self.hp = [[Biquad::new(hpf(180.0, cx.sr)); 2]; 2];
-        let crunch = arg(p[np::CRUNCH], 0.0);
-        self.cl = Crunch::new(crunch, 3600.0, cx.sr);
-        self.cr = Crunch::new(crunch, 3600.0, cx.sr);
-        self.amp = arg(p[np::AMP], 1.0);
-        self.pan = pan2(arg(p[np::PAN], 0.0));
-    }
-    fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
-        for i in std::mem::take(&mut self.h.wait)..SUB {
-            let fe = self.fenv.next(cx.sr);
-            if self.h.k % SUB as u64 == 0 {
-                self.cut_now = self.cut.next();
-                let c = rlpf(clipf(self.cut_now * (1.0 + self.pluck * 3.0 * fe) * self.dark, 150.0, 14000.0), 0.6, cx.sr);
-                self.rl.target(c);
-                self.rr.target(c);
-            }
-            let (mut sl, mut sr_) = (0.0, 0.0);
-            for j in 0..4 {
-                for k in 0..7 {
-                    if self.h.k >= self.late[j][k] {
-                        let x = self.saw[j][k].next(self.freq[j][k], cx.isr);
-                        let (gl, gr) = self.sides[k];
-                        sl += x * gl;
-                        sr_ += x * gr;
-                    }
-                }
-            }
-            let e = self.env.next(cx.sr) * self.amp * SUPER_GAIN;
-            let sl = self.hp[0][0].next(self.rl.next(sl));
-            let sl = self.hp[0][1].next(sl);
-            let sr_ = self.hp[1][0].next(self.rr.next(sr_));
-            let sr_ = self.hp[1][1].next(sr_);
-            let tick = self.cl.will_tick();
-            l[i] += self.cl.next(sl * e) * self.pan.0;
-            r[i] += self.cr.next_with(sr_ * e, tick) * self.pan.1;
-            self.h.k += 1;
-            if self.h.k >= self.h.end {
-                self.h.on = false;
-                break;
-            }
-        }
-    }
-}
-
-/// Vocal chop (`x_vox`), on the melodica's strip: a saw and a pulse with
-/// a little air through three formants with a gentle F2 diphthong glide.
-#[derive(Clone, Default)]
-pub struct Vox {
-    h: Hdr,
-    env: Env,
-    scoop: Env,
-    glide: Line,
-    saw: Saw,
-    pulse: Pulse,
-    b: [Biquad; 3],
-    f2_base: f32,
-    hp: Biquad,
-    lp: Biquad,
-    crunch: Crunch,
-    freq: f32,
-    amp: f32,
-    scoop_amt: f32,
-    fnow: f32,
-    pan: (f32, f32),
-}
-impl Vox {
-    fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
-        let hold = arg(p[np::DUR], 0.15).max(0.04);
-        let v = clipf(arg(p[np::VOWEL], 0.0).round(), 0.0, 2.0) as usize;
-        let kr = cx.sr / SUB as f32;
-        self.h.start(born, wait, 0.006 + hold + 0.05, cx.sr);
-        self.env = Env::new(&[0.0, 1.0, 0.85, 0.0], &[0.006, hold, 0.05], &[Curve::Num(2.0), Curve::Lin, Curve::Num(-3.0)]);
-        self.scoop = Env::new(&[1.0, 0.0], &[0.05], &[Curve::Num(-3.0)]);
-        self.glide = Line::lin(0.94, 1.06, hold, kr);
-        self.f2_base = [1150.0, 1900.0, 820.0][v];
-        self.saw = Saw::default();
-        self.pulse = Pulse::default();
-        self.b = [
-            Biquad::new(bpf([800.0, 420.0, 460.0][v], 0.16, cx.sr)),
-            Biquad::new(bpf(self.f2_base * 0.94, 0.14, cx.sr)),
-            Biquad::new(bpf([2900.0, 2600.0, 2830.0][v], 0.12, cx.sr)),
-        ];
-        self.hp = Biquad::new(hpf(250.0, cx.sr));
-        self.lp = Biquad::new(lpf(5000.0 * (1.0 - arg(p[np::DEEP], 0.0) * 0.4), cx.sr));
-        self.crunch = Crunch::new(arg(p[np::CRUNCH], 0.0) * 0.5, 4500.0, cx.sr);
-        self.freq = arg(p[np::FREQ], 260.0);
-        self.amp = arg(p[np::AMP], 1.0);
-        self.scoop_amt = arg(p[np::SCOOP], 0.3);
-        self.fnow = self.freq;
-        self.pan = pan2(arg(p[np::PAN], 0.0));
-    }
-    fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
-        let kr = cx.sr / SUB as f32;
-        for i in std::mem::take(&mut self.h.wait)..SUB {
-            if self.h.k % SUB as u64 == 0 {
-                self.fnow = self.freq * (1.0 - self.scoop_amt * 0.12 * self.scoop.next(kr));
-                let gl = self.glide.next();
-                if self.h.k > 0 {
-                    self.b[1].target(bpf(self.f2_base * gl, 0.14, cx.sr));
-                }
-            }
-            let f = self.fnow;
-            let src = self.saw.next(f, cx.isr) * 0.6 + self.pulse.next(f * 1.005, 0.3, cx.isr) * 0.4 + cx.rng.bi() * 0.05;
-            let sig = self.b[0].next(src) + self.b[1].next(src) * 0.65 + self.b[2].next(src) * 0.28;
-            let sig = self.lp.next(self.hp.next(sig));
-            let sig = self.crunch.next((sig * self.env.next(cx.sr) * self.amp * 1.35).tanh() * 0.6);
-            l[i] += sig * self.pan.0;
-            r[i] += sig * self.pan.1;
-            self.h.k += 1;
-            if self.h.k >= self.h.end {
-                self.h.on = false;
-                break;
-            }
-        }
-    }
-}
-
 /// Sweep (`x_riser`), on the sigh's strip: noise through a resonant band-pass
 /// that climbs as it gets louder, or with `fall` sinks from a crash.
 ///
@@ -2777,22 +1779,11 @@ pool!(slot_growl, Growl);
 pool!(slot_kick, Kick);
 pool!(slot_snare, Snare);
 pool!(slot_hat, Hat);
-pool!(slot_stab, Stab);
-pool!(slot_skank, Skank);
-pool!(slot_organ, Organ);
 pool!(slot_melodica, Melodica);
 pool!(slot_perc, Perc);
-pool!(slot_sigh, Sigh);
-pool!(slot_siren, Siren);
-pool!(slot_horn, Horn);
-pool!(slot_drone, Drone);
 pool!(slot_acid, Acid);
-pool!(slot_clap, Clap);
 pool!(slot_house_bass, HouseBass);
-pool!(slot_piano, Piano);
-pool!(slot_vox, Vox);
 pool!(slot_sweep, Sweep);
-pool!(slot_super, Super);
 pool!(slot_mperc, MPerc);
 
 pub struct Band {
@@ -2808,24 +1799,12 @@ pub struct Band {
     kick: Vec<Kick>,
     snare: Vec<Snare>,
     hat: Vec<Hat>,
-    stab: Vec<Stab>,
-    skank: Vec<Skank>,
-    organ: Vec<Organ>,
     melodica: Vec<Melodica>,
     perc: Vec<Perc>,
-    sigh: Vec<Sigh>,
-    siren: Vec<Siren>,
-    horn: Vec<Horn>,
-    drone: Vec<Drone>,
     acid_stab: Vec<Acid>,
     acid_perc: Vec<Acid>,
-    clap: Vec<Clap>,
     house_bass: Vec<HouseBass>,
-    piano: Vec<Piano>,
-    vox: Vec<Vox>,
     sweep: Vec<Sweep>,
-    sup: Vec<Super>,
-    sup_pad: Vec<Super>,
     mperc: Vec<MPerc>,
     eight: Vec<Bass>,
     born: u64,
@@ -2846,29 +1825,17 @@ impl Band {
             // notes, and no hit of it may take another's place.)
             snare: vec![Snare::default(); 10],
             hat: vec![Hat::default(); 10],
-            stab: vec![Stab::default(); 4],
-            skank: (0..4).map(|_| Skank::new(sr, rng)).collect(),
             // (Ten organs: the pad holds four at a chord's change.)
-            organ: vec![Organ::default(); 10],
             // (Six melodicas and six horns: with the phrasing up, `x_lead_feel`,
             // a note is held into the next and a grace note is one more.)
             melodica: vec![Melodica::default(); 6],
             perc: vec![Perc::default(); 8],
-            sigh: vec![Sigh::default(); 3],
-            siren: vec![Siren::default(); 2],
-            horn: vec![Horn::default(); 6],
-            drone: vec![Drone::default(); 2],
             acid_stab: vec![Acid::default(); 6],
             acid_perc: vec![Acid::default(); 6],
-            clap: vec![Clap::default(); 8],
             house_bass: vec![HouseBass::default(); 4],
-            piano: vec![Piano::default(); 6],
-            vox: vec![Vox::default(); 4],
             sweep: vec![Sweep::default(); 4],
             // (Twelve: the arpeggio's plucks in sixteenths over the stabs
             // of a riff. Six pads: two held chords and the ends of two.)
-            sup: vec![Super::default(); 12],
-            sup_pad: vec![Super::default(); 6],
             mperc: vec![MPerc::default(); 8],
             eight: vec![Bass::default(); 4],
             born: 0,
@@ -2880,37 +1847,23 @@ impl Band {
         self.born += 1;
         let b = self.born;
         let d = self.dials;
-        // The warm grit (`x_warm_crunch`) on the tonal voices: nothing with
-        // the dial at 0.
-        macro_rules! warm1 {
-            ($v:ident) => {
-                if d.warm > 0.0 {
-                    $v.crunch = $v.crunch.warm(d.warm, cx.sr);
-                }
-            };
-        }
-        macro_rules! warm2 {
-            ($v:ident) => {
-                if d.warm > 0.0 {
-                    $v.cl = $v.cl.warm(d.warm, cx.sr);
-                    $v.cr = $v.cr.warm(d.warm, cx.sr);
-                }
-            };
-        }
         // The lead on one of the four newer instruments (`x_lead_voice`).
         if v == voice::MELODICA && d.lead_kind() > 0 {
             self.org.lead(d.lead_kind(), p, self.mellow, &d, b, wait, cx.sr, cx.lowest);
             return;
         }
-        // A newer voice (`x_organic_vox` and the rest): the dial is how much
-        // of the note is its, at the root of the dial, with the old voice
-        // under it at the root of what is left.
-        let o = Organic::has(v, p, &d);
+        // The voices of `dsp/organic.rs`: the visitors, the keys and the
+        // clap are there whole (the voices they took over from were removed
+        // on 2026-12-30, Eli: "the new living instruments sound better than
+        // the old ones ... just remove the old ones"). A snare or a hat is
+        // there by as much as it is not a machine's, at the root of that,
+        // with the machine's drum under it at the root of what is left; a
+        // click or a tap is the old hand drum's.
+        let o = Organic::has(v, p);
         let mut shared = *p;
-        // (The crash is a layer under the old one, not in its place.)
-        if v == voice::SWEEP && d.drums > 0.0 && arg(p[np::FALL], 0.0) > 0.5 && arg(p[np::IMPACT], 0.0) > 0.0 {
-            shared[np::AMP] = arg(p[np::AMP], 1.0) * d.drums;
-            self.org.note(v, &shared, d.vel(p), &d, b, wait, cx.sr, cx.lowest);
+        // (The crash is a layer under the sweep, not in its place.)
+        if v == voice::SWEEP && arg(p[np::FALL], 0.0) > 0.5 && arg(p[np::IMPACT], 0.0) > 0.0 {
+            self.org.note(v, p, d.vel(p), &d, b, wait, cx.sr, cx.lowest);
         }
         let p = if o > 0.0 {
             let amp = arg(p[np::AMP], 1.0);
@@ -2931,60 +1884,19 @@ impl Band {
             voice::KICK => slot_kick(&mut self.kick).start(p, b, wait, cx),
             voice::SNARE => slot_snare(&mut self.snare).start(p, b, wait, cx),
             voice::HAT => slot_hat(&mut self.hat).start(p, b, wait, cx),
-            voice::STAB => {
-                let v = slot_stab(&mut self.stab);
-                v.start(p, b, wait, cx);
-                warm2!(v);
-            }
-            voice::SKANK => {
-                let v = slot_skank(&mut self.skank);
-                v.start(p, b, wait, cx);
-                warm1!(v);
-            }
-            voice::ORGAN => {
-                let v = slot_organ(&mut self.organ);
-                v.start(p, b, wait, cx);
-                warm1!(v);
-            }
             voice::MELODICA => {
                 let v = slot_melodica(&mut self.melodica);
                 v.start(p, self.mellow, b, wait, cx);
-                warm1!(v);
+                // The warm grit (`x_warm_crunch`): nothing with the dial at 0.
+                if d.warm > 0.0 {
+                    v.crunch = v.crunch.warm(d.warm, cx.sr);
+                }
             }
             voice::PERC => slot_perc(&mut self.perc).start(p, b, wait, cx),
-            voice::SIGH => slot_sigh(&mut self.sigh).start(p, b, wait, cx),
-            voice::SIREN => slot_siren(&mut self.siren).start(p, b, wait, cx),
-            voice::HORN => {
-                let v = slot_horn(&mut self.horn);
-                v.start(p, b, wait, cx);
-                warm1!(v);
-            }
-            voice::DRONE => slot_drone(&mut self.drone).start(p, b, wait, cx),
             voice::ACID_STAB => slot_acid(&mut self.acid_stab).start(p, b, wait, cx),
             voice::ACID_PERC => slot_acid(&mut self.acid_perc).start(p, b, wait, cx),
-            voice::CLAP => slot_clap(&mut self.clap).start(p, b, wait, cx),
             voice::HOUSE_BASS => slot_house_bass(&mut self.house_bass).start(p, b, wait, cx),
-            voice::PIANO => {
-                let v = slot_piano(&mut self.piano);
-                v.start(p, b, wait, cx);
-                warm2!(v);
-            }
-            voice::VOX => {
-                let v = slot_vox(&mut self.vox);
-                v.start(p, b, wait, cx);
-                warm1!(v);
-            }
             voice::SWEEP => slot_sweep(&mut self.sweep).start(p, b, wait, cx),
-            voice::SUPER => {
-                let v = slot_super(&mut self.sup);
-                v.start(p, b, wait, cx);
-                warm2!(v);
-            }
-            voice::SUPER_PAD => {
-                let v = slot_super(&mut self.sup_pad);
-                v.start(p, b, wait, cx);
-                warm2!(v);
-            }
             voice::MPERC => slot_mperc(&mut self.mperc).start(p, b, wait, cx),
             voice::EIGHT => slot_bass(&mut self.eight).start_eight(p, b, wait, cx),
             _ => {}
@@ -3012,25 +1924,13 @@ impl Band {
         run!(self.house_bass, 2);
         run!(self.kick, 3);
         run!(self.snare, 4);
-        run!(self.clap, 4);
         run!(self.hat, 5);
-        run!(self.stab, 6);
         run!(self.acid_stab, 6);
-        run!(self.piano, 6);
-        run!(self.sup, 6);
-        run!(self.skank, 7);
-        run!(self.organ, 8);
-        run!(self.sup_pad, 8);
         run!(self.melodica, 9);
-        run!(self.vox, 9);
         run!(self.perc, 10);
         run!(self.acid_perc, 10);
         run!(self.mperc, 10);
-        run!(self.sigh, 11);
         run!(self.sweep, 11);
-        run!(self.siren, 12);
-        run!(self.horn, 13);
-        run!(self.drone, 14);
         self.org.render(bus, live, cx.sr, cx.lowest);
     }
 
@@ -3039,7 +1939,7 @@ impl Band {
         macro_rules! off {
             ($($l:expr),*) => { $(for v in $l.iter_mut() { v.h.on = false; })* };
         }
-        off!(self.bass, self.growl, self.mid, self.kick, self.snare, self.hat, self.stab, self.skank, self.organ, self.melodica, self.perc, self.sigh, self.siren, self.horn, self.drone, self.acid_stab, self.acid_perc, self.clap, self.house_bass, self.piano, self.vox, self.sweep, self.sup, self.sup_pad, self.mperc, self.eight);
+        off!(self.bass, self.growl, self.mid, self.kick, self.snare, self.hat, self.melodica, self.perc, self.acid_stab, self.acid_perc, self.house_bass, self.sweep, self.mperc, self.eight);
         self.org.panic();
     }
 }

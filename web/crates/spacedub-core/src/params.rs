@@ -243,9 +243,6 @@ impl Desk {
         // sequencer's (see `lead_phrase`).
         d.add("x_warm_crunch", 0.0, 1.0, 0.0, Func::Ctl(ctl::NG_WARM, Conv::Lin), true);
         d.add("x_lead_voice", 0.0, 1.0, 0.0, Func::Ctl(ctl::NG_LEAD, Conv::Lin), true);
-        d.add("x_organic_vox", 0.0, 1.0, 0.0, Func::Ctl(ctl::NG_VOX, Conv::Lin), true);
-        d.add("x_organic_keys", 0.0, 1.0, 0.0, Func::Ctl(ctl::NG_KEYS, Conv::Lin), true);
-        d.add("x_organic_drums", 0.0, 1.0, 0.0, Func::Ctl(ctl::NG_DRUMS, Conv::Lin), true);
         d.add("x_lead_feel", 0.0, 1.0, 0.0, Func::None, true);
         // The ring modulator on the echo's return, and its sine's pitch.
         d.add("x_ring", 0.0, 1.0, 0.0, Func::Ctl(ctl::RG_MIX, Conv::Lin), true);

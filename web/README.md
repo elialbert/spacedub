@@ -96,7 +96,7 @@ bundles, so notes land on their sample whatever the page is doing.
 
 ```sh
 cd web
-cargo test --release                 # parity, safety (44.1, 48, 96 kHz), the spring
+../scripts/test.sh                   # parity, safety, the spring: under two minutes (`safety` alone: 40 s; `extended`: the long sweeps)
 node test/smoke.mjs 30               # the module, and how long a block takes
 node test/smoke.mjs 30 x_cloud=1     # the same with a dial moved first
 node test/browser.mjs                # the page: Start, presets, Mark, mic, tape, offline
@@ -170,7 +170,7 @@ empty address is off.
 
 The two are kept the same by hand. A change to `engine/*.scd` that should
 reach the browser is made again in the Rust file of the same name, and
-then `cargo test --release` says whether the composition still matches the
+then `scripts/test.sh` says whether the composition still matches the
 fixtures (if the change was meant to move the notes, post new dumps and
 replace them). A new control goes in `params.rs`, in the order the
 SuperCollider engine adds it.

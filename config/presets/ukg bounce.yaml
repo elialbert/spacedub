@@ -2,7 +2,7 @@
 # The drum bus (2026-12-29, Eli: hip hop's drums "sound a lot more compressed than what we currently have"): Drum squash 35%, Drum drive 15%, Drum snap 45%. All at 0 is the drums as they were. The melodica mellowed at 70% (his ask the same afternoon). Put back after his save of 17:14, which an engine that did not know the dials wrote without them.
 # Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
 # More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): x_shuffle 0.25 (was 0.0), x_house_chords 0.35 (was 0.0), x_riff_busy 0.45 (was 0.0), x_vox 0.55 (was 0.45), x_mc_fast 0.25 (was 0.0), x_switch 0.7 (was 0.6), x_pump 3.0 (was 2.5). Not heard.
-# Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a mallet (x_lead_voice 0.7), Lead phrasing 0.5, Warm grit 0.7, Living visitors 0.7, Living keys 0.85, Living drums 0.8. All six at 0 is the preset without them.
+# Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a mallet (x_lead_voice 0.7), Lead phrasing 0.5, Warm grit 0.7. All three at 0 is the preset without them. (The visitors, the keys and the drums had a dial each for the newer instruments; since later that day they are the only ones, his word: "just remove the old ones".)
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -314,9 +314,6 @@ x_news_voices: 0.5
 x_octave: 0.55
 x_offbeat: 0.617
 x_once: 1.0
-x_organic_drums: 0.8
-x_organic_keys: 0.85
-x_organic_vox: 0.7
 x_outro: 0.8
 x_pad: 0.0
 x_perc: 0.75

@@ -7,7 +7,7 @@
 # The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
 # Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
 # More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): x_arc 0.7 (was 0.5), x_outro 0.75 (was 0.5), x_recede 0.7 (was 0.6), x_strip_sweep 0.68 (was 0.6), x_echo_bass 0.55 (was 0.4), x_rit 0.65 (was 0.5), x_motif 0.7 (was 0.6), chamber.time 7.0 (was 6.2), spring.decay 3.6 (was 3.2), x_tail 0.55 (was 0.45), room_crackle -26.0 (was -28.0), x_poly 0.25 (was 0.414), x_phrygian 0.22 (was 0.33). Not heard.
-# Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a reed (x_lead_voice 0.2), Lead phrasing 0.6, Warm grit 0.6, Living visitors 0.8, Living keys 0.75, Living drums 0.75. All six at 0 is the preset without them.
+# Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a reed (x_lead_voice 0.2), Lead phrasing 0.6, Warm grit 0.6. All three at 0 is the preset without them. (The visitors, the keys and the drums had a dial each for the newer instruments; since later that day they are the only ones, his word: "just remove the old ones".)
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -266,9 +266,6 @@ x_news_voices: 0.4
 x_octave: 0.5
 x_offbeat: 0.099
 x_once: 1.0
-x_organic_drums: 0.75
-x_organic_keys: 0.75
-x_organic_vox: 0.8
 x_outro: 0.75
 x_perc: 0.75
 x_persona: 0.778

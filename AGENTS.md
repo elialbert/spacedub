@@ -34,8 +34,19 @@ Keep `spec.md` current in the same commit as any change that contradicts it.
 There are two engines: SuperCollider (`engine/`, `panel/`) and the browser
 version (`web/`, see [`web/README.md`](web/README.md)). They play the same
 music and are kept the same by hand. A change to one that should reach the
-other is made in both, and `cd web && cargo test --release` says whether
-the notes still agree.
+other is made in both, and `scripts/test.sh` says whether the notes still
+agree.
+
+**Tests are in tiers, and the budget is Eli's** (2026-12-30: "the amount
+of time it takes to do tests and safety tests is absurd for a fun toy
+project. if the bass is too loud i'll hear it"): one minute of safety
+checks, five of tests. `scripts/test.sh safety` (40 s: the limits, on
+every saved preset), `scripts/test.sh` (under two minutes, safety in
+it), `scripts/test.sh NAME` for one test. `scripts/test.sh extended`
+is the long sweeps (`#[ignore = "extended"]`): run it only when there
+is a bug to hunt. A new test that takes more than a few seconds is
+marked extended unless it is the only thing standing between a change
+and the sub.
 
 ## Things that are easy to get wrong
 

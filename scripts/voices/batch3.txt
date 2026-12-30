@@ -1,25 +1,13 @@
-# NEXT_GEN_SOUNDS.md, batch 3: the newer keys (`x_organic_keys`).
+# NEXT_GEN_SOUNDS.md, batch 3: the keys. (The voices they took over from are gone, and their lines with them.)
 # name | voice | seconds | dials | arguments [| like OTHER]
-piano_old    | piano | 2.0x8 | | freqs=220/261.6/329.6/392 amp=0.4 decay=0.5
-piano_new    | piano | 2.0x8 | keys=1 | freqs=220/261.6/329.6/392 amp=0.4 decay=0.5 | like piano_old
-piano_old_hi | piano | 2.0x8 | | freqs=440/523.2/659.2/784 amp=0.3 decay=0.4 bright=0.9
-piano_new_hi | piano | 2.0x8 | keys=1 | freqs=440/523.2/659.2/784 amp=0.3 decay=0.4 bright=0.9 | like piano_old_hi
-piano_half   | piano | 2.0x8 | keys=0.5 | freqs=220/261.6/329.6/392 amp=0.4 decay=0.5 | like piano_old
-stab_old     | stab | 1.5x8 | | freqs=220/261.6/329.6/392 amp=0.4 decay=0.3
-stab_new     | stab | 1.5x8 | keys=1 | freqs=220/261.6/329.6/392 amp=0.4 decay=0.3 | like stab_old
-tine_old     | stab | 1.5x8 | | freqs=220/261.6/329.6/392 amp=0.4 decay=0.3 organic=1
-tine_new     | stab | 1.5x8 | keys=1 | freqs=220/261.6/329.6/392 amp=0.4 decay=0.3 organic=1 | like tine_old
-metal_old    | stab | 1.5x8 | | freqs=220/261.6/329.6/392 amp=0.4 decay=0.3 fm=1 fmRatio=2
-metal_new    | stab | 1.5x8 | keys=1 | freqs=220/261.6/329.6/392 amp=0.4 decay=0.3 fm=1 fmRatio=2 | like metal_old
-skank_old    | skank | 0.6x16 | | freqs=220/261.6/329.6/392 amp=0.4
-skank_new    | skank | 0.6x16 | keys=1 | freqs=220/261.6/329.6/392 amp=0.4 | like skank_old
-strum_old    | skank | 0.6x16 | | freqs=220/261.6/329.6/392 amp=0.4 organic=1
-strum_new    | skank | 0.6x16 | keys=1 | freqs=220/261.6/329.6/392 amp=0.4 organic=1 | like strum_old
-organ_old    | organ | 0.6x12 | | freqs=220/261.6/329.6 amp=0.4 dur=0.08
-organ_new    | organ | 0.6x12 | keys=1 | freqs=220/261.6/329.6 amp=0.4 dur=0.08 | like organ_old
-pad_old      | organ | 6.0x2 | | freqs=220/261.6/329.6 amp=0.4 dur=3 attack=0.8 rel=1.2
-pad_new      | organ | 6.0x2 | keys=1 | freqs=220/261.6/329.6 amp=0.4 dur=3 attack=0.8 rel=1.2 | like pad_old
-super_old    | super | 1.5x8 | | freqs=220/261.6/329.6/392 amp=0.4 rel=0.4 pluck=0.5
-super_new    | super | 1.5x8 | keys=1 | freqs=220/261.6/329.6/392 amp=0.4 rel=0.4 pluck=0.5 | like super_old
-spad_old     | superPad | 6.0x2 | | freqs=220/261.6/329.6/392 amp=0.4 attack=0.8 dur=3 rel=1.2 cutoff=900 cutTo=2400
-spad_new     | superPad | 6.0x2 | keys=1 | freqs=220/261.6/329.6/392 amp=0.4 attack=0.8 dur=3 rel=1.2 cutoff=900 cutTo=2400 | like spad_old
+piano_new | piano | 2.0x8 |  | freqs=220/261.6/329.6/392 amp=0.4 decay=0.5
+piano_new_hi | piano | 2.0x8 |  | freqs=440/523.2/659.2/784 amp=0.3 decay=0.4 bright=0.9
+stab_new | stab | 1.5x8 |  | freqs=220/261.6/329.6/392 amp=0.4 decay=0.3
+tine_new | stab | 1.5x8 |  | freqs=220/261.6/329.6/392 amp=0.4 decay=0.3 organic=1
+metal_new | stab | 1.5x8 |  | freqs=220/261.6/329.6/392 amp=0.4 decay=0.3 fm=1 fmRatio=2
+skank_new | skank | 0.6x16 |  | freqs=220/261.6/329.6/392 amp=0.4
+strum_new | skank | 0.6x16 |  | freqs=220/261.6/329.6/392 amp=0.4 organic=1
+organ_new | organ | 0.6x12 |  | freqs=220/261.6/329.6 amp=0.4 dur=0.08
+pad_new | organ | 6.0x2 |  | freqs=220/261.6/329.6 amp=0.4 dur=3 attack=0.8 rel=1.2
+super_new | super | 1.5x8 |  | freqs=220/261.6/329.6/392 amp=0.4 rel=0.4 pluck=0.5
+spad_new | superPad | 6.0x2 |  | freqs=220/261.6/329.6/392 amp=0.4 attack=0.8 dur=3 rel=1.2 cutoff=900 cutTo=2400

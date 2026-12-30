@@ -1061,9 +1061,6 @@
 			// sequencer's.)
 			add.(\x_warm_crunch, 0, 1, 0, { |v| ctx[\ngWarm] = v });
 			add.(\x_lead_voice, 0, 1, 0, { |v| ctx[\ngLead] = v });
-			add.(\x_organic_vox, 0, 1, 0, { |v| ctx[\ngVox] = v });
-			add.(\x_organic_keys, 0, 1, 0, { |v| ctx[\ngKeys] = v });
-			add.(\x_organic_drums, 0, 1, 0, { |v| ctx[\ngDrums] = v });
 			add.(\x_lead_feel, 0, 1, 0, { });
 			// The ring modulator on the echo's return, and its sine's pitch:
 			// fixed under a half, tuned to the key from a half. The synth

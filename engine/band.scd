@@ -19,18 +19,18 @@
 	var names = [\bass, \growl, \mid, \kick, \snare, \hat, \stab, \skank, \organ,
 		\melodica, \perc, \sigh, \siren, \horn, \drone];
 	var defs = (bass: \sdBass, growl: \sdGrowl, mid: \sdGrowl, kick: \sdKick, snare: \sdSnare, hat: \sdHat,
-		stab: \sdStab, skank: \sdSkank, organ: \sdOrgan,
-		melodica: \sdMelodica, perc: \sdPerc, sigh: \sdSigh, siren: \sdSiren, horn: \sdHorn, drone: \sdDrone,
+		stab: \sdStabO, skank: \sdSkankO, organ: \sdOrganO,
+		melodica: \sdMelodica, perc: \sdPerc, sigh: \sdSighO, siren: \sdSirenO, horn: \sdHornO, drone: \sdDroneO,
 		acidStab: \sdAcid, acidPerc: \sdAcid,
-		clap: \sdClap, houseBass: \sdHouseBass, piano: \sdPiano, vox: \sdVox, sweep: \sdSweep,
-		super: \sdSuper, superPad: \sdSuper, mperc: \sdMPerc, eight: \sdEight);
+		clap: \sdClapO, houseBass: \sdHouseBass, piano: \sdPianoO, vox: \sdVoxO, sweep: \sdSweep,
+		super: \sdSuperO, superPad: \sdSuperO, mperc: \sdMPerc, eight: \sdEight);
 	// Voices that have no strip of their own, and whose they play on.
 	var stripOf = (acidStab: \stab, acidPerc: \perc, clap: \snare, houseBass: \mid, piano: \stab, vox: \melodica,
 		sweep: \sigh, super: \stab, superPad: \organ, mperc: \perc, eight: \bass);
 	// The lowest note the sub is allowed: nothing is played below it.
 	var lowest = ctx[\lowestHz] ? 36.7;
 	var crunchFn, warmFn, tonal = List.new, leadDefs, leadLevel, leadUp, voxLevel, keysLevel, drumLevel, orgDefs, velOf, argOf, withAmp, noGlide;
-	var tonalNames = IdentitySet[\sdStab, \sdSkank, \sdOrgan, \sdMelodica, \sdHorn, \sdPiano, \sdSuper, \sdVox];
+	var tonalNames = IdentitySet[\sdMelodica];
 	// Machine drums (`x_kit`), set by measurement so that each drum peaks
 	// where the one it takes over from does: what the machine's snare is
 	// multiplied by; and for the hat, how much louder its squares with the
@@ -361,84 +361,6 @@
 		Out.ar(out, Pan2.ar(sig, pan));
 	}).add;
 
-	// Chord stab. As a synthesizer: detuned saws through a resonant
-	// low-pass that closes quickly. `organic` crossfades to an electric
-	// piano: a struck tine for each note, with a slow wobble as if off
-	// tape. `deep` lowers the filter. Four notes.
-	// `fm` (`x_chord_fm`) crossfades, up to 85% of the way, to a struck
-	// metal chord: for each note a sine whose phase another sine bends,
-	// hard for the first tenth of a second and then not at all, a pair a
-	// little apart on the two sides, with a puff of band-passed noise on
-	// the front. It is over sooner than the saws, so what is left is its
-	// echo. `fmRatio` is the bending sine's pitch against the note's: 2 is
-	// woody, 3 glassy, 1.414 and 2.76 a clang. At 0 the stab is as it was.
-	tonal.add({ |nm, cr| SynthDef(nm.(\sdStab), { |out = 0, amp = 1, cutoff = 1300, res = 0.35, decay = 0.22, detune = 0.006,
-			crunch = 0, deep = 0, organic = 0, fm = 0, fmRatio = 2, warm = 0|
-		var freqs = \freqs.ir([220, 261.6, 329.6, 392]);
-		var dark = 1 - (deep * 0.55);
-		var env = EnvGen.ar(Env.perc(0.004, decay * (1 + organic), 1, -4), doneAction: 2);
-		var fenv = EnvGen.ar(Env([cutoff * 3.5, cutoff, cutoff * 0.6], [0.05, decay], \exp)) * dark;
-		var l = Mix(Saw.ar(freqs * (1 - detune))), r = Mix(Saw.ar(freqs * (1 + detune)));
-		var synth = RLPF.ar([l, r] + (Mix(Saw.ar(freqs)) * 0.5), fenv.clip(100, 12000), res.clip(0.1, 1)) * 0.18;
-		var wob = 1 + SinOsc.kr(0.7, Rand(0, 2pi), 0.003);
-		var tine = Mix(freqs.collect { |f, i|
-			var mod = SinOsc.ar(f * wob * 7.01) * EnvGen.ar(Env.perc(0.001, 0.05)) * 1.2;
-			var body = SinOsc.ar(f * wob * 2) * EnvGen.ar(Env.perc(0.001, 0.3)) * 0.35;
-			Pan2.ar(SinOsc.ar(f * wob, mod + body), (i - 1.5) * 0.3);
-		}) * 0.22;
-		var fmx = fm.clip(0, 1), idx = fmx * 3.2 * EnvGen.ar(Env.perc(0.001, 0.09, 1, -5));
-		// (A bending sine that is no harmonic of the note makes tones under
-		// it: they are taken off here, and again with the rest below.)
-		var metal = HPF.ar(Mix(freqs.collect { |f| SinOsc.ar(f * [0.996, 1.004], SinOsc.ar(f * fmRatio) * idx) }), 150)
-			* EnvGen.ar(Env.perc(0.001, (decay * 0.7).max(0.06), 1, -5)) * 0.2;
-		var breath = BPF.ar(WhiteNoise.ar, (cutoff * 1.4).clip(200, 9000), 0.45) * EnvGen.ar(Env.perc(0.002, 0.055)) * 0.28;
-		var sig;
-		tine = LPF.ar(tine, (2400 * dark).clip(200, 12000));
-		sig = synth + ((tine - synth) * organic);
-		sig = sig + (((metal + breath) - sig) * fmx * 0.85);
-		sig = cr.(HPF.ar(sig, 150) * env * amp, crunch, 3200, warm);
-		Out.ar(out, sig);
-	}).add });
-
-	// Skank: the offbeat chop, very short. As a synthesizer: narrow
-	// pulses, thinned out. `organic` crossfades to damped plucked strings,
-	// strummed a few milliseconds apart. `fm` takes it two fifths of the way
-	// to the stab's metal chord (see there).
-	tonal.add({ |nm, cr| SynthDef(nm.(\sdSkank), { |out = 0, amp = 1, decay = 0.06, bright = 2600, pan = -0.25,
-			crunch = 0, deep = 0, organic = 0, fm = 0, fmRatio = 2, warm = 0|
-		var freqs = \freqs.ir([220, 261.6, 329.6, 392]);
-		var dark = 1 - (deep * 0.5);
-		var env = EnvGen.ar(Env.linen(0.002, 0.025 + (organic * 0.04), decay, 1, -4), doneAction: 2);
-		var synth = Mix(Pulse.ar(freqs, 0.28) + LFTri.ar(freqs * 2, 0, 0.4)) * 0.17;
-		var pluck = Mix(freqs.collect { |f, i|
-			Pluck.ar(PinkNoise.ar, DelayN.ar(Impulse.ar(0), 0.03, i * 0.006), 0.05, f.reciprocal, 0.35, 0.45);
-		}) * 0.5;
-		var fmx = fm.clip(0, 1);
-		var metal = Mix(SinOsc.ar(freqs, SinOsc.ar(freqs * fmRatio) * fmx * 2.4 * EnvGen.ar(Env.perc(0.001, 0.04, 1, -5)))) * 0.12;
-		var sig = synth + ((pluck - synth) * organic);
-		sig = sig + ((metal - sig) * fmx * 0.4);
-		sig = LPF.ar(HPF.ar(sig, 320), (bright * dark).clip(200, 12000));
-		sig = cr.(sig * env * amp, crunch, 3600, warm);
-		Out.ar(out, Pan2.ar(sig, pan));
-	}).add });
-
-	// Organ bubble: drawbar tones with a key click. `organic` pushes the
-	// upper drawbars in, leaving a duller, rounder note. Three notes.
-	// (`attack` and `rel` are the pad's, `x_pad`: a slow front and a long
-	// way out. As they rest the organ is the organ it was.)
-	tonal.add({ |nm, cr| SynthDef(nm.(\sdOrgan), { |out = 0, amp = 1, dur = 0.08, pan = 0.3, crunch = 0, deep = 0, organic = 0, attack = 0.004, rel = 0.035, warm = 0|
-		var freqs = \freqs.ir([220, 261.6, 329.6]);
-		var env = EnvGen.ar(Env.linen(attack.max(0.001), dur.max(0.02), rel.max(0.005), 1, \sine), doneAction: 2);
-		var upper = 1 - (organic * 0.85);
-		var sig = Mix(freqs.collect { |f|
-			Mix(SinOsc.ar(f * [1, 2, 3, 4, 6], 0, [1, 0.55, 0.4 * upper, 0.2 * upper, 0.08 * upper]))
-		}) * 0.07;
-		sig = sig + (HPF.ar(WhiteNoise.ar, 2500) * EnvGen.ar(Env.perc(0.0005, 0.004)) * 0.03);
-		sig = LPF.ar(HPF.ar(sig, 260), 3200 * (1 - (deep * 0.5)));
-		sig = cr.(sig * env * amp, crunch, 3600, warm);
-		Out.ar(out, Pan2.ar(sig, pan));
-	}).add });
-
 	// ---- the visitors ---------------------------------------------------
 	// Four voices that are not in the band. The conductor lets one in for
 	// a few bars (a reveal) and they live mostly in the effects: their
@@ -501,79 +423,6 @@
 		Out.ar(out, Pan2.ar(sig, pan));
 	}).add;
 
-	// Sigh: a wordless voice. Two chord notes in saws with some air,
-	// through three formants that move from "ah" to "oo" while the pitch
-	// sags a little, as a sigh does. Slow in, slow out.
-	SynthDef(\sdSigh, { |out = 0, amp = 1, dur = 3, deep = 0|
-		var freqs = \freqs.ir([196, 293.7]);
-		var hold = dur.max(0.5);
-		var env = EnvGen.ar(Env([0, 1, 0.7, 0], [hold * 0.35, hold * 0.35, (hold * 0.3) + 0.4], [2, 0, -2]), doneAction: 2);
-		var m = Line.kr(0, 1, hold);
-		var fall = 1 - (0.02 * m.squared);
-		var src = Mix(freqs.collect { |f, i|
-			Saw.ar(f * fall * (1 + (SinOsc.kr(4.6 + i, Rand(0, 2pi)) * 0.004)) * [1, 1.004]) }) * 0.2;
-		var x = src + (PinkNoise.ar(0.08 ! 2));
-		var sig = BPF.ar(x, m.linexp(0, 1, 750, 320), 0.12) + (BPF.ar(x, m.linexp(0, 1, 1200, 800), 0.1) * 0.6)
-			+ (BPF.ar(x, 2600, 0.08) * 0.15);
-		sig = LPF.ar(HPF.ar(sig, 200), 3500 * (1 - (deep * 0.4)));
-		Out.ar(out, (sig * env * amp * 6).tanh);
-	}).add;
-
-	// Siren: a square wave whose pitch an LFO sweeps between two notes.
-	// `shape` is the LFO: 0 a triangle, 1 a ramp, 2 two notes in turn.
-	// `fall` lets the whole thing sink as it goes.
-	SynthDef(\sdSiren, { |out = 0, amp = 1, dur = 2, lo = 520, hi = 1150, rate = 4, shape = 0, fall = 0|
-		var hold = dur.max(0.2);
-		var env = EnvGen.ar(Env.linen(0.01, hold, 0.08), doneAction: 2);
-		var lfo = Select.kr(shape.clip(0, 2), [LFTri.kr(rate), LFSaw.kr(rate), (LFPulse.kr(rate, 0, 0.5) * 2) - 1]);
-		var f = lfo.linexp(-1, 1, lo.clip(200, 3000), hi.clip(200, 4000)) * Line.kr(1, 1 - (fall.clip(0, 1) * 0.5), hold);
-		var sig = LPF.ar(Pulse.ar(f, 0.5) + (Saw.ar(f) * 0.3), 2800) * 0.34;
-		Out.ar(out, (sig * env * amp) ! 2);
-	}).add;
-
-	// Horn: the counter-line, which answers the melodica's hook an octave
-	// under it. Two saws a little apart (two players, not quite together)
-	// through a low-pass that opens with the tongue and closes as the note
-	// is held, and some breath. `fall` lets the note drop off at its end,
-	// as a horn section's last note does. Nothing under 130 Hz.
-	tonal.add({ |nm, cr| SynthDef(nm.(\sdHorn), { |out = 0, freq = 220, amp = 1, dur = 0.5, pan = 0.18, deep = 0, crunch = 0, fall = 0, warm = 0|
-		var hold = dur.max(0.08);
-		var env = EnvGen.ar(Env([0, 1, 0.75, 0], [0.045, hold, 0.16], [2, -1, -3]), doneAction: 2);
-		var vib = SinOsc.kr(4.6 + Rand(-0.3, 0.3)) * EnvGen.kr(Env([0, 0, 1], [0.25, 0.35])) * 0.005;
-		var drop = 1 - (fall.clip(0, 1) * 0.11 * EnvGen.kr(Env([0, 0, 1], [hold * 0.6, (hold * 0.4) + 0.16], 2)));
-		// It comes up into the note from a little under.
-		var f = freq * (1 - (0.02 * EnvGen.kr(Env([1, 0], [0.06], -3)))) * (1 + vib) * drop;
-		var blow = EnvGen.kr(Env([0.2, 1, 0.5], [0.07, hold], [2, -2]));
-		var saw = Mix(Saw.ar(f * [1, 1.006], [0.55, 0.45]));
-		var sig = RLPF.ar(saw, (f * (3 + (6 * blow)) * (1 - (deep * 0.4))).clip(200, 6500), 0.65);
-		sig = sig + (BPF.ar(WhiteNoise.ar, (f * 4).clip(500, 6000), 0.8) * 0.06 * blow);
-		sig = LPF.ar(HPF.ar(HPF.ar(sig, 130), 130), 4800);
-		sig = cr.(sig * env * amp * 0.6, crunch * 0.5, 4500, warm);
-		Out.ar(out, Pan2.ar(sig, pan));
-	}).add });
-
-	// Drone: the sixth visitor (`x_drone`). Bowed glass, or a bowed sheet
-	// of metal: three pitches (the riddim's root two octaves up, its fifth
-	// over that, and a ninth, or the flat second where the riddim is
-	// Phrygian), each a pair of tones a third of a percent apart on the two
-	// sides, so that they beat slowly, with two faint upper partials that
-	// are not quite harmonics, a slow unsteadiness as of a bow, and a
-	// narrow band of noise at the pitch for the rosin. It swells over two
-	// fifths of its length and dies over the last third and a little more.
-	// Nothing under 180 Hz.
-	SynthDef(\sdDrone, { |out = 0, amp = 1, dur = 20, deep = 0|
-		var freqs = \freqs.ir([147, 220, 165]);
-		var hold = dur.max(1);
-		var env = EnvGen.ar(Env([0, 1, 1, 0], [hold * 0.4, hold * 0.25, (hold * 0.35) + 1.2], [2, 0, -2]), doneAction: 2);
-		var sig = Mix(freqs.collect { |f, i|
-			var ff = f * (1 + (LFNoise1.kr(0.15 ! 2) * 0.004)) * [1, 1.0035];
-			var tone = SinOsc.ar(ff) + (SinOsc.ar(ff * 2.003) * 0.25) + (SinOsc.ar(ff * 3.011) * 0.1);
-			(tone * [1, 0.8, 0.6][i]) + (BPF.ar(PinkNoise.ar(1 ! 2), f, 0.06) * 2);
-		}) * 0.17;
-		sig = LPF.ar(HPF.ar(HPF.ar(sig, 180), 180), 3200 * (1 - (0.45 * deep.clip(0, 1))));
-		Out.ar(out, sig * env * amp);
-	}).add;
-
 	// Acid / darkpsy squelch voice (`x_seq` on stab, `x_squelch` bursts on perc).
 	// Combines a resonant 303-style low-pass saw/pulse core (for deep hypnotic
 	// techno sequences) with audio-rate FM sidebands, pitch-LFO chirps, and a
@@ -609,31 +458,6 @@
 	// synthesized stand-in for a sound house takes from a drum machine, a
 	// workstation keyboard or a record. Each is asked for by a dial of the
 	// Lab's House section and is silent with that dial at 0.
-
-	// Clap (`x_clap`), on the snare's strip: hands, not a drum. Three
-	// short bursts of band-passed noise 8 ms apart with slight stereo
-	// spread, as several pairs of hands not quite together, and then the
-	// stereo room tail that dies away over `decay`. Nothing under 400 Hz.
-	// `pitch` (the build roll) moves both bands by that much.
-	SynthDef(\sdClap, { |out = 0, amp = 1, decay = 0.15, pan = 0, crunch = 0, deep = 0, pitch = 1|
-		var dark = (1 - (deep * 0.3)) * pitch.clip(0.5, 2.5), d = decay.max(0.03);
-		var nL = WhiteNoise.ar, nR = WhiteNoise.ar;
-		var b1 = EnvGen.ar(Env.perc(0.0005, 0.008));
-		var b2 = EnvGen.ar(Env([0, 0, 1, 0], [0.008, 0.0005, 0.008], [0, 0, -4]));
-		var b3 = EnvGen.ar(Env([0, 0, 1, 0], [0.016, 0.0005, 0.008], [0, 0, -4]));
-		var tail = EnvGen.ar(Env([0, 0, 1, 0], [0.024, 0.0005, d], [0, 0, -5]));
-		var sigL = (BPF.ar(nL, 1250 * dark, 0.55) * ((b1 * 1.15) + (b2 * 0.85) + b3 + tail) * 1.6)
-			+ (BPF.ar(nL, 2600 * dark, 0.9) * tail * 0.35);
-		var sigR = (BPF.ar(nR, 1250 * dark, 0.55) * ((b1 * 0.85) + (b2 * 1.15) + b3 + tail) * 1.6)
-			+ (BPF.ar(nR, 2600 * dark, 0.9) * tail * 0.35);
-		var sig = HPF.ar([sigL, sigR], 400);
-		EnvGen.kr(Env.linen(0, 0.035 + d, 0.01), doneAction: 2);
-		sig = crunchFn.((sig * amp * 0.9).tanh, crunch, 4200);
-		// (`Balance2` is equal power: in the middle each side is 3 dB down.
-		// The level puts that back, so that a clap in the middle is as loud
-		// as it was built to be, and as the browser engine plays it.)
-		Out.ar(out, Balance2.ar(sig[0], sig[1], pan, 2.sqrt));
-	}).add;
 
 	// House bass (`x_bass_layer`), on the second bass's strip: a layer
 	// over the bass's body, transposed uniformly up an octave for low keys
@@ -741,67 +565,6 @@
 		Out.ar(out, sig.neg);
 	}).add;
 
-	// Piano (`x_piano`), on the stab's strip: the bright, thin, hard piano
-	// of a 1990 house record. For each note a sine bent by another at the
-	// same pitch, hard at the hammer and hardly at all a moment later (so
-	// it starts as bright as a saw and ends a plain tone), an octave string
-	// over it a little sharp, and the knock of the hammer. Four notes,
-	// spread over the two sides. Nothing under 180 Hz.
-	tonal.add({ |nm, cr| SynthDef(nm.(\sdPiano), { |out = 0, amp = 1, decay = 0.4, bright = 0.5, crunch = 0, deep = 0, warm = 0|
-		var freqs = \freqs.ir([220, 261.6, 329.6, 392]);
-		var dark = 1 - (deep * 0.45), d = decay.max(0.08);
-		var env = EnvGen.ar(Env.perc(0.002, d, 1, -4), doneAction: 2);
-		var idx = EnvGen.ar(Env.perc(0.001, (d * 0.6).max(0.05), 1, -5)) * (1.6 + (2.2 * bright.clip(0, 1))) * dark;
-		var sig = Mix(freqs.collect { |f, i|
-			Pan2.ar(SinOsc.ar(f, SinOsc.ar(f) * idx) + (SinOsc.ar(f * 2.003, SinOsc.ar(f * 2) * idx * 0.5) * 0.35), (i - 1.5) * 0.28);
-		}) * 0.16;
-		sig = sig + (BPF.ar(WhiteNoise.ar, 2400, 0.7) * EnvGen.ar(Env.perc(0.0005, 0.012)) * 0.25);
-		sig = LPF.ar(HPF.ar(sig, 180), (9000 * dark).clip(1500, 12000));
-		sig = cr.(sig * env * amp, crunch, 3600, warm);
-		Out.ar(out, sig);
-	}).add });
-
-	// Supersaw (`x_super`; "New ground", batch 3, in spec.md), on the
-	// stab's strip for stabs and the arpeggio's plucks and on the organ's
-	// for the pad: seven saws a note, four notes. The seven are spread up
-	// to 30 cents either side of the note (`detune` at 1; each of the four
-	// notes by a little less than the one before, so that four notes at
-	// one pitch are still 28 saws and not seven), and across the two
-	// sides, the flat ones and the sharp ones on both.
-	//
-	// SuperCollider's oscillators all start at the top of their wave, and
-	// 28 saws that start together are one saw 28 times as loud for the
-	// first moment. Each is held back by a part of its own period, so they
-	// start out of step.
-	//
-	// `attack`, `dur` and `rel` are the note: a stab has no `dur`, a pad a
-	// slow front and a long one. The low-pass goes from `cutoff` to
-	// `cutTo` over the front and the hold (a pad opening through a
-	// breakdown), and `pluck` snaps it open at the front, up to four times
-	// as far, and lets it fall. Nothing under 180 Hz. Its level was set by
-	// measurement against the stab it takes over from.
-	tonal.add({ |nm, cr| SynthDef(nm.(\sdSuper), { |out = 0, amp = 1, attack = 0.004, dur = 0, rel = 0.3, cutoff = 2400, cutTo = 2400,
-			pluck = 0, detune = 1, pan = 0, crunch = 0, deep = 0, warm = 0|
-		var freqs = \freqs.ir([220, 261.6, 329.6, 392]);
-		var dark = 1 - (deep * 0.5), a = attack.max(0.002), hold = dur.max(0), r = rel.max(0.02);
-		var env = EnvGen.ar(Env([0, 1, 1, 0], [a, hold, r], [\sin, \lin, -3]), doneAction: 2);
-		var fEnv = EnvGen.ar(Env.perc(0.002, (r * 0.5).clip(0.04, 0.4), 1, -4));
-		var offs = [-1, -0.57, -0.18, 0, 0.18, 0.57, 1], pans = [-0.9, 0.6, -0.3, 0, 0.3, -0.6, 0.9];
-		var phases = [0, 0.43, 0.87, 0.21, 0.64, 0.09, 0.52], less = [1, 0.86, 0.72, 0.93];
-		var sig = Mix(freqs.collect { |f, j|
-			Mix(7.collect { |k|
-				var fk = f * (1 + (offs[k] * 0.0175 * detune * less[j]));
-				var g = (pans[k] + 1) * 0.25pi;
-				DelayN.ar(Saw.ar(fk), 0.02, (((phases[k] + (j * 0.17)) % 1) / fk).min(0.02)) * [g.cos, g.sin];
-			});
-		});
-		var cut = (XLine.kr(cutoff.max(100), cutTo.max(100), a + hold) * (1 + (pluck.clip(0, 1) * 3 * fEnv)) * dark).clip(150, 14000);
-		sig = RLPF.ar(sig, cut, 0.6);
-		sig = HPF.ar(HPF.ar(sig, 180), 180);
-		sig = cr.(sig * env * amp * 0.1, crunch, 3600, warm);
-		Out.ar(out, Balance2.ar(sig[0], sig[1], pan));
-	}).add });
-
 	// Machine percussion (`x_machine_perc`), on the hand drums' strip: a
 	// drum machine's cowbell, clave and toms. `kind` 0 is the cowbell: two
 	// squares a fifth and a bit apart (540 and 800 Hz at the pitch it is
@@ -822,25 +585,6 @@
 		sig = crunchFn.((sig * amp * 0.5).tanh, crunch, 4000);
 		Out.ar(out, Pan2.ar(sig, pan));
 	}).add;
-
-	// Vocal chop (`x_vox`), on the melodica's strip: a syllable cut from
-	// a singer who was never there. A saw and a narrow pulse with a little
-	// air, through three formants (`vowel`: 0 "ah", 1 "eh", 2 "oh") with a
-	// gentle diphthong glide on F2 and a scoop up into the note. Nothing
-	// under 250 Hz.
-	tonal.add({ |nm, cr| SynthDef(nm.(\sdVox), { |out = 0, freq = 260, amp = 1, dur = 0.15, pan = 0, vowel = 0, scoop = 0.3, deep = 0, crunch = 0, warm = 0|
-		var hold = dur.max(0.04), v = vowel.round.clip(0, 2);
-		var env = EnvGen.ar(Env([0, 1, 0.85, 0], [0.006, hold, 0.05], [2, 0, -3]), doneAction: 2);
-		var f = freq * (1 - (scoop * 0.12 * EnvGen.kr(Env([1, 0], [0.05], -3))));
-		var gl = Line.kr(0.94, 1.06, hold);
-		var src = (Saw.ar(f) * 0.6) + (Pulse.ar(f * 1.005, 0.3) * 0.4) + (WhiteNoise.ar * 0.05);
-		var sig = BPF.ar(src, Select.kr(v, [800, 420, 460]), 0.16)
-			+ (BPF.ar(src, Select.kr(v, [1150, 1900, 820]) * gl, 0.14) * 0.65)
-			+ (BPF.ar(src, Select.kr(v, [2900, 2600, 2830]), 0.12) * 0.28);
-		sig = LPF.ar(HPF.ar(sig, 250), 5000 * (1 - (deep * 0.4)));
-		sig = cr.((sig * env * amp * 1.35).tanh * 0.6, crunch * 0.5, 4500, warm);
-		Out.ar(out, Pan2.ar(sig, pan));
-	}).add });
 
 	// Sweep (`x_riser`), on the sigh's strip: noise through a resonant
 	// band-pass that climbs from `lo` to `hi` over `dur` while it gets
@@ -1032,7 +776,8 @@
 	}).add;
 	leadDefs = [\sdLeadReed, \sdLeadFlute, \sdLeadMallet, \sdLeadKora];
 
-	// The newer visitors (`x_organic_vox`; NEXT_GEN_SOUNDS.md, batch 2):
+	// The visitors (NEXT_GEN_SOUNDS.md, batch 2; they had a dial,
+	// `x_organic_vox`, until the voices before them were removed):
 	// the horn, the sigh, the vocal chop, the siren and the drone. The
 	// dial is how much of a note is the newer instrument's: `note` plays
 	// both, the old one at the root of what is left and the new one at
@@ -1163,7 +908,8 @@
 		Out.ar(out, sig * env * amp * voxLevel[4]);
 	}).add;
 
-	// The newer keys (`x_organic_keys`; NEXT_GEN_SOUNDS.md, batch 3): the
+	// The keys (NEXT_GEN_SOUNDS.md, batch 3; `x_organic_keys` until the
+	// voices before them were removed): the
 	// piano, the stab, the skank, the organ (and the pad it plays, which is
 	// another instrument here) and the supersaw. The dial works as the
 	// visitors' does. Their levels were set by measurement against the old
@@ -1362,7 +1108,8 @@
 		Out.ar(out, Balance2.ar(sig[0], sig[1], pan));
 	}).add;
 
-	// The newer drums (`x_organic_drums`; NEXT_GEN_SOUNDS.md, batch 4): the
+	// The drums (NEXT_GEN_SOUNDS.md, batch 4; `x_organic_drums` until the
+	// dial was removed): the
 	// snare, the hat, the clap, the hand drums and the crash. The kick is
 	// not among them. The dial works as the visitors' does, and less of it
 	// reaches a drum the more that drum is a machine's (`x_kit`): a drum
@@ -1503,10 +1250,13 @@
 		EnvGen.kr(Env.linen(0, 0.9, 0.01), doneAction: 2);
 		Out.ar(out, HPF.ar(HPF.ar(sig, 600), 600) * impact.clip(0, 1) * amp * drumLevel[6]);
 	}).add;
-	orgDefs = (horn: [\ngVox, \sdHornO], sigh: [\ngVox, \sdSighO], vox: [\ngVox, \sdVoxO], siren: [\ngVox, \sdSirenO], drone: [\ngVox, \sdDroneO],
-		snare: [\ngDrums, \sdSnareO], hat: [\ngDrums, \sdHatO], clap: [\ngDrums, \sdClapO], perc: [\ngDrums, \sdPercO],
-		piano: [\ngKeys, \sdPianoO], stab: [\ngKeys, \sdStabO], skank: [\ngKeys, \sdSkankO], organ: [\ngKeys, \sdOrganO],
-		super: [\ngKeys, \sdSuperO], superPad: [\ngKeys, \sdSuperO]);
+	// The voices of this section that play a voice of the band: all of a
+	// visitor's, a key's or a clap's notes (the voices they took over from
+	// were removed on 2026-12-30, Eli: "just remove the old ones").
+	orgDefs = (horn: \sdHornO, sigh: \sdSighO, vox: \sdVoxO, siren: \sdSirenO, drone: \sdDroneO,
+		snare: \sdSnareO, hat: \sdHatO, clap: \sdClapO, perc: \sdPercO,
+		piano: \sdPianoO, stab: \sdStabO, skank: \sdSkankO, organ: \sdOrganO,
+		super: \sdSuperO, superPad: \sdSuperO);
 
 	// How hard a note is played, for the newer voices: its level over the
 	// band's trim.
@@ -1536,22 +1286,22 @@
 			hz;
 		},
 
-		// What a note is played on: a list of [SynthDef, arguments], one
-		// for a note of the band as it was, and for a newer voice the dials
-		// of the desk say (they are the desk's and not the sequencer's: the
-		// note is the same note).
+		// What a note is played on: a list of [SynthDef, arguments]. (The
+		// desk's dials choose, not the sequencer's: the note is the same
+		// note.)
 		plan: { |self, voice, args|
 			var warm = ctx[\ngWarm] ? 0, lead = ctx[\ngLead] ? 0, def = defs[voice];
-			// (Less of the newer drums the more a drum is a machine's, and
-			// the clicks and taps stay the old voice's.)
-			var org = orgDefs[voice], o = if(org.isNil) { 0 } { (ctx[org[0]] ? 0).clip(0, 1)
-				* (1 - argOf.(args, \machine, 0).clip(0, 1)) * if(argOf.(args, \mode, 0) > 0.5) { 0 } { 1 } };
-			// (The crash is a layer under the old one, not in its place.)
-			var crash = (voice == \sweep) and: { (ctx[\ngDrums] ? 0) > 0 } and: { argOf.(args, \fall, 0) > 0.5 } and: { argOf.(args, \impact, 0) > 0 };
-			// The band's own voice (its melodica and horn have no glide: the
-			// phrasing's three arguments are not theirs).
+			// A snare or a hat is this section's by as much as it is not a
+			// machine's (`x_kit`), with the machine's drum under it; the
+			// clicks and taps are the old hand drum's.
+			var org = orgDefs[voice], o = if(org.isNil) { 0 } {
+				(1 - argOf.(args, \machine, 0).clip(0, 1)) * if(argOf.(args, \mode, 0) > 0.5) { 0 } { 1 } };
+			// (The crash is a layer under the sweep, not in its place.)
+			var crash = (voice == \sweep) and: { argOf.(args, \fall, 0) > 0.5 } and: { argOf.(args, \impact, 0) > 0 };
+			// The band's own voice (its melodica has no glide: the phrasing's
+			// three arguments are not its).
 			var own = { |a|
-				if((voice == \melodica) or: { voice == \horn }) { a = noGlide.(a) };
+				if(voice == \melodica) { a = noGlide.(a) };
 				if((warm > 0) and: { tonalNames.includes(def) }) { [(def ++ "W").asSymbol, a ++ [\warm, warm]] } { [def, a] };
 			};
 			// (The melodica mellowed is the desk's dial too, `x_melodica_mellow`.)
@@ -1560,13 +1310,12 @@
 				[[leadDefs[(lead * 4).ceil.asInteger.clip(1, 4) - 1], args ++ [\warm, warm, \vel, velOf.(args)]]];
 			} {
 				if(o > 0) {
-					// A newer voice, and what is left of the old one under it.
 					// (The organ held, `x_pad`, is the pad.)
 					var at = args.indexOf(\attack), pad = (voice == \organ) and: { at.notNil } and: { args[at + 1] >= 0.15 };
-					var new = [if(pad) { \sdPadO } { org[1] }, withAmp.(args, o.sqrt) ++ [\warm, warm, \vel, velOf.(args)]];
+					var new = [if(pad) { \sdPadO } { org }, withAmp.(args, o.sqrt) ++ [\warm, warm, \vel, velOf.(args)]];
 					if(o < 1) { [own.(withAmp.(args, (1 - o).sqrt)), new] } { [new] };
 				} {
-					if(crash) { [own.(args), [\sdCrashO, withAmp.(args, ctx[\ngDrums].clip(0, 1))]] } { [own.(args)] };
+					if(crash) { [own.(args), [\sdCrashO, args]] } { [own.(args)] };
 				};
 			};
 		},

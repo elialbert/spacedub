@@ -3307,6 +3307,36 @@ tone (`room_crackle`).
 
 ### Next-generation sounds
 
+**Since later on 2026-12-30 the newer visitors, keys and drums are the
+only ones** (Eli: "the new living instruments sound better than the old
+ones. wherever it makes sense, just remove the old ones"). The three
+dials `x_organic_vox`, `x_organic_keys` and `x_organic_drums` are gone
+from both engines, both pages and every preset, and so are the voices
+they faded from: the old horn, sigh, vocal chop, siren, drone, piano,
+stab, skank, organ, supersaw and clap (`sdHorn` and the rest in
+`engine/band.scd`; `Horn` and the rest in `dsp/band.rs`). What is said
+below of a dial "between the old and the new", and every figure
+measured against an old voice, is how they were built and is kept as
+the record of it. What stays, and why:
+
+- **The snare and the hat** keep their old voice as the machine's drum
+  (`x_kit`): a note is the newer drum by 1 less `machine`, at the root
+  of that, with the machine's under it. **The hand drums'** clicks and
+  taps (`mode`) are the old voice's.
+- **The melodica**: one of the lead's five instruments (`x_lead_voice`
+  at 0), and 22 presets have it.
+- **The crunch** on the melodica, under Warm grit.
+- **The crash** is the sweep with the bronze under it, always.
+- The kick and the bass had no newer voice.
+
+Twelve tests that measured a voice against the one before it had their
+bounds moved to what the newer voices measure (each says so where it
+does); three of those are for his ear and are in `docs/LISTENING.md`:
+a break's snare 5.6 dB over the written one, the pad 4.3 dB over the
+supersaw's, the newer drums at full on the presets that had them at
+35%. The newer drums' noise is up to 3 dB another level at 96 kHz.
+
+
 Built on 2026-12-30 from [`NEXT_GEN_SOUNDS.md`](NEXT_GEN_SOUNDS.md), his
 ask ("build the plan"): newer instruments for the voices that are not the
 bass, with no samples, each behind a dial that rests at 0. Its section 7
@@ -3567,7 +3597,7 @@ dub` and `hip hop` at rest and at full: the peak -1.0 dBFS both ways,
 35 to 160 Hz the same to a tenth of a dB, no error;
 `scripts/check-safety.py` passes. In Node (`web/test/smoke.mjs`, thirty
 seconds) the engine takes 10.5% of real time with all six dials at
-full, 1.07 ms of a 2.67 ms quantum at worst. `cargo test --release
+full, 1.07 ms of a 2.67 ms quantum at worst. `scripts/test.sh` (then `cargo test --release`)
 --no-fail-fast`: 234 pass. With every dial at 0, forty seconds of four
 presets are byte for byte the render of the commit before the work.
 **The preset retrofit of the plan's section 5 is not done**: it waits

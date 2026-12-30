@@ -193,7 +193,7 @@ impl Engine {
             Event::Note { voice, p, .. } => {
                 self.band.mellow = clipf(self.ctl[ctl::ML_MELLOW], 0.0, 1.0);
                 let dial = |i: usize| clipf(self.ctl[i], 0.0, 1.0);
-                self.band.dials = Dials { warm: dial(ctl::NG_WARM), lead: dial(ctl::NG_LEAD), vox: dial(ctl::NG_VOX), keys: dial(ctl::NG_KEYS), drums: dial(ctl::NG_DRUMS), trim: self.ctl[ctl::BAND_TRIM] };
+                self.band.dials = Dials { warm: dial(ctl::NG_WARM), lead: dial(ctl::NG_LEAD), trim: self.ctl[ctl::BAND_TRIM] };
                 let mut cx = Cx { sr: self.sr, isr: 1.0 / self.sr, lowest: safety::LOWEST_HZ as f32, rng: &mut self.rng };
                 self.band.note(voice, &p, wait, &mut cx);
             }

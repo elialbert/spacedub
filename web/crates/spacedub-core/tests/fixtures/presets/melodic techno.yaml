@@ -5,7 +5,7 @@
 # The drum bus (2026-12-29, Eli: hip hop's drums "sound a lot more compressed than what we currently have"): Drum squash 25%, Drum drive 0%, Drum snap 50%. All at 0 is the drums as they were. The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
 # Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
 # More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): x_super 0.6 (was 0.5), x_arp_span 0.7 (was 0.5), x_chorus 0.25 (was 0, not in the file), x_chorus_kind 0.5 (was 0, not in the file), x_pump 5.0 (was 4.0), x_lift 0.4 (was 0, not in the file), x_ext9 0.9 (was 0.82), x_voicing 0.78 (was 0.68), feel_melodic 0.6 (was 0.5), chamber.time 8.5 (was 7.5), chamber.lpf 3200.0 (was 2600.0), echo.shift_hz 2.0 (was -3.2), x_tunnel 0.15 (was 0.3), x_chord_fm 0.25 (was 0.35), x_fold 0.05 (was 0.15), x_drone 0.45 (was 0.645), x_freeze 0.6 (was 0.85), x_phrygian 0.15 (was 0.25). Not heard.
-# Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on the melodica (x_lead_voice 0.0), Lead phrasing 0.4, Warm grit 0.35, Living visitors 0.6, Living keys 0.6, Living drums 0.35. All six at 0 is the preset without them.
+# Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on the melodica (x_lead_voice 0.0), Lead phrasing 0.4, Warm grit 0.35. All three at 0 is the preset without them. (The visitors, the keys and the drums had a dial each for the newer instruments; since later that day they are the only ones, his word: "just remove the old ones".)
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -276,9 +276,6 @@ x_news_vary: 0.68
 x_octave: 0.35
 x_offbeat: 0.0
 x_once: 1.0
-x_organic_drums: 0.35
-x_organic_keys: 0.6
-x_organic_vox: 0.6
 x_outro: 1.0
 x_pad: 0.6
 x_perc: 0.25

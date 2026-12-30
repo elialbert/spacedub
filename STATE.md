@@ -5,87 +5,50 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
-## Handoff: a devex sprint is next (2026-12-30, 13:00)
+## The devex sprint, first day (2026-12-30, afternoon)
 
-Eli's word at the end of the session that built everything in the next
-section: "prepare for handoff to fresh context. we're gonna do a devex
-sprint". He has not said what is in it. What follows is what was slow or
-sharp for the agent that day, as a place to start; ask him what he wants
-first.
+Eli's asks: tests inside a budget (one minute of safety, five of
+tests, the rest kept as an extended suite for bug hunts, run in
+parallel), and "the new living instruments sound better than the old
+ones. wherever it makes sense, just remove the old ones".
 
-**Where things stand**: `main` is clean and pushed (`7714371`). The live
-engine and panel are running the code in `main` (the engine restarted at
-12:50, band stopped). No dev engine is running. `cargo test --release
---no-fail-fast` passes, 234 tests; `web/test/browser.mjs` passes but for
-its one flaky check (below). Nothing of the sound work is owed.
+- **Tests**: `scripts/test.sh safety` is 40 s, `scripts/test.sh` 1:50
+  (208 tests, safety in it), `scripts/test.sh extended` the 22 long
+  sweeps (about seven minutes), `scripts/test.sh NAME` one test. It was
+  17 minutes after a 50 s build; a rebuild is 16 s. How: one test binary
+  (`tests/suite/`), a `quick` cargo profile, `#[ignore = "extended"]`.
+  `AGENTS.md` has the rule. **The extended tier has not been run since
+  the old voices were removed**: some of its bounds may want moving.
+- **The safety tier plays every saved preset** (it named 26), so a
+  preset he saves from the panel is checked.
+- **Parity reads its own copy of the presets**
+  (`tests/fixtures/presets`): a preset saved from the panel no longer
+  fails it. Whoever posts fixtures again copies `config/presets` there.
+  He saved `steppers` from the panel that day; its fixture is still of
+  the preset before.
+- **The old voices are removed** from both engines, with the dials
+  `x_organic_vox`, `x_organic_keys`, `x_organic_drums` (pages, presets).
+  `spec.md`, "Next-generation sounds", opens with what went and what
+  stayed (the machine's snare and hat, the clicks and taps, the
+  melodica, the crunch). Checked: `scripts/test.sh`; all four
+  `scripts/voices` batches from both engines; the dev engine loaded it
+  and played six presets; `web/test/browser.mjs`. Twelve tests' bounds
+  moved; three of those are questions for his ear in
+  `docs/LISTENING.md`.
+- **The phone's first screen is one height** (216 px, his ask). Not seen
+  on his phone.
+- **`scripts/check-safety.py`** (the SuperCollider engine's safety bus,
+  on the dev engine) is as it was: about three minutes of waiting. Not
+  in any tier; run it when `engine/main.scd`'s safety bus changes.
 
-**What cost the most time, most first:**
+**Still slow or sharp, from the handoff's list, not begun**: posting
+fixtures (no reply from the engine when the day is dealt, no kept
+post-all script); a new dial is edits in seven places; no
+`spacedub-cli perf`; the dev engine is started and stopped by hand; this
+file is long (everything below "Now" is older than this week);
+`web/test/browser.mjs`'s flaky key check; `.claude/worktrees/wander-board`.
 
-1. **Posting fixtures.** 150 of them took half an hour, all of it
-   waiting: `scripts/dev-post.py` sleeps seven seconds for the engine to
-   deal the day because the engine does not say when it has. Run
-   beside `cargo test` it saved stale or empty files and printed "ok"
-   (fifteen of 150). There is no script that posts them all: the loop
-   was written again that day (parse `Case` and `Passage` out of
-   `tests/parity.rs`, resolve the named lists `EVERYTHING`, `STORY` and
-   `STORY_INTRO`, send `feel_gap=1 x_between=0`) and was not kept. The
-   three station dumps need a temporary edit to `engine/clock.scd` and
-   an engine restart ("How to post fixtures again", below). A reply from
-   the engine when the day is dealt, a kept `post-all` script that
-   checks what it saved, and a way to give the station `feel_gap`
-   without editing a file would make this minutes.
-2. **The full test run is twenty minutes** and nothing in the Rust tree
-   can safely be edited while it runs. Six and a half of them are two
-   tests in `tests/safety.rs`. There is no quick tier.
-3. **Tests pin presets' numbers.** Changing presets broke twenty tests
-   in eight files, found one run at a time (a test stops at its first
-   failed assertion). Some pins are the point of the test and some are
-   incidental; they are not told apart. And a preset's numbers are
-   quoted all through `spec.md`, which is 4,600 lines.
-4. **A new dial is edits in seven places** kept the same by hand:
-   `events.rs` (a control), `params.rs` (the dial, and `KIND_RIDDIM`),
-   `controller.rs` (`ST_SNAP`), `engine/desk.scd` (the dial, `kindRiddim`,
-   `stSnap`), and a `ctl()` line in each of `panel/static/index.html`
-   and `web/app/index.html`, which are two copies of one page.
-5. **No way to ask "where does this voice play?"** or to see a passage's
-   notes without writing a test: `spacedub-cli` has `dump` and `render`
-   and no `perf`. Finding a bar where the melodica plays was ten
-   renders; finding which preset row moved a test's count was editing
-   the preset file and running the test, a row at a time.
-6. **The dev engine** is started with a 25-second sleep and stopped with
-   two `pkill`s, by hand, every time. `scripts/check-safety.py` and
-   anything else that writes to `/tmp` can hit the quota that the
-   session scratch folders share (it was full: use `renders/`, which
-   git ignores).
-7. **This file is 840 lines** and says of itself that it is short. Most
-   of it is history that `git log` and `spec.md` have.
-8. **`web/test/browser.mjs`**: the check that the board lights a
-   recording's key fails in about two runs of five (`docs/BUGS.md`).
-9. **Small ones**: `cargo` is not on the agent shell's path; zsh does
-   not split `$VAR`; `spacedub-cli bands FILE | head` panics on the shut
-   pipe; a preset's header line from `set-preset.py` can be 2,000
-   characters; `.claude/worktrees/wander-board` is a leftover worktree
-   of a branch merged on 2026-12-29 (it shows in every `grep -r`).
-
-**New that day and useful for it**: `scripts/dev-voices.py` renders one
-note at a time from both engines with no audio device and compares them
-(`scripts/voices/batch1.txt` to `batch4.txt`); `spacedub-cli voices` is
-its Rust half; `events::arg_slot` is the one table of SuperCollider's
-argument names. `tests/next_gen_sounds.rs` has a `play` that renders any
-voice alone.
-
-**Open with Eli, from the sound work** (all in `docs/LISTENING.md`): the
-presets as they are now have not been heard; whether the three Living
-dials should be switches; `ukg bounce`'s House chords; `hip hop`'s drums
-cut from under its bass more often.
-
-## Next-generation sounds: the plan is being built (2026-12-30)
-
-His ask: "build the NEXT_GEN_SOUNDS.md plan". `spec.md`, "Next-generation
-sounds", has what each part is and what was measured;
-`docs/LISTENING.md` where to start him. He heard the dials the same day
-("i really liked it") and asked for them in the presets, which was done.
-The presets as they are now have not been heard.
+## Next-generation sounds (2026-12-30, morning; the old voices went that afternoon)
 
 - **How it is made**: a newer instrument is a SynthDef and a voice of
   its own (`engine/band.scd`, "the next-generation voices";

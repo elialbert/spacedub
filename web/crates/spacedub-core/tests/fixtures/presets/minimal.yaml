@@ -5,7 +5,7 @@
 # The drum bus (2026-12-29, Eli: hip hop's drums "sound a lot more compressed than what we currently have"): Drum squash 20%, Drum drive 0%, Drum snap 50%. All at 0 is the drums as they were. The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
 # Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
 # More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): x_riser 0.1 (was 0.3), x_pitch_riser 0.05 (was 0.2), x_snare_build 0.15 (was 0.4), x_stutter 0.1 (was 0.2), x_drop_impact 0.5 (was 0.8), x_clap 0.5 (was 0.6), x_clap_ease 0.8 (was 0.7), x_house_chords 0.15 (was 0.2), x_strip_sweep 0.6 (was 0.8), cond_density 0.0 (was 0.1), feel_sparse 0.5 (was 0.45), x_phaser 0.7 (was 0.6), x_ghosts 0.45 (was 0.35), x_subject 0.8 (was 0.7), x_squelch 0.08 (was 0.0). Not heard.
-# Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a mallet (x_lead_voice 0.7), Lead phrasing 0.5, Warm grit 0.7, Living visitors 0.7, Living keys 0.85, Living drums 0.8. All six at 0 is the preset without them.
+# Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a mallet (x_lead_voice 0.7), Lead phrasing 0.5, Warm grit 0.7. All three at 0 is the preset without them. (The visitors, the keys and the drums had a dial each for the newer instruments; since later that day they are the only ones, his word: "just remove the old ones".)
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -277,9 +277,6 @@ x_news_vary: 0.6
 x_octave: 0.2
 x_offbeat: 0.0
 x_once: 1.0
-x_organic_drums: 0.8
-x_organic_keys: 0.85
-x_organic_vox: 0.7
 x_outro: 0.8
 x_perc: 0.0
 x_persona: 0.75

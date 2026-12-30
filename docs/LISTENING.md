@@ -7,9 +7,31 @@ section here has been heard and answered, it moves to
 
 ## Before anything
 
-The SuperCollider engine was restarted at 12:50 on 2026-12-30 and has
-all of it. It came back with the band stopped. The page needs a reload
-for the new dials and the board's changes.
+The old voices are gone (your word, 2026-12-30: "the new living
+instruments sound better than the old ones ... just remove the old
+ones"). The three Living dials went with them: the visitors, the keys,
+the clap, the hand drums and (where the kit is not a machine's) the
+snare and the hat are the newer instruments, whole, in every preset.
+The page needs a reload. The engine has to be restarted to have it:
+see `STATE.md`.
+
+Three things to listen for, because a number moved when the old voice
+came out from under the new one:
+
+1. **The dark presets' drums** (`techno`, `dubstep`, `grime`, `electro`
+   and the others that had Living drums at 35%): they are the newer
+   drums at full now, where the kit is not a machine's. Wrong for them?
+   The fix would be more of `x_kit`, which is the machine's drums.
+2. **A break's snare** (`jungle dub`, `ragga jungle`, Break up): it
+   peaks 5.6 dB over the written snare, where the old one was within 2.
+   Too loud?
+3. **The pad against the supersaw** (`atmo dnb`, `melodic techno`): the
+   pad is 4 dB over the supersaw's pad, where they were level.
+
+Kept: the melodica (22 presets have it as the lead, and it is one of
+five choices, not an older version of the others), the crunch under
+Warm grit, the machine's drums, the clicks and taps, the kick, the bass.
+Say if the melodica should go too.
 
 ## 1. The presets, changed on 2026-12-30. Not heard as they are now.
 
@@ -49,9 +71,8 @@ its header names every dial that moved and what it was.
 1. Any preset that is worse than it was. (Each row can go back alone.)
 2. Any preset where a new voice is wrong for it: a lead instrument, the
    newer drums on a preset that wants a machine, the darker horn.
-3. Whether half-way values of the three Living dials are useful. At 75%
-   the old voice is still under the new one, 6 dB down. If you would
-   rather they were switches, that is an easy change.
+3. (Answered: the three Living dials are gone, the newer voices are
+   the only ones.)
 4. `ukg bounce` got House chords, which changes what its stab plays on
    every track, and it is a preset you saved yourself. Keep or put back?
 5. The board: the name on one line, the Station key, Calibrate at the
@@ -70,62 +91,62 @@ its header names every dial that moved and what it was.
 
 ## The new sounds, preset by preset
 
-| preset | lead | phrasing | warm grit | visitors | keys | drums |
-|---|---|---|---|---|---|---|
-| `acid warehouse` | the melodica | 0.4 | 0.35 | 0.6 | 0.45 | 0.35 |
-| `amapiano` | a mallet | 0.5 | 0.7 | 0.7 | 0.85 | 0.8 |
-| `ambient dub` | a mallet | 0.6 | 0.85 | 0.85 | 0.85 | 0.6 |
-| `atmo dnb` | a flute | 0.65 | 0.65 | 0.75 | 0.8 | 0.7 |
-| `berlin chord` | a mallet | 0.6 | 0.85 | 0.85 | 0.85 | 0.6 |
-| `biokinetics` | a mallet | 0.6 | 0.85 | 0.85 | 0.85 | 0.6 |
-| `black ark` | the melodica | 0.4 | 0.8 | 0.8 | 0.75 | 0.75 |
-| `broken pole` | a mallet | 0.6 | 0.85 | 0.85 | 0.85 | 0.6 |
-| `call and answer` | a mallet | 0.7 | 0 | 0.8 | 0.75 | 0.75 |
-| `chill hip hop` | a mallet | 0.6 | 1 | 0.7 | 0.85 | 0.8 |
-| `club 128` | a mallet | 0.5 | 0.7 | 0.7 | 0.85 | 0.8 |
-| `dancehall` | a reed | 0.5 | 0.5 | 0.7 | 0.6 | 0.4 |
-| `dark dancehall` | a reed | 0.5 | 0.5 | 0.7 | 0.6 | 0.4 |
-| `dark rumble` | the melodica | 0.4 | 0.35 | 0.6 | 0.45 | 0.35 |
-| `darkpsy` | the melodica | 0.4 | 0.35 | 0.6 | 0.45 | 0.35 |
-| `deep 140` | the melodica | 0.4 | 0.35 | 0.6 | 0.45 | 0.35 |
-| `deep house` | a mallet | 0.5 | 0.7 | 0.7 | 0.85 | 0.8 |
-| `deep night` | a mallet | 0.6 | 0.85 | 0.85 | 0.85 | 0.6 |
-| `digital dub` | the melodica | 0.4 | 0.35 | 0.6 | 0.45 | 0.35 |
-| `dub disco` | a mallet | 0.5 | 0.7 | 0.7 | 0.85 | 0.8 |
-| `dub plate` | a reed | 0.6 | 0.6 | 0.8 | 0.75 | 0.75 |
-| `dubstep` | the melodica | 0.4 | 0.35 | 0.6 | 0.45 | 0.35 |
-| `electro` | the melodica | 0.4 | 0.35 | 0.6 | 0.45 | 0.35 |
-| `footwork` | the melodica | 0.4 | 0.35 | 0.6 | 0.45 | 0.35 |
-| `forest psy` | the melodica | 0.4 | 0.35 | 0.6 | 0.45 | 0.35 |
-| `ghost room` | a mallet | 0.6 | 0.85 | 0.85 | 0.85 | 0.6 |
-| `grime` | the melodica | 0.4 | 0.35 | 0.6 | 0.45 | 0.35 |
-| `halftime` | the melodica | 0.4 | 0.35 | 0.6 | 0.45 | 0.35 |
-| `hip hop` | the melodica | 0 | 0.7 | 0.7 | 0.85 | 0.8 |
-| `jazz techno` | a mallet | 0.8 | 0 | 0.7 | 0.85 | 0.8 |
-| `jungle dub` | a reed | 0.65 | 0.65 | 0.75 | 0.8 | 0.7 |
-| `liquid` | a flute | 0.65 | 0.65 | 0.75 | 0.8 | 0.7 |
-| `lovers rock` | a reed | 0.8 | 0.75 | 0.8 | 0.75 | 0.75 |
-| `mc session` | a reed | 0.7 | 0.75 | 0.8 | 0.75 | 0.75 |
-| `melodic` | a reed | 0.8 | 0.5 | 0.8 | 0.75 | 0.75 |
-| `melodic techno` | the melodica | 0.4 | 0.35 | 0.6 | 0.6 | 0.35 |
-| `minimal` | a mallet | 0.5 | 0.7 | 0.7 | 0.85 | 0.8 |
-| `nyabinghi` | a kora | 0.7 | 0 | 0.8 | 0.75 | 0.75 |
-| `odd time` | a reed | 0.7 | 0.75 | 0.8 | 0.75 | 0.75 |
-| `on-u live` | a reed | 0.7 | 0.75 | 0.8 | 0.75 | 0.75 |
-| `phrygian` | a flute | 0.7 | 0.5 | 0.8 | 0.75 | 0.75 |
-| `piano house` | the melodica | 0 | 0 | 0.7 | 0.85 | 0.8 |
-| `pressure` | a mallet | 0.6 | 0.85 | 0.85 | 0.85 | 0.6 |
-| `psydub` | a kora | 0.5 | 0 | 0.7 | 0.85 | 0.8 |
-| `ragga jungle` | a reed | 0.65 | 0.65 | 0.75 | 0.8 | 0.7 |
-| `space echo` | a mallet | 0.6 | 0.85 | 0.85 | 0.85 | 0.6 |
-| `steppers` | the melodica | 0.5 | 0.6 | 0.8 | 0.75 | 0.75 |
-| `tech house` | a mallet | 0.5 | 0.7 | 0.7 | 0.85 | 0.8 |
-| `techno` | the melodica | 0.4 | 0.35 | 0.6 | 0.45 | 0.35 |
-| `techstep` | the melodica | 0.4 | 0.35 | 0.6 | 0.45 | 0.35 |
-| `trip hop` | the melodica | 0 | 0.7 | 0.7 | 0.85 | 0.8 |
-| `tunnel dread` | a mallet | 0.6 | 0.85 | 0.85 | 0.85 | 0.6 |
-| `ukg bounce` | a mallet | 0.5 | 0.7 | 0.7 | 0.85 | 0.8 |
-| `zion orbit` | a kora | 0.5 | 0 | 0.85 | 0.85 | 0.6 |
+| preset | lead | phrasing | warm grit |
+|---|---|---|---|
+| `acid warehouse` | the melodica | 0.4 | 0.35 |
+| `amapiano` | a mallet | 0.5 | 0.7 |
+| `ambient dub` | a mallet | 0.6 | 0.85 |
+| `atmo dnb` | a flute | 0.65 | 0.65 |
+| `berlin chord` | a mallet | 0.6 | 0.85 |
+| `biokinetics` | a mallet | 0.6 | 0.85 |
+| `black ark` | the melodica | 0.4 | 0.8 |
+| `broken pole` | a mallet | 0.6 | 0.85 |
+| `call and answer` | a mallet | 0.7 | 0 |
+| `chill hip hop` | a mallet | 0.6 | 1 |
+| `club 128` | a mallet | 0.5 | 0.7 |
+| `dancehall` | a reed | 0.5 | 0.5 |
+| `dark dancehall` | a reed | 0.5 | 0.5 |
+| `dark rumble` | the melodica | 0.4 | 0.35 |
+| `darkpsy` | the melodica | 0.4 | 0.35 |
+| `deep 140` | the melodica | 0.4 | 0.35 |
+| `deep house` | a mallet | 0.5 | 0.7 |
+| `deep night` | a mallet | 0.6 | 0.85 |
+| `digital dub` | the melodica | 0.4 | 0.35 |
+| `dub disco` | a mallet | 0.5 | 0.7 |
+| `dub plate` | a reed | 0.6 | 0.6 |
+| `dubstep` | the melodica | 0.4 | 0.35 |
+| `electro` | the melodica | 0.4 | 0.35 |
+| `footwork` | the melodica | 0.4 | 0.35 |
+| `forest psy` | the melodica | 0.4 | 0.35 |
+| `ghost room` | a mallet | 0.6 | 0.85 |
+| `grime` | the melodica | 0.4 | 0.35 |
+| `halftime` | the melodica | 0.4 | 0.35 |
+| `hip hop` | the melodica | 0 | 0.7 |
+| `jazz techno` | a mallet | 0.8 | 0 |
+| `jungle dub` | a reed | 0.65 | 0.65 |
+| `liquid` | a flute | 0.65 | 0.65 |
+| `lovers rock` | a reed | 0.8 | 0.75 |
+| `mc session` | a reed | 0.7 | 0.75 |
+| `melodic` | a reed | 0.8 | 0.5 |
+| `melodic techno` | the melodica | 0.4 | 0.35 |
+| `minimal` | a mallet | 0.5 | 0.7 |
+| `nyabinghi` | a kora | 0.7 | 0 |
+| `odd time` | a reed | 0.7 | 0.75 |
+| `on-u live` | a reed | 0.7 | 0.75 |
+| `phrygian` | a flute | 0.7 | 0.5 |
+| `piano house` | the melodica | 0 | 0 |
+| `pressure` | a mallet | 0.6 | 0.85 |
+| `psydub` | a kora | 0.5 | 0 |
+| `ragga jungle` | a reed | 0.65 | 0.65 |
+| `space echo` | a mallet | 0.6 | 0.85 |
+| `steppers` | the melodica | 0.5 | 0.6 |
+| `tech house` | a mallet | 0.5 | 0.7 |
+| `techno` | the melodica | 0.4 | 0.35 |
+| `techstep` | the melodica | 0.4 | 0.35 |
+| `trip hop` | the melodica | 0 | 0.7 |
+| `tunnel dread` | a mallet | 0.6 | 0.85 |
+| `ukg bounce` | a mallet | 0.5 | 0.7 |
+| `zion orbit` | a kora | 0.5 | 0 |
 
 The three candidates (`dubstep wobble`, `grime hook`, `deep 140 space`)
 have their parents' values.

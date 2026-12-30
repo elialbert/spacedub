@@ -1,7 +1,8 @@
 //! The next-generation sounds (NEXT_GEN_SOUNDS.md), measured in the sound:
 //! the warm grit (`x_warm_crunch`), the four lead instruments
-//! (`x_lead_voice`) and the newer visitors, keys and drums
-//! (`x_organic_vox`, `x_organic_keys`, `x_organic_drums`). They are the
+//! (`x_lead_voice`) and the visitors, keys and drums of
+//! `dsp/organic.rs`, which had a dial each until 2026-12-30 and are now
+//! the band's own (the voices before them were removed). They are the
 //! desk's dials and move no note, so there is nothing of them in
 //! `parity.rs`; the lead's phrasing (`x_lead_feel`) does, and is there.
 //!
@@ -216,9 +217,6 @@ fn a_minute_with_the_lead_in_keeps_every_note_and_the_sub() {
         m.p("x_lead_voice", lead);
         m.p("x_lead_feel", on);
         m.p("x_warm_crunch", on);
-        m.p("x_organic_vox", on);
-        m.p("x_organic_keys", on);
-        m.p("x_organic_drums", on);
         m.p("melodica.fader", 0.0);
         m.p("horn.fader", 0.0);
         m.c.goto_bar(8.0);
@@ -249,13 +247,12 @@ fn a_minute_with_the_lead_in_keeps_every_note_and_the_sub() {
     }
 }
 
-/// The newer visitors, keys and drums (`x_organic_vox`, `x_organic_keys`,
-/// `x_organic_drums`), at three rates: each sits where
-/// the one it stands in for does (the measured levels are in `spec.md`),
-/// has no more under 160 Hz, and half way along the dial the two together
-/// are about as loud.
+/// The visitors, the keys and the drums, at three rates: each is heard,
+/// is finite, and is as loud at one rate as at another. (They were
+/// measured against the voices they took over from, which are gone:
+/// `spec.md` has those figures.)
 #[test]
-fn the_newer_voices_sit_where_the_old_ones_do() {
+fn the_living_voices_are_the_same_at_every_rate() {
     // (A chord on `root`: a minor seventh.)
     fn four(p: &mut NoteArgs, root: f32) {
         for (j, r) in [1.0, 1.189, 1.498, 1.782].iter().enumerate() {
@@ -304,21 +301,16 @@ fn the_newer_voices_sit_where_the_old_ones_do() {
         ("shaker", voice::PERC, note(&|p| { p[np::SHAKE] = 1.0; p[np::AMP] = 0.12; }), 0.3, 32, 3.0),
     ];
     let mut wrong = Vec::new();
-    for sr in [48000.0, 44100.0, 96000.0] {
-        for (name, v, p, secs, times, within) in &cases {
-            let old = mono(&play(*v, p, Dials::default(), 0.0, *secs, *times, sr));
-            let all = |x: f32| dials(|d| { d.vox = x; d.keys = x; d.drums = x; });
-            let new = mono(&play(*v, p, all(1.0), 0.0, *secs, *times, sr));
-            let half = mono(&play(*v, p, all(0.5), 0.0, *secs, *times, sr));
-            assert!(new.iter().chain(half.iter()).all(|x| x.is_finite()));
-            let low = |x: &[f32]| db(band_rms(x, sr, &[(0.0, 160.0)])[0]);
-            let (lv, pk, hf) = (db(rms(&new)) - db(rms(&old)), db(peak(&new)) - db(peak(&old)), db(rms(&half)) - db(rms(&old)));
-            if sr == 48000.0 {
-                println!("{}: level {:+.1} dB, peak {:+.1} dB against the old one; half way {:+.1} dB; under 160 Hz {:.0} dB (the old one {:.0})", name, lv, pk, hf, low(&new), low(&old));
-            }
-            if lv.abs() > *within || pk > 4.0 || hf.abs() > *within || (low(&new) > low(&old) + 4.0 && low(&new) > -70.0) {
-                wrong.push(format!("{} at {}: level {:+.1}, peak {:+.1}, half way {:+.1}, under 160 Hz {:.1} against {:.1}", name, sr, lv, pk, hf, low(&new), low(&old)));
-            }
+    for (name, v, p, secs, times, _) in &cases {
+        let lv: Vec<f64> = [48000.0, 44100.0, 96000.0].iter().map(|sr| {
+            let x = mono(&play(*v, p, Dials::default(), 0.0, *secs, *times, *sr));
+            assert!(x.iter().all(|v| v.is_finite()));
+            db(rms(&x))
+        }).collect();
+        println!("{}: {:.1} dB at 48 kHz, {:+.1} at 44.1, {:+.1} at 96", name, lv[0], lv[1] - lv[0], lv[2] - lv[0]);
+        // (The drums' noise is up to 3 dB another level at 96 kHz.)
+        if lv[0] < -60.0 || (lv[1] - lv[0]).abs() > 1.5 || (lv[2] - lv[0]).abs() > 3.5 {
+            wrong.push(format!("{}: {:.1} dB at 48 kHz, {:.1} at 44.1, {:.1} at 96", name, lv[0], lv[1], lv[2]));
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
@@ -326,7 +318,7 @@ fn the_newer_voices_sit_where_the_old_ones_do() {
 
 /// The newer horn's brass comes into the note after it has begun: its
 /// first 40 ms have less above 1 kHz, for what is under it, than the note
-/// has a tenth of a second on. The old horn is bright from the start.
+/// has a tenth of a second on.
 #[test]
 fn the_newer_horn_speaks_before_its_brass() {
     let sr = 48000.0;
@@ -356,54 +348,32 @@ fn the_newer_horn_speaks_before_its_brass() {
         let part = &x[(from * sr) as usize..(to * sr) as usize];
         10.0 * (power(part, 1000.0, 5000.0) / power(part, 150.0, 1000.0)).log10()
     };
-    let new = mono(&play(voice::HORN, &p, dials(|d| d.vox = 1.0), 0.0, 1.5, 1, sr));
+    let new = mono(&play(voice::HORN, &p, Dials::default(), 0.0, 1.5, 1, sr));
     let (front, body) = (tilt(&new, 0.0, 0.04), tilt(&new, 0.1, 0.25));
-    let old = mono(&play(voice::HORN, &p, Dials::default(), 0.0, 1.5, 1, sr));
-    println!("the newer horn: above 1 kHz {:.1} dB under the rest in its first 40 ms, {:.1} a tenth of a second on (the old horn {:.1} and {:.1})", -front, -body, -tilt(&old, 0.0, 0.04), -tilt(&old, 0.1, 0.25));
+    println!("the horn: above 1 kHz {:.1} dB under the rest in its first 40 ms, {:.1} a tenth of a second on", -front, -body);
     assert!(body > front + 3.0, "{:.1} and {:.1}", front, body);
 }
 
-/// The crash on a drop has a cymbal's tones under its noise with the
-/// drums' dial up, and is no more than a few dB louder for them; a sweep
-/// that is not a crash is not touched. A drum that is a machine's
-/// (`x_kit`) and the clicks and taps stay the old voices, sample for
-/// sample: the dial is not theirs.
+/// A drum that is a machine's (`x_kit`), the clicks and taps, the kick
+/// and the bass are not played by the voices of `dsp/organic.rs`; the
+/// visitors, the keys and the clap are, whole.
 #[test]
-fn the_crash_gets_bronze_and_the_machines_are_left_alone() {
-    let sr = 48000.0;
-    let up = dials(|d| d.drums = 1.0);
-    let mut crash = note_args();
-    crash[np::DUR] = 1.6;
-    crash[np::AMP] = 0.2;
-    crash[np::FALL] = 1.0;
-    crash[np::LO] = 500.0;
-    crash[np::HI] = 11000.0;
-    crash[np::IMPACT] = 0.6;
-    let old = mono(&play(voice::SWEEP, &crash, Dials::default(), 0.0, 2.5, 3, sr));
-    let new = mono(&play(voice::SWEEP, &crash, up, 0.0, 2.5, 3, sr));
-    let tones = |x: &[f32]| db(band_rms(x, sr, &[(1300.0, 3700.0)])[0]);
-    println!("the crash: {:+.1} dB with the bronze under it; from 1.3 to 3.7 kHz {:+.1} dB", db(rms(&new)) - db(rms(&old)), tones(&new) - tones(&old));
-    assert!(tones(&new) > tones(&old) + 6.0);
-    assert!(db(rms(&new)) - db(rms(&old)) < 4.0 && db(peak(&new)) - db(peak(&old)) < 6.0);
-    assert!(db(band_rms(&new, sr, &[(0.0, 400.0)])[0]) < db(band_rms(&old, sr, &[(0.0, 400.0)])[0]) + 1.0);
-    let mut riser = crash;
-    riser[np::FALL] = 0.0;
-    assert!(play(voice::SWEEP, &riser, Dials::default(), 0.0, 2.0, 1, sr) == play(voice::SWEEP, &riser, up, 0.0, 2.0, 1, sr));
+fn the_machines_and_the_taps_are_left_alone() {
+    use spacedub_core::dsp::organic::Organic;
     let mut p = note_args();
-    p[np::AMP] = 0.4;
-    p[np::TONE] = 0.8;
     p[np::MACHINE] = 1.0;
-    for v in [voice::SNARE, voice::HAT] {
-        assert!(play(v, &p, Dials::default(), 0.0, 0.5, 2, sr) == play(v, &p, up, 0.0, 0.5, 2, sr));
-    }
+    assert!(Organic::has(voice::SNARE, &p) == 0.0 && Organic::has(voice::HAT, &p) == 0.0);
+    p[np::MACHINE] = 0.0;
+    assert!(Organic::has(voice::SNARE, &p) == 1.0 && Organic::has(voice::HAT, &p) == 1.0);
     let mut tap = note_args();
     tap[np::MODE] = 2.0;
-    tap[np::FREQ] = 600.0;
-    tap[np::DECAY] = 0.03;
-    assert!(play(voice::PERC, &tap, Dials::default(), 0.0, 0.5, 2, sr) == play(voice::PERC, &tap, up, 0.0, 0.5, 2, sr));
-    let mut k = note_args();
-    k[np::AMP] = 0.8;
-    assert!(play(voice::KICK, &k, Dials::default(), 0.0, 0.5, 2, sr) == play(voice::KICK, &k, up, 0.0, 0.5, 2, sr));
+    assert!(Organic::has(voice::PERC, &tap) == 0.0 && Organic::has(voice::PERC, &note_args()) == 1.0);
+    for v in [voice::KICK, voice::BASS, voice::GROWL, voice::MID, voice::MELODICA, voice::SWEEP] {
+        assert!(Organic::has(v, &note_args()) == 0.0);
+    }
+    for v in [voice::HORN, voice::SIGH, voice::VOX, voice::SIREN, voice::DRONE, voice::PIANO, voice::STAB, voice::SKANK, voice::ORGAN, voice::SUPER, voice::SUPER_PAD, voice::CLAP] {
+        assert!(Organic::has(v, &note_args()) == 1.0);
+    }
 }
 
 /// Every newer voice at once, on loud presets at three rates, their
@@ -423,7 +393,7 @@ fn every_dial_at_full_keeps_the_sub_and_the_ceiling() {
                 let mut cfg = Config::from_repo(&root(), sr, -21600.0).with("feel_gap", 1.0);
                 cfg.preset_name = Some(preset.into());
                 let mut m = Machine::new(cfg, UNIX);
-                for k in ["x_lead_feel", "x_warm_crunch", "x_organic_vox", "x_organic_keys", "x_organic_drums"] {
+                for k in ["x_lead_feel", "x_warm_crunch"] {
                     m.p(k, on);
                 }
                 m.p("x_lead_voice", on * 0.7);
