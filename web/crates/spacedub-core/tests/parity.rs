@@ -153,6 +153,13 @@ const CASES: &[Case] = &[
     // (Two minutes before the others: this riddim ends six seconds after
     // their moment, and a dump is posted nine seconds after its clock is set.)
     Case { n: 63, preset: "space echo", unix: 1798315080.0, sets: &[("x_brake_key", 1.0)], station: None },
+    // Between tracks (`x_between`): the day with every riddim's lean in its
+    // feel, the script from the dials as this riddim leans them, and the
+    // lean itself ("DUMP lean", "DUMP this track:") at the end.
+    // (Two minutes before, as 63 is: see there.)
+    Case { n: 64, preset: "space echo", unix: 1798315080.0, sets: &[("x_between", 1.0)], station: None },
+    Case { n: 65, preset: "deep house", unix: 1798315200.0, sets: &[("x_between", 0.5)], station: None },
+    Case { n: 66, preset: "jungle dub", unix: 1798322400.0, sets: &[("x_between", 1.0)], station: None },
 ];
 
 fn dump(case: &Case) -> Vec<String> {
@@ -551,6 +558,10 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 88, preset: "tech house", unix: 1798315200.0, bar: 44, bars: 16, sets: &[("x_half_drop", 1.0), ("x_beatless", 0.5)] },
     Passage { n: 89, preset: "piano house", unix: 1798315200.0, bar: 88, bars: 16, sets: &[("x_lift", 1.0), ("x_rit", 1.0)] },
     Passage { n: 90, preset: "dub plate", unix: 1798315200.0, bar: 146, bars: 16, sets: &[("x_rit", 1.0), ("x_steppers", 1.0)] },
+    // Between tracks: sixteen bars as played with the riddim's lean on.
+    Passage { n: 91, preset: "space echo", unix: 1798315200.0, bar: 24, bars: 16, sets: &[("x_between", 1.0)] },
+    Passage { n: 92, preset: "ukg bounce", unix: 1798315200.0, bar: 24, bars: 16, sets: &[("x_between", 0.5)] },
+    Passage { n: 93, preset: "dubstep", unix: 1798322400.0, bar: 16, bars: 16, sets: &[("x_between", 1.0)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

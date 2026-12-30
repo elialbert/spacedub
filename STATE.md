@@ -5,6 +5,38 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
+## Between tracks is built (2026-12-29, late evening)
+
+One dial, **Between tracks** (`x_between`): each riddim leans a few of
+the preset's dials when it starts, and the next leans a different few.
+In both engines, on both pages and on the board. `spec.md`, section 9,
+"Between tracks", has the rules, the list and what was measured;
+[`docs/BETWEEN_TRACKS_PLAN.md`](docs/BETWEEN_TRACKS_PLAN.md) opens with
+where the build left the plan; `docs/LISTENING.md` where to start him.
+It is 0 in every preset: nothing is heard until he turns it up. Not
+heard.
+
+- **Where it is**: `music/lean.rs` and `tests/between.rs`;
+  `engine/desk.scd`, "between tracks" (`leanKeys`, `riddimDials`), and
+  `leanFeel` in `engine/clock.scd`'s `layout`. The sequencer calls
+  `riddimDials` where it called the station. `cond` carries `lean` (the
+  dials) and `track` (the words).
+- **The lean is on the desk only while the band plays.** A dump and a
+  passage put it on for themselves and take it off (`/sd/dev/dump`,
+  `/sd/dev/perf`; `dump` and `perf` in Rust), and a dump ends with "DUMP
+  lean" lines.
+- **Where the hand left a dial** is `leanMap` (`lean.map`): `tuning`
+  reads it, and the clock's `feelNow` reads the seven through
+  `deskCentre`. Anything new that saves or compares dials must too.
+- **Checked**: `cargo test --release --no-fail-fast`; every older
+  fixture as it was; `sc_dump_64` to `66` and `sc_perf_91` to `93` new
+  from the dev engine and matched by the browser engine unchanged; the
+  dev engine played it (six dials leant, a hand kept the one it took,
+  Stop put them back); `web/test/browser.mjs` with a check for it.
+- **Also that evening**: a key beside each recording in the list that
+  plays that one now (his ask), on both pages. `/sd/mic/play` takes a
+  second number, the recording's place in the list.
+
 ## More of the effects move, the kinds of dial, the board's tempo, recordings kept (in `main` since the evening of 2026-12-29)
 
 Made on the branch `worktree-wander-board` in a worktree, because another
@@ -38,10 +70,6 @@ What the branch owed, done at the merge:
 - `web/test/browser.mjs`'s check that the board lights a recording's
   key while it sounds failed once in three runs after the merge and
   passed twice: it watches for 2.4 s and the recording sits low.
-
-**Planned next, not built**: each riddim leaning a few of the preset's
-dials when it starts ([`docs/BETWEEN_TRACKS_PLAN.md`](docs/BETWEEN_TRACKS_PLAN.md),
-his ask of 2026-12-29). See "Next".
 
 ## The board (in `main` since 2026-12-29)
 
@@ -328,41 +356,10 @@ last three batches has been heard.
 
 ## Next
 
-**Build [`docs/BETWEEN_TRACKS_PLAN.md`](docs/BETWEEN_TRACKS_PLAN.md)**
-(Eli, 2026-12-29: "we'll do the work in" it). One dial, Between tracks
-(`x_between`): each riddim leans a few of the preset's dials when it
-starts. The plan has the rules, the lists, the formula, the tests and the
-order to build in. What the day before it left that the plan does not
-know, for whoever builds it:
-
-- **The clock deals a new day behind the band now** (`find` in
-  `engine/clock.scd`, BUGS 64). The plan's `leanFeel` goes into `layout`,
-  which that routine calls with the `feel` it was started with: give it
-  the day and `k` there too, and put `x_between` in the day's key beside
-  the others, or a move of the dial deals nothing. A day dealt with the
-  band stopped is still dealt at once.
-- **Four dials are newer than the plan's lists**: `x_drum_squash`,
-  `x_drum_drive`, `x_drum_snap` and `x_melodica_mellow`, all of sound.
-  Drum squash and Drum drive are a track's character and take less from
-  the sub the higher they go (`spec.md`, "The drum bus"), so they could
-  lean; the plan's "never" has everything that reaches the sub, and its
-  safety test is to prove a list and not take its word. His call.
-- **The lists of kinds** (`kindTime`, `kindRiddim`; `KIND_TIME`,
-  `KIND_RIDDIM`) came in with the merge above and are where the plan
-  starts. A dial in neither is of sound.
-- **Only `e1` is never touched** (the plan's "Presets" names `plain` and
-  `bare` as exact ideas to leave at 0, which still holds as a choice).
-- **Fixtures**: "Posting fixtures and comparing levels" below has what
-  this day learned (`feel_gap=1`, the station's three, all the dumps at
-  once). The dev engine is free and stopped.
-- **A preset saved from the panel on an engine older than a dial loses
-  that dial.** Restart the engine before he is asked to listen to a new
-  one, and look at `git status` for his saves before posting fixtures.
-- **The engine is off** (`state/off`, his switch). Everything in `main`
-  loads when he switches it on; nothing of the day's SuperCollider work
-  has been heard on it.
-
-After that, as before:
+**Between tracks, after his ear** (the plan's step 5): the amounts, which
+leans come off the list, and which presets get the dial up (the
+suggestion is 50% on the ones he leaves running). Drum squash, Drum
+drive and Kick rumble wait for his word before they lean.
 
 **Eli listens.** The plan is built and most of it has not been heard:
 `docs/LISTENING.md` has where to start him, newest first, and the first

@@ -3134,7 +3134,8 @@ impl Controller {
             // not land after the new riddim's first.
             self.cond_jump();
             // The station moves the dials here, between riddims.
-            self.station_apply(pick.start);
+            // And the riddim's lean goes on (music/lean.rs).
+            self.riddim_dials(&pick, true, true);
             self.set_riddim(pick.riddim.clone(), pick.start, false);
             // (From the first sixteenth, where this tick is no later for
             // it than a step may be: see `tick` in `engine/seq.scd`.)
@@ -3236,7 +3237,7 @@ impl Controller {
         if !self.seq.running {
             self.seq_sync();
             let pick = self.schedule(self.seq_now());
-            self.station_apply(pick.start);
+            self.riddim_dials(&pick, true, true);
             self.set_riddim(pick.riddim, pick.start, true);
             self.seq.next_step = (self.step_at(self.seq_now() - self.seq.riddim_start).ceil() as i64).max(0);
             self.seq.running = true;
@@ -3247,6 +3248,8 @@ impl Controller {
     }
     fn seq_stop(&mut self) {
         self.seq.running = false;
+        // (Between tracks: every dial back where the hand left it.)
+        self.lean_clear();
         if let Some(r) = self.seq.riddim.clone() {
             self.cond_hook(&r, Hook::Stop, 0.0);
         }
@@ -3327,6 +3330,8 @@ impl Controller {
     /// Nothing is sent. `/sd/dev/perf` posts the same from SuperCollider.
     pub fn perf(&mut self, bar: i64, bars: i64) -> Vec<(u8, f64, NoteArgs)> {
         let pick = self.schedule(self.seq_now());
+        // (Between tracks: this riddim's lean, as when it starts.)
+        self.riddim_dials(&pick, true, false);
         self.seq.base_dur = 60.0 / pick.riddim.bpm / 4.0;
         self.seq.step_dur = self.seq.base_dur;
         self.seq.riddim_start = pick.start;
@@ -3343,6 +3348,7 @@ impl Controller {
             let when = if self.seq.warp.is_none() { (n - (bar * 16)) as f64 * base_dur } else { self.time_of(n as f64) - self.time_of((bar * 16) as f64) };
             self.play_step(n, when);
         }
+        self.lean_clear();
         self.seq.trace.take().unwrap_or_default()
     }
 

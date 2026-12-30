@@ -1812,7 +1812,9 @@
 			lastVars[\d].asFloat, lastVars[\w].asFloat, lastVars[\t].asFloat, lastVars[\version],
 			lastActive.collect(_.asString).join(", "),
 			// Which controls are in the hand, for the board's marks.
-			overrides.asArray.collect(_.asString).sort.join(","));
+			overrides.asArray.collect(_.asString).sort.join(","),
+			// Which dials lean on this riddim (Between tracks), and how, in words.
+			*((ctx[\leanInfo] !? { |f| f.value }) ? ["", ""]));
 	};
 
 	(
@@ -1945,6 +1947,8 @@
 			ctx[\deskAdd].(\x_causal, 0, 1, 0, regen);
 			ctx[\deskAdd].(\x_news_drops, 0, 1, 0, regen);
 			ctx[\deskAdd].(\x_fx_colour, 0, 1, 0, { });
+			// Between tracks (desk.scd): off at 0.
+			ctx[\deskAdd].(\x_between, 0, 1, 0, { });
 			// What wanders with it is sound and nothing else (desk.scd, `dialKind`).
 			wanderKeys.do { |wk|
 				if(((ctx[\dialKind] !? { |f| f.(wk[0]) }) ? 0) != 0) { ("conductor: " ++ wk[0] ++ " is not a dial of sound and must not wander").warn };
@@ -2089,6 +2093,10 @@
 				// music.
 				ctx[\onDesk].('/sd/dev/dump', {
 					var pick = ctx[\schedule].(seq.now), r = pick[\riddim];
+					// (Between tracks: the riddim's lean goes on the desk for
+					// the dump, as it does when the riddim starts, and is
+					// posted at the end. Nothing with the dial at rest.)
+					var leant = ctx[\riddimDials] !? { |f| f.(pick, true, false); ctx[\leanList].value };
 					var sc = makeScript.(r, pick[\start]);
 					var fmt = { |pat| (pat ? []).collect { |bar|
 						bar.collect { |e| e.collect { |x| x.round(0.01) }.join(":") }.join(" ") }.join(" / ") };
@@ -2138,6 +2146,9 @@
 						if(k != was) { "DUMP key bar % semis %".format(b, k).postln; was = k };
 					};
 				};
+				(leant ? []).do { |e| "DUMP lean % %".format(e[0], e[1].asFloat.round(0.0001)).postln };
+				if((leant ? []).notEmpty) { "DUMP this track: %".format(ctx[\leanInfo].value[1]).postln };
+				ctx[\leanClear] !? { |f| f.value };
 				"DUMP end".postln;
 				});
 				ctx[\onDesk].('/sd/dev/script', {

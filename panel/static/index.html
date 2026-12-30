@@ -1193,6 +1193,7 @@ function build() {
   ctl('dBuild', 'x_drop_gap', 'Pre-drop breath: silence for half a beat to two beats before the drop, sometimes with one sound alone in it', 'pct');
   ctl('dBuild', 'x_dub_build', 'Dub hand on the builds: the breath keeps its echo and the last beat is thrown into it, the crash goes and the spring is struck, the roll stays on its pitch, and from half way the sub\'s own returns get a build too', 'pct');
   ctl('dBuild', 'x_rewind', 'Rewind: on a share of the builds the tape brakes over the last bar and through the breath, and catches up on the drop', 'pct');
+  ctl('dCond', 'x_between', 'Between tracks: each track leans a few of the preset\'s dials one way or the other when it starts (two at a touch, four at half, six at full), and the next track leans a different few. "Now playing" says which. A dial that is off stays off, and the tempo, the scale and the levels are never touched', 'pct');
   ctl('dCond', 'x_fx_colour', 'Effects change colour: darker at night, brighter with tension', 'pct');
   ctl('dCond', 'x_strip_sweep', 'Strip sweeps: one voice\'s high-pass sweeps up by itself', 'pct');
   ctl('dCond', 'x_recede', 'Voices recede: the dry sound drops and the echoes stay', 'pct');
@@ -1352,6 +1353,8 @@ function renderNow() {
     const bar = 240 / b.bpm, left = Math.max(0, (b.bars - b.bar)) * bar;
     lines.push(clock(Math.max(0, b.bar) * bar) + ' in, ' + clock(left) + ' to go · bar ' + ((((b.bar % 8) + 8) % 8) + 1) + ' of this eight · ' + b.skeleton + ' in ' + b.key
       + (b.held ? ' · held on a loop' : ''));
+    // (Between tracks: how this track leans away from the preset.)
+    if (c.track) lines.push('This track: ' + c.track);
     if (st.now) lines.push('This bar: ' + st.now);
     if (dk.cond_auto) {
       lines.push('Conductor: version ' + ((c.version || 0) + 1) + ' of 3 · band ' + Math.round((c.density || 0) * 100) + '%, wet ' + Math.round((c.wetness || 0) * 100) + '%, tension ' + Math.round((c.tension || 0) * 100) + '%'

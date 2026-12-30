@@ -2194,7 +2194,8 @@
 				// not land after the new riddim's first.
 				hooks.do { |h| h.(riddim, \jump, 0) };
 				// The station moves the dials here, between riddims.
-				ctx[\stationApply] !? { |f| f.(pick[\start]) };
+				// And the riddim's lean goes on (desk.scd, "between tracks").
+				ctx[\riddimDials] !? { |f| f.(pick, true, true) };
 				setRiddim.(pick[\riddim], pick[\start]);
 				// (From the first sixteenth, where this tick is no later
 				// for it than a step may be: a riddim is only seen to have
@@ -2284,7 +2285,7 @@
 			wall0 = Date.getDate.rawSeconds;
 			logical0 = Main.elapsedTime;
 			pick = ctx[\schedule].(wallNow.());
-			ctx[\stationApply] !? { |f| f.(pick[\start]) };
+			ctx[\riddimDials] !? { |f| f.(pick, true, true) };
 			setRiddim.(pick[\riddim], pick[\start], true);
 			nextStep = stepAt.(wallNow.() - riddimStart).ceil.asInteger.max(0);
 			running = true;
@@ -2295,6 +2296,8 @@
 
 	stop = {
 		running = false;
+		// (Between tracks: every dial back where the hand left it.)
+		ctx[\leanClear] !? { |f| f.value };
 		hooks.do { |h| h.(riddim, \stop, 0) };
 		sendBand.();
 	};
@@ -2476,6 +2479,8 @@
 					if(running.not) {
 						var pick = ctx[\schedule].(wallNow.()), from = msg[1].asInteger * 16, to = from + (msg[2].asInteger * 16);
 						var keep = band[\note], lines = List.new;
+						// (Between tracks: this riddim's lean, as when it starts.)
+						ctx[\riddimDials] !? { |f| f.(pick, true, false) };
 						riddim = pick[\riddim];
 						riddimStart = pick[\start];
 						baseDur = 60 / riddim[\bpm] / 4; stepDur = baseDur; warp = warpFor.(riddim, riddimStart);
@@ -2490,6 +2495,7 @@
 						} {
 							tracing = false;
 							band[\note] = keep;
+							ctx[\leanClear] !? { |f| f.value };
 						};
 						"PERF riddim seed % bars %-%".format(riddim[\seed].asInteger, msg[1].asInteger, msg[1].asInteger + msg[2].asInteger).postln;
 						lines.do(_.postln);

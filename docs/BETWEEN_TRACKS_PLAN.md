@@ -1,6 +1,33 @@
 # Between tracks: each riddim a little different
 
-A plan, not built. Eli's ask of 2026-12-29: "it would be nice if a bit
+**Built on 2026-12-29, all four steps in one go.** `spec.md`, section 9,
+"Between tracks", says what it does now; `docs/LISTENING.md` where to
+start him. Where the build left this plan:
+
+- **Five dials came off the list**: Kick rumble (a level under the kick,
+  so it reaches the sub), Break pitch (its off is the middle of the
+  range, not the bottom), and Tunnel size, Cloud pitch and the second
+  head's time (each changes kind part of the way along or sets a rhythm:
+  a lean is a jump). The four dials newer than the plan (the drum bus's
+  three and Mellow melodica) are not on it: his call.
+- **Two draws, not one.** The seven dials the clock writes the notes from
+  (Sparser, Restless, Melodic, Subject, Off the one, Four-bar phrases,
+  Odd cycles) are drawn from the feel alone, one of them or two; the rest
+  from the desk. Drawn together, a hand on Crunchier would have dealt the
+  day again. "At least one of each group" became: at least one of sound
+  among the desk's.
+- **"Leaves out what the riddim before leaned"** leaves out what that
+  riddim would have drawn by itself, not what it ended up with, so that
+  no riddim's lean depends on the whole chain back to 4:00.
+- **The length check came out clean**: none of the seven moves a riddim's
+  tempo or length, so the dial writes the riddims again without jumping.
+- **The dial goes in twentieths**, as the clock's other dials do.
+- **The board does not flash a leaning dial**: it marks it with an amber
+  dot for as long as it leans.
+- No preset was changed. Step 5 (the amounts, and which presets get it)
+  waits for his ear.
+
+The plan as it was written. Eli's ask of 2026-12-29: "it would be nice if a bit
 more could change in between each track, enough to feel a little more
 interesting / different, not enough to invalidate the preset."
 

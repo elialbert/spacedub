@@ -124,7 +124,8 @@ function tipDraw() {
   if (!node.isConnected) { tipAt = null; tip.classList.remove('on'); return; }
   const val = note || valText(key);
   put(tip.firstChild, nameText(key).replace(/:\s*$/, '') + (val ? '   ' + val : ''));
-  put(tip.lastChild, [more, mine.has(key) ? 'In your hands: the conductor leaves it alone until Give back.' : ''].filter(Boolean).join(' '));
+  put(tip.lastChild, [more, mine.has(key) ? 'In your hands: the conductor leaves it alone until Give back.' : '',
+    leans.has(key) && !mine.has(key) ? 'Leaning on this track (Between tracks): the preset has it elsewhere, and it goes back when the next track starts.' : ''].filter(Boolean).join(' '));
   const r = node.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
   tip.style.left = Math.max(4, Math.min(innerWidth - w - 4, r.left + r.width / 2 - w / 2)) + 'px';
   tip.style.top = (r.top - h - 8 < 4 ? r.bottom + 8 : r.top - h - 8) + 'px';
@@ -141,6 +142,18 @@ function hover(node, key, more) {
 const mine = new Set(), boxes = {};
 let cands = [], ovWas = 0, handsWas = null;
 function markMine() { for (const k in boxes) boxes[k].forEach(b => b.classList.toggle('mine', mine.has(k))); }
+// Leaning on this track: a dial that Between tracks (`x_between`) has moved
+// a little away from the preset for the riddim in play. The engines name
+// them in `cond.lean`. Marked in amber where a hand's is white: it goes
+// back, or leans another way, when the next track starts.
+const leans = new Set();
+let leanWas = '';
+function markLean() { for (const k in boxes) boxes[k].forEach(b => b.classList.toggle('lean', leans.has(k) && !mine.has(k))); }
+setInterval(() => {
+  const named = (st.cond || {}).lean || '';
+  if (named === leanWas) return;
+  leanWas = named; leans.clear(); named.split(',').filter(Boolean).forEach(k => leans.add(k)); markLean();
+}, 300);
 function took(key) {
   if (mine.has(key) || !dk.cond_auto || !(st.band || {}).playing) return;
   cands = cands.filter(c => c.key !== key);
@@ -941,6 +954,10 @@ html.bd-open { overflow: hidden; }
 .bd-k.mine::after, .bd-fader.mine::after { content: ""; position: absolute; top: 0; right: calc(50% - var(--ks, 20px) / 2 - 3px); width: 5px; height: 5px; border-radius: 50%; background: #fff; box-shadow: 0 0 5px #fff, 0 0 0 1px #000; pointer-events: none; }
 .bd-fader.mine::after { top: auto; right: calc(50% - 16px); bottom: calc(var(--x) * (100% - 13px) + 4px); }
 .bd-sw.tiny.mine::after, .bd-sw.cut.mine::after { right: 0; width: 4px; height: 4px; }
+/* leaning on this track (Between tracks) */
+.bd-k.lean, .bd-fader.lean { position: relative; }
+.bd-k.lean::after, .bd-fader.lean::after { content: ""; position: absolute; top: 0; right: calc(50% - var(--ks, 20px) / 2 - 3px); width: 5px; height: 5px; border-radius: 50%; background: #ffb43c; box-shadow: 0 0 5px #ffb43c, 0 0 0 1px #000; pointer-events: none; }
+.bd-fader.lean::after { top: auto; right: calc(50% - 16px); bottom: calc(var(--x) * (100% - 13px) + 4px); }
 .bd-ring.bd-live, .bd-fader.bd-live { cursor: ns-resize; }
 .bd-sw.bd-live, .bd-push { cursor: pointer; }
 .grab .bd-cap, .grab .bd-fcap { transition: none; }

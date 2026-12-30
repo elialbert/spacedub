@@ -8,6 +8,7 @@
 //! been playing, and two browsers on the same dials play the same music.
 
 use crate::controller::Controller;
+use crate::music::lean::{lean_feel, LEAN_OFF};
 use crate::music::riddim::{self, Feel, Riddim};
 use crate::prng::{feel_flip, round1, round_to, seed_mix, Rng};
 use std::rc::Rc;
@@ -17,6 +18,9 @@ pub struct Entry {
     pub riddim: Rc<Riddim>,
     pub start: f64,
     pub end: f64,
+    /// The day it is of, and its place in the day.
+    pub day: i64,
+    pub k: usize,
 }
 
 /// What `schedule` answers: the riddim, and when it began.
@@ -24,6 +28,9 @@ pub struct Entry {
 pub struct Pick {
     pub riddim: Rc<Riddim>,
     pub start: f64,
+    /// The day it is of and its place in the day: None for the
+    /// hand-written riddim, which no dial leans (music/lean.rs).
+    pub dk: Option<(i64, usize)>,
 }
 
 #[derive(Default)]
@@ -63,15 +70,16 @@ pub fn riddim_for(day: i64, k: usize, tint: Option<[f64; 2]>, feel: &Feel, lowes
 }
 
 /// The day's riddims with their start times. `feel_at` gives the dials for
-/// a riddim starting at a moment (the station's, when it is on).
-pub fn layout(day: i64, tz: f64, tint: Option<[f64; 2]>, lowest: f64, feel_at: &dyn Fn(f64) -> Feel) -> Vec<Entry> {
+/// a riddim starting at a moment (the station's, when it is on) with its
+/// place in the day (for its lean: music/lean.rs).
+pub fn layout(day: i64, tz: f64, tint: Option<[f64; 2]>, lowest: f64, feel_at: &dyn Fn(f64, usize) -> Feel) -> Vec<Entry> {
     let start = (day as f64 * 86400.0) + 14400.0 - tz;
     let end = start + 86400.0;
     let mut t = start;
     let mut k = 0;
     let mut out = Vec::new();
     while t < end {
-        let mut r = riddim_for(day, k, tint, &feel_at(t), lowest);
+        let mut r = riddim_for(day, k, tint, &feel_at(t, k), lowest);
         let bar_dur = 240.0 / r.bpm;
         let mut len = r.bars as f64 * bar_dur;
         // Less than five minutes would be left: this one runs to the end.
@@ -79,7 +87,7 @@ pub fn layout(day: i64, tz: f64, tint: Option<[f64; 2]>, lowest: f64, feel_at: &
             r.bars = (((end - t) / bar_dur).floor() as i64).max(r.airlock + 16);
             len = end - t;
         }
-        out.push(Entry { riddim: Rc::new(r), start: t, end: t + len });
+        out.push(Entry { riddim: Rc::new(r), start: t, end: t + len, day, k });
         t += len;
         k += 1;
     }
@@ -102,21 +110,23 @@ impl Controller {
     pub fn feel_now(&self) -> Feel {
         Feel {
             slow: round_to(self.get("feel_slow"), 0.05),
-            sparse: round_to(self.get("feel_sparse"), 0.05),
+            // (Where the hand left it: with Between tracks up the dial
+            // itself shows this riddim's lean. So for the six below.)
+            sparse: round_to(self.centre_key("feel_sparse"), 0.05),
             // (The dial is Melodic: the generator's `static` is its other end.)
-            static_: round_to(feel_flip(self.get("feel_melodic")), 0.05),
+            static_: round_to(feel_flip(self.centre_key("feel_melodic")), 0.05),
             bass: round1(self.get("feel_bass")),
-            restless: round_to(self.get("feel_restless"), 0.05),
+            restless: round_to(self.centre_key("feel_restless"), 0.05),
             phrygian: round_to(self.get("x_phrygian"), 0.05),
-            offbeat: round_to(self.get("x_offbeat"), 0.05),
-            phrase4: round_to(self.get("x_phrase4"), 0.05),
-            poly: round_to(self.get("x_poly"), 0.05),
+            offbeat: round_to(self.centre_key("x_offbeat"), 0.05),
+            phrase4: round_to(self.centre_key("x_phrase4"), 0.05),
+            poly: round_to(self.centre_key("x_poly"), 0.05),
             four_floor: if self.get("x_four_floor") > 0.5 { 1.0 } else { 0.0 },
             fast: round_to(self.get("x_fast"), 0.05),
             dancehall: if self.get("x_dancehall") > 0.5 { 1.0 } else { 0.0 },
             short: round_to(self.get("feel_short"), 0.05),
             gap: round_to(self.get("feel_gap"), 0.05),
-            subject: round_to(self.get("x_subject"), 0.05),
+            subject: round_to(self.centre_key("x_subject"), 0.05),
             major: round_to(self.get("x_major"), 0.05),
             steppers: round_to(self.get("x_steppers"), 0.05),
             ab: if self.get("x_grime_ab") > 0.5 { 1.0 } else { 0.0 },
@@ -127,7 +137,9 @@ impl Controller {
 
     pub fn day_list(&self, now: f64) -> Vec<Entry> {
         let feel = self.feel_now();
-        layout(day_of(now, self.tz), self.tz, self.tint_now(), self.lowest, &|t| self.station_feel(t).unwrap_or(feel))
+        let day = day_of(now, self.tz);
+        let x = self.lean_x();
+        layout(day, self.tz, self.tint_now(), self.lowest, &|t, k| lean_feel(day, k, x, &self.lean_skip(day, k), &self.station_feel(t).unwrap_or(feel)))
     }
 
     /// The entry of the day's timetable that holds `now`.
@@ -151,6 +163,18 @@ impl Controller {
         } else {
             key.extend(feel.key());
         }
+        // Between tracks: each riddim's feel has its lean in, less what a
+        // hand has taken on one of them.
+        let x = self.lean_x();
+        key.push(x);
+        if let Some((d, k)) = self.lean.hand_at {
+            let skip = self.lean_skip(d, k);
+            if x >= LEAN_OFF && !skip.is_empty() {
+                key.push(d as f64);
+                key.push(k as f64);
+                key.extend(skip.iter().map(|i| *i as f64));
+            }
+        }
         let have = matches!(&self.clock.cache, Some((d, _)) if *d == day);
         // A dial being dragged crosses many steps, and dealing a day is
         // some sixty riddims of work. So the old day plays on until the
@@ -166,7 +190,7 @@ impl Controller {
         }
         if !have || Some(&key) != self.clock.cache_key.as_ref() {
             // Keep today and drop the rest.
-            let list = layout(day, self.tz, tint, self.lowest, &|t| self.station_feel(t).unwrap_or(feel));
+            let list = layout(day, self.tz, tint, self.lowest, &|t, k| lean_feel(day, k, x, &self.lean_skip(day, k), &self.station_feel(t).unwrap_or(feel)));
             self.clock.cache_key = Some(key);
             self.clock.cache = Some((day, Rc::new(list)));
         }
@@ -179,14 +203,14 @@ impl Controller {
             // (Kept, and not written afresh at every tick.)
             let hand = self.clock.hand.get_or_insert_with(|| Rc::new(riddim::hand())).clone();
             let life = hand.bars as f64 * 240.0 / hand.bpm;
-            return Pick { riddim: hand, start: EPOCH_HAND + (((now - EPOCH_HAND) / life).floor() * life) };
+            return Pick { riddim: hand, start: EPOCH_HAND + (((now - EPOCH_HAND) / life).floor() * life), dk: None };
         }
         if let Some(h) = &self.clock.held {
             let life = h.end - h.start;
-            return Pick { riddim: h.riddim.clone(), start: h.start + (((now - h.start) / life).floor() * life) };
+            return Pick { riddim: h.riddim.clone(), start: h.start + (((now - h.start) / life).floor() * life), dk: Some((h.day, h.k)) };
         }
         let e = self.find(now);
-        Pick { riddim: e.riddim, start: e.start }
+        Pick { riddim: e.riddim, start: e.start, dk: Some((e.day, e.k)) }
     }
 
     /// Stay on the riddim playing at `now`, or let go.

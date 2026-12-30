@@ -416,7 +416,7 @@ def on_now(_addr: str, *args) -> None:
 
 
 def on_cond(_addr: str, *args) -> None:
-    keys = ("auto", "overrides", "density", "wetness", "tension", "version", "gestures", "hands")
+    keys = ("auto", "overrides", "density", "wetness", "tension", "version", "gestures", "hands", "lean", "track")
     new = {k: (round(v, 2) if isinstance(v, float) else v) for k, v in zip(keys, args)}
     if new != cond:
         cond.clear()

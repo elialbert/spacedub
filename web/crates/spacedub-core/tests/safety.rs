@@ -993,3 +993,61 @@ fn the_last_batches_stay_inside_the_limits() {
         }
     });
 }
+
+/// Between tracks (`x_between`, `music/lean.rs`) at full on the loud
+/// presets, with the low shelf and the makeup up. Three ways: the band as
+/// the dial leans it over forty seconds, and then, so as not to take the
+/// list's word that nothing on it reaches the sub, every dial on the list
+/// that the preset has up put as far up as any riddim could ever lean it,
+/// all at once, and as far down. The limits hold, nothing is under the
+/// filter, and under 160 Hz there is no more than the ceiling allows.
+#[test]
+fn between_tracks_at_its_most_stays_inside_the_limits() {
+    use spacedub_core::music::lean::{lean_dial, LEAN_N};
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let cases: Vec<(&str, i32)> = ["dubstep", "pressure", "dark rumble", "techstep", "club 128", "jungle dub", "space echo", "ukg bounce"].iter().flat_map(|p| [(*p, 0), (*p, 1), (*p, -1), (*p, 2)]).collect();
+    each(&cases, |(preset, way)| {
+        let mut cfg = Config::from_repo(&root, 48000.0, -21600.0).with("feel_gap", 1.0);
+        cfg.preset_name = Some(preset.into());
+        let mut m = Machine::new(cfg, 1798315200.0);
+        m.p("bass_shelf_db", 6.0);
+        m.p("bus_makeup", 6.0);
+        match way {
+            // The dial at full: this riddim's lean.
+            0 => m.p("x_between", 1.0),
+            // The preset by itself, to compare.
+            2 => {}
+            // Every dial as far as it could ever lean, one way.
+            _ => {
+                for i in 0..LEAN_N {
+                    let ld = lean_dial(i);
+                    let (lo, hi, v) = {
+                        let p = &m.c.desk.params[m.c.desk.id(ld.key)];
+                        (p.lo, p.hi, m.c.get(ld.key))
+                    };
+                    if v > lo {
+                        let room = (v - lo).min(hi - v).min(0.3 * (hi - lo));
+                        m.p(ld.key, v + (way as f64 * ld.w * room));
+                    }
+                }
+            }
+        }
+        m.cmd("show\tstart");
+        let (l, r) = m.capture(40.0);
+        assert!(l.iter().chain(r.iter()).all(|x| x.is_finite()));
+        let pk = db(peak(&l).max(peak(&r)));
+        let mono: Vec<f32> = l.iter().zip(r.iter()).map(|(a, b)| (a + b) * 0.5).collect();
+        let b = band_rms(&mono, 48000.0, &[(0.0, 160.0), (5.0, 25.0), (35.0, 160.0)]);
+        println!("{} {}: peak {:.2}, under 160 Hz {:.1}, 5 to 25 Hz {:.1}", preset, ["every dial leant down", "with the dial at full", "every dial leant up", "as saved"][(way + 1) as usize], pk, db(b[0]), db(b[1]));
+        if way == 0 {
+            assert!(!m.c.lean.map.is_empty(), "{}: nothing leans", preset);
+        }
+        assert!(pk <= LIM_DB + 0.01, "{}: the band peaks at {:.2}", preset, pk);
+        assert!(db(b[0]) <= SUB_RMS_CEILING_DB + 1.0, "{}: under 160 Hz at {:.1} dB", preset, db(b[0]));
+        assert!(db(b[1]) < db(b[2]) - 30.0, "{}: {:.1} dB below 25 Hz against {:.1} in the bass", preset, db(b[1]), db(b[2]));
+        m.cmd("show\tstop");
+        m.skip(45.0);
+        let (l, _) = m.capture(1.0);
+        assert!(db(peak(&l)) < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, db(peak(&l)));
+    });
+}

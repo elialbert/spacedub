@@ -183,6 +183,24 @@ try {
     const labels = [...document.querySelectorAll('#board .bd-k label')].map(l => l.textContent);
     const r = keys.filter(k => SD.st.spec[k]).length + ':' + names.filter(n => labels.includes(n)).length + ':' + [...document.querySelectorAll('#pList button')].filter(b => b.textContent === 'ambient dub').length; spacedubBoard(false); return r;`);
   check(g7 === '9:9:1', 'the dials of the last three batches are on the page and on the board, and ambient dub is listed', g7);
+  // Between tracks: the dial is on the page and the board; turned up, a few
+  // dials lean, "Now playing" says how, the board marks them, the preset
+  // has nothing "changed since" but the dial itself, and at 0 they are back.
+  const bt = await js(`const before = Object.assign({}, SD.st.desk);
+    SD.send({ cmd: 'p', k: 'x_between', v: 1 });
+    for (let i = 0; i < 60 && !(SD.st.cond || {}).lean; i++) await new Promise(r => setTimeout(r, 100));
+    const keys = ((SD.st.cond || {}).lean || '').split(',').filter(Boolean);
+    const moved = keys.filter(k => Math.abs(SD.st.desk[k] - before[k]) > 1e-6).length;
+    renderTape(); const line = document.getElementById('nowMore').textContent.split('\\n').find(x => /^This track: /.test(x)) || '';
+    spacedubBoard(true); await new Promise(r => setTimeout(r, 700));
+    const marks = document.querySelectorAll('#board .lean').length, knob = [...document.querySelectorAll('#board .bd-k label')].filter(l => l.textContent === 'Between tracks').length;
+    spacedubBoard(false);
+    SD.send({ cmd: 'p', k: 'x_between', v: 0 });
+    for (let i = 0; i < 60 && (SD.st.cond || {}).lean; i++) await new Promise(r => setTimeout(r, 100));
+    const back = keys.filter(k => Math.abs(SD.st.desk[k] - before[k]) < 1e-6).length;
+    return { n: keys.length, moved, line, marks, knob, back, track: (SD.st.cond || {}).track };`);
+  check(bt.n >= 2 && bt.moved === bt.n && /^This track: \w/.test(bt.line) && bt.marks >= bt.n && bt.knob === 1 && bt.back === bt.n && !bt.track,
+    'Between tracks leans a few dials, says so, marks them on the board, and puts them back at 0', JSON.stringify(bt));
   if (await js(`return SD.st.band.bars - SD.st.band.bar > 24;`)) {
     await js(`document.getElementById('dBuildNow').firstChild.click(); return true;`);
     await until(`SD.st.desk['kick.mute'] === 1 && SD.st.desk['bass.mute'] === 1`, 12000, 'the floor to go');

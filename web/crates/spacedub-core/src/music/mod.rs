@@ -4,5 +4,6 @@
 
 pub mod clock;
 pub mod conductor;
+pub mod lean;
 pub mod riddim;
 pub mod seq;

@@ -47,6 +47,10 @@
 	var stationPath = root +/+ "state/station" ++ instTag ++ ".txt";
 	var stOn = false, stDay = "", stNight = "", stA, stB, stRev = 0, stX = -1, stPeriod = 86400, stPeriodOf;
 	var kindTime, kindRiddim, sendKinds;
+	// Between tracks (`x_between`): see "between tracks" below.
+	var leanKeys, leanUp, leanDraws, leanCounts, leanChoose, leanValue, leanX, leanSkip, leanCentre, leanCompute, leanPut, leanMoved,
+		riddimDials, leanNow, leanClear, leanForget, leanTook;
+	var leanMap = IdentityDictionary.new, leanHandAt = nil, leanHand = IdentitySet.new, leanCur = nil, leanDirty = false, leanText = "";
 	var stSkip, stSnap, stFeel, stRead, stNightAt, stMix, stSetAll, stApply, stNow, stRestore, stWrite, stOff, sendStation;
 	var tapeNames, tapePaths, tapeBufs, tapeDur = 0, tapeSeek = 0, tapeSeekAt = 0, tapePos = 0, tapeSynth;
 	var stripNames, strips, stripGroup, fxGroup, retGroup, outGroup;
@@ -1154,6 +1158,9 @@
 				preset.keysValuesDo { |k, v| out[k.asString] = v.asFloat };
 				order.do { |key|
 					if(noSave.includes(key).not) {
+						// A dial that leans on this riddim (Between tracks)
+						// is saved where the hand left it.
+						if(leanMap[key].notNil) { out[key.asString] = leanMap[key] } {
 						if(held.includes(key)) {
 							// A control the conductor has borrowed is saved
 							// where the hand left it.
@@ -1161,7 +1168,7 @@
 							if(b.notNil) { out[key.asString] = b } {
 								if(out[key.asString].isNil) { out[key.asString] = params[key][\def] };
 							};
-						} { out[key.asString] = values[key] };
+						} { out[key.asString] = values[key] } };
 					};
 				};
 				out;
@@ -1204,6 +1211,7 @@
 				if(y.isKindOf(Dictionary)) {
 					var out = Dictionary.new;
 					turned.(y).keysValuesDo { |k, v| out[k] = v.asFloat };
+					leanForget.();
 					order.do { |key|
 						if(noSave.includes(key).not) {
 							set.(key, out[key.asString] ? params[key][\def]);
@@ -1340,7 +1348,9 @@
 					sendStation.();
 				};
 			};
-			stNow = { ctx[\seq] !? { |sq| stApply.(ctx[\schedule].(sq.now)[\start]) } };
+			// (And over the mix, the lean of the riddim in play where the band
+			// is playing: "between tracks", below.)
+			stNow = { ctx[\seq] !? { |sq| riddimDials.(ctx[\schedule].(sq.now), sq.running, true) } };
 			// Off: back to where the hand last left each dial, which is
 			// where the engine would start with them.
 			stRestore = {
@@ -1377,6 +1387,292 @@
 			};
 			ctx[\stationKey] = { if(stOn) { [stDay, stNight, stRev, stPeriod] } { nil } };
 			ctx[\stationApply] = { |t| stApply.(t) };
+			// ---- between tracks -------------------------------------------
+			// One dial, Between tracks (`x_between`, the conductor adds it):
+			// each riddim leans a few of the preset's dials when it starts,
+			// and they stay there until the next riddim, which leans a
+			// different few. The same code is in `music/lean.rs`.
+			//
+			// Three rules keep the preset the preset. A dial at the bottom
+			// of its range is not moved, and one that is up never reaches
+			// the bottom: a track gains no part and loses none. A few dials
+			// a track (2 at a touch of the dial, 4 at half, 6 at full), and
+			// never more than half of those that are up. And only the dials
+			// on this list lean: the tempo, the scale, the pickers, the
+			// switches, the levels and whatever else reaches the sub are
+			// the preset's alone.
+			//
+			// The lean is a function of the day, the riddim's place in it
+			// and where the dials stand, and of nothing remembered. The
+			// first seven write the notes by way of the clock's feel: those
+			// are leant as the day is laid out (`leanFeel`), from the feel
+			// alone, so that the timetable is still a function of the time.
+			// The others are set on the desk when the riddim starts
+			// (`riddimDials`). Where the hand left a dial is kept
+			// (`leanMap`): that is what is saved, what a preset holds and
+			// what the next lean is taken around.
+			//
+			// Each: the dial, how much of the lean it takes, a dial that
+			// must be up for it to be heard at all, and what "This track:"
+			// says when it leans up, and down. The order is the order the
+			// random numbers are dealt in: a new one goes at the end, in
+			// both engines.
+			leanKeys = [
+				[\feel_sparse, 0.5, nil, "sparser", "busier"],
+				[\feel_restless, 0.5, nil, "more restless", "calmer"],
+				[\feel_melodic, 0.5, nil, "more melodic", "less melodic"],
+				[\x_subject, 1, nil, "more of the bass's subject", "less of the bass's subject"],
+				[\x_offbeat, 1, nil, "more phrases off the one", "fewer phrases off the one"],
+				[\x_phrase4, 1, nil, "more four-bar phrases", "fewer four-bar phrases"],
+				[\x_poly, 1, nil, "more odd cycles", "fewer odd cycles"],
+				[\x_octave, 1, nil, "more octave drops", "fewer octave drops"],
+				[\x_voicing, 1, nil, "wider voicings", "closer voicings"],
+				[\x_ext9, 1, nil, "more ninths and elevenths", "fewer ninths and elevenths"],
+				[\x_riff_busy, 1, \x_house_chords, "a busier riff", "a simpler riff"],
+				[\x_pad, 1, nil, "more pad", "less pad"],
+				[\x_arp, 1, nil, "more arpeggio", "less arpeggio"],
+				[\x_ghosts, 1, nil, "more ghost notes", "fewer ghost notes"],
+				[\x_pocket, 1, nil, "a deeper pocket", "a straighter pocket"],
+				[\x_shuffle, 1, nil, "more shuffle", "less shuffle"],
+				[\x_drive_hat, 1, nil, "more driving hats", "fewer driving hats"],
+				[\x_shaker, 1, nil, "more shaker", "less shaker"],
+				[\x_congas, 1, nil, "more congas", "fewer congas"],
+				[\x_break_chop, 1, \x_break, "a break chopped more", "a break chopped less"],
+				[\x_break_swing, 1, \x_break, "more swing in the break", "less swing in the break"],
+				[\x_triplets, 1, nil, "more triplets", "fewer triplets"],
+				[\x_stutter, 1, nil, "more rolls", "fewer rolls"],
+				[\feel_crunch, 1, nil, "crunchier", "cleaner"],
+				[\feel_deep, 1, nil, "deeper", "lighter"],
+				[\feel_synth, 1, nil, "more synth", "more struck and plucked"],
+				[\x_drift, 1, nil, "more drift", "steadier"],
+				[\x_chord_fm, 1, nil, "more metal in the chords", "less metal in the chords"],
+				[\x_squelch, 1, nil, "more squelch", "less squelch"],
+				[\bass_presence, 1, nil, "more bass presence", "a barer bass"],
+				[\feel_wander, 1, nil, "a bass that roams more", "a bass that roams less"],
+				[\x_persona, 1, nil, "one bass character at a time", "the bass's characters blended"],
+				[\x_fold, 1, nil, "more fold in the bass", "less fold in the bass"],
+				[\x_tail, 1, nil, "more sinking tails", "fewer sinking tails"],
+				[\x_reese_move, 1, \x_bass_layer, "more reese movement", "less reese movement"],
+				[\x_kick_punch, 1, nil, "a punchier kick", "a rounder kick"],
+				[\x_kit, 1, nil, "more machine in the drums", "less machine in the drums"],
+				[\x_gate, 1, nil, "more gated room", "less gated room"],
+				[\x_break_grit, 1, \x_break, "a grittier break", "a cleaner break"],
+				[\x_break_squash, 1, \x_break, "a break squashed more", "a break squashed less"],
+				[\x_strip_sweep, 1, nil, "more strip sweeps", "fewer strip sweeps"],
+				[\x_recede, 1, nil, "voices recede more", "voices recede less"],
+				[\x_bass_throw, 1, nil, "more bass throws", "fewer bass throws"],
+				[\x_kick_throw, 1, nil, "more kick throws", "fewer kick throws"],
+				[\x_brake, 1, nil, "more tape brakes", "fewer tape brakes"],
+				[\x_aux_catch, 1, nil, "more catch and hold", "less catch and hold"],
+				[\x_melodica, 1, nil, "more melodica", "less melodica"],
+				[\x_horn, 1, nil, "more horn", "less horn"],
+				[\x_perc, 1, nil, "more hand drums", "fewer hand drums"],
+				[\x_sigh, 1, nil, "more sighs", "fewer sighs"],
+				[\x_siren, 1, nil, "more siren", "less siren"],
+				[\x_drone, 1, nil, "more drone", "less drone"],
+				[\x_breakdown, 1, nil, "more breakdowns", "fewer breakdowns"],
+				[\x_rewind, 1, nil, "more rewinds", "fewer rewinds"]
+			];
+			leanUp = { |v, p| (v - p[\lo]) > (0.0005 * (p[\hi] - p[\lo])) };
+			// The two numbers of each dial for a riddim: one for the
+			// shuffle, one for how far.
+			leanDraws = { |day, k|
+				var mix = ctx[\seedMix], f = ctx[\rngMake].(mix.(mix.(mix.(day, 4242), k + 1), 7919));
+				leanKeys.collect { var a = f.value, b = f.value; [a, b] };
+			};
+			// How many of each class lean: of the clock's seven, of the desk's.
+			leanCounts = { |x, up|
+				var n = (2 + (4 * x)).round.asInteger, upsF = up.keep(7).count { |u| u }, upsD = up.drop(7).count { |u| u };
+				var nf = if(upsF == 0) { 0 } { min(if(n >= 4) { 2 } { 1 }, max(upsF div: 2, 1)) };
+				[nf, if(upsD == 0) { 0 } { min(n - nf, max(upsD div: 2, 1)) }];
+			};
+			// Which dials of a class lean on the k-th riddim of a day: those
+			// that are up, shuffled by the riddim's numbers, the first few
+			// taken. The ones the riddim before would have drawn are left
+			// out where there are others, so that two tracks in a row do
+			// not differ in the same thing.
+			leanChoose = { |day, k, x, feelClass, up|
+				var cn = leanCounts.(x, up), nf = cn[0], n = if(feelClass) { cn[0] } { cn[1] }, taken = [];
+				if(n > 0) {
+					var range = if(feelClass) { (0..6) } { (7..(leanKeys.size - 1)) };
+					var order = { |kk|
+						var dr = leanDraws.(day, kk);
+						range.select { |i| up[i] }.sort { |a, b| if(dr[a][0] == dr[b][0]) { a < b } { dr[a][0] < dr[b][0] } };
+					};
+					var now = order.(k), prev = if(k > 0) { order.(k - 1).keep(n) } { [] };
+					var list = now.reject { |i| prev.includes(i) } ++ now.select { |i| prev.includes(i) };
+					taken = list.keep(n);
+					// A track differs in how it sounds and in what it plays,
+					// where the preset has a dial of each up.
+					if(feelClass.not and: { n >= 2 }) {
+						var rid = { |i| kindRiddim.includes(leanKeys[i][0]) };
+						if(taken.any { |i| rid.(i).not }.not) {
+							var s = list.detect { |i| rid.(i).not };
+							if(s.notNil) { taken[n - 1] = s };
+						};
+						if((nf == 0) and: { taken.any(rid).not }) {
+							var r = list.detect(rid);
+							if(r.notNil) { taken[n - 2] = r };
+						};
+					};
+				};
+				taken;
+			};
+			// How far one dial leans. `room` is how far it is from the
+			// nearer end, and no more than three tenths of its range: a dial
+			// near either end hardly moves, one in the middle moves most,
+			// and nothing reaches an end. (`step`: the clock's seven go in
+			// twentieths, as the clock rounds them. Rounded to the bottom or
+			// the top, it stays a step inside, or where it was.)
+			leanValue = { |v, lo, hi, x, w, u, step|
+				var room = min(min(v - lo, hi - v), 0.3 * (hi - lo)).max(0);
+				(v + (x * w * room * ((2 * u) - 1))).round(step).clip(min(v, lo + step), max(v, hi - step));
+			};
+			// The dial itself, in twentieths, as the clock's key has it.
+			leanX = { ((values[\x_between] ? 0)).round(0.05) };
+			// What a hand has taken of the clock's seven on a riddim.
+			leanSkip = { |day, k| if(leanHandAt == [day, k]) { leanHand.asArray.select { |i| i < 7 }.sort } { [] } };
+			// Where the hand left a dial: its own value unless it leans.
+			leanCentre = { |key| leanMap[key] ? values[key] };
+			ctx[\deskCentre] = leanCentre;
+			// For the clock's key: the dial, and what a hand holds of the
+			// seven on which riddim.
+			ctx[\leanState] = {
+				var x = leanX.(), sk = if(leanHandAt.notNil) { leanSkip.(leanHandAt[0], leanHandAt[1]) } { [] };
+				if((x >= 0.025) and: { sk.notEmpty }) { [x, leanHandAt[0], leanHandAt[1], sk] } { [x, nil, nil, []] };
+			};
+			// The feel of the k-th riddim of a day with its lean in.
+			ctx[\leanFeel] = { |day, k, feel, ls|
+				var x = ls[0], out = feel;
+				if(x >= 0.025) {
+					var flip = ctx[\feelFlip], dr = leanDraws.(day, k), up = Array.fill(leanKeys.size, false);
+					var v = [feel[\sparse], feel[\restless], flip.(feel[\static]), feel[\subject], feel[\offbeat], feel[\phrase4], feel[\poly]];
+					var skip = if((ls[1] == day) and: { ls[2] == k }) { ls[3] } { [] };
+					7.do { |i| up[i] = v[i] > 0.0005 };
+					leanChoose.(day, k, x, true, up).do { |i|
+						if(skip.includes(i).not) { v[i] = leanValue.(v[i], 0, 1, x, leanKeys[i][1], dr[i][1], 0.05) };
+					};
+					out = feel.copy;
+					out[\sparse] = v[0]; out[\restless] = v[1]; out[\static] = flip.(v[2]).round(0.05);
+					out[\subject] = v[3]; out[\offbeat] = v[4]; out[\phrase4] = v[5]; out[\poly] = v[6];
+				};
+				out;
+			};
+			// A hand moved a dial: it is the hand's until the next riddim
+			// starts, and its new place is what the next lean is taken around.
+			leanTook = { |key|
+				var i = leanKeys.detectIndex { |lk| lk[0] == key };
+				leanMap.removeAt(key);
+				if(i.notNil and: { leanCur.notNil }) {
+					if(leanHandAt != leanCur) { leanHandAt = leanCur; leanHand = IdentitySet.new };
+					leanHand.add(i);
+				};
+				if((key == \x_between) or: { leanKeys.any { |lk| lk[2] == key } }) { leanDirty = true };
+			};
+			// The lean of a riddim: for each dial, where it goes and its
+			// place in the list. Worked out from where the hand left every
+			// dial. (`dk`: the riddim's day and its place in it.)
+			leanCompute = { |dk, start|
+				var x = leanX.(), out = List.new;
+				if(dk.notNil and: { x >= 0.025 }) {
+					var day = dk[0], k = dk[1], flip = ctx[\feelFlip];
+					var feel = (ctx[\stationFeel].(start)) ? ctx[\feelNow].value;
+					var fd = [feel[\sparse], feel[\restless], flip.(feel[\static]), feel[\subject], feel[\offbeat], feel[\phrase4], feel[\poly]];
+					var n = leanKeys.size, up = Array.fill(n, false), val = Array.fill(n, 0);
+					var skip = if(leanHandAt == [day, k]) { leanHand } { [] }, dr = leanDraws.(day, k);
+					n.do { |i|
+						var lk = leanKeys[i], p = params[lk[0]], g = lk[2];
+						if(p.notNil) {
+							val[i] = if(i < 7) { fd[i] } { leanCentre.(lk[0]) };
+							up[i] = leanUp.(val[i], p) and: { g.isNil or: { params[g].notNil and: { leanUp.(leanCentre.(g), params[g]) } } };
+						};
+					};
+					[true, false].do { |fc|
+						leanChoose.(day, k, x, fc, up).do { |i|
+							if(skip.includes(i).not) {
+								var p = params[leanKeys[i][0]];
+								var v = leanValue.(val[i], p[\lo], p[\hi], x, leanKeys[i][1], dr[i][1], if(fc) { 0.05 } { 0.001 * (p[\hi] - p[\lo]) });
+								if((v - val[i]).abs > 1e-9) { out.add([leanKeys[i][0], v, i]) };
+							};
+						};
+					};
+				};
+				out.asArray;
+			};
+			// (What the conductor has borrowed is told where it now rests.)
+			leanPut = { |key, v|
+				if(((ctx[\condHeld] !? { |fn| fn.value }) ? []).includes(key)) {
+					(ctx[\condRebase] !? { |fn| fn.(key, v) });
+				} {
+					if((values[key] - v).abs > 0.000001) { set.(key, v); leanMoved.add(key) };
+				};
+			};
+			// The dials of the riddim that is starting: the station's mix
+			// (`station`: it is a riddim starting, and not the lean worked
+			// out again in the middle of one), and over it this riddim's
+			// lean (`lean`: the band is playing).
+			riddimDials = { |pick, lean = true, station = true|
+				var new, words;
+				if(station and: { stOn }) {
+					// (The station sets every dial: nothing leans from before.)
+					leanMap = IdentityDictionary.new;
+					stApply.(pick[\start]);
+				};
+				leanCur = if(lean) { pick[\dk] } { nil };
+				new = if(lean) { leanCompute.(pick[\dk], pick[\start]) } { [] };
+				leanMoved = List.new;
+				leanMap.keys.asArray.do { |key|
+					if(new.any { |e| e[0] == key }.not) {
+						var c = leanMap[key];
+						leanMap.removeAt(key);
+						leanPut.(key, c);
+					};
+				};
+				words = new.collect { |e|
+					var key = e[0], v = e[1], lk = leanKeys[e[2]];
+					var held = ((ctx[\condHeld] !? { |fn| fn.value }) ? []).includes(key);
+					var c = leanMap[key] ? (if(held) { (ctx[\condBase] !? { |fn| fn.(key) }) ? values[key] } { values[key] });
+					leanMap[key] = c;
+					leanPut.(key, v);
+					if(v > c) { lk[3] } { lk[4] };
+				};
+				if(lean and: { words.notEmpty } and: { words.join(", ") != leanText }) {
+					"DESK this track: % dials lean".format(words.size).postln;
+				};
+				leanText = words.join(", ");
+				if(leanMoved.notEmpty) { sendDesk.(leanMoved.asArray) };
+			};
+			// Work the lean out again for the riddim in play: a preset was
+			// loaded, or the dial itself moved.
+			leanNow = {
+				ctx[\seq] !? { |sq|
+					if(sq.running) { riddimDials.(ctx[\schedule].(sq.now), true, false) } {
+						if(leanMap.notEmpty or: { leanText.notEmpty }) { leanClear.() };
+					};
+				};
+			};
+			// Every dial back where the hand left it.
+			leanClear = {
+				var old = leanMap;
+				leanMap = IdentityDictionary.new;
+				leanMoved = List.new;
+				old.keysValuesDo { |key, c| leanPut.(key, c) };
+				leanCur = nil;
+				leanText = "";
+				if(leanMoved.notEmpty) { sendDesk.(leanMoved.asArray) };
+			};
+			// The dials were all set from a preset or the saved tuning:
+			// nothing leans, nothing is a hand's, and the lean is worked
+			// out afresh.
+			leanForget = { leanMap = IdentityDictionary.new; leanHand = IdentitySet.new; leanHandAt = nil; leanDirty = true };
+			ctx[\riddimDials] = riddimDials;
+			ctx[\leanClear] = { leanClear.() };
+			// For a dump: the dials that lean now, in the list's order, and where.
+			ctx[\leanList] = { leanKeys.select { |lk| leanMap[lk[0]].notNil }.collect { |lk| [lk[0], values[lk[0]]] } };
+			// For the conductor's report: which dials lean, and how, in words.
+			ctx[\leanInfo] = { [leanMap.keys.asArray.collect(_.asString).sort.join(","), leanText] };
+			SystemClock.sched(1, { if(leanDirty) { leanDirty = false; leanNow.() }; 0.05 });
+
 			if(File.exists(stationPath)) {
 				var lines = File.readAllString(stationPath).split($\n);
 				stDay = cleanName.(lines[1] ? ""); stNight = cleanName.(lines[2] ? "");
@@ -1649,6 +1945,8 @@
 				if(stOn and: { stFeel.includes(key) or: { key == \x_tempo_pin } }) { sendDesk.([key]); key = nil };
 				if(params[key].notNil) {
 					set.(key, msg[2].asFloat);
+					// (Between tracks: it is the hand's until the next riddim.)
+					leanTook.(key);
 					sendDesk.([key]);
 					ctx[\onManual] !? { |f| f.(key, values[key]) };
 					// Remember it for the next start. Only what the panel
@@ -1665,6 +1963,7 @@
 			// the built-in value where nothing is saved, and forget what
 			// was remembered.
 			onDesk.('/sd/desk/reset', {
+				leanForget.();
 				order.do { |key|
 					if(noSave.includes(key).not) {
 						var v = preset[key.asString];
@@ -1836,7 +2135,7 @@
 				stOn = ((msg[1] ? 0).asFloat > 0.5) and: { a.notNil } and: { b.notNil };
 				stX = -1;
 				stWrite.();
-				if(stOn) { stNow.() } { if(was) { stRestore.() } };
+				if(stOn) { stNow.() } { if(was) { leanForget.(); stRestore.() } };
 				sendStation.();
 				"DESK station % (% by day, % by night, a turn of % s)".format(if(stOn) { "on" } { "off" }, d, n, stPeriod).postln;
 			});

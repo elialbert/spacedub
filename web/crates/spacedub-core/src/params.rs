@@ -385,6 +385,8 @@ impl Desk {
             d.add(k, 0.0, 1.0, 0.0, Func::Regen, true);
         }
         d.add("x_fx_colour", 0.0, 1.0, 0.0, Func::None, true);
+        // Between tracks (music/lean.rs): off at 0.
+        d.add("x_between", 0.0, 1.0, 0.0, Func::None, true);
         for k in ["x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops"] {
             d.add(k, 0.0, 1.0, 0.0, Func::Regen, true);
         }

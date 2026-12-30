@@ -1,0 +1,328 @@
+//! Between tracks (`x_between`, `music/lean.rs`): each riddim leans a few
+//! of the preset's dials when it starts. The tests are the plan's
+//! (`docs/BETWEEN_TRACKS_PLAN.md`): at 0 nothing moves; the three rules
+//! that keep the preset the preset; how far; a function of the time; the
+//! hand's value is what is saved.
+
+use spacedub_core::controller::{Config, Controller};
+use spacedub_core::music::lean::{lean_dial, LEAN_FEEL, LEAN_N};
+use spacedub_core::params::{dial_kind, Desk};
+use std::collections::BTreeMap;
+
+const SR: f64 = 48000.0;
+const TZ: f64 = -21600.0;
+const U0: f64 = 1798315200.0;
+const PRESETS: [&str; 6] = ["space echo", "black ark", "deep house", "jungle dub", "ukg bounce", "dubstep"];
+
+fn root() -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
+}
+fn machine(preset: &str, sets: &[(&str, f64)]) -> Controller {
+    let mut cfg = Config::from_repo(&root(), SR, TZ);
+    cfg.preset_name = Some(preset.into());
+    let mut c = Controller::new(cfg);
+    for (k, v) in sets {
+        c.p(k, *v);
+    }
+    c
+}
+struct Sim {
+    c: Controller,
+    frame: f64,
+    wall0: f64,
+}
+impl Sim {
+    fn new(preset: &str, sets: &[(&str, f64)], wall0: f64) -> Sim {
+        let mut c = machine(preset, sets);
+        c.begin(0.0, wall0, 0.0);
+        let mut s = Sim { c, frame: 0.0, wall0 };
+        s.c.command("show\tstart");
+        s.c.take_events();
+        s.c.msgs.clear();
+        s
+    }
+    fn run(&mut self, seconds: f64) {
+        for _ in 0..((seconds * SR / 1024.0).round() as usize) {
+            self.frame += 1024.0;
+            let t = self.frame / SR;
+            self.c.tick(self.frame, self.wall0 + t, t);
+            self.c.take_events();
+            self.c.msgs.clear();
+        }
+    }
+    fn leans(&self) -> BTreeMap<String, (f64, f64)> {
+        self.c.lean.map.iter().map(|(id, c)| (self.c.desk.params[*id].key.clone(), (*c, self.c.desk.values[*id]))).collect()
+    }
+}
+
+/// The clock's seven as dials, from the feel a riddim was written with.
+fn seven(f: [f64; 19]) -> [f64; 7] {
+    [f[1], f[4], ((1.0 - f[2]) * 10000.0).round() / 10000.0, f[13], f[6], f[7], f[8]]
+}
+
+/// The plan's "Never": none of these may be on the list.
+const NEVER: [&str; 40] = [
+    "feel_slow", "x_fast", "x_tempo_pin", "x_house_bpm", "feel_short", "feel_gap", "feel_bass", "x_break_kind", "x_bass_kind",
+    "x_bass_alt", "x_chorus_kind", "x_ring_tune", "x_arp_rate", "x_arp_shape", "x_arp_span", "x_key_move", "x_phrygian", "x_major",
+    "x_b2_bass", "x_key", "duck_db", "bass_shelf_db", "bus_drive", "bus_makeup", "x_808", "x_bass_layer", "x_rumble", "x_between",
+    "x_fx_colour", "cond_density", "cond_wetness", "cond_tension", "cond_auto", "lean_on", "x_four_floor", "x_dancehall",
+    "x_steppers", "x_break_double", "x_break_set", "x_grime_ab",
+];
+
+#[test]
+fn the_list_is_dials_that_may_lean() {
+    let d = Desk::new();
+    let mut seen = vec![];
+    for i in 0..LEAN_N {
+        let ld = lean_dial(i);
+        assert!(d.index.contains_key(ld.key), "{} is not on the desk", ld.key);
+        assert!(!seen.contains(&ld.key), "{} is on the list twice", ld.key);
+        seen.push(ld.key);
+        assert!(dial_kind(ld.key) != 2, "{} is of the timetable", ld.key);
+        assert!(!NEVER.contains(&ld.key), "{} is one the plan says never leans", ld.key);
+        let (strip, what) = ld.key.split_once('.').unwrap_or(("", ld.key));
+        assert!(strip.is_empty() && !what.starts_with("glue_") && !what.ends_with("_db"), "{} is a level or a strip's", ld.key);
+        let p = &d.params[d.id(ld.key)];
+        assert!(p.save && p.lo == 0.0 && p.hi > 0.0, "{}: {} to {}", ld.key, p.lo, p.hi);
+        assert!(ld.w > 0.0 && ld.w <= 1.0 && !ld.more.is_empty() && !ld.less.is_empty() && ld.more != ld.less);
+        if let Some(g) = ld.gate {
+            assert!(d.index.contains_key(g), "{}'s gate {} is not on the desk", ld.key, g);
+        }
+        // The clock's seven come first, and are the riddim's.
+        if i < LEAN_FEEL {
+            assert_eq!(dial_kind(ld.key), 1, "{}", ld.key);
+        }
+    }
+}
+
+#[test]
+fn at_nought_nothing_moves() {
+    for preset in PRESETS {
+        let a = machine(preset, &[]).day_list(U0);
+        let b = machine(preset, &[("x_between", 0.0)]).day_list(U0);
+        assert_eq!(a.len(), b.len());
+        for (x, y) in a.iter().zip(b.iter()) {
+            assert!(x.riddim.seed == y.riddim.seed && x.riddim.feel == y.riddim.feel && x.start == y.start, "{}", preset);
+        }
+        let mut s = Sim::new(preset, &[], U0);
+        let before: Vec<f64> = s.c.desk.values.clone();
+        s.run(2.0);
+        assert!(s.c.lean.map.is_empty() && s.c.lean.text.is_empty());
+        // (What the conductor plays moves: only the list's dials are looked at.)
+        for i in 0..LEAN_N {
+            let id = s.c.desk.id(lean_dial(i).key);
+            assert_eq!(s.c.desk.values[id], before[id], "{} {}", preset, lean_dial(i).key);
+        }
+    }
+}
+
+/// Over a whole day of riddims on six presets with the dial at 1.
+#[test]
+fn the_three_rules_and_how_far() {
+    for preset in PRESETS {
+        let c0 = machine(preset, &[]);
+        let c = machine(preset, &[("x_between", 1.0)]);
+        let plain = c0.day_list(U0);
+        let list = c.day_list(U0);
+        // The timetable is the preset's: no riddim's length or tempo moves.
+        assert_eq!(plain.len(), list.len(), "{}: the day has another number of riddims", preset);
+        let base = c.feel_now();
+        let (mut counts, mut far, mut shared, mut feels) = (vec![], vec![], 0, 0);
+        let mut last: Vec<usize> = vec![];
+        for (e0, e) in plain.iter().zip(list.iter()) {
+            assert!(e0.start == e.start && e0.end == e.end && e0.riddim.bpm == e.riddim.bpm && e0.riddim.bars == e.riddim.bars, "{}: riddim {} of the day moved in time", preset, e.k);
+            let f = e.riddim.feel.unwrap();
+            // What is not of the clock's seven is the preset's.
+            for j in [0, 3, 5, 9, 10, 11, 12, 14, 15, 16, 17, 18] {
+                assert_eq!(f[j], base.key()[j], "{}: the feel's {} moved", preset, j);
+            }
+            let lean = c.lean_compute(Some((e.day, e.k)), e.start);
+            assert!(lean.len() <= 6, "{}: {} dials lean", preset, lean.len());
+            let mut n_far = 0;
+            for (id, v, i) in &lean {
+                let p = &c.desk.params[*id];
+                let ld = lean_dial(*i);
+                assert_eq!(p.key, ld.key);
+                // (The clock's seven lean from the feel, in twentieths.)
+                let centre = if *i < LEAN_FEEL { (c.centre(*id) / 0.05).round() * 0.05 } else { c.centre(*id) };
+                let step = if *i < LEAN_FEEL { 0.05 } else { 0.001 * (p.hi - p.lo) };
+                assert!(centre > p.lo + 0.0004 * (p.hi - p.lo), "{}: {} was at the bottom and leans", preset, p.key);
+                assert!(*v > p.lo + 0.0004 * (p.hi - p.lo), "{}: {} was up and is at the bottom", preset, p.key);
+                assert!(*v <= p.hi, "{}: {} is past the top", preset, p.key);
+                let room = (centre - p.lo).min(p.hi - centre).min(0.3 * (p.hi - p.lo));
+                assert!((v - centre).abs() <= (ld.w * room) + step + 1e-9, "{}: {} leans {} from {}", preset, p.key, v, centre);
+                if (v - centre).abs() > 0.1 * (p.hi - p.lo) {
+                    n_far += 1;
+                }
+                if let Some(g) = ld.gate {
+                    assert!(c.get(g) > 0.0, "{}: {} leans with {} off", preset, p.key, g);
+                }
+            }
+            // The feel the riddim was written with is the lean's.
+            for (id, v, i) in lean.iter().filter(|l| l.2 < LEAN_FEEL) {
+                let got = seven(f)[*i];
+                assert!((got - v).abs() < 1e-6, "{}: {} was written at {} and shows {}", preset, c.desk.params[*id].key, got, v);
+                feels += 1;
+            }
+            let now: Vec<usize> = lean.iter().map(|l| l.2).collect();
+            shared += now.iter().filter(|i| last.contains(i)).count();
+            last = now;
+            counts.push(lean.len());
+            far.push(n_far);
+        }
+        counts.sort();
+        far.sort();
+        let total: usize = counts.iter().sum();
+        println!("{}: {} riddims, {} to {} dials lean (median {}), median {} of them a tenth of the range or more, {} of {} the same as the riddim before, {} of the clock's", preset, list.len(), counts[0], counts[counts.len() - 1], counts[counts.len() / 2], far[far.len() / 2], shared, total, feels);
+        assert!(counts[counts.len() / 2] >= 3, "{}: the median riddim leans {} dials", preset, counts[counts.len() / 2]);
+        // Two tracks in a row seldom differ in the same thing.
+        assert!(shared * 8 <= total, "{}: {} of {} leans were the riddim before's too", preset, shared, total);
+    }
+}
+
+#[test]
+fn it_is_a_function_of_the_time() {
+    // The day dealt twice is the same day.
+    let a = machine("space echo", &[("x_between", 1.0)]).day_list(U0);
+    let b = machine("space echo", &[("x_between", 1.0)]).day_list(U0);
+    for (x, y) in a.iter().zip(b.iter()) {
+        assert!(x.riddim.seed == y.riddim.seed && x.riddim.feel == y.riddim.feel && x.start == y.start);
+    }
+    // Joined half way through a riddim, the desk is the one of a machine
+    // that played it from before it started.
+    let e = a.iter().find(|e| e.start > U0 + 600.0 && (e.end - e.start) > 120.0).unwrap();
+    let mut early = Sim::new("space echo", &[("x_between", 1.0)], e.start - 20.0);
+    early.run(80.0);
+    let mut late = Sim::new("space echo", &[("x_between", 1.0)], e.start + 60.0);
+    late.run(0.5);
+    assert!(!late.leans().is_empty(), "nothing leans on the riddim joined");
+    assert_eq!(early.leans(), late.leans());
+    assert_eq!(early.c.lean.text, late.c.lean.text);
+    println!("this track: {}", late.c.lean.text);
+}
+
+#[test]
+fn the_hand_keeps_its_place() {
+    let mut s = Sim::new("space echo", &[("x_between", 1.0)], U0);
+    s.run(1.0);
+    let leans = s.leans();
+    assert!(leans.len() >= 3, "{:?}", leans);
+    // A save in the middle of a leaned riddim has where the hand left
+    // each dial, and nothing has "changed since".
+    let saved = s.c.tuning();
+    for (k, (centre, now)) in &leans {
+        assert!((now - centre).abs() > 1e-6, "{} leans nowhere", k);
+        assert_eq!(saved[k], *centre, "{}", k);
+    }
+    assert!(s.c.preset_changes().iter().all(|(k, _, _)| k == "x_between"), "{:?}", s.c.preset_changes());
+    // A dial a hand moves is the hand's until the next riddim starts.
+    let (key, (centre, _)) = leans.iter().find(|(k, _)| (0..LEAN_FEEL).all(|i| lean_dial(i).key != k.as_str())).unwrap();
+    let to = (centre * 0.5).max(0.02);
+    s.c.p(key, to);
+    s.run(1.0);
+    assert_eq!(s.c.get(key), to);
+    s.c.p("x_between", 0.9);
+    s.run(1.0);
+    assert_eq!(s.c.get(key), to, "the dial itself moved and took {} from the hand", key);
+    // Stop puts every dial back where the hand left it.
+    s.c.command("show\tstop");
+    assert!(s.c.lean.map.is_empty() && s.c.lean.text.is_empty());
+    for (k, (centre, _)) in &leans {
+        if k != key {
+            assert_eq!(s.c.get(k), *centre, "{}", k);
+        }
+    }
+    // And one of the clock's seven a hand moves re-writes the riddim from
+    // where the hand put it, with no lean on that dial.
+    let mut found = false;
+    for hour in 0..12 {
+        let mut s = Sim::new("space echo", &[("x_between", 1.0)], U0 + 3600.0 * hour as f64);
+        s.run(0.5);
+        let leans = s.leans();
+        if let Some((key, _)) = leans.iter().find(|(k, _)| (0..LEAN_FEEL).any(|i| lean_dial(i).key == k.as_str())) {
+            s.c.p(key, 0.35);
+            s.run(2.0);
+            assert_eq!(s.c.get(key), 0.35, "{} was leant again under the hand", key);
+            let wrote = seven(s.c.seq.riddim.as_ref().unwrap().feel.unwrap());
+            let i = (0..LEAN_FEEL).find(|i| lean_dial(*i).key == key.as_str()).unwrap();
+            assert!((wrote[i] - 0.35).abs() < 1e-6, "{} was written at {}", key, wrote[i]);
+            found = true;
+            break;
+        }
+    }
+    assert!(found, "no riddim in twelve hours leans one of the clock's seven");
+}
+
+#[test]
+fn a_preset_loaded_leans_at_once() {
+    let mut s = Sim::new("black ark", &[], U0);
+    s.run(1.0);
+    assert!(s.leans().is_empty());
+    s.c.p("x_between", 1.0);
+    s.run(1.0);
+    let a = s.leans();
+    assert!(!a.is_empty());
+    // Back to 0: every dial where the hand left it.
+    s.c.p("x_between", 0.0);
+    s.run(1.0);
+    assert!(s.leans().is_empty());
+    for (k, (centre, _)) in &a {
+        assert_eq!(s.c.get(k), *centre, "{}", k);
+    }
+    // A preset loaded with the dial up leans straight away, around its own values.
+    s.c.p("x_between", 1.0);
+    s.run(1.0);
+    s.c.command("preset_load\tspace echo");
+    s.c.p("x_between", 1.0);
+    s.run(1.5);
+    let b = s.leans();
+    assert!(!b.is_empty());
+    let cfg = Config::from_repo(&root(), SR, TZ);
+    let y = &cfg.presets["space echo"];
+    for (k, (centre, _)) in &b {
+        let p = &s.c.desk.params[s.c.desk.id(k)];
+        assert_eq!(*centre, y.get(k).copied().unwrap_or(p.def), "{}", k);
+    }
+}
+
+/// With the station on, the lean is taken around the station's mix for
+/// that riddim, and the timetable is still the station's.
+#[test]
+fn the_station_leans_too() {
+    let make = |x: f64| {
+        let mut cfg = Config::from_repo(&root(), SR, TZ);
+        for p in ["space echo", "deep night"] {
+            cfg.presets.get_mut(p).unwrap().insert("x_between".into(), x);
+        }
+        cfg.preset_name = Some("space echo".into());
+        cfg.station = Some((true, "space echo".into(), "deep night".into(), 86400.0));
+        cfg
+    };
+    let plain = Controller::new(make(0.0)).day_list(U0);
+    let leant = Controller::new(make(1.0)).day_list(U0);
+    assert_eq!(plain.len(), leant.len());
+    let mut differ = 0;
+    for (a, b) in plain.iter().zip(leant.iter()) {
+        assert!(a.start == b.start && a.end == b.end && a.riddim.bpm == b.riddim.bpm, "riddim {} moved in time", a.k);
+        if a.riddim.feel != b.riddim.feel {
+            differ += 1;
+        }
+    }
+    assert!(differ * 2 > plain.len(), "{} of {} riddims were written with a lean", differ, plain.len());
+    let mut c = Controller::new(make(1.0));
+    c.begin(0.0, U0, 0.0);
+    c.command("show\tstart");
+    let mut s = Sim { c, frame: 0.0, wall0: U0 };
+    s.run(1.0);
+    let leans = s.leans();
+    assert!(leans.len() >= 3, "{:?}", leans);
+    // Where each rests is the station's mix, between the two presets.
+    let cfg = make(1.0);
+    for (k, (centre, now)) in &leans {
+        let p = &s.c.desk.params[s.c.desk.id(k)];
+        let a = cfg.presets["space echo"].get(k).copied().unwrap_or(p.def);
+        let b = cfg.presets["deep night"].get(k).copied().unwrap_or(p.def);
+        assert!(*centre >= a.min(b) - 1e-9 && *centre <= a.max(b) + 1e-9, "{}: rests at {} with the presets at {} and {}", k, centre, a, b);
+        assert!((now - centre).abs() > 1e-6);
+    }
+}

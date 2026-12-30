@@ -2784,7 +2784,7 @@ impl Controller {
     pub fn send_cond(&mut self) {
         let v = self.cond.last_vars;
         let m = format!(
-            "{{\"t\":\"cond\",\"cond\":{{\"auto\":{},\"overrides\":{},\"density\":{},\"wetness\":{},\"tension\":{},\"version\":{},\"gestures\":{},\"hands\":{}}}}}",
+            "{{\"t\":\"cond\",\"cond\":{{\"auto\":{},\"overrides\":{},\"density\":{},\"wetness\":{},\"tension\":{},\"version\":{},\"gestures\":{},\"hands\":{},\"lean\":{},\"track\":{}}}}}",
             if self.auto() { 1 } else { 0 },
             self.cond.overrides.len(),
             jnum(round_to(v.d, 0.01)),
@@ -2793,7 +2793,10 @@ impl Controller {
             v.version,
             jstr(&self.cond.last_active.join(", ")),
             // Which controls are in the hand, for the board's marks.
-            jstr(&self.cond.overrides.iter().map(|k| self.desk.params[*k].key.as_str()).collect::<Vec<_>>().join(","))
+            jstr(&self.cond.overrides.iter().map(|k| self.desk.params[*k].key.as_str()).collect::<Vec<_>>().join(",")),
+            // Which dials lean on this riddim (Between tracks), and how, in words.
+            jstr(&self.lean.map.keys().map(|k| self.desk.params[*k].key.as_str()).collect::<Vec<_>>().join(",")),
+            jstr(&self.lean.text)
         );
         self.push_cond(m);
     }
@@ -2806,6 +2809,9 @@ impl Controller {
     pub fn dump(&mut self, now: f64) -> Vec<String> {
         let pick = self.schedule(now);
         let r = pick.riddim.clone();
+        // (Between tracks: the riddim's lean goes on the desk for the dump,
+        // as it does when the riddim starts, and is posted at the end.)
+        self.riddim_dials(&pick, true, false);
         let sc = self.make_script(&r, pick.start);
         let mut out = Vec::new();
         let fmt = |pat: Option<&Pattern>, w: usize| -> String {
@@ -2903,6 +2909,14 @@ impl Controller {
                 }
             }
         }
+        let leant: Vec<usize> = (0..crate::music::lean::LEAN_N).map(|i| self.desk.id(crate::music::lean::lean_dial(i).key)).filter(|id| self.lean.map.contains_key(id)).collect();
+        for id in &leant {
+            out.push(format!("DUMP lean {} {}", self.desk.params[*id].key, sc_float(round_to(self.desk.values[*id], 0.0001))));
+        }
+        if !leant.is_empty() {
+            out.push(format!("DUMP this track: {}", self.lean.text));
+        }
+        self.lean_clear();
         out.push("DUMP end".into());
         out
     }

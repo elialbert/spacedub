@@ -524,6 +524,7 @@ Their defaults are those amounts.
 | One bass note at a time | `x_mono_bass` | off | A bass note that would still sound when the next begins is cut to end there, with a 30 ms release. |
 | Phaser on the hat | `x_phaser` | 0 | Four all-pass stages mixed with the dry hat. The notches move from note to note, over six bars. |
 | Effects change colour | `x_fx_colour` | 0 | The conductor moves `echo.hi`, `echo.lo`, `echo.wow`, `echo.flutter`, `spring.decay` and `chamber.lpf` around wherever the hand left them: darker at night, brighter with tension, and a runaway opens as it goes. Since 2026-12-29 (Eli's ask: more of the effects should change as a track goes) it also moves the phasers (`x_phase_hat`, `x_phase_chords`, `x_phase_echo`, `x_phase_fb`), the tunnel, the cloud, the ring modulator, the chorus and the second echo head (`x_tunnel`, `x_cloud`, `x_ring`, `x_chorus`, `echo.head2`), each up to 40% either way on a slow noise of its own, and the phasers' speed from half to twice; and now and then one of them **swells**: over two or four bars into a line of four it rides up, 40 to 90% of the way from where the hand left it to full, and drops back (more often with the dial and with tension, never two within sixteen bars, "hat phaser swell" and so on in "Doing now"). Only where a hand has that effect up (a twentieth or more): one that is off stays off. All of them are dials of sound ("The kinds of dial", section 10). At 0, and on Stop, they go back to the hand's values. |
+| Between tracks | `x_between` | 0 | Each riddim leans a few of the preset's dials one way or the other when it starts, and the next leans a different few: two at a touch of the dial, four at half, six at full. A dial that is off stays off; the tempo, the scale, the pickers, the switches and the levels never lean. "Now playing" says "This track: crunchier, more ghost notes, less melodica" and the board marks the dials in amber. Section 9, "Between tracks", has the list and the rules. At 0, and on Stop, every dial is where the hand left it. |
 | One voice's high-pass sweeps | `x_strip_sweep` | 0 | A gesture: the high-pass of the stab, skank, organ, hat or snare alone rides up over two or four bars and drops back. |
 | Voices recede | `x_recede` | 0 | A gesture: some of the chords, the snare or the hat drop 8 to 14 dB dry for four or eight bars while their sends come up to -12 dB. The dry gain is the strip's `ride`, after the sends are taken, so Eli's faders are not moved. |
 | Throws of a thinned kick | `x_kick_throw` | 0 | The odds that a throw is one hit of the kick, with the kick strip's high-pass at 260 Hz for that hit, or of the second bass where the plan has one. |
@@ -3468,6 +3469,108 @@ it was.
   again where the two presets differ in Slower: the music jumps.
 - It is remembered across restarts (`state/station.txt`). A preset saved
   over is played as saved from the next riddim.
+
+### Between tracks
+
+Built on 2026-12-29, Eli's ask: "it would be nice if a bit more could
+change in between each track, enough to feel a little more interesting /
+different, not enough to invalidate the preset."
+[`docs/BETWEEN_TRACKS_PLAN.md`](docs/BETWEEN_TRACKS_PLAN.md) is the plan
+it was built from. One dial, **Between tracks** (`x_between`, 0 to 1, in
+"What it does, and how often" on both pages, and on the board). At 0
+every riddim of a preset is dealt from the same dials, as before. It is
+0 in every preset until he has heard it.
+
+- **What it does.** When a riddim starts, a few of the preset's dials
+  lean one way or the other and stay there until the next riddim, which
+  leans a different few. `round(2 + 4 * x_between)` of them: 2 at a touch
+  of the dial, 4 at half, 6 at full, and never more than half of those
+  the preset has up.
+- **How far.** For a dial at `v` in a range `lo` to `hi`, with `u` a
+  random number from 0 to 1 and `w` the dial's weight:
+  `room = min(v - lo, hi - v, 0.3 * (hi - lo))` and
+  `v' = v + x_between * w * room * (2u - 1)`. So a dial in the middle of
+  its range leans by up to three tenths of it at full, a dial near either
+  end hardly moves, and nothing reaches an end.
+- **Three rules keep the preset the preset.** A dial at the bottom of its
+  range is not in the draw, so a track never gains a part or an effect;
+  a dial that is up never reaches the bottom, so it never loses one. Only
+  a few dials a track. And only the dials on the list lean.
+- **The list** (`leanKeys` in `engine/desk.scd`, `LEAN` in
+  `music/lean.rs`, 54 dials, each with what "This track:" calls it):
+  - Written by the clock (the riddim's feel): Sparser, Restless and
+    Melodic at half weight, Subject, Off the one, Four-bar phrases, Odd
+    cycles.
+  - The riddim, on the desk: Octave drops, Voicings, Ninths and
+    elevenths, Which riff (with House chords up), Pad, Arpeggio, The
+    drummer's hands, Shared pocket, Shuffle, Driving hats, Shaker,
+    Congas, Chop and Break swing (with a break up), Triplets, Rolls.
+  - Sound: Crunchier, Deeper, Synth, Drift, Metal chords, Squelch, Bass
+    presence, Wander, Personalities, Fold, Tails, Reese movement (with
+    the bass layer up), Kick punch, Machine drums, Gated room, Break grit
+    and Break squash (with a break up).
+  - How often things happen: Strip sweeps, Voices recede, Bass throws,
+    Kick throws, Tape brake, Catch and hold, Melodica, Horn, Hand drums,
+    Sigh, Siren, Drone, Breakdowns, Rewind.
+- **Never**: the timetable's dials (the tempo is the first thing a preset
+  is), anything that picks one of several, every switch, the scales and
+  keys, every fader, send and level, the drum bus, the 808, the bass
+  layer's level, the outside voices, the conductor's three biases, and
+  the effects that already wander inside a track ("Effects change
+  colour"). Five that the plan listed were left off when it was built:
+  Kick rumble (a level under the kick, so it reaches the sub), Break
+  pitch (off is the middle of its range, not the bottom), and Tunnel
+  size, Cloud pitch and the second head's time (each changes kind part
+  of the way along, or sets a rhythm, so a lean on it is a jump).
+  `tests/between.rs` holds the list to this.
+- **Which dials.** Each dial has two random numbers for each riddim, from
+  the day and the riddim's place in it (a generator of its own, not the
+  riddim's seed). The dials that are up are put in the order of the first
+  number and the first few taken, leaving out those the riddim before
+  would have drawn where there are others, so that two tracks in a row
+  seldom differ in the same thing (about one lean in twenty is shared).
+  Of the clock's seven one leans, or two with the dial at 40% or more;
+  the rest are from the desk's, with at least one of sound.
+- **A function of the time.** The lean depends on the day, the riddim's
+  place in it and where the dials stand, and on nothing remembered. The
+  same day with the same preset is the same day; joining half way through
+  a riddim, or restarting, lands on the same lean; a render of a moment
+  has it.
+- **The timetable does not move.** The clock's seven are leant as the day
+  is laid out, from the feel alone, and none of them changes a riddim's
+  tempo or length: on six presets at full, every one of a day's 313
+  riddims starts and ends where it does at 0. So moving the dial writes
+  the riddims again but does not jump to another place in the day.
+- **Where the hand left it is kept.** The dial on the page shows the
+  leaned value. What is saved, what a preset holds and what "what has
+  changed since" compares is where the hand left it. A dial a hand moves
+  is the hand's until the next riddim starts, and its new place is what
+  the next lean is taken around; one of the clock's seven re-writes the
+  riddim from where the hand put it. Loading a preset, "Back to the
+  preset as saved" and Totally random set the centres, and the riddim in
+  play leans again at once. With the dial at 0, and on Stop, every dial
+  is back where the hand left it.
+- **With the station on**, the lean is taken around the station's mix for
+  that riddim. The station mixes `x_between` as any dial, so it leans
+  only where its two presets have it up.
+- **The pages.** "Now playing" has one more line, "This track: sparser,
+  more ghost notes, less melodica". The board marks a leaning dial with
+  an amber dot (a hand's is white) and its tip says so. The engines name
+  the dials and the words in the conductor's report (`cond.lean`,
+  `cond.track`).
+- **Measured.** At full the median riddim leans five or six dials, three
+  of them by a tenth of the range or more. On eight loud presets with the
+  low shelf and the makeup up, forty seconds with the dial at full are
+  within 0.6 dB of the preset as saved under 160 Hz, and with every dial
+  on the list put as far as it could ever lean, all at once (which no
+  riddim does), the most is 2.9 dB over the preset as saved (`dark
+  rumble`) and the loudest of all the runs is -10.4 dB against the
+  ceiling of -9, where `techstep` is as saved
+  (`between_tracks_at_its_most_stays_inside_the_limits`).
+- **Both engines**: `sc_dump_64` to `66` and `sc_perf_91` to `93` were
+  posted from the dev engine with the dial at a half and at full, and the
+  browser engine matched them with no change. A dump ends with the lean
+  ("DUMP lean", "DUMP this track:").
 
 What this gives and what it does not:
 

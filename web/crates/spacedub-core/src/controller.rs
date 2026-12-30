@@ -142,6 +142,8 @@ pub struct Controller {
     pub preset_name: String,
     pub preset_dirty: bool,
     pub station: Station,
+    /// Between tracks (music/lean.rs).
+    pub lean: crate::music::lean::LeanState,
     pub clock: ClockState,
     pub seq: SeqState,
     pub cond: CondState,
@@ -251,6 +253,7 @@ impl Controller {
             preset_name: "e1".into(),
             preset_dirty: false,
             station: Station { x: -1.0, period: 86400.0, ..Default::default() },
+            lean: Default::default(),
             clock: ClockState::default(),
             seq: SeqState::default(),
             cond: CondState::default(),
@@ -497,6 +500,8 @@ impl Controller {
             return;
         }
         self.set(id, v);
+        // (Between tracks: it is the hand's until the next riddim.)
+        self.lean_hand(id);
         let now = self.desk.values[id];
         self.cond_on_manual(id, now);
         // Remember it for the next start. Only what the page set.
@@ -530,7 +535,11 @@ impl Controller {
             if !p.save {
                 continue;
             }
-            if held.contains(&i) {
+            if let Some(c) = self.lean.map.get(&i) {
+                // A dial that leans on this riddim (Between tracks) is
+                // saved where the hand left it.
+                out.insert(p.key.clone(), *c);
+            } else if held.contains(&i) {
                 // A borrowed control is saved where the hand left it.
                 if let Some(b) = self.cond.base.get(&i) {
                     out.insert(p.key.clone(), *b);
@@ -583,6 +592,7 @@ impl Controller {
 
     /// Every dial back to the saved tuning, and forget what was remembered.
     pub fn desk_reset(&mut self) {
+        self.lean_forget();
         for i in 0..self.desk.params.len() {
             let p = &self.desk.params[i];
             if p.save {
@@ -621,6 +631,7 @@ impl Controller {
         }
         self.station_off();
         let Some(y) = self.presets.get(&name).cloned() else { return };
+        self.lean_forget();
         for i in 0..self.desk.params.len() {
             if self.desk.params[i].save {
                 let key = self.desk.params[i].key.clone();
@@ -777,8 +788,9 @@ impl Controller {
     }
     pub fn station_now(&mut self) {
         let now = self.seq_now();
-        let start = self.schedule(now).start;
-        self.station_apply(start);
+        let pick = self.schedule(now);
+        let playing = self.seq.running;
+        self.riddim_dials(&pick, playing, true);
     }
     fn station_off(&mut self) {
         if self.station.on {
@@ -812,6 +824,7 @@ impl Controller {
             self.station_now();
         } else if was {
             // Off: back to where the hand last left each dial.
+            self.lean_forget();
             self.station_set_all(&|c, i| {
                 let p = &c.desk.params[i];
                 let v = c.last.get(&p.key).or_else(|| c.preset.get(&p.key)).copied().unwrap_or(p.def);
@@ -1245,6 +1258,10 @@ impl Controller {
         self.mono = mono;
         self.events.push(Event::Beat { frame: frame.max(0.0) as u64 });
         self.run_pending();
+        if self.lean.dirty {
+            self.lean.dirty = false;
+            self.lean_now();
+        }
         self.seq_tick();
         // The tape's place, for the page.
         if self.tape.playing && self.tape.dur > 0.0 {

@@ -36,28 +36,33 @@
 	// every twitch.
 	feelNow = {
 		var get = ctx[\deskGet], def = ctx[\feelDefault];
+		// Where the hand left it: with Between tracks up (desk.scd) the
+		// dial itself shows this riddim's lean. For the seven that lean.
+		var cen = ctx[\deskCentre] ? get;
 		(slow: (get.(\feel_slow) ? def[\slow]).round(0.05),
-			sparse: (get.(\feel_sparse) ? def[\sparse]).round(0.05),
+			sparse: (cen.(\feel_sparse) ? def[\sparse]).round(0.05),
 			// (The dial is Melodic: the generator's `static` is its other end.)
-			static: ctx[\feelFlip].(get.(\feel_melodic) ? (1 - def[\static])).round(0.05),
+			static: ctx[\feelFlip].(cen.(\feel_melodic) ? (1 - def[\static])).round(0.05),
 			bass: (get.(\feel_bass) ? 0).round,
-			restless: (get.(\feel_restless) ? def[\restless]).round(0.05),
+			restless: (cen.(\feel_restless) ? def[\restless]).round(0.05),
 			phrygian: (get.(\x_phrygian) ? def[\phrygian]).round(0.05),
-			offbeat: (get.(\x_offbeat) ? 0).round(0.05),
-			phrase4: (get.(\x_phrase4) ? 0).round(0.05),
-			poly: (get.(\x_poly) ? 0).round(0.05),
+			offbeat: (cen.(\x_offbeat) ? 0).round(0.05),
+			phrase4: (cen.(\x_phrase4) ? 0).round(0.05),
+			poly: (cen.(\x_poly) ? 0).round(0.05),
 			fourFloor: if((get.(\x_four_floor) ? 0) > 0.5) { 1 } { 0 },
 			fast: (get.(\x_fast) ? 0).round(0.05),
 			dancehall: if((get.(\x_dancehall) ? 0) > 0.5) { 1 } { 0 },
 			short: (get.(\feel_short) ? 0).round(0.05),
 			gap: (get.(\feel_gap) ? 1).round(0.05),
-			subject: (get.(\x_subject) ? 0).round(0.05),
+			subject: (cen.(\x_subject) ? 0).round(0.05),
 			major: (get.(\x_major) ? 0).round(0.05),
 			steppers: (get.(\x_steppers) ? 0).round(0.05),
 			ab: if((get.(\x_grime_ab) ? 0) > 0.5) { 1 } { 0 },
 			// (A tempo pin of 60 BPM or more rides in House tempo's slot.)
 			houseBpm: if((get.(\x_tempo_pin) ? 0) >= 60) { get.(\x_tempo_pin).round } { if((get.(\x_house_bpm) ? 0) > 0.5) { 1 } { 0 } });
 	};
+
+	ctx[\feelNow] = feelNow;
 
 	tz = {
 		var d = Date.getDate;
@@ -91,20 +96,22 @@
 	// The day's riddims with their start times.
 	// (`pause` is called after each riddim: a deal behind the band waits a
 	// moment there, so that the notes go out between two riddims.)
-	layout = { |day, tint, feel, pause|
+	// (`ls`: Between tracks as the desk has it, for each riddim's lean.)
+	layout = { |day, tint, feel, pause, ls|
 		var start = (day * 86400) + 14400 - tz, end = start + 86400, t = start, k = 0, out = List.new;
 		while { t < end } {
 			// With the station on (desk.scd), each riddim is written with
 			// the dials as the two presets mix at the moment it starts, so
 			// the timetable is still a function of the time alone.
-			var r = riddimFor.(day, k, tint, (ctx[\stationFeel] !? { |fn| fn.(t) }) ? feel);
+			var f0 = (ctx[\stationFeel] !? { |fn| fn.(t) }) ? feel;
+			var r = riddimFor.(day, k, tint, if(ls.notNil and: { ctx[\leanFeel].notNil }) { ctx[\leanFeel].(day, k, f0, ls) } { f0 });
 			var barDur = 240 / r[\bpm], len = r[\bars] * barDur;
 			// Less than five minutes would be left: this one runs to the end.
 			if((end - (t + len)) < 300) {
 				r[\bars] = ((end - t) / barDur).floor.asInteger.max(r[\airlock] + 16);
 				len = end - t;
 			};
-			out.add((riddim: r, start: t, end: t + len));
+			out.add((riddim: r, start: t, end: t + len, dk: [day, k]));
 			t = t + len;
 			k = k + 1;
 			pause.value;
@@ -115,10 +122,13 @@
 	find = { |now|
 		var day = dayOf.(now), list = cache[day], tint = tintNow.(), feel = feelNow.();
 		var stKey = ctx[\stationKey] !? { |fn| fn.value };
+		// Between tracks: each riddim's feel has its lean in, less what a
+		// hand has taken on one of them.
+		var ls = ctx[\leanState] !? { |fn| fn.value };
 		// (The station moves the dials at every riddim. The day it deals
 		// does not depend on where they stand, and is not dealt again.)
-		var key = if(stKey.notNil) { [tint, stKey] } { [tint, feel[\slow], feel[\sparse], feel[\static], feel[\bass], feel[\restless],
-			feel[\phrygian], feel[\offbeat], feel[\phrase4], feel[\poly], feel[\fourFloor], feel[\fast], feel[\dancehall], feel[\short], feel[\subject], feel[\houseBpm], feel[\gap], feel[\major], feel[\steppers], feel[\ab]] };
+		var key = (if(stKey.notNil) { [tint, stKey] } { [tint, feel[\slow], feel[\sparse], feel[\static], feel[\bass], feel[\restless],
+			feel[\phrygian], feel[\offbeat], feel[\phrase4], feel[\poly], feel[\fourFloor], feel[\fast], feel[\dancehall], feel[\short], feel[\subject], feel[\houseBpm], feel[\gap], feel[\major], feel[\steppers], feel[\ab]] }) ++ [ls];
 		// A dial being dragged crosses many steps, and dealing a day is
 		// some sixty riddims of work on the thread that plays the notes.
 		// So the old day plays on until the dial has rested a moment.
@@ -151,7 +161,7 @@
 							var made = layout.(day, tint, feel, {
 								((Main.elapsedTime - thisThread.seconds).max(0) + 0.004).wait;
 								if(gen != dealGen) { nil.alwaysYield };
-							});
+							}, ls);
 							if(gen == dealGen) {
 								cache = IdentityDictionary.new;
 								cacheKey = wanted;
@@ -173,7 +183,7 @@
 			// timetable has got to.
 			cache = IdentityDictionary.new;
 			cacheKey = key;
-			list = layout.(day, tint, feel);
+			list = layout.(day, tint, feel, nil, ls);
 			cache[day] = list;
 		};
 		list.detect { |e| (now >= e[\start]) and: { now < e[\end] } } ? list.last;
@@ -187,7 +197,7 @@
 		}
 		{ held.notNil } {
 			var life = held[\end] - held[\start];
-			(riddim: held[\riddim], start: held[\start] + (((now - held[\start]) / life).floor * life));
+			(riddim: held[\riddim], start: held[\start] + (((now - held[\start]) / life).floor * life), dk: held[\dk]);
 		}
 		{ find.(now) };
 	};
@@ -259,6 +269,6 @@
 		// When the riddim playing at `now` ends.
 		endOf: { |self, now| find.(now)[\end] },
 		// For tests: the day's list.
-		dayList: { |self, now| layout.(dayOf.(now), tintNow.(), feelNow.()) }
+		dayList: { |self, now| layout.(dayOf.(now), tintNow.(), feelNow.(), nil, ctx[\leanState] !? { |fn| fn.value }) }
 	);
 }
