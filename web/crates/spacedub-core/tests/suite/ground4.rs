@@ -262,10 +262,12 @@ fn the_machine_percussion_plays_a_figure_of_two_bars() {
 
 // ---- the gated room -----------------------------------------------------------
 
-/// A snare through the room at full: while the gate is open the room is
-/// as loud as the snare (within 2 dB), 300 ms after the hit there is none
+/// A snare through the room at full: the room is about 8 dB under the
+/// snare over a quarter of a second (the dial reaches a tenth as far as
+/// it did: until 2026-12-30 the room was as loud as the snare, and Eli
+/// found it "way too strong"), 300 ms after the hit there is none
 /// of it, and with the gate never opened the strip is the snare alone.
-/// At 20% and 40% it is 7 and 4 dB under full, and open for less long.
+/// At 20% and 40% it is 7 and 4 dB under full, and open a little less long.
 /// Nothing comes out of it under 160 Hz.
 #[test]
 fn the_gated_room_is_open_for_a_moment_and_then_shut() {
@@ -277,7 +279,8 @@ fn the_gated_room_is_open_for_a_moment_and_then_shut() {
         "a snare through the gated room at 100%: the snare {:.1} dB over its first 250 ms, the room {:.1}; the room 300 to 400 ms after the hit {:.1} dB; with the gate never opened {:.1} dB; under 160 Hz {:.1} dB",
         lv(&part(&dry, 1.0, 1.25)), lv(&part(&full, 1.0, 1.25)), lv(&part(&full, 1.3, 1.4)), lv(&shut), under160(&part(&full, 1.0, 1.5))
     );
-    assert!((lv(&part(&full, 1.0, 1.25)) - lv(&part(&dry, 1.0, 1.25))).abs() < 3.5);
+    let under = lv(&part(&dry, 1.0, 1.25)) - lv(&part(&full, 1.0, 1.25));
+    assert!(under > 6.0 && under < 10.0, "the room at full is {:.1} dB under the snare", under);
     assert!(lv(&part(&full, 1.3, 1.4)) < -100.0, "the gate did not shut");
     assert!(lv(&shut) < -100.0, "the room is heard with the gate shut");
     assert!(under160(&part(&full, 1.0, 1.5)) < lv(&part(&full, 1.0, 1.25)) - 28.0);
@@ -292,7 +295,7 @@ fn the_gated_room_is_open_for_a_moment_and_then_shut() {
         line.push(format!("at {:.0}% {:+.1} dB against the snare, open {:.0} ms", mix * 100.0, lv(&part(&w, 1.0, 1.12)) - lv(&part(&dry, 1.0, 1.12)), open(&w) * 1000.0));
         let want = 20.0 * (mix as f64).sqrt().log10();
         assert!((lv(&part(&w, 1.0, 1.12)) - lv(&part(&full, 1.0, 1.12)) - want).abs() < 0.5, "{}: not by the root of the dial", mix);
-        assert!((open(&w) - (0.142 + 0.13 * mix as f64)).abs() < 0.02, "open for {} s at {}", open(&w), mix);
+        assert!((open(&w) - (0.142 + 0.013 * mix as f64)).abs() < 0.02, "open for {} s at {}", open(&w), mix);
     }
     println!("the room over the gate's first 120 ms: {}", line.join("; "));
     // A hit while it is open keeps it open: no dip between two hits 100 ms apart.

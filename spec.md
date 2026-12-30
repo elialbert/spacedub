@@ -2276,7 +2276,7 @@ was. Nothing has been heard.
 | --- | --- | --- |
 | Machine drums | `x_kit` | 0 to 1, in Drums. The snare and the hats toward a drum machine's, the written ones and the break's (not the kick: batch 5 has the kick; not the shaker, which stays a shaker). The dial goes by its root, so each drum is as loud all the way along it. |
 | Machine percussion | `x_machine_perc` | 0 to 1. A cowbell, a clave and three toms on the hand drums' strip, a figure of two bars, one of four, another every sixteen bars. Under 50% only the figure's main hits. |
-| Gated room | `x_gate` | 0 to 1. A short dense room on the snare's strip (the clap is on it too) that is heard only while a gate is open: the sequencer opens it on a backbeat, for 120 ms with the dial just up and 250 ms at full, and it is shut in 20 ms. Its level goes by the root of the dial: as loud as the snare at 100%, 4 dB under at 40%, 7 under at 20%. |
+| Gated room | `x_gate` | 0 to 1. A short dense room on the snare's strip (the clap is on it too) that is heard only while a gate is open: the sequencer opens it on a backbeat, for 120 ms with the dial just up and 133 ms at full, and it is shut in 20 ms. Its level goes by the root of the dial: 10 dB under the snare at 100%, 14 under at 40%, 17 under at 20%. (Since 2026-12-30 the whole dial is what its first tenth was, `gateReach` in `desk.scd` and `GATE_REACH` in `dsp/desk.rs`: Eli found it "way too strong" and liked it at 1%. Presets kept their numbers and have a tenth of the room's power, but `dancehall` and `dark dancehall`, which he had just set by ear at 8% and 2%, were multiplied by ten to sound as he saved them.) |
 | Second set of breaks | `x_break_set` | A switch, in the break's group. With it on, Which break picks from six more: boom bap, electro, dembow, grime, footwork, footwork in threes. |
 | Steppers | `x_steppers` | 0 to 1, in Form. The odds that a riddim has four kicks to the bar, whatever it had drawn and whatever Sparser made of it. Only the kick: the snare, the swing and the lag are the riddim's own. |
 
@@ -2459,7 +2459,9 @@ What was measured (`tests/ground4.rs`, `tests/safety.rs`,
   level (-17.3 dB): the cowbell -17.2, the clave -17.2, the toms -17.3,
   -17.3 and -17.2, each with its level set for that. Under 160 Hz each
   is at -85 dB or less.
-- **The gated room**, a snare through it: at 100% the room is -30.4 dB
+- **The gated room**, a snare through it (measured before 2026-12-30,
+  when the dial's reach was cut to a tenth: every level here is 10 dB
+  lower now, and the gate is open for about 150 ms at any setting): at 100% the room is -30.4 dB
   over the snare's first quarter of a second, where the snare is -31.1.
   Over the gate's first 120 ms it is 6.7 dB under the snare at 20%, 3.7
   under at 40% and 0.2 over at 100%, and it is open for 166, 191 and 260

@@ -71,7 +71,7 @@
 	var choruses;
 	// New ground, batch 4: the gated room on the snare's strip, and its
 	// level at full (set by measurement against the snare).
-	var gateRoom, gateLevel = 3.0;
+	var gateRoom, gateLevel = 3.0, gateReach = 0.1;
 	// The drum bus (`x_drum_squash`, `x_drum_drive`, `x_drum_snap`): the
 	// strips on it, and what a drum's loudest hits reach on the desk (the
 	// snare's are 0.3 to 0.6 over the presets, the kick's 0.23 to 0.55),
@@ -647,19 +647,22 @@
 	// duck is sent), it is held open for 120 ms with the dial just up and
 	// 250 ms at full, and then shut in 20 ms. Nothing under 200 Hz goes in
 	// or comes out. The level goes by the root of the dial (`gateLevel` at
-	// full, set by measurement against the snare). At 0 the synth pauses
+	// full, set by measurement against the snare). The whole dial is what
+	// its first tenth was (`gateReach`; 2026-12-30, Eli: "way too strong. i
+	// sorta like it at 1% ... scale our current 0-10% out to 100"), for the
+	// level and for how long it is open. At 0 the synth pauses
 	// itself and the bus is not touched; it pauses a second and a half
 	// after its input is closed, so that the room is empty by then.
 	SynthDef(\sdGate, { |bus = 0, mix = 0, t_open = 0|
 		var in = In.ar(bus, 2), m = Lag.kr(mix.clip(0, 1), 0.1);
 		var off = (m <= 0.0001) * (mix <= 0.0001);
 		var x = HPF.ar(HPF.ar((in[0] + in[1]) * 0.5, 200), 200) * Lag.kr(mix > 0.0001, 0.02);
-		var env = EnvGen.ar(Env([0, 1, 1, 0], [0.002, 0.12 + (0.13 * m), 0.02]), t_open);
+		var env = EnvGen.ar(Env([0, 1, 1, 0], [0.002, 0.12 + (0.13 * m * gateReach), 0.02]), t_open);
 		var diff = AllpassN.ar(AllpassN.ar(x, 0.02, 0.0047, 0.05), 0.02, 0.0113, 0.05);
 		var wet = [[0.0297, 0.0371, 0.0411, 0.0437], [0.0313, 0.0353, 0.0397, 0.0461]].collect { |ts|
 			ts.collect { |t| CombN.ar(diff, 0.06, t, 0.4) }.sum * 0.25;
 		};
-		wet = HPF.ar(HPF.ar(Sanitize.ar(wet), 200), 200) * env * m.sqrt * gateLevel;
+		wet = HPF.ar(HPF.ar(Sanitize.ar(wet), 200), 200) * env * (m * gateReach).sqrt * gateLevel;
 		PauseSelf.kr(off * (Sweep.kr(off) > 1.5));
 		ReplaceOut.ar(bus, in + wet);
 	}).add;

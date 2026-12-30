@@ -33,6 +33,12 @@ came out from under the new one:
    as long and as loud as the old snare's now. Still static, or a
    snare?
 
+5. **The gated room, a tenth as strong** (2026-12-30, your asking): the
+   whole dial is what 0 to 10% was. `dancehall` and `dark dancehall`
+   are at 82% and 18%, which is the 8% and 2% you saved. The other
+   seven presets with it kept their numbers and are 10 dB quieter in
+   the room: enough, or too little now?
+
 Kept: the melodica (22 presets have it as the lead, and it is one of
 five choices, not an older version of the others), the crunch under
 Warm grit, the machine's drums, the clicks and taps, the kick, the bass.

@@ -1062,6 +1062,11 @@ impl Chorus {
 /// The gated room's level at full (`x_gate`): set by measurement against
 /// the snare. The same number as desk.scd's `gateLevel`.
 const GATE_LEVEL: f32 = 3.0;
+/// How far the dial reaches (2026-12-30, Eli: "way too strong. i sorta
+/// like it at 1% ... scale our current 0-10% out to 100"): the whole
+/// dial is what its first tenth was, for the level and for how long the
+/// gate is open. The same number as desk.scd's `gateReach`.
+const GATE_REACH: f32 = 0.1;
 /// The four combs a side, in seconds.
 const GATE_COMBS: [[f32; 4]; 2] = [[0.0297, 0.0371, 0.0411, 0.0437], [0.0313, 0.0353, 0.0397, 0.0461]];
 
@@ -1124,7 +1129,7 @@ impl Gate {
     pub fn open(&mut self, c: &[f32]) {
         let m = clipf(c[ctl::GT_MIX], 0.0, 1.0);
         let at = self.env.level();
-        self.env = Env::new(&[0.0, 1.0, 1.0, 0.0], &[0.002, 0.12 + 0.13 * m, 0.02], &[Curve::Lin]).from_level(at);
+        self.env = Env::new(&[0.0, 1.0, 1.0, 0.0], &[0.002, 0.12 + 0.13 * m * GATE_REACH, 0.02], &[Curve::Lin]).from_level(at);
     }
     fn clear(&mut self) {
         for ch in 0..2 {
@@ -1190,7 +1195,7 @@ impl Gate {
             let x = self.in_hp[1].next(x) * feed;
             let diff = self.ap[0].next(x);
             let diff = self.ap[1].next(diff);
-            let level = env * mix.max(0.0).sqrt() * GATE_LEVEL;
+            let level = env * (mix.max(0.0) * GATE_REACH).sqrt() * GATE_LEVEL;
             for ch in 0..2 {
                 let mut sum = 0.0;
                 for k in 0..4 {
