@@ -76,6 +76,10 @@ fixes. None of it has been heard.
   byte for byte the repo's (with `feel_gap=1`, as every fixture is
   posted), and its drums alone agree with the browser engine's within
   1.1 dB at four settings of the bus. `web/test/browser.mjs`.
+- **The engine is off** (`state/off`, his switch, some time after
+  17:26) and loads all of this when he switches it on. It was not
+  restarted for him. `panel/server.py` did not change: the pages are
+  read from disk and need only a reload.
 - **One limit loosened**: the key changes' test in `tests/safety.rs`
   allows 0.6 dB over the passage at rest where it allowed 0.5 (`deep
   house` from bar 40 is at 0.5 with Drum squash at 20%, and both
