@@ -46,6 +46,10 @@ and `conductor.scd` and `desk.scd` compile in sclang.
 - The panel needs a restart for `/sd/kinds`, the list of recordings and
   the new route; the engine for the rest.
 
+**Planned next, not built**: each riddim leaning a few of the preset's
+dials when it starts ([`docs/BETWEEN_TRACKS_PLAN.md`](docs/BETWEEN_TRACKS_PLAN.md),
+his ask of 2026-12-29).
+
 ## The board (in `main` since 2026-12-29)
 
 (2026-12-29.) A view of the whole machine for a desktop screen, at
