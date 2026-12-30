@@ -1765,7 +1765,9 @@ html.bd-open { overflow: hidden; }
 .phone .bd-out { margin: 0; } .phone .bd-out span { display: none; } .phone .bd-out select { height: 32px; font-size: 13px; padding: 4px 6px; }
 .phone .bd-lcd { font-size: 13px; padding: 11px 14px 14px; }
 .phone .bd-brand { order: -2; }
-.phone .bd-main { order: -1; min-height: 120px; padding-bottom: 36px; }
+/* (One height whatever the lines say, his ask of 2026-12-30: the screen was growing and shrinking under the thumb as the text changed. What does not fit is cut.) */
+.phone .bd-main { order: -1; height: 216px; padding-bottom: 36px; }
+.phone .bd-main .bd-facts { flex: 1 1 0; min-height: 0; overflow: hidden; }
 .phone .bd-lcdhead b, .phone .bd-lcdhead em { font-size: 1.22em; }
 .phone .bd-run { left: 14px; right: 14px; } .phone .bd-prog { left: 14px; right: 14px; }
 .phone .bd-transport { height: 168px; padding: 14px 10px 12px; }
