@@ -805,3 +805,13 @@ What was a bug is below; what was left is at the end.
   press. It asks first only when something is playing.
 - `scripts/dev-compare.py` waits a fixed four seconds for its capture
   and has the time zone written in.
+- SuperCollider's siren has more under 160 Hz than the browser's (found
+  2026-12-30 with `scripts/dev-voices.py`, a note at a time): -60 dB
+  against -106 on a sweep, and with two notes in turn -44 against -61,
+  with peaks 7.6 dB higher. `Pulse` and `Saw` there are made from
+  impulses and thump when their pitch jumps; the browser's are not. The
+  siren's strip has a high-pass at 300 Hz, so little of it reaches the
+  mix. The newer siren (`x_organic_vox`) has its own high-passes and is
+  the same in both. Not changed: it is the old voice in both engines.
+- `web/test/browser.mjs`'s check that the board lights a recording's
+  key failed in two runs of five on 2026-12-30 (it was one in three).

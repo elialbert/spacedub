@@ -134,7 +134,20 @@ pub mod ctl {
     /// The melodica mellowed (`x_melodica_mellow`): read by the voice as a
     /// note starts.
     pub const ML_MELLOW: usize = B + 62;
-    pub const N: usize = B + 63;
+    /// The next-generation sounds (NEXT_GEN_SOUNDS.md), each the desk's
+    /// dial, read by the band as a note starts: the warm grit in place of
+    /// the crunch on the tonal voices, which lead instrument the melodica
+    /// is, and how far the visitors, the keys and the drums are the newer
+    /// instruments.
+    pub const NG_WARM: usize = B + 63;
+    pub const NG_LEAD: usize = B + 64;
+    pub const NG_VOX: usize = B + 65;
+    pub const NG_KEYS: usize = B + 66;
+    pub const NG_DRUMS: usize = B + 67;
+    /// The band's trim as an amplitude (`band_trim`): the newer voices
+    /// take how hard a note is played from its level over this.
+    pub const BAND_TRIM: usize = B + 68;
+    pub const N: usize = B + 69;
 
     /// What every control is before the desk has set it: the SynthDefs'
     /// own defaults.
@@ -166,6 +179,7 @@ pub mod ctl {
         c[CH_BAR] = 2.5;
         c[CL_PITCH] = 0.5;
         c[DB_SNAP] = 0.3;
+        c[BAND_TRIM] = 0.398_107_17;
         c
     }
 }
@@ -247,6 +261,9 @@ pub mod np {
     pub const GHOST: usize = 26;
     pub const FUND: usize = 27;
     pub const FOLD: usize = 28;
+    /// The lead's and the horn's `slur` (`x_lead_feel`): 1 where a note is
+    /// joined to the one before (which is `from`, over `slide`).
+    pub const LEAD_SLUR: usize = 9;
     /// The 808's `front`: 1 where a kick stood down for the note.
     pub const E_FRONT: usize = 15;
     // the chord voices, the sigh and the drone
@@ -325,6 +342,113 @@ pub mod np {
 pub type NoteArgs = [f32; np::N];
 pub fn note_args() -> NoteArgs {
     [f32::NAN; np::N]
+}
+
+/// Where SuperCollider's argument `name` is in a note of `voice` (named as
+/// `engine/band.scd` names it), or None for one this engine does not have.
+pub fn arg_slot(voice: &str, name: &str) -> Option<usize> {
+    let acid = voice.starts_with("acid");
+    Some(match name {
+        // Builds and drops: the kick's fall, and the sweep's pitched layer.
+        "sweep" => np::K_SWEEP,
+        "impact" => np::IMPACT,
+        "pitch" => np::PITCH,
+        "pitchMix" => np::PITCH_MIX,
+        "rootHz" => np::ROOT_HZ,
+        "octaves" => np::OCTAVES,
+        "noiseMix" => np::NOISE_MIX,
+        "amp" => np::AMP,
+        "freq" => np::FREQ,
+        "dur" => np::DUR,
+        "crunch" => np::CRUNCH,
+        "deep" => np::DEEP,
+        "organic" => np::ORGANIC,
+        "pan" => np::PAN,
+        "from" => np::FROM,
+        "slide" => np::SLIDE,
+        "tone" => np::TONE,
+        "shape" => np::SHAPE,
+        "attack" => if voice.starts_with("super") { np::S_ATTACK } else { np::ATTACK },
+        "pres" => np::PRES,
+        "rel" => np::REL,
+        "tail" => np::TAIL,
+        "open" => np::OPEN,
+        "res" => if acid { np::ACID_RES } else { np::RES },
+        "grit" => np::GRIT,
+        "pulse" => np::PULSE,
+        "pulseHz" => np::PULSE_HZ,
+        "pluck" => if voice.starts_with("super") { np::S_PLUCK } else { np::PLUCK },
+        "cutTo" => np::CUT_TO,
+        "detune" => np::DETUNE,
+        "string" => np::STRING,
+        "inharm" => np::INHARM,
+        "tremor" => np::TREMOR,
+        "swell" => np::SWELL,
+        "bloom" => np::BLOOM,
+        "ghost" => np::GHOST,
+        "fund" => np::FUND,
+        "fold" => np::FOLD,
+        "freqs" => np::F0,
+        "cutoff" => np::CUTOFF,
+        "decay" => np::DECAY,
+        // More bass: the wobble's figure, where the note starts in its eight
+        // bars and whether the FM voice answers; the square articulated.
+        "fm" => if voice == "houseBass" { np::R_FM } else { np::FM },
+        "fig" => np::R_FIG,
+        "pos" => np::R_POS,
+        "art" => np::SQ_ART,
+        "fmRatio" => if acid { np::ACID_FM_RATIO } else { np::FM_RATIO },
+        "phaser" => np::PHASER,
+        "phHz" => np::PH_HZ,
+        "slap" => np::SLAP,
+        "shake" => np::SHAKE,
+        "mode" => np::MODE,
+        "lo" => np::LO,
+        "hi" => np::HI,
+        "rate" => np::RATE,
+        "fall" => np::FALL,
+        "accent" => np::ACID_ACCENT,
+        "squelch" => np::ACID_SQUELCH,
+        "chirpHz" => np::ACID_CHIRP_HZ,
+        "vowel" => if acid { np::ACID_VOWEL } else { np::VOWEL },
+        "punch" => np::PUNCH,
+        "kind" => np::KIND,
+        // The break: the ride and the break's pitch on the hat.
+        "move" => np::R_MOVE,
+        "ring" => np::RING,
+        "tune" => np::H_TUNE,
+        "bright" => np::BRIGHT,
+        "scoop" => np::SCOOP,
+        // Machine drums: how far the snare and the hat are a machine's.
+        "machine" => np::MACHINE,
+        // The 808: whether a kick stood down for the note.
+        "front" => np::E_FRONT,
+        // The lead's phrasing (`x_lead_feel`): a note joined to the one before.
+        "slur" => np::LEAD_SLUR,
+        _ => return None,
+    })
+}
+
+/// A voice's name in `engine/band.scd`.
+pub fn voice_name(v: u8) -> &'static str {
+    match v {
+        15 => "acidStab",
+        16 => "acidPerc",
+        17 => "clap",
+        18 => "houseBass",
+        19 => "piano",
+        20 => "vox",
+        21 => "sweep",
+        22 => "super",
+        23 => "superPad",
+        24 => "mperc",
+        25 => "eight",
+        _ => BAND[v as usize],
+    }
+}
+/// And the other way.
+pub fn voice_named(name: &str) -> Option<u8> {
+    (0..26u8).find(|v| voice_name(*v) == name)
 }
 
 /// The vocoder's later arguments. As first built where they rest

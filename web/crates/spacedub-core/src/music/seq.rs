@@ -270,6 +270,9 @@ pub struct SeqState {
     /// The length of the step being played: `base_dur` with the dials of
     /// time at rest.
     pub step_dur: f64,
+    /// What an odd step is late by (the swing and the shuffle), for a
+    /// grace note sent a step ahead (`visit`).
+    pub swing_odd: f64,
     /// A sixteenth at the riddim's tempo.
     pub base_dur: f64,
     /// None with `x_rit` and `x_lift` at rest: then a step's time is the
@@ -427,6 +430,55 @@ pub fn answer_of(r: &Riddim, a: f64, motif: &[[f64; 4]]) -> Vec<[f64; 4]> {
             [st, penta[(idx % 5) as usize] + (12 * (idx / 5)) as f64, len, if last { 1.0 } else { 0.8 + (v3 * 0.15) }]
         })
         .collect()
+}
+
+/// How one note of a phrase is played (`x_lead_feel`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Phrased {
+    pub gain: f64,
+    pub slur: bool,
+    pub slide: f64,
+    pub late: f64,
+    pub grace: bool,
+    pub lead: f64,
+}
+
+/// The lead's phrasing (`x_lead_feel`; NEXT_GEN_SOUNDS.md, 1C): how the
+/// notes of a hook (or of the horn's answer) are played as a phrase. A
+/// port of `leadPhrase` in `engine/seq.scd`, which says what each part
+/// is. It has a generator of its own, four numbers a note whatever comes
+/// of them.
+pub fn lead_phrase(r: &Riddim, a: f64, notes: &[[f64; 4]], salt: f64, feel: f64) -> Vec<Phrased> {
+    let mut rn = Rng::new(seed_mix(r.seed, (a * 999983.0).floor() + salt));
+    let k = notes.len();
+    let arch = [0.82, 1.05, 0.92, 0.72];
+    notes
+        .iter()
+        .enumerate()
+        .map(|(i, e)| {
+            let (u1, u2, u3, u4) = (rn.next(), rn.next(), rn.next(), rn.next());
+            let x = if k > 1 { i as f64 / (k - 1) as f64 * 3.0 } else { 1.0 };
+            let j = (x.floor() as usize).min(2);
+            let arc = arch[j] + (arch[j + 1] - arch[j]) * (x - j as f64);
+            let near = i > 0 && (e[1] - notes[i.max(1) - 1][1]).abs() <= 5.0 && (e[0] - notes[i.max(1) - 1][0]) <= 4.0;
+            let slur = near && u1 < 0.65 * feel;
+            Phrased {
+                gain: 1.0 + (arc - 1.0) * feel,
+                slur,
+                slide: (0.045 + 0.04 * u2) * feel,
+                late: if i == 0 { 0.0 } else { u3 * 0.024 * feel },
+                grace: i > 0 && i == k / 2 && !slur && u4 < 0.25 * feel,
+                lead: 0.045 + 0.02 * u2,
+            }
+        })
+        .collect()
+}
+
+/// The next note up of the riddim's five, for a grace note.
+pub fn step_up(r: &Riddim, semi: f64) -> f64 {
+    let penta = r.mode.penta();
+    let deg: Vec<f64> = (0..20).map(|j| penta[j % 5] + (12 * (j / 5)) as f64).collect();
+    deg[deg.iter().position(|d| *d == semi.round()).unwrap_or(0) + 1]
 }
 
 fn kick_var(sk: Skeleton) -> Vec<Vec<Vec<[f64; 2]>>> {
@@ -776,14 +828,51 @@ impl Controller {
             voice::MELODICA => {
                 // The last time round, only its first two notes: it trails off.
                 let last_lap = (vz.to - n) <= 32;
-                for e in motif_of(r, a) {
+                let feel = self.get("x_lead_feel");
+                let mo = motif_of(r, a);
+                let ph = if feel > 0.0 { Some(lead_phrase(r, a, &mo, 3719.0, feel)) } else { None };
+                let hz = |semi: f64| midicps(r.root as f64 + 36.0 + semi) as f32;
+                let swing_odd = self.seq.swing_odd;
+                for (i, e) in mo.iter().enumerate() {
                     if e[0] == rel.rem_euclid(32) as f64 && (!last_lap || e[0] < 14.0) {
                         let mut p = note_args();
-                        p[np::FREQ] = midicps(r.root as f64 + 36.0 + e[1]) as f32;
+                        p[np::FREQ] = hz(e[1]);
                         p[np::DUR] = (e[2] * step_dur) as f32;
                         p[np::AMP] = (e[3] * trim) as f32;
                         tone(&mut p);
-                        self.note(voice::MELODICA, when, p);
+                        let mut at = when;
+                        // As a phrase (`lead_phrase`).
+                        if let Some(ph) = &ph {
+                            let q = ph[i];
+                            let joined = ph.get(i + 1).is_some_and(|nx| nx.slur) && (!last_lap || mo[i + 1][0] < 14.0);
+                            p[np::DUR] = ((e[2] + if joined { 0.35 } else { 0.0 }) * step_dur) as f32;
+                            p[np::AMP] = (e[3] * q.gain * trim) as f32;
+                            if q.slur {
+                                p[np::FROM] = hz(mo[i - 1][1]);
+                                p[np::SLIDE] = q.slide as f32;
+                                p[np::LEAD_SLUR] = 1.0;
+                            } else if q.grace {
+                                p[np::FROM] = hz(step_up(r, e[1]));
+                                p[np::SLIDE] = 0.03;
+                                p[np::LEAD_SLUR] = 1.0;
+                            }
+                            at = when + q.late;
+                        }
+                        self.note(voice::MELODICA, at, p);
+                    }
+                    // A grace note is sent a step ahead of the note it leads to.
+                    if let Some(ph) = &ph {
+                        let q = ph[i];
+                        if q.grace && e[0] == (rel + 1).rem_euclid(32) as f64 && (n + 1) < vz.to && ((vz.to - (n + 1)) > 32 || e[0] < 14.0) {
+                            let odd = n.rem_euclid(2) == 1;
+                            let at = when - if odd { swing_odd } else { 0.0 } + step_dur + if odd { 0.0 } else { swing_odd } + q.late - q.lead;
+                            let mut p = note_args();
+                            p[np::FREQ] = hz(step_up(r, e[1]));
+                            p[np::DUR] = q.lead as f32;
+                            p[np::AMP] = (e[3] * q.gain * 0.5 * trim) as f32;
+                            tone(&mut p);
+                            self.note(voice::MELODICA, at, p);
+                        }
                     }
                 }
             }
@@ -841,16 +930,53 @@ impl Controller {
                 let last_lap = (vz.to - n) <= 32;
                 let answer = answer_of(r, a, &motif_of(r, a));
                 let count = answer.len();
+                let feel = self.get("x_lead_feel");
+                let ph = if feel > 0.0 { Some(lead_phrase(r, a, &answer, 3720.0, feel)) } else { None };
+                let hz = |semi: f64| midicps(r.root as f64 + 24.0 + semi) as f32;
+                let swing_odd = self.seq.swing_odd;
                 for (i, e) in answer.iter().enumerate() {
                     let fin = i == count - 1;
                     if e[0] == rel.rem_euclid(32) as f64 && (!last_lap || fin) {
                         let mut p = note_args();
-                        p[np::FREQ] = midicps(r.root as f64 + 24.0 + e[1]) as f32;
+                        p[np::FREQ] = hz(e[1]);
                         p[np::DUR] = (e[2] * step_dur * if last_lap { 1.4 } else { 1.0 }) as f32;
                         p[np::AMP] = (e[3] * trim) as f32;
                         p[np::FALL] = if last_lap { 1.0 } else { 0.0 };
                         tone(&mut p);
-                        self.note(voice::HORN, when, p);
+                        let mut at = when;
+                        // As a phrase (`lead_phrase`). The last word, alone,
+                        // is joined to nothing.
+                        if let Some(ph) = &ph {
+                            let q = ph[i];
+                            let joined = !last_lap && ph.get(i + 1).is_some_and(|nx| nx.slur);
+                            p[np::DUR] = ((e[2] * if last_lap { 1.4 } else { 1.0 } + if joined { 0.35 } else { 0.0 }) * step_dur) as f32;
+                            p[np::AMP] = (e[3] * q.gain * trim) as f32;
+                            if !last_lap && q.slur {
+                                p[np::FROM] = hz(answer[i - 1][1]);
+                                p[np::SLIDE] = q.slide as f32;
+                                p[np::LEAD_SLUR] = 1.0;
+                            } else if !last_lap && q.grace {
+                                p[np::FROM] = hz(step_up(r, e[1]));
+                                p[np::SLIDE] = 0.03;
+                                p[np::LEAD_SLUR] = 1.0;
+                            }
+                            at = when + q.late;
+                        }
+                        self.note(voice::HORN, at, p);
+                    }
+                    if let Some(ph) = &ph {
+                        let q = ph[i];
+                        if q.grace && e[0] == (rel + 1).rem_euclid(32) as f64 && (vz.to - (n + 1)) > 32 {
+                            let odd = n.rem_euclid(2) == 1;
+                            let at = when - if odd { swing_odd } else { 0.0 } + step_dur + if odd { 0.0 } else { swing_odd } + q.late - q.lead;
+                            let mut p = note_args();
+                            p[np::FREQ] = hz(step_up(r, e[1]));
+                            p[np::DUR] = q.lead as f32;
+                            p[np::AMP] = (e[3] * q.gain * 0.5 * trim) as f32;
+                            p[np::FALL] = 0.0;
+                            tone(&mut p);
+                            self.note(voice::HORN, at, p);
+                        }
                     }
                 }
             }
@@ -1060,6 +1186,7 @@ impl Controller {
         };
         let straight = brk && brk_double;
         let swing = if step % 2 == 1 { ((if straight { 0.0 } else { r.swing }) + (self.get("x_shuffle") * 0.2)) * step_dur } else { 0.0 };
+        self.seq.swing_odd = ((if straight { 0.0 } else { r.swing }) + (self.get("x_shuffle") * 0.2)) * step_dur;
         let trim = dbamp(self.get("band_trim"));
         let t = when + swing;
         let td = t + if straight { 0.0 } else { r.lag };

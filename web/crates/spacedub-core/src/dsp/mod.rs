@@ -7,5 +7,6 @@ pub mod desk;
 pub mod engine;
 pub mod faust;
 pub mod master;
+pub mod organic;
 pub mod spring;
 pub mod ugens;

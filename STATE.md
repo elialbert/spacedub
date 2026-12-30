@@ -5,6 +5,46 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
+## Next-generation sounds: the plan is being built (2026-12-30)
+
+His ask: "build the NEXT_GEN_SOUNDS.md plan". `spec.md`, "Next-generation
+sounds", has what each part is and what was measured;
+`docs/LISTENING.md` where to start him. None of it has been heard, and
+**no preset has any of it**: every dial is at 0 until he has listened
+(the plan's rule, and its review's).
+
+- **How it is made**: a newer instrument is a SynthDef and a voice of
+  its own (`engine/band.scd`, "the next-generation voices";
+  `web/.../dsp/organic.rs`), chosen as a note starts from the desk's
+  dials. The band's own voices are not edited. At 0 the browser engine
+  renders byte for byte what the commit before it did.
+- **Batch 1 is built**: Warm grit (`x_warm_crunch`, Tone), Lead
+  instrument (`x_lead_voice`, Visitors: a reed, a flute, a mallet, a
+  kora) and Lead phrasing (`x_lead_feel`, Visitors; the sequencer's).
+  In both engines and on both pages.
+- **Batch 2 is built**: Living visitors (`x_organic_vox`, Visitors): a
+  newer horn, sigh, vocal chop, siren and drone, the dial a fader
+  between the old and the new. In both engines and on both pages.
+- **Batches 3 and 4 are not built**: `x_organic_keys` and
+  `x_organic_drums` are dials of both engines that do nothing yet and
+  are on neither page.
+- **`PRESET_EVOLUTION.md` is not applied** (his ask the same morning:
+  apply it "whenever the time is right"). It goes in after the sound
+  batches, as work of its own: it moves many fixtures.
+- **To compare a voice between the engines**:
+  `cd panel && uv run --frozen python ../scripts/dev-voices.py
+  ../scripts/voices/batch1.txt OUTDIR` (and `batch2.txt`; offline, no engine, no sound;
+  OUTDIR outside the repo: `/tmp` has a quota, 27 notes are 100 MB).
+- **Fixtures**: `sc_perf_94` and `95` are new (the phrasing). Nothing
+  older moved.
+- **The live SuperCollider engine has none of this until it is
+  restarted**, and a preset saved from it before then drops the six new
+  dials from the file.
+- **The same morning, on the board** (his asks): the first screen's
+  name is one line (fitted to the screen's width), the station has a
+  panel and a key of its own, and Calibrate is a line at the bottom of
+  Listen.
+
 ## The board glossed, and Start and Stop are the power (2026-12-30)
 
 His asks that morning: a gloss over the whole board ("more intuitive and

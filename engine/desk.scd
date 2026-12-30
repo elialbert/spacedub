@@ -1056,6 +1056,15 @@
 			add.(\x_drum_snap, 0, 1, 0.3, { |v| drumSynth.set(\snap, v) });
 			// The melodica mellowed (band.scd reads it as a note starts).
 			add.(\x_melodica_mellow, 0, 1, 0, { |v| ctx[\melodicaMellow] = v });
+			// The next-generation sounds (NEXT_GEN_SOUNDS.md): band.scd
+			// reads each as a note starts. (`x_lead_feel` is the
+			// sequencer's.)
+			add.(\x_warm_crunch, 0, 1, 0, { |v| ctx[\ngWarm] = v });
+			add.(\x_lead_voice, 0, 1, 0, { |v| ctx[\ngLead] = v });
+			add.(\x_organic_vox, 0, 1, 0, { |v| ctx[\ngVox] = v });
+			add.(\x_organic_keys, 0, 1, 0, { |v| ctx[\ngKeys] = v });
+			add.(\x_organic_drums, 0, 1, 0, { |v| ctx[\ngDrums] = v });
+			add.(\x_lead_feel, 0, 1, 0, { });
 			// The ring modulator on the echo's return, and its sine's pitch:
 			// fixed under a half, tuned to the key from a half. The synth
 			// pauses itself at 0 and is started again here.
@@ -1268,7 +1277,7 @@
 				\x_b2_bass, \x_voicing, \x_ext9, \x_house_chords, \x_riff_busy, \x_rave, \x_seq, \x_pad, \x_arp,
 				\x_arp_rate, \x_arp_shape, \x_arp_span, \x_ghosts, \x_pocket, \x_shuffle, \x_drive_hat, \x_shaker,
 				\x_congas, \x_machine_perc, \x_beatless, \x_stutter, \x_micro, \x_break, \x_break_kind, \x_break_chop,
-				\x_break_double, \x_break_set, \x_break_swing, \x_vox];
+				\x_break_double, \x_break_set, \x_break_swing, \x_vox, \x_lead_feel];
 			ctx[\dialKind] = { |key| if(kindTime.includes(key)) { 2 } { if(kindRiddim.includes(key)) { 1 } { 0 } } };
 			// To the panel: how many of the riddim's, those, then the timetable's.
 			sendKinds = {
@@ -1277,7 +1286,7 @@
 			};
 			stSnap = IdentitySet[\glue_on, \glue_sc_hpf, \x_causal, \x_news_drops, \x_mono_bass, \lean_on,
 				\mic_on, \news_on, \feel_bass, \x_four_floor, \x_dancehall, \x_house_bpm, \x_tempo_pin, \x_break_double, \x_rave, \x_chorus_kind, \x_ring_tune,
-				\x_arp_rate, \x_arp_shape, \x_arp_span, \x_break_set, \x_bass_alt, \x_grime_ab];
+				\x_arp_rate, \x_arp_shape, \x_arp_span, \x_break_set, \x_bass_alt, \x_grime_ab, \x_lead_voice];
 			stFeel = (slow: \feel_slow, sparse: \feel_sparse, static: \feel_melodic, bass: \feel_bass,
 				restless: \feel_restless, phrygian: \x_phrygian, offbeat: \x_offbeat, phrase4: \x_phrase4, poly: \x_poly,
 				fourFloor: \x_four_floor, fast: \x_fast, dancehall: \x_dancehall, short: \feel_short, subject: \x_subject, gap: \feel_gap,

@@ -78,14 +78,14 @@ pub struct Desk {
 /// dial is sound, or what the conductor does with it. The same two lists
 /// are in `engine/desk.scd` (`kindTime`, `kindRiddim`).
 pub const KIND_TIME: [&str; 6] = ["feel_slow", "x_fast", "x_tempo_pin", "x_house_bpm", "feel_short", "feel_gap"];
-pub const KIND_RIDDIM: [&str; 45] = [
+pub const KIND_RIDDIM: [&str; 46] = [
     "feel_sparse", "feel_restless", "feel_melodic", "feel_bass", "x_phrygian", "x_major", "x_offbeat",
     "x_phrase4", "x_poly", "x_subject", "x_four_floor", "x_dancehall", "x_steppers", "x_grime_ab",
     "x_triplets", "x_octave", "x_b2_bass", "x_voicing", "x_ext9", "x_house_chords", "x_riff_busy", "x_rave",
     "x_seq", "x_pad", "x_arp", "x_arp_rate", "x_arp_shape", "x_arp_span", "x_ghosts", "x_pocket",
     "x_shuffle", "x_drive_hat", "x_shaker", "x_congas", "x_machine_perc", "x_beatless", "x_stutter",
     "x_micro", "x_break", "x_break_kind", "x_break_chop", "x_break_double", "x_break_set", "x_break_swing",
-    "x_vox",
+    "x_vox", "x_lead_feel",
 ];
 /// 2 for a dial of the timetable, 1 for one of the riddim, 0 for sound.
 pub fn dial_kind(key: &str) -> u8 {
@@ -238,6 +238,15 @@ impl Desk {
         d.add("x_drum_snap", 0.0, 1.0, 0.3, Func::Ctl(ctl::DB_SNAP, Conv::Lin), true);
         // The melodica mellowed: a rounder, darker, quieter reed.
         d.add("x_melodica_mellow", 0.0, 1.0, 0.0, Func::Ctl(ctl::ML_MELLOW, Conv::Lin), true);
+        // The next-generation sounds (NEXT_GEN_SOUNDS.md): the desk's
+        // dials, read by the band as a note starts. `x_lead_feel` is the
+        // sequencer's (see `lead_phrase`).
+        d.add("x_warm_crunch", 0.0, 1.0, 0.0, Func::Ctl(ctl::NG_WARM, Conv::Lin), true);
+        d.add("x_lead_voice", 0.0, 1.0, 0.0, Func::Ctl(ctl::NG_LEAD, Conv::Lin), true);
+        d.add("x_organic_vox", 0.0, 1.0, 0.0, Func::Ctl(ctl::NG_VOX, Conv::Lin), true);
+        d.add("x_organic_keys", 0.0, 1.0, 0.0, Func::Ctl(ctl::NG_KEYS, Conv::Lin), true);
+        d.add("x_organic_drums", 0.0, 1.0, 0.0, Func::Ctl(ctl::NG_DRUMS, Conv::Lin), true);
+        d.add("x_lead_feel", 0.0, 1.0, 0.0, Func::None, true);
         // The ring modulator on the echo's return, and its sine's pitch.
         d.add("x_ring", 0.0, 1.0, 0.0, Func::Ctl(ctl::RG_MIX, Conv::Lin), true);
         d.add("x_ring_tune", 0.0, 1.0, 0.0, Func::Ctl(ctl::RG_TUNE, Conv::Lin), true);
@@ -318,7 +327,7 @@ impl Desk {
         d.add("lean_light", -1.0, 1.0, -1.0, Func::None, false);
 
         // ---- the sequencer's (seq.scd) ---------------------------------
-        d.add("band_trim", -24.0, 0.0, -8.0, Func::None, true);
+        d.add("band_trim", -24.0, 0.0, -8.0, Func::Ctl(ctl::BAND_TRIM, Conv::Db), true);
         for k in ["x_voicing", "x_ghosts", "x_octave", "x_tail"] {
             d.add(k, 0.0, 1.0, 0.0, Func::None, true);
         }

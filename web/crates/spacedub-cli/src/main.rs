@@ -263,9 +263,68 @@ fn lost(args: &Args) {
     println!("{} of the day's {} reveals are lost; {} riddims lose their wash-out or their airlock.", reveals, all_reveals, washes);
 }
 
+/// One note at a time from the band's voices, to files: `name_rs.wav` in
+/// `--out` for each line of the list, which is `scripts/dev-voices.scd`'s
+/// (what a line is, is said there). The note starts 10 ms in, as there.
+fn voices(args: &Args) {
+    use spacedub_core::dsp::band::{Band, Cx};
+    use spacedub_core::dsp::ugens::SUB;
+    use spacedub_core::events::{arg_slot, note_args, voice_named};
+    use spacedub_core::prng::Xo;
+    let sr = args.num("sr", 48000.0) as f32;
+    let out = PathBuf::from(args.one("out").unwrap_or("."));
+    let list = std::fs::read_to_string(args.rest.first().expect("a list of cases")).expect("the list");
+    for line in list.lines().filter(|l| l.contains('|') && !l.starts_with('#')) {
+        let f: Vec<&str> = line.split('|').map(|x| x.trim()).collect();
+        // ("3x8": eight of the note, three seconds apart.)
+        let (secs, times) = f[2].split_once('x').unwrap_or((f[2], "1"));
+        let (name, vname, secs, times) = (f[0], f[1], secs.parse::<f32>().expect("seconds"), times.parse::<usize>().expect("how many"));
+        let pairs = |s: &str| s.split_whitespace().filter_map(|x| x.split_once('=')).map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>();
+        let mut rng = Xo::new(11);
+        let mut band = Band::new(sr, &mut rng);
+        for (k, v) in pairs(f.get(3).copied().unwrap_or("")) {
+            let v: f32 = v.parse().expect("a dial's value");
+            match k.as_str() {
+                "warm" => band.dials.warm = v,
+                "lead" => band.dials.lead = v,
+                "vox" => band.dials.vox = v,
+                "keys" => band.dials.keys = v,
+                "drums" => band.dials.drums = v,
+                "mellow" => band.mellow = v,
+                "trim" => band.dials.trim = 10f32.powf(v / 20.0),
+                _ => panic!("no dial called {}", k),
+            }
+        }
+        let mut p = note_args();
+        for (k, v) in pairs(f.get(4).copied().unwrap_or("")) {
+            let at = arg_slot(vname, &k).unwrap_or_else(|| panic!("{} has no argument {}", vname, k));
+            for (j, x) in v.split('/').enumerate() {
+                p[at + j] = x.parse().expect("an argument's value");
+            }
+        }
+        let mut cx = Cx { sr, isr: 1.0 / sr, lowest: 36.7, rng: &mut rng };
+        let lead = (0.01 * sr) as usize;
+        let (mut l, mut r) = (vec![0.0f32; lead], vec![0.0f32; lead]);
+        for _ in 0..times {
+            band.note(voice_named(vname).unwrap_or_else(|| panic!("no voice called {}", vname)), &p, 0, &mut cx);
+            for _ in 0..(secs * sr) as usize / SUB {
+                let mut bus = [[[0.0f32; SUB]; 2]; 15];
+                let mut live = [false; 15];
+                band.render(&mut bus, &mut live, &mut cx);
+                for i in 0..SUB {
+                    l.push(bus.iter().map(|b| b[0][i]).sum());
+                    r.push(bus.iter().map(|b| b[1][i]).sum());
+                }
+            }
+        }
+        std::fs::write(out.join(format!("{}_rs.wav", name)), spacedub_core::wav::encode(&l, &r, sr as u32)).expect("writing");
+    }
+}
+
 fn main() {
     let args = parse_args();
     match args.cmd.as_str() {
+        "voices" => voices(&args),
         "dump" => dump(&args),
         "render" => render(&args),
         "bands" => bands(&args),
@@ -278,6 +337,7 @@ fn main() {
             eprintln!("                      [--bar B] [--visit melodica|perc|sigh|siren|horn|drone]... [--no-conductor] [--sr RATE]");
             eprintln!("  spacedub-cli bands FILE.wav... [--skip SECONDS]");
             eprintln!("  spacedub-cli diff A.wav B.wav");
+            eprintln!("  spacedub-cli voices CASES --out FOLDER [--sr RATE]");
             eprintln!("  spacedub-cli lost --unix T --tz OFFSET [--preset NAME] [--set key=value]...");
             std::process::exit(2);
         }

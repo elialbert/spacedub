@@ -874,6 +874,7 @@ function build() {
   const sw = (parent, key, label) => { if (has(key)) toggle(parent, key, label, 'on', 'off', true); };
   // Tone
   ctl('dTone', 'feel_crunch', 'Crunchier: every voice clipped and played back at a low sample rate', 'pct');
+  ctl('dTone', 'x_warm_crunch', 'Warm grit: what Crunchier does to the notes that are held (the melodica and the lead, the horn, the chords, the organ, the piano, the vocal chop). At 0 it is the old sampler: a low sample rate and few bits. Turned up it is tape and valves instead: the note driven into a soft clip, its top rolled off, no steps. The drums and the bass keep the sampler. Nothing with Crunchier at 0', 'pct');
   ctl('dTone', 'feel_deep', 'Deeper: drums tuned down, every filter lower, a rounder bass', 'pct');
   ctl('dTone', 'feel_synth', 'Synth: from struck tines and plucked strings to saws and pulses', 'pct');
   ctl('dTone', 'x_drift', 'Drift: the stab\'s filter, the hat\'s length and the snare\'s tone wander', 'pct');
@@ -1013,7 +1014,10 @@ function build() {
   });
   ctl('dVisit', 'x_melodica', 'Melodica: a reed hook of three to five notes, for four or eight bars', 'pct');
   ctl('dVisit', 'x_melodica_mellow', 'Mellow melodica: less of a synthesizer. No scoop up into the note, a third of the vibrato, a hollower and darker reed, a slower front, and up to 4 dB quieter', 'pct');
+  ctl('dVisit', 'x_lead_voice', 'Lead instrument: what plays the melodica\'s hooks. At 0 the melodica. To 25% a reed (one free reed in a box); to 50% a bamboo flute; to 75% a mallet (a struck bar: a kalimba with Mellow melodica down, a wooden bar with it up); above that a kora (two plucked strings and a gourd)', 'pct');
+  ctl('dVisit', 'x_lead_feel', 'Lead phrasing: the hook and the horn\'s answer played as a phrase. It swells and falls away, near notes are joined with a glide, notes sit a little behind the beat, and now and then one has a grace note. At 0 every note is struck alone, as it was', 'pct');
   ctl('dVisit', 'x_horn', 'Horn: how many of the melodica\'s hooks it answers', 'pct');
+  ctl('dVisit', 'x_organic_vox', 'Living visitors: how much of the horn, the sigh, the vocal chop, the siren and the drone is a newer instrument. The horn two players whose brass comes into the note after it has begun, the sigh a small choir with a throat in place of a bare saw, the chop a syllable with a puff of air on its front, the siren a box of parts, the drone with a colour that moves. At 0 each is as it was', 'pct');
   ctl('dVisit', 'x_perc', 'Hand drums: a heartbeat and a talking drum', 'pct');
   ctl('dVisit', 'x_sigh', 'Sigh: a voice without words, "ah" to "oo", on the chord', 'pct');
   ctl('dVisit', 'x_siren', 'Siren: through the last bar before the band comes back', 'pct');

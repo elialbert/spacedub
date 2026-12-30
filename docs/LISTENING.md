@@ -6,6 +6,16 @@ questions each batch left open. Newest first. When he answers one, take it
 out (and put what he decided in `spec.md` if it changes what is built).
 `STATE.md` says where things stand; `spec.md` says what each dial does.
 
+## Next-generation sounds: a warm grit, four lead instruments, phrasing (2026-12-30, his ask). Not heard.
+
+- **What he asked**: "build the NEXT_GEN_SOUNDS.md plan". The plan is for the voices that are not the bass to sound less like a synthesizer, with no samples. Every part is a dial at 0: no preset has any of it yet. That waits for his ear (the plan's own rule, and its review's).
+- **Before anything**: the SuperCollider engine has to be restarted to have the new dials (a save from an engine without them drops them). The browser version has them.
+- **Lead instrument first** (Visitors): `dub plate` or `steppers`, where the melodica is up, and **Lead instrument** at 20% (a reed), 45% (a bamboo flute), 70% (a mallet: turn **Mellow melodica** down for a kalimba, up for a wooden bar) and 95% (a kora). 0 is the melodica. Then **Lead phrasing** up to 70%: the hook swells and falls, near notes are joined with a glide, now and then a grace note. The horn's answer is phrased too.
+- **Warm grit** (Tone): a preset with Crunchier up (`chill hip hop`, `dub plate`) and the dial from 0 to 100%. It changes what Crunchier does to held notes (the lead, the horn, the chords, the piano) from an old sampler to tape. The drums and the bass keep the sampler.
+- **Living visitors** (Visitors): a fader from the horn, the sigh, the vocal chop, the siren and the drone as they were to newer ones. `steppers` or `dub plate` for the horn (it answers the hook); `piano house` or `ukg bounce` for the chop; the Dub tab's buttons for the siren and the sigh. The newer horn is darker than the old one as well as different at its front (17 dB down above 1 kHz where the old one is 7).
+- **In numbers**: with Crunchier at 50% the melodica has 25 dB less above 6 kHz with the grit warm and the piano 68 dB less, at the same level. The reed and the flute are as loud as the mellow melodica; the mallet and the kora peak 3 dB over it and die away.
+- **What to ask him**: (1) Which of the four leads is least "cheesy", and which preset wants which? Is any of them worse than the mellow melodica? (2) The mallet and the kora are struck, not blown: too quiet in the echo, or right? (3) Phrasing: does the hook sound played, and is the grace note a nice surprise or a mistake? (4) Warm grit: is the fizz on the tails gone, and is what replaces it grit enough? (5) Should Mellow melodica stay at 70% on the new leads? It darkens each of them. (6) The newer horn: two players or still a synthesizer, and is it too dark to be heard through the echo? (7) The sigh and the chop: a voice, or a filter? (8) Is half way along Living visitors a useful place, or is it only two instruments at once?
+
 ## Between tracks: each riddim a little different (2026-12-29, his ask). Not heard.
 
 - **What he said**: "it would be nice if a bit more could change in between each track, enough to feel a little more interesting / different, not enough to invalidate the preset."

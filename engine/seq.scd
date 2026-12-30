@@ -53,7 +53,7 @@
 	var personWeights;
 	// The visitors (see band.scd): reveals asked for by hand, and what
 	// each plays while it is let in.
-	var manual = List.new, visit, motifOf, hash, answerOf, kickVar, kickFor;
+	var manual = List.new, visit, motifOf, hash, answerOf, kickVar, kickFor, leadPhrase, stepUp, swingOdd = 0;
 	// The break ("Jungle and drum and bass" in spec.md; see playStep).
 	//   breaks  [slot of 32, voice, weight, level]: the six breaks, from the
 	//           plainest to the busiest. A voice is 0 the kick, 1 the snare,
@@ -395,6 +395,43 @@
 		};
 	};
 
+	// The lead's phrasing (`x_lead_feel`; NEXT_GEN_SOUNDS.md, 1C): how the
+	// notes of a hook (or of the horn's answer) are played as a phrase,
+	// one entry a note. At 0 the sequencer does not ask, and every note is
+	// the note it was. It has a generator of its own, four numbers a note
+	// whatever comes of them, so it moves nothing else.
+	//   gain   the phrase swells and falls away: 0.82, 1.05, 0.92 and 0.72
+	//          of the level over its length, by as much as the dial is up
+	//   slur   the note is joined to the one before, where that is within
+	//          a fourth and a quarter note: at odds of 65% of the dial. It
+	//          glides from that note over `slide` (45 to 85 ms at full),
+	//          and the one before is held 0.35 of a sixteenth longer
+	//   late   every note but the first is up to 24 ms behind the beat
+	//   grace  the middle note, where it is not slurred, has at odds of a
+	//          quarter of the dial a soft note of the scale's next step up
+	//          ahead of it by `lead` (45 to 65 ms), and glides out of it
+	// The slur and the glide are heard on the four newer lead instruments
+	// and on the newer horn; the melodica and the horn as they were have
+	// no glide, and get the rest.
+	leadPhrase = { |r, a, notes, salt, feel|
+		var rn = ctx[\rngMake].(ctx[\seedMix].(r[\seed] ? 0, (a * 999983).floor + salt));
+		var k = notes.size, arch = [0.82, 1.05, 0.92, 0.72];
+		notes.collect { |e, i|
+			var u1 = rn.value, u2 = rn.value, u3 = rn.value, u4 = rn.value;
+			var x = if(k > 1) { i / (k - 1) * 3 } { 1 }, j = x.floor.asInteger.min(2);
+			var arc = arch[j] + ((arch[j + 1] - arch[j]) * (x - j));
+			var near = (i > 0) and: { (e[1] - notes[(i - 1).max(0)][1]).abs <= 5 } and: { (e[0] - notes[(i - 1).max(0)][0]) <= 4 };
+			var slur = near and: { u1 < (0.65 * feel) };
+			(gain: 1 + ((arc - 1) * feel), slur: slur, slide: (0.045 + (0.04 * u2)) * feel, late: if(i == 0) { 0 } { u3 * 0.024 * feel },
+				grace: (i > 0) and: { i == (k div: 2) } and: { slur.not } and: { u4 < (0.25 * feel) }, lead: 0.045 + (0.02 * u2));
+		};
+	};
+	// The next note up of the riddim's five, for a grace note.
+	stepUp = { |r, semi|
+		var penta = pentaOf.(r[\mode]), deg = 20.collect { |j| penta[j % 5] + (12 * (j div: 5)) };
+		deg[(deg.indexOf(semi.round.asInteger) ? 0) + 1];
+	};
+
 	// The kick by version (`x_kick_ver`). A riddim's three thirds are its
 	// versions (see the conductor). The first has the kick as the riddim
 	// was written. For each of the other two the dial is the odds that the
@@ -446,13 +483,33 @@
 		var rel = n - vz[\from], bar = n div: 16, step = n % 16, seed = r[\seed] ? 0, a = vz[\a] ? 0.5;
 		switch(vz[\voice],
 			\melodica, {
+				var feel = ctx[\deskGet].(\x_lead_feel) ? 0, ph, mo;
 				if(vz[\motif].isNil) { vz[\motif] = motifOf.(r, a) };
-				vz[\motif].do { |e|
+				mo = vz[\motif];
+				if(feel > 0) { ph = leadPhrase.(r, a, mo, 3719, feel) };
+				mo.do { |e, i|
 					// The last time round, only its first two notes: it trails off.
 					var lastLap = (vz[\to] - n) <= 32;
 					if((e[0] == (rel % 32)) and: { lastLap.not or: { e[0] < 14 } }) {
-						note.(\melodica, when, [\freq, (r[\root] + 36 + e[1]).midicps, \dur, e[2] * stepDur,
-							\amp, e[3] * trim] ++ tone);
+						if(ph.isNil) {
+							note.(\melodica, when, [\freq, (r[\root] + 36 + e[1]).midicps, \dur, e[2] * stepDur,
+								\amp, e[3] * trim] ++ tone);
+						} {
+							// As a phrase (`leadPhrase`).
+							var p = ph[i], nx = ph[i + 1];
+							var joined = nx.notNil and: { nx[\slur] } and: { lastLap.not or: { mo[i + 1][0] < 14 } };
+							var more = if(p[\slur]) { [\from, (r[\root] + 36 + mo[i - 1][1]).midicps, \slide, p[\slide], \slur, 1] } {
+								if(p[\grace]) { [\from, (r[\root] + 36 + stepUp.(r, e[1])).midicps, \slide, 0.03, \slur, 1] } { [] } };
+							note.(\melodica, when + p[\late], [\freq, (r[\root] + 36 + e[1]).midicps,
+								\dur, (e[2] + if(joined) { 0.35 } { 0 }) * stepDur, \amp, e[3] * p[\gain] * trim] ++ tone ++ more);
+						};
+					};
+					// A grace note is sent a step ahead of the note it leads to.
+					if(ph.notNil and: { ph[i][\grace] } and: { e[0] == ((rel + 1) % 32) } and: { (n + 1) < vz[\to] }
+							and: { ((vz[\to] - (n + 1)) > 32) or: { e[0] < 14 } }) {
+						var p = ph[i], at = when - (if(n.odd) { swingOdd } { 0 }) + stepDur + (if(n.even) { swingOdd } { 0 }) + p[\late] - p[\lead];
+						note.(\melodica, at, [\freq, (r[\root] + 36 + stepUp.(r, e[1])).midicps, \dur, p[\lead],
+							\amp, e[3] * p[\gain] * 0.5 * trim] ++ tone);
 					};
 				};
 			},
@@ -483,13 +540,32 @@
 				// Its last time round the horn has the last word: one note,
 				// held, that falls off at its end.
 				var lastLap = (vz[\to] - n) <= 32;
+				var feel = ctx[\deskGet].(\x_lead_feel) ? 0, ph, an;
 				if(vz[\answer].isNil) { vz[\answer] = answerOf.(r, a, motifOf.(r, a)) };
-				vz[\answer].do { |e, i|
-					var final = i == (vz[\answer].size - 1);
+				an = vz[\answer];
+				if(feel > 0) { ph = leadPhrase.(r, a, an, 3720, feel) };
+				an.do { |e, i|
+					var final = i == (an.size - 1);
 					if((e[0] == (rel % 32)) and: { lastLap.not or: { final } }) {
-						note.(\horn, when, [\freq, (r[\root] + 24 + e[1]).midicps,
-							\dur, e[2] * stepDur * if(lastLap) { 1.4 } { 1 }, \amp, e[3] * trim,
-							\fall, if(lastLap) { 1 } { 0 }] ++ tone);
+						if(ph.isNil) {
+							note.(\horn, when, [\freq, (r[\root] + 24 + e[1]).midicps,
+								\dur, e[2] * stepDur * if(lastLap) { 1.4 } { 1 }, \amp, e[3] * trim,
+								\fall, if(lastLap) { 1 } { 0 }] ++ tone);
+						} {
+							// As a phrase (`leadPhrase`). The last word, alone,
+							// is joined to nothing.
+							var p = ph[i], nx = ph[i + 1], joined = lastLap.not and: { nx.notNil } and: { nx[\slur] };
+							var more = if(lastLap) { [] } { if(p[\slur]) { [\from, (r[\root] + 24 + an[i - 1][1]).midicps, \slide, p[\slide], \slur, 1] } {
+								if(p[\grace]) { [\from, (r[\root] + 24 + stepUp.(r, e[1])).midicps, \slide, 0.03, \slur, 1] } { [] } } };
+							note.(\horn, when + p[\late], [\freq, (r[\root] + 24 + e[1]).midicps,
+								\dur, ((e[2] * if(lastLap) { 1.4 } { 1 }) + if(joined) { 0.35 } { 0 }) * stepDur, \amp, e[3] * p[\gain] * trim,
+								\fall, if(lastLap) { 1 } { 0 }] ++ tone ++ more);
+						};
+					};
+					if(ph.notNil and: { ph[i][\grace] } and: { e[0] == ((rel + 1) % 32) } and: { (vz[\to] - (n + 1)) > 32 }) {
+						var p = ph[i], at = when - (if(n.odd) { swingOdd } { 0 }) + stepDur + (if(n.even) { swingOdd } { 0 }) + p[\late] - p[\lead];
+						note.(\horn, at, [\freq, (r[\root] + 24 + stepUp.(r, e[1])).midicps, \dur, p[\lead],
+							\amp, e[3] * p[\gain] * 0.5 * trim, \fall, 0] ++ tone);
 					};
 				};
 			},
@@ -777,6 +853,8 @@
 		};
 		var straight = brk and: { brkDouble };
 		var swing = if(step.odd) { ((if(straight) { 0 } { riddim[\swing] }) + ((ctx[\deskGet].(\x_shuffle) ? 0) * 0.2)) * stepDur } { 0 };
+		// (What an odd step is late by, for a grace note sent a step ahead: `visit`.)
+		var swingAll = (swingOdd = ((if(straight) { 0 } { riddim[\swing] }) + ((ctx[\deskGet].(\x_shuffle) ? 0) * 0.2)) * stepDur);
 		var trim = ctx[\deskGet].(\band_trim).dbamp;
 		var t = when + swing, td = t + if(straight) { 0 } { riddim[\lag] }, tOuter = t;
 		// The character dials for the sound, read at every step so that

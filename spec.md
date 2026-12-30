@@ -3305,6 +3305,176 @@ Alongside them, the same day: bus drive 6 dB, echo drive 9 dB, echo loop
 low-pass 2.2 kHz, chamber 5 s and darker, and record crackle in the room
 tone (`room_crackle`).
 
+### Next-generation sounds
+
+Built on 2026-12-30 from [`NEXT_GEN_SOUNDS.md`](NEXT_GEN_SOUNDS.md), his
+ask ("build the plan"): newer instruments for the voices that are not the
+bass, with no samples, each behind a dial that rests at 0. Its section 7
+(a review of the plan against the code) is followed where it differs from
+the sections before it. None of it has been heard.
+
+How it is made, the same for every part:
+
+- **The band's own voices are not touched.** A newer instrument is a
+  SynthDef of its own (`engine/band.scd`, "the next-generation voices")
+  and a voice of its own (`web/.../dsp/organic.rs`), and `plan` in
+  `band.scd` and `Band::note` choose between the old and the new as a
+  note starts, from the desk's dials. They are the desk's dials, as
+  `x_melodica_mellow` is: the note is the same note, and no fixture
+  moves. With the dials at 0 the browser engine renders the file it
+  rendered before, byte for byte (40 s each of `dub plate`, `piano
+  house`, `lovers rock` and `chill hip hop` with the melodica and the
+  horn let in, against a build of the commit before).
+- **How hard a note is played** is its level over the band's trim
+  (`velOf`; `Dials::vel`): the newer voices are brighter for a harder
+  note, and Band trim does not change their tone. The trim reaches the
+  browser's engine as a control (`ctl::BAND_TRIM`) for this.
+- **Their noise and their differences from note to note** come, in the
+  browser engine, from a generator of their own (`Organic::rng`): a
+  newer voice leaves every other voice's noise as it was.
+- **One note at a time from both engines**: `scripts/dev-voices.py`
+  renders a list of notes (`scripts/voices/`) from SuperCollider with no
+  audio device (`scripts/dev-voices.scd`, offline) and from the browser
+  engine (`spacedub-cli voices`), and compares peak, level, the side,
+  and seven bands. A voice that is another every time is measured over
+  twelve notes. This is where the two are compared, not
+  `dev-compare.py`, whose strips are shared.
+
+**Batch 1: the warm grit, the lead, its phrasing.**
+
+- **Warm grit** (`x_warm_crunch`, Tone, under Crunchier). Crunch on a
+  held note is a low sample rate and few bits (`crunchFn`). The dial
+  crossfades that, on the melodica and the lead, the horn, the stab, the
+  skank, the organ, the piano, the supersaw and the vocal chop, to
+  `warmFn`: the note times 1 + 2.8 crunch, plus 0.22 crunch of its
+  square, through `tanh`, the DC taken off, a low-pass from 16 kHz down
+  to 3.8 kHz as Crunch rises, at the crunch's own gain for a quiet note,
+  and mixed in as the crunch is (all of it from Crunch 25%, or 50% on
+  the voices that take half). With Crunch at 0 it is not in the sound at
+  all, sample for sample. The drums, the bass and the acid voices keep
+  the sampler: his preset's drums were the part the crunch suited.
+  In SuperCollider each of the eight is built twice (`tonal`): under
+  its own name with the crunch, the graph it always was, and with a W
+  on its name with `warmFn`, asked for only with the dial up.
+  Measured, one note with Crunch at 50%: above 6 kHz the melodica has
+  25 dB less, the piano 68, the stab 35 and the organ 60; the level
+  moves by under 0.1 dB; the two engines agree within 0.3 dB in level
+  and 1.3 dB in any band above the floor. The plan's diagnosis was
+  corrected by its review: at Crunch 25% the steps are 1/1288, not
+  1/40, so this is a dial for a kind of grit and not a repair.
+- **Lead instrument** (`x_lead_voice`, Visitors; snaps on the station):
+  what plays the melodica's hooks. 0 the melodica; to 25% the **reed**
+  (`sdLeadReed`: one sine whose phase its own pitch bends, more with
+  more breath, through a one-sided soft clip; a valve's click; air; a
+  box of three resonances a little apart on the two sides; a pitch that
+  sags 10 cents as the breath ends); to 50% the **flute**
+  (`sdLeadFlute`: a tone, an octave that comes in above a threshold of
+  breath, a puff of air, breath at the note's pitch rung by a comb the
+  pipe's length; it starts 18 cents flat); to 75% the **mallet**
+  (`sdLeadMallet`: five modes as damped cosines, a kalimba's ratios
+  with Mellow at 0 and a wooden bar's at 1, weighted by a strike
+  position drawn for every note, shorter the higher the bar, the upper
+  modes to either side, a mode near half the sample rate faded out);
+  above that the **kora** (`sdLeadKora`: two `Pluck` strings 0.18%
+  apart, one to a side, and two resonances of a gourd). Each takes
+  Mellow melodica (darker, softer, up to 3 dB quieter) and the warm
+  grit, and has two high-passes at 220 Hz.
+  The kora's strings are plucked by a triangle with its corner at the
+  plucking point and a little noise, not by noise alone as the plan
+  had it: a string plucked by noise is as loud as its one period of
+  noise happens to be, and two notes were 5 dB apart.
+  Levels (`leadLevel`, `leadUp`), against the melodica with Mellow at
+  70%: the reed and the flute within 1 dB of its average level from
+  311 to 880 Hz, peaking 3.5 dB under it; the mallet and the kora,
+  which die away, peaking 3 to 3.5 dB over it and between 1 dB over
+  and 6 dB under it on average. Under 160 Hz each has less than -93 dB. The two engines
+  agree within 1.4 dB in every band above the floor.
+- **Lead phrasing** (`x_lead_feel`, Visitors; a dial of the riddim):
+  the hook and the horn's answer as a phrase (`leadPhrase` in
+  `seq.scd`, `lead_phrase` in `seq.rs`). The level swells and falls
+  over the phrase (0.82, 1.05, 0.92, 0.72); a note within a fourth and
+  a quarter note of the one before is joined to it at odds of 65% of
+  the dial (a glide of 45 to 85 ms, no attack of its own, the note
+  before held a third of a sixteenth longer); every note but the first
+  is up to 24 ms late; and the middle note, at odds of a quarter of the
+  dial, has a grace note of the scale's next step up 45 to 65 ms ahead.
+  A generator of its own, four numbers a note: nothing else moves, and
+  at 0 it is not asked. The grace note is sent a step ahead of its
+  note, so it is never late for the server. In forty hooks of `dub
+  plate` at full, 29 of 168 notes are joined and 5 have a grace note.
+  **The glide is heard on the four newer leads and (batch 2) the newer
+  horn.** The melodica and the horn as they were have no glide and get
+  the rest; the mallet and the kora strike a joined note more softly
+  and do not glide. The melodica and the horn have six voices each in
+  the browser engine where they had four (a held-over note and a grace
+  note are more at once).
+- **Checked**: `tests/next_gen_sounds.rs` (the warm grit; the four
+  leads at 44.1, 48 and 96 kHz and three pitches; a harder note is
+  brighter; the phrasing; a minute of `dub plate` on each lead with
+  everything at full: no note cut short, no more under 160 Hz, under
+  the limiter). `sc_perf_94` and `95` are new from the dev engine
+  (`dub plate` with the phrasing at 80%; `melodic`, 48 bars at full,
+  with grace notes) and the browser engine matches both; `sc_perf_86`
+  and `9`, posted again with the phrasing at 0, were byte for byte the
+  repo's. The dev engine played every lead for a minute with no error.
+
+**Batch 2: the newer visitors** (`x_organic_vox`, "Living visitors",
+Visitors).
+
+- **The dial is how much of a note is the newer instrument's.** `plan`
+  and `Band::note` play both: the old voice at the root of what is left
+  and the new one at the root of the dial (as the machine's snare is
+  mixed, and for its reason), and at 1 the new one alone. So it is a
+  fader between two instruments, and half way a note costs two voices.
+  The plan's review asked that the old graph not run a crossfade at
+  rest: it does not, the choice is made before a synth is.
+- **The horn** (`sdHornO`): two players, each a sine whose phase its
+  own pitch bends, by an index that comes up over 75 ms and falls as
+  the note is held; a bell of two bands, the low part and a fifth of
+  the whole; air; the second player 9 to 16 ms behind (drawn for each
+  note), duller, its pitch wandering. It keeps the old horn's scoop,
+  vibrato and fall, and takes the phrasing's glide. Measured: in its
+  first 40 ms it has 33 dB less above 1 kHz than under it and a tenth
+  of a second on 17 dB less; the old horn has 12 and 7. So it is a
+  darker horn as well as one that speaks before its brass. (As the
+  plan had it, with an index to 2.7 and no plain part, it was 21 dB
+  down above 1 kHz. It was opened to 17.)
+- **The sigh** (`sdSighO`): each of its two notes is three voices
+  across the two sides with a drift each, a saw through a low-pass at
+  4.5 times the note for a throat, five formants from "ah" to "oo", and
+  breath that grows. **The chop** (`sdVoxO`): the same throat, a puff
+  of air on the front, four formants, softer ends.
+  **Which formants are turned over was measured, not taken from the
+  plan.** Two band-passes side by side cancel between them when they
+  have the same sign. By the sums of their responses, turning the
+  second over fills the band between the first two by 10 to 13 dB (the
+  sigh) and 6 to 14 dB (the chop) and costs 4 to 9 dB between the
+  second and third; turning every other one over, as the plan had it,
+  deepens the gaps above by up to 12 dB more. The second alone is
+  turned over.
+- **The siren** (`sdSirenO`): the rate drifts by 3.5%, the sweep's
+  corners are rounded over 4 ms, a resonant low-pass follows the pitch
+  at 2.4 times it, a one-sided soft clip, two high-passes at 150 Hz,
+  and it is 18% quieter at the top of each sweep.
+- **The drone** (`sdDroneO`): the old one with its two upper partials
+  and a third (4.18 times the pitch) each swelling and fading on a
+  clock of its own, and its rosin too.
+- **Levels** (`voxLevel`), against the old voices in the browser
+  engine: the horn within 1.5 dB, the sigh 0.4, the chop -1.4 to +2.4
+  by vowel, the drone -1.3; the siren 2.5 dB under on average and 2.5
+  over at its peaks (its filter rings). Half way along the dial each is
+  within 1.7 dB of the old one's level, but the chop on "eh" (+3.7).
+  None has more under 160 Hz than the old one by over 4 dB, and the
+  siren has 13 dB less. The two engines agree within 1.5 dB in most
+  bands and 3.2 dB at the widest (the horn's two players, over six
+  notes).
+- **Found on the way, not changed**: SuperCollider's old siren has
+  more under 160 Hz than the browser's (`docs/BUGS.md`, under "Left").
+- **Checked**: `tests/next_gen_sounds.rs` (levels at three rates, the
+  horn's front); the dev engine played all five with the dial at 1 and
+  at a half with no error; `sc_perf_86` posted with the desk's dials up
+  was byte for byte the repo's.
+
 ## 7. The riddim
 
 A riddim is the unit of composition. It is generated whole from a single seed

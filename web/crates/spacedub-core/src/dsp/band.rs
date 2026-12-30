@@ -8,6 +8,7 @@
 use super::ugens::*;
 use crate::events::{np, voice, NoteArgs};
 use crate::prng::Xo;
+use super::organic::{Dials, Organic};
 
 /// What a voice needs from the engine while it plays.
 pub struct Cx<'a> {
@@ -18,33 +19,41 @@ pub struct Cx<'a> {
 }
 
 #[derive(Clone, Copy, Default)]
-struct Hdr {
-    on: bool,
-    born: u64,
+pub(crate) struct Hdr {
+    pub(crate) on: bool,
+    pub(crate) born: u64,
     /// Samples since the note began.
-    k: u64,
+    pub(crate) k: u64,
     /// Samples of the first block to wait through.
-    wait: usize,
+    pub(crate) wait: usize,
     /// The note ends when `k` reaches this.
-    end: u64,
+    pub(crate) end: u64,
 }
 impl Hdr {
-    fn start(&mut self, born: u64, wait: usize, seconds: f32, sr: f32) {
+    pub(crate) fn start(&mut self, born: u64, wait: usize, seconds: f32, sr: f32) {
         *self = Hdr { on: true, born, k: 0, wait, end: (seconds * sr) as u64 + 1 };
     }
 }
 
 /// `Pan2`: equal power.
 #[inline]
-fn pan2(pos: f32) -> (f32, f32) {
+pub(crate) fn pan2(pos: f32) -> (f32, f32) {
     let a = (clipf(pos, -1.0, 1.0) + 1.0) * std::f32::consts::FRAC_PI_4;
     (a.cos(), a.sin())
 }
 
 /// Crunch: hard clipping, a low sample rate and few bits, as an old
 /// sampler has. The level is brought back down afterwards.
+///
+/// `warm` (`x_warm_crunch`; NEXT_GEN_SOUNDS.md, 1A) crossfades that, on the
+/// tonal voices, to another kind of grit: the note driven into a soft
+/// clip that leans to one side (a second harmonic, as tape and valves
+/// give), its top rolled off, with no held samples and no steps. It is as
+/// loud as the crunch is for a quiet note, and like the crunch it is not
+/// there at all with Crunch at 0. At 0 this is the crunch it was, sample
+/// for sample. The same sum is `warmFn` in `engine/band.scd`.
 #[derive(Clone, Copy, Default)]
-struct Crunch {
+pub(crate) struct Crunch {
     phase: f64,
     held: f32,
     lp: Biquad,
@@ -53,9 +62,16 @@ struct Crunch {
     pre: f32,
     post: f32,
     mix: f32,
+    amt: f32,
+    warm: f32,
+    wg: f32,
+    wk: f32,
+    wpost: f32,
+    wleak: LeakDc,
+    wlp: Biquad,
 }
 impl Crunch {
-    fn new(crunch: f32, low_rate: f32, sr: f32) -> Crunch {
+    pub(crate) fn new(crunch: f32, low_rate: f32, sr: f32) -> Crunch {
         let crunch = clipf(crunch, 0.0, 1.0);
         let rate = linexp(crunch, 0.0, 1.0, 22000.0, low_rate);
         Crunch {
@@ -67,10 +83,32 @@ impl Crunch {
             pre: 1.0 + crunch * 4.0,
             post: 1.0 / (1.0 + crunch * 1.2),
             mix: clipf(crunch * 4.0, 0.0, 1.0),
+            amt: crunch,
+            ..Crunch::default()
         }
     }
+    /// The same crunch, `warm` of the way to the warm grit.
+    pub(crate) fn warm(mut self, warm: f32, sr: f32) -> Crunch {
+        self.warm = clipf(warm, 0.0, 1.0);
+        if self.warm > 0.0 {
+            let c = self.amt;
+            self.wg = 1.0 + c * 2.8;
+            self.wk = 0.22 * c;
+            self.wpost = (1.0 + c * 4.0) / ((1.0 + c * 1.2) * self.wg);
+            self.wleak = LeakDc::new(0.9995, sr);
+            self.wlp = Biquad::new(lpf(linexp(c, 0.0, 1.0, 16000.0, 3800.0).min(sr * 0.45), sr));
+        }
+        self
+    }
     #[inline]
-    fn next(&mut self, sig: f32) -> f32 {
+    fn blend(&mut self, sig: f32, c: f32) -> f32 {
+        let x = sig * self.wg;
+        let s = self.wlp.next(self.wleak.next((x + self.wk * x * x).tanh())) * self.wpost;
+        let s = sig + (s - sig) * self.mix;
+        c + (s - c) * self.warm
+    }
+    #[inline]
+    pub(crate) fn next(&mut self, sig: f32) -> f32 {
         if self.mix <= 0.0 {
             return sig;
         }
@@ -82,11 +120,16 @@ impl Crunch {
         self.phase += self.inc;
         let c = (self.held / self.q + 0.5).floor() * self.q;
         let c = self.lp.next(c) * self.post;
-        sig + (c - sig) * self.mix
+        let c = sig + (c - sig) * self.mix;
+        if self.warm > 0.0 {
+            self.blend(sig, c)
+        } else {
+            c
+        }
     }
     /// The same clock for a second channel: call after `next` on the first.
     #[inline]
-    fn next_with(&mut self, sig: f32, tick: bool) -> f32 {
+    pub(crate) fn next_with(&mut self, sig: f32, tick: bool) -> f32 {
         if self.mix <= 0.0 {
             return sig;
         }
@@ -96,10 +139,15 @@ impl Crunch {
         }
         let c = (self.held / self.q + 0.5).floor() * self.q;
         let c = self.lp.next(c) * self.post;
-        sig + (c - sig) * self.mix
+        let c = sig + (c - sig) * self.mix;
+        if self.warm > 0.0 {
+            self.blend(sig, c)
+        } else {
+            c
+        }
     }
     #[inline]
-    fn will_tick(&self) -> bool {
+    pub(crate) fn will_tick(&self) -> bool {
         self.phase >= 1.0
     }
 }
@@ -2691,6 +2739,9 @@ thread_local! {
     /// is a note the two engines play differently: the tests hold it at 0.
     static CUT_SHORT: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
+pub(crate) fn note_cut_short() {
+    CUT_SHORT.with(|c| c.set(c.get() + 1));
+}
 /// Notes cut short by a full pool so far, on this thread.
 pub fn cut_short() -> u64 {
     CUT_SHORT.with(|c| c.get())
@@ -2747,6 +2798,10 @@ pool!(slot_mperc, MPerc);
 pub struct Band {
     /// `x_melodica_mellow`, set by the engine before a note starts.
     pub mellow: f32,
+    /// The next-generation sounds' dials (NEXT_GEN_SOUNDS.md), set by the
+    /// engine before a note starts, and the newer voices they ask for.
+    pub dials: Dials,
+    org: Organic,
     bass: Vec<Bass>,
     growl: Vec<Growl>,
     mid: Vec<Growl>,
@@ -2781,6 +2836,8 @@ impl Band {
         warm();
         Band {
             mellow: 0.0,
+            dials: Dials::default(),
+            org: Organic::new(sr),
             bass: vec![Bass::default(); 4],
             growl: (0..8).map(|_| Growl::new(sr, rng)).collect(),
             mid: (0..4).map(|_| Growl::new(sr, rng)).collect(),
@@ -2793,11 +2850,13 @@ impl Band {
             skank: (0..4).map(|_| Skank::new(sr, rng)).collect(),
             // (Ten organs: the pad holds four at a chord's change.)
             organ: vec![Organ::default(); 10],
-            melodica: vec![Melodica::default(); 4],
+            // (Six melodicas and six horns: with the phrasing up, `x_lead_feel`,
+            // a note is held into the next and a grace note is one more.)
+            melodica: vec![Melodica::default(); 6],
             perc: vec![Perc::default(); 8],
             sigh: vec![Sigh::default(); 3],
             siren: vec![Siren::default(); 2],
-            horn: vec![Horn::default(); 4],
+            horn: vec![Horn::default(); 6],
             drone: vec![Drone::default(); 2],
             acid_stab: vec![Acid::default(); 6],
             acid_perc: vec![Acid::default(); 6],
@@ -2820,6 +2879,46 @@ impl Band {
     pub fn note(&mut self, v: u8, p: &NoteArgs, wait: usize, cx: &mut Cx) {
         self.born += 1;
         let b = self.born;
+        let d = self.dials;
+        // The warm grit (`x_warm_crunch`) on the tonal voices: nothing with
+        // the dial at 0.
+        macro_rules! warm1 {
+            ($v:ident) => {
+                if d.warm > 0.0 {
+                    $v.crunch = $v.crunch.warm(d.warm, cx.sr);
+                }
+            };
+        }
+        macro_rules! warm2 {
+            ($v:ident) => {
+                if d.warm > 0.0 {
+                    $v.cl = $v.cl.warm(d.warm, cx.sr);
+                    $v.cr = $v.cr.warm(d.warm, cx.sr);
+                }
+            };
+        }
+        // The lead on one of the four newer instruments (`x_lead_voice`).
+        if v == voice::MELODICA && d.lead_kind() > 0 {
+            self.org.lead(d.lead_kind(), p, self.mellow, &d, b, wait, cx.sr, cx.lowest);
+            return;
+        }
+        // A newer voice (`x_organic_vox` and the rest): the dial is how much
+        // of the note is its, at the root of the dial, with the old voice
+        // under it at the root of what is left.
+        let o = Organic::has(v, &d);
+        let mut shared = *p;
+        let p = if o > 0.0 {
+            let amp = arg(p[np::AMP], 1.0);
+            shared[np::AMP] = amp * o.sqrt();
+            self.org.note(v, &shared, d.vel(p), &d, b, wait, cx.sr, cx.lowest);
+            if o >= 1.0 {
+                return;
+            }
+            shared[np::AMP] = amp * (1.0 - o).sqrt();
+            &shared
+        } else {
+            p
+        };
         match v {
             voice::BASS => slot_bass(&mut self.bass).start(p, b, wait, cx),
             voice::GROWL => slot_growl(&mut self.growl).start(p, b, wait, cx),
@@ -2827,24 +2926,60 @@ impl Band {
             voice::KICK => slot_kick(&mut self.kick).start(p, b, wait, cx),
             voice::SNARE => slot_snare(&mut self.snare).start(p, b, wait, cx),
             voice::HAT => slot_hat(&mut self.hat).start(p, b, wait, cx),
-            voice::STAB => slot_stab(&mut self.stab).start(p, b, wait, cx),
-            voice::SKANK => slot_skank(&mut self.skank).start(p, b, wait, cx),
-            voice::ORGAN => slot_organ(&mut self.organ).start(p, b, wait, cx),
-            voice::MELODICA => slot_melodica(&mut self.melodica).start(p, self.mellow, b, wait, cx),
+            voice::STAB => {
+                let v = slot_stab(&mut self.stab);
+                v.start(p, b, wait, cx);
+                warm2!(v);
+            }
+            voice::SKANK => {
+                let v = slot_skank(&mut self.skank);
+                v.start(p, b, wait, cx);
+                warm1!(v);
+            }
+            voice::ORGAN => {
+                let v = slot_organ(&mut self.organ);
+                v.start(p, b, wait, cx);
+                warm1!(v);
+            }
+            voice::MELODICA => {
+                let v = slot_melodica(&mut self.melodica);
+                v.start(p, self.mellow, b, wait, cx);
+                warm1!(v);
+            }
             voice::PERC => slot_perc(&mut self.perc).start(p, b, wait, cx),
             voice::SIGH => slot_sigh(&mut self.sigh).start(p, b, wait, cx),
             voice::SIREN => slot_siren(&mut self.siren).start(p, b, wait, cx),
-            voice::HORN => slot_horn(&mut self.horn).start(p, b, wait, cx),
+            voice::HORN => {
+                let v = slot_horn(&mut self.horn);
+                v.start(p, b, wait, cx);
+                warm1!(v);
+            }
             voice::DRONE => slot_drone(&mut self.drone).start(p, b, wait, cx),
             voice::ACID_STAB => slot_acid(&mut self.acid_stab).start(p, b, wait, cx),
             voice::ACID_PERC => slot_acid(&mut self.acid_perc).start(p, b, wait, cx),
             voice::CLAP => slot_clap(&mut self.clap).start(p, b, wait, cx),
             voice::HOUSE_BASS => slot_house_bass(&mut self.house_bass).start(p, b, wait, cx),
-            voice::PIANO => slot_piano(&mut self.piano).start(p, b, wait, cx),
-            voice::VOX => slot_vox(&mut self.vox).start(p, b, wait, cx),
+            voice::PIANO => {
+                let v = slot_piano(&mut self.piano);
+                v.start(p, b, wait, cx);
+                warm2!(v);
+            }
+            voice::VOX => {
+                let v = slot_vox(&mut self.vox);
+                v.start(p, b, wait, cx);
+                warm1!(v);
+            }
             voice::SWEEP => slot_sweep(&mut self.sweep).start(p, b, wait, cx),
-            voice::SUPER => slot_super(&mut self.sup).start(p, b, wait, cx),
-            voice::SUPER_PAD => slot_super(&mut self.sup_pad).start(p, b, wait, cx),
+            voice::SUPER => {
+                let v = slot_super(&mut self.sup);
+                v.start(p, b, wait, cx);
+                warm2!(v);
+            }
+            voice::SUPER_PAD => {
+                let v = slot_super(&mut self.sup_pad);
+                v.start(p, b, wait, cx);
+                warm2!(v);
+            }
             voice::MPERC => slot_mperc(&mut self.mperc).start(p, b, wait, cx),
             voice::EIGHT => slot_bass(&mut self.eight).start_eight(p, b, wait, cx),
             _ => {}
@@ -2891,6 +3026,7 @@ impl Band {
         run!(self.siren, 12);
         run!(self.horn, 13);
         run!(self.drone, 14);
+        self.org.render(bus, live, cx.sr, cx.lowest);
     }
 
     /// Stop every note at once.
@@ -2899,5 +3035,6 @@ impl Band {
             ($($l:expr),*) => { $(for v in $l.iter_mut() { v.h.on = false; })* };
         }
         off!(self.bass, self.growl, self.mid, self.kick, self.snare, self.hat, self.stab, self.skank, self.organ, self.melodica, self.perc, self.sigh, self.siren, self.horn, self.drone, self.acid_stab, self.acid_perc, self.clap, self.house_bass, self.piano, self.vox, self.sweep, self.sup, self.sup_pad, self.mperc, self.eight);
+        self.org.panic();
     }
 }

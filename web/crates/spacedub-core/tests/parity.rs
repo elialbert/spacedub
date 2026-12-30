@@ -566,106 +566,19 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 91, preset: "space echo", unix: 1798315200.0, bar: 24, bars: 16, sets: &[("x_between", 1.0)] },
     Passage { n: 92, preset: "ukg bounce", unix: 1798315200.0, bar: 24, bars: 16, sets: &[("x_between", 0.5)] },
     Passage { n: 93, preset: "dubstep", unix: 1798322400.0, bar: 16, bars: 16, sets: &[("x_between", 1.0)] },
+    // The lead's phrasing (`x_lead_feel`): a hook and the horn's answer with
+    // slurs, and forty-eight bars at full with grace notes.
+    Passage { n: 94, preset: "dub plate", unix: 1798315200.0, bar: 128, bars: 16, sets: &[("x_lead_feel", 0.8)] },
+    Passage { n: 95, preset: "melodic", unix: 1798322400.0, bar: 16, bars: 48, sets: &[("x_subject", 0.5), ("feel_restless", 1.0), ("x_lead_feel", 1.0)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.
 fn slot(voice: &str, name: &str) -> usize {
-    use spacedub_core::events::np;
-    let acid = voice.starts_with("acid");
-    match name {
-        // Builds and drops: the kick's fall, and the sweep's pitched layer.
-        "sweep" => np::K_SWEEP,
-        "impact" => np::IMPACT,
-        "pitch" => np::PITCH,
-        "pitchMix" => np::PITCH_MIX,
-        "rootHz" => np::ROOT_HZ,
-        "octaves" => np::OCTAVES,
-        "noiseMix" => np::NOISE_MIX,
-        "amp" => np::AMP,
-        "freq" => np::FREQ,
-        "dur" => np::DUR,
-        "crunch" => np::CRUNCH,
-        "deep" => np::DEEP,
-        "organic" => np::ORGANIC,
-        "pan" => np::PAN,
-        "from" => np::FROM,
-        "slide" => np::SLIDE,
-        "tone" => np::TONE,
-        "shape" => np::SHAPE,
-        "attack" => if voice.starts_with("super") { np::S_ATTACK } else { np::ATTACK },
-        "pres" => np::PRES,
-        "rel" => np::REL,
-        "tail" => np::TAIL,
-        "open" => np::OPEN,
-        "res" => if acid { np::ACID_RES } else { np::RES },
-        "grit" => np::GRIT,
-        "pulse" => np::PULSE,
-        "pulseHz" => np::PULSE_HZ,
-        "pluck" => if voice.starts_with("super") { np::S_PLUCK } else { np::PLUCK },
-        "cutTo" => np::CUT_TO,
-        "detune" => np::DETUNE,
-        "string" => np::STRING,
-        "inharm" => np::INHARM,
-        "tremor" => np::TREMOR,
-        "swell" => np::SWELL,
-        "bloom" => np::BLOOM,
-        "ghost" => np::GHOST,
-        "fund" => np::FUND,
-        "fold" => np::FOLD,
-        "freqs" => np::F0,
-        "cutoff" => np::CUTOFF,
-        "decay" => np::DECAY,
-        // More bass: the wobble's figure, where the note starts in its eight
-        // bars and whether the FM voice answers; the square articulated.
-        "fm" => if voice == "houseBass" { np::R_FM } else { np::FM },
-        "fig" => np::R_FIG,
-        "pos" => np::R_POS,
-        "art" => np::SQ_ART,
-        "fmRatio" => if acid { np::ACID_FM_RATIO } else { np::FM_RATIO },
-        "phaser" => np::PHASER,
-        "phHz" => np::PH_HZ,
-        "slap" => np::SLAP,
-        "shake" => np::SHAKE,
-        "mode" => np::MODE,
-        "lo" => np::LO,
-        "hi" => np::HI,
-        "rate" => np::RATE,
-        "fall" => np::FALL,
-        "accent" => np::ACID_ACCENT,
-        "squelch" => np::ACID_SQUELCH,
-        "chirpHz" => np::ACID_CHIRP_HZ,
-        "vowel" => if acid { np::ACID_VOWEL } else { np::VOWEL },
-        "punch" => np::PUNCH,
-        "kind" => np::KIND,
-        // The break: the ride and the break's pitch on the hat.
-        "move" => np::R_MOVE,
-        "ring" => np::RING,
-        "tune" => np::H_TUNE,
-        "bright" => np::BRIGHT,
-        "scoop" => np::SCOOP,
-        // Machine drums: how far the snare and the hat are a machine's.
-        "machine" => np::MACHINE,
-        // The 808: whether a kick stood down for the note.
-        "front" => np::E_FRONT,
-        _ => panic!("an argument this test does not know: {} {}", voice, name),
-    }
+    spacedub_core::events::arg_slot(voice, name).unwrap_or_else(|| panic!("an argument this test does not know: {} {}", voice, name))
 }
 
 fn voice_name(v: u8) -> &'static str {
-    match v {
-        15 => "acidStab",
-        16 => "acidPerc",
-        17 => "clap",
-        18 => "houseBass",
-        19 => "piano",
-        20 => "vox",
-        21 => "sweep",
-        22 => "super",
-        23 => "superPad",
-        24 => "mperc",
-        25 => "eight",
-        _ => spacedub_core::events::BAND[v as usize],
-    }
+    spacedub_core::events::voice_name(v)
 }
 
 #[test]

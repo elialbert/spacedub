@@ -1,0 +1,37 @@
+# NEXT_GEN_SOUNDS.md, batch 1: the warm grit and the four lead instruments.
+# name | voice | seconds | dials | arguments [| like OTHER]
+mel_old      | melodica | 2.0 | mellow=0.7 | freq=440 dur=0.6 amp=0.4
+mel_old_lo   | melodica | 2.0 | mellow=0.7 | freq=311 dur=0.6 amp=0.34
+reed         | melodica | 2.0 | mellow=0.7 lead=0.2 | freq=440 dur=0.6 amp=0.4 | like mel_old
+reed_lo      | melodica | 2.0 | mellow=0.7 lead=0.2 | freq=311 dur=0.6 amp=0.34 | like mel_old_lo
+reed_slur    | melodica | 2.0 | mellow=0.7 lead=0.2 | freq=440 dur=0.6 amp=0.4 from=392 slide=0.06 slur=1 | like mel_old
+reed_m0      | melodica | 2.0 | lead=0.2 | freq=440 dur=0.6 amp=0.4
+flute        | melodica | 2.0 | mellow=0.7 lead=0.45 | freq=440 dur=0.6 amp=0.4 | like mel_old
+flute_lo     | melodica | 2.0 | mellow=0.7 lead=0.45 | freq=311 dur=0.6 amp=0.34 | like mel_old_lo
+flute_slur   | melodica | 2.0 | mellow=0.7 lead=0.45 | freq=440 dur=0.6 amp=0.4 from=392 slide=0.06 slur=1 | like mel_old
+mallet       | melodica | 2.5x12 | mellow=0.7 lead=0.7 | freq=440 dur=0.6 amp=0.4 | like mel_old
+mallet_lo    | melodica | 2.5x12 | mellow=0.7 lead=0.7 | freq=311 dur=0.6 amp=0.34 | like mel_old_lo
+mallet_m0    | melodica | 2.5x12 | lead=0.7 | freq=880 dur=0.3 amp=0.4
+kora         | melodica | 2.5x12 | mellow=0.7 lead=0.95 | freq=440 dur=0.6 amp=0.4 | like mel_old
+kora_lo      | melodica | 2.5x12 | mellow=0.7 lead=0.95 | freq=311 dur=0.6 amp=0.34 | like mel_old_lo
+# The warm grit: each tonal voice with Crunch up, as it was and warm.
+mel_cr       | melodica | 2.0 | mellow=0.7 | freq=440 dur=0.6 amp=0.4 crunch=0.5
+mel_warm     | melodica | 2.0 | mellow=0.7 warm=1 | freq=440 dur=0.6 amp=0.4 crunch=0.5 | like mel_cr
+mel_warm0    | melodica | 2.0 | mellow=0.7 warm=1 | freq=440 dur=0.6 amp=0.4 | like mel_old
+horn_cr      | horn | 2.0 | | freq=220 dur=0.6 amp=0.4 crunch=0.5
+horn_warm    | horn | 2.0 | warm=1 | freq=220 dur=0.6 amp=0.4 crunch=0.5 | like horn_cr
+piano_cr     | piano | 2.0 | | freqs=220/261.6/329.6/392 amp=0.4 crunch=0.5
+piano_warm   | piano | 2.0 | warm=1 | freqs=220/261.6/329.6/392 amp=0.4 crunch=0.5 | like piano_cr
+piano_half   | piano | 2.0 | warm=0.5 | freqs=220/261.6/329.6/392 amp=0.4 crunch=0.5 | like piano_cr
+stab_cr      | stab | 2.0 | | freqs=220/261.6/329.6/392 amp=0.4 crunch=0.5
+stab_warm    | stab | 2.0 | warm=1 | freqs=220/261.6/329.6/392 amp=0.4 crunch=0.5 | like stab_cr
+skank_cr     | skank | 1.0 | | freqs=220/261.6/329.6/392 amp=0.4 crunch=0.5
+skank_warm   | skank | 1.0 | warm=1 | freqs=220/261.6/329.6/392 amp=0.4 crunch=0.5 | like skank_cr
+organ_cr     | organ | 1.0 | | freqs=220/261.6/329.6 amp=0.4 crunch=0.5 dur=0.3
+organ_warm   | organ | 1.0 | warm=1 | freqs=220/261.6/329.6 amp=0.4 crunch=0.5 dur=0.3 | like organ_cr
+super_cr     | super | 2.0 | | freqs=220/261.6/329.6/392 amp=0.4 crunch=0.5
+super_warm   | super | 2.0 | warm=1 | freqs=220/261.6/329.6/392 amp=0.4 crunch=0.5 | like super_cr
+vox_cr       | vox | 1.0 | | freq=260 amp=0.4 crunch=0.5
+vox_warm     | vox | 1.0 | warm=1 | freq=260 amp=0.4 crunch=0.5 | like vox_cr
+reed_cr      | melodica | 2.0 | mellow=0.7 lead=0.2 | freq=440 dur=0.6 amp=0.4 crunch=0.5
+reed_warm    | melodica | 2.0 | mellow=0.7 lead=0.2 warm=1 | freq=440 dur=0.6 amp=0.4 crunch=0.5 | like reed_cr
