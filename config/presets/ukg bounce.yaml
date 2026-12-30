@@ -1,5 +1,6 @@
 # A spacedub preset: every dial, saved from the panel.
 # The drum bus (2026-12-29, Eli: hip hop's drums "sound a lot more compressed than what we currently have"): Drum squash 35%, Drum drive 15%, Drum snap 45%. All at 0 is the drums as they were. The melodica mellowed at 70% (his ask the same afternoon). Put back after his save of 17:14, which an engine that did not know the dials wrote without them.
+# Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -227,6 +228,7 @@ x_bass_kind: 0.096
 x_bass_layer: 0.247
 x_bass_throw: 0.14
 x_beatless: 0.0
+x_between: 0.5
 x_brake: 0.0
 x_brake_key: 0.0
 x_break: 0.8

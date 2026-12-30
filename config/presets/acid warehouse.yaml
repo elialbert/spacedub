@@ -4,6 +4,7 @@
 # Builds and drops (2026-12-28): about one short breakdown a riddim (Breakdowns 20%), the acid line opening wide into it, a snare build, a breath of a beat and a hard drop. Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # The drum bus (2026-12-29, Eli: hip hop's drums "sound a lot more compressed than what we currently have"): Drum squash 30%, Drum drive 20%, Drum snap 45%. All at 0 is the drums as they were. The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
+# Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.0
@@ -220,6 +221,7 @@ x_arc: 0.6
 x_aux_catch: 0.55
 x_b2_bass: 0.85
 x_bass_throw: 0.45
+x_between: 0.5
 x_brake: 0.51
 x_breakdown: 0.2
 x_build_filter: 0.85

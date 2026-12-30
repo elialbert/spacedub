@@ -2,6 +2,7 @@
 # Ambient dub: the ghost room with the drums out of most of it (Beatless 85%), the drone and the pad up (a fifth of it supersaw, through the ensemble), the cloud high, the tunnel, the echo's repeats ring-modulated at 20% and tuned to the key, sparser, slower, the bass in long notes, long tracks. Made from ghost room, 2026-12-29. Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
+# Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -220,6 +221,7 @@ x_aux_catch: 0.4
 x_b2_bass: 0.0
 x_bass_throw: 0.35
 x_beatless: 0.85
+x_between: 0.5
 x_brake: 0.72
 x_build_filter: 0.6
 x_causal: 1.0

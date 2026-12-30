@@ -541,12 +541,17 @@ fn the_break_at_its_most_stays_inside_the_limits() {
         assert!(db(peak(&l)) < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, db(peak(&l)));
         (pk, db(b[0]), worst, db(b[1]))
     };
-    let most: &[(&str, f64)] = &[("x_break", 1.0), ("x_break_chop", 1.0), ("x_break_grit", 1.0), ("x_break_squash", 1.0), ("x_break_pitch", -12.0), ("feel_deep", 1.0), ("x_kick_punch", 1.0)];
+    // (Between tracks at 0, where the presets have it at 50%: what is
+    // compared is one riddim with the break and without, and with a break
+    // up other dials lean. The limits above are held with it up too, by
+    // the three bass styles below and by
+    // `between_tracks_at_its_most_stays_inside_the_limits`.)
+    let most: &[(&str, f64)] = &[("x_between", 0.0), ("x_break", 1.0), ("x_break_chop", 1.0), ("x_break_grit", 1.0), ("x_break_squash", 1.0), ("x_break_pitch", -12.0), ("feel_deep", 1.0), ("x_kick_punch", 1.0)];
     each(&[("jungle dub", 0.8, 1.0), ("jungle dub", 1.0, 1.0), ("jungle dub", 0.4, 0.0), ("ukg bounce", 0.2, 0.0)], |(preset, kind, double)| {
         let mut on = most.to_vec();
         on.extend([("x_break_kind", kind), ("x_break_double", double)]);
         let mut off = on.clone();
-        off[0] = ("x_break", 0.0);
+        off[1] = ("x_break", 0.0);
         let (a, b) = (run(preset, &off), run(preset, &on));
         println!(
             "{} with Which break at {:.0}%{}: without the break peak {:.2}, under 160 Hz {:.1} (its loudest second {:.1}); with it at its most peak {:.2}, under 160 Hz {:.1} (its loudest second {:.1}), 5 to 25 Hz {:.1}",

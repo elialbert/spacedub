@@ -5,6 +5,7 @@
 # Chorus at 45% (2026-12-29; New ground, batch 2): the chorus on the electric piano, the skank, the organ and the melodica. x_chorus at 0 is the preset as it was. Not heard.
 # Record crackle in the room tone at -30 dB (2026-12-29, Eli: bring the hiss and the crackle back in small amounts for certain presets). It was a fault at -14; -80 is without. Not heard.
 # The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
+# Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -221,6 +222,7 @@ x_arc: 0.5
 x_aux_catch: 0.0
 x_b2_bass: 0.0
 x_bass_throw: 0.196
+x_between: 0.5
 x_brake: 0.05
 x_causal: 1.0
 x_chord_fm: 0.0

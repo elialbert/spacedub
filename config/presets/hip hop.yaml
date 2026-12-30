@@ -4,6 +4,7 @@
 # Boom bap, 2026-12-29 (batch 4): its drums moved from the funk break to the boom bap break of the second set (the kick on the one and swung before three, the snare on two and four, swung eighth hats). Second set of breaks off and Which break at 80% is the funk break it had. Not heard.
 # Record crackle in the room tone at -28 dB (2026-12-29, Eli: bring the hiss and the crackle back in small amounts for certain presets). It was a fault at -14; -80 is without. Not heard.
 # The drum bus (2026-12-29, Eli: hip hop's drums "sound a lot more compressed than what we currently have"): Drum squash 60%, Drum drive 40%, Drum snap 40%. All at 0 is the drums as they were. The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
+# Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -220,6 +221,7 @@ x_arc: 0.5
 x_aux_catch: 0.4
 x_b2_bass: 0.0
 x_bass_throw: 0.35
+x_between: 0.5
 x_brake: 0.5
 x_break: 0.8
 x_break_chop: 0.15

@@ -2,6 +2,7 @@
 # Footwork: 160 BPM over a riddim at 80. The footwork break at double time (the second set: five kicks to a bar, claps on two and four, three toms into the turn), in threes on about a third of the tracks, chopped hard (Chop 70%), on the machine's snare and hats (Machine drums 60%); the Slides bass, one or two long notes a bar each sliding into the next, with the 808 at 70% (seven in ten of its notes, the downbeats first, are a kick whose tail is the note, and the break's kick stands down there); vocal chops at 70%; less of the melodica and the hand drums. Its desk and its drops are jungle dub's. Made from jungle dub by an agent, 2026-12-29 (docs/NEW_GROUND_PLAN.md, batch 5). Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # The drum bus (2026-12-29, Eli: hip hop's drums "sound a lot more compressed than what we currently have"): Drum squash 45%, Drum drive 30%, Drum snap 30%. All at 0 is the drums as they were. The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"): no scoop, less vibrato, a darker and hollower reed, 5 dB quieter. 0 is the melodica it was. Not heard.
+# Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -219,6 +220,7 @@ x_arc: 0.7
 x_aux_catch: 0.0
 x_b2_bass: 0.0
 x_bass_throw: 0.28
+x_between: 0.5
 x_brake: 0.6
 x_break: 0.8
 x_break_chop: 0.7

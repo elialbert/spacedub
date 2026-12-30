@@ -524,7 +524,7 @@ Their defaults are those amounts.
 | One bass note at a time | `x_mono_bass` | off | A bass note that would still sound when the next begins is cut to end there, with a 30 ms release. |
 | Phaser on the hat | `x_phaser` | 0 | Four all-pass stages mixed with the dry hat. The notches move from note to note, over six bars. |
 | Effects change colour | `x_fx_colour` | 0 | The conductor moves `echo.hi`, `echo.lo`, `echo.wow`, `echo.flutter`, `spring.decay` and `chamber.lpf` around wherever the hand left them: darker at night, brighter with tension, and a runaway opens as it goes. Since 2026-12-29 (Eli's ask: more of the effects should change as a track goes) it also moves the phasers (`x_phase_hat`, `x_phase_chords`, `x_phase_echo`, `x_phase_fb`), the tunnel, the cloud, the ring modulator, the chorus and the second echo head (`x_tunnel`, `x_cloud`, `x_ring`, `x_chorus`, `echo.head2`), each up to 40% either way on a slow noise of its own, and the phasers' speed from half to twice; and now and then one of them **swells**: over two or four bars into a line of four it rides up, 40 to 90% of the way from where the hand left it to full, and drops back (more often with the dial and with tension, never two within sixteen bars, "hat phaser swell" and so on in "Doing now"). Only where a hand has that effect up (a twentieth or more): one that is off stays off. All of them are dials of sound ("The kinds of dial", section 10). At 0, and on Stop, they go back to the hand's values. |
-| Between tracks | `x_between` | 0 | Each riddim leans a few of the preset's dials one way or the other when it starts, and the next leans a different few: two at a touch of the dial, four at half, six at full. A dial that is off stays off; the tempo, the scale, the pickers, the switches and the levels never lean. "Now playing" says "This track: crunchier, more ghost notes, less melodica" and the board marks the dials in amber. Section 9, "Between tracks", has the list and the rules. At 0, and on Stop, every dial is where the hand left it. |
+| Between tracks | `x_between` | 0 (50% in the presets) | Each riddim leans a few of the preset's dials one way or the other when it starts, and the next leans a different few: two at a touch of the dial, four at half, six at full. A dial that is off stays off; the tempo, the scale, the pickers, the switches and the levels never lean. "Now playing" says "This track: crunchier, more ghost notes, less melodica" and the board marks the dials in amber. Section 9, "Between tracks", has the list and the rules. At 0, and on Stop, every dial is where the hand left it. |
 | One voice's high-pass sweeps | `x_strip_sweep` | 0 | A gesture: the high-pass of the stab, skank, organ, hat or snare alone rides up over two or four bars and drops back. |
 | Voices recede | `x_recede` | 0 | A gesture: some of the chords, the snare or the hat drop 8 to 14 dB dry for four or eight bars while their sends come up to -12 dB. The dry gain is the strip's `ride`, after the sends are taken, so Eli's faders are not moved. |
 | Throws of a thinned kick | `x_kick_throw` | 0 | The odds that a throw is one hit of the kick, with the kick strip's high-pass at 260 Hz for that hit, or of the second bass where the plan has one. |
@@ -3479,7 +3479,10 @@ different, not enough to invalidate the preset."
 it was built from. One dial, **Between tracks** (`x_between`, 0 to 1, in
 "What it does, and how often" on both pages, and on the board). At 0
 every riddim of a preset is dealt from the same dials, as before. It is
-0 in every preset until he has heard it.
+at 50% in every preset but `plain` and `bare`, which are one exact idea
+each, and `e1`, which is never touched (his word the evening it was
+built, before hearing it: "add 50% to all besides those two"). At 50%
+four dials lean on a track, each up to 15% of its range.
 
 - **What it does.** When a riddim starts, a few of the preset's dials
   lean one way or the other and stay there until the next riddim, which

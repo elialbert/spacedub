@@ -13,8 +13,8 @@ In both engines, on both pages and on the board. `spec.md`, section 9,
 "Between tracks", has the rules, the list and what was measured;
 [`docs/BETWEEN_TRACKS_PLAN.md`](docs/BETWEEN_TRACKS_PLAN.md) opens with
 where the build left the plan; `docs/LISTENING.md` where to start him.
-It is 0 in every preset: nothing is heard until he turns it up. Not
-heard.
+**It is at 50% in 57 presets** (his word that evening: "add 50% to all
+besides those two", `plain` and `bare`; `e1` is at 0 too). Not heard.
 
 - **Where it is**: `music/lean.rs` and `tests/between.rs`;
   `engine/desk.scd`, "between tracks" (`leanKeys`, `riddimDials`), and
@@ -33,6 +33,11 @@ heard.
   from the dev engine and matched by the browser engine unchanged; the
   dev engine played it (six dials leant, a hand kept the one it took,
   Stop put them back); `web/test/browser.mjs` with a check for it.
+- **Fixtures are posted with `x_between=0`** as well as `feel_gap=1`,
+  unless the case names the dial: every older fixture is the preset from
+  before it had the dial, and `tests/parity.rs` holds it at 0 the same
+  way. So does the break's comparison in `tests/safety.rs`. Every other
+  test plays the presets as saved, leaning.
 - **The engine is on** (his switch, 19:04) and was restarted at 19:40 with
   all of this, the band stopped; the panel too. Where the sections below
   say it is off, that was earlier in the day: everything in `main` is
@@ -361,8 +366,7 @@ last three batches has been heard.
 ## Next
 
 **Between tracks, after his ear** (the plan's step 5): the amounts, which
-leans come off the list, and which presets get the dial up (the
-suggestion is 50% on the ones he leaves running). Drum squash, Drum
+leans come off the list, and whether 50% is right on every preset. Drum squash, Drum
 drive and Kick rumble wait for his word before they lean.
 
 **Eli listens.** The plan is built and most of it has not been heard:

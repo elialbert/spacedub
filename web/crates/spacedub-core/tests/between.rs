@@ -98,13 +98,27 @@ fn the_list_is_dials_that_may_lean() {
 #[test]
 fn at_nought_nothing_moves() {
     for preset in PRESETS {
-        let a = machine(preset, &[]).day_list(U0);
+        // (The presets have the dial at 50% since 2026-12-29: `held` is
+        // the preset from before it, with no such dial in the file.)
+        let held = |sets: &[(&str, f64)]| {
+            let mut cfg = Config::from_repo(&root(), SR, TZ);
+            for y in cfg.presets.values_mut() {
+                y.remove("x_between");
+            }
+            cfg.preset_name = Some(preset.into());
+            let mut c = Controller::new(cfg);
+            for (k, v) in sets {
+                c.p(k, *v);
+            }
+            c
+        };
+        let a = held(&[]).day_list(U0);
         let b = machine(preset, &[("x_between", 0.0)]).day_list(U0);
         assert_eq!(a.len(), b.len());
         for (x, y) in a.iter().zip(b.iter()) {
             assert!(x.riddim.seed == y.riddim.seed && x.riddim.feel == y.riddim.feel && x.start == y.start, "{}", preset);
         }
-        let mut s = Sim::new(preset, &[], U0);
+        let mut s = Sim::new(preset, &[("x_between", 0.0)], U0);
         let before: Vec<f64> = s.c.desk.values.clone();
         s.run(2.0);
         assert!(s.c.lean.map.is_empty() && s.c.lean.text.is_empty());
@@ -120,7 +134,7 @@ fn at_nought_nothing_moves() {
 #[test]
 fn the_three_rules_and_how_far() {
     for preset in PRESETS {
-        let c0 = machine(preset, &[]);
+        let c0 = machine(preset, &[("x_between", 0.0)]);
         let c = machine(preset, &[("x_between", 1.0)]);
         let plain = c0.day_list(U0);
         let list = c.day_list(U0);
@@ -255,7 +269,7 @@ fn the_hand_keeps_its_place() {
 
 #[test]
 fn a_preset_loaded_leans_at_once() {
-    let mut s = Sim::new("black ark", &[], U0);
+    let mut s = Sim::new("black ark", &[("x_between", 0.0)], U0);
     s.run(1.0);
     assert!(s.leans().is_empty());
     s.c.p("x_between", 1.0);
@@ -282,6 +296,17 @@ fn a_preset_loaded_leans_at_once() {
     for (k, (centre, _)) in &b {
         let p = &s.c.desk.params[s.c.desk.id(k)];
         assert_eq!(*centre, y.get(k).copied().unwrap_or(p.def), "{}", k);
+    }
+}
+
+/// Every preset has the dial at 50% but the two that are one exact idea
+/// and the starting tuning (Eli, 2026-12-29).
+#[test]
+fn the_presets_have_it_at_a_half() {
+    let cfg = Config::from_repo(&root(), SR, TZ);
+    for (name, y) in &cfg.presets {
+        let want = if ["plain", "bare", "e1"].contains(&name.as_str()) { None } else { Some(0.5) };
+        assert_eq!(y.get("x_between").copied(), want, "{}", name);
     }
 }
 

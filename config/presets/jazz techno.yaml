@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # Jazz techno: minimal at 130 with a played feel. An electric piano riff with ninths, an arpeggio in threes for the beeps, a square bass layer under the house roll, and the vocoder often, on one note and in held vowels. After Cobblestone Jazz's Lime in da Coconut, from what is written of it. Made from minimal by an agent, 2026-12-29 (existing dials only). Not heard.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -225,6 +226,7 @@ x_bass_alt: 0.3
 x_bass_kind: 0.5
 x_bass_layer: 0.6
 x_bass_throw: 0.14
+x_between: 0.5
 x_brake: 0.2
 x_breakdown: 0.25
 x_build_filter: 0.65

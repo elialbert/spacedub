@@ -24,8 +24,9 @@ start him. Where the build left this plan:
 - **The dial goes in twentieths**, as the clock's other dials do.
 - **The board does not flash a leaning dial**: it marks it with an amber
   dot for as long as it leans.
-- No preset was changed. Step 5 (the amounts, and which presets get it)
-  waits for his ear.
+- The build changed no preset. The same evening he asked for 50% in all
+  of them but `plain` and `bare`; `e1` was left at 0 with them. The rest
+  of step 5 (the amounts, which leans come off) waits for his ear.
 
 The plan as it was written. Eli's ask of 2026-12-29: "it would be nice if a bit
 more could change in between each track, enough to feel a little more
