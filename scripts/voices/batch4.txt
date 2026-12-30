@@ -1,0 +1,27 @@
+# NEXT_GEN_SOUNDS.md, batch 4: the newer drums (`x_organic_drums`).
+# name | voice | seconds | dials | arguments [| like OTHER]
+rim_old      | snare | 0.6x24 | | amp=0.4 tone=0.15
+rim_new      | snare | 0.6x24 | drums=1 | amp=0.4 tone=0.15 | like rim_old
+snare_old    | snare | 0.6x24 | | amp=0.4 tone=0.85
+snare_new    | snare | 0.6x24 | drums=1 | amp=0.4 tone=0.85 | like snare_old
+ghost_old    | snare | 0.6x24 | | amp=0.12 tone=0.5
+ghost_new    | snare | 0.6x24 | drums=1 | amp=0.12 tone=0.5 | like ghost_old
+snare_half   | snare | 0.6x24 | drums=0.5 | amp=0.4 tone=0.85 | like snare_old
+hat_old      | hat | 0.3x32 | | amp=0.3 decay=0.035
+hat_new      | hat | 0.3x32 | drums=1 | amp=0.3 decay=0.035 | like hat_old
+open_old     | hat | 0.8x16 | | amp=0.3 decay=0.4
+open_new     | hat | 0.8x16 | drums=1 | amp=0.3 decay=0.4 | like open_old
+ride_old     | hat | 0.8x16 | | amp=0.3 decay=0.4 ring=1
+ride_new     | hat | 0.8x16 | drums=1 | amp=0.3 decay=0.4 ring=1 | like ride_old
+shaker_old   | hat | 0.3x32 | | amp=0.3 decay=0.05 organic=1
+shaker_new   | hat | 0.3x32 | drums=1 | amp=0.3 decay=0.05 organic=1 | like shaker_old
+clap_old     | clap | 0.6x24 | | amp=0.4
+clap_new     | clap | 0.6x24 | drums=1 | amp=0.4 | like clap_old
+conga_old    | perc | 0.6x24 | | freq=190 amp=0.4 decay=0.2 slap=0.1
+conga_new    | perc | 0.6x24 | drums=1 | freq=190 amp=0.4 decay=0.2 slap=0.1 | like conga_old
+conga_old_hi | perc | 0.6x24 | | freq=392 amp=0.3 decay=0.1 slap=0.35
+conga_new_hi | perc | 0.6x24 | drums=1 | freq=392 amp=0.3 decay=0.1 slap=0.35 | like conga_old_hi
+beads_old    | perc | 0.3x32 | | amp=0.12 shake=1
+beads_new    | perc | 0.3x32 | drums=1 | amp=0.12 shake=1 | like beads_old
+crash_old    | sweep | 2.5x4 | | dur=1.6 amp=0.2 fall=1 lo=500 hi=11000 impact=0.6
+crash_new    | sweep | 2.5x4 | drums=1 | dur=1.6 amp=0.2 fall=1 lo=500 hi=11000 impact=0.6 | like crash_old

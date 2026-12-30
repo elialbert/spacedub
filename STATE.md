@@ -25,15 +25,19 @@ sounds", has what each part is and what was measured;
 - **Batch 2 is built**: Living visitors (`x_organic_vox`, Visitors): a
   newer horn, sigh, vocal chop, siren and drone, the dial a fader
   between the old and the new. In both engines and on both pages.
-- **Batches 3 and 4 are not built**: `x_organic_keys` and
-  `x_organic_drums` are dials of both engines that do nothing yet and
-  are on neither page.
+- **Batches 3 and 4 are built**: Living keys (`x_organic_keys`, Chords
+  & melody: the piano, the stab, the skank, the organ, the pad, the
+  supersaw) and Living drums (`x_organic_drums`, Drums & groove: the
+  snare, the hat, the clap, the hand drums, the crash; not the kick).
+- **The plan's preset retrofit (its section 5) is not done, on
+  purpose**: no preset has a next-generation dial up until he has
+  listened.
 - **`PRESET_EVOLUTION.md` is not applied** (his ask the same morning:
   apply it "whenever the time is right"). It goes in after the sound
   batches, as work of its own: it moves many fixtures.
 - **To compare a voice between the engines**:
   `cd panel && uv run --frozen python ../scripts/dev-voices.py
-  ../scripts/voices/batch1.txt OUTDIR` (and `batch2.txt`; offline, no engine, no sound;
+  ../scripts/voices/batch1.txt OUTDIR` (`batch1` to `batch4`; offline, no engine, no sound;
   OUTDIR outside the repo: `/tmp` has a quota, 27 notes are 100 MB).
 - **Fixtures**: `sc_perf_94` and `95` are new (the phrasing). Nothing
   older moved.

@@ -3475,6 +3475,105 @@ Visitors).
   at a half with no error; `sc_perf_86` posted with the desk's dials up
   was byte for byte the repo's.
 
+**Batch 3: the newer keys** (`x_organic_keys`, "Living keys", Chords &
+melody). The dial works as the visitors' does.
+
+- **The piano** (`sdPianoO`): two strings a note 0.11 to 0.16% apart,
+  each a sine its own pitch bends for 70 ms; two partials at 2.004 and
+  3.012 times; a level that falls in two stages (0.35 and 1.15 of the
+  decay) and sooner the higher the note; the four notes up to 6 ms
+  apart; a felt hammer (bands at 380 and 1750 Hz); two resonances of a
+  soundboard. It dies sooner than the old piano for the same decay, so
+  it is 2.3 to 3.6 dB under it on average at the same peak.
+- **The stab** (`sdStabO`): as saws, each held back by another part of
+  its period every note (SuperCollider's `Saw` has no phase to set, so
+  it is a delay in both engines, as the supersaw's is), each note up to
+  4 cents off, the notes up to 4.5 ms apart, the sum through `tanh`
+  ahead of the filter. As tines (`organic`): a one-sided clip that
+  bites harder the harder it is played, a felt thump, a ping at 13.8
+  times the note, the pitch wobble at 0.4 of what it was and a tremolo
+  from side to side at 2.8 Hz. The metal chord (`x_chord_fm`) is the
+  old one's.
+- **The skank** (`sdSkankO`): as strings, strummed up or down at 3.5 to
+  8.5 ms a string and damped more or less, each drawn for every chop;
+  plucked by a triangle and a little noise, as the kora is; through
+  bands at 260, 580 and 1800 Hz; the strings 0.12 apart from side to
+  side. As pulses: out of step, under a low-pass that falls from 3.8 to
+  1.6 kHz in 35 ms.
+- **The organ** (`sdOrganO`) for the bubble: wheels that start where
+  they are, the third harmonic struck for 35 ms, a click of two bands,
+  and the three upper drawbars through a tremolo at 5.8 Hz from side
+  to side with a little vibrato.
+- **The pad** (`sdPadO`): where the old organ's front is 0.15 s or
+  more (`x_pad`), the newer voice is this and not the organ: five
+  harmonics a note, each swelling and fading on a clock of 4 to 9
+  seconds, a pair a quarter of a percent apart on the two sides, air
+  at twice the note, and a low-pass that opens from 900 Hz to 2.6 kHz
+  over the front and closes on the way out. Where the pad is the
+  supersaw's (`x_super`), it is the newer supersaw.
+- **The supersaw** (`sdSuperO`): its 28 saws held back by another part
+  of their period every note, each note drifting by up to 2.5 cents
+  while a pad is held, `tanh` ahead of the filter.
+- **How hard a chord is played** is its level over the band's trim, and
+  a voice turned down on its own dial (Piano at 30%) plays softer by
+  that: the plan's review asked for a source of velocity ahead of the
+  trim, and this is the one there is without changing a note's
+  arguments.
+- **Levels** (`keysLevel`), against the old voices: within 1 dB on
+  average but the piano (above), the stab's saws (-1.6) and the
+  supersaw's pad (-2.1). The two engines agree within 1.8 dB in every
+  band above the floor, but under the lowest note of a high piano
+  chord (4.3 dB, the hammer's thump, another every time).
+
+**Batch 4: the newer drums** (`x_organic_drums`, "Living drums", Drums &
+groove). Not the kick. Less of the dial reaches a drum the more it is
+a machine's (`x_kit`), and the clicks and taps stay the old voice's.
+
+- **The snare** (`sdSnareO`): rim modes up to 1.5% off and weighted by
+  a strike position drawn for every hit; a body that starts up to 35 Hz
+  higher the harder it is hit; and wires in place of the band of noise:
+  silent for 2.5 ms, then a band at 1.9 kHz and a sizzle over 5.2 kHz
+  that buzzes at 180 Hz for 25 ms, 12% of it out of phase on the two
+  sides.
+- **The hat** (`sdHatO`): its squares out of step, each hit up to 7%
+  longer or shorter and 1% sharp or flat, three pairs of sines for
+  bronze under the squares (a quarter as much as them, ahead of the
+  hat's own band-pass), a low-pass that is higher the harder the hit,
+  and on a ride its bell and the stick's tip.
+- **The clap** (`sdClapO`): four pairs of hands 5 to 11 ms apart, each
+  in a band and a place of its own, a thump at 680 Hz, and the old
+  clap's room.
+- **The hand drum and the shaker** (`sdPercO`): a skin bent further the
+  harder it is hit, modes weighted by where it is struck, a shell; and
+  for the visitor's shaker four grains 7 to 9 ms apart. (The band's own
+  shaker, `x_shaker`, is the hat with `organic` up: the newer hat keeps
+  the old one's shaker there, and no beads were added to it.)
+- **The crash** (`sdCrashO`): a layer played under the old crash and
+  not in its place, four tones at 1.42, 2.18, 3.49 and 5.32 kHz, each
+  bent by a sine at 1.414 times it, at `impact` times the dial. The
+  crash is 3 dB louder with it and has 10 dB more from 1.3 to 3.7 kHz.
+  A sweep that is not a crash is not touched.
+- **Levels** (`drumLevel`): every drum within 1.1 dB of the old one on
+  average. The two engines agree within 2.7 dB in every band (the
+  rim's modes, a different strike every time) and most within 1.
+
+**All four batches together.** `tests/next_gen_sounds.rs`: every dial
+at full on `piano house`, `hip hop`, `jungle dub`, `dub plate`, `ukg
+bounce` and `atmo dnb` (the first and third at 44.1 and 96 kHz as
+well): under 160 Hz within 0.1 dB of the dials at rest, the peak at the
+limiter's -1.0, no note cut short, and Stop no later than it was. On
+the dev SuperCollider engine, forty seconds of `piano house`, `jungle
+dub` and `hip hop` at rest and at full: the peak -1.0 dBFS both ways,
+35 to 160 Hz the same to a tenth of a dB, no error;
+`scripts/check-safety.py` passes. In Node (`web/test/smoke.mjs`, thirty
+seconds) the engine takes 10.5% of real time with all six dials at
+full, 1.07 ms of a 2.67 ms quantum at worst. `cargo test --release
+--no-fail-fast`: 234 pass. With every dial at 0, forty seconds of four
+presets are byte for byte the render of the commit before the work.
+**The preset retrofit of the plan's section 5 is not done**: it waits
+for his ear, and `PRESET_EVOLUTION.md` (his, the same day) places the
+dials for then.
+
 ## 7. The riddim
 
 A riddim is the unit of composition. It is generated whole from a single seed

@@ -249,12 +249,19 @@ fn a_minute_with_the_lead_in_keeps_every_note_and_the_sub() {
     }
 }
 
-/// The newer visitors (`x_organic_vox`), at three rates: each sits where
+/// The newer visitors, keys and drums (`x_organic_vox`, `x_organic_keys`,
+/// `x_organic_drums`), at three rates: each sits where
 /// the one it stands in for does (the measured levels are in `spec.md`),
 /// has no more under 160 Hz, and half way along the dial the two together
 /// are about as loud.
 #[test]
-fn the_newer_visitors_sit_where_the_old_ones_do() {
+fn the_newer_voices_sit_where_the_old_ones_do() {
+    // (A chord on `root`: a minor seventh.)
+    fn four(p: &mut NoteArgs, root: f32) {
+        for (j, r) in [1.0, 1.189, 1.498, 1.782].iter().enumerate() {
+            p[np::F0 + j] = root * r;
+        }
+    }
     let note = |f: &dyn Fn(&mut NoteArgs)| {
         let mut p = note_args();
         p[np::AMP] = 0.4;
@@ -271,14 +278,38 @@ fn the_newer_visitors_sit_where_the_old_ones_do() {
         ("chop, oh", voice::VOX, note(&|p| { p[np::FREQ] = 196.0; p[np::DUR] = 0.2; p[np::VOWEL] = 2.0; }), 0.6, 12, 4.0),
         ("siren", voice::SIREN, note(&|p| { p[np::DUR] = 2.5; p[np::LO] = 520.0; p[np::HI] = 1150.0; p[np::RATE] = 4.0; }), 3.0, 2, 4.0),
         ("siren, two notes, sinking", voice::SIREN, note(&|p| { p[np::DUR] = 2.5; p[np::LO] = 450.0; p[np::HI] = 900.0; p[np::RATE] = 2.0; p[np::SHAPE] = 2.0; p[np::FALL] = 1.0; }), 3.0, 2, 4.0),
-        ("drone", voice::DRONE, note(&|p| { p[np::F0] = 147.0; p[np::F0 + 1] = 220.0; p[np::F0 + 2] = 165.0; p[np::DUR] = 12.0; }), 14.0, 1, 1.5),
+        ("drone", voice::DRONE, note(&|p| { p[np::F0] = 147.0; p[np::F0 + 1] = 220.0; p[np::F0 + 2] = 165.0; p[np::DUR] = 12.0; }), 14.0, 1, 1.5),        // The newer keys (`x_organic_keys`).
+        ("piano", voice::PIANO, note(&|p| { four(p, 220.0); p[np::DECAY] = 0.5; }), 2.0, 8, 4.0),
+        ("piano, high and bright", voice::PIANO, note(&|p| { four(p, 440.0); p[np::DECAY] = 0.4; p[np::BRIGHT] = 0.9; p[np::AMP] = 0.3; }), 2.0, 8, 4.5),
+        ("stab, saws", voice::STAB, note(&|p| { four(p, 220.0); p[np::DECAY] = 0.3; }), 1.5, 8, 3.0),
+        ("stab, tines", voice::STAB, note(&|p| { four(p, 220.0); p[np::DECAY] = 0.3; p[np::ORGANIC] = 1.0; }), 1.5, 8, 3.0),
+        ("stab, metal", voice::STAB, note(&|p| { four(p, 220.0); p[np::DECAY] = 0.3; p[np::FM] = 1.0; p[np::FM_RATIO] = 2.0; }), 1.5, 8, 3.0),
+        ("skank, pulses", voice::SKANK, note(&|p| four(p, 220.0)), 0.6, 16, 3.0),
+        ("skank, strings", voice::SKANK, note(&|p| { four(p, 220.0); p[np::ORGANIC] = 1.0; }), 0.6, 16, 3.5),
+        ("organ", voice::ORGAN, note(&|p| { four(p, 220.0); p[np::DUR] = 0.08; }), 0.6, 12, 3.0),
+        ("pad", voice::ORGAN, note(&|p| { four(p, 220.0); p[np::DUR] = 3.0; p[np::ATTACK] = 0.8; p[np::REL] = 1.2; }), 6.0, 2, 3.0),
+        ("supersaw", voice::SUPER, note(&|p| { four(p, 220.0); p[np::REL] = 0.4; p[np::S_PLUCK] = 0.5; }), 1.5, 8, 3.0),
+        ("supersaw, a pad", voice::SUPER_PAD, note(&|p| { four(p, 220.0); p[np::S_ATTACK] = 0.8; p[np::DUR] = 3.0; p[np::REL] = 1.2; p[np::CUTOFF] = 900.0; p[np::CUT_TO] = 2400.0; }), 6.0, 2, 3.0),
+        // The newer drums (`x_organic_drums`).
+        ("rim", voice::SNARE, note(&|p| p[np::TONE] = 0.15), 0.6, 24, 3.0),
+        ("snare", voice::SNARE, note(&|p| p[np::TONE] = 0.85), 0.6, 24, 3.0),
+        ("snare, a ghost", voice::SNARE, note(&|p| { p[np::TONE] = 0.5; p[np::AMP] = 0.12; }), 0.6, 24, 3.0),
+        ("hat", voice::HAT, note(&|p| { p[np::DECAY] = 0.035; p[np::AMP] = 0.3; }), 0.3, 32, 3.0),
+        ("hat, open", voice::HAT, note(&|p| { p[np::DECAY] = 0.4; p[np::AMP] = 0.3; }), 0.8, 16, 3.0),
+        ("hat, a ride", voice::HAT, note(&|p| { p[np::DECAY] = 0.4; p[np::AMP] = 0.3; p[np::RING] = 1.0; }), 0.8, 16, 3.0),
+        ("hat, a shaker", voice::HAT, note(&|p| { p[np::DECAY] = 0.05; p[np::AMP] = 0.3; p[np::ORGANIC] = 1.0; }), 0.3, 32, 3.0),
+        ("clap", voice::CLAP, note(&|_| {}), 0.6, 24, 3.0),
+        ("hand drum", voice::PERC, note(&|p| { p[np::FREQ] = 190.0; p[np::DECAY] = 0.2; p[np::SLAP] = 0.1; }), 0.6, 24, 3.0),
+        ("hand drum, high", voice::PERC, note(&|p| { p[np::FREQ] = 392.0; p[np::DECAY] = 0.1; p[np::SLAP] = 0.35; p[np::AMP] = 0.3; }), 0.6, 24, 3.0),
+        ("shaker", voice::PERC, note(&|p| { p[np::SHAKE] = 1.0; p[np::AMP] = 0.12; }), 0.3, 32, 3.0),
     ];
     let mut wrong = Vec::new();
     for sr in [48000.0, 44100.0, 96000.0] {
         for (name, v, p, secs, times, within) in &cases {
             let old = mono(&play(*v, p, Dials::default(), 0.0, *secs, *times, sr));
-            let new = mono(&play(*v, p, dials(|d| d.vox = 1.0), 0.0, *secs, *times, sr));
-            let half = mono(&play(*v, p, dials(|d| d.vox = 0.5), 0.0, *secs, *times, sr));
+            let all = |x: f32| dials(|d| { d.vox = x; d.keys = x; d.drums = x; });
+            let new = mono(&play(*v, p, all(1.0), 0.0, *secs, *times, sr));
+            let half = mono(&play(*v, p, all(0.5), 0.0, *secs, *times, sr));
             assert!(new.iter().chain(half.iter()).all(|x| x.is_finite()));
             let low = |x: &[f32]| db(band_rms(x, sr, &[(0.0, 160.0)])[0]);
             let (lv, pk, hf) = (db(rms(&new)) - db(rms(&old)), db(peak(&new)) - db(peak(&old)), db(rms(&half)) - db(rms(&old)));
@@ -330,4 +361,95 @@ fn the_newer_horn_speaks_before_its_brass() {
     let old = mono(&play(voice::HORN, &p, Dials::default(), 0.0, 1.5, 1, sr));
     println!("the newer horn: above 1 kHz {:.1} dB under the rest in its first 40 ms, {:.1} a tenth of a second on (the old horn {:.1} and {:.1})", -front, -body, -tilt(&old, 0.0, 0.04), -tilt(&old, 0.1, 0.25));
     assert!(body > front + 3.0, "{:.1} and {:.1}", front, body);
+}
+
+/// The crash on a drop has a cymbal's tones under its noise with the
+/// drums' dial up, and is no more than a few dB louder for them; a sweep
+/// that is not a crash is not touched. A drum that is a machine's
+/// (`x_kit`) and the clicks and taps stay the old voices, sample for
+/// sample: the dial is not theirs.
+#[test]
+fn the_crash_gets_bronze_and_the_machines_are_left_alone() {
+    let sr = 48000.0;
+    let up = dials(|d| d.drums = 1.0);
+    let mut crash = note_args();
+    crash[np::DUR] = 1.6;
+    crash[np::AMP] = 0.2;
+    crash[np::FALL] = 1.0;
+    crash[np::LO] = 500.0;
+    crash[np::HI] = 11000.0;
+    crash[np::IMPACT] = 0.6;
+    let old = mono(&play(voice::SWEEP, &crash, Dials::default(), 0.0, 2.5, 3, sr));
+    let new = mono(&play(voice::SWEEP, &crash, up, 0.0, 2.5, 3, sr));
+    let tones = |x: &[f32]| db(band_rms(x, sr, &[(1300.0, 3700.0)])[0]);
+    println!("the crash: {:+.1} dB with the bronze under it; from 1.3 to 3.7 kHz {:+.1} dB", db(rms(&new)) - db(rms(&old)), tones(&new) - tones(&old));
+    assert!(tones(&new) > tones(&old) + 6.0);
+    assert!(db(rms(&new)) - db(rms(&old)) < 4.0 && db(peak(&new)) - db(peak(&old)) < 6.0);
+    assert!(db(band_rms(&new, sr, &[(0.0, 400.0)])[0]) < db(band_rms(&old, sr, &[(0.0, 400.0)])[0]) + 1.0);
+    let mut riser = crash;
+    riser[np::FALL] = 0.0;
+    assert!(play(voice::SWEEP, &riser, Dials::default(), 0.0, 2.0, 1, sr) == play(voice::SWEEP, &riser, up, 0.0, 2.0, 1, sr));
+    let mut p = note_args();
+    p[np::AMP] = 0.4;
+    p[np::TONE] = 0.8;
+    p[np::MACHINE] = 1.0;
+    for v in [voice::SNARE, voice::HAT] {
+        assert!(play(v, &p, Dials::default(), 0.0, 0.5, 2, sr) == play(v, &p, up, 0.0, 0.5, 2, sr));
+    }
+    let mut tap = note_args();
+    tap[np::MODE] = 2.0;
+    tap[np::FREQ] = 600.0;
+    tap[np::DECAY] = 0.03;
+    assert!(play(voice::PERC, &tap, Dials::default(), 0.0, 0.5, 2, sr) == play(voice::PERC, &tap, up, 0.0, 0.5, 2, sr));
+    let mut k = note_args();
+    k[np::AMP] = 0.8;
+    assert!(play(voice::KICK, &k, Dials::default(), 0.0, 0.5, 2, sr) == play(voice::KICK, &k, up, 0.0, 0.5, 2, sr));
+}
+
+/// Every newer voice at once, on loud presets at three rates, their
+/// faders as saved: the mix leaves under the limiter's ceiling, the sub
+/// sees no more than with the dials at rest (half a decibel, under 160
+/// Hz), nothing is there under 25 Hz that was not, no note gives way for
+/// want of a voice, and Stop is silence.
+#[test]
+fn every_dial_at_full_keeps_the_sub_and_the_ceiling() {
+    for (preset, bar) in [("piano house", 24.0), ("hip hop", 20.0), ("jungle dub", 24.0), ("dub plate", 40.0), ("ukg bounce", 24.0), ("atmo dnb", 24.0)] {
+        for sr in [48000.0, 44100.0, 96000.0] {
+            if sr != 48000.0 && preset != "piano house" && preset != "jungle dub" {
+                continue;
+            }
+            let run = |on: f64| {
+                let mut cfg = Config::from_repo(&root(), sr, -21600.0).with("feel_gap", 1.0);
+                cfg.preset_name = Some(preset.into());
+                let mut m = Machine::new(cfg, UNIX);
+                for k in ["x_lead_feel", "x_warm_crunch", "x_organic_vox", "x_organic_keys", "x_organic_drums"] {
+                    m.p(k, on);
+                }
+                m.p("x_lead_voice", on * 0.7);
+                m.c.goto_bar(bar);
+                m.cmd("show\tstart");
+                let before = cut_short();
+                let (l, r) = m.capture(50.0);
+                let cut = cut_short() - before;
+                m.cmd("show\tstop");
+                m.capture(12.0);
+                let (tl, tr) = m.capture(1.0);
+                assert!(l.iter().chain(r.iter()).all(|v| v.is_finite()));
+                let mono: Vec<f32> = l.iter().zip(r.iter()).map(|(a, b)| (a + b) * 0.5).collect();
+                let b = band_rms(&mono, sr, &[(0.0, 160.0), (0.0, 25.0)]);
+                (db(b[0]), db(b[1]), db(peak(&l).max(peak(&r))), cut, db(peak(&tl).max(peak(&tr))))
+            };
+            let (rest, full) = (run(0.0), run(1.0));
+            println!("{} at {} Hz: under 160 Hz {:.1} dB at full, {:.1} at rest; under 25 Hz {:.1} and {:.1}; peak {:.2}; {} notes cut short; after Stop {:.0} dB ({:.0} at rest)", preset, sr, full.0, rest.0, full.1, rest.1, full.2, full.3, full.4, rest.4);
+            assert!(full.0 <= rest.0 + 0.5, "{} at {}: {:.1} dB under 160 Hz, {:.1} at rest", preset, sr, full.0, rest.0);
+            // (Under 25 Hz it is 60 dB down or more either way, after the
+            // subsonic filter: a few dB between two takes there is the take.)
+            assert!(full.1 <= rest.1 + 1.0 || full.1 < -60.0, "{} at {}: {:.1} dB under 25 Hz, {:.1} at rest", preset, sr, full.1, rest.1);
+            assert!(full.2 <= spacedub_core::safety::LIM_DB + 0.01);
+            assert_eq!(full.3, 0, "{} at {}: notes cut short", preset, sr);
+            // (A drone or a pad held when Stop comes rings on in the rooms
+            // for longer than this at rest too: no later than it did.)
+            assert!(full.4 < -80.0 || full.4 <= rest.4 + 3.0, "{} at {}: {:.0} dB a while after Stop, {:.0} at rest", preset, sr, full.4, rest.4);
+        }
+    }
 }

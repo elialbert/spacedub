@@ -2905,8 +2905,13 @@ impl Band {
         // A newer voice (`x_organic_vox` and the rest): the dial is how much
         // of the note is its, at the root of the dial, with the old voice
         // under it at the root of what is left.
-        let o = Organic::has(v, &d);
+        let o = Organic::has(v, p, &d);
         let mut shared = *p;
+        // (The crash is a layer under the old one, not in its place.)
+        if v == voice::SWEEP && d.drums > 0.0 && arg(p[np::FALL], 0.0) > 0.5 && arg(p[np::IMPACT], 0.0) > 0.0 {
+            shared[np::AMP] = arg(p[np::AMP], 1.0) * d.drums;
+            self.org.note(v, &shared, d.vel(p), &d, b, wait, cx.sr, cx.lowest);
+        }
         let p = if o > 0.0 {
             let amp = arg(p[np::AMP], 1.0);
             shared[np::AMP] = amp * o.sqrt();
