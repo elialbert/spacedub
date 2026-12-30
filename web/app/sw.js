@@ -8,7 +8,7 @@
 const CACHE = 'spacedub-BUILD';
 // (Not 'index.html': the site answers it with a redirect to './', and a
 // redirected answer kept here cannot be given to a page being opened.)
-const FILES = ['./', 'bridge.js', 'worklet.js', 'controller.worker.js', 'wav.js', 'recorder.js', 'outside.js', 'board.js',
+const FILES = ['./', 'bridge.js', 'worklet.js', 'controller.worker.js', 'wav.js', 'recorder.js', 'outside.js', 'board.js', 'dials.js',
   'spacedub.wasm', 'bundle.json', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

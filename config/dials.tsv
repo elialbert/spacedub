@@ -1,0 +1,276 @@
+# Every dial of the desk but the strips' own (fader, mute, hpf, pre, sends,
+# throws, ride: those are made strip by strip in `params.rs` and
+# `engine/desk.scd`). This is the one place a dial's range and resting
+# value are written. Both engines read it: `params.rs` builds its table
+# from it, and `engine/desk.scd` takes these numbers over its own and
+# says so in the log ("DIALS: ...") when the two differ.
+#
+# Tab-separated: name, lowest, highest, resting value, then what it is:
+#   nosave   not kept in a preset or across a restart
+#   riddim   writes what is played: the pattern changes under the listener
+#   time     deals the timetable again: the music jumps
+#   snap     a switch or a choice: the station takes one side or the
+#            other, never a place between
+#   -        none of those: a dial of sound
+#
+# A new dial is a line here, a `d.dial("name", ...)` in `params.rs`, a
+# `deskAdd` in the `.scd` file that reads it, and a line in
+# `panel/static/dials.js` for the page. `scripts/test.sh dials` says
+# what is missing.
+
+
+# ---- the desk: levels and the tape
+duck_db	0	6	0	-
+x_space_duck	0	9	0	-
+x_pump	0	9	0	-
+bass_shelf_db	0	6	0	-
+dub_throw_db	-18	6	6	-
+tape_trim	-24	0	-6	-
+tape_bpm	50	200	145	-
+
+# ---- the echo, and the phaser
+echo.time	0.03	1.5	0.31	-
+echo.fb	0	1.25	0.55	-
+echo.runaway	0	1	0	nosave
+echo.run_fb	1	2	1.5	-
+echo.lo	40	1000	220	-
+echo.hi	500	8000	2200	-
+echo.drive	0	18	9	-
+echo.wow	0	1	0.3	-
+echo.flutter	0	1	0.3	-
+echo.smear	0.02	2	0.4	-
+echo.in_hpf	20	1000	180	-
+echo.width	0	1	0.5	-
+echo.head2	0	1	0	-
+echo.head2_ratio	0.5	2	1.3333333333333333	-
+echo.shift_hz	-40	40	0	-
+x_phase_hat	0	1	0	-
+x_phase_chords	0	1	0	-
+x_phase_echo	0	1	0	-
+x_phase_rate	0.03	2	0.18	-
+x_phase_fb	0	1	0	-
+
+# ---- the spring
+spring.decay	0.3	8	2.5	-
+spring.bright	0	1	0.3	-
+spring.wobble	0	1	0.5	-
+spring.drive	0	18	3	-
+spring.in_hpf	20	1000	200	-
+spring.lpf	1000	10000	5000	-
+spring.strike_db	-30	0	-6	-
+
+# ---- the chamber
+chamber.time	0.5	20	5	-
+chamber.damp	0	1	0.7	-
+chamber.size	0.5	5	3	-
+chamber.predelay	0	0.2	0.04	-
+chamber.in_hpf	20	1000	250	-
+chamber.lpf	500	10000	1900	-
+
+# ---- the tunnel, the cloud and the other effects
+x_tunnel	0	1	0	-
+x_tunnel_tune	0	1	0.35	-
+x_cloud	0	1	0	-
+x_cloud_pitch	0	1	0.5	-
+cloud.freeze	0	1	0	nosave
+cloud_freeze_now	0	1	0	nosave
+cloud.shift	-7	7	0	nosave
+x_rumble	0	1	0	-
+x_chorus	0	1	0	-
+x_chorus_kind	0	1	0	snap
+x_gate	0	1	0	-
+x_drum_squash	0	1	0	-
+x_drum_drive	0	1	0	-
+x_drum_snap	0	1	0.3	-
+x_melodica_mellow	0	1	0	-
+x_warm_crunch	0	1	0	-
+x_lead_voice	0	1	0	snap
+x_lead_feel	0	1	0	riddim
+x_ring	0	1	0	-
+x_ring_tune	0	1	0	snap
+
+# ---- the bus and the glue compressor
+bus_sweep	20	4000	20	nosave
+bus_drive	0	18	6	-
+bus_makeup	0	6	0	-
+x_console	0	1	0	-
+glue_on	0	1	1	snap
+glue_thresh	-30	0	-12	-
+glue_ratio	1	6	2	-
+glue_makeup	0	9	2	-
+glue_sc_hpf	0	1	0	snap
+
+# ---- from outside, and the room tone
+x_varispeed	0	1	0.45	-
+x_reverse	0	1	0	-
+x_news_pulse	0	1	0	-
+x_news_vary	0	1	0	-
+x_news_formant	0	1	0	-
+x_news_smear	0	1	0	-
+x_news_carrier	0	1	0	-
+x_news_freeze	0	1	0	-
+x_news_ensemble	0	1	0	-
+x_news_voices	0	1	0	-
+x_mic_vary	0	1	0	-
+x_mic_stretch	0	1	0	-
+mic_on	0	1	1	snap
+news_on	0	1	1	snap
+room_on	0	1	0	nosave
+room_hum	-80	-30	-48	-
+room_air	-80	-30	-40	-
+room_hiss	-80	-30	-70	-
+room_crackle	-80	0	-80	-
+
+# ---- the clock's (clock.scd): the feel and the timetable
+band_hand	0	1	0	-
+feel_slow	0	1	0.65	time
+feel_sparse	0	1	0.65	riddim
+feel_melodic	0	1	0.3	riddim
+feel_bass	0	20	0	riddim,snap
+feel_restless	0	1	0.5	riddim
+feel_wander	0	1	0.7	-
+bass_presence	0	1	0.7	-
+feel_deep	0	1	0.65	-
+feel_crunch	0	1	0.5	-
+feel_synth	0	1	0.3	-
+x_phrygian	0	1	0.2	riddim
+x_offbeat	0	1	0	riddim
+x_phrase4	0	1	0	riddim
+x_poly	0	1	0	riddim
+x_persona	0	1	0.6666666666666666	-
+x_drift	0	1	0.7	-
+x_phaser	0	1	0	-
+x_mono_bass	0	1	0	snap
+x_four_floor	0	1	0	riddim,snap
+x_fast	0	1	0	time
+x_dancehall	0	1	0	riddim,snap
+feel_short	0	1	1	time
+feel_gap	0	1	0.4	time
+x_subject	0	1	0	riddim
+x_grime_ab	0	1	0	riddim,snap
+x_house_bpm	0	1	0	time,snap
+x_tempo_pin	0	180	0	time,snap
+x_major	0	1	0	riddim
+x_steppers	0	1	0	riddim
+lean_on	0	1	1	snap
+lean_warm	-1	1	-1	nosave
+lean_light	-1	1	-1	nosave
+
+# ---- the sequencer's (seq.scd)
+band_trim	-24	0	-8	-
+x_voicing	0	1	0	riddim
+x_ghosts	0	1	0	riddim
+x_octave	0	1	0	riddim
+x_tail	0	1	0	-
+x_kick_ver	0	1	0	-
+x_chord_fm	0	1	0	-
+x_micro	0	1	0	riddim
+x_fold	0	1	0	-
+x_stutter	0	1	0	riddim
+x_ext9	0	1	0	riddim
+x_b2_bass	0	1	0	riddim
+x_drive_hat	0	1	0	riddim
+x_seq	0	1	0	riddim
+x_squelch	0	1	0	-
+x_triplets	0	1	0	riddim
+x_pocket	0	1	0	riddim
+x_shuffle	0	1	0	riddim
+x_kick_punch	0	1	0	-
+x_clap	0	1	0	-
+x_shaker	0	1	0	riddim
+x_congas	0	1	0	riddim
+x_house_chords	0	1	0	riddim
+x_riff_busy	0	1	0	riddim
+x_piano	0	1	0	-
+x_bass_layer	0	1	0	-
+x_bass_kind	0	1	0	-
+x_riser	0	1	0	-
+x_vox	0	1	0	riddim
+x_clap_ease	0	1	0	-
+x_snare_build	0	1	0	-
+x_pitch_riser	0	1	0	-
+x_drop_impact	0	1	0	-
+x_break	0	1	0	riddim
+x_break_double	0	1	0	riddim,snap
+x_break_kind	0	1	0	riddim
+x_break_chop	0	1	0	riddim
+x_break_swing	0	1	0	riddim
+x_break_grit	0	1	0	-
+x_break_squash	0	1	0	-
+x_break_pitch	-12	12	0	-
+x_reese_move	0	1	0	-
+x_pad	0	1	0	riddim
+x_rave	0	1	0	riddim,snap
+x_super	0	1	0	-
+x_arp	0	1	0	riddim
+x_arp_rate	0	1	0	riddim,snap
+x_arp_shape	0	1	0	riddim,snap
+x_arp_span	0	1	0	riddim,snap
+x_kit	0	1	0	-
+x_machine_perc	0	1	0	riddim
+x_break_set	0	1	0	riddim,snap
+x_808	0	1	0	-
+x_bass_alt	0	1	0	snap
+x_wobble	0	1	0	-
+x_wobble_fm	0	1	0	-
+x_square_art	0	1	0	-
+x_beatless	0	1	0	riddim
+x_rit	0	1	0	-
+x_lift	0	1	0	-
+visit_horn	0	1	0	nosave
+visit_melodica	0	1	0	nosave
+visit_perc	0	1	0	nosave
+visit_sigh	0	1	0	nosave
+visit_siren	0	1	0	nosave
+visit_drone	0	1	0	nosave
+
+# ---- the conductor's (conductor.scd)
+cond_auto	0	1	1	-
+cond_density	-0.5	0.5	0	-
+cond_wetness	-0.5	0.5	0	-
+cond_tension	-0.5	0.5	0	-
+x_bass_throw	0	0.5	0.14	-
+x_kick_throw	0	1	0	-
+x_strip_sweep	0	1	0	-
+x_recede	0	1	0	-
+x_causal	0	1	0	snap
+x_news_drops	0	1	0	snap
+x_fx_colour	0	1	0	-
+x_between	0	1	0	-
+x_melodica	0	1	0	-
+x_perc	0	1	0	-
+x_sigh	0	1	0	-
+x_siren	0	1	0	-
+x_brake	0	1	0	-
+x_versions	0	1	0	-
+x_horn	0	1	0	-
+x_freeze	0	1	0	-
+x_drone	0	1	0	-
+x_aux_catch	0	1	0	-
+x_mc	0	1	0	-
+x_mic_more	0	1	0	-
+x_tight_drops	0	1	0	-
+x_mc_fast	0	1	0	-
+x_breakdown	0	1	0	-
+x_build_filter	0	1	0	-
+x_drop_gap	0	1	0	-
+x_dub_build	0	1	0	-
+x_rewind	0	1	0	-
+x_once	0	1	0	-
+x_drop_trip	0	1	0	-
+x_saved	0	1	0	-
+x_switch	0	1	0	-
+x_intro	0	1	0	-
+x_arc	0	1	0	-
+x_outro	0	1	0	-
+x_motif	0	1	0	-
+x_key	0	1	0	-
+x_key_move	0	1	0	-
+x_brake_key	0	1	0	-
+x_hold_key	0	1	0	-
+x_echo_bass	0	1	0	-
+x_half_drop	0	1	0	-
+build_now	0	1	0	nosave
+lean_density	-0.25	0.25	0	nosave
+lean_wetness	-0.25	0.25	0	nosave
+lean_tension	-0.25	0.25	0	nosave

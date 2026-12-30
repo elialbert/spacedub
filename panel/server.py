@@ -990,7 +990,7 @@ async def main() -> None:
     app.router.add_post("/api/record", post_record)
     app.router.add_delete("/api/recordings", delete_recordings)
     app.router.add_delete("/api/recordings/{name}", delete_recording)
-    for name in ("board.js", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png"):
+    for name in ("board.js", "dials.js", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png"):
         app.router.add_get("/" + name, lambda _r, n=name: web.FileResponse(
             STATIC / n, headers={"Cache-Control": "no-cache"}))
     app.router.add_get("/ws", ws_handler)

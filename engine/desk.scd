@@ -46,7 +46,7 @@
 	// below.
 	var stationPath = root +/+ "state/station" ++ instTag ++ ".txt";
 	var stOn = false, stDay = "", stNight = "", stA, stB, stRev = 0, stX = -1, stPeriod = 86400, stPeriodOf;
-	var kindTime, kindRiddim, sendKinds;
+	var kindTime, kindRiddim, sendKinds, dialTable;
 	// Between tracks (`x_between`): see "between tracks" below.
 	var leanKeys, leanUp, leanDraws, leanCounts, leanChoose, leanValue, leanX, leanSkip, leanCentre, leanCompute, leanPut, leanMoved,
 		riddimDials, leanNow, leanClear, leanForget, leanTook;
@@ -162,9 +162,45 @@
 	};
 
 	// ---- parameters ----------------------------------------------------
+	// `config/dials.tsv` is the one place a dial's range, resting value
+	// and kind are written (the strips' own apart: fader, mute, hpf, pre,
+	// sends, throws, ride). The browser engine builds its table from it.
+	// Here its numbers are taken over the ones an `add` is called with,
+	// and the log says "DIALS:" where the two differ or a dial is not in
+	// the file. `/sd/dev/dials` posts the whole table.
+	dialTable = IdentityDictionary.new;
+	{
+		var path = root +/+ "config/dials.tsv";
+		if(File.exists(path)) {
+			File.readAllString(path).split($\n).do { |line|
+				var f = line.split($\t);
+				if(line.notEmpty and: { line[0] != $# } and: { f.size == 5 }) {
+					var flags = f[4].stripWhiteSpace.split($,);
+					dialTable[f[0].stripWhiteSpace.asSymbol] = (lo: f[1].asFloat, hi: f[2].asFloat, def: f[3].asFloat,
+						keep: flags.any { |x| x == "nosave" }.not,
+						kind: if(flags.any { |x| x == "time" }) { 2 } { if(flags.any { |x| x == "riddim" }) { 1 } { 0 } },
+						snap: flags.any { |x| x == "snap" });
+				};
+			};
+		} { "DIALS: config/dials.tsv is not there: every dial is as the code has it, and none has a kind".postln };
+	}.value;
 	// add.(key, lo, hi, default, func, save): func gets the clipped value.
 	add = { |key, lo, hi, def, func, keep = true|
-		var v = def, saved = preset[key.asString];
+		var v, saved = preset[key.asString], t = dialTable[key];
+		if(t.notNil) {
+			if((lo != t[\lo]) or: { hi != t[\hi] } or: { (def - t[\def]).abs > 1e-9 } or: { keep != t[\keep] }) {
+				"DIALS: % is % to %, resting at %% in the code and % to %, resting at %% in config/dials.tsv, which wins".format(
+					key, lo, hi, def, if(keep) { "" } { ", not saved" }, t[\lo], t[\hi], t[\def], if(t[\keep]) { "" } { ", not saved" }).postln;
+			};
+			lo = t[\lo]; hi = t[\hi]; def = t[\def]; keep = t[\keep];
+		} {
+			var k = key.asString;
+			if((k.contains(".send_") or: { k.contains(".throw_") }
+				or: { [".fader", ".mute", ".hpf", ".pre", ".ride"].any { |e| k.endsWith(e) } }).not and: { dialTable.notEmpty }) {
+				"DIALS: % is not in config/dials.tsv".format(key).postln;
+			};
+		};
+		v = def;
 		if(keep and: { saved.notNil }) { v = saved.asFloat };
 		// What the hand last left wins over the saved tuning.
 		if(keep and: { last[key.asString].notNil }) { v = last[key.asString].asFloat };
@@ -1265,25 +1301,23 @@
 			// of sound. The timetable's deal another riddim, so the music
 			// jumps; the riddim's write what is played, so the pattern
 			// changes under the listener; every other dial is sound, or
-			// what the conductor does with it. The same two lists are in
-			// `params.rs` (`KIND_TIME`, `KIND_RIDDIM`).
-			kindTime = IdentitySet[\feel_slow, \x_fast, \x_tempo_pin, \x_house_bpm, \feel_short, \feel_gap];
-			kindRiddim = IdentitySet[
-				\feel_sparse, \feel_restless, \feel_melodic, \feel_bass, \x_phrygian, \x_major, \x_offbeat, \x_phrase4,
-				\x_poly, \x_subject, \x_four_floor, \x_dancehall, \x_steppers, \x_grime_ab, \x_triplets, \x_octave,
-				\x_b2_bass, \x_voicing, \x_ext9, \x_house_chords, \x_riff_busy, \x_rave, \x_seq, \x_pad, \x_arp,
-				\x_arp_rate, \x_arp_shape, \x_arp_span, \x_ghosts, \x_pocket, \x_shuffle, \x_drive_hat, \x_shaker,
-				\x_congas, \x_machine_perc, \x_beatless, \x_stutter, \x_micro, \x_break, \x_break_kind, \x_break_chop,
-				\x_break_double, \x_break_set, \x_break_swing, \x_vox, \x_lead_feel];
+			// what the conductor does with it. Which is which is in
+			// `config/dials.tsv` (`time`, `riddim`).
+			kindTime = IdentitySet.new; kindRiddim = IdentitySet.new;
+			dialTable.keysValuesDo { |k, t|
+				if(t[\kind] == 2) { kindTime.add(k) };
+				if(t[\kind] == 1) { kindRiddim.add(k) };
+			};
 			ctx[\dialKind] = { |key| if(kindTime.includes(key)) { 2 } { if(kindRiddim.includes(key)) { 1 } { 0 } } };
 			// To the panel: how many of the riddim's, those, then the timetable's.
 			sendKinds = {
 				var rd = kindRiddim.asArray.select { |k| params[k].notNil }.sort, tt = kindTime.asArray.select { |k| params[k].notNil }.sort;
 				panelAddr.sendMsg('/sd/kinds', rd.size, *((rd ++ tt).collect(_.asString)));
 			};
-			stSnap = IdentitySet[\glue_on, \glue_sc_hpf, \x_causal, \x_news_drops, \x_mono_bass, \lean_on,
-				\mic_on, \news_on, \feel_bass, \x_four_floor, \x_dancehall, \x_house_bpm, \x_tempo_pin, \x_break_double, \x_rave, \x_chorus_kind, \x_ring_tune,
-				\x_arp_rate, \x_arp_shape, \x_arp_span, \x_break_set, \x_bass_alt, \x_grime_ab, \x_lead_voice];
+			// A switch or a choice (`snap` in `config/dials.tsv`): the
+			// station takes one side or the other.
+			stSnap = IdentitySet.new;
+			dialTable.keysValuesDo { |k, t| if(t[\snap]) { stSnap.add(k) } };
 			stFeel = (slow: \feel_slow, sparse: \feel_sparse, static: \feel_melodic, bass: \feel_bass,
 				restless: \feel_restless, phrygian: \x_phrygian, offbeat: \x_offbeat, phrase4: \x_phrase4, poly: \x_poly,
 				fourFloor: \x_four_floor, fast: \x_fast, dancehall: \x_dancehall, short: \feel_short, subject: \x_subject, gap: \feel_gap,
@@ -2149,6 +2183,24 @@
 
 			if(ctx[\speakersLinked].not) {
 				var dev;
+				// The whole table as the engine has it, one dial a line, in
+				// the words of `spacedub-cli dials`, and then whatever
+				// config/dials.tsv names that no file added.
+				onDesk.('/sd/dev/dials', {
+					order.do { |key|
+						var p = params[key], flags = List.new;
+						if(noSave.includes(key)) { flags.add("nosave") };
+						if(kindRiddim.includes(key)) { flags.add("riddim") };
+						if(kindTime.includes(key)) { flags.add("time") };
+						if(stSnap.includes(key)) { flags.add("snap") };
+						"DIAL\t%\t%\t%\t%\t%".format(key, p[\lo].asFloat.asStringPrec(17), p[\hi].asFloat.asStringPrec(17), p[\def].asFloat.asStringPrec(17),
+							if(flags.isEmpty) { "-" } { flags.join(",") }).postln;
+					};
+					dialTable.keys.asArray.sort.do { |key|
+						if(params[key].isNil) { "DIALS: % is in config/dials.tsv and no file adds it".format(key).postln };
+					};
+					"DIALS END".postln;
+				});
 				// /sd/dev/in strip freq db. db below -100 stops it.
 				onDesk.('/sd/dev/in', { |msg|
 					var n = msg[1].asSymbol;

@@ -193,7 +193,6 @@ pub struct Controller {
 }
 
 pub const ST_SKIP: [&str; 4] = ["band_hand", "cond_auto", "tape_bpm", "echo.time"];
-pub const ST_SNAP: [&str; 24] = ["x_lead_voice", "x_grime_ab", "x_bass_alt", "x_break_set", "x_arp_rate", "x_arp_shape", "x_arp_span", "x_chorus_kind", "x_ring_tune", "x_tempo_pin", "x_break_double", "x_rave", "glue_on", "glue_sc_hpf", "x_causal", "x_news_drops", "x_mono_bass", "lean_on", "mic_on", "news_on", "feel_bass", "x_four_floor", "x_dancehall", "x_house_bpm"];
 /// The strips the kick pumps (`x_pump`): the stab, the skank, the organ,
 /// the melodica, the sigh, the horn and the drone.
 pub const PUMPED: [usize; 7] = [6, 7, 8, 9, 11, 13, 14];
@@ -752,7 +751,7 @@ impl Controller {
         let p = &self.desk.params[id];
         let a = clip(self.station.a.as_ref().and_then(|t| t.get(&p.key)).copied().unwrap_or(p.def), p.lo, p.hi);
         let b = clip(self.station.b.as_ref().and_then(|t| t.get(&p.key)).copied().unwrap_or(p.def), p.lo, p.hi);
-        if ST_SNAP.contains(&p.key.as_str()) || p.key.ends_with(".pre") {
+        if crate::params::dial_snaps(&p.key) {
             if x < 0.5 {
                 a
             } else {

@@ -3,6 +3,7 @@
 mod bass;
 mod between;
 mod contemporary;
+mod dials;
 mod drops;
 mod drumbus;
 mod ground0;

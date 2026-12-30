@@ -318,9 +318,37 @@ fn voices(args: &Args) {
     }
 }
 
+/// Every dial the engine has, one a line: name, range, resting value,
+/// then `nosave`, `riddim` or `time`, and `snap` where they hold. The
+/// SuperCollider engine posts the same lines for `/sd/dev/dials`.
+fn dials() {
+    use std::io::Write;
+    let d = spacedub_core::params::Desk::new();
+    let mut out = std::io::stdout().lock();
+    for p in &d.params {
+        let mut flags: Vec<&str> = Vec::new();
+        if !p.save {
+            flags.push("nosave");
+        }
+        match spacedub_core::params::dial_kind(&p.key) {
+            1 => flags.push("riddim"),
+            2 => flags.push("time"),
+            _ => {}
+        }
+        if spacedub_core::params::dial(&p.key).is_some_and(|d| d.snap) {
+            flags.push("snap");
+        }
+        let f = if flags.is_empty() { "-".to_string() } else { flags.join(",") };
+        if writeln!(out, "{}\t{}\t{}\t{}\t{}", p.key, p.lo, p.hi, p.def, f).is_err() {
+            return;
+        }
+    }
+}
+
 fn main() {
     let args = parse_args();
     match args.cmd.as_str() {
+        "dials" => dials(),
         "voices" => voices(&args),
         "dump" => dump(&args),
         "render" => render(&args),
@@ -335,6 +363,7 @@ fn main() {
             eprintln!("  spacedub-cli bands FILE.wav... [--skip SECONDS]");
             eprintln!("  spacedub-cli diff A.wav B.wav");
             eprintln!("  spacedub-cli voices CASES --out FOLDER [--sr RATE]");
+            eprintln!("  spacedub-cli dials");
             eprintln!("  spacedub-cli lost --unix T --tz OFFSET [--preset NAME] [--set key=value]...");
             std::process::exit(2);
         }

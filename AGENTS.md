@@ -37,6 +37,16 @@ music and are kept the same by hand. A change to one that should reach the
 other is made in both, and `scripts/test.sh` says whether the notes still
 agree.
 
+**A dial is written once.** [`config/dials.tsv`](config/dials.tsv) has
+every dial's range, resting value and kind, and both engines read it.
+A new dial is a line there, a `d.dial("name", ...)` in `params.rs`, a
+`deskAdd` in the `.scd` file that reads it, and a line in
+`panel/static/dials.js`, which is the one file of dials for both pages.
+`scripts/test.sh dials::` names whatever is missing, without an engine;
+`scripts/check-dials.py` compares the two engines' tables on the dev
+engine (`scripts/dev-engine.sh start`, which also prints what the
+engine complained of as it loaded).
+
 **Tests are in tiers, and the budget is Eli's** (2026-12-30: "the amount
 of time it takes to do tests and safety tests is absurd for a fun toy
 project. if the bass is too loud i'll hear it"): one minute of safety

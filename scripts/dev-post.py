@@ -27,7 +27,7 @@ import struct
 import sys
 import time
 
-LOG = os.environ.get("SPACEDUB_DEV_LOG", "/tmp/dev.log")
+LOG = os.environ.get("SPACEDUB_DEV_LOG") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "state", "dev.log")
 PORT = 57151
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 

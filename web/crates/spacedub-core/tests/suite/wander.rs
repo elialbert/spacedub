@@ -7,7 +7,7 @@
 
 use spacedub_core::controller::{Config, Controller};
 use spacedub_core::music::conductor::{GType, WANDER};
-use spacedub_core::params::{dial_kind, Desk, KIND_RIDDIM, KIND_TIME};
+use spacedub_core::params::{dial_kind, dials, Desk};
 
 const SR: f64 = 48000.0;
 const TZ: f64 = -21600.0;
@@ -64,16 +64,10 @@ impl Sim {
 #[test]
 fn every_dial_of_the_two_lists_is_on_the_desk_and_none_of_them_wanders() {
     let d = Desk::new();
-    for k in KIND_TIME.iter().chain(KIND_RIDDIM.iter()) {
-        assert!(d.try_get(k).is_some(), "{} is in a list of kinds and not on the desk", k);
+    for t in dials().iter().filter(|t| t.kind > 0) {
+        assert!(d.try_get(t.key).is_some(), "{} has a kind and is not on the desk", t.key);
     }
-    for k in KIND_TIME {
-        assert!(!KIND_RIDDIM.contains(&k), "{} is in both lists", k);
-        assert_eq!(dial_kind(k), 2);
-    }
-    for k in KIND_RIDDIM {
-        assert_eq!(dial_kind(k), 1);
-    }
+    assert_eq!((dial_kind("feel_gap"), dial_kind("x_arp"), dial_kind("echo.time"), dial_kind("bass.fader")), (2, 1, 0, 0));
     for (k, _, _) in WANDER {
         assert!(d.try_get(k).is_some(), "{} wanders and is not on the desk", k);
         assert_eq!(dial_kind(k), 0, "{} wanders and is not a dial of sound", k);
