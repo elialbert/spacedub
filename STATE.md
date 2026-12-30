@@ -41,12 +41,64 @@ ones. wherever it makes sense, just remove the old ones".
   on the dev engine) is as it was: about three minutes of waiting. Not
   in any tier; run it when `engine/main.scd`'s safety bus changes.
 
-**Still slow or sharp, from the handoff's list, not begun**: posting
-fixtures (no reply from the engine when the day is dealt, no kept
-post-all script); a new dial is edits in seven places; no
-`spacedub-cli perf`; the dev engine is started and stopped by hand; this
-file is long (everything below "Now" is older than this week);
-`web/test/browser.mjs`'s flaky key check; `.claude/worktrees/wander-board`.
+## Handoff: the rest of the devex list (2026-12-30, 14:10)
+
+Eli's word: "prepare to handoff to new context and we'll tackle
+everything else from your list". `main` is clean and pushed. The live
+engine was restarted at 13:52 with the code in `main` (he was
+listening; it came back stopped). No dev engine is running. Budgets
+and the test tiers: `AGENTS.md`. **The extended tier has not been run since the old voices were removed** (a run was begun and stopped at his word): some of its bounds may want moving.
+
+The list, in the order I would take it:
+
+1. **One table of dials** (he asked what "seven places" was, and this
+   is the answer he was given). A new dial is the same fact in
+   `events.rs` (a control slot), `params.rs` (the dial; `KIND_RIDDIM`),
+   `controller.rs` (`ST_SNAP`), `engine/desk.scd` (the dial again;
+   `kindRiddim`, `stSnap`), and a `ctl()` line in each of
+   `panel/static/index.html` and `web/app/index.html`, which are two
+   copies of one page. Nothing checks they agree. The sketch: one file
+   (name, range, resting value, section, help text, snap and riddim
+   flags) that Rust reads or is generated from, a generated `.scd` or a
+   YAML that `desk.scd` reads, and one page for both. The two pages
+   are the easy half; begin with a test that the lists agree, which
+   needs no redesign. Removing three dials that afternoon was the same
+   seven places in reverse.
+2. **Posting fixtures** (half an hour for 150, all waiting):
+   `scripts/dev-post.py` sleeps seven seconds because the engine does
+   not say when the day is dealt, and saved stale files under load.
+   Wanted: a reply from the engine, a kept post-all script that parses
+   `Case` and `Passage` from `tests/suite/parity.rs` (the named lists
+   `EVERYTHING`, `STORY`, `STORY_INTRO`; `feel_gap=1 x_between=0`),
+   checks what it saved, and copies `config/presets` to
+   `tests/fixtures/presets`; and the station given `feel_gap` without
+   an edit to `engine/clock.scd`. "Posting fixtures and comparing
+   levels", below, is how it is done by hand. `steppers`' fixture is
+   of the preset before he saved it.
+3. **`spacedub-cli perf`**: a passage's notes without writing a test,
+   and "where does this voice play?" (`dump` and `render` exist).
+4. **The dev engine by one command**: start (it prints `ENGINE READY`;
+   wait for that, not 25 seconds), stop (`pkill -f "main.scd dev";
+   pkill -f "H spacedub_dev"`). And `scripts/check-safety.py`: three
+   minutes, most of it `time.sleep`; it is in no tier.
+5. **Tests that pin presets' numbers**: the safety tier and parity no
+   longer do. The rest still read `config/presets`, and a preset he
+   saves can fail one; the pins that are the point of a test are not
+   told from the incidental ones.
+6. **This file**: everything from "Now" down is older than this week.
+   Keep "What is running", "How to work without ears", "Posting
+   fixtures", "Settled", "Known gotchas"; the rest is in `git log` and
+   `spec.md`.
+7. **Small ones**: `web/test/browser.mjs`'s key check fails about two
+   runs in five (`docs/BUGS.md`; it passed that afternoon);
+   `spacedub-cli bands FILE | head` panics on the shut pipe;
+   `.claude/worktrees/wander-board` is a leftover worktree (his to
+   delete, or ask); `scripts/dev-voices.py` wants a release build of
+   the CLI, which is the slow profile.
+
+**Open with Eli** (`docs/LISTENING.md`): the three balance changes from
+removing the old voices; whether the melodica goes too; the presets as
+changed that morning; the phone's first screen at 216 px.
 
 ## Next-generation sounds (2026-12-30, morning; the old voices went that afternoon)
 
