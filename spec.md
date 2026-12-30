@@ -3816,7 +3816,9 @@ open on a monitor while the phone drives.
   playing lit and what each is in the label by the pointer (it was one
   stepped knob among the bass's dials, named by its value, and Eli did
   not find it: 2026-12-29). A label by the pointer names the control and gives its value,
-  and follows the value while it is dragged. A double click puts a knob
+  and follows the value while it is dragged. A double click, or two
+  taps of a finger that do not move it inside four tenths of a second
+  (a finger gets no double click from a control it can drag), puts a knob
   or a fader back to what the loaded preset has (it asks the engine for
   the list of changes, so a change past the engine's first 80 is not
   found). A control the conductor was playing that a hand has taken gets

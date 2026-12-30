@@ -269,6 +269,17 @@ function reset(node, key) {
     if (Date.now() - movedAt < 600) return;
     node._back();
   });
+  // A finger gets no dblclick from a control it can drag: two taps that
+  // did not move, inside four tenths of a second, are counted here.
+  let down = null, tapped = 0;
+  node.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') down = { t: Date.now(), x: e.clientX, y: e.clientY }; });
+  node.addEventListener('pointerup', e => {
+    if (e.pointerType === 'mouse' || !down) return;
+    const still = Date.now() - down.t < 300 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8;
+    down = null;
+    if (!still) { tapped = 0; return; }
+    if (Date.now() - tapped < 400) { tapped = 0; node._back(); } else tapped = Date.now();
+  });
 }
 
 // A hand on a control. Dragged up and down (Shift for a fine hand), it
@@ -630,7 +641,7 @@ const HELP = `<div class="bd-fhead"><em class="bd-chip">HELP</em><h3>The board</
 <div><h5>Playing it</h5>
 <p><b>Drag</b> a knob or a fader up and down. <b>Shift</b> makes it a fine hand.</p>
 <p><b>The wheel</b> over a control moves it a hundredth of its turn a notch. Not the dials named in red: those move the timetable.</p>
-<p><b>Double click</b> puts a control back to what the preset has.</p>
+<p><b>Double click</b>, or two quick taps of a finger, puts a control back to what the preset has.</p>
 <p><b>Press</b> a lamp to turn a switch over. <b>Hold</b> a throw key or Runaway: it is on while it is held.</p>
 <p><b>A closer look:</b> click a module's title or a strip's name, or click any control with the other button. Every dial is there at a size to read, with its value and what it does. The arrows go to the next one.</p>
 <p><b>Find:</b> press / and type. What matches stays lit, Enter looks closer at the first.</p></div>
