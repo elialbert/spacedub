@@ -7,8 +7,9 @@ section here has been heard and answered, it moves to
 
 ## Before anything
 
-The SuperCollider engine has to be restarted to have any of this (new
-dials, new voices, new presets). The browser version has it.
+The SuperCollider engine was restarted at 12:50 on 2026-12-30 and has
+all of it. It came back with the band stopped. The page needs a reload
+for the new dials and the board's changes.
 
 ## 1. The presets, changed on 2026-12-30. Not heard as they are now.
 
@@ -35,6 +36,10 @@ Five places to start, each for a different reason:
    kicks. The biggest single change to any preset's notes.
 5. **`berlin chord`**: every chord is sent to the echo now. If it fills
    up, say so: the next step is a lower send.
+
+Offline, if you would rather: a minute of each of those five as it was
+this morning and as it is now, from the same bar, is in
+`renders/next-gen-sounds/` on the desktop (not in the repo).
 
 Then anything you play often. If a preset has lost something you liked,
 its header names every dial that moved and what it was.

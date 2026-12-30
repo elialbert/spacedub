@@ -42,9 +42,12 @@ The presets as they are now have not been heard.
   OUTDIR outside the repo: `/tmp` has a quota, 27 notes are 100 MB).
 - **Fixtures**: `sc_perf_94` and `95` are new (the phrasing). Nothing
   older moved.
-- **The live SuperCollider engine has none of this until it is
-  restarted**, and a preset saved from it before then drops the six new
-  dials from the file.
+- **The live SuperCollider engine was restarted at 12:50** with all of
+  this (the builder, on his standing word), and came back with the band
+  stopped. `panel/server.py` did not change: the page needs a reload.
+- **Renders for him**: `renders/next-gen-sounds/`, a minute each of
+  `dub plate`, `piano house`, `hip hop`, `pressure` and `berlin chord`
+  as the presets were that morning and as they are.
 - **The same morning, on the board** (his asks): the first screen's
   name is one line (fitted to the screen's width), the station has a
   panel and a key of its own, and Calibrate is a line at the bottom of
