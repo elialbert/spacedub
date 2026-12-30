@@ -5,6 +5,47 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
+## Branch `worktree-wander-board` (2026-12-29, evening; not in `main`)
+
+Made in a worktree (`.claude/worktrees/wander-board`) at Eli's word,
+because another agent had `main`'s working tree. One commit on `main`'s
+`79fab53`. What it has, all in both engines and both pages:
+
+- **More wanders under "Effects change colour", and swells**
+  (`engine/conductor.scd` `wanderKeys`, `desired`, `makeScript`;
+  `conductor.rs` `WANDER`, `GType::Swell`; `tests/wander.rs`).
+- **The kinds of dial**: a list in each engine, sent to the page
+  (`/sd/kinds`, `kinds` in the snapshot and in the browser's `spec`
+  message), marked and ordered on the page and the board.
+- **The board**: the tempo and the pin's keys, and a light for a
+  recording or a headline that is sounding.
+- **Recordings are kept** until deleted, with a list and a key for each
+  (`panel/outside.py`, `DELETE /api/recordings/{name}`,
+  `web/app/recorder.js`).
+
+Checked: `cargo test --release`, `web/test/browser.mjs` with new checks
+for each of the four (and `SHOTS=folder` now saves pictures of the board
+and the page), the panel's Python against a folder of made-up recordings,
+and `conductor.scd` and `desk.scd` compile in sclang.
+
+**Owed, before or at the merge:**
+
+- **The SuperCollider side has not been run.** The dev engine was in the
+  other agent's hands. Load the branch on the dev engine, start the band
+  on a preset with a phaser up and the colour at 100%, and see that the
+  phaser's dial moves, that `/sd/cond` names a swell, and that `/sd/kinds`
+  reaches the panel (the page's dials get their colours).
+- **Post the dump fixtures again** (`sc_dump_*`): every preset with the
+  colour up and one of those effects up now has `swell` lines in its
+  script. Until then `tests/parity.rs` leaves the swell lines out of the
+  comparison, with a comment that says so: take that filter out when the
+  dumps are posted. `sc_perf_*` are as they were and pass.
+- **`spec.md`, `docs/LISTENING.md` and `panel/static/index.html` were
+  being changed on `main`** at the same time, uncommitted: expect small
+  conflicts there.
+- The panel needs a restart for `/sd/kinds`, the list of recordings and
+  the new route; the engine for the rest.
+
 ## The board (in `main` since 2026-12-29)
 
 (2026-12-29.) A view of the whole machine for a desktop screen, at

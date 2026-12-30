@@ -48,6 +48,15 @@ them, load them on the dev engine, start the band and check:
   a follower's value as it is when read, which can miss a short hit
   between two readings. A `Peak` reset on each reading would catch it.
 
+## Added on 2026-12-29 (branch `worktree-wander-board`)
+
+The dials' kinds (timetable, riddim, sound) in colour and in order; the
+tempo with a BPM down, a BPM up and Pin; and "Say one now" and the strip's
+name lit while a recording or a headline sounds. `spec.md`, "The board".
+Left for later: the OUT meter reads nothing on "Phone only" (it is after
+the output switch), which looks broken and could be dimmed or named
+SPEAKERS.
+
 ## Still not on the board
 
 - The echo-time pads (1/4, 1/8 dot and so on), tap tempo and the two

@@ -30,7 +30,7 @@ window.SD = (() => {
     tape: { files: 0, playing: 0, pos: 0, dur: 0 }, band: {}, cond: {},
     preset: { name: '', dirty: false }, presets: [], custom: [],
     station: { on: false, day: '', night: '', mix: 0, period: 86400 },
-    outside: { mic: 0, mic_hours: 24, news: 0, lean: {} },
+    outside: { mic: 0, news: 0, lean: {} },
     audio: { state: 'off', sr: 0, latency: 0, error: '' },
     others: [], yielding: false,
   };
@@ -112,7 +112,7 @@ window.SD = (() => {
       let m;
       try { m = JSON.parse(line); } catch (e) { continue; }
       switch (m.t) {
-        case 'spec': st.strips = m.strips; st.spec = m.spec; st.desk = m.desk; st.engine_alive = true; emitState(); break;
+        case 'spec': st.strips = m.strips; st.spec = m.spec; st.kinds = m.kinds || {}; st.desk = m.desk; st.engine_alive = true; emitState(); break;
         case 'desk': Object.assign(st.desk, m.p); emit(m); break;
         case 'band': st.band = m.band; emit(m); mediaSession(); break;
         case 'cond': st.cond = m.cond; emit(m); break;

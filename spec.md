@@ -519,7 +519,7 @@ Their defaults are those amounts.
 | Odd cycles | `x_poly` | 0 | The odds that a chapter's phrase goes round in three bars (first, second, first) or in five beats (the first bar and the next downbeat, twenty sixteenths), against the drums' four. |
 | One bass note at a time | `x_mono_bass` | off | A bass note that would still sound when the next begins is cut to end there, with a 30 ms release. |
 | Phaser on the hat | `x_phaser` | 0 | Four all-pass stages mixed with the dry hat. The notches move from note to note, over six bars. |
-| Effects change colour | `x_fx_colour` | 0 | The conductor moves `echo.hi`, `echo.lo`, `echo.wow`, `echo.flutter`, `spring.decay` and `chamber.lpf` around wherever the hand left them: darker at night, brighter with tension, and a runaway opens as it goes. At 0, and on Stop, they go back to the hand's values. |
+| Effects change colour | `x_fx_colour` | 0 | The conductor moves `echo.hi`, `echo.lo`, `echo.wow`, `echo.flutter`, `spring.decay` and `chamber.lpf` around wherever the hand left them: darker at night, brighter with tension, and a runaway opens as it goes. Since 2026-12-29 (Eli's ask: more of the effects should change as a track goes) it also moves the phasers (`x_phase_hat`, `x_phase_chords`, `x_phase_echo`, `x_phase_fb`), the tunnel, the cloud, the ring modulator, the chorus and the second echo head (`x_tunnel`, `x_cloud`, `x_ring`, `x_chorus`, `echo.head2`), each up to 40% either way on a slow noise of its own, and the phasers' speed from half to twice; and now and then one of them **swells**: over two or four bars into a line of four it rides up, 40 to 90% of the way from where the hand left it to full, and drops back (more often with the dial and with tension, never two within sixteen bars, "hat phaser swell" and so on in "Doing now"). Only where a hand has that effect up (a twentieth or more): one that is off stays off. All of them are dials of sound ("The kinds of dial", section 10). At 0, and on Stop, they go back to the hand's values. |
 | One voice's high-pass sweeps | `x_strip_sweep` | 0 | A gesture: the high-pass of the stab, skank, organ, hat or snare alone rides up over two or four bars and drops back. |
 | Voices recede | `x_recede` | 0 | A gesture: some of the chords, the snare or the hat drop 8 to 14 dB dry for four or eight bars while their sends come up to -12 dB. The dry gain is the strip's `ride`, after the sends are taken, so Eli's faders are not moved. |
 | Throws of a thinned kick | `x_kick_throw` | 0 | The odds that a throw is one hit of the kick, with the kick strip's high-pass at 260 Hz for that hit, or of the second bass where the plan has one. |
@@ -3588,6 +3588,28 @@ open on a monitor while the phone drives.
   the list of changes, so a change past the engine's first 80 is not
   found). A control the conductor was playing that a hand has taken gets
   a white dot until Give back.
+- **The kinds of dial** (2026-12-29). Each engine has one list of the
+  dials that move the timetable (Slower, Faster, Tempo pin, House tempo,
+  Shorter songs, Gap: the music jumps to another riddim) and one of those
+  that write the riddim (what is played: the pattern changes as it
+  plays); every other dial is sound, or what the conductor does with it
+  (`kindTime` and `kindRiddim` in `engine/desk.scd`, `KIND_TIME` and
+  `KIND_RIDDIM` in `params.rs`; the page is told in `kinds`). On the
+  page the first two have a bar of colour down the left (red, purple),
+  with a line at the top of Dials saying which is which, and inside a
+  group the timetable's dials come first, then the riddim's, then sound.
+  On the board their names are in those colours, in the same order
+  inside a module, with a legend under the name plate. The conductor
+  wanders only on dials of sound, and a test says so.
+- **The tempo.** Tempo & form begins with the tempo as heard and three
+  keys: a BPM down, a BPM up, and Pin, which pins the tempo playing or
+  lets it go. They move the Tempo pin (`x_tempo_pin`), so each press
+  deals the day again and the music jumps to another riddim. The same on
+  the board, in the Tempo & form module.
+- **A voice that is sounding.** "Say one now" in Your voice and in
+  Headlines, and the name of that strip, are lit while the conductor
+  names a recording or a headline, or while that strip's meter is over
+  -70 dB (the recordings sit low), which is how one asked for by hand is seen.
 - **What moves by itself.** A meter beside every fader shows what that
   strip is putting on the desk, after its fader and its mute. Sixteen
   lamps count the steps of the bar. A visitor's button is lit while the
@@ -3782,8 +3804,13 @@ go to the engine. They lean the day; the clock still drives it.
 - **Record** on the Listen tab: tap, speak for up to ten seconds, tap. It
   needs the HTTPS address. The panel makes the upload a mono 48 kHz file
   at an even level in `recordings/`.
-- The engine holds the newest 12, each for 24 hours. "Forget them all"
-  deletes them.
+- They are kept until Eli deletes them (2026-12-29, his ask: they used to
+  go after a day, and he lost ones he liked). Under Record is a list of
+  them, newest first, each with when it was taken, how long it is and a
+  key that deletes that one; "Forget them all" deletes every one. The
+  engine holds the newest 24 (12 in the browser version, where each is
+  copied to the sound thread); an older one is kept and listed as "not
+  in play" until newer ones are deleted.
 - They play on the `mic` strip, which starts as nearly all sends: the
   fader is at -32 dB and the sends to the echo and the chamber are taken
   before it. Measured, a piece's echo sits about 10 dB under the band.

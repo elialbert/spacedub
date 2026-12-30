@@ -27,6 +27,7 @@ pub enum GType {
     Smear,
     Sweep,
     StripSweep,
+    Swell,
     Recede,
     Ghost,
     Brake,
@@ -53,6 +54,7 @@ impl GType {
             GType::Smear => "smear",
             GType::Sweep => "sweep",
             GType::StripSweep => "stripsweep",
+            GType::Swell => "swell",
             GType::Recede => "recede",
             GType::Ghost => "ghost",
             GType::Brake => "brake",
@@ -414,6 +416,21 @@ const UNMUTE_EARLY: f64 = 0.02;
 const SWEEP_EARLY: f64 = 0.08;
 const THROW_VOICES: [&str; 7] = ["snare", "stab", "skank", "hat", "growl", "kick", "mid"];
 const CHORDS: [&str; 3] = ["stab", "skank", "organ"];
+/// More of the desk under "Effects change colour" (`x_fx_colour`,
+/// 2026-12-29): the dials of sound that wander with it where a hand has
+/// them up, each with the channel of its own slow noise and the name its
+/// swell is given. None of them writes a note.
+pub const WANDER: [(&str, f64, Option<&str>); 9] = [
+    ("x_phase_hat", 11.0, Some("hat phaser")),
+    ("x_phase_chords", 12.0, Some("chords phaser")),
+    ("x_phase_echo", 13.0, Some("echo phaser")),
+    ("x_tunnel", 14.0, Some("tunnel")),
+    ("x_cloud", 15.0, Some("cloud")),
+    ("x_ring", 16.0, Some("ring")),
+    ("x_chorus", 17.0, Some("chorus")),
+    ("echo.head2", 18.0, Some("second head")),
+    ("x_phase_fb", 19.0, None),
+];
 const DRUMS: [&str; 3] = ["kick", "snare", "hat"];
 const BASSES: [&str; 3] = ["bass", "growl", "mid"];
 
@@ -1578,6 +1595,35 @@ impl Controller {
             }
         }
 
+        // Swells (with `x_fx_colour`, 2026-12-29): one of the effects a hand
+        // has up rides up over two or four bars into a line of four and
+        // drops back. More of them with the dial and with tension, never
+        // two within sixteen bars, none in the first eight. Random numbers
+        // of its own, and nothing drawn with the dial at 0 or with all of
+        // them off.
+        {
+            let colour = self.get("x_fx_colour");
+            let ons: Vec<(&str, &str)> = WANDER.iter().filter_map(|w| w.2.filter(|_| self.wander_on(w.0)).map(|n| (w.0, n))).collect();
+            if colour > 0.0 && !ons.is_empty() {
+                let mut r_swell = Rng::new((s_seed * 79.0) + 5717.0);
+                let mut cool_sw: i64 = 8;
+                let mut b0: i64 = 0;
+                while (b0 + 4) <= wash_start {
+                    let z = [r_swell.next(), r_swell.next(), r_swell.next(), r_swell.next()];
+                    if z[0] < (colour * 0.3 * (0.5 + self.vars_at(r, start, b0).t)) && b0 >= cool_sw {
+                        let wk = ons[ix(z[1], ons.len())];
+                        let len = [2i64, 4, 4][ix(z[2], 3)];
+                        let mut g = gesture(GType::Swell, &format!("{} swell", wk.1), stp(b0 + 4 - len, 0), stp(b0 + 4, 0));
+                        g.key = Some(wk.0.to_string());
+                        g.top = Some(round_to(0.4 + (0.5 * z[3]), 0.01));
+                        out.push(g);
+                        cool_sw = b0 + 16;
+                    }
+                    b0 += 4;
+                }
+            }
+        }
+
         // Wash out, then the airlock: the band is gone and the echo is left
         // turning until the next riddim comes in under it.
         out.push(gesture(GType::Wash, "washout", stp(wash_start, 0), stp(total, 0)));
@@ -2027,6 +2073,11 @@ impl Controller {
         self.cond.base.get(&id).or_else(|| self.cond.restoring.get(&id)).copied().unwrap_or(self.desk.values[id])
     }
 
+    /// A dial a hand has up: under a twentieth it is off, and stays off.
+    fn wander_on(&self, key: &str) -> bool {
+        self.base_of(key) >= 0.05
+    }
+
     /// Every control the conductor plays, and what it should be at step n.
     fn desired(&mut self, r: &Riddim, start: f64, n: i64) -> BTreeMap<usize, f64> {
         let mut out: BTreeMap<usize, f64> = BTreeMap::new();
@@ -2074,6 +2125,22 @@ impl Controller {
             if self.base_of("echo.shift_hz").abs() >= 0.5 {
                 let x = round_to(clip(self.lend("echo.shift_hz") * (1.0 + (colour * 0.6 * (noise(seed, 8.0, bar) - 0.5))), -40.0, 40.0), 0.1);
                 out.insert(id(self, "echo.shift_hz"), x);
+            }
+            // And the phasers, the tunnel, the cloud, the ring modulator,
+            // the chorus and the second head, where a hand has them up: up
+            // to 40% either way, each on a slow noise of its own. One that
+            // is off stays off.
+            for (k, chan, _) in WANDER {
+                if self.wander_on(k) {
+                    let x = round_to(clip(self.lend(k) * (1.0 + (colour * 0.8 * (noise(seed, chan, bar) - 0.5))), 0.03, 1.0), 0.01);
+                    out.insert(id(self, k), x);
+                }
+            }
+            // The phasers' speed, with any of the three up: from half to
+            // twice where the hand left it.
+            if ["x_phase_hat", "x_phase_chords", "x_phase_echo"].iter().any(|k| self.wander_on(k)) {
+                let x = round_to(clip(self.lend("x_phase_rate") * 2f64.powf(colour * 2.0 * (noise(seed, 20.0, bar) - 0.5)), 0.03, 2.0), 0.01);
+                out.insert(id(self, "x_phase_rate"), x);
             }
         }
         // With the versions pulled apart, the last third is in a longer room.
@@ -2144,6 +2211,16 @@ impl Controller {
                     let k = g.key.as_ref().unwrap();
                     let b = self.lend(k).max(40.0);
                     out.insert(id(self, k), round_to(b * (g.top.unwrap().max(b) / b).powf(x), 1.0));
+                }
+                // A swell: the dial rides up from where it is, by the
+                // square of the way, to `top` of the way from where the
+                // hand left it to full, and drops back.
+                GType::Swell => {
+                    let k = g.key.as_ref().unwrap();
+                    let b = self.lend(k);
+                    let kid = id(self, k);
+                    let cur = out.get(&kid).copied().unwrap_or(b);
+                    out.insert(kid, round_to(lerp(cur, cur.max(b + ((1.0 - b) * g.top.unwrap())), x * x), 0.01));
                 }
                 GType::Recede => {
                     let env = (x * 4.0).min((1.0 - x) * 4.0).min(1.0);
@@ -2386,6 +2463,13 @@ impl Controller {
         key.push(if reads && ["x_snare_build", "x_build_filter", "x_pitch_riser", "x_drop_gap", "x_drop_impact"].iter().any(|k| self.get(k) > 0.0) { 1.0 } else { 0.0 });
         key.push(if reads && self.get("x_dub_build") >= 0.5 { 1.0 } else { 0.0 });
         key.push(if reads { round_to(self.get("x_drop_trip"), 0.02) } else { 0.0 });
+        // The swells: the colour dial, and which of the effects are up.
+        if self.get("x_fx_colour") > 0.0 {
+            key.push(round_to(self.get("x_fx_colour"), 0.02));
+            key.extend(WANDER.iter().map(|w| if w.2.is_some() && self.wander_on(w.0) { 1.0 } else { 0.0 }));
+        } else {
+            key.push(0.0);
+        }
         if Some(&key) != self.cond.script_key.as_ref() {
             // The lean is read here and held for the life of the script.
             self.cond.lean_snap = if self.get("lean_on") > 0.5 { (self.get("lean_density"), self.get("lean_wetness"), self.get("lean_tension")) } else { (0.0, 0.0, 0.0) };

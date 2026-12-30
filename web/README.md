@@ -138,7 +138,7 @@ here at the same Unix time. `tests/fixtures/` holds 64 such dumps, and 91 passag
 
 Nothing leaves the device. Dials, presets, the station and calibration
 notes are in `localStorage`; marks (a record, and a 30-second clip for the
-newest six) and recordings (twelve, a day each) are in IndexedDB. The Sound
+newest six) and recordings (kept until they are deleted; the newest twelve play) are in IndexedDB. The Sound
 tab saves a preset as a file and brings one in: that is how a preset made
 on a phone gets into `config/presets/`. The Listen tab saves every mark's
 record as `marks.jsonl`, in the form `marks/marks.jsonl` has.

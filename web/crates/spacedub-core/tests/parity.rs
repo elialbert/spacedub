@@ -191,7 +191,14 @@ fn dumps_match_supercollider_line_for_line() {
       let same = std::panic::catch_unwind(|| {
         let want = std::fs::read_to_string(root().join(format!("web/crates/spacedub-core/tests/fixtures/sc_dump_{}.txt", case.n))).unwrap();
         let want: Vec<&str> = want.lines().collect();
-        let got = dump(case);
+        // The swells (`x_fx_colour`, 2026-12-29; `tests/wander.rs`) are
+        // left out: these dumps were posted before there were any, and
+        // the dev engine was in another agent's hands when they were
+        // written, so SuperCollider's swells have not been compared with
+        // these. Every other line still has to match. When the dumps are
+        // posted again from an engine that has the swells, take this
+        // filter out (`STATE.md`, "Owed").
+        let got: Vec<String> = dump(case).into_iter().filter(|l| !l.starts_with("DUMP gesture swell ")).collect();
         for (i, (w, g)) in want.iter().zip(got.iter()).enumerate() {
             assert_eq!(w, g, "case {} ({} at {}), line {}", case.n, case.preset, case.unix, i + 1);
         }

@@ -46,6 +46,7 @@
 	// below.
 	var stationPath = root +/+ "state/station" ++ instTag ++ ".txt";
 	var stOn = false, stDay = "", stNight = "", stA, stB, stRev = 0, stX = -1, stPeriod = 86400, stPeriodOf;
+	var kindTime, kindRiddim, sendKinds;
 	var stSkip, stSnap, stFeel, stRead, stNightAt, stMix, stSetAll, stApply, stNow, stRestore, stWrite, stOff, sendStation;
 	var tapeNames, tapePaths, tapeBufs, tapeDur = 0, tapeSeek = 0, tapeSeekAt = 0, tapePos = 0, tapeSynth;
 	var stripNames, strips, stripGroup, fxGroup, retGroup, outGroup;
@@ -1066,6 +1067,7 @@
 						[key.asString, params[key][\lo].asFloat, params[key][\hi].asFloat]
 					}.flatten);
 				};
+				sendKinds !? { |f| f.value };
 			};
 			sendTape = {
 				panelAddr.sendMsg('/sd/tape', tapeNames.size,
@@ -1186,6 +1188,27 @@
 			// the hand last left it. Loading a preset by hand, or Reset,
 			// turns the station off.
 			stSkip = IdentitySet[\band_hand, \cond_auto, \tape_bpm, 'echo.time'];
+			// What kind of dial each one is (2026-12-29), for the pages'
+			// marking and for the conductor, which wanders only on dials
+			// of sound. The timetable's deal another riddim, so the music
+			// jumps; the riddim's write what is played, so the pattern
+			// changes under the listener; every other dial is sound, or
+			// what the conductor does with it. The same two lists are in
+			// `params.rs` (`KIND_TIME`, `KIND_RIDDIM`).
+			kindTime = IdentitySet[\feel_slow, \x_fast, \x_tempo_pin, \x_house_bpm, \feel_short, \feel_gap];
+			kindRiddim = IdentitySet[
+				\feel_sparse, \feel_restless, \feel_melodic, \feel_bass, \x_phrygian, \x_major, \x_offbeat, \x_phrase4,
+				\x_poly, \x_subject, \x_four_floor, \x_dancehall, \x_steppers, \x_grime_ab, \x_triplets, \x_octave,
+				\x_b2_bass, \x_voicing, \x_ext9, \x_house_chords, \x_riff_busy, \x_rave, \x_seq, \x_pad, \x_arp,
+				\x_arp_rate, \x_arp_shape, \x_arp_span, \x_ghosts, \x_pocket, \x_shuffle, \x_drive_hat, \x_shaker,
+				\x_congas, \x_machine_perc, \x_beatless, \x_stutter, \x_micro, \x_break, \x_break_kind, \x_break_chop,
+				\x_break_double, \x_break_set, \x_break_swing, \x_vox];
+			ctx[\dialKind] = { |key| if(kindTime.includes(key)) { 2 } { if(kindRiddim.includes(key)) { 1 } { 0 } } };
+			// To the panel: how many of the riddim's, those, then the timetable's.
+			sendKinds = {
+				var rd = kindRiddim.asArray.select { |k| params[k].notNil }.sort, tt = kindTime.asArray.select { |k| params[k].notNil }.sort;
+				panelAddr.sendMsg('/sd/kinds', rd.size, *((rd ++ tt).collect(_.asString)));
+			};
 			stSnap = IdentitySet[\glue_on, \glue_sc_hpf, \x_causal, \x_news_drops, \x_mono_bass, \lean_on,
 				\mic_on, \news_on, \feel_bass, \x_four_floor, \x_dancehall, \x_house_bpm, \x_tempo_pin, \x_break_double, \x_rave, \x_chorus_kind, \x_ring_tune,
 				\x_arp_rate, \x_arp_shape, \x_arp_span, \x_break_set, \x_bass_alt, \x_grime_ab];

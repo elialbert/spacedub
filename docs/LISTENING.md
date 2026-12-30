@@ -6,6 +6,13 @@ questions each batch left open. Newest first. When he answers one, take it
 out (and put what he decided in `spec.md` if it changes what is built).
 `STATE.md` says where things stand; `spec.md` says what each dial does.
 
+## More of the effects move, and swell (2026-12-29, his ask; branch `worktree-wander-board`). Not heard.
+
+- "Effects change colour" now also wanders the phasers, the tunnel, the cloud, the ring modulator, the chorus and the second echo head, where a preset or his hand has them up, and now and then one of them swells for two or four bars. 60 of the 61 presets have the dial up, so most presets move more than they did; one with none of those effects up is as it was.
+- Start him on a preset with a phaser and the cloud up, and the board open: the dials move a bar at a time, and "Doing now" names a swell.
+- Ask: is 40% either way enough to hear, or too much on the ring modulator and the cloud? Are the swells too often (about one in sixteen to thirty-two bars at full) or too big (up to nine tenths of the way to full)? Should a swell be allowed on an effect that is off?
+- There is no way to have the old colour without the new wander: he chose one dial. If he wants to compare, the amounts are two numbers in `desired` (0.8) and the swells' odds (0.3) in `makeScript`.
+
 ## New ground, batches 6 to 8 and the click: the desk decides, the ring modulator, beatless, time (2026-12-29). Not heard.
 
 - **Before anything**: the SuperCollider engine was off when this was built and has all of it when it is next switched on. The browser version has it from the push. Nine new dials, all on both pages and on the board: four in Story, two in Space, one in Drums, two in Form.
@@ -174,4 +181,4 @@ Found and left, because each changes what he has tuned by ear. Ask him which to 
 - He could hardly hear the bass as a bare sine: Bass presence gives it harmonics (he has it at 11% on `e1`).
 - "Too many drops" on the house presets: Breakdowns came down to 40 to 50% there.
 - `dubstep` is his own save from the panel: the file is his. He renamed `dub tech` to `techno` and `atmospheric` to `atmo dnb`.
-- Choices made for him that he may want otherwise: recordings last 24 hours, twelve at most; headlines are titles of today's articles and podcast episodes in a British male Kokoro voice (`news_voice` in `config/local.yaml`); `docs/ANSWERS.md` is committed, and the repo is public.
+- Choices made for him that he may want otherwise: recordings are kept until he deletes them (since 2026-12-29; they went after 24 hours before); headlines are titles of today's articles and podcast episodes in a British male Kokoro voice (`news_voice` in `config/local.yaml`); `docs/ANSWERS.md` is committed, and the repo is public.

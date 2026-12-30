@@ -36,8 +36,7 @@ local = load_local()
 SUFFIX = "" if instance() == "live" else "-" + instance()
 
 REC_DIR = ROOT / ("recordings" + SUFFIX)
-REC_KEEP = 12            # recordings held at once
-REC_HOURS = 24           # and for how long
+REC_PLAY = 24            # the newest of them that the engine holds; none is ever deleted for its age
 REC_MAX_BYTES = 4_000_000
 REC_SECONDS = 12
 
@@ -234,18 +233,47 @@ async def finish(proc, coro, timeout: float):
 
 # ---- recordings -------------------------------------------------------------
 
-def recordings() -> list[str]:
-    """The recordings in play, newest first, after dropping the old ones."""
+REC_NAME = re.compile(r"rec-\d{8}-\d{6}-[0-9a-f]{4}")
+
+
+def _rec_files() -> list[Path]:
+    """Every recording kept, newest first."""
     if not REC_DIR.is_dir():
         return []
-    files = sorted(REC_DIR.glob("rec-*.wav"), reverse=True)
-    keep = []
-    for i, f in enumerate(files):
-        if i >= REC_KEEP or time.time() - f.stat().st_mtime > REC_HOURS * 3600:
-            f.unlink(missing_ok=True)
-        else:
-            keep.append(str(f))
-    return keep
+    return sorted((f for f in REC_DIR.glob("rec-*.wav") if REC_NAME.fullmatch(f.stem)), reverse=True)
+
+
+def recordings() -> list[str]:
+    """The recordings in play, newest first. They are kept until Eli
+    deletes them (2026-12-29: they used to go after a day); the engine
+    holds the newest `REC_PLAY`."""
+    return [str(f) for f in _rec_files()[:REC_PLAY]]
+
+
+def recording_list() -> list[dict]:
+    """Every recording kept, newest first, for the page's list: a name to
+    delete it by, when it was taken, how long it is, and whether the engine
+    holds it."""
+    out = []
+    for i, f in enumerate(_rec_files()):
+        try:
+            when = datetime.datetime.strptime(f.stem[4:19], "%Y%m%d-%H%M%S").timestamp()
+            secs = max(0.0, (f.stat().st_size - 44) / 96000)
+        except (OSError, ValueError):
+            continue
+        out.append({"id": f.stem, "at": int(when), "secs": round(secs, 1), "play": i < REC_PLAY})
+    return out
+
+
+def forget_recording(name: str) -> bool:
+    """Delete one recording, by the name the list gave it."""
+    if not REC_NAME.fullmatch(name or ""):
+        return False
+    f = REC_DIR / f"{name}.wav"
+    if not f.is_file():
+        return False
+    f.unlink(missing_ok=True)
+    return True
 
 
 def forget_recordings() -> int:
