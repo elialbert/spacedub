@@ -36,6 +36,10 @@ on with Start and off with Stop.
   "The board", "The one view". Checked in headless Chrome at a phone's
   size; **not tried on his phone**, which is the first thing to ask him.
 - Nothing that is heard was touched. No Rust and no `.scd` changed.
+- Later the same day, two asks of his: the screens' type is one size
+  (9 px) and no longer resized to fit, and resting on a mark of the
+  legend lights what it marks. Seen in muted screenshots; at 1280x800
+  the first screen's last line can be cut.
 
 ## Between tracks is built (2026-12-29, late evening)
 

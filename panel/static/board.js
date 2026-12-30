@@ -591,8 +591,10 @@ function frame() {
 
   // Along the bottom: what the marks mean, and the few things to know.
   const rail = el('div', 'bd-rail');
-  const leg = (cls, t, more) => { const e = el('span', 'bd-leg ' + cls, t); hover(e, { title: t, more }); rail.appendChild(e); };
-  Object.keys(BAYS).forEach(k => { const e = el('span', 'bd-leg bay', BAYS[k][0].toUpperCase()); e.style.setProperty('--c', BAYS[k][1]); hover(e, { title: BAYS[k][0], more: 'The modules in this colour: ' + BAYS[k][2] + '.' }); rail.appendChild(e); });
+  // Resting on a mark shows what it marks: everything else on the board goes dim.
+  const shows = (e, k) => { e.addEventListener('mouseenter', () => { root.dataset.leg = k; }); e.addEventListener('mouseleave', () => { if (root.dataset.leg === k) delete root.dataset.leg; }); };
+  const leg = (cls, t, more) => { const e = el('span', 'bd-leg ' + cls, t); hover(e, { title: t, more }); shows(e, cls); rail.appendChild(e); };
+  Object.keys(BAYS).forEach(k => { const e = el('span', 'bd-leg bay', BAYS[k][0].toUpperCase()); e.style.setProperty('--c', BAYS[k][1]); hover(e, { title: BAYS[k][0], more: 'The modules in this colour: ' + BAYS[k][2] + '. They are lit while the pointer is here.' }); shows(e, k); rail.appendChild(e); });
   rail.appendChild(el('span', 'bd-sep'));
   leg('k2', 'TIMETABLE', KIND_TIP[2] + ' Named in red.');
   leg('k1', 'RIDDIM', KIND_TIP[1] + ' Named in purple. Every other dial is sound, and the conductor may play it.');
@@ -653,7 +655,7 @@ const HELP = `<div class="bd-fhead"><em class="bd-chip">HELP</em><h3>The board</
 let mods = [];
 function module(mod, i) {
   const m = el('div', 'bd-plate bd-mod');
-  m.style.setProperty('--c', mod.hue);
+  m.style.setProperty('--c', mod.hue); m.dataset.bay = mod.bay;
   const h = el('h4', '', mod.title);
   h.onclick = () => focusOpen('mod', i);
   hover(h, { title: mod.title, val: BAYS[mod.bay][0], more: 'Click for a closer look: every dial at a size to read, with its value and what it does.' });
@@ -1183,22 +1185,6 @@ function presetPlate() {
   p.appendChild(head);
   S.pcols = el('div', 'bd-pcols'); p.appendChild(S.pcols);
 }
-// The largest type, from 12px down, at which all of a screen's text is inside it. Done again only when the text or the box changes.
-function fitLcd(n) {
-  if (phone) { n._fit = ''; n.style.fontSize = ''; return; }   // the phone's screen is as tall as its text
-  const key = n.textContent + '|' + n.clientWidth + 'x' + n.clientHeight;
-  if (n._fit === key) return;
-  n._fit = key;
-  let f = 12;
-  n.style.fontSize = f + 'px';
-  // Measured by where the last line ends: scrollHeight does not count the padding under it.
-  const over = () => {
-    const r = n.getBoundingClientRect(), k = r.height / (n.offsetHeight || 1);
-    const floor = r.bottom - parseFloat(getComputedStyle(n).paddingBottom) * k;
-    return [...n.children].some(c => !/bd-prog|bd-run/.test(c.className) && c.getBoundingClientRect().bottom > floor + 0.5);
-  };
-  while (f > 6 && over()) { f -= 0.5; n.style.fontSize = f + 'px'; }
-}
 // The first screen's facts: the lines of the page's "Now playing", each
 // split at its first colon into what it is about and what it says.
 let factSig = '';
@@ -1240,7 +1226,6 @@ function tick() {
   const t = st.tape || {};
   put(S.hands, (recent.length ? recent.map(r => r.txt || (nameText(r.key) + '  \u2192  ' + valText(r.key))).join('\n') : 'Nothing has moved yet.')
     + (t.files > 0 ? '\n' + txt('tapeTxt') : ''));
-  fitLcd(S.title.closest('.bd-lcd')); fitLcd(S.preset.closest('.bd-lcd'));
   S.engine.querySelector('.bd-led').className = 'bd-led on ' + (alive ? 'go' : 'red');
   const pw = $('power'), pb = $('powerBox'), canPw = !!pw && !!pb && !pb.classList.contains('hidden') && !pw.disabled;
   const busy = (st.power || {}).busy;
@@ -1454,11 +1439,13 @@ html.bd-open { overflow: hidden; }
 .bd-btn.off { opacity: .45; cursor: default; }
 
 /* the two screens */
-.bd-lcd { position: relative; border-radius: 5px; padding: 9px 16px 12px; overflow: hidden; min-width: 0;
-  font: 12px/1.27 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #86f7b0; text-shadow: 0 0 6px #3cff8a66;
+.bd-lcd { position: relative; border-radius: 5px; padding: 9px 16px 12px; overflow: hidden; min-width: 0; display: flex; flex-direction: column;
+  font: 9px/1.27 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #86f7b0; text-shadow: 0 0 6px #3cff8a66;
   background: radial-gradient(ellipse at 50% 0, #123322, #07160e 75%); box-shadow: inset 0 0 0 3px #0a0b0a, inset 0 0 0 4px #3a3d3b, inset 0 6px 22px #000; }
 .bd-lcd::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(#0000 0 2px, #0000002e 2px 3px), linear-gradient(115deg, #ffffff0d, #0000 35%); }
-/* Nothing on a screen is cut: every line wraps, and fitLcd() shrinks the type until the whole text is in the glass. */
+/* One size of type, small enough for the longest text at the desk's usual shape, and it never changes: text that moved as it was resized was worse than small text. The first screen's lines wrap, and on a narrow window what is over is cut at the bottom. */
+.bd-lcd > * { flex: none; }
+#board:not(.phone) .bd-facts, #board:not(.phone) .bd-lcd pre { flex: 1 1 0; min-height: 0; overflow: hidden; }
 .bd-lcd b, .bd-lcd span, .bd-lcd pre, .bd-lcdline, .bd-lcdsub { overflow-wrap: anywhere; }
 .bd-main { padding-bottom: 33px; }
 .bd-lcdhead { display: flex; align-items: baseline; gap: 0 16px; }
@@ -1482,7 +1469,9 @@ html.bd-open { overflow: hidden; }
 .bd-lcdcap { font-size: 8.5px; letter-spacing: .2em; color: #3f8a5e; margin-top: 3px; }
 .bd-lcd pre { margin: 1px 0 0; font: inherit; white-space: pre-wrap; color: #6fd596; }
 .bd-side .bd-lcdline { font-size: 1.15em; color: #c4ffdb; margin-bottom: 2px; }
-.bd-side canvas { display: block; width: 100%; height: 40px; margin-top: 2px; }
+.bd-side canvas { display: block; width: 100%; height: 34px; margin-top: 2px; }
+/* The second screen's lines are one line each, so the four last moved and the tape's line always fit: a long one ends in dots. */
+.bd-side pre, .bd-side .bd-lcdline { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
 
 /* the meters */
 .bd-meters { padding: 14px 12px 8px; display: grid; grid-template-columns: 1fr 212px; gap: 12px; }
@@ -1657,6 +1646,11 @@ html.bd-open { overflow: hidden; }
 .bd-leg { flex: none; cursor: default; }
 .bd-leg::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; vertical-align: -1px; background: currentColor; }
 .bd-leg.bay { color: var(--c); } .bd-leg.bay::before { border-radius: 1px; height: 3px; width: 10px; vertical-align: 2px; }
+/* a mark of the legend under the pointer: what it marks stays lit */
+.bd-mod, .bd-strips { transition: opacity .12s; }
+#board[data-leg="riddim"] .bd-mod:not([data-bay="riddim"]), #board[data-leg="show"] .bd-mod:not([data-bay="show"]), #board[data-leg="sound"] .bd-mod:not([data-bay="sound"]), #board[data-leg="outside"] .bd-mod:not([data-bay="outside"]), #board[data-leg="desk"] .bd-mod:not([data-bay="desk"]), #board[data-leg="riddim"] .bd-strips, #board[data-leg="show"] .bd-strips, #board[data-leg="sound"] .bd-strips, #board[data-leg="outside"] .bd-strips { opacity: .18; }
+#board[data-leg="riddim"] .bd-mod[data-bay="riddim"], #board[data-leg="show"] .bd-mod[data-bay="show"], #board[data-leg="sound"] .bd-mod[data-bay="sound"], #board[data-leg="outside"] .bd-mod[data-bay="outside"], #board[data-leg="desk"] .bd-mod[data-bay="desk"], #board[data-leg="desk"] .bd-strips { box-shadow: inset 0 2px 0 var(--c, #b9d86a), 0 0 0 1px var(--c, #b9d86a), 0 0 14px color-mix(in srgb, var(--c, #b9d86a) 55%, #0000); }
+#board[data-leg="k1"] :is(.bd-dials, .bd-strips, .bd-rack) :is(.bd-k, .bd-sw, .bd-fader, .bd-skey, .bd-push):not(.k1), #board[data-leg="k2"] :is(.bd-dials, .bd-strips, .bd-rack) :is(.bd-k, .bd-sw, .bd-fader, .bd-skey, .bd-push):not(.k2), #board[data-leg="mine"] :is(.bd-dials, .bd-strips, .bd-rack) :is(.bd-k, .bd-sw, .bd-fader, .bd-skey, .bd-push):not(.mine), #board[data-leg="lean"] :is(.bd-dials, .bd-strips, .bd-rack) :is(.bd-k, .bd-sw, .bd-fader, .bd-skey, .bd-push):not(.lean), #board[data-leg="hot"] :is(.bd-dials, .bd-strips, .bd-rack) :is(.bd-k, .bd-sw, .bd-fader, .bd-skey, .bd-push):not(.hot), #board[data-leg="nil"] :is(.bd-dials, .bd-strips, .bd-rack) :is(.bd-k, .bd-sw, .bd-fader, .bd-skey, .bd-push):not(.nil) { opacity: .16; }
 .bd-leg.k1 { color: #c58af9; } .bd-leg.k2 { color: #f2674e; }
 .bd-leg.mine, .bd-leg.lean, .bd-leg.hot { color: #c9c3b1; }
 .bd-leg.mine::before { background: #0000; box-shadow: 0 0 0 1.5px #fff, 0 0 5px #fffa; }

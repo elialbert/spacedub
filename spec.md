@@ -3927,6 +3927,13 @@ open on a monitor while the phone drives.
     DOING NOW, CUT, THROWN, SPACE). The bar of this eight and the
     sixteen steps run along its bottom, over the track's progress. The
     second screen's list is LAST MOVED.
+  - **The screens' type is one size, 9 px, and stays there** (Eli,
+    2026-12-30: the text "keeps moving as it adjusts sizes"; it had
+    been shrunk from 12 px to fit whatever was on the screen). The
+    first screen's lines wrap; at a 16:9 window all of it is in the
+    glass, and on a narrower one what is over is cut at the bottom. The
+    second screen's lines are one line each and a long one ends in
+    dots.
   - **The meters** have a reading in dB under each needle; OUT says
     SPEAKERS OFF and dims when the speakers are switched off (it is
     after that switch); the conductor's band, wet and tension are bars
@@ -3943,6 +3950,10 @@ open on a monitor while the phone drives.
     this track** an amber one (they were dots). The legend is along the
     bottom of the desk with the bays, and says the rest too (just
     moved, at nothing, the two kinds of dial).
+    Resting the pointer on a mark of the legend dims everything it
+    does not mark: a bay's name leaves its modules lit and ringed in
+    its colour (the desk's are the rack and the strips), and the others
+    leave the controls that are of that kind or in that state.
   - **New on it:** Echo time, a module of keys beside the Tape echo
     (1/4, 1/8 dot and the rest at the tempo playing, the one the echo is
     at lit; Tap, ÷2 and ×2 for the tempo they count from); the tape's
