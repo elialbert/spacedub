@@ -10,8 +10,10 @@ from pathlib import Path
 D = Path(__file__).resolve().parent.parent / "config/presets"
 parent, name, what = sys.argv[1:4]
 sets = dict(kv.split("=") for kv in sys.argv[4:])
-if name in ("e1", "plain", "bare", "biokinetics", "dubstep"):
-    sys.exit(f"{name} is not to be touched (docs/NEW_GROUND_PLAN.md, section 2)")
+# (`plain`, `bare`, `biokinetics` and `dubstep` were on this list until
+# 2026-12-29, when Eli took them off it: "no reason to keep that sacrosanct".)
+if name in ("e1",):
+    sys.exit(f"{name} is not to be touched: it is Eli's and the tests' (docs/NEW_GROUND_PLAN.md, section 2)")
 if (D / f"{name}.yaml").exists():
     sys.exit(f"{name} is there already: scripts/set-preset.py changes a preset")
 if name != name.lower() or len(name) > 24:

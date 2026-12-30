@@ -922,8 +922,11 @@ fn more_bass_stays_inside_the_limits() {
         v.extend_from_slice(more);
         v
     };
+    // (`dubstep` has 0.6 dB of slack since it got the drum bus, 2026-12-29:
+    // from bar 20 its loudest second is 0.6 dB over the passage at rest
+    // with the wobble, at -11.2 dB, which is 2 dB under the ceiling.)
     let cases: [(&str, &str, Vec<(&str, f64)>, Vec<(&str, f64)>, f64); 4] = [
-        ("dubstep", "the wobble's figure and its FM answer", heavy(&[("x_reese_move", 1.0), ("x_wobble", 1.0), ("x_wobble_fm", 1.0)]), heavy(&[("x_reese_move", 1.0)]), 0.5),
+        ("dubstep", "the wobble's figure and its FM answer", heavy(&[("x_reese_move", 1.0), ("x_wobble", 1.0), ("x_wobble_fm", 1.0)]), heavy(&[("x_reese_move", 1.0)]), 0.6),
         ("techstep", "the wobble's figure and its FM answer", heavy(&[("x_reese_move", 1.0), ("x_wobble", 1.0), ("x_wobble_fm", 1.0)]), heavy(&[("x_reese_move", 1.0)]), 0.5),
         ("grime", "the square articulated, in A and B", heavy(&[("x_square_art", 1.0), ("x_grime_ab", 1.0)]), heavy(&[]), 1.0),
         ("deep 140", "the deep space bass", heavy(&[("feel_bass", 20.0)]), heavy(&[]), 1.0),

@@ -3117,7 +3117,7 @@ Who has it. The amounts are a guess at the style, for his ear:
 | `footwork` | 45% | 30% | 30% |
 | `grime`, `grime hook` | 45% | 35% | 30% |
 | `halftime` | 40% | 20% | 30% |
-| `dubstep wobble` | 40% | 25% | 35% |
+| `dubstep`, `dubstep wobble` | 40% | 25% | 35% |
 | `atmo dnb`, `liquid` | 35% | 10% | 35%, 40% |
 | `dancehall`, `dark dancehall` | 35% | 20%, 25% | 35%, 30% |
 | `electro` | 35% | 25% | 30% |
@@ -3132,8 +3132,13 @@ Who has it. The amounts are a guess at the style, for his ear:
 | `deep house`, `dub disco`, `amapiano`, `minimal` | 20% | 0 | 50% |
 
 The roots dub presets do not have it (their drums are a drummer in a
-room, and the desk's drive is theirs already), nor the five files that
-are never touched (`e1`, `plain`, `bare`, `biokinetics`, `dubstep`).
+room, and the desk's drive is theirs already), nor `e1`. `dubstep` has
+it as `dubstep wobble` does (40%, 25%, 35%) since the evening of
+2026-12-29, when Eli took it, `biokinetics`, `plain` and `bare` off the
+list of files that are never touched. Those three do not have the bus:
+`biokinetics` is a dub techno preset like `berlin chord`, which has none,
+`bare` is a roots preset, and `plain` is the baseline with every
+experiment at rest that the tests measure against.
 
 **The melodica mellowed** (`x_melodica_mellow`, 0 to 1, in Visitors).
 Eli, the same afternoon: "i'm not loving the melodica sound ... make it
@@ -3151,8 +3156,9 @@ under what is below it at rest, 13.8 at 70% and 16.4 at 100%; the note is
 at half its loudest after 23 ms at rest and 46 at 70%. The vocal chops,
 which play on the melodica's strip, are not touched: the dial is on the
 voice and not the strip. It is the desk's and not the sequencer's, so no
-note changes. Every preset but the five that are never touched has it at
-70%. At 0 it is the melodica it was.
+note changes. Every preset but `e1` has it at 70% (`plain`, `bare`,
+`biokinetics` and `dubstep` since he took them off the list of files
+that are never touched). At 0 it is the melodica it was.
 
 ### More bass: the first pair and a control
 

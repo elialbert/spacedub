@@ -1,5 +1,6 @@
 # A spacedub preset: every dial, saved from the panel.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# The drum bus (2026-12-29, Eli: "adjust dubstep, no reason to keep that sacrosanct"): Drum squash 40%, Drum drive 25%, Drum snap 35%, as dubstep wobble has it. All at 0 is the drums as they were. The melodica mellowed at 70% (2026-12-29, Eli: "not loving the melodica sound ... less cheesy, maybe quieter overall"; this file was on the list of five that are never touched until he took it off the same evening). 0 is the melodica it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -244,6 +245,9 @@ x_drone: 0.0
 x_drop_gap: 0.6
 x_drop_impact: 0.8
 x_drop_trip: 0.5
+x_drum_drive: 0.25
+x_drum_snap: 0.35
+x_drum_squash: 0.4
 x_dub_build: 0.7
 x_ext9: 0.0
 x_fast: 0.0
@@ -262,6 +266,7 @@ x_kick_ver: 0.85
 x_mc: 0.0
 x_mc_fast: 0.0
 x_melodica: 0.22
+x_melodica_mellow: 0.7
 x_mic_more: 0.0
 x_mic_stretch: 0.0
 x_mic_vary: 0.65

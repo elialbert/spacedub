@@ -211,6 +211,11 @@ This is the part Eli named as the key. The rules, in order of weight:
 2. **Five files are never touched**: `e1`, `plain`, `bare`, `biokinetics`
    and `dubstep` (`STATE.md`: the first is Eli's and the tests', the next
    three are left alone by his word, the last is his own save).
+   **Since the evening of 2026-12-29 only `e1`**: of the other four he
+   said "adjust dubstep, no reason to keep that sacrosanct. same with
+   biokinetics and plain and bare". `plain` is still the baseline that a
+   dozen tests measure against, so a dial that is heard on it moves
+   them: keep its experiments at rest.
 3. **A new dial must not re-divide an old one.** `x_break_kind` is six
    tables a fifth of the dial apart; `x_bass_kind` is organ, pluck, reese
    by thirds. A seventh table or a fourth kind on the same dial would

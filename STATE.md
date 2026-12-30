@@ -51,16 +51,22 @@ fixes. None of it has been heard.
 - **The drum bus** (`x_drum_squash`, `x_drum_drive`, `x_drum_snap`, in
   Drums & groove on both pages and on the board): the kick's, the
   snare's, the hat's and the hand drums' strips through one drive and one
-  compressor, in both engines. 34 presets have it; the roots dub presets
-  and the five untouched files do not. The sub gets less from the drums
+  compressor, in both engines. 35 presets have it; the roots dub presets
+  and `e1` do not. The sub gets less from the drums
   with it up, not more.
 - **The melodica mellowed** (`x_melodica_mellow`, in Visitors): at 70% on
-  every preset but the five untouched. It is the desk's dial and the
+  every preset but `e1`. It is the desk's dial and the
   voice reads it as a note starts, so no note and no fixture moves.
 - **The band stopped for a second or two after Off the one or Odd cycles
   was moved** (64, SuperCollider only): the day is dealt behind the band
   now. **The board's strip meters stood at nought** (65, SuperCollider
   only): fixed.
+- **Only `e1` is never touched now.** He took `dubstep`, `biokinetics`,
+  `plain` and `bare` off that list the same evening ("no reason to keep
+  that sacrosanct ... make em good"); `scripts/set-preset.py` and
+  `make-preset.py` refuse only `e1`. `dubstep` got the bus and all four
+  the mellow melodica. `plain` stays the tests' baseline: nothing that
+  is heard on it at rest was moved.
 - **He saved `chill hip hop` and `ukg bounce` from the panel while this
   was built**, from an engine that did not know the new dials. Both
   files have them again. A panel save writes every dial and drops the
