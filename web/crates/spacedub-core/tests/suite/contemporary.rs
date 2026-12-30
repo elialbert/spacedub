@@ -27,7 +27,7 @@ fn machine() -> Machine {
 }
 fn repo(preset: &str) -> Machine {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let mut cfg = Config::from_repo(&root, SR, -21600.0).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root, SR, -21600.0).with("feel_gap", 1.0);
     cfg.preset_name = Some(preset.into());
     Machine::new(long(cfg), 1798315200.0)
 }
@@ -500,7 +500,7 @@ use spacedub_core::events::Event;
 /// from a bar of it, with the conductor off: (voice, when in seconds, args).
 fn notes(sets: &[(&str, f64)], bar: f64, seconds: f64) -> Vec<(u8, f64, NoteArgs)> {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let mut cfg = Config::from_repo(&root, SR, -21600.0).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root, SR, -21600.0).with("feel_gap", 1.0);
     cfg.preset_name = Some("e1".into());
     let mut c = Controller::new(long(cfg));
     c.p("cond_auto", 0.0);
@@ -663,7 +663,7 @@ fn the_flat_second_is_a_late_note_of_a_phrygian_bass() {
     // On a riddim that is not Phrygian it does nothing.
     let other = |x: f64| {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-        let mut cfg = Config::from_repo(&root, SR, -21600.0).with("feel_gap", 1.0);
+        let mut cfg = crate::kept(&root, SR, -21600.0).with("feel_gap", 1.0);
         cfg.preset_name = Some("e1".into());
         let mut c = Controller::new(long(cfg));
         c.p("cond_auto", 0.0);

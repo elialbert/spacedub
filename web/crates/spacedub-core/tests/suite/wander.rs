@@ -5,7 +5,7 @@
 //! wanders is sound, never a dial that writes the riddim or moves the
 //! timetable.
 
-use spacedub_core::controller::{Config, Controller};
+use spacedub_core::controller::Controller;
 use spacedub_core::music::conductor::{GType, WANDER};
 use spacedub_core::params::{dial_kind, dials, Desk};
 
@@ -22,7 +22,7 @@ struct Sim {
 }
 impl Sim {
     fn new(sets: &[(&str, f64)]) -> Sim {
-        let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+        let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
         cfg.preset_name = Some("e1".into());
         let mut c = Controller::new(cfg);
         // Whatever the preset has up is put down first: only what a test
@@ -131,7 +131,7 @@ fn a_swell_rides_up_and_drops_back() {
     // phaser, the only one up, goes over what the wander alone can reach.
     let mut found = false;
     for hour in 0..12 {
-        let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+        let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
         cfg.preset_name = Some("e1".into());
         let mut c = Controller::new(cfg);
         for (k, _, _) in WANDER {

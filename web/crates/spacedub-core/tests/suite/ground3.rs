@@ -4,7 +4,7 @@
 //! passages the two engines play note for note are in `parity.rs`.
 
 use spacedub_core::analysis::{band_rms, db, peak, rms};
-use spacedub_core::controller::{Config, Controller};
+use spacedub_core::controller::Controller;
 use spacedub_core::dsp::band::{Band, Cx};
 use spacedub_core::dsp::ugens::SUB;
 use spacedub_core::events::{note_args, np, voice, NoteArgs};
@@ -20,13 +20,13 @@ fn root() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
 }
 fn tuning(name: &str) -> spacedub_core::params::Tuning {
-    parse_tuning(&std::fs::read_to_string(root().join(format!("config/presets/{}.yaml", name))).unwrap())
+    parse_tuning(&std::fs::read_to_string(root().join(format!("web/crates/spacedub-core/tests/fixtures/presets/{}.yaml", name))).unwrap())
 }
 
 /// `bars` bars of a preset as played, from `bar` of the riddim at 14:00,
 /// with dials moved: the notes, and a sixteenth in seconds.
 fn perf(preset: &str, bar: i64, bars: i64, sets: &[(&str, f64)]) -> (Vec<Note>, f64) {
-    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
     cfg.preset_name = Some(preset.into());
     let mut c = Controller::new(cfg);
     for (k, v) in sets {
@@ -185,7 +185,7 @@ fn at_rest_nothing_moves() {
     }
     // And in the sound: sample for sample, with the kinds anywhere.
     let play = |sets: &[(&str, f64)]| {
-        let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+        let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
         cfg.preset_name = Some("piano house".into());
         let mut m = spacedub_core::machine::Machine::new(cfg, UNIX);
         for (k, v) in sets {
@@ -376,7 +376,7 @@ fn the_arpeggio_has_a_share_of_the_blocks_and_never_plays_over_the_sequence() {
     // Where the arpeggio has no block the sequence is what it was alone.
     assert!(both.iter().zip(alone.iter()).all(|(b, a)| b.0 > 0 || b.1 == a.1));
     // The airlock: the last bars of the riddim have none of it.
-    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
     cfg.preset_name = Some("techno".into());
     let mut c = Controller::new(cfg);
     c.p("x_arp", 1.0);
@@ -494,7 +494,7 @@ fn the_retrofit_is_light_and_says_what_it_did() {
     assert_eq!((count(&is, voice::SUPER_PAD), count(&is, voice::SUPER)), (pads(&was) / 2, count(&was, voice::STAB)));
     assert_eq!(is.len(), was.len() + pads(&was) / 2 + count(&was, voice::STAB));
     let solo = |x: f64| {
-        let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+        let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
         cfg.preset_name = Some("atmo dnb".into());
         let mut m = spacedub_core::machine::Machine::new(cfg, UNIX);
         m.p("cond_auto", 0.0);

@@ -7,7 +7,7 @@
 //! landed after the new riddim's first. The conductor then believed a
 //! control was at rest that a gesture had left open: the sweep, a freeze.)
 
-use spacedub_core::controller::{Config, Controller};
+use spacedub_core::controller::Controller;
 
 const SR: f64 = 48000.0;
 const U0: f64 = 1798315200.0;
@@ -20,7 +20,7 @@ struct Sim {
 impl Sim {
     fn new(preset: &str, at: f64) -> Sim {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-        let mut cfg = Config::from_repo(&root, SR, -21600.0).with("feel_gap", 1.0);
+        let mut cfg = crate::kept(&root, SR, -21600.0).with("feel_gap", 1.0);
         cfg.preset_name = Some(preset.into());
         let mut c = Controller::new(cfg);
         c.begin(0.0, U0 + at, 0.0);
@@ -45,7 +45,7 @@ impl Sim {
 }
 
 fn names() -> Vec<String> {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../config/presets");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/presets");
     let mut v: Vec<String> = std::fs::read_dir(root).unwrap().filter_map(|e| e.ok()).filter_map(|e| e.file_name().to_str().and_then(|s| s.strip_suffix(".yaml")).map(String::from)).collect();
     // (Not "random": it is dealt by the page's button, kept out of the
     // repo, and the machine does not start with it: `Config::from_repo`.)

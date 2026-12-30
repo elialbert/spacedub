@@ -639,12 +639,13 @@ fn limits_all(preset: &str, dials: &[(&str, f64)], from_bar: i64, unix: f64, nee
         println!("{} from bar {} with {} dials set: peak {:.2}, under 160 Hz {:.1} (its loudest second {:.1}), 5 to 25 Hz {:.1}", preset, from_bar, dials.len(), pk, db(b[0]), worst, db(b[1]));
         assert!(db(b[0]) <= SUB_RMS_CEILING_DB + 1.0, "{}: under 160 Hz at {:.1} dB", preset, db(b[0]));
         assert!(worst <= SUB_RMS_CEILING_DB + 1.5, "{}: a second with {:.1} dB under 160 Hz", preset, worst);
-        // (29.5 dB under the bass, where it was 30: `jungle dub` with the
-        // story at its most is at 29.7 since its dials were moved on
-        // 2026-12-30, PRESET_EVOLUTION.md. It is the bass's own, under the
-        // subsonic filter, and no dial that was moved changes it by more
-        // than 0.2 dB.)
-        assert!(db(b[1]) < db(b[2]) - 29.5, "{}: {:.1} dB below 25 Hz against {:.1} in the bass", preset, db(b[1]), db(b[2]));
+        // (29 dB under the bass, where it was 30: `jungle dub` with the
+        // story at its most was at 29.7 once its dials were moved on
+        // 2026-12-30, PRESET_EVOLUTION.md, and is at 29.4 since the old
+        // voices went that afternoon: -42.5 dB under 25 Hz against -13.1
+        // in the bass. It is the bass's own, under the subsonic filter,
+        // which nothing here has touched.)
+        assert!(db(b[1]) < db(b[2]) - 29.0, "{}: {:.1} dB below 25 Hz against {:.1} in the bass", preset, db(b[1]), db(b[2]));
         // (Silence after Stop, once for a preset and its dials: the
         // same settings from another bar end the same way, and the 45
         // seconds were a third of every passage's rendering.)

@@ -7,7 +7,7 @@
 //! (dumps 13 to 15, passages 13 to 15).
 
 use spacedub_core::analysis::{band_rms, db, peak, rms};
-use spacedub_core::controller::{Config, Controller};
+use spacedub_core::controller::Controller;
 use spacedub_core::events::{np, voice, NoteArgs, BAND, FX};
 use spacedub_core::machine::Machine;
 use spacedub_core::music::conductor::{life_end, GType, Gesture};
@@ -24,7 +24,7 @@ fn root() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
 }
 fn controller(preset: &str, unix: f64, sets: &[(&str, f64)]) -> Controller {
-    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
     cfg.preset_name = Some(preset.to_string());
     let mut c = Controller::new(cfg);
     for k in STORY_DIALS {
@@ -39,7 +39,7 @@ fn controller(preset: &str, unix: f64, sets: &[(&str, f64)]) -> Controller {
     c
 }
 fn machine(preset: &str, sets: &[(&str, f64)]) -> Machine {
-    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
     cfg.preset_name = Some(preset.into());
     let mut m = Machine::new(cfg, U0);
     for k in STORY_DIALS {
@@ -338,7 +338,7 @@ struct Sim {
 }
 impl Sim {
     fn new(preset: &str, sets: &[(&str, f64)]) -> Sim {
-        let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+        let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
         cfg.preset_name = Some(preset.into());
         let mut c = Controller::new(cfg);
         for k in STORY_DIALS {
@@ -545,7 +545,7 @@ fn the_drop_has_a_bass_note_on_its_downbeat() {
     assert!(now.iter().skip(1).all(|x| x.1 > step * 2.9 && x.2[np::AMP] < now[0].2[np::AMP]));
     // And in the sound: the first beat of the drop, 35 to 100 Hz.
     let beat = |sets: &[(&str, f64)]| -> f64 {
-        let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+        let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
         cfg.preset_name = Some("tech house".into());
         let mut m = Machine::new(cfg, unix);
         for k in STORY_DIALS {
@@ -718,7 +718,7 @@ fn the_rewind_brakes_the_tape_into_the_drop() {
 #[test]
 fn the_sweep_lets_go_before_the_one() {
     // (The preset's own Gap between tracks: the riddim was found with it.)
-    let mut cfg = Config::from_repo(&root(), SR, TZ);
+    let mut cfg = crate::kept(&root(), SR, TZ);
     cfg.preset_name = Some("dark dancehall".into());
     let mut m = Machine::new(cfg, 1798551841.0);
     let r = m.c.seq.riddim.clone().unwrap();

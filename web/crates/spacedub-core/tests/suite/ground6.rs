@@ -7,7 +7,7 @@
 //! `safety.rs`.
 
 use spacedub_core::analysis::{band_rms, db};
-use spacedub_core::controller::{Config, Controller};
+use spacedub_core::controller::Controller;
 use spacedub_core::dsp::desk::{Ring, Stereo, ZERO};
 use spacedub_core::dsp::ugens::SUB;
 use spacedub_core::events::{ctl, np, voice, NoteArgs};
@@ -23,11 +23,11 @@ fn root() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
 }
 fn tuning(name: &str) -> spacedub_core::params::Tuning {
-    parse_tuning(&std::fs::read_to_string(root().join(format!("config/presets/{}.yaml", name))).unwrap())
+    parse_tuning(&std::fs::read_to_string(root().join(format!("web/crates/spacedub-core/tests/fixtures/presets/{}.yaml", name))).unwrap())
 }
 /// A preset at a moment, with dials moved, its riddim and script ready.
 fn at(preset: &str, unix: f64, sets: &[(&str, f64)]) -> Controller {
-    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
     cfg.preset_name = Some(preset.into());
     let mut c = Controller::new(cfg);
     for (k, v) in sets {
@@ -392,7 +392,7 @@ fn probe() {
 fn tones_for_comparing_the_engines() {
     let Ok(dir) = std::env::var("SPACEDUB_GROUND6_WAV") else { return };
     for (name, mix, tune) in [("dry", 0.0, 0.0), ("fix100", 1.0, 0.3), ("fix20", 0.2, 0.3), ("tuned100", 1.0, 0.75)] {
-        let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+        let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
         cfg.preset_name = Some("plain".into());
         let mut m = spacedub_core::machine::Machine::new(cfg, UNIX);
         for (k, v) in [("echo.send_spring", -60.0), ("echo.send_chamber", -60.0), ("x_phase_echo", 0.0), ("x_tunnel", 0.0), ("x_ring_tune", tune), ("x_ring", mix)] {

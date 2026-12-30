@@ -16,6 +16,10 @@ set -e
 PATH="$HOME/.cargo/bin:$PATH"; export PATH
 cd "$(dirname "$0")/../web"
 run() { cargo test --profile quick -p spacedub-core "$@"; }
+# Every tier but safety plays the tests' own copy of the presets.
+kept=crates/spacedub-core/tests/fixtures/presets
+stale=$(for f in ../config/presets/*.yaml; do n=$(basename "$f"); [ "$n" = random.yaml ] || cmp -s "$f" "$kept/$n" || printf ' %s' "${n%.yaml}"; done)
+[ -z "$stale" ] || echo "presets saved since the tests' copy was made (only the safety tier plays them as they are; scripts/post-fixtures.py stale brings them over):$stale"
 tier=${1:-quick}
 [ $# -gt 0 ] && shift
 case "$tier" in

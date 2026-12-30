@@ -16,11 +16,13 @@ dials), and posted as the test's `Config` has them: `feel_gap` at 1 and
 at before it is kept (a whole day, a whole dump, no error in the log),
 and the list at the end says which fixtures changed.
 
-The test reads its own copy of the presets (tests/fixtures/presets), so
-a preset saved from the panel fails nothing until its fixtures are
-posted. A case of a preset that has changed brings every other case of
-that preset with it, and the preset's file is copied when they are
-posted.
+Every test but the safety tier plays its own copy of the presets
+(tests/fixtures/presets), so a preset saved from the panel fails
+nothing but a limit until this has posted it. A case of a preset that
+has changed brings every other case of that preset with it, and the
+preset's file is copied when they are posted; `all` and `stale` copy
+the changed presets that no case plays as well. Run the tests after:
+that is when a number a test pinned of a preset is seen to have moved.
 
 It only talks to the dev engine, which has no route to the speakers.
 A fresh one is best (a dev panel leaves the day's lean on it).
@@ -113,13 +115,10 @@ def main():
     moved = sorted({p for c in want for p in presets_of(c) if changed_preset(p)})
     want += [c for c in every if any(p in moved for p in presets_of(c))]
     want = sorted({(c[0], c[1]): c for c in want}.values(), key=lambda c: (c[0], c[1]))
-    if not want:
-        print("nothing to post: no preset has changed since its fixtures were")
-        return
     for p in {p for c in want for p in presets_of(c)}:
         if not os.path.exists(os.path.join(PRESETS, p + ".yaml")):
             sys.exit("config/presets has no %s.yaml, and a case is posted from it" % p)
-    if subprocess.run(["pgrep", "-f", "main.scd dev"], capture_output=True).returncode != 0:
+    if want and subprocess.run(["pgrep", "-f", "main.scd dev"], capture_output=True).returncode != 0:
         sys.exit("the dev engine is not running: scripts/dev-engine.sh start")
 
     began = time.time()
@@ -152,10 +151,23 @@ def main():
                     f.write(text)
         print("\r%d of %d" % (i + 1, len(want)), end="", file=sys.stderr, flush=True)
     print(file=sys.stderr)
-    dp.send("/sd/dev/rest", "feel_gap", 0.4)
+    if want:
+        dp.send("/sd/dev/rest", "feel_gap", 0.4)
+    # With `all` or `stale`, the presets no case plays are brought over
+    # too (a new one, or one saved since): no fixture depends on them.
+    if any(a in ("all", "stale") for a in args):
+        used = {p for c in every for p in presets_of(c)}
+        live = sorted(f[:-5] for f in os.listdir(PRESETS) if f.endswith(".yaml") and f != "random.yaml")
+        moved += [p for p in live if p not in used and changed_preset(p)]
+        gone = sorted(f[:-5] for f in os.listdir(os.path.join(FIX, "presets")) if f.endswith(".yaml") and f[:-5] not in live)
+        if gone:
+            print("kept for the tests and no longer in config/presets: " + ", ".join(gone))
     if not dry and not failed:
         for p in moved:
             shutil.copyfile(os.path.join(PRESETS, p + ".yaml"), os.path.join(FIX, "presets", p + ".yaml"))
+    if not want and not moved:
+        print("nothing to post: no preset has changed since the tests' copy was made")
+        return
     print("%d posted in %d s: %d as they were, %d changed%s" % (len(want), time.time() - began, same, len(changed), " (nothing written)" if dry else ""))
     if changed:
         print("changed: " + " ".join(changed))

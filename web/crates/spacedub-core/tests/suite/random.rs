@@ -4,13 +4,12 @@
 //! the same, and whatever is dealt, the limits hold.
 
 use spacedub_core::analysis::{db, peak, rms};
-use spacedub_core::controller::Config;
 use spacedub_core::machine::Machine;
 use spacedub_core::safety::*;
 
 fn repo(seed: u64) -> Machine {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let mut cfg = Config::from_repo(&root, 48000.0, -21600.0).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root, 48000.0, -21600.0).with("feel_gap", 1.0);
     cfg.preset_name = Some("e1".into());
     cfg.seed = seed;
     Machine::new(cfg, 1798315200.0)

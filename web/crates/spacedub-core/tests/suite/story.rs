@@ -8,7 +8,7 @@
 //! first posted with them at 0), and that the two engines agree is its job
 //! too (dumps 24 to 29, passages 31 to 36).
 
-use spacedub_core::controller::{Config, Controller};
+use spacedub_core::controller::Controller;
 use spacedub_core::events::{np, voice, NoteArgs};
 use spacedub_core::music::conductor::{life_end, GType, Gesture};
 
@@ -27,7 +27,7 @@ fn controller(preset: &str, unix: f64, sets: &[(&str, f64)]) -> Controller {
     // the echo's rhythm takes a drop from Switch-up, and the tempo lift
     // moves what these tests measure in seconds. `tests/ground6.rs` has
     // them up.)
-    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0).with("x_echo_bass", 0.0).with("x_half_drop", 0.0).with("x_rit", 0.0).with("x_lift", 0.0);
+    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0).with("x_echo_bass", 0.0).with("x_half_drop", 0.0).with("x_rit", 0.0).with("x_lift", 0.0);
     cfg.preset_name = Some(preset.to_string());
     let mut c = Controller::new(cfg);
     for k in STORY_DIALS {

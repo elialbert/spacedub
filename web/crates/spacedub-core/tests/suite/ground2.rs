@@ -4,7 +4,7 @@
 //! has nothing new; that it is not there at 0 is the first test here.
 
 use spacedub_core::analysis::{band_rms, db, peak, rms};
-use spacedub_core::controller::{Config, Controller};
+use spacedub_core::controller::Controller;
 use spacedub_core::dsp::desk::{Chorus, Stereo, ZERO};
 use spacedub_core::dsp::ugens::SUB;
 use spacedub_core::events::{ctl, np, voice, NoteArgs, BAND, FX};
@@ -22,12 +22,12 @@ fn root() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
 }
 fn repo(preset: &str) -> Machine {
-    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
     cfg.preset_name = Some(preset.into());
     Machine::new(cfg, UNIX)
 }
 fn tuning(name: &str) -> spacedub_core::params::Tuning {
-    parse_tuning(&std::fs::read_to_string(root().join(format!("config/presets/{}.yaml", name))).unwrap())
+    parse_tuning(&std::fs::read_to_string(root().join(format!("web/crates/spacedub-core/tests/fixtures/presets/{}.yaml", name))).unwrap())
 }
 
 /// A chorus on its own, fed by `src` (the same on both sides) for
@@ -290,7 +290,7 @@ fn no_new_preset_leans_harder_on_the_sub_than_its_parent() {
 /// Sixteen bars of a preset as played, from bar 8 of the riddim at 14:00:
 /// the notes, a sixteenth in seconds, the tempo.
 fn perf(preset: &str) -> (Vec<(u8, f64, NoteArgs)>, f64, f64) {
-    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
     cfg.preset_name = Some(preset.into());
     let mut c = Controller::new(cfg);
     c.begin(0.0, UNIX, 0.0);

@@ -346,10 +346,17 @@ try {
   await until(`SDRec.state() === 'idle'`, 8000, 'the recording to be kept');
   check(await js(`return SD.st.outside.mic;`) === 1, 'a recording is kept', await js(`return SDRec.note();`));
   await sleep(8000);
-  await js(`window.__peak = 0; window.__lit = false; spacedubBoard(true); SD.send({ cmd: 'mic_play', newest: true });
-    const t = setInterval(() => { if (document.querySelector('#board .bd-sname.on') && [...document.querySelectorAll('#board .bd-push.lit')].some(b => b.textContent === 'Say one now')) window.__lit = true; }, 100);
-    setTimeout(() => clearInterval(t), 2400); return true;`);
-  await sleep(2500);
+  // (The fake microphone beeps, with quiet between, and a piece is cut
+  // from anywhere in the recording: one that falls in the quiet lights
+  // nothing, which failed this check two runs in five. So up to four
+  // pieces are asked for, and one of them has to light the board.)
+  await js(`window.__peak = 0; window.__lit = false; spacedubBoard(true); return true;`);
+  for (let i = 0; i < 4 && !(await js(`return window.__lit;`)); i++) {
+    await js(`SD.send({ cmd: 'mic_play', newest: true });
+      const t = setInterval(() => { if (document.querySelector('#board .bd-sname.on') && [...document.querySelectorAll('#board .bd-push.lit')].some(b => b.textContent === 'Say one now')) window.__lit = true; }, 100);
+      setTimeout(() => clearInterval(t), 2400); return true;`);
+    await sleep(2500);
+  }
   check(await js(`spacedubBoard(false); return window.__lit;`), 'and the board lights its key and its strip while it sounds');
   const micPk = await js(`return ${PEAK};`);
   check(micPk > 0.0005, 'a piece of it plays', `peak ${(20 * Math.log10(Math.max(micPk, 1e-9))).toFixed(1)} dBFS (it sits low, in the echo)`);

@@ -10,7 +10,6 @@
 //! `scripts/dev-voices.py` does that, a note at a time from both engines.
 
 use spacedub_core::analysis::{band_rms, db, peak, rms};
-use spacedub_core::controller::Config;
 use spacedub_core::dsp::band::{cut_short, Band, Cx};
 use spacedub_core::dsp::organic::Dials;
 use spacedub_core::dsp::ugens::SUB;
@@ -171,7 +170,7 @@ fn a_harder_note_is_a_brighter_one() {
 /// and now and then a grace note, the same on every hearing.
 #[test]
 fn the_phrasing_is_a_function_of_the_seed() {
-    let mut cfg = Config::from_repo(&root(), 48000.0, -21600.0).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root(), 48000.0, -21600.0).with("feel_gap", 1.0);
     cfg.preset_name = Some("dub plate".into());
     let mut m = Machine::new(cfg, UNIX);
     m.cmd("show\tstart");
@@ -210,7 +209,7 @@ fn the_phrasing_is_a_function_of_the_seed() {
 #[test]
 fn a_minute_with_the_lead_in_keeps_every_note_and_the_sub() {
     let run = |lead: f64, on: f64| {
-        let mut cfg = Config::from_repo(&root(), 48000.0, -21600.0).with("feel_gap", 1.0);
+        let mut cfg = crate::kept(&root(), 48000.0, -21600.0).with("feel_gap", 1.0);
         cfg.preset_name = Some("dub plate".into());
         let mut m = Machine::new(cfg, UNIX);
         m.p("cond_auto", 0.0);
@@ -390,7 +389,7 @@ fn every_dial_at_full_keeps_the_sub_and_the_ceiling() {
                 continue;
             }
             let run = |on: f64| {
-                let mut cfg = Config::from_repo(&root(), sr, -21600.0).with("feel_gap", 1.0);
+                let mut cfg = crate::kept(&root(), sr, -21600.0).with("feel_gap", 1.0);
                 cfg.preset_name = Some(preset.into());
                 let mut m = Machine::new(cfg, UNIX);
                 for k in ["x_lead_feel", "x_warm_crunch"] {

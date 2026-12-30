@@ -6,7 +6,7 @@
 //! `parity.rs`.
 
 use spacedub_core::analysis::{band_rms, db, peak, rms};
-use spacedub_core::controller::{Config, Controller};
+use spacedub_core::controller::Controller;
 use spacedub_core::dsp::band::{Band, Cx};
 use spacedub_core::dsp::desk::{Gate, Stereo, ZERO};
 use spacedub_core::dsp::ugens::SUB;
@@ -25,13 +25,13 @@ fn root() -> std::path::PathBuf {
 }
 #[allow(dead_code)]
 fn tuning(name: &str) -> spacedub_core::params::Tuning {
-    parse_tuning(&std::fs::read_to_string(root().join(format!("config/presets/{}.yaml", name))).unwrap())
+    parse_tuning(&std::fs::read_to_string(root().join(format!("web/crates/spacedub-core/tests/fixtures/presets/{}.yaml", name))).unwrap())
 }
 
 /// `bars` bars of a preset as played, from `bar` of the riddim at 14:00,
 /// with dials moved: the notes, and a sixteenth in seconds.
 fn perf(preset: &str, bar: i64, bars: i64, sets: &[(&str, f64)]) -> (Vec<Note>, f64) {
-    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
     cfg.preset_name = Some(preset.into());
     let mut c = Controller::new(cfg);
     for (k, v) in sets {
@@ -248,7 +248,7 @@ fn the_machine_percussion_plays_a_figure_of_two_bars() {
     assert!(fig(&f, 8) == fig(&f, 10) && fig(&f, 0) != fig(&f, 8), "the figure did not change at the sixteenth bar");
     // Nothing under 180 Hz is asked for, and every level is under the snare's.
     assert!(f.iter().filter(|x| x.0 == voice::MPERC).all(|x| x.2[np::FREQ] >= 200.0 && x.2[np::AMP] < 0.4));
-    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
     cfg.preset_name = Some("tech house".into());
     let mut c = Controller::new(cfg);
     c.p("x_machine_perc", 1.0);
@@ -331,7 +331,7 @@ fn at_rest_nothing_moves() {
         assert_eq!(count(&a, voice::MPERC), 0);
     }
     let play = |sets: &[(&str, f64)]| {
-        let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+        let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
         cfg.preset_name = Some("dub plate".into());
         let mut m = spacedub_core::machine::Machine::new(cfg, UNIX);
         for (k, v) in sets {
@@ -571,7 +571,7 @@ fn electro_dancehall_and_steppers_are_what_they_say() {
 /// One strip of a preset alone, its sends shut and the conductor off: a
 /// minute from bar 8, with dials moved.
 fn solo(preset: &str, strip: &str, sets: &[(&str, f64)]) -> (Vec<f32>, Vec<f32>) {
-    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
     cfg.preset_name = Some(preset.into());
     let mut m = spacedub_core::machine::Machine::new(cfg, UNIX);
     m.p("cond_auto", 0.0);

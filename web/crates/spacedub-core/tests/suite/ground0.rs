@@ -6,7 +6,7 @@
 //! Their notes against SuperCollider's are in `parity.rs` (`sc_perf_41` to
 //! `43`, `sc_dump_32` to `34`) and their limits in `safety.rs`.
 
-use spacedub_core::controller::{Config, Controller};
+use spacedub_core::controller::Controller;
 use spacedub_core::events::{np, voice, NoteArgs};
 use spacedub_core::params::parse_tuning;
 
@@ -20,7 +20,7 @@ fn root() -> std::path::PathBuf {
 /// The notes of a passage, as the sequencer plays them, the length of a
 /// sixteenth and the riddim's tempo.
 fn perf(preset: &str, sets: &[(&str, f64)], bar: i64, bars: i64) -> (Vec<(u8, f64, NoteArgs)>, f64, f64) {
-    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
     cfg.preset_name = Some(preset.into());
     let mut c = Controller::new(cfg);
     for (k, v) in sets {
@@ -50,7 +50,7 @@ fn backbeat(list: &[(u8, f64, NoteArgs)], step: f64) -> Vec<i64> {
     steps_of(list, step, |n| n.0 == voice::SNARE && n.2[np::AMP] >= top * 0.8)
 }
 fn tuning(name: &str) -> spacedub_core::params::Tuning {
-    parse_tuning(&std::fs::read_to_string(root().join(format!("config/presets/{}.yaml", name))).unwrap())
+    parse_tuning(&std::fs::read_to_string(root().join(format!("web/crates/spacedub-core/tests/fixtures/presets/{}.yaml", name))).unwrap())
 }
 
 /// The presets of the plan and what each was made from. Later batches
@@ -86,7 +86,7 @@ fn every_preset_is_on_both_pages_lists() {
     };
     let (panel, web) = (listed("panel/static/index.html"), listed("web/app/index.html"));
     assert_eq!(panel, web, "the two pages list different presets");
-    let mut files: Vec<String> = std::fs::read_dir(root().join("config/presets")).unwrap()
+    let mut files: Vec<String> = std::fs::read_dir(root().join("web/crates/spacedub-core/tests/fixtures/presets")).unwrap()
         .map(|e| e.unwrap().path().file_stem().unwrap().to_string_lossy().to_string())
         .filter(|n| n != "e1" && n != "random")
         .collect();

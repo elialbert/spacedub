@@ -5,7 +5,7 @@
 //! `safety.rs`.
 
 use spacedub_core::analysis::{band_rms, db, peak, rms};
-use spacedub_core::controller::{Config, Controller};
+use spacedub_core::controller::Controller;
 use spacedub_core::dsp::band::{wobble_at, Band, Cx};
 use spacedub_core::dsp::ugens::SUB;
 use spacedub_core::events::{note_args, np, voice, NoteArgs};
@@ -23,13 +23,13 @@ fn root() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
 }
 fn tuning(name: &str) -> spacedub_core::params::Tuning {
-    parse_tuning(&std::fs::read_to_string(root().join(format!("config/presets/{}.yaml", name))).unwrap())
+    parse_tuning(&std::fs::read_to_string(root().join(format!("web/crates/spacedub-core/tests/fixtures/presets/{}.yaml", name))).unwrap())
 }
 
 /// `bars` bars of a preset as played, from `bar` of the riddim at 14:00,
 /// with dials moved: the notes, and a sixteenth in seconds.
 fn perf(preset: &str, bar: i64, bars: i64, sets: &[(&str, f64)]) -> (Vec<Note>, f64) {
-    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
     cfg.preset_name = Some(preset.into());
     let mut c = Controller::new(cfg);
     for (k, v) in sets {

@@ -10,7 +10,6 @@
 //! with the lift up and at rest.
 
 use spacedub_core::analysis::{db, rms};
-use spacedub_core::controller::Config;
 use spacedub_core::machine::Machine;
 
 const SR: f64 = 48000.0;
@@ -24,7 +23,7 @@ fn root() -> std::path::PathBuf {
 /// their seconds. Answers the longest stretch with nothing in it, in
 /// seconds, and where it began.
 fn longest_gap(lift: f64, moves: &[(f64, &str, f64)]) -> (f64, f64) {
-    let mut cfg = Config::from_repo(&root(), SR, -21600.0);
+    let mut cfg = crate::kept(&root(), SR, -21600.0);
     cfg.preset_name = Some("ukg bounce".into());
     // (17:06 on the day, less a minute and a half: the riddim he was in.)
     let mut m = Machine::new(cfg, 1798585584.0 - 90.0);

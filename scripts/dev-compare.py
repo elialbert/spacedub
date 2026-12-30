@@ -8,8 +8,8 @@ For a new voice or an effect on a strip (`STATE.md`, "Levels between the
 engines"): the preset is loaded on the dev SuperCollider engine with the
 conductor and the lean off, every fader at -60 but the strip's, its sends
 shut and the dials given; the band is started at bar 12 and 26 seconds
-are captured. `spacedub-cli render` is asked for the same (build it
-first: `cd web && cargo build --release -p spacedub-cli`). The two are
+are captured. `spacedub-cli render` is asked for the same (by way of
+`scripts/cli.sh`, which builds it if it has to). The two are
 lined up on the first sound and eighteen seconds of each are compared.
 OUTDIR gets NAME_sc.wav and NAME_rs.wav: keep it out of the repo.
 
@@ -49,7 +49,7 @@ dp.send("/sd/band", "play")
 cap.wait()
 dp.send("/sd/band", "stop")
 rs = f"{S}/{name}_rs.wav"
-args = [ROOT + "/web/target/release/spacedub-cli", "render", "--out", rs, "--seconds", str(SECS - 5), "--unix", str(unix), "--tz", "-21600", "--preset", preset, "--bar", "11.99", "--no-conductor", "--root", ROOT]
+args = [ROOT + "/scripts/cli.sh", "render", "--out", rs, "--seconds", str(SECS - 5), "--unix", str(unix), "--tz", "-21600", "--preset", preset, "--bar", "11.99", "--no-conductor", "--root", ROOT]
 for k, v in base.items():
     args += ["--set", f"{k}={v}"]
 subprocess.run(args, check=True, stdout=subprocess.DEVNULL)

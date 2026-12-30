@@ -5,7 +5,7 @@
 //! step it had missed 10 ms from then, five bass notes on one frame; a
 //! clock put back five seconds left the band silent for five.)
 
-use spacedub_core::controller::{Config, Controller};
+use spacedub_core::controller::Controller;
 use spacedub_core::dsp::engine::Engine;
 use spacedub_core::events::{note_args, np, voice, Event};
 
@@ -21,7 +21,7 @@ struct Sim {
 impl Sim {
     fn new(preset: &str) -> Sim {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-        let mut cfg = Config::from_repo(&root, SR, -21600.0).with("feel_gap", 1.0);
+        let mut cfg = crate::kept(&root, SR, -21600.0).with("feel_gap", 1.0);
         cfg.preset_name = Some(preset.into());
         let mut c = Controller::new(cfg);
         c.begin(0.0, U0, 0.0);
@@ -151,7 +151,7 @@ fn the_engine_leaves_out_notes_that_come_long_after_their_moment() {
 #[test]
 fn a_long_wait_before_start_keeps_the_presets_dials() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let mut cfg = Config::from_repo(&root, SR, -21600.0).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root, SR, -21600.0).with("feel_gap", 1.0);
     cfg.preset_name = Some("dub plate".into());
     let mut c = Controller::new(cfg);
     let (mut waited, mut fresh) = (Engine::new(SR as f32, 7), Engine::new(SR as f32, 7));

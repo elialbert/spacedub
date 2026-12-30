@@ -5,8 +5,8 @@
 
 CASES is a list of notes (scripts/dev-voices.scd says what a line is).
 Each is rendered by SuperCollider with no audio device (`sclang`, offline)
-and by the browser engine (`spacedub-cli voices`: build it first, `cd web
-&& cargo build --release -p spacedub-cli`), into OUTDIR as NAME_sc.wav and
+and by the browser engine (`spacedub-cli voices`, by way of `scripts/cli.sh`,
+which builds it if it has to), into OUTDIR as NAME_sc.wav and
 NAME_rs.wav: keep it out of the repo. For each it prints the peak, the
 level, the level of what is on one side only, the level in six bands and
 under 160 Hz, for both engines and the difference. A line of CASES that
@@ -34,7 +34,7 @@ with open(use, "w") as f:
             like[parts[0]] = parts[-1][5:].strip(); parts = parts[:-1]
         f.write(" | ".join(parts) + "\n")
 names = [l.split("|")[0].strip() for l in lines]
-subprocess.run([ROOT + "/web/target/release/spacedub-cli", "voices", use, "--out", out, "--sr", sr], check=True)
+subprocess.run([ROOT + "/scripts/cli.sh", "voices", use, "--out", out, "--sr", sr], check=True)
 if "--no-sc" not in sys.argv:
     r = subprocess.run(["sclang", ROOT + "/scripts/dev-voices.scd", use, out, sr], env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
                        capture_output=True, text=True, timeout=1800)

@@ -168,7 +168,7 @@ const CASES: &[Case] = &[
 /// the panel since is another preset, and SuperCollider has not been asked
 /// about it.
 fn posted() -> Config {
-    Config::from_repo_with(&root(), &root().join("web/crates/spacedub-core/tests/fixtures/presets"), 48000.0, TZ)
+    crate::kept(&root(), 48000.0, TZ)
 }
 
 // (Every fixture is posted with Between tracks at 0, which the presets

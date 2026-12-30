@@ -25,3 +25,14 @@ mod swap;
 mod timing;
 mod vocoder;
 mod wander;
+
+/// The repository's config with the presets as the tests keep them
+/// (`tests/fixtures/presets`), which is what every test but the safety
+/// tier plays. A preset Eli saves from the panel is another preset: the
+/// limits are checked on it at once (`safety.rs` reads `config/presets`),
+/// and nothing else can fail over it until `scripts/post-fixtures.py
+/// stale` has asked SuperCollider about it and copied it here. That is
+/// the moment to look at what a test pinned of it.
+pub fn kept(root: &std::path::Path, sr: f64, tz: f64) -> spacedub_core::controller::Config {
+    spacedub_core::controller::Config::from_repo_with(root, &root.join("web/crates/spacedub-core/tests/fixtures/presets"), sr, tz)
+}

@@ -3,7 +3,7 @@
 //! does nothing at rest is `parity.rs`'s job: no fixture there from before
 //! this batch was posted again.
 
-use spacedub_core::controller::{Config, Controller};
+use spacedub_core::controller::Controller;
 use spacedub_core::events::{np, voice, NoteArgs};
 use spacedub_core::music::conductor::key_fit;
 use spacedub_core::params::parse_tuning;
@@ -17,7 +17,7 @@ fn root() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
 }
 fn ctl(preset: &str, sets: &[(&str, f64)], unix: f64) -> Controller {
-    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
     cfg.preset_name = Some(preset.into());
     let mut c = Controller::new(cfg);
     for (k, v) in sets {
@@ -37,7 +37,7 @@ fn semis(a: f32, b: f32) -> f64 {
     12.0 * (b as f64 / a as f64).log2()
 }
 fn tuning(name: &str) -> spacedub_core::params::Tuning {
-    parse_tuning(&std::fs::read_to_string(root().join(format!("config/presets/{}.yaml", name))).unwrap())
+    parse_tuning(&std::fs::read_to_string(root().join(format!("web/crates/spacedub-core/tests/fixtures/presets/{}.yaml", name))).unwrap())
 }
 
 // ---- key change ------------------------------------------------------------

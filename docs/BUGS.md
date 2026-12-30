@@ -815,3 +815,7 @@ What was a bug is below; what was left is at the end.
   the same in both. Not changed: it is the old voice in both engines.
 - `web/test/browser.mjs`'s check that the board lights a recording's
   key failed in two runs of five on 2026-12-30 (it was one in three).
+  It was the test: Chrome's fake microphone beeps with quiet between,
+  a piece is cut from anywhere in the recording, and one from the quiet
+  lights nothing. The check asks for up to four pieces now (three runs
+  of three passed).

@@ -4,7 +4,7 @@
 //! every older fixture there was posted with these dials at 0.
 
 use spacedub_core::analysis::{band_rms, db, peak, rms};
-use spacedub_core::controller::{Config, Controller};
+use spacedub_core::controller::Controller;
 use spacedub_core::events::{np, voice, NoteArgs, BAND, FX};
 use spacedub_core::machine::Machine;
 use spacedub_core::music::seq::{break_bar, break_kind, BREAKS, BREAK_NAMES};
@@ -18,13 +18,13 @@ fn root() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
 }
 fn repo(preset: &str) -> Machine {
-    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
     cfg.preset_name = Some(preset.into());
     Machine::new(cfg, UNIX)
 }
 /// The notes of a passage, as the sequencer plays them.
 fn perf(preset: &str, sets: &[(&str, f64)], bar: i64, bars: i64) -> (Vec<(u8, f64, NoteArgs)>, f64) {
-    let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
     cfg.preset_name = Some(preset.into());
     let mut c = Controller::new(cfg);
     for (k, v) in sets {
@@ -543,7 +543,7 @@ fn rave_stabs_and_fast_chat_change_what_they_say() {
     // Fast chat from half way: the MC's lines come closer together, as
     // they do under the dembow.
     let lines = |fast: f64| {
-        let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+        let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
         cfg.preset_name = Some("mc session".into());
         let mut c = Controller::new(cfg);
         c.p("x_mc_fast", fast);
@@ -567,7 +567,7 @@ fn the_builds_roll_is_a_step_faster_at_double_time() {
     // hand off so that the roll climbs.
     let sets = |double: f64| vec![("x_snare_build", 0.8), ("x_dub_build", 0.0), ("x_drop_gap", 0.0), ("x_break_double", double), ("x_break_pitch", 7.0), ("x_clap", 0.0)];
     let find = |double: f64| {
-        let mut cfg = Config::from_repo(&root(), SR, TZ).with("feel_gap", 1.0);
+        let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
         cfg.preset_name = Some("jungle dub".into());
         let mut c = Controller::new(cfg);
         for (k, v) in sets(double) {

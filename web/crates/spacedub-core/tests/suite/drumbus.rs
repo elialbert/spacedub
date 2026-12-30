@@ -5,7 +5,6 @@
 //! `parity.rs`.
 
 use spacedub_core::analysis::{band_rms, db, peak, rms};
-use spacedub_core::controller::Config;
 use spacedub_core::dsp::band::{Band, Cx};
 use spacedub_core::dsp::desk::{DrumBus, Stereo, DRUM_REF, ZERO};
 use spacedub_core::dsp::ugens::SUB;
@@ -76,7 +75,7 @@ fn at_rest_the_bus_adds_nothing() {
     let dry = hits(DRUM_REF, 0.02);
     assert!(bus(&dry, 0.0, 0.0, 1.0) == dry);
     let play = |sets: &[(&str, f64)]| {
-        let mut cfg = Config::from_repo(&root(), SR, -21600.0);
+        let mut cfg = crate::kept(&root(), SR, -21600.0);
         cfg.preset_name = Some("hip hop".into());
         let mut m = Machine::new(cfg, UNIX);
         m.p("x_drum_squash", 0.0);
@@ -156,7 +155,7 @@ fn the_drive_flattens_the_hits_and_lifts_the_quiet() {
 fn the_bus_at_its_most_gives_the_sub_no_more() {
     for preset in ["hip hop", "jungle dub", "tech house", "grime"] {
         let play = |x: f64| {
-            let mut cfg = Config::from_repo(&root(), SR, -21600.0).with("feel_gap", 1.0);
+            let mut cfg = crate::kept(&root(), SR, -21600.0).with("feel_gap", 1.0);
             cfg.preset_name = Some(preset.into());
             let mut m = Machine::new(cfg, UNIX);
             for f in ["kick.fader", "snare.fader", "hat.fader", "perc.fader"] {

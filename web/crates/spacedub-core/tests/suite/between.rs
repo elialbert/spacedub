@@ -4,7 +4,7 @@
 //! that keep the preset the preset; how far; a function of the time; the
 //! hand's value is what is saved.
 
-use spacedub_core::controller::{Config, Controller};
+use spacedub_core::controller::Controller;
 use spacedub_core::music::lean::{lean_dial, LEAN_FEEL, LEAN_N};
 use spacedub_core::params::{dial_kind, Desk};
 use std::collections::BTreeMap;
@@ -18,7 +18,7 @@ fn root() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
 }
 fn machine(preset: &str, sets: &[(&str, f64)]) -> Controller {
-    let mut cfg = Config::from_repo(&root(), SR, TZ);
+    let mut cfg = crate::kept(&root(), SR, TZ);
     cfg.preset_name = Some(preset.into());
     let mut c = Controller::new(cfg);
     for (k, v) in sets {
@@ -101,7 +101,7 @@ fn at_nought_nothing_moves() {
         // (The presets have the dial at 50% since 2026-12-29: `held` is
         // the preset from before it, with no such dial in the file.)
         let held = |sets: &[(&str, f64)]| {
-            let mut cfg = Config::from_repo(&root(), SR, TZ);
+            let mut cfg = crate::kept(&root(), SR, TZ);
             for y in cfg.presets.values_mut() {
                 y.remove("x_between");
             }
@@ -291,7 +291,7 @@ fn a_preset_loaded_leans_at_once() {
     s.run(1.5);
     let b = s.leans();
     assert!(!b.is_empty());
-    let cfg = Config::from_repo(&root(), SR, TZ);
+    let cfg = crate::kept(&root(), SR, TZ);
     let y = &cfg.presets["space echo"];
     for (k, (centre, _)) in &b {
         let p = &s.c.desk.params[s.c.desk.id(k)];
@@ -303,7 +303,7 @@ fn a_preset_loaded_leans_at_once() {
 /// and the starting tuning (Eli, 2026-12-29).
 #[test]
 fn the_presets_have_it_at_a_half() {
-    let cfg = Config::from_repo(&root(), SR, TZ);
+    let cfg = crate::kept(&root(), SR, TZ);
     for (name, y) in &cfg.presets {
         let want = if ["plain", "bare", "e1"].contains(&name.as_str()) { None } else { Some(0.5) };
         assert_eq!(y.get("x_between").copied(), want, "{}", name);
@@ -315,7 +315,7 @@ fn the_presets_have_it_at_a_half() {
 #[test]
 fn the_station_leans_too() {
     let make = |x: f64| {
-        let mut cfg = Config::from_repo(&root(), SR, TZ);
+        let mut cfg = crate::kept(&root(), SR, TZ);
         for p in ["space echo", "deep night"] {
             cfg.presets.get_mut(p).unwrap().insert("x_between".into(), x);
         }
