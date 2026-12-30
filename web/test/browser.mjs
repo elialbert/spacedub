@@ -107,9 +107,14 @@ const load = async () => {
   await js(`window.__peak = 0; SD.on('meter', v => { window.__peak = Math.max(window.__peak, v[0]); }); return true;`);
 };
 
+// A desktop's window: headless Chrome's own is small enough to be taken
+// for a phone, and the board would be its list.
+const DESK = { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false };
 try {
+  await cdp('Emulation.setDeviceMetricsOverride', DESK);
   await load();
   check(errors.length === 0, 'the page loads without an error', errors.join(' | '));
+  check(await js(`return document.getElementById('board').classList.contains('open');`), 'the board is up from the load: it is the one view');
   const info = await js(`return { strips: SD.st.strips.length, params: Object.keys(SD.st.spec).length, presets: SD.st.presets, preset: SD.st.preset.name, sr: SD.st.audio.sr, state: SD.st.audio.state };`);
   check(info.strips === 26 && info.params > 250, 'the desk is laid out', `${info.strips} strips, ${info.params} controls`);
   check(info.presets.length >= 10 && info.preset === 'e1', 'the presets came with the page', `${info.presets.length}, "${info.preset}" loaded`);
@@ -135,6 +140,22 @@ try {
     'the board looks closer at a module and at a strip, with every value', JSON.stringify(look));
   check(look.hits >= 26 && look.dim > 300 && look.cond[0] === 1 && look.cond[1] === 0 && look.cond[2] === 1 && look.nudge && look.help >= 15 && look.still,
     'the board finds controls by name, and its keys work (C, the arrows, ?, Esc)');
+  // The board is the one view: up from the load, a list on a phone's
+  // screen, and the page's own parts in a sheet.
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await sleep(600);
+  const ph = await js(`spacedubBoard(true); const q = s => document.querySelectorAll('#board ' + s), wait = ms => new Promise(r => setTimeout(r, ms));
+    const phone = document.getElementById('board').classList.contains('phone'), rows = q('.bd-hrow').length, tiles = q('.bd-tile').length;
+    [...q('.bd-hrow')].find(r => r.firstChild.textContent === 'Bass').click(); const cells = q('.bd-focus.on .bd-fc').length, full = q('.bd-focus.on')[0].getBoundingClientRect().width >= 389; q('.bd-focus.on .bd-fx')[0].click();
+    q('.bd-tile')[3].click(); const strip = q('.bd-focus.on h3')[0].textContent; q('.bd-focus.on .bd-fx')[0].click();
+    [...q('.bd-hrow')].find(r => r.firstChild.textContent === 'Listen').click(); const held = q('.bd-sheet.on #listen').length; q('.bd-sheet.on .bd-fx')[0].click(); await wait(100);
+    const back = document.getElementById('listen').parentNode === document.body && !q('.bd-sheet.on').length;
+    return { phone, rows, tiles, cells, full, strip, held, back };`);
+  await cdp('Emulation.setDeviceMetricsOverride', DESK);
+  await sleep(600);
+  const desk = await js(`const r = !document.getElementById('board').classList.contains('phone') && document.querySelectorAll('#board .bd-strip').length; spacedubBoard(false); return r;`);
+  check(ph.phone && ph.rows >= 20 && ph.tiles === 26 && ph.cells >= 15 && ph.full && ph.strip === 'Kick' && ph.held === 1 && ph.back && desk === 26,
+    'on a phone the board is a list that opens full screen, the page\'s parts come in a sheet, and a wide window gets the desk back', JSON.stringify(ph));
   // The kinds of the dials: marked on the page and on the board, and inside
   // a group the timetable's come first, then the riddim's, then sound.
   const kd = await js(`spacedubBoard(true); const n = s => document.querySelectorAll(s).length;
@@ -442,7 +463,7 @@ try {
     await shot('dials', 430, 2600);
     await js(`[...document.querySelectorAll('nav button')].find(b => /outside/i.test(b.textContent)).click(); return true;`);
     await shot('voice', 430, 1600);
-    await cdp('Emulation.clearDeviceMetricsOverride');
+    await cdp('Emulation.setDeviceMetricsOverride', DESK);
     await js(`document.getElementById('show').click(); return true;`);
   }
 

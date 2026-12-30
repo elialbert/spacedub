@@ -29,6 +29,12 @@ on with Start and off with Stop.
   Stop.** An agent may not switch the engine on, so the first real Stop
   and Start are his. If Start does not bring it up, the Listen tab's
   button still does.
+- **The board is the one view** (his word later that morning: "make it 1
+  view only"): up from the load on every screen, a list on a phone that
+  opens each module and strip full screen, and the page's Listen,
+  Outside and Calibrate in sheets. `?panel` is the old page. `spec.md`,
+  "The board", "The one view". Checked in headless Chrome at a phone's
+  size; **not tried on his phone**, which is the first thing to ask him.
 - Nothing that is heard was touched. No Rust and no `.scd` changed.
 
 ## Between tracks is built (2026-12-29, late evening)

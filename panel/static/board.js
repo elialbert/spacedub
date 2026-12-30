@@ -1,7 +1,12 @@
-// The board: the whole machine on one desktop screen, as a desk with
-// knobs, faders, lamps, meters and two small screens. It covers the page
-// (the same page, so the same engine), opens from the BOARD button in the
-// header or at /board, and closes with Esc.
+// The board: the one view of the machine (Eli, 2026-12-30: "make it 1
+// view only"). On a wide screen it is the whole machine as a desk with
+// knobs, faders, lamps, meters and two small screens. On a phone it is
+// the same screens and buttons over a list of the modules and the strips,
+// each of which opens at a size for a thumb. It covers the page (the same
+// page, so the same engine) from the moment the page loads; what the
+// board does not draw itself (output, recording, calibrate) is the page's
+// own section, shown in a sheet over the board. ?panel in the address
+// leaves the old page as it was.
 //
 // One file for both pages: panel/static/index.html loads it from the
 // panel, and web/build-web.sh copies it beside web/app/index.html.
@@ -109,6 +114,7 @@ const press = id => () => { const b = $(id); if (b && !b.disabled) b.click(); };
 // being built, and a closer look takes its own away when it shuts. One
 // redraw is given to the page for each parameter, whoever wants it.
 let root = null, open = false, quiet = false, recent = [], batch = [], batchT = 0;
+let phone = false;   // a narrow or upright window: the list, not the desk
 const M = { binds: [], ticks: [] }, F = { binds: [], ticks: [], lv: null };
 let cx = M, hooked = new Set();
 const subs = {};
@@ -189,7 +195,7 @@ function tipDraw() {
   tip.style.top = (r.top - h - 8 < 4 ? r.bottom + 8 : r.top - h - 8) + 'px';
 }
 function hover(node, info) {
-  node.addEventListener('mouseenter', () => { if (!tipAt || !tipAt.stay) tipShow(node, info); });
+  node.addEventListener('mouseenter', () => { if (!phone && (!tipAt || !tipAt.stay)) tipShow(node, info); });
   node.addEventListener('mouseleave', () => tipHide(node));
 }
 const HOW_TURN = 'Drag up or down \u00b7 Shift: fine \u00b7 wheel \u00b7 double click: as the preset has it';
@@ -296,7 +302,7 @@ function grab(box, key, toX, toV, redraw, span) {
       ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => box.removeEventListener(n, end));
       if (v !== undefined) { P(key, v); draw(key); }
       box.classList.remove('grab');
-      if (tipAt && tipAt.node === box) { tipAt.stay = false; if (!box.matches(':hover')) tipHide(box); else tipDraw(); }
+      if (tipAt && tipAt.node === box) { tipAt.stay = false; if (phone || !box.matches(':hover')) tipHide(box); else tipDraw(); }
       box._free = setTimeout(() => { box._held = false; redraw(); }, 400);
     };
     box.addEventListener('pointermove', move);
@@ -438,8 +444,16 @@ function fader(key) {
   return box;
 }
 
+// What the board does not draw is the page's own: each of these is a
+// part of the page, shown in a sheet over the board (sheetOpen).
+const SHEETS = [
+  ['listen', 'LISTEN', 'Listen: output, presets, marks', 'Where the sound goes, the main volume, saving and deleting presets, the station, a mark with a note.'],
+  ['outside', 'OUTSIDE', 'From outside: your voice, the headlines', 'Record your voice, the recordings kept, and the headlines.'],
+  ['cal', 'CALIBRATE', 'Calibrate', 'Test tones for the room, behind their lock.'],
+];
+
 // ---- the frame: built once ----
-const S = {};   // the parts that are redrawn
+const S = { rowN: 0 };   // the parts that are redrawn
 function vu(name) {
   // -40 to +3 dB across 100 degrees.
   const ang = d => -50 + (Math.max(-40, Math.min(3, d)) + 40) / 43 * 100;
@@ -514,7 +528,7 @@ function frame() {
   S.tips = flat('TIPS', () => { tipsOn = !tipsOn; try { localStorage.setItem('sd_board_tips', tipsOn ? '1' : '0'); } catch (e) {} tipDraw(); tick(); }, 'The label by the pointer, on or off.', true);
   S.tips.classList.add('bd-tips');
   foot.appendChild(S.tips);
-  foot.appendChild(flat('\u2190 ESC', () => show(false), 'Back to the panel.'));
+  SHEETS.forEach(([id, name, , more]) => { if ($(id)) foot.appendChild(flat(name, () => sheetOpen(id), more)); });
   brand.appendChild(foot);
   top.appendChild(brand);
 
@@ -568,6 +582,7 @@ function frame() {
   top.appendChild(m);
   stage.appendChild(top);
 
+  S.home = el('div', 'bd-home'); stage.appendChild(S.home);
   S.dials = el('div', 'bd-flow bd-dials'); stage.appendChild(S.dials);
   const low = S.low = el('div', 'bd-low');
   S.strips = el('div', 'bd-plate bd-strips'); S.rack = el('div', 'bd-flow bd-rack'); S.presets = el('div', 'bd-plate bd-presets');
@@ -589,7 +604,8 @@ function frame() {
   stage.appendChild(rail);
 
   // Over the desk: a closer look, the search, the help.
-  S.shade = el('div', 'bd-shade'); S.shade.onclick = () => { focusShut(); helpShow(false); }; stage.appendChild(S.shade);
+  S.shade = el('div', 'bd-shade'); S.shade.onclick = () => { focusShut(); helpShow(false); sheetShut(); }; stage.appendChild(S.shade);
+  S.sheet = el('div', 'bd-focus bd-sheet'); stage.appendChild(S.sheet);
   S.focus = el('div', 'bd-focus'); stage.appendChild(S.focus);
   S.help = el('div', 'bd-focus bd-help'); S.help.innerHTML = HELP; stage.appendChild(S.help);
   S.help.querySelector('.bd-fx').onclick = () => helpShow(false);
@@ -624,7 +640,7 @@ const HELP = `<div class="bd-fhead"><em class="bd-chip">HELP</em><h3>The board</
 <p><b>The colours of the modules</b> are the bays named along the bottom.</p></div>
 <div><h5>Keys</h5>
 <p class="keys"><kbd>Space</kbd> start and stop<br><kbd>H</kbd> hold this riddim<br><kbd>N</kbd> on to the next (skip)<br><kbd>M</kbd> mark this moment<br><kbd>C</kbd> the conductor, on and off<br><kbd>G</kbd> give back what is in your hands<br><kbd>B</kbd> build and drop<br><kbd>A</kbd> flip to the preset before (A/B)</p>
-<p class="keys"><kbd>/</kbd> or <kbd>Ctrl</kbd> <kbd>F</kbd> find<br><kbd>?</kbd> this card &nbsp; <kbd>T</kbd> tips on and off<br><kbd>Esc</kbd> shuts what is open, then the board</p>
+<p class="keys"><kbd>/</kbd> or <kbd>Ctrl</kbd> <kbd>F</kbd> find<br><kbd>?</kbd> this card &nbsp; <kbd>T</kbd> tips on and off<br><kbd>Esc</kbd> shuts what is open</p>
 <h5>With the pointer on a control</h5>
 <p class="keys"><kbd>&uarr;</kbd> <kbd>&darr;</kbd> a step up or down (<kbd>Shift</kbd> fine)<br><kbd>Backspace</kbd> as the preset has it<br><kbd>Enter</kbd> a closer look at it<br><kbd>&larr;</kbd> <kbd>&rarr;</kbd> the next one, in a closer look</p>
 <h5>On the desk</h5>
@@ -785,7 +801,13 @@ function layout() {
   S.kindN = Object.keys(st.kinds || {}).length;
   S.tapeHas = (st.tape || {}).files > 0;
   root.classList.toggle('bd-empty', !strips.length);
-  if (!strips.length) { S.dials.appendChild(el('div', 'bd-wait', (st.power || {}).off ? 'THE ENGINE IS OFF' : 'WAITING FOR THE ENGINE')); return; }
+  S.home.textContent = ''; S.tile = []; S.hrow = [];
+  if (!strips.length) {
+    const wait = (st.power || {}).off ? 'THE ENGINE IS OFF' : 'WAITING FOR THE ENGINE';
+    S.dials.appendChild(el('div', 'bd-wait', wait)); S.home.appendChild(el('div', 'bd-wait', wait));
+    homeMore();
+    return;
+  }
 
   // Each parameter once: the desk's own units first, then the music dials.
   const seen = new Set(), where = {};
@@ -855,14 +877,52 @@ function layout() {
     S.strips.appendChild(s);
   });
   curStrip = -1;
+  homeList();
   lowCols();
   markMine();
   if (open) { drawAll(); fitAll(); findApply(); }
   if (was && open) { const n = was.kind === 'mod' ? mods.length : strips.length; if (was.i < n) focusOpen(was.kind, was.i); }
 }
+// The phone's list: the presets, every module by its bay, every strip as
+// a tile with its meter, and the page's own parts. A row opens what it
+// names, full screen.
+function hrow(title, note, fn, hue) {
+  const r = el('div', 'bd-hrow');
+  if (hue) r.style.setProperty('--c', hue);
+  r.appendChild(el('b', '', title)); const n = el('small', '', note); r.appendChild(n); r.appendChild(el('i', '', '\u203a'));
+  r.onclick = fn; r._note = n;
+  return r;
+}
+function homeMore() {
+  S.home.appendChild(el('h5', '', 'More'));
+  SHEETS.forEach(([id, , title]) => { if ($(id)) S.home.appendChild(hrow(title.split(':')[0], (title.split(': ')[1] || ''), () => sheetOpen(id))); });
+  S.home.appendChild(hrow('Help', 'how to play it and how to read it', () => helpShow(true)));
+}
+function homeList() {
+  const h = S.home, strips = st.strips || [];
+  const find = hrow('Find a control', 'by a few letters of its name', () => findOpen()); find.classList.add('find'); h.appendChild(find);
+  S.hpre = hrow('Presets', '', () => { root.classList.add('bd-presets-up'); }, '#5dfc9a'); h.appendChild(S.hpre);
+  let bay = '';
+  mods.forEach((mod, i) => {
+    if (mod.bay !== bay) { bay = mod.bay; const t = el('h5', '', BAYS[bay][0]); t.style.setProperty('--c', BAYS[bay][1]); t.appendChild(el('small', '', BAYS[bay][2])); h.appendChild(t); }
+    const n = mod.items.length;
+    h.appendChild(S.hrow[i] = hrow(mod.title, n ? n + (n === 1 ? ' dial' : ' dials') : 'keys', () => focusOpen('mod', i), mod.hue));
+  });
+  h.appendChild(el('h5', '', 'The strips'));
+  const tiles = el('div', 'bd-tiles');
+  strips.forEach((n, i) => {
+    const t = el('div', 'bd-tile ' + stripKind(n)), lv = el('i');
+    t.appendChild(el('b', '', stripName(n).replace(' return', ' rtn'))); const bar = el('span'); bar.appendChild(lv); t.appendChild(bar);
+    t.onclick = () => focusOpen('strip', i);
+    if (dk[n + '.mute'] !== undefined) bind(n + '.mute', () => t.classList.toggle('muted', dk[n + '.mute'] > 0.5));
+    S.tile[i] = lv; tiles.appendChild(t);
+  });
+  h.appendChild(tiles);
+  homeMore();
+}
 function lowCols() {
   const n = (st.strips || []).length;
-  if (n) S.low.style.gridTemplateColumns = Math.min(n * 46 + 78, Math.round(S.W * 0.55)) + 'px 1fr ' + Math.round(S.W * 0.17) + 'px';
+  if (n && !phone) S.low.style.gridTemplateColumns = Math.min(n * 46 + 78, Math.round(S.W * 0.55)) + 'px 1fr ' + Math.round(S.W * 0.17) + 'px';
 }
 
 // ---- a closer look: one module, or one strip, at a size to read ----
@@ -874,18 +934,18 @@ function focusShut() {
   if (!foc) return;
   release(F); F.lv = null; foc = null;
   S.focus.classList.remove('on'); S.focus.textContent = '';
-  if (!helpOn) S.shade.classList.remove('on');
+  shade();
   tipAt = null; tipDraw();
 }
 function focusOpen(kind, i, hiKey) {
   if (!open) return;
-  focusShut(); helpShow(false);
+  focusShut(); helpShow(false); sheetShut();
   foc = { kind, i };
   cx = F;
   try { if (kind === 'mod') lookMod(mods[i], hiKey); else lookStrip(i, hiKey); }
   catch (e) { console.error('board', e); }
   finally { cx = M; }
-  S.shade.classList.add('on'); S.focus.classList.add('on');
+  S.focus.classList.add('on'); S.focus.scrollTop = 0; shade();
   quiet = true; F.binds.forEach(([, f]) => { try { f(); } catch (e) {} }); quiet = false;
   markMine(); tick();
 }
@@ -899,7 +959,7 @@ function lookHead(chip, title, note) {
   h.appendChild(el('em', 'bd-chip', chip.toUpperCase())); h.appendChild(el('h3', '', title)); h.appendChild(el('small', '', note));
   const nav = (t, d, what) => { const b = el('i', 'bd-fnav', t); b.title = what; b.onclick = () => focusStep(d); h.appendChild(b); };
   nav('\u2039', -1, 'The one before (left arrow)'); nav('\u203a', 1, 'The next (right arrow)');
-  const x = el('i', 'bd-fnav bd-fx', 'ESC'); x.onclick = focusShut; h.appendChild(x);
+  const x = el('i', 'bd-fnav bd-fx', phone ? 'CLOSE' : 'ESC'); x.onclick = focusShut; h.appendChild(x);
   S.focus.appendChild(h);
 }
 // One control at reading size: the knob or the lamp, its name, its value
@@ -955,12 +1015,41 @@ function lookStrip(i, hiKey) {
   p.appendChild(body);
 }
 
+// ---- a sheet: a part of the page itself, over the board ----
+// The page's own section is moved here while the sheet is up and put back
+// where it was when it shuts, so its buttons are the page's buttons.
+let sheet = null;
+function sheetShut() {
+  if (!sheet) return;
+  sheet.mark.parentNode.insertBefore(sheet.node, sheet.mark); sheet.mark.remove();
+  sheet = null;
+  S.sheet.classList.remove('on'); S.sheet.textContent = '';
+  shade();
+}
+function sheetOpen(id) {
+  const def = SHEETS.find(d => d[0] === id), node = $(id);
+  if (!open || !def || !node) return;
+  focusShut(); helpShow(false); sheetShut();
+  try { tab(id); } catch (e) {}   // the page shows that part, and loads what it needs
+  const mark = document.createComment('sheet');
+  node.parentNode.insertBefore(mark, node);
+  const h = el('div', 'bd-fhead');
+  h.appendChild(el('em', 'bd-chip', 'PANEL')); h.appendChild(el('h3', '', def[2].split(':')[0])); h.appendChild(el('small', '', def[2].split(': ')[1] || ''));
+  const x = el('i', 'bd-fnav bd-fx', phone ? 'CLOSE' : 'ESC'); x.onclick = sheetShut; h.appendChild(x);
+  const body = el('div', 'bd-sheetbody');
+  S.sheet.appendChild(h); S.sheet.appendChild(body); body.appendChild(node);
+  sheet = { node, mark };
+  S.sheet.classList.add('on'); S.sheet.scrollTop = 0;
+  shade();
+}
+function shade() { S.shade.classList.toggle('on', !!foc || helpOn || !!sheet); }
+
 // ---- find ----
 // A few letters of a name: every control whose name or description has
 // them stays lit, with the keys and the presets that match, and the rest
 // of the desk goes dim. Enter looks closer at the first.
 let findFirst = null;
-function findOpen() { if (!open) return; focusShut(); helpShow(false); S.find.classList.add('on'); S.findIn.focus(); S.findIn.select(); findApply(); }
+function findOpen() { if (!open) return; focusShut(); helpShow(false); sheetShut(); S.find.classList.add('on'); S.findIn.focus(); S.findIn.select(); findApply(); }
 function findShut() { S.findIn.value = ''; S.find.classList.remove('on'); S.findIn.blur(); findApply(); }
 function findApply() {
   if (!root) return;
@@ -970,13 +1059,14 @@ function findApply() {
   findFirst = null;
   if (!q) { put(S.findN, 'Esc to shut'); return; }
   let n = 0, firstStrip = null;
-  const names = {};
+  const names = {}, inMod = new Set(), inStrip = new Set();
   cat.forEach(c => { names[c.key] = (names[c.key] || '') + ' ' + c.label; });
   each((b, k) => {
     if (b._close) return;
     if (!(nameText(k) + ' ' + (names[k] || '')).toLowerCase().includes(q)) return;
     b.classList.add('hit'); n++;
     const at = home[k];
+    if (at) (at[0] === 'mod' ? inMod : inStrip).add(at[1]);
     if (at && at[0] === 'mod' && !findFirst) findFirst = [at[0], at[1], k];
     if (at && at[0] === 'strip' && !firstStrip) firstStrip = [at[0], at[1], k];
   });
@@ -985,7 +1075,10 @@ function findApply() {
     if (b.classList.contains('hit') || b.closest('.bd-focus') || !b.textContent.toLowerCase().includes(q)) return;
     b.classList.add('hit'); n++;
   });
-  put(S.findN, n ? n + ' lit' + (findFirst ? ' \u00b7 Enter: a closer look' : '') : 'nothing by that name');
+  // On the phone the rows and tiles that hold a match stay lit.
+  (S.hrow || []).forEach((r, i) => { if (r) r.classList.toggle('hit', inMod.has(i) || r.textContent.toLowerCase().includes(q)); });
+  (S.tile || []).forEach((l, i) => l.closest('.bd-tile').classList.toggle('hit', inStrip.has(i)));
+  put(S.findN, n ? (phone ? inMod.size + inStrip.size + ' places' : n + ' lit') + (findFirst ? ' \u00b7 Enter: a closer look' : '') : 'nothing by that name');
 }
 
 // ---- help ----
@@ -994,8 +1087,9 @@ function helpShow(on) {
   if (!root || on === helpOn) return;
   if (on) { focusShut(); tipAt = null; tipDraw(); }
   helpOn = on;
-  S.help.classList.toggle('on', on);
-  S.shade.classList.toggle('on', on || !!foc);
+  if (on) sheetShut();
+  S.help.classList.toggle('on', on); S.help.scrollTop = 0;
+  shade();
 }
 
 // The largest knobs with which every module still fits its part of the
@@ -1021,9 +1115,10 @@ function fit(region) {
     kf += 0.02;
   }
 }
-function fitAll() { fit(S.dials); fit(S.rack); fitPresets(); }
+function fitAll() { if (!phone) { fit(S.dials); fit(S.rack); } fitPresets(); }
 function fitPresets() {
   const p = S.presets;
+  if (phone) { p.style.removeProperty('--pf'); return; }
   for (let f = 12; f >= 6; f -= 0.5) { p.style.setProperty('--pf', f + 'px'); if (p.scrollHeight <= p.clientHeight + 1 && p.scrollWidth <= p.clientWidth + 1) break; }
 }
 function drawAll() { quiet = true; [M, F].forEach(c => c.binds.forEach(([, f]) => { try { f(); } catch (e) {} })); quiet = false; drawMeters(); tick(); }
@@ -1044,6 +1139,7 @@ function drawMeters() {
     const x = lv(i, S.lvHold[i]);
     if (Math.abs(x - S.lvHold[i]) > 0.004) S.lv[i].style.height = (x * 100).toFixed(1) + '%';
     S.lvHold[i] = x;
+    if (phone && S.tile && S.tile[i]) S.tile[i].style.width = (x * 100).toFixed(0) + '%';
   }
   if (F.lv && 6 + F.lv.i < meterV.length) { F.lv.hold = lv(F.lv.i, F.lv.hold); F.lv.el.style.height = (F.lv.hold * 100).toFixed(1) + '%'; }
 }
@@ -1055,6 +1151,7 @@ function drawPresets() {
   S.pAB.classList.toggle('off', !ab || ab.disabled);
   S.pSave.classList.toggle('off', !sv || sv.disabled || !pr.dirty);
   S.pStation.firstChild.className = 'bd-led' + (stn.on ? ' on go' : '');
+  if (S.hpre) put(S.hpre._note, txt('pNow').replace(/^Preset: /, ''));
   const sig = JSON.stringify([pr.name, pr.dirty, list, stn.on]);
   if (sig === presetSig) return;
   presetSig = sig;
@@ -1065,7 +1162,7 @@ function drawPresets() {
     names.forEach(name => {
       const b = el('div', 'bd-pre' + (name === pr.name && !stn.on ? ' on' : ''));
       b.appendChild(el('i')); b.appendChild(el('span', '', name + (name === pr.name && pr.dirty ? ' *' : '')));
-      b.onclick = () => loadPreset(name);
+      b.onclick = () => { loadPreset(name); root.classList.remove('bd-presets-up'); };
       grp.appendChild(b);
     });
     cols.appendChild(grp);
@@ -1082,11 +1179,13 @@ function presetPlate() {
   S.pSave = flat('SAVE', press('pSave'), () => txt('pSave') + '. Lit when a dial has moved since the preset was loaded. It asks first.');
   S.pStation = flat('STATION', press('stBtn'), () => txt('stTxt') || 'Two presets mixed by the clock: one by day, one by night. They are chosen on the panel.', true);
   [S.pAB, S.pRandom, S.pSave, S.pStation].forEach(b => head.appendChild(b));
+  const shut = flat('CLOSE', () => root.classList.remove('bd-presets-up')); shut.classList.add('bd-pshut'); head.appendChild(shut);
   p.appendChild(head);
   S.pcols = el('div', 'bd-pcols'); p.appendChild(S.pcols);
 }
 // The largest type, from 12px down, at which all of a screen's text is inside it. Done again only when the text or the box changes.
 function fitLcd(n) {
+  if (phone) { n._fit = ''; n.style.fontSize = ''; return; }   // the phone's screen is as tall as its text
   const key = n.textContent + '|' + n.clientWidth + 'x' + n.clientHeight;
   if (n._fit === key) return;
   n._fit = key;
@@ -1174,7 +1273,7 @@ function tick() {
   S.drop.classList.toggle('off', !(st.spec || {}).build_now || !playing);
   ['density', 'wetness', 'tension'].forEach(k => {
     const v = playing && dk.cond_auto ? clamp(c[k] || 0) : 0;
-    S.c[k].fill.style.width = (v * 100).toFixed(0) + '%'; put(S.c[k].num, playing && dk.cond_auto ? Math.round(v * 100) + '%' : '\u2014');
+    S.c[k].fill.style.width = (v * 100).toFixed(0) + '%'; S.c[k].fill.style.background = v > 0.85 ? '#ff5a4a' : v > 0.65 ? '#ffb640' : '#5dfc9a'; put(S.c[k].num, playing && dk.cond_auto ? Math.round(v * 100) + '%' : '\u2014');
   });
   const ver = playing && dk.cond_auto ? (c.version || 0) : -1;
   [...S.ver.children].forEach((e, i) => e.classList.toggle('on', i === ver));
@@ -1183,6 +1282,10 @@ function tick() {
   [M, F].forEach(x => x.ticks.forEach(f => { try { f(env); } catch (e) {} }));
   ['news', 'mic'].forEach(n => { if (S.sname && S.sname[n]) S.sname[n].classList.toggle('on', env.sounding(n, n === 'news' ? /\b(headline|mc)\b/ : /\brecording\b|\bmic to\b/)); });
   if (/\bbuild/.test(doing)) S.drop.classList.add('on'); else if (!S.drop._pressed) S.drop.classList.remove('on');
+  if (phone && !(++S.rowN % 5)) mods.forEach((mod, i) => {
+    const all = mod.node.querySelectorAll('.bd-k:not(.bd-push):not(.bd-skey):not(.bd-reels):not(.bd-bpm):not(.bd-read)'), up = [...all].filter(b => !b.classList.contains('nil')).length;
+    if (S.hrow[i] && all.length) put(S.hrow[i]._note, up + ' of ' + all.length + ' up');
+  });
   tipDraw();
   drawPresets();
 }
@@ -1249,6 +1352,10 @@ function drawPic() {
 function size() {
   if (!root) return;
   const w = innerWidth, h = innerHeight;
+  // A narrow window, or an upright one, gets the list.
+  const ph = w < 900 || w < h * 1.15;
+  if (ph !== phone) { phone = ph; root.classList.toggle('phone', ph); root.classList.remove('bd-presets-up'); tipAt = null; if (foc) { const f = foc; focusOpen(f.kind, f.i); } }
+  if (phone) { S.stage.style.width = ''; S.stage.style.transform = ''; S.W = 0; tipDraw(); return; }
   const W = Math.max(1500, Math.min(2900, Math.round(1080 * w / h)));
   const k = Math.min(w / W, h / 1080);
   S.stage.style.width = W + 'px';
@@ -1260,7 +1367,7 @@ const AT = /board(\.html)?\/?$/;
 function show(on) {
   if (on && !root) { frame(); presetPlate(); S.W = 0; open = true; root.classList.add('open'); size(); layout(); }
   if (!root) return;
-  if (!on) { focusShut(); helpShow(false); if (S.find.classList.contains('on')) findShut(); }
+  if (!on) { focusShut(); helpShow(false); sheetShut(); root.classList.remove('bd-presets-up'); if (S.find.classList.contains('on')) findShut(); }
   open = on;
   if (on && document.activeElement && document.activeElement !== document.body) { try { document.activeElement.blur(); } catch (e) {} }
   if (on) { barWas = null; barSeen = false; if (!framing) { framing = true; requestAnimationFrame(frameTick); } }
@@ -1271,7 +1378,7 @@ function show(on) {
   else if (AT.test(location.pathname)) { try { history.replaceState(null, '', location.pathname.replace(AT, '') + location.hash); } catch (e) {} }
 }
 addEventListener('resize', size);
-// The keys. Esc shuts what is open on the desk first, then the desk. The
+// The keys. Esc shuts what is open on the desk. The
 // transport has a letter each and Space is Start and Stop, as on any
 // player. The arrows walk a closer look along, or with none open move the
 // control under the pointer. ? lists them all (the help's last column).
@@ -1286,11 +1393,11 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if (helpOn) helpShow(false);
     else if (foc) focusShut();
+    else if (sheet) sheetShut();
     else if (S.find.classList.contains('on')) findShut();
-    else show(false);
     return;
   }
-  if (typing || e.altKey || e.metaKey) return;
+  if (typing || sheet || e.altKey || e.metaKey) return;
   if (e.key === '/' || (e.ctrlKey && e.key === 'f')) { e.preventDefault(); findOpen(); return; }
   if (e.ctrlKey) return;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -1319,7 +1426,7 @@ html.bd-open { overflow: hidden; }
 .bd-plate::before { left: 3px; } .bd-plate::after { right: 3px; }
 
 .bd-top { display: grid; grid-template-columns: 176px 316px minmax(0, 1.5fr) minmax(0, 1fr) 624px; gap: 8px; min-height: 0; }
-.bd-brand { padding: 17px 13px 9px; display: flex; flex-direction: column; gap: 5px; }
+.bd-brand { padding: 16px 13px 8px; display: flex; flex-direction: column; gap: 5px; }
 .bd-logo { font: 800 22px/1 "Helvetica Neue", Arial, sans-serif; letter-spacing: .14em; color: #e9e2cd; text-shadow: 0 -1px 0 #000, 0 1px 0 #ffffff22; }
 .bd-sub { font-size: 8.5px; letter-spacing: .22em; color: #f0a63a; }
 .bd-eng { display: flex; align-items: center; gap: 7px; margin-top: auto; font-size: 9.5px; letter-spacing: .14em; color: #a9a392; }
@@ -1331,8 +1438,8 @@ html.bd-open { overflow: hidden; }
 .bd-eng.can:hover { color: #fff; }
 .bd-out { display: flex; align-items: center; gap: 6px; font-size: 8.5px; letter-spacing: .16em; color: #a9a392; margin: 0 -8px; }
 .bd-out select { flex: 1; min-width: 0; width: auto; height: 22px; min-height: 0; margin: 0; font: 600 10px "Helvetica Neue", Arial, sans-serif; color: #e9e2cd; background: #131514; border: 0; border-radius: 3px; padding: 4px 3px; box-shadow: inset 0 0 0 1px #000, 0 1px 0 #ffffff14; cursor: pointer; }
-.bd-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 -8px; }
-.bd-foot .bd-back { padding: 5px 4px; }
+.bd-foot { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3px; margin: 0 -9px; }
+.bd-foot .bd-back { padding: 5px 1px; font-size: 7.5px; letter-spacing: .06em; }
 
 .bd-transport { padding: 16px 12px 12px; display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; }
 .bd-btn { position: relative; cursor: pointer; border-radius: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
@@ -1402,7 +1509,7 @@ html.bd-open { overflow: hidden; }
 .bd-cond { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
 .bd-crow { display: flex; align-items: center; gap: 6px; } .bd-crow label { width: 45px; flex: none; }
 .bd-bar { flex: 1; height: 7px; border-radius: 2px; background: #101110; box-shadow: inset 0 1px 1px #000, 0 1px 0 #ffffff12; overflow: hidden; }
-.bd-bar i { display: block; height: 100%; width: 0; transition: width .35s ease-out; background: linear-gradient(90deg, #5dfc9a 0 62%, #ffb640 80%, #ff5a4a) 0 0 / 104px 100% no-repeat; }
+.bd-bar i { display: block; height: 100%; width: 0; transition: width .35s ease-out, background .35s; background: #5dfc9a; }
 .bd-vers { flex: 1; display: flex; gap: 3px; }
 .bd-vers span { flex: 1; padding: 3px 0; border-radius: 2px; text-align: center; font-size: 7px; font-weight: 700; letter-spacing: .08em; background: #101110; color: #6c675b; box-shadow: inset 0 1px 1px #000; }
 .bd-vers span.on { background: #5aa9f5; color: #06121f; box-shadow: 0 0 6px #5aa9f5; }
@@ -1596,7 +1703,7 @@ html.bd-open { overflow: hidden; }
 .bd-fstrip { display: flex; gap: 16px; }
 .bd-ffader { flex: none; width: 92px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 0 10px; border-radius: 5px; background: #15171699; box-shadow: inset 0 0 0 1px #ffffff0d; }
 .bd-ffader b { font: 700 12px "Helvetica Neue", Arial, sans-serif; color: #f5efe0; }
-.bd-ffader .bd-fader { width: 64px; height: 300px; }
+.bd-ffader .bd-fader { width: 64px; height: 300px; --fh: 288px; }
 .bd-ffader em { font: 600 13px ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-style: normal; color: #7dffb0; }
 .bd-fright { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .bd-help { --cols: 4.6; --c: #f5efe0; }
@@ -1616,20 +1723,92 @@ html.bd-open { overflow: hidden; }
 .bd-find em { font-style: normal; white-space: nowrap; }
 #board.finding .bd-k:not(.hit), #board.finding .bd-fader:not(.hit), #board.finding .bd-pre:not(.hit), #board.finding .bd-btn:not(.hit), #board.finding .bd-sname:not(.hit), #board.finding .bd-mod h4:not(.hit), #board.finding .bd-pgrp h5 { opacity: .16; }
 #board.finding .bd-k.hit > label, #board.finding .bd-sname.hit, #board.finding .bd-pre.hit { color: #fff; }
+
+/* a sheet: a part of the page itself, in the page's own dress */
+.bd-sheet { --cols: 2.3; }
+.bd-sheetbody { font: 16px/1.4 system-ui, sans-serif; letter-spacing: normal; color: var(--text, #dfe8e2); user-select: text; -webkit-user-select: text; }
+.bd-sheetbody > * { display: block !important; }
+.bd-home, .bd-pshut { display: none; }
+
+/* the phone: the same screens and buttons over a list, and everything else full screen */
+#board.phone { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.phone .bd-stage { position: static; height: auto; display: block; border-radius: 0; box-shadow: none; padding: calc(env(safe-area-inset-top) + 8px) 8px calc(env(safe-area-inset-bottom) + 28px); }
+.phone .bd-dials, .phone .bd-strips, .phone .bd-rack, .phone .bd-rail, .phone .bd-side, .phone .bd-tips, .phone .bd-foot, .phone .bd-sub { display: none; }
+.phone .bd-top { display: flex; flex-direction: column; gap: 8px; }
+.phone .bd-brand { flex-direction: row; align-items: center; gap: 10px; padding: 12px 14px; }
+.phone .bd-logo { font-size: 17px; margin-right: auto; }
+.phone .bd-eng { margin: 0; font-size: 10px; } .phone .bd-eng.can { margin: 0; padding: 8px 10px; }
+.phone .bd-out { margin: 0; } .phone .bd-out span { display: none; } .phone .bd-out select { height: 32px; font-size: 13px; padding: 4px 6px; }
+.phone .bd-lcd { font-size: 13px; padding: 11px 14px 14px; }
+.phone .bd-brand { order: -2; }
+.phone .bd-main { order: -1; min-height: 120px; padding-bottom: 36px; }
+.phone .bd-lcdhead b, .phone .bd-lcdhead em { font-size: 1.22em; }
+.phone .bd-run { left: 14px; right: 14px; } .phone .bd-prog { left: 14px; right: 14px; }
+.phone .bd-transport { height: 168px; padding: 14px 10px 12px; }
+.phone .bd-btn span { font-size: 11px; } .phone .bd-btn.big span { font-size: 18px; }
+.phone .bd-meters { grid-template-columns: 1fr; padding: 14px 10px 10px; }
+.phone .bd-crow label { width: 58px; font-size: 9px; } .phone .bd-meters .num { font-size: 11px; width: 36px; }
+.phone .bd-vers span { font-size: 9px; padding: 5px 0; } .phone .bd-bar { height: 9px; }
+.phone .bd-mcol label { font-size: 9px; }
+.phone .bd-home { display: block; margin-top: 10px; }
+.bd-home h5 { margin: 18px 4px 6px; font: 700 10px "Helvetica Neue", Arial, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--c, #a9a392); }
+.bd-home h5 small { margin-left: 10px; font-weight: 400; font-size: 11px; letter-spacing: .02em; text-transform: none; color: #7f7a6d; }
+.bd-hrow { display: flex; align-items: center; gap: 10px; min-height: 50px; margin-bottom: 5px; padding: 8px 14px; border-radius: 5px; cursor: pointer; --c: #8f8a7b;
+  background: linear-gradient(#2a2d2c, #1f2221); box-shadow: inset 3px 0 0 var(--c), inset 0 1px 0 #ffffff14, 0 0 0 1px #0b0c0c; }
+.bd-hrow:active { background: #333635; }
+.bd-hrow b { font: 700 15px "Helvetica Neue", Arial, sans-serif; letter-spacing: .04em; color: #f5efe0; }
+.bd-hrow small { margin-left: auto; text-align: right; font-size: 11.5px; color: #a9a392; }
+.bd-hrow i { font: 400 22px/1 "Helvetica Neue", Arial, sans-serif; color: var(--c); }
+.bd-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 5px; }
+.bd-tile { padding: 10px 8px 8px; border-radius: 5px; cursor: pointer; --g: #d9d3c1; background: linear-gradient(#2a2d2c, #1f2221); box-shadow: inset 0 2px 0 color-mix(in srgb, var(--g) 60%, #0000), 0 0 0 1px #0b0c0c; }
+.bd-tile.vis { --g: #5aa9f5; } .bd-tile.fx { --g: #f0a63a; } .bd-tile.out { --g: #ff8fb0; } .bd-tile.tape { --g: #4fd1c5; } .bd-tile.room { --g: #8f8a7b; }
+.bd-tile b { display: block; font: 600 12px "Helvetica Neue", Arial, sans-serif; color: #f5efe0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bd-tile span { display: block; height: 4px; margin-top: 8px; border-radius: 1px; background: #060606; overflow: hidden; }
+.bd-tile span i { display: block; height: 100%; width: 0; background: #2fbf71; transition: width .1s linear; }
+.bd-tile.muted b { color: #ff8a7a; } .bd-tile.muted { background: #3a2220; }
+#board.finding .bd-hrow:not(.hit):not(.find), #board.finding .bd-tile:not(.hit) { opacity: .25; }
+.phone .bd-wait { padding: 60px 0; text-align: center; }
+/* the presets: a row in the list, the plate full screen when it is asked for */
+.phone .bd-low { display: block; }
+.phone .bd-presets { display: none; }
+.phone.bd-presets-up .bd-presets { display: block; position: fixed; inset: 0; z-index: 4; overflow-y: auto; border-radius: 0; padding: calc(env(safe-area-inset-top) + 14px) 12px 40px; }
+.phone .bd-phead { flex-wrap: wrap; gap: 6px; margin: 0 0 12px; } .phone .bd-phead h4 { font-size: 13px; width: 100%; margin-bottom: 4px; }
+.phone .bd-phead .bd-back { padding: 10px 12px; font-size: 10px; flex: 1; } .phone .bd-pshut { display: flex; }
+.phone .bd-pcols { column-count: 2; column-gap: 10px; font-size: 14px; }
+.phone .bd-pre { padding: .6em .6em; margin-bottom: .3em; }
+/* a closer look, a sheet and the help fill the phone */
+.phone .bd-shade { display: none; }
+.phone .bd-focus { position: fixed; inset: 0; transform: none; width: auto; max-width: none; max-height: none; border-radius: 0; padding: calc(env(safe-area-inset-top) + 14px) 12px 40px; --cols: 1 !important; --ks: 54px; overscroll-behavior: contain; }
+.phone .bd-fhead { flex-wrap: wrap; gap: 8px; position: sticky; top: calc(-1 * env(safe-area-inset-top) - 14px); z-index: 2; margin: -14px -12px 12px; padding: calc(env(safe-area-inset-top) + 14px) 12px 10px; background: #2c2f2e; box-shadow: 0 1px 0 #000, 0 6px 12px #0008; }
+.phone .bd-fhead h3 { font-size: 17px; white-space: normal; } .phone .bd-fhead small { display: none; }
+.phone .bd-fhead h3 { margin-right: auto; }
+.phone .bd-fnav { min-width: 44px; padding: 9px 12px 11px; } .phone .bd-fx { padding: 13px 12px 12px; }
+.phone .bd-fc { padding: 12px; gap: 14px; } .phone .bd-fc > .bd-k { width: 54px; }
+.phone .bd-ft b { font-size: 15px; } .phone .bd-ft em { font-size: 15px; } .phone .bd-ft span { font-size: 12.5px; -webkit-line-clamp: 8; }
+.phone .bd-fkeys > .bd-k { width: calc(33.3% - 6px); } .phone .bd-fkeys .bd-k label { font-size: 12px; }
+.phone .bd-fkeys > .bd-style { width: 100%; padding: 11px 12px; } .phone .bd-fkeys > .bd-style label { font-size: 14px; } .phone .bd-fkeys > .bd-style small { font-size: 12px; }
+.phone .bd-fkeys > .bd-div { width: calc(33.3% - 6px); height: 46px; }
+.phone .bd-key { width: 56px; height: 36px; margin: 6px 0; }
+.phone .bd-sw.big .bd-led { width: 28px; height: 28px; }
+.phone .bd-ffader { width: 96px; } .phone .bd-ffader .bd-fader { height: 340px; width: 80px; --fh: 328px; } .phone .bd-fcap { width: 34px; height: 17px; margin-left: -17px; }
+.phone .bd-hcols { grid-template-columns: 1fr; } .phone .bd-help p { font-size: 14px; }
+.phone .bd-find { position: fixed; left: 8px; right: 8px; top: calc(env(safe-area-inset-top) + 8px); transform: none; } .phone .bd-find input { flex: 1; width: auto; min-width: 0; }
+.phone .bd-find em { font-size: 10px; }
 `;
 
 // ---- the way in ----
-// A button in the page's header, on a screen wide enough for the desk,
-// and the address /board (or ?board), which opens with the desk up.
+// The board is the view: it is up as soon as the page has loaded. With
+// ?panel in the address the page is left as it was, with a BOARD button
+// in its header.
 const hdr = document.querySelector('header');
 if (hdr) {
   const b = el('span', '', 'BOARD'); b.id = 'bdOpen'; b.onclick = () => show(true);
-  const css = el('style'); css.textContent = '#bdOpen{display:none;font:600 12px system-ui,sans-serif;letter-spacing:.08em;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--dim);cursor:pointer}@media (min-width:900px) and (min-height:500px){#bdOpen{display:inline-block}}';
+  const css = el('style'); css.textContent = '#bdOpen{display:inline-block;font:600 12px system-ui,sans-serif;letter-spacing:.08em;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--dim);cursor:pointer}';
   document.head.appendChild(css);
   hdr.appendChild(b);
 }
 // The page may have built its controls before this file ran: once more.
 if (builtFor) { builtFor = ''; try { build(); renderDesk(); } catch (e) {} }
-if (AT.test(location.pathname) || /[?&]board\b/.test(location.search)) show(true);
+if (!/[?&]panel\b/.test(location.search)) show(true);
 window.spacedubBoard = show;
 })();

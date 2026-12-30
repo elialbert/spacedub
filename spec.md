@@ -3788,11 +3788,11 @@ is good for judging the desk, the effects, the patterns and the pacing.
 
 ### The board
 
-The whole machine on one desktop screen: a desk drawn in CSS and SVG that
-covers the page. It is the same page and so the same engine, in both
-versions. It opens from the BOARD button in the header (shown only in a
-window at least 900 by 500) or at `/board` (`?board` also works), and Esc
-or the ESC key shuts it. On the SuperCollider panel `/board` can stay
+The whole machine as one view: a desk drawn in CSS and SVG that covers
+the page, and on a phone a list of the same parts ("The one view",
+below). It is the same page and so the same engine, in both versions.
+It was first a view for a desktop screen that opened from a BOARD button
+or at `/board` and shut with Esc. On the SuperCollider panel `/board` can stay
 open on a monitor while the phone drives.
 
 - **What is on it.** Every strip with its three sends, high-pass, throw
@@ -3954,6 +3954,31 @@ open on a monitor while the phone drives.
     takes its own away when it shuts (`bind`, `release`, `live` in
     `board.js`). `web/test/browser.mjs` opens a module and a strip,
     searches, and presses the keys.
+- **The one view** (2026-12-30, his word: "make it 1 view only"). The
+  board is up from the moment the page loads, on every screen, in both
+  versions; Esc no longer shuts it. `?panel` in the address leaves the
+  old page as it was, with a BOARD button in its header: that is the
+  way back if the board is ever broken.
+  - **On a phone** (a window under 900 wide, or an upright one) the top
+    is the same: the first screen, the name plate with the engine's lamp
+    and the output, the transport, the meters. Under it is a list in
+    place of the desk: Find, Presets, every module under its bay with
+    how many of its dials are up, every strip as a tile with its meter
+    (red when cut), and More. A row or a tile opens its closer look full
+    screen, one dial to a line, with CLOSE and the arrows at the top.
+    The presets' plate opens full screen the same way. There is no
+    label by the thumb; the value shows while a knob is dragged.
+  - **Sheets.** What the board does not draw is the page's own: LISTEN
+    (output, the kitchen, the engine's power, saving and deleting
+    presets, the station, a mark with tags and a note), OUTSIDE
+    (recording, the recordings, the headlines) and CALIBRATE. Each is
+    that part of the page itself, moved into a sheet over the board
+    while it is up and put back when it shuts (`sheetOpen` in
+    `board.js`), so its buttons are the page's. Keys on the name plate
+    on a desk, rows under More on a phone.
+  - The page's Dials and Desk tabs and its Dub pads are no longer shown
+    anywhere but under `?panel`. They are still built, because the board
+    learns its controls from them.
   What comes next is in [`docs/BOARD_NEXT.md`](docs/BOARD_NEXT.md).
 
 ## 11. Offline rendering

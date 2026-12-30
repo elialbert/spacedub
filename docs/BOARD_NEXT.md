@@ -72,14 +72,16 @@ message. Not yet seen by Eli.
 
 ## Still not on the board
 
-- **A phone's view of the board** (his question, 2026-12-30: can the
-  board's controls come to the phone and the two be one thing, with the
-  desktop left whole?). Yes: the closer look is already one module or
-  one strip at a phone's size, made of the same parts. A narrow screen
-  would get a list of the modules and the strips, each opening its
-  closer look full screen, the first screen and the transport on top,
-  and the desk as it is on a wide one. Not begun: it would take the
-  place of the page's Dials and Desk tabs, which is his to decide.
+- **The page's parts in the board's own dress.** Listen, Outside and
+  Calibrate come up in sheets as the page drew them (2026-12-30, "The
+  one view" in `spec.md`). Drawn by the board they would look like the
+  rest of it; and the page's Dials, Desk and Dub tabs, which nobody sees
+  now, could stop being built once the board has its own list of the
+  controls.
+- **Not seen on a real phone.** The phone's list was checked in headless
+  Chrome at 390 by 844 with a touch screen emulated. Dragging a knob
+  with a thumb, the safe areas on an iPhone and the installed app have
+  not been tried by anyone.
 - Saving a preset under a new name, deleting one, and the station's two
   presets and its mix.
 - The step lamps are still counted on the page (above).
