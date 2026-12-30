@@ -3564,7 +3564,10 @@ a machine's (`x_kit`), and the clicks and taps stay the old voice's.
   higher the harder it is hit; and wires in place of the band of noise:
   silent for 2.5 ms, then a band at 1.9 kHz and a sizzle over 5.2 kHz
   that buzzes at 180 Hz for 25 ms, 12% of it out of phase on the two
-  sides.
+  sides. The wires fall to a fifth of their level in a quarter of
+  the decay and are gone in 0.85 of it (shortened on 2026-12-30, when
+  Eli heard them as "a burst of bright noise": measured on a riddim,
+  their noise is as long and as loud as the old snare's).
 - **The hat** (`sdHatO`): its squares out of step, each hit up to 7%
   longer or shorter and 1% sharp or flat, three pairs of sines for
   bronze under the squares (a quarter as much as them, ahead of the

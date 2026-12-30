@@ -1135,7 +1135,10 @@
 				[0.5, 0.35, 0.25, 0.12][j] * (0.55 + (0.45 * ((j + 1) * pi * pos).sin.abs)));
 		}) * 0.25;
 		var body = SinOsc.ar(XLine.ar(235 + (35 * hard), 178, 0.045) * tune) * EnvGen.ar(Env.perc(0.001, 0.09)) * 0.5;
-		var wenv = EnvGen.ar(Env([0, 0, 1, 0.35, 0], [0.0025, 0.004, d * 0.35, d * 0.85], [0, 2, -2, -4]));
+		// (The wires fall to a fifth and are gone in 0.85 of the decay: they
+		// fell to a third over 1.2 of it until 2026-12-30, and Eli heard "a
+		// burst of bright noise". As long as the old snare's band of noise.)
+		var wenv = EnvGen.ar(Env([0, 0, 1, 0.2, 0], [0.0025, 0.004, d * 0.25, d * 0.6], [0, 2, -2, -4]));
 		var n0 = WhiteNoise.ar, n1 = WhiteNoise.ar * 0.12, buzz = 1 + (SinOsc.ar(180) * EnvGen.ar(Env.perc(0, 0.025)) * 0.5);
 		var wires = [n0 + n1, n0 - n1].collect { |n| (BPF.ar(n, 1900 * dk, 0.45) * 1.2) + (HPF.ar(n, (5200 * dk).min(SampleRate.ir * 0.45)) * 0.35 * buzz) } * wenv * drumLevel[1];
 		var sig = (rim * (1 - (tone * 0.6))) + ((body + wires) * tone);

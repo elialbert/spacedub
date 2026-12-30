@@ -28,6 +28,11 @@ came out from under the new one:
 3. **The pad against the supersaw** (`atmo dnb`, `melodic techno`): the
    pad is 4 dB over the supersaw's pad, where they were level.
 
+4. **The newer snare's wires, shortened** (2026-12-30, after you heard
+   "a burst of bright noise" with the gated room down): their noise is
+   as long and as loud as the old snare's now. Still static, or a
+   snare?
+
 Kept: the melodica (22 presets have it as the lead, and it is one of
 five choices, not an older version of the others), the crunch under
 Warm grit, the machine's drums, the clicks and taps, the kick, the bass.

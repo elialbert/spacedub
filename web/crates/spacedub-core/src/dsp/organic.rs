@@ -1901,7 +1901,9 @@ impl SnareO {
         self.body = Sine::new(0.0);
         self.body_f = Line::exp(235.0 + 35.0 * hard, 178.0, 0.045, cx.sr);
         self.body_env = Env::perc(0.001, 0.09, 1.0, -4.0);
-        self.wenv = Env::new(&[0.0, 0.0, 1.0, 0.35, 0.0], &[0.0025, 0.004, dec * 0.35, dec * 0.85], &[Curve::Lin, Curve::Num(2.0), Curve::Num(-2.0), Curve::Num(-4.0)]);
+        // (Shortened on 2026-12-30, as in band.scd: as long as the old
+        // snare's band of noise.)
+        self.wenv = Env::new(&[0.0, 0.0, 1.0, 0.2, 0.0], &[0.0025, 0.004, dec * 0.25, dec * 0.6], &[Curve::Lin, Curve::Num(2.0), Curve::Num(-2.0), Curve::Num(-4.0)]);
         self.wbp = [Biquad::new(bpf(1900.0 * dk, 0.45, cx.sr)); 2];
         self.whp = [Biquad::new(hpf((5200.0 * dk).min(cx.sr * 0.45), cx.sr)); 2];
         self.buzz = Sine::new(0.0);
