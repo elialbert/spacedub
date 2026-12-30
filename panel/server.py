@@ -208,6 +208,40 @@ def ask_power(on: bool) -> None:
         power_task = asyncio.ensure_future(set_power(on))
 
 
+async def show_with_power(start: bool) -> None:
+    """Start and Stop are the power button too (Eli, 2026-12-30): Start
+    turns the engine on if it is off and plays once the sequencer has
+    said what it has; Stop takes the show down and then the engine."""
+    if not start:
+        await set_power(False)  # quiet_down() stops the show and waits for the tails
+        return
+    if time.monotonic() - engine_seen >= 3:
+        await set_power(True)
+        if power["error"]:
+            return
+    for _ in range(120):  # the band's name comes when the sequencer is up
+        if band:
+            break
+        await asyncio.sleep(0.25)
+    engine.send_message("/sd/show", ["start"])
+
+
+def ask_show(op: str) -> None:
+    global power_task
+    alive = time.monotonic() - engine_seen < 3
+    if not CAN_POWER:
+        engine.send_message("/sd/show", [op])
+    elif power["busy"]:
+        return
+    elif op == "start" and alive and band:
+        engine.send_message("/sd/show", [op])
+    else:
+        if alive and op == "stop":
+            engine.send_message("/sd/show", [op])  # heard at once; the engine goes off after the tails
+        power["busy"] = "starting" if op == "start" else "stopping"
+        power_task = asyncio.ensure_future(show_with_power(op == "start"))
+
+
 # ---- the kitchen -----------------------------------------------------------
 # Another computer plays the phone stream through its own speakers. The
 # command that switches it is kitchen_cmd in config/local.yaml; it takes
@@ -572,7 +606,7 @@ def handle_cmd(msg: dict) -> None:
             engine.send_message("/sd/band", [msg["op"]])
     elif cmd == "show":
         if msg.get("op") in ("start", "stop"):
-            engine.send_message("/sd/show", [msg["op"]])
+            ask_show(msg["op"])
     elif cmd == "mic_play":
         # One by name (a key in the page's list), or one the engine picks.
         stems = [Path(f).stem for f in mic_files]

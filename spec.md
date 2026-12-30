@@ -277,6 +277,15 @@ Three processes, each a systemd user service.
   again, but stops watching PipeWire and speaking headlines. Off is the
   file `state/off`: the two units do not start while it exists, so it
   lasts through a reboot. The engine comes back silent.
+- **Start and Stop are the power too** (2026-12-30, his ask: one control,
+  not two). On the live panel Stop takes the show down, waits for the
+  tails and turns the engine off as above; Start, with the engine off,
+  turns it on, waits for the sequencer to say what it has, and plays.
+  The button reads STARTING… and STOPPING… and takes no second press
+  meanwhile. A phone that was listening when the engine went off gets
+  its stream back when it comes on (the browser may ask for a tap). The
+  Listen tab's button is still there. `ask_show` and `show_with_power`
+  in `panel/server.py`; a dev panel only starts and stops the show.
 - Ports: panel 8460, stream 8461, engine OSC 57141, panel OSC 57142
   (`config/system.yaml`).
 
@@ -3783,7 +3792,7 @@ The whole machine on one desktop screen: a desk drawn in CSS and SVG that
 covers the page. It is the same page and so the same engine, in both
 versions. It opens from the BOARD button in the header (shown only in a
 window at least 900 by 500) or at `/board` (`?board` also works), and Esc
-or the PANEL button shuts it. On the SuperCollider panel `/board` can stay
+or the ESC key shuts it. On the SuperCollider panel `/board` can stay
 open on a monitor while the phone drives.
 
 - **What is on it.** Every strip with its three sends, high-pass, throw
@@ -3870,9 +3879,9 @@ open on a monitor while the phone drives.
   lean on the keys, which Eli did not want on the board). The bass's
   styles come from the page too (`BASS_STYLES`). It sets a parameter through the page's `P()` and redraws through
   the page's `reg()`.
-- **Not on it:** the day's lean (The day), the echo-time pads and tap tempo, the tape's transport,
-  saving and deleting presets, the station, and Calibrate, which stays
-  behind its lock on the page.
+- **Not on it:** the day's lean (The day), saving a preset under a new
+  name and deleting one, choosing the station's two presets, and
+  Calibrate, which stays behind its lock on the page.
 - **On it from the SuperCollider panel only** (2026-12-29): the engine's
   lamp is the page's power button, and OUTPUT is the page's output
   buttons as one selector. The selector answers a press and nothing
@@ -3880,6 +3889,71 @@ open on a monitor while the phone drives.
   nothing, so that a stray key cannot put the band on the speakers.
   TIPS switches the labels by the hand on and off, and is remembered in
   the browser.
+- **The gloss of 2026-12-30** (his ask: more intuitive, and working
+  better). What the bullets above say still holds but where this one
+  says otherwise.
+  - **A closer look.** A module's title, a strip's name, or the other
+    button on any control opens that module or strip over the desk at a
+    size to read: every dial with its whole name, its value as it moves
+    and what it does (the page's own words), the bass's styles with what
+    each is, a strip with a tall fader, its meter and its throws by
+    name. They are the same controls on the same parameters. The arrows
+    go to the next, Esc shuts it.
+  - **Find.** `/` (or Ctrl F, or the FIND key) and a few letters: every
+    control whose name or description has them stays lit, with the keys
+    and presets that match, and the rest goes dim. Enter looks closer at
+    the first.
+  - **Keys.** Space is Start and Stop; H hold, N next (skip), M mark, C
+    the conductor, G give back, B build and drop, A the preset before,
+    T tips. With the pointer on a control the up and down arrows step it
+    (Shift fine), Backspace puts it as the preset has it, Enter looks
+    closer. `?` (or HELP) is a card with how to play the board, how to
+    read it and every key.
+  - **The wheel** over a knob or a fader moves it a hundredth of its
+    turn a notch (Shift a fifth of that). Not a dial of the timetable: a
+    stray wheel there would send the music to another riddim.
+  - **What is off is dim.** A dial at the bottom of its turn and a switch
+    that is off are drawn dim, so what the preset uses stands out. A dial
+    that chooses between things ("Which break", "Chorus is") is never
+    dim. A strip that is cut is dimmed whole, its name in red.
+  - **The arcs are right.** A knob was lit from nought wherever its range
+    crossed nought, so a send at "off" showed most of an arc (its range
+    is -60 to +6 dB). Now it is lit from the middle only where the range
+    is the same both ways (a lean, a shift), from the top where nought
+    is the top, and from the bottom otherwise.
+  - **The first screen** is the name of what is playing with the tempo
+    large beside it, a line of where the track is, and then the page's
+    "Now playing" a fact to a line (THIS TRACK, THIS BAR, CONDUCTOR,
+    DOING NOW, CUT, THROWN, SPACE). The bar of this eight and the
+    sixteen steps run along its bottom, over the track's progress. The
+    second screen's list is LAST MOVED.
+  - **The meters** have a reading in dB under each needle; OUT says
+    SPEAKERS OFF and dims when the speakers are switched off (it is
+    after that switch); the conductor's band, wet and tension are bars
+    with numbers, the third of the riddim is TIGHT, DUBBY or DEEP.
+  - **The modules are in bays**, a colour each, named along the bottom:
+    the riddim (tempo and form, bass, bass style, chords, drums, the
+    break), the show (conductor, builds and drops, story, visitors),
+    the sound (tone, space, phaser), from outside, and the desk (the
+    rack). The colours no longer go round by turn.
+  - **The strips** have a name over each run (BAND, VISITORS, OUTSIDE,
+    TAPE, RETURNS), a scale in dB beside the faders, a line across each
+    slot at 0 dB, and throw keys large enough to hit.
+  - **In your hands** is a white ring round the control and **leaning on
+    this track** an amber one (they were dots). The legend is along the
+    bottom of the desk with the bays, and says the rest too (just
+    moved, at nothing, the two kinds of dial).
+  - **New on it:** Echo time, a module of keys beside the Tape echo
+    (1/4, 1/8 dot and the rest at the tempo playing, the one the echo is
+    at lit; Tap, ÷2 and ×2 for the tempo they count from); the tape's
+    deck when a tape is loaded (its place, Play, Rewind); and on the
+    presets' plate A/B, RANDOM, SAVE and STATION, each the page's own
+    button pressed from here.
+  - **How.** Two sets of controls can be up, the desk's and the closer
+    look's; a control joins the one being built and the closer look
+    takes its own away when it shuts (`bind`, `release`, `live` in
+    `board.js`). `web/test/browser.mjs` opens a module and a strip,
+    searches, and presses the keys.
   What comes next is in [`docs/BOARD_NEXT.md`](docs/BOARD_NEXT.md).
 
 ## 11. Offline rendering

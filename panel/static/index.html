@@ -611,7 +611,7 @@ function render() {
   }[audioState]);
   $('streamTxt').className = 'status' + (audioState === 'playing' ? ' live' : (audioState === 'error' || audioState === 'blocked') ? ' bad' : '');
   $('silentTxt').textContent = 'The engine starts silent. The pads, the tape and the dials of the desk itself are under More.';
-  $('dubOut').textContent = !alive ? ((st.power || {}).off ? 'The engine is off. Turn it on from the Listen tab.' : 'The engine is down.')
+  $('dubOut').textContent = !alive ? ((st.power || {}).off ? 'The engine is off. Start turns it on and plays.' : 'The engine is down.')
     : eng.speakers_linked === 0 ? 'Development mode: the speakers are not linked.'
     : (spk ? 'Speakers are on' : 'Speakers are switched off on the Listen tab')
       + (yielding ? ', but yielding to another app.' : '.')
@@ -651,19 +651,24 @@ function renderKitchen(alive) {
 // ---- power ----
 // Stops the engine and the stream for real, which gives the computer its
 // memory and processor back. The panel stays up to turn them on again.
+let audioBack = false;
 function renderPower() {
   const p = st.power || {}, alive = !!st.engine_alive;
   $('powerBox').classList.toggle('hidden', !p.can);
   if (!p.can) return;
-  if (p.off && wantAudio) { audioOn(false); render(); }  // or it retries for ever
+  // With the engine off the stream is off too, and would be retried for
+  // ever. Start turns the engine on again (the panel does), so the phone's
+  // sound is remembered and comes back with it.
+  if (p.off && wantAudio) { audioBack = true; audioOn(false); render(); }
+  else if (audioBack && alive && !p.busy) { audioBack = false; if (!wantAudio) { audioOn(true); render(); } }
   $('power').disabled = !!p.busy;
   $('power').textContent = p.busy === 'starting' ? 'Turning on…' : p.busy === 'stopping' ? 'Turning off…'
     : alive ? 'Turn the engine off' : 'Turn the engine on';
   $('powerTxt').textContent = (p.error ? 'That did not work: ' + p.error + '. ' : '')
     + (p.busy === 'starting' ? 'Give it a few seconds. It comes back silent.'
       : p.busy === 'stopping' ? 'Letting the echoes finish first.'
-      : alive ? 'Stop only stops the music. This frees the memory and processor too, and stays off after a reboot. Your dials are kept.'
-      : p.off ? 'Off. It comes back silent, with your dials where you left them.'
+      : alive ? 'Stop turns the engine off as well, and Start turns it on, so this button is seldom needed. Off stays off after a reboot. Your dials are kept.'
+      : p.off ? 'Off. Start turns it on and plays, with your dials where you left them.'
       : 'The engine is not answering.');
 }
 $('power').onclick = () => {
@@ -1431,14 +1436,22 @@ let recState = 'idle', rec = null, recTimer = null, recNote = '';
 function renderOutside() {
   const on = showOn(), o = st.outside || {}, L = o.lean || {};
   const waiting = showWait && Date.now() < showWait.until;
-  $('show').textContent = waiting ? (showWait.op === 'stop' ? 'STOPPING…' : 'STARTING…') : on ? 'STOP' : 'START';
-  $('show').classList.toggle('on', on);
-  $('show').disabled = !st.engine_alive;
-  $('showTxt').textContent = waiting
+  // Start and Stop are the engine's power too, where the panel can turn
+  // it on and off (`power.can`): Start wakes it and plays, Stop takes it
+  // down after the echoes.
+  const pw = st.power || {};
+  $('show').textContent = pw.busy === 'starting' ? 'STARTING…' : pw.busy === 'stopping' ? 'STOPPING…'
+    : waiting ? (showWait.op === 'stop' ? 'STOPPING…' : 'STARTING…') : on ? 'STOP' : 'START';
+  $('show').classList.toggle('on', on && pw.busy !== 'stopping');
+  $('show').disabled = !!pw.busy || !(st.engine_alive || pw.can);
+  $('showTxt').textContent = pw.busy === 'starting' ? 'Turning the engine on. The band starts as soon as it is up, in a few seconds.'
+    : pw.busy === 'stopping' ? 'Letting the echoes finish, then the engine goes off.'
+    : pw.error ? 'That did not work: ' + pw.error + '.'
+    : waiting
     ? `Done. The phone is about ${Math.round(lag / 1000)} seconds behind, so you will hear it then.`
     : on
-    ? 'Stop takes down the band, the tape and the room tone.'
-    : 'Start plays the band with the conductor on, at the computer\'s main volume.';
+    ? 'Stop takes down the band, the tape and the room tone' + (pw.can ? ', and turns the engine off.' : '.')
+    : (pw.can && !st.engine_alive ? 'Start turns the engine on and plays' : 'Start plays') + ' the band with the conductor on, at the computer\'s main volume.';
   const canRec = !!(navigator.mediaDevices && window.MediaRecorder);
   $('recBtn').textContent = { idle: 'Record', asking: 'Asking for the microphone…', on: 'Recording: tap to stop', sending: 'Sending…' }[recState];
   $('recBtn').classList.toggle('on', recState === 'on');

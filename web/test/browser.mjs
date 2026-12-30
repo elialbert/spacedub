@@ -120,6 +120,21 @@ try {
   // The bass's styles are keys in a module of their own, and pressing one sets the style.
   const sty = await js(`spacedubBoard(true); const k = [...document.querySelectorAll('#board .bd-style')]; const was = SD.st.desk.feel_bass; k[16].click(); await new Promise(r => setTimeout(r, 500)); const r = [SD.st.desk.feel_bass, k.filter(b => b.classList.contains('lit')).map(b => b.textContent)]; P('feel_bass', was); spacedubBoard(false); return r;`);
   check(brd[5] >= 21 && brd[6] === 1 && sty[0] === 16 && sty[1].join() === 'Wobble', 'the board has a key for every bass style', `${brd[5]} keys; a press of the seventeenth plays "${sty[1].join()}"`);
+  // The board's closer look, its search and its keys.
+  const look = await js(`spacedubBoard(true); const q = s => document.querySelectorAll('#board ' + s), key = k => window.dispatchEvent(new KeyboardEvent('keydown', { key: k })), wait = ms => new Promise(r => setTimeout(r, ms));
+    const h = [...q('.bd-mod h4')].find(e => e.textContent === 'Drums & groove'); h.click();
+    const cells = q('.bd-focus.on .bd-fc').length, vals = [...q('.bd-focus.on .bd-fc em')].filter(e => e.textContent).length; key('ArrowRight'); const next = q('.bd-focus.on h3')[0].textContent; key('Escape');
+    q('.bd-sname')[3].click(); const strip = [q('.bd-focus.on h3')[0].textContent, q('.bd-focus.on .bd-fc').length, q('.bd-focus.on .bd-fader').length]; key('Escape');
+    const shut = q('.bd-focus.on').length;
+    key('/'); const inp = q('.bd-find input')[0]; inp.value = 'spring'; inp.dispatchEvent(new Event('input')); const hits = q('.hit').length, dim = q('.bd-k:not(.hit)').length; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    const was = SD.st.desk.cond_auto; key('c'); await wait(300); const off = SD.st.desk.cond_auto; key('c'); await wait(300);
+    const ring = q('.bd-mod .bd-ring')[12]; ring.dispatchEvent(new MouseEvent('mouseenter')); const k = [...q('.bd-tip em')][0], v0 = k.textContent; key('ArrowUp'); await wait(200); const v1 = k.textContent; key('ArrowDown'); ring.dispatchEvent(new MouseEvent('mouseleave'));
+    key('?'); const help = q('.bd-help.on kbd').length; key('Escape'); const still = document.getElementById('board').classList.contains('open');
+    spacedubBoard(false); return { cells, vals, next, strip, shut, hits, dim, cond: [was, off, SD.st.desk.cond_auto], nudge: v0 !== v1, help, still };`);
+  check(look.cells >= 20 && look.vals === look.cells && look.next === 'The break' && look.strip[0] === 'Kick' && look.strip[1] === 4 && look.strip[2] === 1 && look.shut === 0,
+    'the board looks closer at a module and at a strip, with every value', JSON.stringify(look));
+  check(look.hits >= 26 && look.dim > 300 && look.cond[0] === 1 && look.cond[1] === 0 && look.cond[2] === 1 && look.nudge && look.help >= 15 && look.still,
+    'the board finds controls by name, and its keys work (C, the arrows, ?, Esc)');
   // The kinds of the dials: marked on the page and on the board, and inside
   // a group the timetable's come first, then the riddim's, then sound.
   const kd = await js(`spacedubBoard(true); const n = s => document.querySelectorAll(s).length;

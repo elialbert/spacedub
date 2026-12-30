@@ -57,15 +57,32 @@ Left for later: the OUT meter reads nothing on "Phone only" (it is after
 the output switch), which looks broken and could be dimmed or named
 SPEAKERS.
 
+## Added on 2026-12-30: the gloss
+
+A closer look at any module or strip, a search, keys with a card that
+lists them, the wheel, dim for what is off, arcs that are right for dB
+ranges, a first screen a fact to a line, bays, named runs of strips,
+the echo's time keys, the tape's deck, and A/B, Random, Save and
+Station on the presets' plate. `spec.md`, "The board", "The gloss of
+2026-12-30". The OUT meter says SPEAKERS OFF on "Phone only".
+
+Checked on the browser version (`web/test/browser.mjs`, with new checks)
+and on the panel's page against a stand-in panel that replayed one state
+message. Not yet seen by Eli.
+
 ## Still not on the board
 
-- The echo-time pads (1/4, 1/8 dot and so on), tap tempo and the two
-  halving buttons, in the Tape echo unit.
-- The tape's transport and its place, as a small deck.
-- Saving a preset, A/B and Totally random, in the presets' plate.
-- The station's two presets and its mix.
-- A closer view of one strip under the pointer: the strip's knobs are
-  20 px at 1080p.
+- **A phone's view of the board** (his question, 2026-12-30: can the
+  board's controls come to the phone and the two be one thing, with the
+  desktop left whole?). Yes: the closer look is already one module or
+  one strip at a phone's size, made of the same parts. A narrow screen
+  would get a list of the modules and the strips, each opening its
+  closer look full screen, the first screen and the transport on top,
+  and the desk as it is on a wide one. Not begun: it would take the
+  place of the page's Dials and Desk tabs, which is his to decide.
+- Saving a preset under a new name, deleting one, and the station's two
+  presets and its mix.
+- The step lamps are still counted on the page (above).
 
 Calibrate stays off the board on purpose: it is behind a two-second
 lock because its tones can go below the subsonic filter, and a dense

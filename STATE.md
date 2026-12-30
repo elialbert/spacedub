@@ -5,6 +5,32 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
+## The board glossed, and Start and Stop are the power (2026-12-30)
+
+His asks that morning: a gloss over the whole board ("more intuitive and
+work better"), standard keys with `?` to list them, and the engine to go
+on with Start and off with Stop.
+
+- **The board** (`panel/static/board.js`, rewritten in place): a closer
+  look at a module or a strip, find, keys, the wheel, dim for what is
+  off, right arcs, a first screen a fact to a line, bays, and more.
+  `spec.md`, "The board", "The gloss of 2026-12-30";
+  [`docs/BOARD_NEXT.md`](docs/BOARD_NEXT.md) what is left, with his
+  question about one view for the phone and the desktop (answered yes,
+  not begun: his to decide).
+- **Start and Stop turn the engine on and off** on the live panel
+  (`ask_show`, `show_with_power` in `panel/server.py`; the page's
+  `renderOutside` and `renderPower`). `spec.md`, section 3, "Start and
+  Stop are the power too".
+- **Checked**: `web/test/browser.mjs` passes with new checks for the
+  board; the panel's page against a stand-in panel (on, stopping, off,
+  starting; Space with the engine off sends Start); `ask_show` against a
+  stand-in engine. **Not run for real: the systemd path of Start and
+  Stop.** An agent may not switch the engine on, so the first real Stop
+  and Start are his. If Start does not bring it up, the Listen tab's
+  button still does.
+- Nothing that is heard was touched. No Rust and no `.scd` changed.
+
 ## Between tracks is built (2026-12-29, late evening)
 
 One dial, **Between tracks** (`x_between`): each riddim leans a few of
