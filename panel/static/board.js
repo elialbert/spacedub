@@ -1769,7 +1769,7 @@ html.bd-open { overflow: hidden; }
 .phone.bd-presets-up .bd-presets { display: block; position: fixed; inset: 0; z-index: 4; overflow-y: auto; border-radius: 0; padding: calc(env(safe-area-inset-top) + 14px) 12px 40px; }
 .phone .bd-phead { flex-wrap: wrap; gap: 6px; margin: 0 0 12px; } .phone .bd-phead h4 { font-size: 13px; width: 100%; margin-bottom: 4px; }
 .phone .bd-phead .bd-back { padding: 10px 12px; font-size: 10px; flex: 1; } .phone .bd-pshut { display: flex; }
-.phone .bd-pcols { column-count: 2; column-gap: 10px; font-size: 14px; }
+.phone .bd-pcols { column-count: 2; column-gap: 10px; column-fill: balance; font-size: 15px; }
 .phone .bd-pre { padding: .6em .6em; margin-bottom: .3em; }
 /* a closer look, a sheet and the help fill the phone */
 .phone .bd-shade { display: none; }
