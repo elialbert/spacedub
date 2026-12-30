@@ -15,6 +15,11 @@ was measured to do is in `STATE.md`. Nothing has been heard. Sections 1 to
 
 ### How to add a control
 
+(Since 2026-12-30 a dial's numbers are written once, in
+`config/dials.tsv`, and the page's line is in `panel/static/dials.js`:
+`AGENTS.md`, "A dial is written once", is the list of what to touch.
+Steps 1 and 2 as they were:)
+
 1. `ctx[\deskAdd].(\name, lo, hi, default, { |v| ... })` once the desk has
    started (see `clock.scd` `begin`), or `add.(...)` in `desk.scd`. It is
    saved with the tuning and remembered across restarts.
