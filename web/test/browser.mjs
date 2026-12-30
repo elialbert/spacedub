@@ -150,11 +150,15 @@ try {
     q('.bd-tile')[3].click(); const strip = q('.bd-focus.on h3')[0].textContent; q('.bd-focus.on .bd-fx')[0].click();
     [...q('.bd-hrow')].find(r => r.firstChild.textContent === 'Listen').click(); const held = q('.bd-sheet.on #listen').length; q('.bd-sheet.on .bd-fx')[0].click(); await wait(100);
     const back = document.getElementById('listen').parentNode === document.body && !q('.bd-sheet.on').length;
-    return { phone, rows, tiles, cells, full, strip, held, back };`);
+    // The station has a row and a sheet of its own; Calibrate has no row, and is a line at the bottom of Listen.
+    const names = [...q('.bd-home .bd-hrow')].map(r => r.firstChild.textContent), calRow = names.includes('Calibrate');
+    [...q('.bd-hrow')].find(r => r.firstChild.textContent === 'Station').click(); const stn = q('.bd-sheet.on #station #stBtn').length, inListen = q('#listen #stBtn').length; q('.bd-sheet.on .bd-fx')[0].click(); await wait(100);
+    [...q('.bd-hrow')].find(r => r.firstChild.textContent === 'Listen').click(); [...q('.bd-sheet.on .bd-hrow')].find(r => r.firstChild.textContent === 'Calibrate').click(); const cal = q('.bd-sheet.on #cal').length; q('.bd-sheet.on .bd-fx')[0].click(); await wait(100);
+    return { phone, rows, tiles, cells, full, strip, held, back, calRow, stn, inListen, cal };`);
   await cdp('Emulation.setDeviceMetricsOverride', DESK);
   await sleep(600);
   const desk = await js(`const r = !document.getElementById('board').classList.contains('phone') && document.querySelectorAll('#board .bd-strip').length; spacedubBoard(false); return r;`);
-  check(ph.phone && ph.rows >= 20 && ph.tiles === 26 && ph.cells >= 15 && ph.full && ph.strip === 'Kick' && ph.held === 1 && ph.back && desk === 26,
+  check(ph.phone && ph.rows >= 20 && ph.tiles === 26 && ph.cells >= 15 && ph.full && ph.strip === 'Kick' && ph.held === 1 && ph.back && !ph.calRow && ph.stn === 1 && ph.inListen === 0 && ph.cal === 1 && desk === 26,
     'on a phone the board is a list that opens full screen, the page\'s parts come in a sheet, and a wide window gets the desk back', JSON.stringify(ph));
   // The kinds of the dials: marked on the page and on the board, and inside
   // a group the timetable's come first, then the riddim's, then sound.
@@ -185,6 +189,21 @@ try {
   let pk = await js(`return ${PEAK};`);
   for (let i = 0; i < 10 && pk <= 0.01; i++) { await sleep(2000); pk = await js(`return ${PEAK};`); }
   check(pk > 0.01 && pk <= 0.8913, 'the output is under the limiter', `peak ${(20 * Math.log10(pk)).toFixed(1)} dBFS`);
+  // The first screen's name is one line however long it is, and at
+  // 1280x800 the facts under it are not cut at the bottom.
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await sleep(600);
+  const ttl = await js(`spacedubBoard(true); const wait = ms => new Promise(r => setTimeout(r, ms)), long = 'a riddim with a very long name indeed, in E flat minor, longer than any screen';
+    const t = document.querySelector('#board .bd-lcdhead b'), f = document.querySelector('#board .bd-facts'); let held = false;
+    for (let i = 0; i < 6 && !held; i++) { document.getElementById('nowShort').textContent = long; await wait(260); held = t.textContent === long; }
+    const one = t.getBoundingClientRect().height < parseFloat(getComputedStyle(t).fontSize) * 1.6, small = parseFloat(t.style.fontSize) > 0;
+    renderNow(); await wait(700);
+    const last = f.lastElementChild, cut = last ? Math.round(last.getBoundingClientRect().bottom - f.getBoundingClientRect().bottom) : 0;
+    const r = { held, one, small, wide: t.clientWidth, fits: t.scrollWidth <= t.clientWidth, lines: f.children.length, cut, name: t.textContent, h: Math.round(t.getBoundingClientRect().height) };
+    spacedubBoard(false); return r;`);
+  await cdp('Emulation.setDeviceMetricsOverride', DESK);
+  await sleep(400);
+  check(ttl.one && ttl.h < 20 && ttl.lines >= 3 && ttl.cut <= 0, 'the board\'s first screen has its name on one line, and its facts whole at 1280x800', JSON.stringify(ttl));
 
   // Builds and drops: the six dials are on the Dials tab, and "Build &
   // drop now" takes the floor away, pulls the returns down for the breath

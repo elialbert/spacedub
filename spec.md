@@ -3982,10 +3982,21 @@ open on a monitor while the phone drives.
     screen, one dial to a line, with CLOSE and the arrows at the top.
     The presets' plate opens full screen the same way. There is no
     label by the thumb; the value shows while a knob is dragged.
+  - **The first screen's name is one line** (his ask, 2026-12-30): at
+    1.28 of the screen's type where it was 1.5, brought down by
+    `fitTitle` to no less than six tenths of that where a long name
+    would not fit, and ending in dots past that; it is fitted when the
+    name or the screen's width changes, not while a riddim plays. The
+    facts under it are a notch smaller (0.93). At 1280x800 a name of 53
+    letters fits at the smallest size and five lines of facts are whole.
   - **Sheets.** What the board does not draw is the page's own: LISTEN
     (output, the kitchen, the engine's power, saving and deleting
-    presets, the station, a mark with tags and a note), OUTSIDE
-    (recording, the recordings, the headlines) and CALIBRATE. Each is
+    presets, a mark with tags and a note), OUTSIDE (recording, the
+    recordings, the headlines) and STATION (its two presets, the length
+    of the turn and its switch: a panel of its own since 2026-12-30, his
+    ask, and no longer in Listen). Calibrate has no key: it is a line at
+    the bottom of the Listen sheet ("im calibrated"). On the old page
+    (`?panel`) the station is a pane of More, beside Calibrate. Each is
     that part of the page itself, moved into a sheet over the board
     while it is up and put back when it shuts (`sheetOpen` in
     `board.js`), so its buttons are the page's. Keys on the name plate

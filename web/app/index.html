@@ -197,13 +197,6 @@
     <div class="row" style="margin-top:12px"><button id="cReset" class="nowait">Back to the preset as saved</button></div>
     <div class="dim">Your settings are remembered in this browser. This puts every dial, on every tab, back to where the loaded preset has it.</div>
     </details>
-    <details><summary>Station: two presets and the clock<small id="stSum"></small></summary>
-    <div class="dim">Two presets and the clock. Every dial sits between the day preset and the night preset: all night at three in the morning, all day at three in the afternoon, half way at nine. A shorter turn starts all day and is all night half way through, counted from midnight: with an hour, day on the hour and night at half past. The dials move only when a riddim starts, so nothing changes under a note. Turning it on or off deals the day again where the two differ in Slower: the music jumps to another riddim. While it is on, Slower, Sparser, Melodic, Restless, the Bass buttons and the other dials that write the notes are the station's and spring back; any other dial you move is yours until the next riddim. Off, every dial goes back to where you left it. Loading a preset turns it off.</div>
-    <div class="row" style="margin-top:8px"><label class="dim" style="flex:1">By day<br><select id="stDay"></select></label><label class="dim" style="flex:1">By night<br><select id="stNight"></select></label></div>
-    <div class="row"><label class="dim" style="flex:1">Day to night and back in<br><select id="stPeriod"><option value="1200">20 minutes</option><option value="3600">1 hour</option><option value="7200">2 hours</option><option value="14400">4 hours</option><option value="28800">8 hours</option><option value="86400" selected>A day</option></select></label></div>
-    <div class="row"><button id="stBtn" class="nowait">Station: off</button></div>
-    <div class="status" id="stTxt"></div>
-    </details>
   </section>
   <section>
     <h2>Sound</h2>
@@ -360,7 +353,7 @@
 </div>
 
 <div id="more" class="hidden">
-<div class="sub"><button id="subDub" class="nowait">Dub pads</button><button id="subDesk" class="nowait">Desk</button><button id="subCal" class="nowait">Calibrate</button></div>
+<div class="sub"><button id="subDub" class="nowait">Dub pads</button><button id="subDesk" class="nowait">Desk</button><button id="subStation" class="nowait">Station</button><button id="subCal" class="nowait">Calibrate</button></div>
 <div id="dub">
   <section>
     <h2>Band</h2>
@@ -413,6 +406,17 @@
     <div class="row"><button id="kSave">Save tuning</button><button id="kReset" class="nowait">Back to the preset as saved</button></div>
     <div class="dim" id="kSaveTxt">Keeps every dial as the tuning this browser starts from. For everyday keeping, use a preset on the Listen tab. Mutes, throws and the sweep are not saved.</div>
     <div class="dim" id="kResetTxt" style="margin-top:6px">The page also remembers where you last left every dial and comes back there. This button puts them all back to where the loaded preset has them.</div>
+  </section>
+</div>
+
+<div id="station" class="hidden">
+  <section>
+    <h2>Station <small id="stSum" class="dim"></small></h2>
+    <div class="dim">Two presets and the clock. Every dial sits between the day preset and the night preset: all night at three in the morning, all day at three in the afternoon, half way at nine. A shorter turn starts all day and is all night half way through, counted from midnight: with an hour, day on the hour and night at half past. The dials move only when a riddim starts, so nothing changes under a note. Turning it on or off deals the day again where the two differ in Slower: the music jumps to another riddim. While it is on, Slower, Sparser, Melodic, Restless, the Bass buttons and the other dials that write the notes are the station's and spring back; any other dial you move is yours until the next riddim. Off, every dial goes back to where you left it. Loading a preset turns it off.</div>
+    <div class="row" style="margin-top:8px"><label class="dim" style="flex:1">By day<br><select id="stDay"></select></label><label class="dim" style="flex:1">By night<br><select id="stNight"></select></label></div>
+    <div class="row"><label class="dim" style="flex:1">Day to night and back in<br><select id="stPeriod"><option value="1200">20 minutes</option><option value="3600">1 hour</option><option value="7200">2 hours</option><option value="14400">4 hours</option><option value="28800">8 hours</option><option value="86400" selected>A day</option></select></label></div>
+    <div class="row"><button id="stBtn" class="nowait">Station: off</button></div>
+    <div class="status" id="stTxt"></div>
   </section>
 </div>
 
@@ -628,10 +632,10 @@ slider('lvl', v => { lvl = v; $('lvlTxt').textContent = v.toFixed(1) + ' dB'; se
 document.addEventListener('touchstart', () => {}, { passive: true });
 
 // ---- tabs ----
-// Four tabs. The Dub pads, the Desk and Calibrate are three panes of the
-// last one, More. The old names still work (a saved link to /#dub).
+// Four tabs. The Dub pads, the Desk, the Station and Calibrate are four
+// panes of the last one, More. The old names still work (a saved link to /#dub).
 const TABS = { listen: 'tabListen', dials: 'tabDials', outside: 'tabOutside', more: 'tabMore' };
-const SUBS = { dub: 'subDub', desk: 'subDesk', cal: 'subCal' };
+const SUBS = { dub: 'subDub', desk: 'subDesk', station: 'subStation', cal: 'subCal' };
 const OLD_TABS = { sound: 'dials', lab: 'dials' };
 let subNow = 'dub';
 try { if (SUBS[localStorage.getItem('sd_sub')]) subNow = localStorage.getItem('sd_sub'); } catch (e) {}

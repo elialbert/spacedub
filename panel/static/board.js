@@ -457,10 +457,14 @@ function fader(key) {
 
 // What the board does not draw is the page's own: each of these is a
 // part of the page, shown in a sheet over the board (sheetOpen).
+// One with a fifth word has no button of its own: it is a line at the
+// bottom of that sheet (Calibrate, under Listen: his word, 2026-12-30,
+// "it doesnt need its own button. im calibrated").
 const SHEETS = [
-  ['listen', 'LISTEN', 'Listen: output, presets, marks', 'Where the sound goes, the main volume, saving and deleting presets, the station, a mark with a note.'],
+  ['listen', 'LISTEN', 'Listen: output, presets, marks', 'Where the sound goes, the main volume, saving and deleting presets, a mark with a note. Calibrate is at its bottom.'],
   ['outside', 'OUTSIDE', 'From outside: your voice, the headlines', 'Record your voice, the recordings kept, and the headlines.'],
-  ['cal', 'CALIBRATE', 'Calibrate', 'Test tones for the room, behind their lock.'],
+  ['station', 'STATION', 'Station: two presets and the clock', 'The station: a preset for the day, one for the night, how long the turn between them takes, and its switch.'],
+  ['cal', 'CALIBRATE', 'Calibrate', 'Test tones for the room, behind their lock.', 'listen'],
 ];
 
 // ---- the frame: built once ----
@@ -539,7 +543,7 @@ function frame() {
   S.tips = flat('TIPS', () => { tipsOn = !tipsOn; try { localStorage.setItem('sd_board_tips', tipsOn ? '1' : '0'); } catch (e) {} tipDraw(); tick(); }, 'The label by the pointer, on or off.', true);
   S.tips.classList.add('bd-tips');
   foot.appendChild(S.tips);
-  SHEETS.forEach(([id, name, , more]) => { if ($(id)) foot.appendChild(flat(name, () => sheetOpen(id), more)); });
+  SHEETS.forEach(([id, name, , more, under]) => { if ($(id) && !under) foot.appendChild(flat(name, () => sheetOpen(id), more)); });
   brand.appendChild(foot);
   top.appendChild(brand);
 
@@ -909,7 +913,7 @@ function hrow(title, note, fn, hue) {
 }
 function homeMore() {
   S.home.appendChild(el('h5', '', 'More'));
-  SHEETS.forEach(([id, , title]) => { if ($(id)) S.home.appendChild(hrow(title.split(':')[0], (title.split(': ')[1] || ''), () => sheetOpen(id))); });
+  SHEETS.forEach(([id, , title, , under]) => { if ($(id) && !under) S.home.appendChild(hrow(title.split(':')[0], (title.split(': ')[1] || ''), () => sheetOpen(id))); });
   S.home.appendChild(hrow('Help', 'how to play it and how to read it', () => helpShow(true)));
 }
 function homeList() {
@@ -1052,6 +1056,7 @@ function sheetOpen(id) {
   const x = el('i', 'bd-fnav bd-fx', phone ? 'CLOSE' : 'ESC'); x.onclick = sheetShut; h.appendChild(x);
   const body = el('div', 'bd-sheetbody');
   S.sheet.appendChild(h); S.sheet.appendChild(body); body.appendChild(node);
+  SHEETS.forEach(d => { if (d[4] === id && $(d[0])) S.sheet.appendChild(hrow(d[2], d[3], () => sheetOpen(d[0]))); });
   sheet = { node, mark };
   S.sheet.classList.add('on'); S.sheet.scrollTop = 0;
   shade();
@@ -1199,11 +1204,22 @@ function presetPlate() {
 }
 // The first screen's facts: the lines of the page's "Now playing", each
 // split at its first colon into what it is about and what it says.
-let factSig = '';
+let factSig = '', titleSig = '';
+// The name on one line: where it is too long for the screen its type comes
+// down, to no less than six tenths, and only when the name or the screen's
+// width changes, so that nothing moves while a riddim plays.
+function fitTitle() {
+  const t = S.title, sig = t.textContent + '|' + t.parentNode.clientWidth + '|' + S.bpmBig.textContent.length;
+  if (sig === titleSig) return;
+  titleSig = sig; t.style.fontSize = '';
+  const full = parseFloat(getComputedStyle(t).fontSize) || 0;
+  for (let f = full; f > full * .6 && t.scrollWidth > t.clientWidth; ) { f -= .5; t.style.fontSize = f + 'px'; }
+}
 function drawNow(env) {
   const { b, playing, alive } = env, pr = st.preset || {}, stn = st.station || {};
   put(S.title, txt('nowShort')); S.title.classList.toggle('live', playing);
   put(S.bpmBig, playing && b.bpm && typeof heardBpm === 'function' ? heardBpm(b) + ' BPM' : '');
+  fitTitle();
   const lines = txt('nowMore').split('\n').filter(Boolean);
   let rows;
   if (playing && lines.length) {
@@ -1455,16 +1471,18 @@ html.bd-open { overflow: hidden; }
   font: 9px/1.27 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #86f7b0; text-shadow: 0 0 6px #3cff8a66;
   background: radial-gradient(ellipse at 50% 0, #123322, #07160e 75%); box-shadow: inset 0 0 0 3px #0a0b0a, inset 0 0 0 4px #3a3d3b, inset 0 6px 22px #000; }
 .bd-lcd::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(#0000 0 2px, #0000002e 2px 3px), linear-gradient(115deg, #ffffff0d, #0000 35%); }
-/* One size of type, small enough for the longest text at the desk's usual shape, and it never changes: text that moved as it was resized was worse than small text. The first screen's lines wrap, and on a narrow window what is over is cut at the bottom. */
+/* One size of type, small enough for the longest text at the desk's usual shape, and it never changes: text that moved as it was resized was worse than small text. The first screen's lines wrap (its name does not), and on a narrow window what is over is cut at the bottom. */
 .bd-lcd > * { flex: none; }
 #board:not(.phone) .bd-facts, #board:not(.phone) .bd-lcd pre { flex: 1 1 0; min-height: 0; overflow: hidden; }
 .bd-lcd b, .bd-lcd span, .bd-lcd pre, .bd-lcdline, .bd-lcdsub { overflow-wrap: anywhere; }
 .bd-main { padding-bottom: 33px; }
 .bd-lcdhead { display: flex; align-items: baseline; gap: 0 16px; }
-.bd-lcdhead b { flex: 1 1 auto; min-width: 0; font-size: 1.5em; line-height: 1.2; letter-spacing: .03em; color: #5fae7e; }
+/* The name is one line always (his word, 2026-12-30): smaller than it was, made smaller still where a long one would not fit (fitTitle), and ending in dots past that. So the facts under it keep their lines. */
+.bd-lcdhead b { flex: 1 1 auto; min-width: 0; font-size: 1.28em; line-height: 1.2; letter-spacing: .03em; color: #5fae7e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bd-lcdhead b.live { color: #c4ffdb; }
-.bd-lcdhead em { flex: none; font-style: normal; font-weight: 700; font-size: 1.5em; line-height: 1.2; color: #c4ffdb; white-space: nowrap; }
+.bd-lcdhead em { flex: none; font-style: normal; font-weight: 700; font-size: 1.28em; line-height: 1.2; color: #c4ffdb; white-space: nowrap; }
 .bd-lcdsub { color: #5fae7e; font-size: .93em; margin-bottom: .4em; }
+#board:not(.phone) .bd-facts { font-size: .93em; }
 .bd-facts > div { display: grid; grid-template-columns: 7.6em minmax(0, 1fr); gap: 0 .7em; }
 .bd-facts span { font-size: .72em; line-height: 1.76; letter-spacing: .14em; text-transform: uppercase; color: #3f8a5e; white-space: nowrap; text-align: right; }
 .bd-facts b { font-weight: 400; color: #86f7b0; }
