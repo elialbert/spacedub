@@ -296,6 +296,26 @@ impl Desk {
         d.dial("x_lead_rough", Func::Ctl(ctl::NG_LEAD_ROUGH, Conv::Lin));
         d.dial("x_spread", Func::Ctl(ctl::SP_SPREAD, Conv::Lin));
         d.dial("x_lead_feel", Func::None);
+        // MORE_CREATIVE_SOUNDS.md. The desk's and the band's:
+        d.dial("x_lead_weird", Func::Ctl(ctl::NG_LEAD_WEIRD, Conv::Lin));
+        d.dial("x_lead_style", Func::Ctl(ctl::NG_LEAD_STYLE, Conv::Lin));
+        d.dial("echo.pingpong", Func::Ctl(ctl::EC_PINGPONG, Conv::Lin));
+        d.dial("x_stereo_move", Func::Ctl(ctl::SP_MOVE, Conv::Lin));
+        d.dial("x_spectral_pan", Func::Ctl(ctl::SP_SPECPAN, Conv::Lin));
+        d.dial("x_resonator", Func::Ctl(ctl::RS_MIX, Conv::Lin));
+        d.dial("x_fx_listen", Func::Ctl(ctl::FX_LISTEN, Conv::Lin));
+        d.dial("x_tape_age", Func::Ctl(ctl::TP_AGE, Conv::Lin));
+        d.dial("x_vocode_inst", Func::Ctl(ctl::VC_MIX, Conv::Lin));
+        d.dial("x_vocode_src", Func::Ctl(ctl::VC_SRC, Conv::Lin));
+        d.dial("x_mic_synth", Func::Ctl(ctl::MS_MIX, Conv::Lin));
+        // The sequencer's:
+        for k in ["x_mic_collage", "x_mic_choir", "x_stereo_story", "x_space_chop", "x_glitch_catch", "x_world_rhythm", "x_mutate", "x_exotic_scale", "x_wildcard"] {
+            d.dial(k, Func::None);
+        }
+        // The conductor's:
+        for k in ["x_spotlight", "x_relay", "x_volume_story", "x_plot_twist"] {
+            d.dial(k, Func::Regen);
+        }
         // The ring modulator on the echo's return, and its sine's pitch.
         d.dial("x_ring", Func::Ctl(ctl::RG_MIX, Conv::Lin));
         d.dial("x_ring_tune", Func::Ctl(ctl::RG_TUNE, Conv::Lin));

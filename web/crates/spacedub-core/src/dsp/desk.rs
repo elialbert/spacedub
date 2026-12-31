@@ -1913,8 +1913,30 @@ pub struct MicPlay {
     ap: [Fos; 4],
     apc: f64,
     phased: bool,
+    // The collage's (`x_mic_collage`): the samples played, from which of
+    // them the pitch falls, and by what it is multiplied every sample.
+    age: usize,
+    droop_at: usize,
+    droop_k: f64,
 }
 impl MicPlay {
+    /// The collage's and the choir's: the slice backwards; its pitch
+    /// falling by `droop` semitones over the last four tenths of the
+    /// note, as a tape stopping; and an attack of 60 ms.
+    pub fn collage(&mut self, rev: f32, droop: f32, soft: f32, dur: f32, sr: f32) {
+        if rev > 0.5 {
+            self.inc = -self.inc;
+        }
+        if droop > 0.0 {
+            let n = (dur * 0.4 * sr).max(1.0) as f64;
+            self.droop_at = (dur * 0.6 * sr) as usize;
+            self.droop_k = 2f64.powf(-(clipf(droop, 0.0, 12.0) as f64) / 12.0).powf(1.0 / n);
+        }
+        if soft > 0.5 {
+            let rel = clipf(dur * 0.25, 0.012, 0.06);
+            self.env = Env::linen(0.06, (dur - 0.06 - rel).max(0.03), rel, 1.0, Curve::Sine);
+        }
+    }
     /// A note of the voice as an instrument: with `snap` it starts in 3 ms
     /// and ends as fast; `drive` pushes it into the soft clip and `gain`
     /// brings it up after. At 0, 0 and 1 the slice is as it was.
@@ -1970,6 +1992,9 @@ impl MicPlay {
         self.pre = 1.0;
         self.post = 1.0;
         self.phased = false;
+        self.age = 0;
+        self.droop_at = 0;
+        self.droop_k = 1.0;
     }
     pub fn render(&mut self, clips: &[Clip], out: &mut Stereo, sr: f32) {
         let Some(c) = clips.get(self.clip) else {
@@ -1991,6 +2016,12 @@ impl MicPlay {
             } else {
                 let s = read_lin(&c.data, self.pos);
                 self.pos += self.inc;
+                if self.droop_k != 1.0 {
+                    if self.age >= self.droop_at {
+                        self.inc *= self.droop_k;
+                    }
+                    self.age += 1;
+                }
                 s
             };
             let mut s = self.hp2.next(self.hp1.next(s));

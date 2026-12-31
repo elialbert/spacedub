@@ -54,6 +54,7 @@
 	// The visitors (see band.scd): reveals asked for by hand, and what
 	// each plays while it is let in.
 	var manual = List.new, visit, motifOf, hash, answerOf, kickVar, kickFor, leadPhrase, stepUp, swingOdd = 0;
+	var palOf, worldFig, fiveOf, mutOf, hopPan, leadStyle;
 	// The break ("Jungle and drum and bass" in spec.md; see playStep).
 	//   breaks  [slot of 32, voice, weight, level]: the six breaks, from the
 	//           plainest to the busiest. A voice is 0 the kick, 1 the snare,
@@ -356,7 +357,7 @@
 	// riddim is phrygian), mostly falling, ending on the root or the fifth.
 	motifOf = { |r, a|
 		var rn = ctx[\rngMake].(ctx[\seedMix].(r[\seed] ? 0, (a * 999983).floor + 5));
-		var penta = pentaOf.(r[\mode]);
+		var penta = fiveOf.(r, nil);
 		var steps = [[0, 6, 12, 20, 24], [2, 8, 14, 16, 26], [0, 3, 6, 16, 22], [4, 10, 12, 22, 28], [0, 8, 11, 14, 24],
 			[2, 6, 16, 19, 22]][(rn.value * 6).floor.asInteger.min(5)];
 		var k = 3 + (rn.value * 3).floor.asInteger.min(2), idx = 2 + (rn.value * 3).floor.asInteger.min(2);
@@ -432,6 +433,142 @@
 		deg[(deg.indexOf(semi.round.asInteger) ? 0) + 1];
 	};
 
+	// MORE_CREATIVE_SOUNDS.md, batch 6 and 3B: what the lead's styles and
+	// the voice share. Each is as before with its dial at 0.
+
+	// Which groove palette (`x_world_rhythm`): 0 the figures there were;
+	// then by fifths Brazil's, West Africa's bells, a Gnawa lope, broken
+	// beat, and Euclid's that turn.
+	palOf = { var w = ctx[\deskGet].(\x_world_rhythm) ? 0; if(w < 0.1) { 0 } { (w * 5).round.asInteger.clip(1, 5) } };
+	// Figure `i` of four of a palette: the sixteenths of a bar that sound.
+	// The last palette's are five, seven and nine hits spread as evenly
+	// as sixteen steps allow, begun one step later every eight bars.
+	worldFig = { |pal, i, bar|
+		if(pal >= 5) {
+			var k = [5, 7, 9, 7][i % 4], rot = (bar div: 8) + (i % 4);
+			k.collect { |j| (((j * 16) div: k) + rot) % 16 };
+		} {
+			[
+				[[0, 3, 6, 8, 11, 14], [0, 3, 6, 10, 12], [0, 3, 6, 9, 12, 14], [0, 3, 7, 10, 14]],
+				[[0, 3, 6, 10, 13], [0, 2, 5, 7, 9, 12, 14], [0, 3, 5, 7, 10, 12, 14], [0, 2, 4, 7, 9, 11, 14]],
+				[[0, 3, 5, 7, 9, 12, 15], [0, 3, 6, 7, 10, 13, 15], [0, 2, 5, 7, 10, 12, 15], [0, 3, 5, 8, 10, 13]],
+				[[0, 3, 5, 8, 11, 14], [0, 3, 5, 8, 11, 13], [0, 2, 5, 8, 11, 14], [0, 3, 6, 8, 11, 14]],
+				[[0, 3, 6, 10, 13, 15], [0, 3, 6, 9, 12], [0, 3, 7, 10, 13], [0, 2, 5, 8, 11, 15]]
+			][pal][i % 4];
+		};
+	};
+	// The five notes the leads and the voice are made of
+	// (`x_exotic_scale`): the riddim's own; from a sixth, the Hijaz's
+	// first five (a flat second under a major third); from a half, the
+	// double harmonic's (a raised fourth); and at the top the riddim's
+	// own but for the four bars before a drop, which are in whole tones.
+	// (`n` nil: no drop is looked for, for a hook written once.)
+	fiveOf = { |r, n|
+		var x = ctx[\deskGet].(\x_exotic_scale) ? 0;
+		if(x < 0.17) { pentaOf.(r[\mode]) } {
+			if(x < 0.5) { [0, 1, 4, 5, 7] } {
+				if(x < 0.84) { [0, 2, 3, 6, 7] } {
+					var bi = if(n.notNil) { (ctx[\buildInfo] !? { |f| f.(r, n) }) } { nil };
+					if(bi.notNil and: { bi[\active] } and: { bi[\inBuild] } and: { ((bi[\buildBars] * 16) - bi[\buildStep]) <= 64 }) { [0, 2, 4, 6, 8] } { pentaOf.(r[\mode]) };
+				};
+			};
+		};
+	};
+	// The evolving cell (`x_mutate`): what becomes of place `pos` of a
+	// figure in bar `bar`, which sounds as written if `hit`. The first
+	// four bars of every sixteen are the figure as written (home); in the
+	// next eight a hit may be left out (12% at full), a place between
+	// hits may sound softly (6%), a note may be moved to the flat second,
+	// the ninth or the octave (15%), or be played twice, a thirty-second
+	// apart (10%); in the last four all of that is 1.8 times as likely.
+	// What happens is the same for the four bars. Never the one.
+	mutOf = { |seed, bar, pos, hit|
+		var x = ctx[\deskGet].(\x_mutate) ? 0, ph = bar % 16;
+		var amt = x * if(ph < 4) { 0 } { if(ph >= 12) { 1.8 } { 1 } }, key = ((bar div: 4) * 64) + pos;
+		if((amt <= 0) or: { pos == 0 }) { (play: hit, flip: nil, ratchet: false, soft: false) } {
+			if(hit) {
+				if(hash.(seed, key, 5507) < (0.12 * amt)) { (play: false, flip: nil, ratchet: false, soft: false) } {
+					(play: true, flip: if(hash.(seed, key, 5511) < (0.15 * amt)) { [1, 14, 12][(hash.(seed, key, 5512) * 3).floor.asInteger.min(2)] } { nil },
+						ratchet: hash.(seed, key, 5513) < (0.1 * amt), soft: false);
+				};
+			} {
+				(play: hash.(seed, key, 5509) < (0.06 * amt), flip: nil, ratchet: false, soft: true);
+			};
+		};
+	};
+	// Hit by hit across the speakers (`x_stereo_move`): where the `k`th
+	// note of a lead or of the voice is put, one of five places in turn,
+	// as far as the dial (and half of that with Spread at 0). Nil at 0.
+	hopPan = { |k|
+		var mv = ctx[\deskGet].(\x_stereo_move) ? 0;
+		if(mv <= 0) { nil } { [-0.75, 0.65, -0.25, 0.85, 0][k % 5] * mv * (0.5 + (0.5 * (ctx[\deskGet].(\x_spread) ? 0))) };
+	};
+	// The lead's other ways of playing (`x_lead_style`; MORE_CREATIVE_
+	// SOUNDS.md, 2B), in place of the two-bar hook, wherever the story
+	// has let the lead in:
+	//   from an eighth   an ostinato. One note, the root, and now and then
+	//          one other (the flat second or the fifth, one for the
+	//          visit), on a cell of five, seven or sixteen sixteenths that
+	//          goes round against the bar (with a groove palette up, a
+	//          figure of that); how hard each place of the cell is played
+	//          is its own, from 0.35 to 1.25, the cell's first place the
+	//          hardest, and its length from half a sixteenth to 1.7
+	//   from four tenths   fog calls. One long note every four bars, six
+	//          to fourteen sixteenths, and at six in ten a second two bars
+	//          on that glides up or down from the first over a quarter to
+	//          six tenths of a second; the root, the fifth, the third or
+	//          the flat seventh
+	//   from seven tenths   sparks. In six bars of ten, two to four quick
+	//          sixteenths that end the bar, up or down the five notes,
+	//          to the right
+	leadStyle = { |vz, n, when, r, trim, tone|
+		var style = ctx[\deskGet].(\x_lead_style) ? 0, rel = n - vz[\from], bar = n div: 16, step = n % 16, seed = r[\seed] ? 0;
+		var ka = ((vz[\a] ? 0.5) * 1000).floor, base = r[\root] + 36, pal = palOf.value;
+		var hop = { |k, else| var p = hopPan.(k); if(p.notNil) { [\pan, p] } { else ? [] } };
+		case
+		{ style < 0.4 } {
+			var len = if(pal > 0) { 16 } { [5, 7, 16][(hash.(seed, ka, 5601) * 3).floor.asInteger.min(2)] };
+			var pos = rel % len;
+			var cell = if(len == 5) { [0, 2, 3] } { if(len == 7) { [0, 2, 4, 5] } {
+				worldFig.(pal, (hash.(seed, ka, 5602) * 4).floor.asInteger.min(3) + (bar % 2), bar) } };
+			var mu = mutOf.(seed, bar, pos, cell.includes(pos));
+			if(mu[\play]) {
+				var h = hash.(seed, ka + pos, 5603), h2 = hash.(seed, ka + pos, 5604);
+				var alt = [1, 7][(hash.(seed, ka, 5605) * 2).floor.asInteger.min(1)];
+				var semi = mu[\flip] ? if(h2 < 0.25) { alt } { 0 };
+				var vel = if(mu[\soft]) { 0.35 } { if(pos == 0) { 1.25 } { 0.35 + (0.75 * h) } };
+				note.(\melodica, when, [\freq, (base + semi).midicps, \dur, stepDur * (0.5 + (1.2 * h2)), \amp, vel * 0.8 * trim] ++ tone ++ hop.(pos));
+				if(mu[\ratchet]) {
+					note.(\melodica, when + (stepDur * 0.5), [\freq, (base + semi).midicps, \dur, stepDur * 0.4, \amp, vel * 0.5 * trim] ++ tone ++ hop.(pos + 1));
+				};
+			};
+		}
+		{ style < 0.7 } {
+			var q = rel % 64, blk = rel div: 64, set = [0, 7, if(isMajor.(r[\mode])) { 4 } { 3 }, 10];
+			var pick = { |j| set[(hash.(seed, ka + (blk * 2) + j, 5611) * 4).floor.asInteger.min(3)] };
+			if((q == 0) and: { (vz[\to] - n) >= 16 }) {
+				note.(\melodica, when, [\freq, (base + pick.(0)).midicps, \dur, (6 + (hash.(seed, ka + blk, 5612) * 8).floor) * stepDur,
+					\amp, 0.9 * trim] ++ tone ++ hop.(blk * 2));
+			};
+			if((q == 32) and: { (vz[\to] - n) >= 16 } and: { hash.(seed, ka + blk, 5613) < 0.6 }) {
+				note.(\melodica, when, [\freq, (base + pick.(1)).midicps, \dur, (6 + (hash.(seed, ka + blk, 5614) * 8).floor) * stepDur,
+					\amp, 0.8 * trim, \from, (base + pick.(0)).midicps, \slide, 0.25 + (0.35 * hash.(seed, ka + blk, 5615)), \slur, 1] ++ tone ++ hop.((blk * 2) + 1));
+			};
+		}
+		{
+			if(hash.(seed, ka + bar, 5621) < 0.6) {
+				var k = 2 + (hash.(seed, ka + bar, 5622) * 3).floor.asInteger.min(2);
+				var s0 = (16 - k) - [0, 1, 2, 0][(hash.(seed, ka + bar, 5623) * 4).floor.asInteger.min(3)], i = step - s0;
+				if((i >= 0) and: { i < k }) {
+					var five = fiveOf.(r, n), dir = if(hash.(seed, ka + bar, 5625) < 0.5) { 1 } { -1 };
+					var idx = ((hash.(seed, ka + bar, 5624) * 3).floor.asInteger.min(2) + 2 + (i * dir)).clip(0, 6);
+					note.(\melodica, when, [\freq, (base + five[idx % 5] + (12 * (idx div: 5))).midicps, \dur, stepDur * 0.45,
+						\amp, (0.7 + (0.3 * hash.(seed, ka + n, 5626))) * trim] ++ tone ++ hop.(i, [\pan, 0.45]));
+				};
+			};
+		};
+	};
+
 	// The kick by version (`x_kick_ver`). A riddim's three thirds are its
 	// versions (see the conductor). The first has the kick as the riddim
 	// was written. For each of the other two the dial is the odds that the
@@ -482,8 +619,10 @@
 	visit = { |vz, n, when, r, chord, trim, tone|
 		var rel = n - vz[\from], bar = n div: 16, step = n % 16, seed = r[\seed] ? 0, a = vz[\a] ? 0.5;
 		switch(vz[\voice],
-			\melodica, {
+			\melodica, { if((ctx[\deskGet].(\x_lead_style) ? 0) >= 0.125) { leadStyle.(vz, n, when, r, trim, tone) } {
 				var feel = ctx[\deskGet].(\x_lead_feel) ? 0, ph, mo;
+				// (Hit by hit across the speakers, `x_stereo_move`.)
+				var hop = { |k| var p = hopPan.(k); if(p.notNil) { [\pan, p] } { [] } };
 				if(vz[\motif].isNil) { vz[\motif] = motifOf.(r, a) };
 				mo = vz[\motif];
 				if(feel > 0) { ph = leadPhrase.(r, a, mo, 3719, feel) };
@@ -493,7 +632,7 @@
 					if((e[0] == (rel % 32)) and: { lastLap.not or: { e[0] < 14 } }) {
 						if(ph.isNil) {
 							note.(\melodica, when, [\freq, (r[\root] + 36 + e[1]).midicps, \dur, e[2] * stepDur,
-								\amp, e[3] * trim] ++ tone);
+								\amp, e[3] * trim] ++ tone ++ hop.(i));
 						} {
 							// As a phrase (`leadPhrase`).
 							var p = ph[i], nx = ph[i + 1];
@@ -501,7 +640,7 @@
 							var more = if(p[\slur]) { [\from, (r[\root] + 36 + mo[i - 1][1]).midicps, \slide, p[\slide], \slur, 1] } {
 								if(p[\grace]) { [\from, (r[\root] + 36 + stepUp.(r, e[1])).midicps, \slide, 0.03, \slur, 1] } { [] } };
 							note.(\melodica, when + p[\late], [\freq, (r[\root] + 36 + e[1]).midicps,
-								\dur, (e[2] + if(joined) { 0.35 } { 0 }) * stepDur, \amp, e[3] * p[\gain] * trim] ++ tone ++ more);
+								\dur, (e[2] + if(joined) { 0.35 } { 0 }) * stepDur, \amp, e[3] * p[\gain] * trim] ++ tone ++ more ++ hop.(i));
 						};
 					};
 					// A grace note is sent a step ahead of the note it leads to.
@@ -509,10 +648,10 @@
 							and: { ((vz[\to] - (n + 1)) > 32) or: { e[0] < 14 } }) {
 						var p = ph[i], at = when - (if(n.odd) { swingOdd } { 0 }) + stepDur + (if(n.even) { swingOdd } { 0 }) + p[\late] - p[\lead];
 						note.(\melodica, at, [\freq, (r[\root] + 36 + stepUp.(r, e[1])).midicps, \dur, p[\lead],
-							\amp, e[3] * p[\gain] * 0.5 * trim] ++ tone);
+							\amp, e[3] * p[\gain] * 0.5 * trim] ++ tone ++ hop.(i));
 					};
 				};
-			},
+			} },
 			\perc, {
 				// The heartbeat, low: one-two, one-two. Over it a higher
 				// drum that talks, different in each pair of bars, and a
@@ -2021,27 +2160,86 @@
 			// (Or four from Brazil, `x_mic_brazil` over a half: "could we try
 			// some brazillian rhythms": a bossa clave, a tamborim figure,
 			// partido alto, an agogo.)
-			var micPat = if((get.(\x_mic_brazil) ? 0) >= 0.5) { [[0, 3, 6, 10, 13], [0, 2, 5, 7, 9, 12, 14], [0, 3, 5, 7, 10, 12, 14], [0, 2, 4, 7, 9, 11, 14]] }
-				{ [[0, 3, 6, 8, 11, 14], [0, 3, 6, 10, 12], [0, 3, 6, 9, 12, 14], [0, 3, 7, 10, 14]] }
-				[((hash.(seed, sec, 423) * 4).floor.asInteger.min(3) + (bar % 2) + if((bar % 4) == 3) { 2 } { 0 }) % 4];
+			var pal = palOf.value, figI = (hash.(seed, sec, 423) * 4).floor.asInteger.min(3) + (bar % 2) + if((bar % 4) == 3) { 2 } { 0 };
+			// (A groove palette, `x_world_rhythm`, over both when up.)
+			var micPat = if(pal > 0) { worldFig.(pal, figI, bar) } {
+				if((get.(\x_mic_brazil) ? 0) >= 0.5) { [[0, 3, 6, 10, 13], [0, 2, 5, 7, 9, 12, 14], [0, 3, 5, 7, 10, 12, 14], [0, 2, 4, 7, 9, 11, 14]] }
+					{ [[0, 3, 6, 8, 11, 14], [0, 3, 6, 10, 12], [0, 3, 6, 9, 12, 14], [0, 3, 7, 10, 14]] }[figI % 4] };
 			// With the conductor on, it plays where the story has let it in
 			// (the reveals named "voice"); with it off, a phrase of four
 			// bars is played or left out by the dial.
 			var letIn = if((get.(\cond_auto) ? 1) > 0.5) { (ctx[\revealsAt] !? { |f| f.(n) } ? []).any { |g| g[\voice] == \micinst } }
 				{ hash.(seed, bar div: 4, 421) < (0.35 + (0.65 * xInst)) };
-			if(letIn
-					and: { if(micPat.includes(step)) { hash.(seed, at, 403) < (0.45 + (0.55 * xInst)) } { hash.(seed, at, 404) < (0.05 * xInst) } }) {
-				var penta = pentaOf.(riddim[\mode]);
+			// (The evolving cell, `x_mutate`.)
+			var mu = mutOf.(seed, bar, rel, micPat.includes(step));
+			// The collage and the choir (`x_mic_collage`, `x_mic_choir`;
+			// MORE_CREATIVE_SOUNDS.md, 1A and 1D). The slice above stays the
+			// anchor and has at least 55% of the hits. With the collage up:
+			//   a syllable  on an odd sixteenth, at odds of 30% of the dial,
+			//        the hit is another place of the recording, half a
+			//        sixteenth long, not tuned, through the radio band, 4 dB
+			//        under, to the right
+			//   an answer   in the third and fourth bars of four, at odds of
+			//        35% of the dial, the hit is a place of another
+			//        recording, a fifth up (or an octave), further right
+			//   backwards   once in two bars at the most (at 60% of the
+			//        dial), a third place played backwards for two or three
+			//        sixteenths, so that it ends on beat two or beat four
+			//   a ratchet   the last hit of four bars, at 15% of the dial, is
+			//        three or four in thirty-seconds, rising, left to right
+			//   a droop     a held note that ends two bars, at 20% of the
+			//        dial, falls three to seven semitones as it ends
+			// And with the choir up, a held note in the second half of
+			// the second bar of two (at odds of the dial, drawn once for the
+			// two bars) has two quiet shadows: a fifth over it to the left,
+			// 18 ms late and 7 dB under, and an octave under it (or a minor
+			// third over) to the right, 29 ms late and 9 dB under, both dark
+			// and with an attack of 60 ms.
+			var xCol = get.(\x_mic_collage) ? 0, xChoir = get.(\x_mic_choir) ? 0, wide = 0.5 + (0.5 * (get.(\x_spread) ? 0));
+			var aM = hash.(seed, sec32, 405), pM = hash.(seed, sec32, 409), rootHz = riddim[\root].midicps;
+			var drv = hash.(seed, sec, 415) * 0.4, swp = 0.5 + (0.5 * (2pi * when / 8).sin);
+			if(letIn and: { xCol > 0 } and: { step == if((bar % 2) == 0) { 9 } { 1 } } and: { hash.(seed, bar div: 2, 445) < (0.6 * xCol) }) {
+				var long = hash.(seed, bar div: 2, 446) < 0.5;
+				ctx[\micNote].(aM, (pM + 0.2) % 1, 1, stepDur * if(long) { 3 } { 2 }, 0.8, 0, -0.35 * wide, drv, swp, rootHz,
+					t + if(long) { 0 } { stepDur }, 1);
+			};
+			if(letIn and: { (mu[\soft] and: { mu[\play] }) or: { if(micPat.includes(step)) { mu[\play] and: { hash.(seed, at, 403) < (0.45 + (0.55 * xInst)) } }
+					{ hash.(seed, at, 404) < (0.05 * xInst) } } }) {
+				var penta = fiveOf.(riddim, n);
 				var turns = if(hash.(seed, sec, 411) < 0.5) { 1 } { 2 };
 				var idx = (2 + (2.4 * (2pi * ((rel / 32 * turns) + hash.(seed, sec, 412))).sin)).round.asInteger.clip(0, 4);
 				// (Five notes of the scale about the root: the two under it,
 				// the root and the two over.)
-				var semi = if(((bar % 4) == 3) and: { step >= 12 }) { 0 } { [penta[3] - 12, penta[4] - 12, penta[0], penta[1], penta[2]][idx] };
-				var dur = stepDur * if(hash.(seed, at, 413) < 0.4) { 1.7 } { 0.9 };
+				var semi = mu[\flip] ? if(((bar % 4) == 3) and: { step >= 12 }) { 0 } { [penta[3] - 12, penta[4] - 12, penta[0], penta[1], penta[2]][idx] };
+				var long = hash.(seed, at, 413) < 0.4, dur = stepDur * if(long) { 1.7 } { 0.9 };
 				var ht = hash.(seed, sec, 416), tn = if(ht < 0.25) { 0.6 } { if(ht < 0.4) { -0.5 } { 0 } };
-				ctx[\micNote].(hash.(seed, sec32, 405), hash.(seed, sec32, 409), 2 ** (semi / 12), dur,
-					0.65 + (0.35 * hash.(seed, at, 417)), tn, 0.3 * (2pi * when / 4).sin, hash.(seed, sec, 415) * 0.4,
-					0.5 + (0.5 * (2pi * when / 8).sin), riddim[\root].midicps, t);
+				var amp = (0.65 + (0.35 * hash.(seed, at, 417))) * if(mu[\soft]) { 0.5 } { 1 };
+				var pan = hopPan.(rel) ? (0.3 * (2pi * when / 4).sin), hs = hash.(seed, at, 439);
+				case
+				{ (xCol > 0) and: { step.odd } and: { hs < (0.3 * xCol) } } {
+					ctx[\micNote].(aM, (pM + 0.37) % 1, 1, stepDur * 0.5, amp * 0.63, 0.5, 0.55 * wide, drv, swp, 0, t);
+				}
+				{ (xCol > 0) and: { (bar % 4) >= 2 } and: { hs >= (0.3 * xCol) } and: { hs < (0.65 * xCol) } } {
+					ctx[\micNote].((aM + 0.41) % 1, (pM + 0.61) % 1, 2 ** ((semi + if(hash.(seed, sec, 447) < 0.7) { 7 } { 12 }) / 12), dur, amp, tn,
+						0.75 * wide, drv, swp, rootHz, t);
+				}
+				{ (xCol > 0) and: { (bar % 4) == 3 } and: { step >= 12 } and: { hash.(seed, at, 441) < (0.15 * xCol) } } {
+					var k = if(hash.(seed, at, 442) < 0.5) { 3 } { 4 };
+					k.do { |j|
+						ctx[\micNote].(aM, pM, 2 ** (semi / 12), stepDur * 0.4, amp * (0.5 + (0.5 * j / (k - 1))), tn, ((j / (k - 1)) - 0.5) * 1.3 * wide,
+							drv, swp, rootHz, t + (j * stepDur * 0.5));
+					};
+				}
+				{
+					var droop = if((xCol > 0) and: { long } and: { bar.odd } and: { step >= 10 } and: { hash.(seed, at, 443) < (0.2 * xCol) }) { 3 + (4 * hash.(seed, at, 444)) } { 0 };
+					ctx[\micNote].(aM, pM, 2 ** (semi / 12), dur, amp, tn, if(xCol > 0) { pan - (0.35 * wide * xCol) } { pan }, drv, swp, rootHz, t, 0, droop);
+					if((xChoir > 0) and: { long } and: { bar.odd } and: { step >= 8 } and: { hash.(seed, bar div: 2, 449) < xChoir }) {
+						ctx[\micNote].(aM, pM, 2 ** ((semi + 7) / 12), dur * 1.6, amp * 0.45, -0.5, -0.75, drv, swp, rootHz, t + 0.018, 0, 0, 1);
+						ctx[\micNote].(aM, pM, 2 ** ((semi + if(hash.(seed, at, 451) < 0.6) { -12 } { 3 }) / 12), dur * 1.6, amp * 0.35, -0.5, 0.75, drv, swp, rootHz,
+							t + 0.029, 0, 0, 1);
+					};
+				};
+				if(mu[\ratchet]) { ctx[\micNote].(aM, pM, 2 ** (semi / 12), stepDur * 0.4, amp * 0.6, tn, pan, drv, swp, rootHz, t + (stepDur * 0.5)) };
 			};
 		};
 		// Clicks and taps (`x_micro`): two small sounds on the hand drums'

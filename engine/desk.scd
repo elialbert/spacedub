@@ -773,11 +773,16 @@
 	// harder into the soft clip, and brought up after it. At 0, 0 and 1
 	// the slice is as it was.)
 	SynthDef(\sdMicPlay, { |out = 0, buf = 0, start = 0, dur = 2, amp = 1, rate = 1, tone = 0, pan = 0, stretch = 0, grain = 0.06,
-			drive = 0, snap = 0, gain = 1, sweep = -1|
-		var att = Select.kr(snap > 0.5, [Select.kr(dur < 0.6, [0.03, 0.015]), 0.003]);
+			drive = 0, snap = 0, gain = 1, sweep = -1, rev = 0, droop = 0, soft = 0|
+		// (`rev`, `droop` and `soft` are the collage's and the choir's,
+		// `x_mic_collage` and `x_mic_choir`: the slice backwards, from its
+		// end; its pitch falling by `droop` semitones over the last four
+		// tenths of the note, as a tape stopping; and an attack of 60 ms.)
+		var att = Select.kr(soft > 0.5, [Select.kr(snap > 0.5, [Select.kr(dur < 0.6, [0.03, 0.015]), 0.003]), 0.06]);
+		var fall = EnvGen.kr(Env([1, 1, 2 ** (droop.clip(0, 12).neg / 12)], [dur * 0.6, dur * 0.4], \exp)) * (1 - (2 * (rev > 0.5)));
 		var rel = Select.kr(snap > 0.5, [Select.kr(dur < 0.6, [0.25, (dur * 0.35).clip(0.03, 0.25)]), (dur * 0.25).clip(0.012, 0.06)]);
 		var env = EnvGen.ar(Env.linen(att, (dur - att - rel).max(0.03), rel, 1, \sine), doneAction: 2);
-		var plain = PlayBuf.ar(1, buf, BufRateScale.kr(buf) * rate, 1, start * BufSampleRate.kr(buf), 0);
+		var plain = PlayBuf.ar(1, buf, BufRateScale.kr(buf) * rate * fall, 1, start * BufSampleRate.kr(buf), 0);
 		var gr = grain.clip(0.02, 0.2), secs = Sweep.ar(Impulse.ar(0), 1), gj = (secs / gr).floor, gin = secs - (gj * gr);
 		var grains = BufRd.ar(1, buf, (start + (rate * ((gj * gr * stretch.clip(0.25, 1)) + gin))) * BufSampleRate.kr(buf), 0, 2)
 			* (gin.min(gr - gin) / 0.003).clip(0, 1);
@@ -1133,6 +1138,12 @@
 			add.(\x_lead_synth, 0, 1, 0, { |v| ctx[\ngLeadSynth] = v });
 			add.(\x_lead_rough, 0, 1, 0, { |v| ctx[\ngLeadRough] = v });
 			add.(\x_lead_feel, 0, 1, 0, { });
+			// MORE_CREATIVE_SOUNDS.md. The band's, read as a note starts:
+			add.(\x_lead_weird, 0, 1, 0, { |v| ctx[\ngLeadWeird] = v });
+			add.(\x_lead_style, 0, 1, 0, { });
+			// The sequencer's:
+			[\x_mic_collage, \x_mic_choir, \x_stereo_story, \x_space_chop, \x_glitch_catch, \x_world_rhythm, \x_mutate, \x_exotic_scale,
+				\x_wildcard].do { |k| add.(k, 0, 1, 0, { }) };
 			// The ring modulator on the echo's return, and its sine's pitch:
 			// fixed under a half, tuned to the key from a half. The synth
 			// pauses itself at 0 and is started again here.
@@ -2065,7 +2076,7 @@
 			// One note of the voice as an instrument (`x_mic_inst`; the
 			// sequencer writes the figure): the recording `a` picks, from
 			// `pos` of the way through it, at `rate`, for `dur`.
-			ctx[\micNote] = { |a, pos, rate, dur, amp, tone, pan, drive, sweep, rootHz = 0, when = 0.05|
+			ctx[\micNote] = { |a, pos, rate, dur, amp, tone, pan, drive, sweep, rootHz = 0, when = 0.05, rev = 0, droop = 0, soft = 0|
 				var list = clips[\mic];
 				if((list.size > 0) and: { values[\mic_on] > 0.5 }) {
 					var buf = list[(a * list.size).floor.asInteger.clip(0, list.size - 1)];
@@ -2081,8 +2092,10 @@
 						while { q < 0.5.sqrt } { q = q * 2 };
 						rate = rate * q;
 					};
+					// (Backwards: from the slice's end.)
+					if(rev > 0.5) { start = start + (dur * rate) };
 					s.sendBundle(when.max(0.01), Synth.basicNew(\sdMicPlay, s).newMsg(srcGroup,
-						[\out, inBus[\mic].index, \buf, buf.bufnum, \start, start, \dur, dur, \amp, amp,
+						[\out, inBus[\mic].index, \buf, buf.bufnum, \start, start, \dur, dur, \amp, amp, \rev, rev, \droop, droop, \soft, soft,
 							\rate, rate, \tone, tone, \pan, pan, \stretch, 0, \grain, 0.06, \drive, drive, \snap, 1, \sweep, sweep,
 							// (As loud on every preset: the strip's fader is set for the
 							// voice in the echo, from -32 dB to -10, and is taken back out.)

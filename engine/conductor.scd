@@ -2000,6 +2000,7 @@
 			ctx[\deskAdd].(\x_strip_sweep, 0, 1, 0, regen);
 			ctx[\deskAdd].(\x_recede, 0, 1, 0, regen);
 			ctx[\deskAdd].(\x_sit_out, 0, 1, 0, regen);
+			[\x_spotlight, \x_relay, \x_volume_story, \x_plot_twist].do { |k| ctx[\deskAdd].(k, 0, 1, 0, regen) };
 			ctx[\deskAdd].(\x_causal, 0, 1, 0, regen);
 			ctx[\deskAdd].(\x_news_drops, 0, 1, 0, regen);
 			ctx[\deskAdd].(\x_fx_colour, 0, 1, 0, { });

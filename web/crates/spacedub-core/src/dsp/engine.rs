@@ -203,7 +203,7 @@ impl Engine {
             Event::Note { voice, p, .. } => {
                 self.band.mellow = clipf(self.ctl[ctl::ML_MELLOW], 0.0, 1.0);
                 let dial = |i: usize| clipf(self.ctl[i], 0.0, 1.0);
-                self.band.dials = Dials { warm: dial(ctl::NG_WARM), lead: dial(ctl::NG_LEAD), synth: dial(ctl::NG_LEAD_SYNTH), rough: dial(ctl::NG_LEAD_ROUGH), trim: self.ctl[ctl::BAND_TRIM] };
+                self.band.dials = Dials { warm: dial(ctl::NG_WARM), lead: dial(ctl::NG_LEAD), synth: dial(ctl::NG_LEAD_SYNTH), rough: dial(ctl::NG_LEAD_ROUGH), weird: dial(ctl::NG_LEAD_WEIRD), style: dial(ctl::NG_LEAD_STYLE), trim: self.ctl[ctl::BAND_TRIM] };
                 let mut cx = Cx { sr: self.sr, isr: 1.0 / self.sr, lowest: safety::LOWEST_HZ as f32, rng: &mut self.rng };
                 self.band.note(voice, &p, wait, &mut cx);
             }
@@ -233,7 +233,7 @@ impl Engine {
                 }
             }
             Event::Strike { .. } => self.spring.strike(&mut self.rng),
-            Event::MicPlay { clip, start, dur, amp, rate, tone, pan, stretch, grain, drive, snap, gain, sweep, spot, tune, .. } => {
+            Event::MicPlay { clip, start, dur, amp, rate, tone, pan, stretch, grain, drive, snap, gain, sweep, spot, tune, rev, droop, soft, .. } => {
                 if let Some(c) = self.mic_clips.get(clip as usize) {
                     self.born += 1;
                     let i = self.mic.iter().position(|m| !m.on).unwrap_or((self.born % 6) as usize);
@@ -257,9 +257,12 @@ impl Engine {
                     } else {
                         rate
                     };
+                    // (Backwards, `x_mic_collage`: from the slice's end.)
+                    let start = if rev > 0.5 { start + dur * rate } else { start };
                     self.mic[i].start(clip as usize, c, start, dur, amp, rate, tone, pan, wait, self.sr);
                     self.mic[i].stretch(stretch, grain, self.sr);
                     self.mic[i].played(drive, snap, gain, dur, sweep, self.sr);
+                    self.mic[i].collage(rev, droop, soft, dur, self.sr);
                 }
             }
             Event::NewsPlay { clip, start, dur, rate, freqs, breath, pulse, pulse_hz, pan, x, .. } => {

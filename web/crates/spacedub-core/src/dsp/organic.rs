@@ -28,19 +28,27 @@ pub struct Dials {
     pub synth: f32,
     /// `x_lead_rough`: a synth lead driven harder and made wider.
     pub rough: f32,
+    /// `x_lead_weird`: over `synth` when up; by sixths the chaos horn,
+    /// the bowed metal, the throat, the subharmonium, the eski zap and
+    /// the swarm.
+    pub weird: f32,
+    /// `x_lead_style`: from an eighth up the rough three have no vibrato.
+    pub style: f32,
     /// The band's trim as an amplitude (`band_trim`).
     pub trim: f32,
 }
 impl Default for Dials {
     fn default() -> Dials {
-        Dials { warm: 0.0, lead: 0.0, synth: 0.0, rough: 0.0, trim: 0.398_107_17 }
+        Dials { warm: 0.0, lead: 0.0, synth: 0.0, rough: 0.0, weird: 0.0, style: 0.0, trim: 0.398_107_17 }
     }
 }
 impl Dials {
     /// Which lead instrument: 0 the melodica, 1 to 4 the newer four, 5 to
     /// 10 the synth leads.
     pub fn lead_kind(&self) -> usize {
-        if self.synth > 0.0 {
+        if self.weird > 0.0 {
+            10 + ((self.weird * 6.0).ceil() as usize).clamp(1, 6)
+        } else if self.synth > 0.0 {
             4 + ((self.synth * 6.0).ceil() as usize).clamp(1, 6)
         } else if self.lead <= 0.0 {
             0
@@ -58,11 +66,11 @@ impl Dials {
 /// at 70%: the reed and the flute, which are held, as loud as it on
 /// average; the mallet and the kora, which are struck and die away,
 /// peaking 4 dB over it. The same numbers as band.scd's (`leadLevel`).
-pub const LEAD_LEVEL: [f32; 10] = [0.209, 0.115, 0.204, 0.31, 0.3, 0.15, 0.135, 0.09, 0.12, 0.1];
+pub const LEAD_LEVEL: [f32; 16] = [0.209, 0.115, 0.204, 0.31, 0.3, 0.15, 0.135, 0.09, 0.12, 0.1, 0.1, 0.078, 0.2, 0.115, 0.1, 0.2];
 /// And over A4 each is brought up, by so many times an octave (`leadUp`):
 /// the melodica's three oscillators stay loud as they go up, and these,
 /// which are nearer a plain tone, did not.
-pub const LEAD_UP: [f32; 10] = [1.0, 0.55, 0.5, 0.45, 0.3, 0.55, 0.4, 0.75, 0.8, 0.6];
+pub const LEAD_UP: [f32; 16] = [1.0, 0.55, 0.5, 0.45, 0.3, 0.55, 0.4, 0.75, 0.8, 0.6, 0.5, 0.5, 1.6, 0.5, 0.5, 0.5];
 fn lead_level(kind: usize, a: &LeadIn) -> f32 {
     a.amp * (1.0 - 0.3 * a.m) * LEAD_LEVEL[kind] * clipf(a.freq / 440.0, 1.0, 2.5).powf(LEAD_UP[kind])
 }
@@ -2363,6 +2371,7 @@ pub struct SynthLead {
     // Rougher and wider (`x_lead_rough`): by how much, and the delay
     // that makes two sides of one.
     rough: f32,
+    still: f32,
     wide: Option<Delay>,
     rlat_ph: f64,
     rlat: [f32; 2],
@@ -2388,6 +2397,8 @@ impl SynthLead {
             _ => (0.004, 0.08, 0.9, 5.6, 0.18),
         };
         self.kind = kind;
+        // (Under a lead style, `x_lead_style`, the rough three have no vibrato.)
+        self.still = if kind >= 3 && d.style >= 0.125 { 0.0 } else { 1.0 };
         self.rough = clipf(d.rough, 0.0, 1.0);
         self.rlat_ph = 1.0;
         self.rlat = [0.0; 2];
@@ -2447,7 +2458,7 @@ impl SynthLead {
         for i in std::mem::take(&mut self.h.wait)..SUB {
             if self.h.k % SUB as u64 == 0 {
                 let depth = [0.004, 0.0035, 0.003, 0.004, 0.003, 0.0035][self.kind];
-                let vib = self.vib.next(self.vib_hz, 1.0 / kr) * self.vib_env.next(kr) * depth * (1.0 - 0.5 * a.m);
+                let vib = self.vib.next(self.vib_hz, 1.0 / kr) * self.vib_env.next(kr) * depth * (1.0 - 0.5 * a.m) * self.still;
                 self.fnow = self.glide.next() * (1.0 + vib);
                 match self.kind {
                     0 => {
@@ -2583,6 +2594,321 @@ impl SynthLead {
     }
 }
 
+// ---- the weird six ------------------------------------------------------
+
+/// By so many dB at full is a weird lead brought down when it is rough
+/// (the `less` of `roughFn` in band.scd).
+const WEIRD_LESS: [f32; 6] = [8.5, -4.0, 9.0, 6.0, 6.0, 9.0];
+
+/// The weird six (`x_lead_weird`; MORE_CREATIVE_SOUNDS.md, 2A), over the
+/// synth leads when up: `sdLeadChaos`, `sdLeadBowed`, `sdLeadThroat`,
+/// `sdLeadSubharm`, `sdLeadEski` and `sdLeadSwarm` in band.scd, the same
+/// sums. None has the steady vibrato of the others. Kind 0, two sines
+/// that bend their own phase by what they last put out, by an amount
+/// that swells through the note; 1, noise and a clipped saw into four
+/// narrow resonances that are not harmonics; 2, a folded synced saw
+/// through two bands that move as a mouth does; 3, the note and two pure
+/// intervals over it that step nine times a second; 4, a cold pluck
+/// whose pitch dives, over in a tenth of a second; 5, five voices that
+/// begin on one note and fan out.
+#[derive(Clone, Default)]
+pub struct WeirdLead {
+    pub(crate) h: Hdr,
+    a: LeadIn,
+    kind: usize,
+    env: Env,
+    glide: Line,
+    fenv: Env,
+    genv: Env,
+    cenv: Env,
+    s: [Sine; 5],
+    prev: [f32; 2],
+    lf: [Lfo; 5],
+    am: [Sine; 5],
+    saw: Saw,
+    pu: [Pulse; 2],
+    mph: f64,
+    sph: f64,
+    pink: Option<Pink>,
+    slip: Option<LfNoise>,
+    bq: [Biquad; 6],
+    dc: [Option<LeakDc>; 2],
+    hp: [[Biquad; 2]; 2],
+    lp: [Biquad; 2],
+    cr: [Crunch; 2],
+    slap: Option<Delay>,
+    fnow: f32,
+    f1: f32,
+    f2: f32,
+    amnow: [f32; 5],
+    fan: f32,
+    side: (f32, f32),
+    rough: f32,
+    wide: Option<Delay>,
+    rlat_ph: f64,
+    rlat: [f32; 2],
+}
+impl WeirdLead {
+    pub(crate) fn start(&mut self, kind: usize, p: &NoteArgs, mellow: f32, d: &Dials, born: u64, wait: usize, cx: &mut Cx) {
+        let a = LeadIn::new(p, mellow, d);
+        let kr = cx.sr / SUB as f32;
+        let v = a.vel.min(1.0);
+        let hold = if kind == 4 { clipf(arg(p[np::DUR], 0.5), 0.04, 0.11) } else { a.hold };
+        self.kind = kind;
+        self.rough = clipf(d.rough, 0.0, 1.0);
+        self.rlat_ph = 1.0;
+        self.rlat = [0.0; 2];
+        match self.wide.as_mut() {
+            Some(w) => w.clear(),
+            None if self.rough > 0.0 => self.wide = Some(Delay::new(0.02, cx.sr)),
+            None => {}
+        }
+        let (att, rel, sus) = match kind {
+            0 => (0.008, 0.16, 0.85),
+            1 => (0.11 - 0.07 * v, 0.25, 0.9),
+            2 => (0.005, 0.1, 0.85),
+            3 => (0.01, 0.14, 0.85),
+            4 => (0.002, 0.05, 0.5),
+            _ => (0.03, 0.3, 0.85),
+        };
+        self.h.start(born, wait, att + hold + rel + if kind == 4 { 0.045 } else { 0.0 }, cx.sr);
+        self.env = Env::new(&[0.0, 1.0, sus, 0.0], &[att, hold, rel], &[Curve::Num(2.0), if kind == 4 { Curve::Num(-2.0) } else { Curve::Lin }, Curve::Num(-3.0)]);
+        self.glide = if kind == 4 { Line::exp(1.8, 1.0, 0.035, kr) } else { Line::exp(a.from, a.freq, a.slide, kr) };
+        // The chaos horn's feedback, the throat's two bands, the zap's
+        // bend and click, the swarm's fan.
+        self.fenv = match kind {
+            0 => Env::new(&[0.35, (1.35 + 0.55 * v) * (1.0 - 0.4 * a.m), 0.25], &[hold * 0.55, hold * 0.45 + 0.16], &[Curve::Num(1.0), Curve::Num(-1.0)]),
+            2 => Env::new(&[320.0, 850.0, 420.0], &[hold * 0.45, hold * 0.55 + 0.1], &[Curve::Exp]),
+            4 => Env::perc(0.0005, 0.045, 1.0, -4.0),
+            _ => Env::new(&[0.0, 1.0], &[hold * 0.35], &[Curve::Sine]),
+        };
+        self.genv = Env::new(&[1900.0, 950.0, 2400.0], &[hold * 0.45, hold * 0.55 + 0.1], &[Curve::Exp]);
+        self.cenv = Env::perc(0.0005, 0.006, 1.0, -4.0);
+        self.s = [Sine::new(0.0); 5];
+        self.prev = [0.0; 2];
+        self.lf = [Lfo::default(); 5];
+        self.am = [Sine::new(0.0); 5];
+        self.saw = Saw::default();
+        self.pu = [Pulse::default(); 2];
+        self.mph = 0.0;
+        self.sph = 0.0;
+        if kind == 1 {
+            self.pink = Some(Pink::new(cx.rng));
+            self.slip = Some(LfNoise::new(cx.rng));
+        }
+        self.bq = [Biquad::default(); 6];
+        match kind {
+            1 => {
+                self.bq[4] = Biquad::new(bpf((a.from * 2.5).min(9000.0), 0.6, cx.sr));
+                for (i, k) in [1.0f32, 1.503, 2.756, 4.12].iter().enumerate() {
+                    self.bq[i] = Biquad::new(bpf((a.from * k).min(10000.0), 0.025, cx.sr));
+                }
+            }
+            2 => {
+                let rq = 0.22 - 0.1 * v;
+                self.bq[0] = Biquad::new(bpf(320.0, rq, cx.sr));
+                self.bq[1] = Biquad::new(bpf(1900.0, rq, cx.sr));
+            }
+            4 => self.bq[0] = Biquad::new(bpf(3200.0, 0.4, cx.sr)),
+            _ => {}
+        }
+        if kind == 4 {
+            match self.slap.as_mut() {
+                Some(s) => s.clear(),
+                None => self.slap = Some(Delay::new(0.05, cx.sr)),
+            }
+        }
+        self.dc = [Some(LeakDc::new(0.9995, cx.sr)), Some(LeakDc::new(0.9995, cx.sr))];
+        self.hp = [[Biquad::new(hpf(220.0, cx.sr)); 2]; 2];
+        let top = match kind {
+            0 => 6500.0 * a.dark,
+            1 => 7000.0 * a.dark * (1.0 - 0.4 * a.m),
+            2 => 7000.0 * a.dark,
+            3 => 9000.0,
+            4 => 8500.0 * a.dark,
+            _ => 7000.0 * a.dark * (1.0 - 0.4 * a.m),
+        };
+        self.lp = [Biquad::new(lpf(top.min(cx.sr * 0.45), cx.sr)); 2];
+        self.cr = [Crunch::new(a.crunch, 4500.0, cx.sr).warm(a.warm, cx.sr); 2];
+        self.fnow = if kind == 4 { a.freq * 1.8 } else { a.from };
+        self.f1 = 1.0;
+        self.f2 = 1.0;
+        self.amnow = [0.0; 5];
+        self.fan = 0.0;
+        self.side = bal2(a.pan);
+        self.a = a;
+    }
+    pub(crate) fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
+        let kr = cx.sr / SUB as f32;
+        let a = self.a;
+        let v = a.vel.min(1.0);
+        let lvl = lead_level(10 + self.kind, &a);
+        const POS4: [f32; 4] = [-0.6, 0.4, -0.3, 0.7];
+        const LV4: [f32; 4] = [1.0, 0.7, 0.5, 0.35];
+        const POS5: [f32; 5] = [0.0, -0.75, 0.75, -0.4, 0.4];
+        const AM5: [f32; 5] = [0.0, 3.1, 5.3, 8.7, 13.9];
+        const LV5: [f32; 5] = [1.0, 0.8, 0.8, 0.6, 0.4];
+        const FAN5: [f32; 5] = [1.0, 0.985, 1.019, 1.498, 2.012];
+        const RAT: [f32; 4] = [1.5, 4.0 / 3.0, 1.25, 1.75];
+        for i in std::mem::take(&mut self.h.wait)..SUB {
+            if self.h.k % SUB as u64 == 0 {
+                let g = self.glide.next();
+                match self.kind {
+                    1 => {
+                        let slip = self.slip.as_mut().map(|n| n.step2(2.3, kr, cx.rng)).unwrap_or(0.0);
+                        self.fnow = g * (1.0 + slip * 0.008);
+                        self.bq[4].target(bpf((self.fnow * 2.5).min(9000.0), 0.6, cx.sr));
+                        for (j, k) in [1.0f32, 1.503, 2.756, 4.12].iter().enumerate() {
+                            self.bq[j].target(bpf((self.fnow * k).min(10000.0), 0.025, cx.sr));
+                        }
+                    }
+                    2 => {
+                        self.fnow = g;
+                        let rq = 0.22 - 0.1 * v;
+                        let f1 = self.fenv.next(kr);
+                        let f2 = self.genv.next(kr) * (1.0 + self.am[0].next(30.0, 1.0 / kr) * 0.18);
+                        self.bq[0].target(bpf(f1, rq, cx.sr));
+                        self.bq[1].target(bpf(f2, rq, cx.sr));
+                    }
+                    3 => {
+                        self.fnow = g;
+                        let k = (self.h.k as f32 / cx.sr * 9.0).floor() as usize;
+                        self.f1 = RAT[k % 4];
+                        self.f2 = RAT[(k + 2) % 4];
+                        let c = rlpf((clipf(g * 2.0 + 3800.0 * v * (1.0 - 0.5 * a.m), 400.0, 8000.0) * a.dark).min(cx.sr * 0.45), 0.6, cx.sr);
+                        self.bq[0].target(c);
+                        self.bq[1].target(c);
+                    }
+                    4 => self.fnow = a.freq * g,
+                    5 => {
+                        self.fnow = g;
+                        self.fan = self.fenv.next(kr);
+                        for j in 1..5 {
+                            self.amnow[j] = 0.35 * (0.5 + 0.5 * self.am[j].next(AM5[j], 1.0 / kr));
+                        }
+                    }
+                    _ => self.fnow = g,
+                }
+            }
+            let f = self.fnow;
+            let e = self.env.next(cx.sr);
+            let mut o = match self.kind {
+                0 => {
+                    let fb = self.fenv.next(cx.sr);
+                    let y0 = self.s[0].next_pm(f * 0.997, fb * self.prev[0], cx.isr);
+                    let y1 = self.s[1].next_pm(f * 1.003, fb * self.prev[1], cx.isr);
+                    self.prev = [y0, y1];
+                    let car = self.s[2].next_pm(f * 1.5, y0 * 1.2, cx.isr) * 0.45;
+                    [((y0 + car) * 1.4).tanh() * e, ((y1 + car) * 1.4).tanh() * e]
+                }
+                1 => {
+                    let pk = self.pink.as_mut().map(|p| p.next(cx.rng)).unwrap_or(0.0);
+                    let ex = (self.bq[4].next(pk) * 2.0 + clipf(self.saw.next(f, cx.isr) * 8.0, -1.0, 1.0) * 0.25 * (0.4 + 0.6 * v)) * e;
+                    let mut o = [0.0f32; 2];
+                    for j in 0..4 {
+                        let y = self.bq[j].next(ex) * LV4[j] * 6.0;
+                        let (pl, pr) = pan2(POS4[j]);
+                        o[0] += y * pl;
+                        o[1] += y * pr;
+                    }
+                    o
+                }
+                2 => {
+                    let (fm, fs) = ((f * cx.isr) as f64, (f * 2.3 * cx.isr) as f64);
+                    let sy = (2.0 * self.sph - 1.0) as f32;
+                    self.sph += fs;
+                    self.sph -= self.sph.floor();
+                    self.mph += fm;
+                    if self.mph >= 1.0 {
+                        self.mph -= 1.0;
+                        self.sph = self.mph * (fs / fm.max(1e-9));
+                        self.sph -= self.sph.floor();
+                    }
+                    let amt = 1.2 + 3.5 * v * (1.0 - 0.5 * a.m);
+                    let src = fold1((sy + self.pu[0].next(f, 0.5, cx.isr) * 0.6) * amt);
+                    let (b1, b2) = (self.bq[0].next(src) * 2.2 * e, self.bq[1].next(src) * 1.6 * e);
+                    [b1 + b2 * 0.38, b2 + b1 * 0.38]
+                }
+                3 => {
+                    let sa = self.saw.next(f, cx.isr) * 0.6;
+                    let b = self.pu[0].next(f * self.f1, 0.5, cx.isr) * 0.5;
+                    let c = self.pu[1].next(f * self.f2, 0.35, cx.isr) * 0.4;
+                    let g = 1.1 + 0.9 * v;
+                    [self.bq[0].next(fold1((sa + b + c * 0.4) * g)) * e, self.bq[1].next(fold1((sa + c + b * 0.4) * g)) * e]
+                }
+                4 => {
+                    let idx = 0.3 + 3.2 * v * (1.0 - 0.5 * a.m) * if self.fenv.done { 0.0 } else { self.fenv.next(cx.sr) };
+                    let bend = self.s[1].next(f * 1.414, cx.isr) * idx + self.s[2].next(f * 2.828, cx.isr) * idx * 0.5;
+                    let click = if self.cenv.done { 0.0 } else { self.bq[0].next(cx.rng.bi()) * 1.5 * self.cenv.next(cx.sr) };
+                    let x = (self.s[0].next_pm(f, bend, cx.isr) + click) * e;
+                    let late = match self.slap.as_mut() {
+                        Some(dl) => {
+                            dl.write(x);
+                            dl.tap((0.038 * cx.sr) as usize)
+                        }
+                        None => 0.0,
+                    };
+                    [x, x * 0.8 + late * 0.4]
+                }
+                _ => {
+                    let mut o = [0.0f32; 2];
+                    for j in 0..5 {
+                        let fp = f * (1.0 + (FAN5[j] - 1.0) * self.fan);
+                        let y = (self.s[j].next(fp, cx.isr) + Lfo::tri(self.lf[j].step(fp, cx.isr)) * 0.3) * LV5[j] * (1.0 - self.amnow[j]);
+                        let (pl, pr) = pan2(POS5[j]);
+                        o[0] += y * pl;
+                        o[1] += y * pr;
+                    }
+                    let g = 0.4 * (0.6 + 0.4 * v) * e;
+                    [o[0] * g, o[1] * g]
+                }
+            };
+            // (Rougher and wider: see `SynthLead`.)
+            if self.rough > 0.0 {
+                let r = self.rough;
+                self.rlat_ph += ((9000.0 - 6000.0 * r) * cx.isr) as f64;
+                let fire = self.rlat_ph >= 1.0;
+                if fire {
+                    self.rlat_ph -= 1.0;
+                }
+                let mut x = [0.0f32; 2];
+                for c in 0..2 {
+                    let a0 = (o[c] * (1.0 + 20.0 * r)).tanh();
+                    let b = a0 + 0.6 * r * a0.abs();
+                    if fire {
+                        self.rlat[c] = b;
+                    }
+                    x[c] = (b * (1.0 - 0.7 * r) + self.rlat[c] * 0.7 * r) / (1.0 + 1.2 * r);
+                }
+                let (m, sd) = ((x[0] + x[1]) * 0.5, (x[0] - x[1]) * 0.5 * (1.0 + 4.0 * r));
+                let w = match self.wide.as_mut() {
+                    Some(dl) => {
+                        dl.write(m);
+                        dl.tap((0.017 * cx.sr) as usize) * 0.9 * r
+                    }
+                    None => 0.0,
+                };
+                let down = 10f32.powf(-WEIRD_LESS[self.kind] * r / 20.0);
+                o = [(m + sd + w) * down, (m - sd - w) * down];
+            }
+            let tick = self.cr[0].will_tick();
+            for (c, x) in o.iter_mut().enumerate() {
+                let y = match self.dc[c].as_mut() {
+                    Some(d) => d.next(*x),
+                    None => *x,
+                };
+                let y = self.hp[c][0].next(y);
+                let y = self.hp[c][1].next(y);
+                let y = self.lp[c].next(y) * lvl;
+                *x = if c == 0 { self.cr[0].next(y) } else { self.cr[1].next_with(y, tick) };
+            }
+            l[i] += o[0] * self.side.0;
+            r[i] += o[1] * self.side.1;
+            step!(self);
+        }
+    }
+}
+
 /// Every newer voice, and the generator they share.
 pub struct Organic {
     pub rng: Xo,
@@ -2591,6 +2917,7 @@ pub struct Organic {
     mallet: Vec<Mallet>,
     kora: Vec<Kora>,
     synth: Vec<SynthLead>,
+    weird: Vec<WeirdLead>,
     horn: Vec<HornO>,
     sigh: Vec<SighO>,
     vox: Vec<VoxO>,
@@ -2621,6 +2948,7 @@ impl Organic {
             mallet: vec![Mallet::default(); 8],
             kora: (0..8).map(|_| Kora::new(sr, &mut rng)).collect(),
             synth: vec![SynthLead::default(); 6],
+            weird: vec![WeirdLead::default(); 6],
             horn: (0..6).map(|_| HornO::new(sr, &mut rng)).collect(),
             sigh: vec![SighO::default(); 3],
             vox: vec![VoxO::default(); 4],
@@ -2650,6 +2978,7 @@ impl Organic {
             2 => slot(&mut self.flute, |v| &v.h).start(p, mellow, d, born, wait, &mut cx),
             3 => slot(&mut self.mallet, |v| &v.h).start(p, mellow, d, born, wait, &mut cx),
             5..=10 => slot(&mut self.synth, |v| &v.h).start(kind - 5, p, mellow, d, born, wait, &mut cx),
+            11..=16 => slot(&mut self.weird, |v| &v.h).start(kind - 11, p, mellow, d, born, wait, &mut cx),
             _ => slot(&mut self.kora, |v| &v.h).start(p, mellow, d, born, wait, &mut cx),
         }
     }
@@ -2714,6 +3043,7 @@ impl Organic {
         run!(self.mallet, 9);
         run!(self.kora, 9);
         run!(self.synth, 9);
+        run!(self.weird, 9);
         run!(self.stab, 6);
         run!(self.piano, 6);
         run!(self.sup, 6);
@@ -2736,6 +3066,6 @@ impl Organic {
         macro_rules! off {
             ($($l:expr),*) => { $(for v in $l.iter_mut() { v.h.on = false; })* };
         }
-        off!(self.reed, self.flute, self.mallet, self.kora, self.synth, self.horn, self.sigh, self.vox, self.siren, self.drone, self.piano, self.stab, self.skank, self.organ, self.pad, self.sup, self.sup_pad, self.snare, self.hat, self.clap, self.perc, self.crash);
+        off!(self.reed, self.flute, self.mallet, self.kora, self.synth, self.weird, self.horn, self.sigh, self.vox, self.siren, self.drone, self.piano, self.stab, self.skank, self.organ, self.pad, self.sup, self.sup_pad, self.snare, self.hat, self.clap, self.perc, self.crash);
     }
 }

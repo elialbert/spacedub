@@ -363,11 +363,46 @@ fn at(pattern: Option<&Pattern>, bar: i64) -> &[[f64; 5]] {
     }
 }
 
+/// Figure `i` of four of a groove palette (`x_world_rhythm`): the
+/// sixteenths of a bar that sound. 0 the figures there were; 1 Brazil's;
+/// 2 West Africa's bells; 3 a Gnawa lope; 4 broken beat; 5 Euclid's, five,
+/// seven and nine hits spread as evenly as sixteen steps allow and begun
+/// one step later every eight bars. See seq.scd.
+pub fn world_fig(pal: usize, i: i64, bar: i64) -> Vec<i64> {
+    let i = i.rem_euclid(4) as usize;
+    if pal >= 5 {
+        let k = [5i64, 7, 9, 7][i];
+        let rot = bar.div_euclid(8) + i as i64;
+        (0..k).map(|j| (((j * 16) / k) + rot).rem_euclid(16)).collect()
+    } else {
+        const FIGS: [[&[i64]; 4]; 5] = [
+            [&[0, 3, 6, 8, 11, 14], &[0, 3, 6, 10, 12], &[0, 3, 6, 9, 12, 14], &[0, 3, 7, 10, 14]],
+            [&[0, 3, 6, 10, 13], &[0, 2, 5, 7, 9, 12, 14], &[0, 3, 5, 7, 10, 12, 14], &[0, 2, 4, 7, 9, 11, 14]],
+            [&[0, 3, 5, 7, 9, 12, 15], &[0, 3, 6, 7, 10, 13, 15], &[0, 2, 5, 7, 10, 12, 15], &[0, 3, 5, 8, 10, 13]],
+            [&[0, 3, 5, 8, 11, 14], &[0, 3, 5, 8, 11, 13], &[0, 2, 5, 8, 11, 14], &[0, 3, 6, 8, 11, 14]],
+            [&[0, 3, 6, 10, 13, 15], &[0, 3, 6, 9, 12], &[0, 3, 7, 10, 13], &[0, 2, 5, 8, 11, 15]],
+        ];
+        FIGS[pal][i].to_vec()
+    }
+}
+
+/// What the evolving cell (`x_mutate`) makes of one place of a figure.
+#[derive(Clone, Copy, Debug)]
+pub struct Mutated {
+    pub play: bool,
+    pub flip: Option<f64>,
+    pub ratchet: bool,
+    pub soft: bool,
+}
+
 /// The melodica's hook for one reveal: two bars of [step 0 to 31,
 /// semitones above the key's root, length in steps, level].
 pub fn motif_of(r: &Riddim, a: f64) -> Vec<[f64; 4]> {
+    motif_in(r, a, r.mode.penta())
+}
+/// The same on five notes given (`x_exotic_scale`).
+pub fn motif_in(r: &Riddim, a: f64, penta: [f64; 5]) -> Vec<[f64; 4]> {
     let mut rn = Rng::new(seed_mix(r.seed, (a * 999983.0).floor() + 5.0));
-    let penta: [f64; 5] = r.mode.penta();
     let all: [[f64; 5]; 6] = [
         [0.0, 6.0, 12.0, 20.0, 24.0],
         [2.0, 8.0, 14.0, 16.0, 26.0],
@@ -812,6 +847,147 @@ impl Controller {
         hz
     }
 
+    /// Which groove palette (`x_world_rhythm`): see `world_fig`.
+    fn pal_of(&self) -> usize {
+        let w = self.get("x_world_rhythm");
+        if w < 0.1 { 0 } else { ((w * 5.0).round() as usize).clamp(1, 5) }
+    }
+    /// The five notes the leads and the voice are made of
+    /// (`x_exotic_scale`): the riddim's own; from a sixth the Hijaz's
+    /// first five; from a half the double harmonic's; and at the top the
+    /// riddim's own but for the four bars before a drop, in whole tones.
+    fn five_of(&self, r: &Riddim, n: Option<i64>) -> [f64; 5] {
+        let x = self.get("x_exotic_scale");
+        if x < 0.17 {
+            r.mode.penta()
+        } else if x < 0.5 {
+            [0.0, 1.0, 4.0, 5.0, 7.0]
+        } else if x < 0.84 {
+            [0.0, 2.0, 3.0, 6.0, 7.0]
+        } else {
+            match n.map(|n| self.build_info(r, n)) {
+                Some(bi) if bi.active && bi.in_build && (bi.build_bars * 16 - bi.build_step) <= 64 => [0.0, 2.0, 4.0, 6.0, 8.0],
+                _ => r.mode.penta(),
+            }
+        }
+    }
+    /// The evolving cell (`x_mutate`): what becomes of place `pos` of a
+    /// figure in bar `bar`, which sounds as written if `hit`. See seq.scd.
+    fn mut_of(&self, seed: f64, bar: i64, pos: i64, hit: bool) -> Mutated {
+        let x = self.get("x_mutate");
+        let ph = bar.rem_euclid(16);
+        let amt = x * if ph < 4 { 0.0 } else if ph >= 12 { 1.8 } else { 1.0 };
+        let key = (bar.div_euclid(4) * 64 + pos) as f64;
+        if amt <= 0.0 || pos == 0 {
+            Mutated { play: hit, flip: None, ratchet: false, soft: false }
+        } else if hit {
+            if hash(seed, key, 5507.0) < (0.12 * amt) {
+                Mutated { play: false, flip: None, ratchet: false, soft: false }
+            } else {
+                Mutated {
+                    play: true,
+                    flip: if hash(seed, key, 5511.0) < (0.15 * amt) { Some([1.0, 14.0, 12.0][((hash(seed, key, 5512.0) * 3.0).floor() as usize).min(2)]) } else { None },
+                    ratchet: hash(seed, key, 5513.0) < (0.1 * amt),
+                    soft: false,
+                }
+            }
+        } else {
+            Mutated { play: hash(seed, key, 5509.0) < (0.06 * amt), flip: None, ratchet: false, soft: true }
+        }
+    }
+    /// Hit by hit across the speakers (`x_stereo_move`): where the `k`th
+    /// note of a lead or of the voice is put. None at 0.
+    fn hop_pan(&self, k: i64) -> Option<f64> {
+        let mv = self.get("x_stereo_move");
+        if mv <= 0.0 {
+            None
+        } else {
+            Some([-0.75, 0.65, -0.25, 0.85, 0.0][k.rem_euclid(5) as usize] * mv * (0.5 + (0.5 * self.get("x_spread"))))
+        }
+    }
+    /// The lead's other ways of playing (`x_lead_style`): an ostinato, fog
+    /// calls, sparks. See `leadStyle` in seq.scd.
+    #[allow(clippy::too_many_arguments)]
+    fn lead_style(&mut self, vz: &Visit, n: i64, when: f64, r: &Riddim, trim: f64, crunch: f64, deep: f64) {
+        let style = self.get("x_lead_style");
+        let rel = n - vz.from;
+        let bar = n.div_euclid(16);
+        let step = n.rem_euclid(16);
+        let seed = r.seed;
+        let ka = (vz.a * 1000.0).floor();
+        let base = r.root as f64 + 36.0;
+        let pal = self.pal_of();
+        let step_dur = self.seq.step_dur;
+        let mk = |freq: f64, dur: f64, amp: f64, pan: Option<f64>| {
+            let mut p = note_args();
+            p[np::FREQ] = midicps(freq) as f32;
+            p[np::DUR] = dur as f32;
+            p[np::AMP] = amp as f32;
+            p[np::CRUNCH] = crunch as f32;
+            p[np::DEEP] = deep as f32;
+            if let Some(x) = pan {
+                p[np::PAN] = x as f32;
+            }
+            p
+        };
+        if style < 0.4 {
+            let len = if pal > 0 { 16 } else { [5i64, 7, 16][((hash(seed, ka, 5601.0) * 3.0).floor() as usize).min(2)] };
+            let pos = rel.rem_euclid(len);
+            let cell: Vec<i64> = match len {
+                5 => vec![0, 2, 3],
+                7 => vec![0, 2, 4, 5],
+                _ => world_fig(pal, ((hash(seed, ka, 5602.0) * 4.0).floor() as i64).min(3) + bar.rem_euclid(2), bar),
+            };
+            let mu = self.mut_of(seed, bar, pos, cell.contains(&pos));
+            if mu.play {
+                let h = hash(seed, ka + pos as f64, 5603.0);
+                let h2 = hash(seed, ka + pos as f64, 5604.0);
+                let alt = [1.0, 7.0][((hash(seed, ka, 5605.0) * 2.0).floor() as usize).min(1)];
+                let semi = mu.flip.unwrap_or(if h2 < 0.25 { alt } else { 0.0 });
+                let vel = if mu.soft { 0.35 } else if pos == 0 { 1.25 } else { 0.35 + (0.75 * h) };
+                let p = mk(base + semi, step_dur * (0.5 + (1.2 * h2)), vel * 0.8 * trim, self.hop_pan(pos));
+                self.note(voice::MELODICA, when, p);
+                if mu.ratchet {
+                    let p = mk(base + semi, step_dur * 0.4, vel * 0.5 * trim, self.hop_pan(pos + 1));
+                    self.note(voice::MELODICA, when + (step_dur * 0.5), p);
+                }
+            }
+        } else if style < 0.7 {
+            let q = rel.rem_euclid(64);
+            let blk = rel.div_euclid(64) as f64;
+            let set = [0.0, 7.0, if r.mode.is_major() { 4.0 } else { 3.0 }, 10.0];
+            let pick = |j: f64| set[((hash(seed, ka + (blk * 2.0) + j, 5611.0) * 4.0).floor() as usize).min(3)];
+            if q == 0 && (vz.to - n) >= 16 {
+                let p = mk(base + pick(0.0), (6.0 + (hash(seed, ka + blk, 5612.0) * 8.0).floor()) * step_dur, 0.9 * trim, self.hop_pan(blk as i64 * 2));
+                self.note(voice::MELODICA, when, p);
+            }
+            if q == 32 && (vz.to - n) >= 16 && hash(seed, ka + blk, 5613.0) < 0.6 {
+                let mut p = mk(base + pick(1.0), (6.0 + (hash(seed, ka + blk, 5614.0) * 8.0).floor()) * step_dur, 0.8 * trim, self.hop_pan(blk as i64 * 2 + 1));
+                p[np::FROM] = midicps(base + pick(0.0)) as f32;
+                p[np::SLIDE] = (0.25 + (0.35 * hash(seed, ka + blk, 5615.0))) as f32;
+                p[np::LEAD_SLUR] = 1.0;
+                self.note(voice::MELODICA, when, p);
+            }
+        } else if hash(seed, ka + bar as f64, 5621.0) < 0.6 {
+            let kb = ka + bar as f64;
+            let k = 2 + ((hash(seed, kb, 5622.0) * 3.0).floor() as i64).min(2);
+            let s0 = (16 - k) - [0i64, 1, 2, 0][((hash(seed, kb, 5623.0) * 4.0).floor() as usize).min(3)];
+            let i = step - s0;
+            if i >= 0 && i < k {
+                let five = self.five_of(r, Some(n));
+                let dir = if hash(seed, kb, 5625.0) < 0.5 { 1 } else { -1 };
+                let idx = (((hash(seed, kb, 5624.0) * 3.0).floor() as i64).min(2) + 2 + (i * dir)).clamp(0, 6);
+                let p = mk(
+                    base + five[(idx % 5) as usize] + (12 * (idx / 5)) as f64,
+                    step_dur * 0.45,
+                    (0.7 + (0.3 * hash(seed, ka + n as f64, 5626.0))) * trim,
+                    Some(self.hop_pan(i).unwrap_or(0.45)),
+                );
+                self.note(voice::MELODICA, when, p);
+            }
+        }
+    }
+
     /// What one visitor plays on step n.
     #[allow(clippy::too_many_arguments)]
     fn visit(&mut self, vz: &Visit, n: i64, when: f64, r: &Riddim, chord: &[i32], trim: f64, crunch: f64, deep: f64) {
@@ -826,11 +1002,12 @@ impl Controller {
             p[np::DEEP] = deep as f32;
         };
         match vz.voice {
+            voice::MELODICA if self.get("x_lead_style") >= 0.125 => self.lead_style(vz, n, when, r, trim, crunch, deep),
             voice::MELODICA => {
                 // The last time round, only its first two notes: it trails off.
                 let last_lap = (vz.to - n) <= 32;
                 let feel = self.get("x_lead_feel");
-                let mo = motif_of(r, a);
+                let mo = motif_in(r, a, self.five_of(r, None));
                 let ph = if feel > 0.0 { Some(lead_phrase(r, a, &mo, 3719.0, feel)) } else { None };
                 let hz = |semi: f64| midicps(r.root as f64 + 36.0 + semi) as f32;
                 let swing_odd = self.seq.swing_odd;
@@ -859,6 +1036,10 @@ impl Controller {
                             }
                             at = when + q.late;
                         }
+                        // (Hit by hit across the speakers, `x_stereo_move`.)
+                        if let Some(x) = self.hop_pan(i as i64) {
+                            p[np::PAN] = x as f32;
+                        }
                         self.note(voice::MELODICA, at, p);
                     }
                     // A grace note is sent a step ahead of the note it leads to.
@@ -872,6 +1053,9 @@ impl Controller {
                             p[np::DUR] = q.lead as f32;
                             p[np::AMP] = (e[3] * q.gain * 0.5 * trim) as f32;
                             tone(&mut p);
+                            if let Some(x) = self.hop_pan(i as i64) {
+                                p[np::PAN] = x as f32;
+                            }
                             self.note(voice::MELODICA, at, p);
                         }
                     }
@@ -929,7 +1113,7 @@ impl Controller {
                 // Its last time round the horn has the last word: one note,
                 // held, that falls off at its end.
                 let last_lap = (vz.to - n) <= 32;
-                let answer = answer_of(r, a, &motif_of(r, a));
+                let answer = answer_of(r, a, &motif_in(r, a, self.five_of(r, None)));
                 let count = answer.len();
                 let feel = self.get("x_lead_feel");
                 let ph = if feel > 0.0 { Some(lead_phrase(r, a, &answer, 3720.0, feel)) } else { None };
@@ -2852,21 +3036,42 @@ impl Controller {
             const MIC_PATS: [&[i64]; 4] = [&[0, 3, 6, 8, 11, 14], &[0, 3, 6, 10, 12], &[0, 3, 6, 9, 12, 14], &[0, 3, 7, 10, 14]];
             // (Or four from Brazil, `x_mic_brazil` over a half.)
             const MIC_BRAZIL: [&[i64]; 4] = [&[0, 3, 6, 10, 13], &[0, 2, 5, 7, 9, 12, 14], &[0, 3, 5, 7, 10, 12, 14], &[0, 2, 4, 7, 9, 11, 14]];
-            let mic_pat = if self.get("x_mic_brazil") >= 0.5 { MIC_BRAZIL } else { MIC_PATS }[(((hash(seed, sec as f64, 423.0) * 4.0).floor() as i64).min(3) + bar.rem_euclid(2) + if fourth { 2 } else { 0 }).rem_euclid(4) as usize];
+            let pal = self.pal_of();
+            let fig_i = ((hash(seed, sec as f64, 423.0) * 4.0).floor() as i64).min(3) + bar.rem_euclid(2) + if fourth { 2 } else { 0 };
+            // (A groove palette, `x_world_rhythm`, over both when up.)
+            let mic_pat: Vec<i64> = if pal > 0 { world_fig(pal, fig_i, bar) } else { (if self.get("x_mic_brazil") >= 0.5 { MIC_BRAZIL } else { MIC_PATS })[fig_i.rem_euclid(4) as usize].to_vec() };
             // With the conductor on, it plays where the story has let it in
             // (the reveals named "voice"); with it off, a phrase of four
             // bars is played or left out by the dial.
             let let_in = if self.get("cond_auto") > 0.5 { self.reveals_at(n).iter().any(|g| g.voice == Some("micinst")) } else { hash(seed, bar.div_euclid(4) as f64, 421.0) < (0.35 + (0.65 * x_inst)) };
+            // (The evolving cell, `x_mutate`.)
+            let mu = self.mut_of(seed, bar, rel, mic_pat.contains(&step));
+            // The collage and the choir (`x_mic_collage`, `x_mic_choir`):
+            // see seq.scd.
+            let x_col = self.get("x_mic_collage");
+            let x_choir = self.get("x_mic_choir");
+            let wide = 0.5 + (0.5 * self.get("x_spread"));
+            let (a_m, p_m, root_hz) = (hash(seed, sec32, 405.0), hash(seed, sec32, 409.0), midicps(r.root as f64));
+            let drv = hash(seed, sec as f64, 415.0) * 0.4;
+            let swp = 0.5 + (0.5 * (TAU * when / 8.0).sin());
+            let odd_bar = bar.rem_euclid(2) == 1;
+            let half = bar.div_euclid(2) as f64;
+            if let_in && x_col > 0.0 && step == if odd_bar { 1 } else { 9 } && hash(seed, half, 445.0) < (0.6 * x_col) {
+                let long = hash(seed, half, 446.0) < 0.5;
+                self.mic_note(a_m, (p_m + 0.2) % 1.0, 1.0, step_dur * if long { 3.0 } else { 2.0 }, 0.8, 0.0, -0.35 * wide, drv, swp, root_hz, t + if long { 0.0 } else { step_dur }, 1.0, 0.0, 0.0);
+            }
             if let_in
-                && if mic_pat.contains(&step) { hash(seed, at, 403.0) < (0.45 + (0.55 * x_inst)) } else { hash(seed, at, 404.0) < (0.05 * x_inst) }
+                && ((mu.soft && mu.play)
+                    || if mic_pat.contains(&step) { mu.play && hash(seed, at, 403.0) < (0.45 + (0.55 * x_inst)) } else { hash(seed, at, 404.0) < (0.05 * x_inst) })
             {
-                let penta: [f64; 5] = r.mode.penta();
+                let penta: [f64; 5] = self.five_of(&r, Some(n));
                 let turns = if hash(seed, sec as f64, 411.0) < 0.5 { 1.0 } else { 2.0 };
                 let idx = (2.0 + (2.4 * (TAU * ((rel as f64 / 32.0 * turns) + hash(seed, sec as f64, 412.0))).sin())).round().clamp(0.0, 4.0) as usize;
                 // (Five notes of the scale about the root: the two under it,
                 // the root and the two over.)
-                let semi = if fourth && step >= 12 { 0.0 } else { [penta[3] - 12.0, penta[4] - 12.0, penta[0], penta[1], penta[2]][idx] };
-                let dur = step_dur * if hash(seed, at, 413.0) < 0.4 { 1.7 } else { 0.9 };
+                let semi = mu.flip.unwrap_or(if fourth && step >= 12 { 0.0 } else { [penta[3] - 12.0, penta[4] - 12.0, penta[0], penta[1], penta[2]][idx] });
+                let long = hash(seed, at, 413.0) < 0.4;
+                let dur = step_dur * if long { 1.7 } else { 0.9 };
                 let ht = hash(seed, sec as f64, 416.0);
                 let tn = if ht < 0.25 {
                     0.6
@@ -2875,19 +3080,33 @@ impl Controller {
                 } else {
                     0.0
                 };
-                self.mic_note(
-                    hash(seed, sec32, 405.0),
-                    hash(seed, sec32, 409.0),
-                    2f64.powf(semi / 12.0),
-                    dur,
-                    0.65 + (0.35 * hash(seed, at, 417.0)),
-                    tn,
-                    0.3 * (TAU * when / 4.0).sin(),
-                    hash(seed, sec as f64, 415.0) * 0.4,
-                    0.5 + (0.5 * (TAU * when / 8.0).sin()),
-                    midicps(r.root as f64),
-                    t,
-                );
+                let amp = (0.65 + (0.35 * hash(seed, at, 417.0))) * if mu.soft { 0.5 } else { 1.0 };
+                let pan = self.hop_pan(rel).unwrap_or(0.3 * (TAU * when / 4.0).sin());
+                let hs = hash(seed, at, 439.0);
+                let tune = |semi: f64| 2f64.powf(semi / 12.0);
+                if x_col > 0.0 && step.rem_euclid(2) == 1 && hs < (0.3 * x_col) {
+                    self.mic_note(a_m, (p_m + 0.37) % 1.0, 1.0, step_dur * 0.5, amp * 0.63, 0.5, 0.55 * wide, drv, swp, 0.0, t, 0.0, 0.0, 0.0);
+                } else if x_col > 0.0 && bar.rem_euclid(4) >= 2 && hs >= (0.3 * x_col) && hs < (0.65 * x_col) {
+                    let up = if hash(seed, sec as f64, 447.0) < 0.7 { 7.0 } else { 12.0 };
+                    self.mic_note((a_m + 0.41) % 1.0, (p_m + 0.61) % 1.0, tune(semi + up), dur, amp, tn, 0.75 * wide, drv, swp, root_hz, t, 0.0, 0.0, 0.0);
+                } else if x_col > 0.0 && fourth && step >= 12 && hash(seed, at, 441.0) < (0.15 * x_col) {
+                    let k = if hash(seed, at, 442.0) < 0.5 { 3 } else { 4 };
+                    for j in 0..k {
+                        let u = j as f64 / (k - 1) as f64;
+                        self.mic_note(a_m, p_m, tune(semi), step_dur * 0.4, amp * (0.5 + (0.5 * u)), tn, (u - 0.5) * 1.3 * wide, drv, swp, root_hz, t + (j as f64 * step_dur * 0.5), 0.0, 0.0, 0.0);
+                    }
+                } else {
+                    let droop = if x_col > 0.0 && long && odd_bar && step >= 10 && hash(seed, at, 443.0) < (0.2 * x_col) { 3.0 + (4.0 * hash(seed, at, 444.0)) } else { 0.0 };
+                    self.mic_note(a_m, p_m, tune(semi), dur, amp, tn, if x_col > 0.0 { pan - (0.35 * wide * x_col) } else { pan }, drv, swp, root_hz, t, 0.0, droop, 0.0);
+                    if x_choir > 0.0 && long && odd_bar && step >= 8 && hash(seed, half, 449.0) < x_choir {
+                        self.mic_note(a_m, p_m, tune(semi + 7.0), dur * 1.6, amp * 0.45, -0.5, -0.75, drv, swp, root_hz, t + 0.018, 0.0, 0.0, 1.0);
+                        let other = if hash(seed, at, 451.0) < 0.6 { -12.0 } else { 3.0 };
+                        self.mic_note(a_m, p_m, tune(semi + other), dur * 1.6, amp * 0.35, -0.5, 0.75, drv, swp, root_hz, t + 0.029, 0.0, 0.0, 1.0);
+                    }
+                }
+                if mu.ratchet {
+                    self.mic_note(a_m, p_m, tune(semi), step_dur * 0.4, amp * 0.6, tn, pan, drv, swp, root_hz, t + (step_dur * 0.5), 0.0, 0.0, 0.0);
+                }
             }
         }
         // Clicks and taps (`x_micro`): two small sounds on the hand drums'
