@@ -1047,6 +1047,195 @@
 			};
 		}.value;
 
+		// Story 2.0 (MORE_CREATIVE_SOUNDS.md, batch 5; Eli, 2026-12-31:
+		// "extend and expand the story part of the codebase. do more with
+		// dropping in and out, bringing in this new voice instrument /
+		// other instruments, more with volume"). A last pass, after every
+		// drop is where it will be and after everything that clears a
+		// drop's surroundings has run, so nothing here is taken out again.
+		// Each of the four dials has a generator of its own and draws
+		// nothing at 0. Two kinds of gesture are new:
+		//   ride   the dry sound of some strips down by `depth` dB, their
+		//          sends left alone. `shape` 0: down over the first
+		//          quarter and back over the last; 1: at `depth` at the
+		//          start and up to nothing by four fifths of the way; 2:
+		//          from nothing down to `depth` at the end; 3: all the way
+		//          down within a sixteenth of the length, and back at the end
+		//   flip   the sequencer plays the drums at half the pace (`mode`
+		//          1: hats on the beats only, the snare on beat three
+		//          only) or adds a hat between every two (`mode` 2)
+		{
+			var xSpot = get.(\x_spotlight) ? 0, xRelay = get.(\x_relay) ? 0, xVol = get.(\x_volume_story) ? 0, xTwist = get.(\x_plot_twist) ? 0;
+			var chordsAll = [\stab, \skank, \organ], lows = [\bass, \growl, \mid];
+			var busy = { |a, b|
+				var fa = stp.(a, 0), fb = stp.(b, 0);
+				out.any { |g| ([\mute, \breakdown, \peak, \ride, \flip, \wash].includes(g[\type]) or: { g[\name] == 'sit out' })
+					and: { g[\from] < fb } and: { g[\to] > fa } };
+			};
+			var hasMic = ((ctx[\clipCount] !? { |f| f.(\mic) }) ? 0) > 0;
+			var reveal = { |v, a, f, t|
+				out.add((type: \reveal, name: if(v == \micinst) { \voice } { if(v == \perc) { 'hand drums' } { v } }, voice: v, a: a, from: stp.(f, 0), to: stp.(t, 0)));
+			};
+			var ride = { |name, who, depth, shape, f, t|
+				out.add((type: \ride, name: name, voices: who, depth: depth, shape: shape, from: f, to: t));
+			};
+			var longDrops = {
+				out.select { |g| [\mute, \breakdown].includes(g[\type]) and: { g[\name] != \clearsub } and: { g[\name] != \intro } and: { g[\name] != 'intro layers' }
+					and: { (g[\to] - g[\from]) >= 64 } and: { g[\to] <= stp.(washStart - 8, 0) } }.asArray.sort { |a, b| (a[\to] < b[\to]) or: { (a[\to] == b[\to]) and: { a[\from] < b[\from] } } };
+			};
+			// Plot twists (`x_plot_twist`): the dial is the odds that a
+			// track has one, and it has one only. Four numbers.
+			//   the fakeout   the main drop (a breakdown's, or the long
+			//        drop nearest three fifths of the way through) lands a
+			//        bar late, or two beats: for that long the dry band is
+			//        60 dB down and what is heard is its echo
+			//   the flip      for the eight bars after another long drop
+			//        the drums are at half the pace (from 118 bpm up), or
+			//        have a hat between every two (under it)
+			//   three acts    over the middle third the echo's ping-pong
+			//        and the space chopper come up (to 70% and 50% of the
+			//        way from where they are to full), over the last the
+			//        rough lead and the singing drums (80% and 60%)
+			//   the false ending   sixteen bars before the wash, eight
+			//        bars of the bass and the voice alone, then eight of
+			//        everything with the lead
+			if(xTwist > 0) {
+				var rt = rngMake.((sSeed * 101.0) + 5413), z = 4.collect { rt.value };
+				if(z[0] < xTwist) {
+					var longs = longDrops.value, kind = ix.(z[1], 4);
+					var main = longs.detect { |g| g[\type] == \breakdown } ? if(longs.notEmpty) { longs[(longs.size * 0.6).floor.asInteger.min(longs.size - 1)] } { nil };
+					var other = longs.detect { |g| g !== main };
+					if((kind == 0) and: { main.isNil }) { kind = 3 };
+					if((kind == 1) and: { other.isNil }) { kind = 2 };
+					if((kind == 3) and: { (washStart < 48) or: { busy.(washStart - 16, washStart) } }) { kind = 2 };
+					switch(kind,
+						0, { ride.('fakeout drop', voices, -60, 3, main[\to], main[\to] + if(z[2] < 0.5) { 16 } { 8 }) },
+						1, {
+							var fast = riddim[\bpm] >= 118;
+							out.add((type: \flip, name: if(fast) { 'half-time flip' } { 'double-time flip' }, mode: if(fast) { 1 } { 2 },
+								from: other[\to], to: (other[\to] + 128).min(stp.(washStart, 0))));
+						},
+						2, {
+							var a2 = ((washStart / 3 / 4).round * 4).asInteger, a3 = ((washStart * 2 / 3 / 4).round * 4).asInteger;
+							[['echo.pingpong', 0.7, 'second act: ping-pong echo'], [\x_space_chop, 0.5, 'second act: chopped space']].do { |e|
+								out.add((type: \swell, name: e[2], key: e[0], top: e[1], from: stp.(a2, 0), to: stp.(a3, 0))) };
+							[[\x_lead_rough, 0.8, 'third act: rough lead'], [\x_resonator, 0.6, 'third act: singing drums']].do { |e|
+								out.add((type: \swell, name: e[2], key: e[0], top: e[1], from: stp.(a3, 0), to: stp.(washStart, 0))) };
+						},
+						3, {
+							var b = washStart - 16;
+							ride.('false ending', voices.reject { |v| lows.includes(v) }, -40, 3, stp.(b, 0), stp.(b + 8, 0));
+							reveal.(\micinst, z[3], b, b + 8);
+							reveal.(\melodica, z[3], b + 8, b + 16);
+						}
+					);
+				};
+			};
+			// Spotlights (`x_spotlight`): at an eight-bar line from the
+			// sixteenth bar on, at 35% of the dial, twice a track at the
+			// most and sixteen bars apart, where no drop, breakdown or
+			// other move of this pass is. Three numbers a line. For four
+			// or eight bars: the bass and the voice (the drums and the
+			// chords 30 dB down, and the voice let in); the drums and the
+			// lead (the chords and the bass 24 dB down, the lead let in);
+			// the skeleton (the snare, the chords and the bass 30 dB down,
+			// the voice let in); or, for two or four bars, shadows only
+			// (every dry strip 32 dB down: what is heard is the echo, the
+			// spring and the chamber).
+			if(xSpot > 0) {
+				var rs = rngMake.((sSeed * 83.0) + 5209), b = 16, count = 0, cool = 12;
+				while { (b + 8) <= washStart } {
+					var z = 3.collect { rs.value }, kind = ix.(z[1], 4);
+					var len = if(kind == 3) { if(z[2] < 0.5) { 2 } { 4 } } { if(z[2] < 0.5) { 4 } { 8 } };
+					if((z[0] < (xSpot * 0.35)) and: { count < 2 } and: { b >= cool } and: { busy.(b, b + len).not }) {
+						ride.(['bass and voice', 'drums and lead', \skeleton, 'shadows only'][kind],
+							[[\kick, \snare, \hat, \perc] ++ chordsAll, chordsAll ++ lows, [\snare] ++ chordsAll ++ lows, voices][kind],
+							[-30, -24, -30, -32][kind], 3, stp.(b, 0), stp.(b + len, 0));
+						if([0, 2].includes(kind)) { reveal.(\micinst, z[2], b, b + len) };
+						if(kind == 1) { reveal.(\melodica, z[2], b, b + len) };
+						count = count + 1;
+						cool = b + len + 16;
+					};
+					b = b + 8;
+				};
+			};
+			// Relays (`x_relay`): at a sixteen-bar line from the sixteenth
+			// bar on, at 45% of the dial, twice a track at the most. Two
+			// numbers a line. One voice has eight bars, another answers for
+			// eight, they trade two bars each for eight, and both play the
+			// last four. The first is your voice where there are recordings
+			// and the voice as an instrument is up, and then the lead
+			// answers; else the lead, and the horn answers. Whatever else
+			// the script had those two doing in the twenty-eight bars goes.
+			if(xRelay > 0) {
+				var rr = rngMake.((sSeed * 89.0) + 5303), b = 16, count = 0, cool = 16;
+				var aV = if(hasMic and: { (get.(\x_mic_inst) ? 0) > 0 }) { \micinst } { \melodica }, bV = if(aV == \micinst) { \melodica } { \horn };
+				while { (b + 28) <= washStart } {
+					var z = 2.collect { rr.value };
+					if((z[0] < (xRelay * 0.45)) and: { count < 2 } and: { b >= cool }) {
+						out = out.reject { |g| (g[\type] == \reveal) and: { [aV, bV].includes(g[\voice]) } and: { g[\from] < stp.(b + 28, 0) } and: { g[\to] > stp.(b, 0) } }.asList;
+						[[aV, 0, 8], [bV, 8, 16], [aV, 16, 18], [bV, 18, 20], [aV, 20, 22], [bV, 22, 24], [aV, 24, 28], [bV, 24, 28]].do { |e|
+							reveal.(e[0], z[1], b + e[1], b + e[2]) };
+						count = count + 1;
+						cool = b + 48;
+					};
+					b = b + 16;
+				};
+			};
+			// The volume story (`x_volume_story`): eight numbers a track,
+			// and each of three things at odds of the dial. One layer (the
+			// pad's strip, the stab, the skank, the hats or the hand drums)
+			// creeps in from 18 dB down over twelve or sixteen bars and is
+			// then cut for four. The chords come back 7 dB for sixteen bars
+			// and then the hats and hand drums do for the next sixteen. And
+			// over the four bars before the band is back from a long drop
+			// the echo's and the chamber's returns are pulled down, by 6 dB
+			// at full, and let go on the drop.
+			if(xVol > 0) {
+				var rv = rngMake.((sSeed * 97.0) + 5347), z = 8.collect { rv.value };
+				if(z[0] < xVol) {
+					var len = if(z[1] < 0.5) { 12 } { 16 }, lines = (washStart - len - 20) div: 16;
+					if(lines >= 1) {
+						var b = 16 + (ix.(z[2], lines) * 16), who = [[\organ], [\stab], [\skank], [\hat], [\perc]][ix.(z[3], 5)];
+						ride.('creeping in', who, -18, 1, stp.(b, 0), stp.(b + len, 0));
+						ride.(\cut, who, -40, 3, stp.(b + len, 0), stp.(b + len + 4, 0));
+					};
+				};
+				if(z[4] < xVol) {
+					var lines = (washStart - 48) div: 16;
+					if(lines >= 1) {
+						var b = 16 + (ix.(z[5], lines) * 16);
+						ride.('chords back', chordsAll, -7, 0, stp.(b, 0), stp.(b + 16, 0));
+						ride.('hats back', [\hat, \perc], -7, 0, stp.(b + 16, 0), stp.(b + 32, 0));
+					};
+				};
+				if(z[6] < xVol) {
+					longDrops.value.do { |g| ride.('room vacuum', [\echo, \chamber], -6 * xVol, 2, g[\to] - 64, g[\to]) };
+				};
+			};
+			// Sitting out again (`x_sit_out`): the ones drawn with the
+			// phrases are mostly cleared from around the drops (three were
+			// left on a track of techno), so more are placed here, where
+			// they stay: at an eight-bar line from the eighth bar on, at
+			// 30% of the dial, where nothing of this pass and no drop is,
+			// for four or eight bars, eight bars apart. Three numbers a line.
+			{
+				var xSit2 = get.(\x_sit_out) ? 0;
+				if(xSit2 > 0) {
+					var rs2 = rngMake.((sSeed * 103.0) + 5477), b = 8, cool = 8;
+					while { (b + 8) <= washStart } {
+						var z = 3.collect { rs2.value }, len = [4, 8][ix.(z[2], 2)];
+						if((z[0] < (xSit2 * 0.3)) and: { b >= cool } and: { busy.(b - 4, b + len + 4).not }) {
+							out.add((type: \recede, name: 'sit out', voices: [[\hat], chordsAll, [\snare], [\hat, \snare], [\skank, \organ], [\stab]][ix.(z[1], 6)],
+								depth: -40, from: stp.(b, 0), to: stp.(b + len, 0)));
+							cool = b + len + 8;
+						};
+						b = b + 8;
+					};
+				};
+			}.value;
+		}.value;
+
 		// Wash out, then the airlock: the band is gone and the echo is left
 		// turning until the next riddim comes in under it.
 		out.add((type: \wash, name: \washout, from: stp.(washStart, 0), to: stp.(total, 0)));
@@ -1533,6 +1722,16 @@
 							};
 						};
 					},
+					// (Story 2.0: the dry sound of some strips down, their
+					// sends left alone.)
+					\ride, {
+						var env = switch(g[\shape], 0, { (x * 4).min((1 - x) * 4).min(1) }, 1, { 1 - (x / 0.8).min(1) }, 2, { x },
+							{ (x * 16).min((1 - x) * 64).min(1) });
+						g[\voices].do { |vc|
+							var k = (vc ++ ".ride").asSymbol;
+							out[k] = out[k].min((g[\depth] * env).round(0.5));
+						};
+					},
 					\ghost, { out[(g[\voice] ++ ".ride").asSymbol] = -60 },
 					\smear, { out['echo.time'] = stepDur * 3 * g[\factor] },
 					// The tape slows: the echo's time stretches, faster and
@@ -1677,7 +1876,7 @@
 			(get.(\feel_sparse) ? 0).round(0.05), riddim[\feel]]
 			++ [\x_bass_throw, \x_kick_throw, \x_strip_sweep, \x_recede, \x_causal, \x_news_drops,
 				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch, \x_mc, \x_mic_more, \x_tight_drops, \x_triplets, \x_house_chords, \x_riff_busy, \x_breakdown,
-				\x_break, \x_break_double, \x_break_kind, \x_break_chop, \x_rave, \x_mc_fast, \x_break_set, \x_mic_inst, \x_sit_out, \x_horn_alone].collect { |k| (get.(k) ? 0).round(0.02) };
+				\x_break, \x_break_double, \x_break_kind, \x_break_chop, \x_rave, \x_mc_fast, \x_break_set, \x_mic_inst, \x_sit_out, \x_horn_alone, \x_spotlight, \x_relay, \x_volume_story, \x_plot_twist].collect { |k| (get.(k) ? 0).round(0.02) };
 		// The Story dials that write the script; and, where a pass reads
 		// the script's targets, what makes a drop a target.
 		var reads = ((get.(\x_arc) ? 0) > 0) or: { (get.(\x_switch) ? 0) > 0 };
@@ -1894,6 +2093,18 @@
 			// plays the visitors' notes. None with the conductor off.
 			ctx[\revealsAt] = { |n|
 				if(isAuto.()) { script.select { |g| (g[\type] == \reveal) and: { n >= g[\from] } and: { n < g[\to] } } } { [] };
+			};
+			// Story 2.0: how the drums are flipped at a step (0 not, 1 at
+			// half the pace, 2 a hat between every two), and the names of
+			// this pass's moves in play, for "Now playing".
+			ctx[\flipAt] = { |n|
+				if(isAuto.()) { (script.detect { |g| (g[\type] == \flip) and: { n >= g[\from] } and: { n < g[\to] } } !? { |g| g[\mode] }) ? 0 } { 0 };
+			};
+			ctx[\story2At] = { |n|
+				if(isAuto.()) {
+					script.select { |g| ([\ride, \flip].includes(g[\type]) or: { g[\name].asString.beginsWith("second act") } or: { g[\name].asString.beginsWith("third act") })
+						and: { n >= g[\from] } and: { n < g[\to] } }.collect { |g| g[\name].asString }.asSet.asArray.sort;
+				} { [] };
 			};
 			// Drop boundary cues for `x_riser`: returns an Event telling the
 			// sequencer whether a conductor drop (>= 2 bars) returns in 4 bars,

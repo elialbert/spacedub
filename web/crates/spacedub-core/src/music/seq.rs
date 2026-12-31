@@ -300,6 +300,9 @@ pub struct SeqState {
     width_now: Option<f64>,
     tick_id: f64,
     ms_at: (f64, f64),
+    /// The flip (`x_plot_twist`): how the drums are flipped, and the step.
+    flip_mode: usize,
+    step_now: i64,
     /// How many steps in a row the bass has been out (cut, in the airlock,
     /// or with an empty bar), and whether its next note is a return.
     bass_quiet: i64,
@@ -838,6 +841,11 @@ impl Controller {
 
     fn note(&mut self, v: u8, when: f64, p: NoteArgs) {
         if self.seq.hush {
+            return;
+        }
+        // (The flip, `x_plot_twist`: with the drums at half the pace a hat
+        // off the beat and a snare or a clap off beat three are not played.)
+        if self.seq.flip_mode == 1 && ((v == voice::HAT && self.seq.step_now % 4 != 0) || ((v == voice::SNARE || v == voice::CLAP) && self.seq.step_now != 8)) {
             return;
         }
         if let Some(t) = self.seq.trace.as_mut() {
@@ -1720,6 +1728,8 @@ impl Controller {
         // `build_info` says where a step stands in a build): what each
         // dial does is said in `engine/seq.scd`. Each at 0 leaves every
         // note as it was.
+        self.seq.flip_mode = self.flip_at(n);
+        self.seq.step_now = step;
         let bi = self.build_step(&r, n);
         self.seq.hush = false;
         let (mut roll_on, mut hold_back, mut peak_vox) = (false, false, 0.0);
@@ -1802,6 +1812,7 @@ impl Controller {
                 if half {
                     doing.push(if brk && brk_double { "double-time drop" } else { "half-time drop" }.into());
                 }
+                doing.extend(self.story2_at(n));
                 // (Key change: the copy the step is played from knows home.)
                 if let Some(h) = r.home_root {
                     let by = match (r.root - h).rem_euclid(12) {
@@ -3145,6 +3156,14 @@ impl Controller {
                     self.mic_note(a_m, p_m, tune(semi), step_dur * 0.4, amp * 0.6, tn, pan, drv, swp, root_hz, t + (step_dur * 0.5), 0.0, 0.0, 0.0);
                 }
             }
+        }
+        // (The double-time flip: a soft hat on every odd sixteenth.)
+        if self.seq.flip_mode == 2 && step.rem_euclid(2) == 1 && !in_lock && !beatless {
+            let mut p = note_args();
+            p[np::AMP] = (0.3 * trim) as f32;
+            p[np::DECAY] = 0.03;
+            tone(&mut p, false);
+            self.note(voice::HAT, t, p);
         }
         // MORE_CREATIVE_SOUNDS.md: what the sequencer tells the desk's new
         // machines. With the dials at 0 nothing is sent. See seq.scd.

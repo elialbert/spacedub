@@ -41,6 +41,11 @@ pub enum GType {
     Airlock,
     Breakdown,
     Peak,
+    /// Story 2.0 (MORE_CREATIVE_SOUNDS.md, batch 5): the dry sound of some
+    /// strips down (`val` is the shape), and the drums flipped (`val` is
+    /// the mode).
+    Ride,
+    Flip,
 }
 impl GType {
     pub fn name(self) -> &'static str {
@@ -68,6 +73,8 @@ impl GType {
             GType::Airlock => "airlock",
             GType::Breakdown => "breakdown",
             GType::Peak => "peak",
+            GType::Ride => "ride",
+            GType::Flip => "flip",
         }
     }
 }
@@ -1692,6 +1699,208 @@ impl Controller {
             }
         }
 
+        // Story 2.0 (MORE_CREATIVE_SOUNDS.md, batch 5): a last pass, after
+        // every drop is where it will be, so nothing here is taken out
+        // again. Each of the four dials has a generator of its own and
+        // draws nothing at 0. See conductor.scd for what each is.
+        {
+            let (x_spot, x_relay, x_vol, x_twist) = (self.get("x_spotlight"), self.get("x_relay"), self.get("x_volume_story"), self.get("x_plot_twist"));
+            let chords_all: [&'static str; 3] = ["stab", "skank", "organ"];
+            let lows: [&'static str; 3] = ["bass", "growl", "mid"];
+            let all: Vec<&'static str> = BAND.to_vec();
+            let busy = |out: &Vec<Gesture>, a: i64, b: i64| {
+                let (fa, fb) = (stp(a, 0), stp(b, 0));
+                out.iter().any(|g| (matches!(g.typ, GType::Mute | GType::Breakdown | GType::Peak | GType::Ride | GType::Flip | GType::Wash) || g.name == "sit out") && g.from < fb && g.to > fa)
+            };
+            let has_mic = self.clip_count("mic") > 0;
+            let reveal = |out: &mut Vec<Gesture>, v: &'static str, a: f64, f: i64, t: i64| {
+                let name = match v {
+                    "micinst" => "voice",
+                    "perc" => "hand drums",
+                    _ => v,
+                };
+                let mut g = gesture(GType::Reveal, name, stp(f, 0), stp(t, 0));
+                g.voice = Some(v);
+                g.a = Some(a);
+                out.push(g);
+            };
+            let ride = |out: &mut Vec<Gesture>, name: &str, who: Vec<&'static str>, depth: f64, shape: f64, f: i64, t: i64| {
+                let mut g = gesture(GType::Ride, name, f, t);
+                g.voices = who;
+                g.depth = depth;
+                g.val = shape;
+                out.push(g);
+            };
+            let long_drops = |out: &Vec<Gesture>| -> Vec<(GType, i64, i64)> {
+                let mut v: Vec<(GType, i64, i64)> = out
+                    .iter()
+                    .filter(|g| matches!(g.typ, GType::Mute | GType::Breakdown) && g.name != "clearsub" && g.name != "intro" && g.name != "intro layers" && (g.to - g.from) >= 64 && g.to <= stp(wash_start - 8, 0))
+                    .map(|g| (g.typ, g.from, g.to))
+                    .collect();
+                v.sort_by(|a, b| a.2.cmp(&b.2).then(a.1.cmp(&b.1)));
+                v
+            };
+            // Plot twists.
+            if x_twist > 0.0 {
+                let mut rt = Rng::new((s_seed * 101.0) + 5413.0);
+                let z = [rt.next(), rt.next(), rt.next(), rt.next()];
+                if z[0] < x_twist {
+                    let longs = long_drops(&out);
+                    let mut kind = ix(z[1], 4);
+                    let main_i = longs.iter().position(|g| g.0 == GType::Breakdown).or(if longs.is_empty() { None } else { Some(((longs.len() as f64 * 0.6).floor() as usize).min(longs.len() - 1)) });
+                    let other_i = (0..longs.len()).find(|i| Some(*i) != main_i);
+                    if kind == 0 && main_i.is_none() {
+                        kind = 3;
+                    }
+                    if kind == 1 && other_i.is_none() {
+                        kind = 2;
+                    }
+                    if kind == 3 && (wash_start < 48 || busy(&out, wash_start - 16, wash_start)) {
+                        kind = 2;
+                    }
+                    match kind {
+                        0 => {
+                            let to = longs[main_i.unwrap()].2;
+                            ride(&mut out, "fakeout drop", all.clone(), -60.0, 3.0, to, to + if z[2] < 0.5 { 16 } else { 8 });
+                        }
+                        1 => {
+                            let to = longs[other_i.unwrap()].2;
+                            let fast = r.bpm >= 118.0;
+                            let mut g = gesture(GType::Flip, if fast { "half-time flip" } else { "double-time flip" }, to, (to + 128).min(stp(wash_start, 0)));
+                            g.val = if fast { 1.0 } else { 2.0 };
+                            out.push(g);
+                        }
+                        2 => {
+                            let a2 = ((wash_start as f64 / 3.0 / 4.0).round() * 4.0) as i64;
+                            let a3 = ((wash_start as f64 * 2.0 / 3.0 / 4.0).round() * 4.0) as i64;
+                            for (k, top, nm) in [("echo.pingpong", 0.7, "second act: ping-pong echo"), ("x_space_chop", 0.5, "second act: chopped space")] {
+                                let mut g = gesture(GType::Swell, nm, stp(a2, 0), stp(a3, 0));
+                                g.key = Some(k.to_string());
+                                g.top = Some(top);
+                                out.push(g);
+                            }
+                            for (k, top, nm) in [("x_lead_rough", 0.8, "third act: rough lead"), ("x_resonator", 0.6, "third act: singing drums")] {
+                                let mut g = gesture(GType::Swell, nm, stp(a3, 0), stp(wash_start, 0));
+                                g.key = Some(k.to_string());
+                                g.top = Some(top);
+                                out.push(g);
+                            }
+                        }
+                        _ => {
+                            let b = wash_start - 16;
+                            ride(&mut out, "false ending", all.iter().copied().filter(|v| !lows.contains(v)).collect(), -40.0, 3.0, stp(b, 0), stp(b + 8, 0));
+                            reveal(&mut out, "micinst", z[3], b, b + 8);
+                            reveal(&mut out, "melodica", z[3], b + 8, b + 16);
+                        }
+                    }
+                }
+            }
+            // Spotlights.
+            if x_spot > 0.0 {
+                let mut rs = Rng::new((s_seed * 83.0) + 5209.0);
+                let (mut b, mut count, mut cool) = (16i64, 0, 12i64);
+                while (b + 8) <= wash_start {
+                    let z = [rs.next(), rs.next(), rs.next()];
+                    let kind = ix(z[1], 4);
+                    let len: i64 = if kind == 3 { if z[2] < 0.5 { 2 } else { 4 } } else if z[2] < 0.5 { 4 } else { 8 };
+                    if z[0] < (x_spot * 0.35) && count < 2 && b >= cool && !busy(&out, b, b + len) {
+                        let who: Vec<&'static str> = match kind {
+                            0 => ["kick", "snare", "hat", "perc"].iter().chain(chords_all.iter()).copied().collect(),
+                            1 => chords_all.iter().chain(lows.iter()).copied().collect(),
+                            2 => ["snare"].iter().chain(chords_all.iter()).chain(lows.iter()).copied().collect(),
+                            _ => all.clone(),
+                        };
+                        ride(&mut out, ["bass and voice", "drums and lead", "skeleton", "shadows only"][kind], who, [-30.0, -24.0, -30.0, -32.0][kind], 3.0, stp(b, 0), stp(b + len, 0));
+                        if kind == 0 || kind == 2 {
+                            reveal(&mut out, "micinst", z[2], b, b + len);
+                        }
+                        if kind == 1 {
+                            reveal(&mut out, "melodica", z[2], b, b + len);
+                        }
+                        count += 1;
+                        cool = b + len + 16;
+                    }
+                    b += 8;
+                }
+            }
+            // Relays.
+            if x_relay > 0.0 {
+                let mut rr = Rng::new((s_seed * 89.0) + 5303.0);
+                let (mut b, mut count, mut cool) = (16i64, 0, 16i64);
+                let a_v: &'static str = if has_mic && self.get("x_mic_inst") > 0.0 { "micinst" } else { "melodica" };
+                let b_v: &'static str = if a_v == "micinst" { "melodica" } else { "horn" };
+                while (b + 28) <= wash_start {
+                    let z = [rr.next(), rr.next()];
+                    if z[0] < (x_relay * 0.45) && count < 2 && b >= cool {
+                        let (fa, fb) = (stp(b, 0), stp(b + 28, 0));
+                        out.retain(|g| !(g.typ == GType::Reveal && (g.voice == Some(a_v) || g.voice == Some(b_v)) && g.from < fb && g.to > fa));
+                        for (v, f, t) in [(a_v, 0, 8), (b_v, 8, 16), (a_v, 16, 18), (b_v, 18, 20), (a_v, 20, 22), (b_v, 22, 24), (a_v, 24, 28), (b_v, 24, 28)] {
+                            reveal(&mut out, v, z[1], b + f, b + t);
+                        }
+                        count += 1;
+                        cool = b + 48;
+                    }
+                    b += 16;
+                }
+            }
+            // The volume story.
+            if x_vol > 0.0 {
+                let mut rv = Rng::new((s_seed * 97.0) + 5347.0);
+                let z: Vec<f64> = (0..8).map(|_| rv.next()).collect();
+                if z[0] < x_vol {
+                    let len: i64 = if z[1] < 0.5 { 12 } else { 16 };
+                    let lines = (wash_start - len - 20).div_euclid(16);
+                    if lines >= 1 {
+                        let b = 16 + (ix(z[2], lines as usize) as i64 * 16);
+                        let who: Vec<&'static str> = vec![["organ", "stab", "skank", "hat", "perc"][ix(z[3], 5)]];
+                        ride(&mut out, "creeping in", who.clone(), -18.0, 1.0, stp(b, 0), stp(b + len, 0));
+                        ride(&mut out, "cut", who, -40.0, 3.0, stp(b + len, 0), stp(b + len + 4, 0));
+                    }
+                }
+                if z[4] < x_vol {
+                    let lines = (wash_start - 48).div_euclid(16);
+                    if lines >= 1 {
+                        let b = 16 + (ix(z[5], lines as usize) as i64 * 16);
+                        ride(&mut out, "chords back", chords_all.to_vec(), -7.0, 0.0, stp(b, 0), stp(b + 16, 0));
+                        ride(&mut out, "hats back", vec!["hat", "perc"], -7.0, 0.0, stp(b + 16, 0), stp(b + 32, 0));
+                    }
+                }
+                if z[6] < x_vol {
+                    for g in long_drops(&out) {
+                        ride(&mut out, "room vacuum", vec!["echo", "chamber"], -6.0 * x_vol, 2.0, g.2 - 64, g.2);
+                    }
+                }
+            }
+            // Sitting out again (`x_sit_out`).
+            {
+                let x_sit2 = self.get("x_sit_out");
+                if x_sit2 > 0.0 {
+                    let mut rs2 = Rng::new((s_seed * 103.0) + 5477.0);
+                    let (mut b, mut cool) = (8i64, 8i64);
+                    while (b + 8) <= wash_start {
+                        let z = [rs2.next(), rs2.next(), rs2.next()];
+                        let len = [4i64, 8][ix(z[2], 2)];
+                        if z[0] < (x_sit2 * 0.3) && b >= cool && !busy(&out, b - 4, b + len + 4) {
+                            let who: Vec<&'static str> = match ix(z[1], 6) {
+                                0 => vec!["hat"],
+                                1 => chords_all.to_vec(),
+                                2 => vec!["snare"],
+                                3 => vec!["hat", "snare"],
+                                4 => vec!["skank", "organ"],
+                                _ => vec!["stab"],
+                            };
+                            let mut g = gesture(GType::Recede, "sit out", stp(b, 0), stp(b + len, 0));
+                            g.voices = who;
+                            g.depth = -40.0;
+                            out.push(g);
+                            cool = b + len + 8;
+                        }
+                        b += 8;
+                    }
+                }
+            }
+        }
+
         // Wash out, then the airlock: the band is gone and the echo is left
         // turning until the next riddim comes in under it.
         out.push(gesture(GType::Wash, "washout", stp(wash_start, 0), stp(total, 0)));
@@ -2305,6 +2514,21 @@ impl Controller {
                         }
                     }
                 }
+                // (Story 2.0: the dry sound of some strips down, their
+                // sends left alone.)
+                GType::Ride => {
+                    let env = match g.val as i64 {
+                        0 => (x * 4.0).min((1.0 - x) * 4.0).min(1.0),
+                        1 => 1.0 - (x / 0.8).min(1.0),
+                        2 => x,
+                        _ => (x * 16.0).min((1.0 - x) * 64.0).min(1.0),
+                    };
+                    for vc in &g.voices {
+                        let k = id(self, &format!("{}.ride", vc));
+                        let cur = out[&k];
+                        out.insert(k, cur.min(round_to(g.depth * env, 0.5)));
+                    }
+                }
                 GType::Ghost => {
                     out.insert(id(self, &format!("{}.ride", g.voice.unwrap())), -60.0);
                 }
@@ -2519,7 +2743,7 @@ impl Controller {
             round_to(self.get("feel_sparse"), 0.05),
         ];
         key.extend(r.feel.unwrap_or([-1.0; 19]));
-        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy", "x_breakdown", "x_break", "x_break_double", "x_break_kind", "x_break_chop", "x_rave", "x_mc_fast", "x_break_set", "x_mic_inst", "x_sit_out", "x_horn_alone"] {
+        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy", "x_breakdown", "x_break", "x_break_double", "x_break_kind", "x_break_chop", "x_rave", "x_mc_fast", "x_break_set", "x_mic_inst", "x_sit_out", "x_horn_alone", "x_spotlight", "x_relay", "x_volume_story", "x_plot_twist"] {
             key.push(round_to(self.get(k), 0.02));
         }
         // The Story dials that write the script; and, where a pass reads
@@ -2751,6 +2975,31 @@ impl Controller {
 
     /// The reveals in the script at step n, for the sequencer, which plays
     /// the visitors' notes. None with the conductor off.
+    /// Story 2.0: how the drums are flipped at a step (0 not, 1 at half
+    /// the pace, 2 a hat between every two).
+    pub fn flip_at(&self, n: i64) -> usize {
+        if self.auto() {
+            self.cond.script.iter().find(|g| g.typ == GType::Flip && n >= g.from && n < g.to).map_or(0, |g| g.val as usize)
+        } else {
+            0
+        }
+    }
+    /// And the names of this pass's moves in play, for "Now playing".
+    pub fn story2_at(&self, n: i64) -> Vec<String> {
+        if !self.auto() {
+            return vec![];
+        }
+        let mut v: Vec<String> = self
+            .cond
+            .script
+            .iter()
+            .filter(|g| (matches!(g.typ, GType::Ride | GType::Flip) || g.name.starts_with("second act") || g.name.starts_with("third act")) && n >= g.from && n < g.to)
+            .map(|g| g.name.clone())
+            .collect();
+        v.sort();
+        v.dedup();
+        v
+    }
     pub fn reveals_at(&self, n: i64) -> Vec<Gesture> {
         if self.auto() {
             self.cond.script.iter().filter(|g| g.typ == GType::Reveal && n >= g.from && n < g.to).cloned().collect()
@@ -2945,7 +3194,7 @@ impl Controller {
         let mut sorted: Vec<&Gesture> = sc.iter().collect();
         sorted.sort_by(|a, b| a.from.cmp(&b.from).then_with(|| a.name.cmp(&b.name)).then_with(|| a.to.cmp(&b.to)));
         for g in sorted {
-            let voices = if g.typ == GType::Mute || g.typ == GType::Recede || g.typ == GType::Breakdown { list(&g.voices.iter().map(|s| s.to_string()).collect::<Vec<_>>()) } else { String::new() };
+            let voices = if g.typ == GType::Mute || g.typ == GType::Recede || g.typ == GType::Breakdown || g.typ == GType::Ride { list(&g.voices.iter().map(|s| s.to_string()).collect::<Vec<_>>()) } else { String::new() };
             let num = g.factor.or(g.top).or(g.bend).map(sc_float).unwrap_or_default();
             // (A breakdown's build and flavour: nothing more on any other line.)
             let more = g.build_from.map(|b| format!(" build {} flavor {}", b, g.flavor)).unwrap_or_default();

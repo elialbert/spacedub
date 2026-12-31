@@ -16,6 +16,7 @@
 # Eli, 2026-12-31: lead hooks on at 15% (they were at 0, so the lead he chose never played): x_melodica 0.15.
 # A/B of 2026-12-31 (q199 to q204): the synced saw at Rough 50% (x_lead_synth 0.6, x_lead_rough 0.5); Sitting out on (x_sit_out 1.0, 'with, like this').
 # A/B of 2026-12-31 (q209 to q215): x_mic_brazil 1.
+# Eli, 2026-12-31: 'realistic claps in general should be used very sparingly': x_some_clap 0.05 (one track in twenty), and that one the machine's clap (x_clap_machine 1 where the preset had no clap of its own).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -306,7 +307,7 @@ x_sigh: 0.2
 x_siren: 0.083
 x_sit_out: 1.0
 x_snare_build: 0.0
-x_some_clap: 0.3
+x_some_clap: 0.05
 x_some_clave: 0.15
 x_some_shaker: 0.35
 x_space_duck: 9.0

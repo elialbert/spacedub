@@ -42,9 +42,12 @@
 	// the band; and over a half the pad's chords have a quiet layer of it,
 	// three notes of each, spread, none under 220 Hz. Which recording and
 	// which place of it is the sequencer's, new every thirty-two bars.)
+	// (The flip, `x_plot_twist`: with the drums at half the pace a hat off
+	// the beat and a snare or a clap off beat three are not played.)
+	var flipMode = 0, stepNow = 0;
 	var micSynthAt = [0, 0], argOf = { |args, key, else| var i = args.indexOf(key); if(i.notNil) { args[i + 1] } { else } };
 	var hush = false, note = { |voice, when, args|
-		if(hush.not) {
+		if(hush.not and: { ((flipMode == 1) and: { ((voice == \hat) and: { (stepNow % 4) != 0 }) or: { [\snare, \clap].includes(voice) and: { stepNow != 8 } } }).not }) {
 			var xs = if(tracing) { 0 } { (ctx[\deskGet] !? { |g| g.(\x_mic_synth) }) ? 0 };
 			if((xs > 0) and: { voice == \melodica } and: { (ctx[\micSynth] !? { |f| f.(micSynthAt[0], micSynthAt[1], argOf.(args, \freq, 440), argOf.(args, \dur, 0.5),
 					(argOf.(args, \amp, 0.4) * 2.5).min(1.3), argOf.(args, \pan, 0), when) }) ? false }) { } { band.note(voice, when, args) };
@@ -1406,6 +1409,8 @@
 		chordTone = tone ++ [\organic, organic];
 
 		if(tracing) { ctx[\condEnsure].(riddim, riddimStart) } { hooks.do { |h| h.(riddim, n, when) } };
+		flipMode = (ctx[\flipAt] !? { |f| f.(n) }) ? 0;
+		stepNow = step;
 		bi = (ctx[\buildInfo] !? { |f| f.(riddim, n) }) ? noBi;
 		hush = false;
 		if(bi[\active] and: { inLock.not }) {
@@ -1464,6 +1469,7 @@
 				if(dropTrip) { doing.add("triplet drop") } { if(inTriplet) { doing.add("triplet bars") } };
 				if(beatless) { doing.add("beatless") };
 				if(half) { doing.add(if(brk and: { brkDouble }) { "double-time drop" } { "half-time drop" }) };
+				((ctx[\story2At] !? { |f| f.(n) }) ? []).do { |nm| doing.add(nm) };
 				// (Key change: the copy the step is played from knows home.)
 				if(riddim[\homeRoot].notNil) {
 					doing.add("in " ++ noteNames[riddim[\root] % 12] ++ ", "
@@ -2260,6 +2266,10 @@
 				};
 				if(mu[\ratchet]) { ctx[\micNote].(aM, pM, 2 ** (semi / 12), stepDur * 0.4, amp * 0.6, tn, pan, drv, swp, rootHz, t + (stepDur * 0.5)) };
 			};
+		};
+		// (The double-time flip: a soft hat on every odd sixteenth.)
+		if((flipMode == 2) and: { step.odd } and: { inLock.not } and: { beatless.not }) {
+			note.(\hat, t, [\amp, 0.3 * trim, \decay, 0.03] ++ tone);
 		};
 		// MORE_CREATIVE_SOUNDS.md: what the sequencer tells the desk's new
 		// machines. With the dials at 0 nothing is sent.

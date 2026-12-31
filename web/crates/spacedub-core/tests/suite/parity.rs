@@ -167,6 +167,15 @@ const CASES: &[Case] = &[
     // Sitting out (`x_sit_out`): a layer fades right out and comes back.
     Case { n: 69, preset: "techno", unix: 1798315200.0, sets: &[("x_sit_out", 1.0)], station: None },
     Case { n: 70, preset: "steppers", unix: 1798322400.0, sets: &[("x_sit_out", 0.5)], station: None },
+    // Story 2.0 (MORE_CREATIVE_SOUNDS.md, batch 5): spotlights, relays, the
+    // volume story and the plot twists, each a last pass of the script.
+    Case { n: 71, preset: "techno", unix: 1798315200.0, sets: &[("x_spotlight", 1.0), ("x_relay", 1.0)], station: None },
+    Case { n: 72, preset: "steppers", unix: 1798322400.0, sets: &[("x_volume_story", 1.0), ("x_plot_twist", 1.0)], station: None },
+    Case { n: 73, preset: "dub plate", unix: 1798315200.0, sets: &[("x_plot_twist", 1.0), ("x_spotlight", 0.5)], station: None },
+    Case { n: 74, preset: "jungle dub", unix: 1798315200.0, sets: &[("x_plot_twist", 1.0), ("x_relay", 0.6), ("x_volume_story", 0.5)], station: None },
+    Case { n: 75, preset: "deep house", unix: 1798315200.0, sets: &[("x_spotlight", 1.0), ("x_relay", 1.0), ("x_volume_story", 1.0), ("x_plot_twist", 1.0)], station: None },
+    Case { n: 76, preset: "techno", unix: 1798322400.0, sets: &[("x_plot_twist", 1.0)], station: None },
+    Case { n: 77, preset: "acid warehouse", unix: 1798329600.0, sets: &[("x_plot_twist", 1.0)], station: None },
 ];
 
 /// The repository's config with the presets as they were when the
@@ -617,6 +626,16 @@ const PASSAGES: &[Passage] = &[
     // The machine's clap (`x_clap_machine`), on a backbeat and in a break.
     Passage { n: 100, preset: "tech house", unix: 1798315200.0, bar: 16, bars: 8, sets: &[("x_clap_machine", 1.0)] },
     Passage { n: 101, preset: "grime", unix: 1798315200.0, bar: 16, bars: 8, sets: &[("x_clap_machine", 0.6)] },
+    // MORE_CREATIVE_SOUNDS.md: the lead's styles (`x_lead_style`: an
+    // ostinato, fog calls, sparks), with the evolving cell, a groove
+    // palette, the scales and the hit-by-hit places; and the story's flip.
+    Passage { n: 102, preset: "techno", unix: 1798315200.0, bar: 16, bars: 32, sets: &[("x_melodica", 1.0), ("x_lead_style", 0.25), ("x_mutate", 1.0), ("x_stereo_move", 1.0)] },
+    Passage { n: 103, preset: "dark rumble", unix: 1798315200.0, bar: 16, bars: 32, sets: &[("x_melodica", 1.0), ("x_lead_style", 0.55), ("x_exotic_scale", 0.33)] },
+    Passage { n: 104, preset: "grime", unix: 1798315200.0, bar: 16, bars: 32, sets: &[("x_melodica", 1.0), ("x_lead_style", 0.85), ("x_world_rhythm", 0.8), ("x_exotic_scale", 0.67)] },
+    Passage { n: 105, preset: "dub plate", unix: 1798315200.0, bar: 16, bars: 32, sets: &[("x_melodica", 1.0), ("x_exotic_scale", 0.33), ("x_stereo_move", 0.7), ("x_lead_feel", 0.6)] },
+    Passage { n: 106, preset: "tech house", unix: 1798315200.0, bar: 16, bars: 32, sets: &[("x_melodica", 1.0), ("x_lead_style", 0.25), ("x_world_rhythm", 1.0), ("x_mutate", 0.5)] },
+    Passage { n: 107, preset: "techno", unix: 1798322400.0, bar: 32, bars: 48, sets: &[("x_plot_twist", 1.0), ("x_spotlight", 1.0)] },
+    Passage { n: 108, preset: "steppers", unix: 1798322400.0, bar: 32, bars: 48, sets: &[("x_plot_twist", 1.0), ("x_exotic_scale", 1.0), ("x_melodica", 1.0), ("x_lead_style", 0.85)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.
