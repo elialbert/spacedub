@@ -2296,10 +2296,10 @@
 							\vowel, ((((hb * 29.3) % 1) * 3).floor.asInteger.min(2) + (gs div: 2)) % 3, \pan, 0, \scoop, 0.3] ++ tone);
 					};
 				},
-				2, { if(gs == 0) { note.(\clap, td, [\amp, trim, \decay, 0.15] ++ tone) } },
+				2, { if(gs == 0) { note.(\clap, td, [\amp, trim, \decay, 0.15] ++ tone ++ clapKit) } },
 				3, {
 					if(gs == 0) {
-						var fr = chordHz.(riddim[\chords][0], 55, 4 ++ clapKit);
+						var fr = chordHz.(riddim[\chords][0], 55, 4);
 						if((xPiano < 1) and: { xSuper < 1 }) {
 							note.(\stab, t, [\amp, back * (1 - xPiano) * superOut, \decay, 2 * stepDur * 1.2, \freqs, fr, \cutoff, 2800] ++ chordTone ++ fmArgs);
 						};
