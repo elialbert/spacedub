@@ -1765,10 +1765,11 @@ html.bd-open { overflow: hidden; }
 .phone .bd-out { margin: 0; } .phone .bd-out span { display: none; } .phone .bd-out select { height: 32px; font-size: 13px; padding: 4px 6px; }
 .phone .bd-lcd { font-size: 13px; padding: 11px 14px 14px; }
 .phone .bd-brand { order: -2; }
-/* (One height whatever the lines say, his ask of 2026-12-30: the screen was growing and shrinking under the thumb as the text changed. What does not fit is cut.) */
-.phone .bd-main { order: -1; height: 216px; padding-bottom: 36px; }
+/* (One height whatever the lines say, his ask of 2026-12-30: the screen was growing and shrinking under the thumb as the text changed. And every line shown, his ask of 2026-12-31, "just make the font tiny and give it enough vertical space": at 216 px and the other screens' 13 px the last lines were cut. So 10 px type and 300 px, which holds the seven kinds of line at two or three lines each on a phone 390 px wide; the name and the tempo keep their size.) */
+.phone .bd-main { order: -1; height: 300px; padding-bottom: 36px; font-size: 10px; }
 .phone .bd-main .bd-facts { flex: 1 1 0; min-height: 0; overflow: hidden; }
 .phone .bd-lcdhead b, .phone .bd-lcdhead em { font-size: 1.22em; }
+.phone .bd-main .bd-lcdhead b, .phone .bd-main .bd-lcdhead em { font-size: 16px; }
 .phone .bd-run { left: 14px; right: 14px; } .phone .bd-prog { left: 14px; right: 14px; }
 .phone .bd-transport { height: 168px; padding: 14px 10px 12px; }
 .phone .bd-btn span { font-size: 11px; } .phone .bd-btn.big span { font-size: 18px; }
