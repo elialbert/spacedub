@@ -4367,6 +4367,30 @@ open on a monitor while the phone drives.
     learns its controls from them.
   What comes next is in [`docs/BOARD_NEXT.md`](docs/BOARD_NEXT.md).
 
+## 10a. The A/B page
+
+`/ab` on the panel (tailnet only, as the panel is) is a queue of
+questions for Eli's ear. Each has two to four clips of the same bars
+that differ in the dial asked about, always labelled with what each is.
+The clips start together and loop, so switching between them is in
+place; they play in the browser of the device the page is open on, not
+through the engine. An answer is one of the question's choices and, if
+he likes, a line of text. A question may be left for later, and a note
+that belongs to no question can be sent from the foot of the page.
+
+`scripts/ab.py` makes a question: it renders each clip offline with
+`spacedub-cli render` (the Rust engine, no audio device), two bars
+before the clip so the echo and the rooms are full, brings the clips to
+the same loudness by turning the louder ones down (unless level is the
+question), measures how far each is from the first, and refuses a
+question whose clips are the same. The page asks the panel for the
+queue every four seconds, so a question shows as soon as it is made:
+nothing is pushed. Answers are appended to `ab/answers.jsonl`, and
+`scripts/ab.py wait` returns when there are new ones, so an agent can
+answer with the next question while he listens. A question can set any
+dial anywhere: it need not be a preset as it stands. What the answers
+add up to is in `ab/THESES.md`; presets change when a session ends.
+
 ## 11. Offline rendering
 
 As built: `scripts/render.py` renders any moment from the private
@@ -4427,6 +4451,7 @@ recordings/         phone recordings (gitignored)
 state/              the day's latched lean (gitignored)
 reference/          records for tape in (gitignored)
 marks/              feedback log
+ab/                 the A/B page's questions, his answers, and THESES.md
 renders/            offline renders and mark audio clips (gitignored)
 scripts/            launchers, link.sh, serve-https.sh, check-safety.py,
                     render.py, dev-capture.py, prepare-tape.sh, build-dsp.sh,

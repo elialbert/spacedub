@@ -33,6 +33,14 @@ and the list it left is done:
   New in it: `perf` (a passage's notes; `--count` for where each voice
   plays) and `dials`.
 
+**The A/B page** (2026-12-30, night, Eli's idea): `/ab` on the panel
+is a queue of questions for his ear, two to four labelled clips each of
+the same bars, rendered offline by the Rust engine, with his answer
+written to `ab/answers.jsonl`. `scripts/ab.py` makes the questions and
+waits on the answers; `ab/THESES.md` has the fourteen theses the first
+queue of 54 tests, and gets the results. `AGENTS.md` says how a session
+of it runs. Nothing he has answered yet. The panel was restarted for it.
+
 Two bounds moved when the extended tier was run for the first time
 since the old voices went, both said to Eli that evening:
 
@@ -52,7 +60,9 @@ changed that morning; the phone's first screen at 216 px.
 
 ## Next
 
-Eli listens (`docs/LISTENING.md` says where to start him), then, by
+Eli answers the A/B queue (the fastest way to his ear now: the open
+questions of `docs/LISTENING.md` are its first thirteen), and listens
+(`docs/LISTENING.md` says where to start him), then, by
 what he says: raise a default, change a range, or take a thing out.
 What is left unbuilt: whatever
 [`NEXT_GEN_SOUNDS.md`](NEXT_GEN_SOUNDS.md) still lists (its four

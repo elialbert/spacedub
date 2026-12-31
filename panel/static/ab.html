@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1210">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>spacedub A/B</title>
+<!--
+  The A/B page: questions for Eli's ear. Each has two to four clips of the
+  same moment that differ in the thing asked about; they play in step and
+  loop, so switching is in place. An answer is posted to the panel, which
+  appends it to ab/answers.jsonl, where an agent is waiting on it
+  (scripts/ab.py wait). The queue is asked for again every few seconds, so
+  a question the agent adds shows here without a reload. See scripts/ab.py.
+-->
+<style>
+  :root {
+    --bg: #0d1210; --panel: #161d1a; --line: #26302b; --text: #dfe8e2;
+    --dim: #8a9a91; --go: #46c08a; --warn: #e0a640; --stop: #e0564a;
+    --a: #5db4f0; --b: #f0a35d; --c: #c58af9; --d: #7fd6c2;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 system-ui, sans-serif;
+    padding: env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 40px);
+    max-width: 720px; margin-inline: auto;
+  }
+  header { display: flex; align-items: center; gap: 8px; padding: 12px 0 8px; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; letter-spacing: 0.08em; flex: 1; white-space: nowrap; }
+  h1 a { color: var(--dim); text-decoration: none; font-weight: 400; }
+  .pill { font-size: 12px; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--dim); white-space: nowrap; }
+  .pill.ok { color: var(--go); border-color: var(--go); }
+  .pill.bad { color: var(--stop); border-color: var(--stop); }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--dim); margin: 0 0 10px; font-weight: 600; }
+  button {
+    font: inherit; color: var(--text); background: #1f2925; border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 12px; min-height: 44px; touch-action: manipulation; cursor: pointer;
+    -webkit-user-select: none; user-select: none;
+  }
+  button:active { filter: brightness(1.5); }
+  button:disabled { opacity: 0.4; cursor: default; }
+  button.on { background: var(--go); color: #06120c; border-color: var(--go); font-weight: 600; }
+  button:focus-visible, textarea:focus-visible { outline: 2px solid var(--go); outline-offset: 1px; }
+  .dim { color: var(--dim); font-size: 13px; }
+  .hidden { display: none !important; }
+  .seg { display: flex; }
+  .seg button { border-radius: 0; min-height: 34px; padding: 4px 10px; font-size: 13px; margin-left: -1px; }
+  .seg button:first-child { border-radius: 99px 0 0 99px; margin-left: 0; }
+  .seg button:last-child { border-radius: 0 99px 99px 0; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chips button { min-height: 32px; padding: 3px 11px; font-size: 13px; border-radius: 99px; color: var(--dim); }
+  .chips button.on { color: #06120c; }
+
+  #meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  #prompt { font-size: 21px; line-height: 1.3; font-weight: 600; margin: 0 0 6px; text-wrap: balance; }
+  #note { margin: 0 0 12px; color: var(--dim); font-size: 14.5px; }
+  #variants { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-bottom: 10px; }
+  .var { text-align: left; padding: 10px 12px; display: flex; gap: 10px; align-items: flex-start; min-height: 76px; border-width: 2px; }
+  .var .letter { font-size: 30px; font-weight: 700; line-height: 1; color: var(--k); min-width: 24px; }
+  .var .lab { font-size: 14.5px; line-height: 1.3; }
+  .var.on { border-color: var(--k); background: color-mix(in srgb, var(--k) 16%, #1f2925); color: var(--text); font-weight: inherit; }
+  .var.on.playing .letter { animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) { .var.on.playing .letter { animation: none; } }
+  .ka { --k: var(--a); } .kb { --k: var(--b); } .kc { --k: var(--c); } .kd { --k: var(--d); }
+  #transport { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+  #playBtn { min-width: 84px; }
+  #track { flex: 1; height: 44px; position: relative; cursor: pointer; touch-action: none; }
+  #track .rail { position: absolute; left: 0; right: 0; top: 17px; height: 10px; background: #0a0e0c; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+  #track .fill { height: 100%; width: 0; background: var(--k, var(--go)); }
+  #track .tick { position: absolute; top: 13px; width: 1px; height: 18px; background: var(--line); }
+  #numbers { font-size: 12.5px; color: var(--dim); margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+  #numbers summary { cursor: pointer; }
+  #numbers code { font: 12px ui-monospace, monospace; color: var(--text); }
+  #numbers div { margin-top: 4px; }
+  #choices { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  #choices button { flex: 1 1 auto; font-size: 14.5px; }
+  #choices button kbd { color: var(--dim); font: 11px ui-monospace, monospace; margin-right: 6px; }
+  #choices button.on kbd { color: #06120c; }
+  textarea {
+    width: 100%; font: inherit; color: var(--text); background: #0f1513; border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px; min-height: 64px; resize: vertical; display: block;
+  }
+  #actions { display: flex; gap: 8px; margin-top: 8px; }
+  #sendBtn { flex: 1; background: var(--go); color: #06120c; border-color: var(--go); font-weight: 600; }
+  #was { margin-top: 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  #was b { color: var(--go); }
+  .reply { margin-top: 6px; color: var(--warn); }
+  .reply::before { content: 'Claude: '; font-weight: 600; }
+
+  .q { display: flex; gap: 10px; padding: 9px 4px; border-top: 1px solid var(--line); cursor: pointer; align-items: baseline; }
+  .q:first-of-type { border-top: 0; }
+  .q:hover { background: #1a231f; }
+  .q.cur { background: #1c2824; }
+  .q .id { font: 12px ui-monospace, monospace; color: var(--dim); min-width: 36px; }
+  .q .body { flex: 1; min-width: 0; }
+  .q .t { font-size: 14.5px; }
+  .q .s { font-size: 12.5px; color: var(--dim); }
+  .q .s b { color: var(--go); font-weight: 600; }
+  .q.new .id { color: var(--warn); }
+  #empty { text-align: center; padding: 26px 8px; }
+  #empty p { margin: 4px 0; }
+  #keys { text-align: center; }
+  @media (hover: none) { #keys { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>SPACEDUB <a href="/">A/B</a></h1>
+  <div class="seg" id="listen" title="What you are listening on: saved with each answer">
+    <button data-v="speakers">Speakers</button><button data-v="headphones">Headphones</button>
+  </div>
+  <span class="pill" id="count">…</span>
+</header>
+
+<div class="chips" id="genres"></div>
+
+<section id="card" class="hidden">
+  <div id="meta"></div>
+  <p id="prompt"></p>
+  <p id="note"></p>
+  <div id="variants"></div>
+  <div id="transport">
+    <button id="playBtn">Play</button>
+    <div id="track"><div class="rail"><div class="fill" id="fill"></div></div></div>
+  </div>
+  <details id="numbers"><summary>What differs, in numbers</summary><div id="numBody"></div></details>
+  <div id="choices"></div>
+  <textarea id="text" placeholder="Anything else you hear (optional)" maxlength="4000"></textarea>
+  <div id="actions">
+    <button id="laterBtn" title="Leave it in the queue, at the end">Later</button>
+    <button id="sendBtn">Send answer</button>
+  </div>
+  <div id="was" class="hidden"></div>
+</section>
+
+<section id="empty" class="hidden">
+  <p><b>Nothing waiting.</b></p>
+  <p class="dim">New questions show here by themselves as they are made.</p>
+</section>
+
+<section id="queueBox">
+  <h2 id="queueHead">Queue</h2>
+  <div id="queue"></div>
+</section>
+
+<section id="doneBox" class="hidden">
+  <details id="doneDetails"><summary class="dim" id="doneHead">Answered</summary><div id="done"></div></details>
+</section>
+
+<section>
+  <h2>A note, not about any one question</h2>
+  <textarea id="noteText" placeholder="Ask for more of something, or say what to try next" maxlength="4000"></textarea>
+  <div style="display:flex; gap:8px; margin-top:8px; justify-content:flex-end"><button id="noteBtn">Send note</button><span class="dim" id="noteSaid" style="align-self:center"></span></div>
+</section>
+
+<p class="dim" id="keys">Keys: A B C D or ← → switch clip · Space play/stop · 1–9 choose · Enter send (⌘/Ctrl+Enter in the text box) · L later · J K next/previous</p>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const LETTERS = 'abcd';
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+let Q = [];                 // the questions, as the panel last gave them
+let cur = null;             // the id of the question on the card
+let shown = '';             // what the card was last drawn from
+let filter = 'All';
+let listening = '';
+try { listening = localStorage.getItem('sd_ab_listen') || ''; } catch (e) {}
+const drafts = {};          // id -> {choice, text}: kept while he looks at another
+const heard = {};           // id -> {a: seconds, b: ...}
+const switches = {};        // id -> how many times he switched
+const seenIds = new Set(), newIds = new Set();  // to mark what arrived while the page was open
+let firstLoad = true;
+
+const stateOf = q => !q.answer ? 'waiting' : q.answer.later ? 'later' : 'answered';
+const inFilter = q => filter === 'All' || (q.genre || 'Other') === filter;
+const waiting = () => Q.filter(q => stateOf(q) === 'waiting' && inFilter(q))
+  .concat(Q.filter(q => stateOf(q) === 'later' && inFilter(q)));
+const byId = id => Q.find(q => q.id === id);
+
+// ---- sound -------------------------------------------------------------------
+// Every clip of the question starts at the same instant and loops; only
+// one is turned up. Switching is a 15 ms crossfade, in place.
+let ac = null;
+const buffers = new Map();
+let playing = null;         // {id, srcs, gains, out, t0, offset, dur, active, since}
+function audio() {
+  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+  return ac;
+}
+function load(name) {
+  if (!buffers.has(name)) {
+    const p = fetch('/ab/clip/' + name).then(r => { if (!r.ok) throw new Error(name + ': ' + r.status); return r.arrayBuffer(); })
+      .then(b => new Promise((ok, no) => audio().decodeAudioData(b, ok, no)));
+    p.catch(() => buffers.delete(name));
+    buffers.set(name, p);
+  }
+  return buffers.get(name);
+}
+function tally() {
+  if (!playing) return;
+  const h = heard[playing.id] = heard[playing.id] || {};
+  const k = LETTERS[playing.active], now = audio().currentTime;
+  h[k] = (h[k] || 0) + Math.max(0, now - playing.since);
+  playing.since = now;
+}
+function position() {
+  if (!playing) return 0;
+  return (((audio().currentTime - playing.t0) + playing.offset) % playing.dur + playing.dur) % playing.dur;
+}
+function stop() {
+  if (!playing) return;
+  tally();
+  const p = playing, c = audio(), t = c.currentTime;
+  playing = null;
+  p.out.gain.cancelScheduledValues(t);
+  p.out.gain.setValueAtTime(p.out.gain.value, t);
+  p.out.gain.linearRampToValueAtTime(0, t + 0.03);
+  p.srcs.forEach(s => { try { s.stop(t + 0.05); } catch (e) {} });
+  drawPlay();
+}
+let starting = 0;
+async function start(q, idx, offset) {
+  const mine = ++starting;
+  const c = audio();
+  // Asked for inside the tap, before anything is awaited: a phone only
+  // lets sound start from one.
+  const woke = c.resume();
+  stop();
+  $('playBtn').textContent = 'Loading';
+  let bufs;
+  try { bufs = await Promise.all(q.variants.map(v => load(v.clip))); await woke; }
+  catch (e) { if (mine === starting) { $('playBtn').textContent = 'No clip'; } return; }
+  if (mine !== starting || cur !== q.id) return;
+  const out = c.createGain();
+  out.gain.value = 0; out.connect(c.destination);
+  const t0 = c.currentTime + 0.04;
+  out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime(1, t0 + 0.02);
+  const dur = bufs[idx].duration;
+  const srcs = [], gains = [];
+  bufs.forEach((b, i) => {
+    const s = c.createBufferSource(), g = c.createGain();
+    s.buffer = b; s.loop = true; g.gain.value = i === idx ? 1 : 0;
+    s.connect(g); g.connect(out);
+    s.start(t0, (offset || 0) % b.duration);
+    srcs.push(s); gains.push(g);
+  });
+  playing = { id: q.id, srcs, gains, out, t0, offset: offset || 0, dur, active: idx, since: t0 };
+  drawPlay();
+}
+function choose(idx) {
+  const q = byId(cur);
+  if (!q || idx >= q.variants.length) return;
+  active = idx;
+  if (playing && playing.id === q.id) {
+    if (playing.active !== idx) {
+      tally();
+      switches[q.id] = (switches[q.id] || 0) + 1;
+      const t = audio().currentTime;
+      playing.gains.forEach((g, i) => {
+        g.gain.cancelScheduledValues(t);
+        g.gain.setValueAtTime(g.gain.value, t);
+        g.gain.linearRampToValueAtTime(i === idx ? 1 : 0, t + 0.015);
+      });
+      playing.active = idx;
+    }
+    drawPlay();
+  } else {
+    start(q, idx, 0);
+  }
+}
+let active = 0;             // which clip is up (or would be)
+function drawPlay() {
+  const on = !!playing && playing.id === cur;
+  $('playBtn').textContent = on ? 'Stop' : 'Play';
+  $('playBtn').classList.toggle('on', on);
+  document.querySelectorAll('.var').forEach((b, i) => {
+    b.classList.toggle('on', i === active);
+    b.classList.toggle('playing', on && i === active);
+  });
+  $('track').className = 'k' + LETTERS[active];
+  if (!on) $('fill').style.width = '0';
+}
+function frame() {
+  if (playing && playing.id === cur) $('fill').style.width = (100 * position() / playing.dur) + '%';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+$('playBtn').onclick = () => { const q = byId(cur); if (!q) return; if (playing) stop(); else start(q, active, 0); };
+$('track').onpointerdown = e => {
+  const q = byId(cur); if (!q) return;
+  const r = $('track').getBoundingClientRect();
+  const f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  start(q, active, f * (q.seconds || 1));
+};
+
+// ---- the card ------------------------------------------------------------------
+function numbers(q) {
+  const box = $('numBody'); box.textContent = '';
+  const a = q.variants[0];
+  box.appendChild(el('div', '', q.match
+    ? 'Brought to the same loudness, so that louder does not win: ' + q.variants.map((v, i) =>
+        LETTERS[i].toUpperCase() + (v.gain_db ? ' turned down ' + (-v.gain_db).toFixed(1) + ' dB' : ' as it was')).join(', ') + '.'
+    : 'Levels as the engine made them: ' + q.variants.map((v, i) =>
+        LETTERS[i].toUpperCase() + ' ' + (v.lufs != null ? v.lufs.toFixed(1) + ' LUFS' : '?')).join(', ') + '.'));
+  q.variants.forEach((v, i) => {
+    const row = el('div');
+    row.appendChild(el('b', '', LETTERS[i].toUpperCase() + ' '));
+    const sets = Object.assign({}, q.set || {}, v.set || {});
+    const parts = [];
+    if (v.preset && v.preset !== q.preset) parts.push('preset ' + v.preset);
+    Object.keys(sets).forEach(k => parts.push(k + ' = ' + sets[k]));
+    row.appendChild(el('code', '', parts.join(', ') || 'the preset as it is'));
+    if (i && v.levels && a.levels) {
+      const d = Object.keys(v.levels).filter(k => k in a.levels && k !== '5-25 Hz')
+        .map(k => k + ' ' + (v.levels[k] - a.levels[k] >= 0 ? '+' : '−') + Math.abs(v.levels[k] - a.levels[k]).toFixed(1));
+      row.appendChild(el('div', '', 'against A, in dB before matching: ' + d.join(' · ')));
+    }
+    box.appendChild(row);
+  });
+}
+function drawCard() {
+  const q = byId(cur);
+  $('card').classList.toggle('hidden', !q);
+  $('empty').classList.toggle('hidden', !!q || Q.some(x => stateOf(x) !== 'answered' && inFilter(x)));
+  if (!q) { shown = ''; return; }
+  const sig = JSON.stringify([q.id, q.rendered, q.prompt, q.note, q.reply, q.answer, q.variants.map(v => v.label)]);
+  if (sig === shown) return;
+  const fresh = !shown.startsWith('["' + q.id + '"');
+  shown = sig;
+  const meta = $('meta'); meta.textContent = '';
+  [q.id, q.genre, q.preset && 'preset: ' + q.preset, q.axis, q.bpm && Math.round(q.bpm) + ' BPM',
+    q.conductor ? 'with the dubbing hands' : 'band only', q.thesis && 'thesis ' + q.thesis]
+    .filter(Boolean).forEach(t => meta.appendChild(el('span', 'pill', t)));
+  $('prompt').textContent = q.prompt;
+  $('note').textContent = q.note || '';
+  $('note').classList.toggle('hidden', !q.note);
+  const vars = $('variants'); vars.textContent = '';
+  q.variants.forEach((v, i) => {
+    const b = el('button', 'var k' + LETTERS[i]);
+    b.appendChild(el('span', 'letter', LETTERS[i].toUpperCase()));
+    b.appendChild(el('span', 'lab', v.label));
+    b.onclick = () => choose(i);
+    vars.appendChild(b);
+  });
+  // A line at each bar.
+  document.querySelectorAll('#track .tick').forEach(t => t.remove());
+  const bars = q.bpm && q.seconds ? q.seconds / (240 / q.bpm) : 0;
+  for (let i = 1; i < Math.round(bars) && bars < 33; i++) {
+    const t = el('div', 'tick'); t.style.left = (100 * i / bars) + '%'; $('track').appendChild(t);
+  }
+  numbers(q);
+  if (fresh) {
+    active = 0;
+    const d = drafts[q.id] || {};
+    $('text').value = d.text || '';
+    drawChoices();
+  }
+  const a = q.answer, was = $('was');
+  was.classList.toggle('hidden', !(a && !a.later) && !q.reply);
+  was.textContent = '';
+  if (a && !a.later) {
+    const line = el('div'); line.appendChild(document.createTextNode('You answered '));
+    line.appendChild(el('b', '', a.choice || '(no choice)'));
+    if (a.text) line.appendChild(document.createTextNode(': “' + a.text + '”'));
+    was.appendChild(line);
+    was.appendChild(el('div', 'dim', 'Answer again to replace it.'));
+  }
+  if (q.reply) was.appendChild(el('div', 'reply', q.reply));
+  $('sendBtn').textContent = a && !a.later ? 'Send new answer' : 'Send answer';
+  drawPlay();
+  q.variants.forEach(v => load(v.clip).catch(() => {}));
+  const next = waiting().find(x => x.id !== q.id);
+  if (next) next.variants.forEach(v => load(v.clip).catch(() => {}));
+}
+function drawChoices() {
+  const q = byId(cur); if (!q) return;
+  const d = drafts[q.id] = drafts[q.id] || {};
+  const box = $('choices'); box.textContent = '';
+  (q.choices || []).forEach((c, i) => {
+    const b = el('button', c === d.choice ? 'on' : '');
+    if (i < 9) b.appendChild(el('kbd', '', String(i + 1)));
+    b.appendChild(document.createTextNode(c));
+    b.onclick = () => { d.choice = d.choice === c ? '' : c; drawChoices(); };
+    box.appendChild(b);
+  });
+}
+$('text').oninput = () => { if (cur) (drafts[cur] = drafts[cur] || {}).text = $('text').value; };
+
+function go(id, keepPlaying) {
+  const was = !!playing;
+  if (id === cur) return;
+  stop();
+  cur = id;
+  drawCard(); drawQueue();
+  const q = byId(cur);
+  if (q && was && keepPlaying) start(q, 0, 0);
+  if (q) window.scrollTo({ top: 0 });
+}
+function step(n) {
+  const list = waiting();
+  if (!list.length) return;
+  const i = list.findIndex(q => q.id === cur);
+  go(list[(i + n + list.length) % list.length].id, true);
+}
+
+async function post(body) {
+  const r = await fetch('/api/ab/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error('the panel said ' + r.status);
+}
+async function send(later) {
+  const q = byId(cur); if (!q) return;
+  const d = drafts[q.id] || {};
+  const text = $('text').value.trim();
+  if (!later && !d.choice && !text) { $('choices').animate([{ opacity: 0.3 }, { opacity: 1 }], 300); return; }
+  tally();
+  const body = { id: q.id, choice: later ? '' : d.choice || '', text, listening, heard: heard[q.id] || {}, switches: switches[q.id] || 0 };
+  if (later) body.later = true;
+  $('sendBtn').disabled = $('laterBtn').disabled = true;
+  try { await post(body); }
+  catch (e) { $('sendBtn').textContent = 'Not sent: try again'; $('sendBtn').disabled = $('laterBtn').disabled = false; return; }
+  $('sendBtn').disabled = $('laterBtn').disabled = false;
+  q.answer = Object.assign({ time: new Date().toISOString() }, body);
+  delete drafts[q.id];
+  const next = waiting().find(x => x.id !== q.id && (!later || stateOf(x) === 'waiting')) || (later ? waiting().find(x => x.id !== q.id) : null);
+  shown = '';
+  if (next) go(next.id, true); else { stop(); cur = null; drawCard(); }
+  drawQueue();
+}
+$('sendBtn').onclick = () => send(false);
+$('laterBtn').onclick = () => send(true);
+
+// ---- the queue -----------------------------------------------------------------
+function row(q) {
+  const r = el('div', 'q' + (q.id === cur ? ' cur' : '') + (q.isNew ? ' new' : ''));
+  r.appendChild(el('span', 'id', q.id));
+  const body = el('div', 'body');
+  body.appendChild(el('div', 't', q.prompt));
+  const s = el('div', 's');
+  const a = q.answer;
+  if (a && !a.later) {
+    s.appendChild(el('b', '', a.choice || 'note'));
+    if (a.text) s.appendChild(document.createTextNode(' · “' + a.text + '”'));
+  } else {
+    s.textContent = [q.genre, q.preset, q.axis, a && a.later ? 'later' : '', q.isNew ? 'new' : ''].filter(Boolean).join(' · ');
+  }
+  body.appendChild(s);
+  if (q.reply) body.appendChild(el('div', 's reply', q.reply));
+  r.appendChild(body);
+  r.onclick = () => go(q.id, false);
+  return r;
+}
+function drawQueue() {
+  const all = Q.filter(q => stateOf(q) !== 'answered');
+  const list = waiting();
+  $('count').textContent = all.length + ' waiting';
+  $('count').classList.toggle('ok', all.length > 0);
+  document.title = (all.length ? '(' + all.length + ') ' : '') + 'spacedub A/B';
+  const names = ['All'].concat([...new Set(all.map(q => q.genre || 'Other'))]);
+  if (!names.includes(filter)) filter = 'All';
+  const g = $('genres'); g.textContent = '';
+  if (names.length > 2) names.forEach(n => {
+    const c = n === 'All' ? all.length : all.filter(q => (q.genre || 'Other') === n).length;
+    const b = el('button', n === filter ? 'on' : '', n + ' ' + c);
+    b.onclick = () => { filter = n; if (!waiting().some(q => q.id === cur)) { stop(); cur = (waiting()[0] || {}).id || null; shown = ''; } drawCard(); drawQueue(); };
+    g.appendChild(b);
+  });
+  $('queueBox').classList.toggle('hidden', !list.length);
+  $('queueHead').textContent = 'Queue: ' + list.length + (filter === 'All' ? '' : ' in ' + filter);
+  const box = $('queue'); box.textContent = '';
+  list.forEach(q => box.appendChild(row(q)));
+  const done = Q.filter(q => stateOf(q) === 'answered').sort((x, y) => (y.answer.unix || 0) - (x.answer.unix || 0));
+  $('doneBox').classList.toggle('hidden', !done.length);
+  $('doneHead').textContent = 'Answered: ' + done.length;
+  const db = $('done'); db.textContent = '';
+  done.forEach(q => db.appendChild(row(q)));
+}
+
+async function poll() {
+  if (document.hidden && !firstLoad) return;
+  let data;
+  try {
+    const r = await fetch('/api/ab', { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    data = await r.json();
+  } catch (e) { $('count').textContent = 'no panel'; $('count').className = 'pill bad'; return; }
+  $('count').className = 'pill';
+  // An answer just sent may not be in what the panel read a moment before.
+  const mine = {};
+  Q.forEach(q => { if (q.answer) mine[q.id] = q.answer; });
+  Q = data.questions;
+  Q.forEach(q => {
+    if (!q.answer && mine[q.id]) q.answer = mine[q.id];
+    if (!firstLoad && !seenIds.has(q.id)) newIds.add(q.id);
+    q.isNew = newIds.has(q.id) && stateOf(q) === 'waiting';
+    seenIds.add(q.id);
+  });
+  firstLoad = false;
+  if (!byId(cur) || (cur === null)) cur = (waiting()[0] || {}).id || null;
+  drawCard(); drawQueue();
+}
+setInterval(poll, 4000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+poll();
+
+// ---- the rest ------------------------------------------------------------------
+function drawListen() {
+  document.querySelectorAll('#listen button').forEach(b => b.classList.toggle('on', b.dataset.v === listening));
+}
+document.querySelectorAll('#listen button').forEach(b => b.onclick = () => {
+  listening = b.dataset.v;
+  try { localStorage.setItem('sd_ab_listen', listening); } catch (e) {}
+  drawListen();
+});
+drawListen();
+
+$('noteBtn').onclick = async () => {
+  const text = $('noteText').value.trim(); if (!text) return;
+  try { await post({ id: 'note', text, listening }); $('noteText').value = ''; $('noteSaid').textContent = 'Sent.'; }
+  catch (e) { $('noteSaid').textContent = 'Not sent: try again.'; }
+  setTimeout(() => { $('noteSaid').textContent = ''; }, 4000);
+};
+
+document.addEventListener('keydown', e => {
+  const typing = e.target.tagName === 'TEXTAREA';
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (e.target.id === 'noteText') $('noteBtn').click(); else send(false); return; }
+  if (typing) { if (e.key === 'Escape') e.target.blur(); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target.tagName === 'BUTTON') e.target.blur();
+  const q = byId(cur); if (!q) return;
+  const k = e.key.toLowerCase();
+  if (LETTERS.includes(k) && k.length === 1) { choose(LETTERS.indexOf(k)); }
+  else if (e.key === 'ArrowRight') choose((active + 1) % q.variants.length);
+  else if (e.key === 'ArrowLeft') choose((active + q.variants.length - 1) % q.variants.length);
+  else if (e.key === ' ') $('playBtn').click();
+  else if (/^[1-9]$/.test(e.key)) { const b = $('choices').children[+e.key - 1]; if (b) b.click(); }
+  else if (e.key === 'Enter') send(false);
+  else if (k === 'l') send(true);
+  else if (k === 'j') step(1);
+  else if (k === 'k') step(-1);
+  else if (k === 't') $('text').focus();
+  else return;
+  e.preventDefault();
+});
+</script>
+</body>
+</html>

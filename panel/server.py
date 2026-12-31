@@ -25,6 +25,7 @@ from pythonosc.dispatcher import Dispatcher
 from pythonosc.osc_server import AsyncIOOSCUDPServer
 from pythonosc.udp_client import SimpleUDPClient
 
+import ab
 import outside
 from common import ROOT, instance, load_config, load_local, tailscale_ip
 
@@ -996,6 +997,7 @@ async def main() -> None:
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/api/calibration", get_calibration)
     app.router.add_post("/api/calibration", post_calibration)
+    ab.routes(app)  # the A/B page: questions for his ear (scripts/ab.py)
     runner = web.AppRunner(app)
     await runner.setup()
     await web.TCPSite(runner, host, port).start()

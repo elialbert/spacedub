@@ -29,6 +29,16 @@ decides, and turns the physical knobs.
   everything he heard before. The plans and reviews of earlier work are
   in `docs/` too.
 
+- [`ab/THESES.md`](ab/THESES.md) is what is being asked of his ear
+  through the A/B page (`/ab` on the panel), and what his answers have
+  settled. `scripts/ab.py` (its first lines say how) makes a question
+  from two to four offline renders and waits for his answers: `try`
+  before `add`, so that no question is about a dial that does nothing
+  in the bars chosen. A session of it is a loop: `scripts/ab.py wait`
+  in the background, read what comes back, write the result into
+  `ab/THESES.md`, add the next questions. Presets change, and the
+  commit and push happen, when the session ends, not answer by answer.
+
 Keep `spec.md` current in the same commit as any change that contradicts it.
 
 There are two engines: SuperCollider (`engine/`, `panel/`) and the browser
