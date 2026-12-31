@@ -377,3 +377,19 @@ retired unanswered. Both dials stay at 1 on the 57 presets.
 | q110 `dark dancehall`, Drum squash 35 / 78 / 100% | 35%, before: "it'll be easier to decide these things with less gate" | `dark dancehall` x_drum_squash 0.35 (his save had 0.78). |
 | q111 `dark dancehall`, Machine drums 0 / 17 / 33 / 60% | 17%, his save | No change. |
 | q063 `dub plate`, shelf under 80 Hz 2.3 / 4.5 / 6 dB | 4.5 dB, again on headphones | Twice 4.5 on headphones; not yet heard on the sub. |
+
+**Applied 2026-12-31, midday**: the seven changes proposed in the two
+tables above, and `grime hook` with `grime` (feel_crunch 0.5). Fixtures
+posted; tests pass but the station parity cases 5 and 6. Not applied:
+`dub plate`'s shelf (twice 4.5 dB, both on headphones; q126 asks the sub).
+
+**Queued for the next sitting: q116 to q126.** Gated room's places on
+`dancehall` (q116: should it go on Wander's list); the dirt moving as far
+as today / a third / still (q117 `hip hop`, q118 `dubstep`: his "turn
+down the crunch and warm"); new dials for the list, still or moving
+(q119 Supersaw, q120 Bass presence, q121 Synth); a dial climbing into
+techno's drop, by hand (q122: the plan for tying movement to builds);
+the late snare hit on `broken pole` and `dancehall` (q123, q124); Squelch
+bursts in dub (q125 `black ark`); the sub shelf (q126, speakers only).
+Tunnel and Lead feel moving made no difference in a clip with the
+conductor off, so they were not asked.
