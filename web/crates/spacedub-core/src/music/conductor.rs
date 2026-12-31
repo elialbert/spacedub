@@ -551,6 +551,11 @@ impl Controller {
         let x_kick = self.get("x_kick_throw");
         let x_sweep = self.get("x_strip_sweep");
         let x_recede = self.get("x_recede");
+        // Sitting out (`x_sit_out`): a layer leaves and comes back. A
+        // generator of its own: three numbers a phrase.
+        let mut r_sit = Rng::new((s_seed * 59.0) + 5003.0);
+        let x_sit = self.get("x_sit_out");
+        let mut cool_sit = 0i64;
         let x_causal = self.get("x_causal") > 0.5;
         let x_news = self.get("x_news_drops") > 0.5;
         let (mut cool_strip, mut cool_recede) = (0i64, 0i64);
@@ -853,6 +858,30 @@ impl Controller {
                     g.depth = -8.0 - (z[3] * 6.0);
                     out.push(g);
                     cool_recede = to + 4;
+                }
+            }
+
+            // Sitting out: the hats, the chords, the snare or two of them
+            // fade right out and come back, and what is left of them
+            // meanwhile is their echo (a recede, 40 dB deep).
+            {
+                let z = [r_sit.next(), r_sit.next(), r_sit.next()];
+                if z[0] < (x_sit * 0.45) && bar0 >= cool_sit && bar0 >= 8 {
+                    let who: Vec<&'static str> = match ix(z[1], 6) {
+                        0 => vec!["hat"],
+                        1 => vec!["stab", "skank", "organ"],
+                        2 => vec!["snare"],
+                        3 => vec!["hat", "snare"],
+                        4 => vec!["skank", "organ"],
+                        _ => vec!["stab"],
+                    };
+                    let len = [4i64, 8, 8, 16][ix(z[2], 4)];
+                    let to = (bar0 + len).min(wash_start);
+                    let mut g = gesture(GType::Recede, "sit out", stp(bar0, 0), stp(to, 0));
+                    g.voices = who;
+                    g.depth = -40.0;
+                    out.push(g);
+                    cool_sit = to + 4;
                 }
             }
 
@@ -2480,7 +2509,7 @@ impl Controller {
             round_to(self.get("feel_sparse"), 0.05),
         ];
         key.extend(r.feel.unwrap_or([-1.0; 19]));
-        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy", "x_breakdown", "x_break", "x_break_double", "x_break_kind", "x_break_chop", "x_rave", "x_mc_fast", "x_break_set", "x_mic_inst"] {
+        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy", "x_breakdown", "x_break", "x_break_double", "x_break_kind", "x_break_chop", "x_rave", "x_mc_fast", "x_break_set", "x_mic_inst", "x_sit_out"] {
             key.push(round_to(self.get(k), 0.02));
         }
         // The Story dials that write the script; and, where a pass reads

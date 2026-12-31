@@ -2364,6 +2364,8 @@ pub struct SynthLead {
     // that makes two sides of one.
     rough: f32,
     wide: Option<Delay>,
+    rlat_ph: f64,
+    rlat: [f32; 2],
 }
 
 /// `fold2(1)`: what is over 1 or under -1 is turned back.
@@ -2387,6 +2389,8 @@ impl SynthLead {
         };
         self.kind = kind;
         self.rough = clipf(d.rough, 0.0, 1.0);
+        self.rlat_ph = 1.0;
+        self.rlat = [0.0; 2];
         match self.wide.as_mut() {
             Some(w) => w.clear(),
             None if self.rough > 0.0 => self.wide = Some(Delay::new(0.02, cx.sr)),
@@ -2529,24 +2533,41 @@ impl SynthLead {
             };
             o[0] *= e;
             o[1] *= e;
-            // Rougher and wider (`x_lead_rough`; Eli: "rougher. wider.
-            // more."): driven up to six times harder into a soft clip, what
-            // differs between the sides brought up to three times, and the
-            // middle 11 ms late added to one side and taken from the other
-            // (which is gone again when the two are summed).
+            // Rougher and wider (`x_lead_rough`): each side driven up to
+            // twenty-one times harder into a soft clip, bent to one side,
+            // and up to seven tenths of it held at a low sample rate (9 kHz
+            // down to 3); what differs between the sides brought up to five
+            // times, and the middle 17 ms late added to one side and taken
+            // from the other. See `roughFn` in band.scd.
             if self.rough > 0.0 {
                 let r = self.rough;
-                let x0 = (o[0] * (1.0 + 5.0 * r)).tanh() / (1.0 + 1.5 * r);
-                let x1 = (o[1] * (1.0 + 5.0 * r)).tanh() / (1.0 + 1.5 * r);
-                let (m, sd) = ((x0 + x1) * 0.5, (x0 - x1) * 0.5 * (1.0 + 2.0 * r));
+                self.rlat_ph += ((9000.0 - 6000.0 * r) * cx.isr) as f64;
+                let fire = self.rlat_ph >= 1.0;
+                if fire {
+                    self.rlat_ph -= 1.0;
+                }
+                let mut x = [0.0f32; 2];
+                for c in 0..2 {
+                    let a0 = (o[c] * (1.0 + 20.0 * r)).tanh();
+                    let b = a0 + 0.6 * r * a0.abs();
+                    if fire {
+                        self.rlat[c] = b;
+                    }
+                    x[c] = (b * (1.0 - 0.7 * r) + self.rlat[c] * 0.7 * r) / (1.0 + 1.2 * r);
+                }
+                let (m, sd) = ((x[0] + x[1]) * 0.5, (x[0] - x[1]) * 0.5 * (1.0 + 4.0 * r));
                 let w = match self.wide.as_mut() {
                     Some(dl) => {
                         dl.write(m);
-                        dl.tap((0.011 * cx.sr) as usize) * 0.6 * r
+                        dl.tap((0.017 * cx.sr) as usize) * 0.9 * r
                     }
                     None => 0.0,
                 };
-                o = [m + sd + w, m - sd - w];
+                // (About as loud rough as it was: by so many dB at full,
+                // measured, one for each lead.)
+                const ROUGH_LESS: [f32; 6] = [13.5, 1.0, 9.0, 4.0, 9.0, 0.0];
+                let down = 10f32.powf(-ROUGH_LESS[self.kind] * r / 20.0);
+                o = [(m + sd + w) * down, (m - sd - w) * down];
             }
             let tick = self.cr[0].will_tick();
             for (c, x) in o.iter_mut().enumerate() {

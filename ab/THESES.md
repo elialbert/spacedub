@@ -602,3 +602,20 @@ Still owed: more story (other instruments in and out, level).
 `dub plate` altogether (`x_melodica` 0, from 0.75; "no remove the
 melodica entirely"). The horn only answers the melodica's hooks, so
 `dub plate` has no horn either now, though `x_horn` is still 0.85.
+
+**Rough lead rebuilt, and Sitting out, 2026-12-31** ("yep go for it").
+- `x_lead_rough` now: twenty-one times the drive (it was six), the wave
+  bent to one side, up to seven tenths of it held at a low sample rate
+  (9 kHz down to 3), the sides' difference up to five times, the middle
+  17 ms late on one side and off the other; and each lead brought down by
+  a measured amount so it is about as loud rough as clean. Both engines
+  within 1 dB on six notes. `dark rumble` has it at 100% from the first
+  version, which he chose: it is a different sound now. q199 to q203.
+- `x_sit_out` (0 = as before): a conductor gesture with a generator of its
+  own. The hats, the chords, the snare or two of them fade right out over
+  the first quarter of 4, 8 or 16 bars and back over the last (a recede 40
+  dB deep, so their echo stays). Parity cases 69 and 70. At full, the
+  default `techno` track keeps only three of them: the passes that clear
+  gestures around drops take the rest. q204 asks. A second clip (hats
+  alone, bars 32 to 48) rendered the same with and without, and was not
+  asked: not looked into.

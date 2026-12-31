@@ -163,7 +163,7 @@ function buildDials() {
   ctl('dVisit', 'x_melodica_mellow', 'Mellow melodica: less of a synthesizer. No scoop up into the note, a third of the vibrato, a hollower and darker reed, a slower front, and up to 4 dB quieter', 'pct');
   ctl('dVisit', 'x_lead_voice', 'Lead instrument: what plays the melodica\'s hooks. At 0 the melodica. To 25% a reed (one free reed in a box); to 50% a bamboo flute; to 75% a mallet (a struck bar: a kalimba with Mellow melodica down, a wooden bar with it up); above that a kora (two plucked strings and a gourd)', 'pct');
   ctl('dVisit', 'x_lead_synth', 'Synth lead: a synthesizer plays the hooks, in place of the Lead instrument. At 0 off. By sixths: a saw lead (two saws and a filter that opens with the note); a hollow square; an FM brass of the 80s kind; and three rough ones: a hard-synced saw that screams and growls, a folded sine, and a ring-modulated square through a low sample rate', 'pct');
-  ctl('dVisit', 'x_lead_rough', 'Rough lead: a synth lead driven up to six times harder into a soft clip and made wider: what differs between the two sides is brought up, and a late copy of the middle goes to one side and comes off the other. At 0 the lead is as it was', 'pct');
+  ctl('dVisit', 'x_lead_rough', 'Rough lead: a synth lead driven up to twenty times harder into a soft clip, bent to one side, part of it held at a low sample rate (9 kHz down to 3), and made wider. At 0 the lead is as it was', 'pct');
   ctl('dVisit', 'x_lead_feel', 'Lead phrasing: the hook and the horn\'s answer played as a phrase. It swells and falls away, near notes are joined with a glide, notes sit a little behind the beat, and now and then one has a grace note. At 0 every note is struck alone, as it was', 'pct');
   ctl('dVisit', 'x_horn', 'Horn: how many of the melodica\'s hooks it answers', 'pct');
   ctl('dVisit', 'x_perc', 'Hand drums: a heartbeat and a talking drum', 'pct');
@@ -223,6 +223,7 @@ function buildDials() {
   ctl('dCond', 'x_fx_colour', 'Effects change colour: darker at night, brighter with tension', 'pct');
   ctl('dCond', 'x_strip_sweep', 'Strip sweeps: one voice\'s high-pass sweeps up by itself', 'pct');
   ctl('dCond', 'x_recede', 'Voices recede: the dry sound drops and the echoes stay', 'pct');
+  ctl('dCond', 'x_sit_out', 'Sitting out: a layer (the hats, the chords, the snare, or two of them) fades right out for four, eight or sixteen bars and comes back, leaving its echo. How often', 'pct');
   ctl('dCond', 'x_bass_throw', 'Bass throws: the bass\'s character into the echo', 'pct');
   ctl('dCond', 'x_kick_throw', 'Kick throws: a thinned kick, and the second bass', 'pct');
   ctl('dCond', 'x_brake', 'Tape brake: the echo sinks in pitch into the band\'s return', 'pct');

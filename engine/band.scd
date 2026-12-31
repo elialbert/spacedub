@@ -783,16 +783,25 @@
 	// `dsp/organic.rs`, the same sums).
 
 	// Rougher and wider (`x_lead_rough`; Eli, 2026-12-31: "rougher. wider.
-	// more."), on any of the synth leads: driven up to six times harder
-	// into a soft clip, what differs between the two sides brought up to
-	// three times, and the middle 11 ms late added to one side and taken
-	// from the other (which is gone again when the two are summed). At 0
-	// the lead is as it was.
-	roughFn = { |sig, rough|
-		var r = rough.clip(0, 1), x = Select.ar(r > 0, [sig[0], (sig[0] * (1 + (5 * r))).tanh / (1 + (1.5 * r))]);
-		var y = Select.ar(r > 0, [sig[1], (sig[1] * (1 + (5 * r))).tanh / (1 + (1.5 * r))]);
-		var mid = (x + y) * 0.5, side = (x - y) * 0.5 * (1 + (2 * r)), w = DelayN.ar(mid, 0.02, 0.011) * 0.6 * r;
-		[mid + side + w, mid - side - w];
+	// more."; and of the first of this, which was six times the drive: "i
+	// can barely tell"), on any of the synth leads. Each side is driven up
+	// to twenty-one times harder into a soft clip, bent to one side (which
+	// puts in the octave), and up to seven tenths of it is held at a low
+	// sample rate, from 9 kHz down to 3; what differs between the two sides
+	// is brought up to five times, and the middle 17 ms late is added to
+	// one side and taken from the other (which is gone again when the two
+	// are summed). At 0 the lead is as it was.
+	// (`less`: by so many dB at full, so that a lead is about as loud rough
+	// as it was: measured, one for each lead, as `ROUGH_LESS` in the
+	// browser engine.)
+	roughFn = { |sig, rough, less = 0|
+		var r = rough.clip(0, 1), hold = Impulse.ar(9000 - (6000 * r)), down = (less.neg * r).dbamp;
+		var x = sig.collect { |c|
+			var a = (c * (1 + (20 * r))).tanh, b = a + (0.6 * r * a.abs);
+			Select.ar(r > 0, [c, ((b * (1 - (0.7 * r))) + (Latch.ar(b, hold) * 0.7 * r)) / (1 + (1.2 * r))]);
+		};
+		var mid = (x[0] + x[1]) * 0.5, side = (x[0] - x[1]) * 0.5 * (1 + (4 * r)), w = DelayN.ar(mid, 0.02, 0.017) * 0.9 * r;
+		[mid + side + w, mid - side - w] * down;
 	};
 
 	// The saw: two saws a little apart, one more to either side, and a
@@ -813,7 +822,7 @@
 		var sub = Pulse.ar(f * 0.5, 0.5) * 0.35 * ((freq - 440) / 220).clip(0, 1);
 		var mid = ((s1 + s2) * 0.5) + sub, side = (s1 - s2) * 0.25;
 		var sig = RLPF.ar([mid + side, mid - side], cut, 0.5) * env;
-		sig = roughFn.(sig, rough);
+		sig = roughFn.(sig, rough, 13.5);
 		sig = LPF.ar(HPF.ar(HPF.ar(sig, 220), 220), 9000);
 		sig = warmFn.(sig * amp * (1 - (0.3 * m)) * leadLevel[4] * ((freq / 440).clip(1, 2.5) ** leadUp[4]), crunch * 0.5, warm, 4500);
 		Out.ar(out, Balance2.ar(sig[0], sig[1], pan, 2.sqrt));
@@ -829,7 +838,7 @@
 		var vib = SinOsc.kr(5.6 + Rand(-0.3, 0.3)) * EnvGen.kr(Env([0, 0, 1], [0.18, 0.25])) * 0.0035 * (1 - (0.5 * m));
 		var f = glide * (1 + vib);
 		var sig = (Pulse.ar(f, 0.5 + (SinOsc.kr(0.9) * 0.12)) + (Pulse.ar(f * 2.004, 0.5) * 0.18 * v)) * env;
-		sig = roughFn.([sig, sig], rough);
+		sig = roughFn.([sig, sig], rough, 1);
 		sig = LPF.ar(HPF.ar(HPF.ar(sig, 220), 220), ((freq * 6).clip(1200, 6500) * dark * (1 - (0.4 * m))).min(SampleRate.ir * 0.45));
 		sig = warmFn.(sig * amp * (1 - (0.3 * m)) * leadLevel[5] * ((freq / 440).clip(1, 2.5) ** leadUp[5]), crunch * 0.5, warm, 4500);
 		Out.ar(out, Balance2.ar(sig[0], sig[1], pan, 2.sqrt));
@@ -851,7 +860,7 @@
 		var bell = SinOsc.ar(f * 3.5) * 0.9 * v * EnvGen.ar(Env.perc(0.001, 0.12)) * (1 - sl);
 		var bend = (SinOsc.ar(f) * idx) + bell;
 		var sig = SinOsc.ar(f * [0.9985, 1.0015], bend) * env;
-		sig = roughFn.(sig, rough);
+		sig = roughFn.(sig, rough, 9);
 		sig = LPF.ar(HPF.ar(HPF.ar(sig, 220), 220), (6000 * dark * (1 - (0.35 * m))).min(SampleRate.ir * 0.45));
 		sig = warmFn.(sig * amp * (1 - (0.3 * m)) * leadLevel[6] * ((freq / 440).clip(1, 2.5) ** leadUp[6]), crunch * 0.5, warm, 4500);
 		Out.ar(out, Balance2.ar(sig[0], sig[1], pan, 2.sqrt));
@@ -873,7 +882,7 @@
 		var y = SyncSaw.ar(f * [1, 1.006], f * [1, 1.006] * own);
 		var mid = (y[0] + y[1]) * 0.5, side = (y[0] - y[1]) * 0.3, g = 1.5 + (2.5 * v);
 		var sig = ([mid + side, mid - side] * g).tanh * env;
-		sig = roughFn.(sig, rough);
+		sig = roughFn.(sig, rough, 4);
 		sig = LPF.ar(HPF.ar(HPF.ar(sig, 220), 220), (7000 * dark * (1 - (0.4 * m))).min(SampleRate.ir * 0.45));
 		sig = warmFn.(sig * amp * (1 - (0.3 * m)) * leadLevel[7] * ((freq / 440).clip(1, 2.5) ** leadUp[7]), crunch * 0.5, warm, 4500);
 		Out.ar(out, Balance2.ar(sig[0], sig[1], pan, 2.sqrt));
@@ -892,7 +901,7 @@
 		var amt = (1.5 + (6 * v * (1 - (0.5 * m)))) * EnvGen.ar(Env([0.4, 1, 0.55], [0.03, 0.4], [0, -3]));
 		var oct = SinOsc.ar(f * 2.01) * 0.3;
 		var sig = ((((SinOsc.ar(f * [1, 1.004]) + oct) * amt).fold2(1)) * 1.5).tanh * env;
-		sig = roughFn.(sig, rough);
+		sig = roughFn.(sig, rough, 9);
 		sig = LPF.ar(HPF.ar(HPF.ar(sig, 220), 220), (8000 * dark * (1 - (0.4 * m))).min(SampleRate.ir * 0.45));
 		sig = warmFn.(sig * amp * (1 - (0.3 * m)) * leadLevel[8] * ((freq / 440).clip(1, 2.5) ** leadUp[8]), crunch * 0.5, warm, 4500);
 		Out.ar(out, Balance2.ar(sig[0], sig[1], pan, 2.sqrt));
@@ -912,7 +921,7 @@
 		// (What the low rate folds down into the bass is taken out again:
 		// two more high-passes than the others have.)
 		var sig = HPF.ar(HPF.ar((Latch.ar(mix, Impulse.ar((freq * 8).clip(3000, 9000))) * 3).tanh, 220), 220) * env;
-		sig = roughFn.([sig, sig], rough);
+		sig = roughFn.([sig, sig], rough, 0);
 		sig = LPF.ar(HPF.ar(HPF.ar(sig, 220), 220), (7500 * dark * (1 - (0.4 * m))).min(SampleRate.ir * 0.45));
 		sig = warmFn.(sig * amp * (1 - (0.3 * m)) * leadLevel[9] * ((freq / 440).clip(1, 2.5) ** leadUp[9]), crunch * 0.5, warm, 4500);
 		Out.ar(out, Balance2.ar(sig[0], sig[1], pan, 2.sqrt));

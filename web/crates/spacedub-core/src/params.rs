@@ -443,7 +443,7 @@ impl Desk {
         d.dial("cond_wetness", Func::Regen);
         d.dial("cond_tension", Func::Regen);
         d.dial("x_bass_throw", Func::Regen);
-        for k in ["x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops"] {
+        for k in ["x_kick_throw", "x_strip_sweep", "x_recede", "x_sit_out", "x_causal", "x_news_drops"] {
             d.dial(k, Func::Regen);
         }
         d.dial("x_fx_colour", Func::None);

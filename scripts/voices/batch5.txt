@@ -25,5 +25,7 @@ ring_lo      | melodica | 2.0 | mellow=0.7 synth=0.95 | freq=311 dur=0.6 amp=0.3
 ring_hi      | melodica | 2.0 | mellow=0.7 synth=0.95 | freq=880 dur=0.6 amp=0.4 | like mel5_hi
 saw_rough    | melodica | 2.0 | mellow=0.7 synth=0.1 rough=1 | freq=440 dur=0.6 amp=0.4 | like saw
 sync_rough   | melodica | 2.0 | mellow=0.7 synth=0.6 rough=1 | freq=440 dur=0.6 amp=0.4 | like sync
-fold_rough   | melodica | 2.0 | mellow=0.7 synth=0.8 rough=0.5 | freq=440 dur=0.6 amp=0.4 | like fold
+fold_rough   | melodica | 2.0 | mellow=0.7 synth=0.8 rough=1 | freq=440 dur=0.6 amp=0.4 | like fold
 ring_rough   | melodica | 2.0 | mellow=0.7 synth=0.95 rough=1 | freq=311 dur=0.6 amp=0.34 | like ring_lo
+square_rough | melodica | 2.0 | mellow=0.7 synth=0.3 rough=1 | freq=440 dur=0.6 amp=0.4 | like square
+fm_rough     | melodica | 2.0 | mellow=0.7 synth=0.45 rough=1 | freq=440 dur=0.6 amp=0.4 | like fm

@@ -164,6 +164,9 @@ const CASES: &[Case] = &[
     // conductor lets it in, on two presets and two days.
     Case { n: 67, preset: "dub plate", unix: 1798315200.0, sets: &[("x_mic_inst", 0.5)], station: None },
     Case { n: 68, preset: "acid warehouse", unix: 1798322400.0, sets: &[("x_mic_inst", 1.0)], station: None },
+    // Sitting out (`x_sit_out`): a layer fades right out and comes back.
+    Case { n: 69, preset: "techno", unix: 1798315200.0, sets: &[("x_sit_out", 1.0)], station: None },
+    Case { n: 70, preset: "steppers", unix: 1798322400.0, sets: &[("x_sit_out", 0.5)], station: None },
 ];
 
 /// The repository's config with the presets as they were when the

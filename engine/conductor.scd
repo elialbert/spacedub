@@ -168,6 +168,10 @@
 		var xSweep = get.(\x_strip_sweep) ? 0, xRecede = get.(\x_recede) ? 0;
 		var xCausal = (get.(\x_causal) ? 0) > 0.5, xNews = (get.(\x_news_drops) ? 0) > 0.5;
 		var coolStrip = 0, coolRecede = 0, ix = { |v, n| (v * n).floor.asInteger.min(n - 1) };
+		// Sitting out (`x_sit_out`; Eli, 2026-12-31: "do more with dropping
+		// in and out... more with volume"): a layer leaves and comes back.
+		// A generator of its own: four numbers a phrase.
+		var rSit = rngMake.((sSeed * 59.0) + 5003), xSit = get.(\x_sit_out) ? 0, coolSit = 0;
 		// The second batch (the Lab's "New ideas"): the visitors' reveals
 		// and the tape brake, collected apart and added at the end, so
 		// nothing above sees them.
@@ -399,6 +403,21 @@
 					out.add((type: \recede, name: \recede, voices: who, depth: -8 - (z[3] * 6),
 						from: stp.(bar0, 0), to: stp.(to, 0)));
 					coolRecede = to + 4;
+				};
+			}.value;
+
+			// Sitting out: the hats, the chords, the snare or two of them
+			// fade right out over the first quarter of four, eight or
+			// sixteen bars and come back over the last, and what is left of
+			// them meanwhile is their echo (a recede, 40 dB deep). Not in
+			// the first eight bars; four bars' rest after.
+			{
+				var z = 3.collect { rSit.value };
+				if((z[0] < (xSit * 0.45)) and: { bar0 >= coolSit } and: { bar0 >= 8 }) {
+					var who = [[\hat], [\stab, \skank, \organ], [\snare], [\hat, \snare], [\skank, \organ], [\stab]][ix.(z[1], 6)];
+					var len = [4, 8, 8, 16][ix.(z[2], 4)], to = (bar0 + len).min(washStart);
+					out.add((type: \recede, name: 'sit out', voices: who, depth: -40, from: stp.(bar0, 0), to: stp.(to, 0)));
+					coolSit = to + 4;
 				};
 			}.value;
 
@@ -1646,7 +1665,7 @@
 			(get.(\feel_sparse) ? 0).round(0.05), riddim[\feel]]
 			++ [\x_bass_throw, \x_kick_throw, \x_strip_sweep, \x_recede, \x_causal, \x_news_drops,
 				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch, \x_mc, \x_mic_more, \x_tight_drops, \x_triplets, \x_house_chords, \x_riff_busy, \x_breakdown,
-				\x_break, \x_break_double, \x_break_kind, \x_break_chop, \x_rave, \x_mc_fast, \x_break_set, \x_mic_inst].collect { |k| (get.(k) ? 0).round(0.02) };
+				\x_break, \x_break_double, \x_break_kind, \x_break_chop, \x_rave, \x_mc_fast, \x_break_set, \x_mic_inst, \x_sit_out].collect { |k| (get.(k) ? 0).round(0.02) };
 		// The Story dials that write the script; and, where a pass reads
 		// the script's targets, what makes a drop a target.
 		var reads = ((get.(\x_arc) ? 0) > 0) or: { (get.(\x_switch) ? 0) > 0 };
@@ -1968,6 +1987,7 @@
 			ctx[\deskAdd].(\x_kick_throw, 0, 1, 0, regen);
 			ctx[\deskAdd].(\x_strip_sweep, 0, 1, 0, regen);
 			ctx[\deskAdd].(\x_recede, 0, 1, 0, regen);
+			ctx[\deskAdd].(\x_sit_out, 0, 1, 0, regen);
 			ctx[\deskAdd].(\x_causal, 0, 1, 0, regen);
 			ctx[\deskAdd].(\x_news_drops, 0, 1, 0, regen);
 			ctx[\deskAdd].(\x_fx_colour, 0, 1, 0, { });
