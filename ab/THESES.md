@@ -635,3 +635,15 @@ saws) and `tech house` (the square); "too much: between A and B" on
 `dark rumble` and `dubstep` (0.25); Sitting out: "with, like this".
 Applied: `techno` the synced saw at Rough 50% and x_sit_out 1.0; `tech
 house` the square at Rough 50%; `dark rumble` and `dubstep` Rough 0.25.
+
+**The station's parity failure is found and gone (2026-12-31).** Not
+Wander and not an engine difference. The station takes its mix at the
+start of the riddim in play; where that riddim starts depends on the
+dials the mix has just set; so one switching-on leaves a state that
+depends on what the dials were before. The Rust test switched it on
+once from the day preset (riddim 216 at 21:00 started at ...144.70, mix
+0.4907); the dev engine comes up with the station on, so its fixture
+was of a second switching-on (start ...309.57, mix 0.4967). Wander only
+made the difference visible, because its places print the mixed dials to
+three figures. Both sides now ask three times more and are settled. All
+tests pass.

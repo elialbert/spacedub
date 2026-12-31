@@ -99,7 +99,13 @@ clips unless a preset is named:
 The live engine was off from 11:54 that day: it loads all of this when
 he next starts it.
 
-**Failing on main, known:** `parity::dumps` cases 5 and 6 (the station).
+**The station's parity cases (5 and 6) pass again.** The engines never
+disagreed: what one switching-on of the station leaves depends on the
+dials of before it (the mix is taken at the start of the riddim in play,
+and that start depends on the dials the mix sets), and the test asked
+once where the dev engine, which comes up with the station on, had been
+asked twice. Both now ask until it has settled (`dump` in parity.rs,
+`setup` in scripts/dev-post.py).
 
 ## Next
 

@@ -116,6 +116,19 @@ def setup(preset, unix, sets, station=None):
         send("/sd/station/set", 1, station[0], station[1])
         for k, v in pairs:
             send("/sd/p", k, float(v))
+        # The mix is taken at the start of the riddim in play, and where
+        # that riddim starts depends on the dials the mix has just set
+        # (the tempo, the gaps). So what one switching-on leaves depends
+        # on the dials of before it: on an engine that came up with the
+        # station on, on the hour of the wall clock. Asked for three times
+        # more it has settled, whatever was there before. (The test does
+        # the same: `dump` in parity.rs.)
+        for _ in range(3):
+            time.sleep(0.6)
+            send("/sd/station/set", 1, station[0], station[1])
+            for k, v in pairs:
+                send("/sd/p", k, float(v))
+        time.sleep(0.6)
 
 
 def errors(data):

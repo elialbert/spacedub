@@ -194,9 +194,24 @@ fn dump(case: &Case) -> Vec<String> {
     c.send_band();
     if let Some((day, night)) = case.station {
         c.station_set(true, day, night, 86400.0);
+        // The mix is taken at the start of the riddim in play, and where
+        // that riddim starts depends on the dials the mix has just set. So
+        // what one switching-on leaves depends on the dials of before it.
+        // Asked for three times more, each after the dials have rested and
+        // the day is dealt again, it has settled, whatever was there
+        // before. (The fixtures are posted the same way: `setup` in
+        // scripts/dev-post.py.)
+        for k in 0..3 {
+            c.mono = 5.0 * (k + 1) as f64;
+            c.send_band();
+            c.station_set(true, day, night, 86400.0);
+            for (k, v) in case.sets {
+                c.p(k, *v);
+            }
+        }
     }
     // The dials have rested: a changed day is dealt again.
-    c.mono = 5.0;
+    c.mono += 5.0;
     let list = c.day_list(case.unix);
     let mut out = vec![format!("DAY {} riddims", list.len())];
     for (i, e) in list.iter().enumerate() {
