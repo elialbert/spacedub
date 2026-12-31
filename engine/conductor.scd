@@ -183,6 +183,11 @@
 		var rFreeze = rngMake.((sSeed * 43.0) + 3011), xFreeze = get.(\x_freeze) ? 0;
 		// The drone, a sixth visitor: two numbers a phrase and one a drop.
 		var rDrone = rngMake.((sSeed * 47.0) + 3313), xDrone = get.(\x_drone) ? 0, coolDrone = 0;
+		// The voice as an instrument (`x_mic_inst`; Eli, 2026-12-31: "i
+		// wouldn't want this on for a whole track tho. it's a tool that the
+		// story can build with"), a seventh visitor with a generator of its
+		// own: two numbers a phrase and one a drop.
+		var rVoice = rngMake.((sSeed * 53.0) + 4409), xVoice = get.(\x_mic_inst) ? 0, coolVoice = 0;
 		// Crisp bass returns (`x_tight_drops`, also on in four-on-the-floor and dancehall):
 		// quantize subout drops to 4 or 8 bars so bass always returns on the
 		// phrase downbeat, with body + growl together (no 2-bar clearsub).
@@ -438,6 +443,19 @@
 				};
 			}.value;
 
+			// The voice plays for eight bars, or sixteen: not in the first
+			// sixteen, seldom in the first third, most in the last, and
+			// then leaves it eight bars at the least.
+			{
+				var zv = 2.collect { rVoice.value };
+				if((zv[0] < (xVoice * 0.4 * [0.35, 0.9, 1.3][v[\version]])) and: { bar0 >= coolVoice }
+						and: { bar0 >= 16 } and: { (bar0 + 8) <= washStart }) {
+					var len = if(zv[1] < 0.4) { 16 } { 8 };
+					vis.add((type: \reveal, name: \voice, voice: \micinst, a: zv[1], from: stp.(bar0, 0), to: stp.((bar0 + len).min(washStart), 0)));
+					coolVoice = bar0 + len + 8;
+				};
+			}.value;
+
 			bar0 = bar0 + 4;
 		};
 
@@ -448,7 +466,7 @@
 		// bar, with a hit thrown in for it to sink with, and springs back
 		// on the downbeat.
 		out.select { |g| (g[\type] == \mute) and: { g[\name] != \clearsub } }.do { |d|
-			var z = 3.collect { rVisit.value }, zb = 2.collect { rBrake.value }, zf = rFreeze.value, zd = rDrone.value;
+			var z = 3.collect { rVisit.value }, zb = 2.collect { rBrake.value }, zf = rFreeze.value, zd = rDrone.value, zv = rVoice.value;
 			var long = (d[\to] - d[\from]) >= 32, ret = d[\to] < stp.(washStart, 0);
 			// The cloud stops listening for the length of a drop of four
 			// bars or more that leaves a space (`x_freeze`): what it last
@@ -463,6 +481,12 @@
 					and: { [\subout, \bassroom, \chordsout].includes(d[\name]) }
 					and: { vis.every { |g| (g[\voice] != \drone) or: { g[\to] <= d[\from] } or: { g[\from] >= d[\to] } } }) {
 				vis.add((type: \reveal, name: \drone, voice: \drone, a: zd, from: d[\from], to: (d[\from] + 128).min(d[\to])));
+			};
+			// Or the voice has the space a drop of four bars or more leaves,
+			// where it is not there already.
+			if((zv < (xVoice * 0.5)) and: { (d[\to] - d[\from]) >= 64 }
+					and: { vis.every { |g| (g[\voice] != \micinst) or: { g[\to] <= d[\from] } or: { g[\from] >= d[\to] } } }) {
+				vis.add((type: \reveal, name: \voice, voice: \micinst, a: zv, from: d[\from], to: d[\to]));
 			};
 			if((d[\name] == \bassroom) and: { z[0] < xPerc } and: { long }) {
 				vis.add((type: \reveal, name: 'hand drums', voice: \perc, a: z[1], from: d[\from], to: d[\to]));
@@ -1622,7 +1646,7 @@
 			(get.(\feel_sparse) ? 0).round(0.05), riddim[\feel]]
 			++ [\x_bass_throw, \x_kick_throw, \x_strip_sweep, \x_recede, \x_causal, \x_news_drops,
 				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch, \x_mc, \x_mic_more, \x_tight_drops, \x_triplets, \x_house_chords, \x_riff_busy, \x_breakdown,
-				\x_break, \x_break_double, \x_break_kind, \x_break_chop, \x_rave, \x_mc_fast, \x_break_set].collect { |k| (get.(k) ? 0).round(0.02) };
+				\x_break, \x_break_double, \x_break_kind, \x_break_chop, \x_rave, \x_mc_fast, \x_break_set, \x_mic_inst].collect { |k| (get.(k) ? 0).round(0.02) };
 		// The Story dials that write the script; and, where a pass reads
 		// the script's targets, what makes a drop a target.
 		var reads = ((get.(\x_arc) ? 0) > 0) or: { (get.(\x_switch) ? 0) > 0 };

@@ -160,6 +160,10 @@ const CASES: &[Case] = &[
     Case { n: 64, preset: "space echo", unix: 1798315080.0, sets: &[("x_between", 1.0)], station: None },
     Case { n: 65, preset: "deep house", unix: 1798315200.0, sets: &[("x_between", 0.5)], station: None },
     Case { n: 66, preset: "jungle dub", unix: 1798322400.0, sets: &[("x_between", 1.0)], station: None },
+    // The voice as an instrument is the story's (`x_mic_inst`): where the
+    // conductor lets it in, on two presets and two days.
+    Case { n: 67, preset: "dub plate", unix: 1798315200.0, sets: &[("x_mic_inst", 0.5)], station: None },
+    Case { n: 68, preset: "acid warehouse", unix: 1798322400.0, sets: &[("x_mic_inst", 1.0)], station: None },
 ];
 
 /// The repository's config with the presets as they were when the

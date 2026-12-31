@@ -355,6 +355,7 @@ DUMP gesture throw feed snare.throw_echo 560-571
 DUMP gesture set kick thinned kick.hpf 623-629    
 DUMP gesture throw kick to spring kick.throw_spring 623-626    
 DUMP gesture stripsweep skank sweep skank.hpf 640-704  2574.0831543024  
+DUMP gesture reveal voice  640-768   0.63330979721309 
 DUMP gesture ghost skank ghost  739-744    
 DUMP gesture throw skank to echo skank.throw_echo 739-742    
 DUMP gesture throw signature: skank to echo skank.throw_echo 755-758    
@@ -365,6 +366,7 @@ DUMP gesture news mc  776-824   0.78257719696619 0.78387475515896
 DUMP gesture stripsweep stab sweep stab.hpf 800-832  2999.7930542147  
 DUMP gesture throw skank to echo skank.throw_echo 819-822    
 DUMP gesture stripsweep organ sweep organ.hpf 896-960  1650.3663322403  
+DUMP gesture reveal voice  896-1024   0.45623223923903 
 DUMP gesture ghost snare ghost  955-960    
 DUMP gesture throw snare to echo snare.throw_echo 955-958    
 DUMP gesture throw snare to echo snare.throw_echo 955-958    
@@ -379,6 +381,7 @@ DUMP gesture set kick thinned kick.hpf 1135-1141
 DUMP gesture throw kick to echo kick.throw_echo 1135-1138    
 DUMP gesture news mc  1152-1188   0.41771418620726 0.48148241056198
 DUMP gesture stripsweep stab sweep stab.hpf 1152-1216  562.04093678387  
+DUMP gesture reveal voice  1152-1280   0.99070413875892 
 DUMP gesture throw mic to spring mic.throw_spring 1174-1186    
 DUMP gesture mic recording  1174-1198   0.59726021513215 0.34784464414597
 DUMP gesture set kick thinned kick.hpf 1215-1221    
@@ -390,6 +393,7 @@ DUMP gesture swell chords phaser swell x_phase_chords 1408-1472  0.84
 DUMP gesture news mc  1408-1444   0.54314794882347 0.29463765783917
 DUMP gesture mute outro  1408-1664 [ bass, growl, mid ]   
 DUMP gesture mic recording  1414-1438   0.12066103523628 0.4288318904251
+DUMP gesture reveal voice  1472-1600   0.54873200997186 
 DUMP gesture ghost snare ghost  1499-1504    
 DUMP gesture throw snare to spring snare.throw_spring 1499-1502    
 DUMP gesture throw roll to echo snare.throw_echo 1534-1537    

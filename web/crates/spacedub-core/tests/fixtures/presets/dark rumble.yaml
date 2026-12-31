@@ -11,6 +11,8 @@
 # From the A/B page (2026-12-30, Eli's answers; ab/THESES.md has each): Machine drums 60% (q002), Metal chords 35% from 72 (q088).
 # As on techno (A/B q114, q115 of 2026-12-31; Eli: 'we can't be messing with the beat to the point where things sound clicky or offbeat'): x_squelch 0 (was 0.28), snare.send_chamber -60 (was -16).
 # A/B of 2026-12-31, afternoon (q150): snare.send_chamber -24 (was -60 since the morning, -16 before).
+# A/B of 2026-12-31 (q170 to q172): the voice as an instrument, which the conductor lets in and out (Eli: 'it's a tool that the story can build with'): x_mic_inst 0.5 (q169).
+# A/B of 2026-12-31 (rough synth leads): x_lead_synth 0.6, the synced saw (q178: 'i'd love to hear other options still').
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.4
@@ -258,10 +260,12 @@ x_kick_throw: 0.05
 x_kick_ver: 0.0
 x_kit: 0.6
 x_lead_feel: 0.4
+x_lead_synth: 0.6
 x_lead_voice: 0.0
 x_mc: 0.15
 x_melodica: 0.0
 x_melodica_mellow: 0.7
+x_mic_inst: 0.5
 x_mic_more: 0.35
 x_mic_vary: 0.75
 x_micro: 0.48

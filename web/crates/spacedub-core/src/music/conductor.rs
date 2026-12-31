@@ -577,6 +577,11 @@ impl Controller {
         let mut r_drone = Rng::new((s_seed * 47.0) + 3313.0);
         let x_drone = self.get("x_drone");
         let mut cool_drone = 0i64;
+        // The voice as an instrument (`x_mic_inst`), a seventh visitor with
+        // a generator of its own: two numbers a phrase and one a drop.
+        let mut r_voice = Rng::new((s_seed * 53.0) + 4409.0);
+        let x_voice = self.get("x_mic_inst");
+        let mut cool_voice = 0i64;
         // Crisp bass returns (`x_tight_drops`, also on in four-on-the-floor and dancehall).
         let x_tight = self.get("x_tight_drops") > 0.5 || self.get("x_four_floor") > 0.5 || self.get("x_dancehall") > 0.5;
         // (The MC's fast cadence by itself, `x_mc_fast`: from half way the
@@ -896,6 +901,21 @@ impl Controller {
                 }
             }
 
+            // The voice plays for eight bars, or sixteen: not in the first
+            // sixteen, seldom in the first third, most in the last, and
+            // then leaves it eight bars at the least.
+            {
+                let zv = [r_voice.next(), r_voice.next()];
+                if zv[0] < (x_voice * 0.4 * [0.35, 0.9, 1.3][v.version]) && bar0 >= cool_voice && bar0 >= 16 && (bar0 + 8) <= wash_start {
+                    let len = if zv[1] < 0.4 { 16 } else { 8 };
+                    let mut g = gesture(GType::Reveal, "voice", stp(bar0, 0), stp((bar0 + len).min(wash_start), 0));
+                    g.voice = Some("micinst");
+                    g.a = Some(zv[1]);
+                    vis.push(g);
+                    cool_voice = bar0 + len + 8;
+                }
+            }
+
             bar0 += 4;
         }
 
@@ -907,6 +927,7 @@ impl Controller {
             let zb = [r_brake.next(), r_brake.next()];
             let zf = r_freeze.next();
             let zd = r_drone.next();
+            let zv = r_voice.next();
             let long = (d.to - d.from) >= 32;
             let ret = d.to < stp(wash_start, 0);
             // The cloud stops listening for the length of a drop of four
@@ -925,6 +946,14 @@ impl Controller {
                 let mut g = gesture(GType::Reveal, "drone", d.from, (d.from + 128).min(d.to));
                 g.voice = Some("drone");
                 g.a = Some(zd);
+                vis.push(g);
+            }
+            // Or the voice has the space a drop of four bars or more leaves,
+            // where it is not there already.
+            if zv < (x_voice * 0.5) && (d.to - d.from) >= 64 && vis.iter().all(|g| g.voice != Some("micinst") || g.to <= d.from || g.from >= d.to) {
+                let mut g = gesture(GType::Reveal, "voice", d.from, d.to);
+                g.voice = Some("micinst");
+                g.a = Some(zv);
                 vis.push(g);
             }
             if d.name == "bassroom" && z[0] < x_perc && long {
@@ -2451,7 +2480,7 @@ impl Controller {
             round_to(self.get("feel_sparse"), 0.05),
         ];
         key.extend(r.feel.unwrap_or([-1.0; 19]));
-        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy", "x_breakdown", "x_break", "x_break_double", "x_break_kind", "x_break_chop", "x_rave", "x_mc_fast", "x_break_set"] {
+        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy", "x_breakdown", "x_break", "x_break_double", "x_break_kind", "x_break_chop", "x_rave", "x_mc_fast", "x_break_set", "x_mic_inst"] {
             key.push(round_to(self.get(k), 0.02));
         }
         // The Story dials that write the script; and, where a pass reads

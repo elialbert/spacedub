@@ -537,3 +537,26 @@ square, FM, sync, fold, ring), and the three presets that had it were
 moved to the same instruments (`techno` 0.1, `melodic techno` and
 `halftime` 0.25). Both engines within 0.6 dB of each other on one note
 (scripts/voices/batch5.txt). q173 to q178 ask.
+
+**The syncopated voice heard, and the rough leads** (q170 to q178).
+Voice: `tech house` 100%, "i kinda like c. i wouldn't want this on for a
+whole track tho. it's a tool that the story can build with"; `techno`
+and `dub plate` 50%. Leads: `techno` "b c d are good. keep going too.
+rougher. wider. more."; `dancehall` the synced saw; `dubstep` the folded
+sine ("D ends up cheesy here"); `dark rumble` the synced saw ("i'd love
+to hear other options still idk"); `tech house`, `footwork` none.
+Applied: `x_lead_synth` on `dancehall` 0.6, `dubstep` 0.8, `dark rumble`
+0.6 (it has no lead visits, so it is not heard there yet).
+
+**The voice is the story's now.** A seventh visitor in the conductor
+(`rVoice`, a generator of its own, so no other gesture moved): a reveal
+named "voice" for eight or sixteen bars, not in the first sixteen, seldom
+in the first third, most in the last, eight bars' rest after; and
+sometimes in the space a drop of four bars or more leaves. The dial is
+how often, and how many notes. With the conductor off the sequencer's
+own phrases stand. Parity cases 67 and 68. On in `techno`, `dub plate`,
+`dark rumble` (50%) and `tech house` (100%). q179 to q181 ask whether it
+comes and goes as it should.
+
+Still owed from his list: rougher and wider leads; stereo; more story
+(other instruments in and out, level).

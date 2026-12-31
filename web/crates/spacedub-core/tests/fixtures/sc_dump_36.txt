@@ -401,6 +401,7 @@ DUMP gesture stripsweep hat sweep hat.hpf 1088-1152  885.05508411892
 DUMP gesture reveal horn  1088-1152   0.20286246771126 
 DUMP gesture reveal melodica  1088-1152   0.20286246771126 
 DUMP gesture recede recede  1088-1216 [ stab ]   
+DUMP gesture reveal voice  1088-1216   0.58180928536775 
 DUMP gesture set kick thinned kick.hpf 1127-1133    
 DUMP gesture throw kick to spring kick.throw_spring 1127-1130    
 DUMP gesture swell hat phaser swell x_phase_hat 1184-1216  0.68  
@@ -424,6 +425,7 @@ DUMP gesture mute chordsout  1472-1536 [ stab, skank, organ ]
 DUMP gesture news headline  1472-1520   0.041130395159652 
 DUMP gesture recede recede  1472-1600 [ snare ]   
 DUMP gesture stripsweep skank sweep skank.hpf 1472-1536  2474.144905725  
+DUMP gesture reveal voice  1472-1728   0.10606299485362 
 DUMP gesture throw brake feed snare.throw_echo 1516-1524    
 DUMP gesture brake tape brake  1520-1536  1.7773211364529  
 DUMP gesture strike strike  1536-1537    
@@ -456,6 +458,7 @@ DUMP gesture strike strike  1856-1857
 DUMP gesture throw snare to chamber snare.throw_chamber 1895-1898    
 DUMP gesture mute chordsout  1920-1984 [ stab, skank, organ ]   
 DUMP gesture news mc  1920-1956   0.45121443478913 0.57198170599154
+DUMP gesture reveal voice  1920-1984   0.19196200845389 
 DUMP gesture set kick thinned kick.hpf 1927-1933    
 DUMP gesture throw kick to echo kick.throw_echo 1927-1930    
 DUMP gesture throw mc to echo news.throw_echo 1946-1960    
@@ -468,6 +471,7 @@ DUMP gesture throw kick to spring kick.throw_spring 2007-2010
 DUMP gesture mic recording  2022-2046   0.93320315002147 0.64925468650146
 DUMP gesture mute bassroom  2048-2112 [ kick, snare, hat, stab, skank, organ ]   
 DUMP gesture reveal hand drums  2048-2176   0.55158324099685 
+DUMP gesture reveal voice  2048-2176   0.61758540180399 
 DUMP gesture throw growl to spring growl.throw_spring 2063-2066    
 DUMP gesture smear smear  2064-2080  0.66666666666667  
 DUMP gesture throw growl to echo growl.throw_echo 2079-2082    

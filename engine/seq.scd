@@ -1998,7 +1998,12 @@
 			// figure's places sound, and now and then a note between them.
 			var micPat = [[0, 3, 6, 8, 11, 14], [0, 3, 6, 10, 12], [2, 5, 8, 11, 14], [1, 4, 7, 10, 13], [0, 3, 7, 10, 14]]
 				[((hash.(seed, sec, 423) * 5).floor.asInteger.min(4) + (bar % 2) + if((bar % 4) == 3) { 2 } { 0 }) % 5];
-			if((hash.(seed, bar div: 4, 421) < (0.35 + (0.65 * xInst)))
+			// With the conductor on, it plays where the story has let it in
+			// (the reveals named "voice"); with it off, a phrase of four
+			// bars is played or left out by the dial.
+			var letIn = if((get.(\cond_auto) ? 1) > 0.5) { (ctx[\revealsAt] !? { |f| f.(n) } ? []).any { |g| g[\voice] == \micinst } }
+				{ hash.(seed, bar div: 4, 421) < (0.35 + (0.65 * xInst)) };
+			if(letIn
 					and: { if(micPat.includes(step)) { hash.(seed, at, 403) < (0.45 + (0.55 * xInst)) } { hash.(seed, at, 404) < (0.05 * xInst) } }) {
 				var penta = pentaOf.(riddim[\mode]);
 				var turns = if(hash.(seed, sec, 411) < 0.5) { 1 } { 2 };
