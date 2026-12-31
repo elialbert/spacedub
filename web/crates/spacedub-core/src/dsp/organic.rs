@@ -26,12 +26,14 @@ pub struct Dials {
     /// a folded sine, a ring-modulated square through a low sample rate.
     /// Over `lead` when up.
     pub synth: f32,
+    /// `x_lead_rough`: a synth lead driven harder and made wider.
+    pub rough: f32,
     /// The band's trim as an amplitude (`band_trim`).
     pub trim: f32,
 }
 impl Default for Dials {
     fn default() -> Dials {
-        Dials { warm: 0.0, lead: 0.0, synth: 0.0, trim: 0.398_107_17 }
+        Dials { warm: 0.0, lead: 0.0, synth: 0.0, rough: 0.0, trim: 0.398_107_17 }
     }
 }
 impl Dials {
@@ -2358,6 +2360,10 @@ pub struct SynthLead {
     sph: [f64; 2],
     lat_ph: f64,
     lat: f32,
+    // Rougher and wider (`x_lead_rough`): by how much, and the delay
+    // that makes two sides of one.
+    rough: f32,
+    wide: Option<Delay>,
 }
 
 /// `fold2(1)`: what is over 1 or under -1 is turned back.
@@ -2380,6 +2386,12 @@ impl SynthLead {
             _ => (0.004, 0.08, 0.9, 5.6, 0.18),
         };
         self.kind = kind;
+        self.rough = clipf(d.rough, 0.0, 1.0);
+        match self.wide.as_mut() {
+            Some(w) => w.clear(),
+            None if self.rough > 0.0 => self.wide = Some(Delay::new(0.02, cx.sr)),
+            None => {}
+        }
         self.h.start(born, wait, att + a.hold + rel, cx.sr);
         self.env = Env::new(&[0.0, 1.0, sus, 0.0], &[att, a.hold, rel], &[Curve::Num(2.0), Curve::Lin, Curve::Num(-3.0)]);
         self.glide = Line::exp(a.from, a.freq, a.slide, kr);
@@ -2515,9 +2527,30 @@ impl SynthLead {
                     [self.car[0].next_pm(f * 0.9985, bend, cx.isr), self.car[1].next_pm(f * 1.0015, bend, cx.isr)]
                 }
             };
+            o[0] *= e;
+            o[1] *= e;
+            // Rougher and wider (`x_lead_rough`; Eli: "rougher. wider.
+            // more."): driven up to six times harder into a soft clip, what
+            // differs between the sides brought up to three times, and the
+            // middle 11 ms late added to one side and taken from the other
+            // (which is gone again when the two are summed).
+            if self.rough > 0.0 {
+                let r = self.rough;
+                let x0 = (o[0] * (1.0 + 5.0 * r)).tanh() / (1.0 + 1.5 * r);
+                let x1 = (o[1] * (1.0 + 5.0 * r)).tanh() / (1.0 + 1.5 * r);
+                let (m, sd) = ((x0 + x1) * 0.5, (x0 - x1) * 0.5 * (1.0 + 2.0 * r));
+                let w = match self.wide.as_mut() {
+                    Some(dl) => {
+                        dl.write(m);
+                        dl.tap((0.011 * cx.sr) as usize) * 0.6 * r
+                    }
+                    None => 0.0,
+                };
+                o = [m + sd + w, m - sd - w];
+            }
             let tick = self.cr[0].will_tick();
             for (c, x) in o.iter_mut().enumerate() {
-                let y = self.hp[c][0].next(*x * e);
+                let y = self.hp[c][0].next(*x);
                 let y = self.hp[c][1].next(y);
                 let y = self.lp[c].next(y) * lvl;
                 *x = if c == 0 { self.cr[0].next(y) } else { self.cr[1].next_with(y, tick) };

@@ -145,7 +145,12 @@ pub mod ctl {
     pub const BAND_TRIM: usize = B + 65;
     /// `x_lead_synth`: which synth lead, over `NG_LEAD` when up.
     pub const NG_LEAD_SYNTH: usize = B + 66;
-    pub const N: usize = B + 67;
+    /// `x_spread`: how far each strip is moved to its own place between
+    /// the speakers.
+    pub const SP_SPREAD: usize = B + 67;
+    /// `x_lead_rough`: more drive and more width on a synth lead.
+    pub const NG_LEAD_ROUGH: usize = B + 68;
+    pub const N: usize = B + 69;
 
     /// What every control is before the desk has set it: the SynthDefs'
     /// own defaults.

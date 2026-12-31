@@ -293,6 +293,8 @@ impl Desk {
         d.dial("x_warm_crunch", Func::Ctl(ctl::NG_WARM, Conv::Lin));
         d.dial("x_lead_voice", Func::Ctl(ctl::NG_LEAD, Conv::Lin));
         d.dial("x_lead_synth", Func::Ctl(ctl::NG_LEAD_SYNTH, Conv::Lin));
+        d.dial("x_lead_rough", Func::Ctl(ctl::NG_LEAD_ROUGH, Conv::Lin));
+        d.dial("x_spread", Func::Ctl(ctl::SP_SPREAD, Conv::Lin));
         d.dial("x_lead_feel", Func::None);
         // The ring modulator on the echo's return, and its sine's pitch.
         d.dial("x_ring", Func::Ctl(ctl::RG_MIX, Conv::Lin));

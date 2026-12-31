@@ -380,6 +380,7 @@ fn voices(args: &Args) {
                 "warm" => band.dials.warm = v,
                 "lead" => band.dials.lead = v,
                 "synth" => band.dials.synth = v,
+                "rough" => band.dials.rough = v,
                 "mellow" => band.mellow = v,
                 "trim" => band.dials.trim = 10f32.powf(v / 20.0),
                 _ => panic!("no dial called {}", k),

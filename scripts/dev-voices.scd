@@ -25,7 +25,7 @@ var next = { |i|
 		var list = List.new, id = 1000;
 		dials.clear;
 		pairs.(f[3] ? "").do { |kv| dials[kv[0].asSymbol] = kv[1].asFloat };
-		ctx[\ngWarm] = dials[\warm] ? 0; ctx[\ngLead] = dials[\lead] ? 0; ctx[\ngLeadSynth] = dials[\synth] ? 0;
+		ctx[\ngWarm] = dials[\warm] ? 0; ctx[\ngLead] = dials[\lead] ? 0; ctx[\ngLeadSynth] = dials[\synth] ? 0; ctx[\ngLeadRough] = dials[\rough] ? 0;
 		ctx[\melodicaMellow] = dials[\mellow] ? 0;
 		// ("3x8": eight of the note, three seconds apart.)
 		times.do { |t|

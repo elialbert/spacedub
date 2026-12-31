@@ -234,9 +234,13 @@
 	SynthDef(\sdStrip, { |in = 0, out = 0, busE = 0, busS = 0, busC = 0,
 			fader = 1, mute = 0, hpf = 20, pre = 0, throwLvl = 1,
 			sendE = 0, sendS = 0, sendC = 0, throwE = 0, throwS = 0, throwC = 0,
-			ride = 1, t_duck = 0, duckAmt = 0, shelf = 0, phaser = 0, phRate = 0.18, phFb = 0, lvBus = 0|
-		var sig, filt, post, src, useHpf, preL, toDesk, lvTr;
+			ride = 1, t_duck = 0, duckAmt = 0, shelf = 0, phaser = 0, phRate = 0.18, phFb = 0, lvBus = 0, bal = 0|
+		var sig, filt, post, src, useHpf, preL, toDesk, lvTr, balNow = (Lag.kr(bal.clip(-1, 1), 0.1) + 1) * 0.25pi;
 		sig = In.ar(in, 2);
+		// Where the strip sits between the speakers (`x_spread`): to one
+		// side by `bal`, at equal power; in the middle, 0, each side is as
+		// it came. Its sends go where it goes.
+		sig = sig * (2.sqrt * [balNow.cos, balNow.sin]);
 		// Down in 5 ms, held for 50, back over a fifth of a second.
 		sig = sig * (1 - (EnvGen.kr(Env([0, 1, 1, 0], [0.005, 0.05, 0.2], [\lin, \lin, \sine]), t_duck) * duckAmt.clip(0, 0.68)));
 		sig = BLowShelf.ar(sig, 80, 1, Lag.kr(shelf.clip(0, 6), 0.1));
@@ -1093,6 +1097,17 @@
 			// and which of its three kinds: chorus, ensemble (from a third),
 			// flanger (from two thirds). Each synth pauses itself at 0.
 			add.(\x_chorus, 0, 1, 0, { |v| choruses.do { |c| c.set(\mix, v); if(v > 0.0001) { c.run(true) } } });
+			// The spread (`x_spread`; Eli, 2026-12-31: "another thing we
+			// havent played with yet very much is stereo separation"; a
+			// render of techno had its side 40 dB under its middle): each of
+			// the strips that is not the bass or the drums' middle is moved
+			// to a place of its own between the speakers, this far at full.
+			// The bass, the kick and the snare stay in the middle. (The same
+			// places as `SPREAD` in the browser engine's `dsp/engine.rs`.)
+			add.(\x_spread, 0, 1, 0, { |v|
+				[\hat, 0.8, \stab, -0.7, \skank, 0.7, \organ, -0.4, \melodica, 0.5, \perc, -0.9, \sigh, 0.6, \siren, -0.8,
+					\horn, -0.6, \drone, 0.4].pairsDo { |n, off| strips[n] !? { |st| st.set(\bal, off * v) } };
+			});
 			add.(\x_chorus_kind, 0, 1, 0, { |v| choruses.do { |c| c.set(\kind, v) } });
 			// The sequencer says how long a bar is: the flanger's sweep.
 			ctx[\chorusBar] = { |secs| choruses.do { |c| c.set(\bar, secs) } };
@@ -1114,6 +1129,7 @@
 			add.(\x_warm_crunch, 0, 1, 0, { |v| ctx[\ngWarm] = v });
 			add.(\x_lead_voice, 0, 1, 0, { |v| ctx[\ngLead] = v });
 			add.(\x_lead_synth, 0, 1, 0, { |v| ctx[\ngLeadSynth] = v });
+			add.(\x_lead_rough, 0, 1, 0, { |v| ctx[\ngLeadRough] = v });
 			add.(\x_lead_feel, 0, 1, 0, { });
 			// The ring modulator on the echo's return, and its sine's pitch:
 			// fixed under a half, tuned to the key from a half. The synth

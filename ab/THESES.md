@@ -476,9 +476,10 @@ In his words, in the order he said them:
    that are interesting. play them as an instrument instead of an
    effect." Built as `x_mic_inst` (below).
 2. **Stereo.** "another thing we havent played with yet very much is
-   stereo separation, right? besides the one acid thinger". Measured: a
-   render of `techno` has its side 38 to 42 dB under its middle, so the
-   mix is close to mono. Nothing built.
+   stereo separation, right? besides the one acid thinger". Measured (corrected: the
+   renderer's "side" is a level in dBFS, not under the middle): a render
+   of `techno` has its side 21 to 27 dB under the whole mix. Narrow, not
+   mono. `x_spread` built (below).
 3. **Uglier synths.** "more options for synth instruments that sound a
    lot weirder... synth, driven, rough, heavy, ugly." The three synth
    leads are clean. Nothing built.
@@ -560,3 +561,17 @@ comes and goes as it should.
 
 Still owed from his list: rougher and wider leads; stereo; more story
 (other instruments in and out, level).
+
+**Spread and Rough lead, built 2026-12-31** (his "keep building from our
+plan"; of the leads, "rougher. wider. more.").
+- `x_spread` (0 = as before): each strip that is not the bass, the kick
+  or the snare goes to a place of its own between the speakers at equal
+  power (hat +0.8, stab -0.7, skank +0.7, organ -0.4, lead +0.5, hand
+  drums -0.9, sigh +0.6, siren -0.8, horn -0.6, drone +0.4 at full), and
+  its sends go with it. On `tech house` the side comes up 2 dB at full;
+  it is the quiet strips that move, so the number is small. q195 to q198.
+- `x_lead_rough` (0 = as before), on any synth lead: up to six times the
+  drive into a soft clip, the sides' difference up to three times, and
+  the middle 11 ms late on one side and off the other. Both engines
+  within 0.5 dB on four notes. q186 to q190.
+Still owed: more story (other instruments in and out, level).

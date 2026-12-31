@@ -17,7 +17,7 @@ use super::band::{Band, Cx};
 use super::desk::{Chamber, Chorus, Clip, Cloud, DeskOut, DevIn, DrumBus, Echo, Gate, MicPlay, News, Ring, Room, Rumble, Spring, Stereo, Strip, Tape, Tunnel, DRUM_STRIPS, ZERO};
 use super::master::{Master, Meter, Tone};
 use super::organic::Dials;
-use super::ugens::{clipf, SUB};
+use super::ugens::{clipf, Lag, SUB};
 use crate::events::{ctl, Event, NSTRIP, S_CHAMBER, S_ECHO, S_MIC, S_NEWS, S_ROOM, S_SPRING, S_TAPE};
 use crate::prng::Xo;
 use crate::safety;
@@ -62,6 +62,7 @@ pub struct Engine {
     /// Where each recording is loudest (`mic_spots`), for the voice as an
     /// instrument.
     pub mic_spots: Vec<Vec<f32>>,
+    spread_lag: Lag,
     pub news_clips: Vec<Clip>,
     dev_in: DevIn,
     tones: [Tone; 2],
@@ -131,6 +132,7 @@ impl Engine {
             news: Default::default(),
             mic_clips: Vec::new(),
             mic_spots: Vec::new(),
+            spread_lag: Lag::new(0.1, sr / SUB as f32),
             news_clips: Vec::new(),
             dev_in: DevIn::default(),
             tones: Default::default(),
@@ -197,7 +199,7 @@ impl Engine {
             Event::Note { voice, p, .. } => {
                 self.band.mellow = clipf(self.ctl[ctl::ML_MELLOW], 0.0, 1.0);
                 let dial = |i: usize| clipf(self.ctl[i], 0.0, 1.0);
-                self.band.dials = Dials { warm: dial(ctl::NG_WARM), lead: dial(ctl::NG_LEAD), synth: dial(ctl::NG_LEAD_SYNTH), trim: self.ctl[ctl::BAND_TRIM] };
+                self.band.dials = Dials { warm: dial(ctl::NG_WARM), lead: dial(ctl::NG_LEAD), synth: dial(ctl::NG_LEAD_SYNTH), rough: dial(ctl::NG_LEAD_ROUGH), trim: self.ctl[ctl::BAND_TRIM] };
                 let mut cx = Cx { sr: self.sr, isr: 1.0 / self.sr, lowest: safety::LOWEST_HZ as f32, rng: &mut self.rng };
                 self.band.note(voice, &p, wait, &mut cx);
             }
@@ -268,6 +270,12 @@ impl Engine {
     }
 
 }
+
+/// Where each strip goes at full spread (`x_spread`): the hat, the stab,
+/// the skank, the organ, the lead, the hand drums, the sigh, the siren, the
+/// horn and the drone. The bass, the kick and the snare stay in the middle.
+/// The same places as desk.scd's.
+const SPREAD: [(usize, f32); 10] = [(5, 0.8), (6, -0.7), (7, 0.7), (8, -0.4), (9, 0.5), (10, -0.9), (11, 0.6), (12, -0.8), (13, -0.6), (14, 0.4)];
 
 /// Where a recording is loudest: up to six places, the loudest first,
 /// 0.3 s apart or more and half a second or more before the end (the
@@ -406,9 +414,22 @@ impl Engine {
         let mut sends: [Stereo; 3] = [ZERO; 3];
         // (What the drum strips put on the desk is kept beside it while
         // the drum bus runs: the bus adds what it makes of that, less it.)
+        let spread = self.spread_lag.next(clipf(self.ctl[ctl::SP_SPREAD], 0.0, 1.0));
         let bussed = self.drum_bus.wanted(&self.ctl);
         let mut drums: Stereo = ZERO;
         for i in 0..S_ECHO {
+            // The spread (`x_spread`): the strip to its own place between
+            // the speakers, at equal power. At 0 nothing is touched.
+            if spread > 1e-5 {
+                if let Some((_, off)) = SPREAD.iter().find(|(k, _)| *k == i) {
+                    let at = ((off * spread) + 1.0) * std::f32::consts::FRAC_PI_4;
+                    let (gl, gr) = (std::f32::consts::SQRT_2 * at.cos(), std::f32::consts::SQRT_2 * at.sin());
+                    for k in 0..SUB {
+                        self.in_bus[i][0][k] *= gl;
+                        self.in_bus[i][1][k] *= gr;
+                    }
+                }
+            }
             let c = &self.ctl[ctl::strip(i, 0)..ctl::strip(i + 1, 0)];
             let was = desk;
             self.strips[i].process(&self.in_bus[i], self.live[i], c, &mut desk, &mut sends, sr);

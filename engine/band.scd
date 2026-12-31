@@ -29,6 +29,7 @@
 		sweep: \sigh, super: \stab, superPad: \organ, mperc: \perc, eight: \bass);
 	// The lowest note the sub is allowed: nothing is played below it.
 	var lowest = ctx[\lowestHz] ? 36.7;
+	var roughFn;
 	var crunchFn, warmFn, tonal = List.new, leadDefs, leadLevel, leadUp, voxLevel, keysLevel, drumLevel, orgDefs, velOf, argOf, withAmp, noGlide;
 	var tonalNames = IdentitySet[\sdMelodica];
 	// Machine drums (`x_kit`), set by measurement so that each drum peaks
@@ -781,12 +782,25 @@
 	// average, measured in the browser engine (`SynthLead` in
 	// `dsp/organic.rs`, the same sums).
 
+	// Rougher and wider (`x_lead_rough`; Eli, 2026-12-31: "rougher. wider.
+	// more."), on any of the synth leads: driven up to six times harder
+	// into a soft clip, what differs between the two sides brought up to
+	// three times, and the middle 11 ms late added to one side and taken
+	// from the other (which is gone again when the two are summed). At 0
+	// the lead is as it was.
+	roughFn = { |sig, rough|
+		var r = rough.clip(0, 1), x = Select.ar(r > 0, [sig[0], (sig[0] * (1 + (5 * r))).tanh / (1 + (1.5 * r))]);
+		var y = Select.ar(r > 0, [sig[1], (sig[1] * (1 + (5 * r))).tanh / (1 + (1.5 * r))]);
+		var mid = (x + y) * 0.5, side = (x - y) * 0.5 * (1 + (2 * r)), w = DelayN.ar(mid, 0.02, 0.011) * 0.6 * r;
+		[mid + side + w, mid - side - w];
+	};
+
 	// The saw: two saws a little apart, one more to either side, and a
 	// square an octave under (not under a note whose octave under is in
 	// the bass), through a resonant low-pass that opens with the note,
 	// the wider the harder it is played, and closes part of the way.
 	SynthDef(\sdLeadSaw, { |out = 0, freq = 440, amp = 1, dur = 0.5, pan = -0.12, deep = 0, crunch = 0, mellow = 0,
-			warm = 0, vel = 0.85, from = 0, slide = 0.001, slur = 0|
+			warm = 0, vel = 0.85, from = 0, slide = 0.001, slur = 0, rough = 0|
 		var hold = dur.max(0.08), m = mellow.clip(0, 1), v = vel.clip(0.25, 1.3).min(1), sl = slur.clip(0, 1);
 		var att = Select.kr(sl > 0.5, [0.008, 0.004]), rel = 0.14, dark = 1 - (deep * 0.45);
 		var env = EnvGen.ar(Env([0, 1, 0.8, 0], [att, hold, rel], [2, 0, -3]), doneAction: 2);
@@ -799,6 +813,7 @@
 		var sub = Pulse.ar(f * 0.5, 0.5) * 0.35 * ((freq - 440) / 220).clip(0, 1);
 		var mid = ((s1 + s2) * 0.5) + sub, side = (s1 - s2) * 0.25;
 		var sig = RLPF.ar([mid + side, mid - side], cut, 0.5) * env;
+		sig = roughFn.(sig, rough);
 		sig = LPF.ar(HPF.ar(HPF.ar(sig, 220), 220), 9000);
 		sig = warmFn.(sig * amp * (1 - (0.3 * m)) * leadLevel[4] * ((freq / 440).clip(1, 2.5) ** leadUp[4]), crunch * 0.5, warm, 4500);
 		Out.ar(out, Balance2.ar(sig[0], sig[1], pan, 2.sqrt));
@@ -807,16 +822,17 @@
 	// The square: hollow, its width drifting a little, with a quiet one
 	// an octave over that is louder the harder the note. Quick on and off.
 	SynthDef(\sdLeadSquare, { |out = 0, freq = 440, amp = 1, dur = 0.5, pan = -0.12, deep = 0, crunch = 0, mellow = 0,
-			warm = 0, vel = 0.85, from = 0, slide = 0.001, slur = 0|
+			warm = 0, vel = 0.85, from = 0, slide = 0.001, slur = 0, rough = 0|
 		var hold = dur.max(0.08), m = mellow.clip(0, 1), v = vel.clip(0.25, 1.3).min(1), dark = 1 - (deep * 0.45);
 		var env = EnvGen.ar(Env([0, 1, 0.9, 0], [0.004, hold, 0.07], [2, 0, -3]), doneAction: 2);
 		var glide = XLine.kr(Select.kr(from > 0, [freq, from]), freq, slide.max(0.001));
 		var vib = SinOsc.kr(5.6 + Rand(-0.3, 0.3)) * EnvGen.kr(Env([0, 0, 1], [0.18, 0.25])) * 0.0035 * (1 - (0.5 * m));
 		var f = glide * (1 + vib);
 		var sig = (Pulse.ar(f, 0.5 + (SinOsc.kr(0.9) * 0.12)) + (Pulse.ar(f * 2.004, 0.5) * 0.18 * v)) * env;
+		sig = roughFn.([sig, sig], rough);
 		sig = LPF.ar(HPF.ar(HPF.ar(sig, 220), 220), ((freq * 6).clip(1200, 6500) * dark * (1 - (0.4 * m))).min(SampleRate.ir * 0.45));
 		sig = warmFn.(sig * amp * (1 - (0.3 * m)) * leadLevel[5] * ((freq / 440).clip(1, 2.5) ** leadUp[5]), crunch * 0.5, warm, 4500);
-		Out.ar(out, Balance2.ar(sig, sig, pan, 2.sqrt));
+		Out.ar(out, Balance2.ar(sig[0], sig[1], pan, 2.sqrt));
 	}).add;
 
 	// The FM brass, of the DX kind: two sines a little apart, one to a
@@ -824,7 +840,7 @@
 	// and less after, the harder the note the more; and a short bell three
 	// and a half times up on the attack, which a slurred note has not.
 	SynthDef(\sdLeadFm, { |out = 0, freq = 440, amp = 1, dur = 0.5, pan = -0.12, deep = 0, crunch = 0, mellow = 0,
-			warm = 0, vel = 0.85, from = 0, slide = 0.001, slur = 0|
+			warm = 0, vel = 0.85, from = 0, slide = 0.001, slur = 0, rough = 0|
 		var hold = dur.max(0.08), m = mellow.clip(0, 1), v = vel.clip(0.25, 1.3).min(1), sl = slur.clip(0, 1);
 		var att = Select.kr(sl > 0.5, [0.012, 0.006]), rel = 0.22, dark = 1 - (deep * 0.45);
 		var env = EnvGen.ar(Env([0, 1, 0.75, 0], [att, hold, rel], [2, 0, -3]), doneAction: 2);
@@ -835,6 +851,7 @@
 		var bell = SinOsc.ar(f * 3.5) * 0.9 * v * EnvGen.ar(Env.perc(0.001, 0.12)) * (1 - sl);
 		var bend = (SinOsc.ar(f) * idx) + bell;
 		var sig = SinOsc.ar(f * [0.9985, 1.0015], bend) * env;
+		sig = roughFn.(sig, rough);
 		sig = LPF.ar(HPF.ar(HPF.ar(sig, 220), 220), (6000 * dark * (1 - (0.35 * m))).min(SampleRate.ir * 0.45));
 		sig = warmFn.(sig * amp * (1 - (0.3 * m)) * leadLevel[6] * ((freq / 440).clip(1, 2.5) ** leadUp[6]), crunch * 0.5, warm, 4500);
 		Out.ar(out, Balance2.ar(sig[0], sig[1], pan, 2.sqrt));
@@ -847,7 +864,7 @@
 	// it and falls (the harder the note, the higher), driven into a soft
 	// clip. It screams at the front of a note and growls after.
 	SynthDef(\sdLeadSync, { |out = 0, freq = 440, amp = 1, dur = 0.5, pan = -0.12, deep = 0, crunch = 0, mellow = 0,
-			warm = 0, vel = 0.85, from = 0, slide = 0.001, slur = 0|
+			warm = 0, vel = 0.85, from = 0, slide = 0.001, slur = 0, rough = 0|
 		var hold = dur.max(0.08), m = mellow.clip(0, 1), v = vel.clip(0.25, 1.3).min(1), dark = 1 - (deep * 0.45);
 		var glide = XLine.kr(Select.kr(from > 0, [freq, from]), freq, slide.max(0.001));
 		var env = EnvGen.ar(Env([0, 1, 0.85, 0], [0.006, hold, 0.12], [2, 0, -3]), doneAction: 2);
@@ -856,6 +873,7 @@
 		var y = SyncSaw.ar(f * [1, 1.006], f * [1, 1.006] * own);
 		var mid = (y[0] + y[1]) * 0.5, side = (y[0] - y[1]) * 0.3, g = 1.5 + (2.5 * v);
 		var sig = ([mid + side, mid - side] * g).tanh * env;
+		sig = roughFn.(sig, rough);
 		sig = LPF.ar(HPF.ar(HPF.ar(sig, 220), 220), (7000 * dark * (1 - (0.4 * m))).min(SampleRate.ir * 0.45));
 		sig = warmFn.(sig * amp * (1 - (0.3 * m)) * leadLevel[7] * ((freq / 440).clip(1, 2.5) ** leadUp[7]), crunch * 0.5, warm, 4500);
 		Out.ar(out, Balance2.ar(sig[0], sig[1], pan, 2.sqrt));
@@ -865,7 +883,7 @@
 	// itself wherever it goes over the top, the further the harder the
 	// note, most just after the front; two a little apart, one to a side.
 	SynthDef(\sdLeadFold, { |out = 0, freq = 440, amp = 1, dur = 0.5, pan = -0.12, deep = 0, crunch = 0, mellow = 0,
-			warm = 0, vel = 0.85, from = 0, slide = 0.001, slur = 0|
+			warm = 0, vel = 0.85, from = 0, slide = 0.001, slur = 0, rough = 0|
 		var hold = dur.max(0.08), m = mellow.clip(0, 1), v = vel.clip(0.25, 1.3).min(1), dark = 1 - (deep * 0.45);
 		var glide = XLine.kr(Select.kr(from > 0, [freq, from]), freq, slide.max(0.001));
 		var env = EnvGen.ar(Env([0, 1, 0.8, 0], [0.01, hold, 0.18], [2, 0, -3]), doneAction: 2);
@@ -874,6 +892,7 @@
 		var amt = (1.5 + (6 * v * (1 - (0.5 * m)))) * EnvGen.ar(Env([0.4, 1, 0.55], [0.03, 0.4], [0, -3]));
 		var oct = SinOsc.ar(f * 2.01) * 0.3;
 		var sig = ((((SinOsc.ar(f * [1, 1.004]) + oct) * amt).fold2(1)) * 1.5).tanh * env;
+		sig = roughFn.(sig, rough);
 		sig = LPF.ar(HPF.ar(HPF.ar(sig, 220), 220), (8000 * dark * (1 - (0.4 * m))).min(SampleRate.ir * 0.45));
 		sig = warmFn.(sig * amp * (1 - (0.3 * m)) * leadLevel[8] * ((freq / 440).clip(1, 2.5) ** leadUp[8]), crunch * 0.5, warm, 4500);
 		Out.ar(out, Balance2.ar(sig[0], sig[1], pan, 2.sqrt));
@@ -883,7 +902,7 @@
 	// with it (2.414 times its pitch, and half as high again at the front), held at a low sample rate
 	// (eight times the note's pitch, 3 to 9 kHz) and driven. Metal.
 	SynthDef(\sdLeadRing, { |out = 0, freq = 440, amp = 1, dur = 0.5, pan = -0.12, deep = 0, crunch = 0, mellow = 0,
-			warm = 0, vel = 0.85, from = 0, slide = 0.001, slur = 0|
+			warm = 0, vel = 0.85, from = 0, slide = 0.001, slur = 0, rough = 0|
 		var hold = dur.max(0.08), m = mellow.clip(0, 1), v = vel.clip(0.25, 1.3).min(1), dark = 1 - (deep * 0.45);
 		var glide = XLine.kr(Select.kr(from > 0, [freq, from]), freq, slide.max(0.001));
 		var env = EnvGen.ar(Env([0, 1, 0.9, 0], [0.004, hold, 0.08], [2, 0, -3]), doneAction: 2);
@@ -893,9 +912,10 @@
 		// (What the low rate folds down into the bass is taken out again:
 		// two more high-passes than the others have.)
 		var sig = HPF.ar(HPF.ar((Latch.ar(mix, Impulse.ar((freq * 8).clip(3000, 9000))) * 3).tanh, 220), 220) * env;
+		sig = roughFn.([sig, sig], rough);
 		sig = LPF.ar(HPF.ar(HPF.ar(sig, 220), 220), (7500 * dark * (1 - (0.4 * m))).min(SampleRate.ir * 0.45));
 		sig = warmFn.(sig * amp * (1 - (0.3 * m)) * leadLevel[9] * ((freq / 440).clip(1, 2.5) ** leadUp[9]), crunch * 0.5, warm, 4500);
-		Out.ar(out, Balance2.ar(sig, sig, pan, 2.sqrt));
+		Out.ar(out, Balance2.ar(sig[0], sig[1], pan, 2.sqrt));
 	}).add;
 	leadDefs = [\sdLeadReed, \sdLeadFlute, \sdLeadMallet, \sdLeadKora, \sdLeadSaw, \sdLeadSquare, \sdLeadFm, \sdLeadSync, \sdLeadFold, \sdLeadRing];
 
@@ -1434,7 +1454,7 @@
 			if(voice == \melodica) { args = args ++ [\mellow, ctx[\melodicaMellow] ? 0] };
 			// (A synth lead, `x_lead_synth`, over the Lead instrument when it is up.)
 			if((voice == \melodica) and: { (lead > 0) or: { synth > 0 } }) {
-				[[leadDefs[if(synth > 0) { 3 + (synth * 6).ceil.asInteger.clip(1, 6) } { (lead * 4).ceil.asInteger.clip(1, 4) - 1 }], args ++ [\warm, warm, \vel, velOf.(args)]]];
+				[[leadDefs[if(synth > 0) { 3 + (synth * 6).ceil.asInteger.clip(1, 6) } { (lead * 4).ceil.asInteger.clip(1, 4) - 1 }], args ++ [\warm, warm, \vel, velOf.(args)] ++ if(synth > 0) { [\rough, ctx[\ngLeadRough] ? 0] } { [] }]];
 			} {
 				if(o > 0) {
 					// (The organ held, `x_pad`, is the pad.)
