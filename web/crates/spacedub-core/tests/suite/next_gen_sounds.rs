@@ -142,6 +142,45 @@ fn the_four_leads_sit_where_the_melodica_does() {
     assert_eq!([d(0.0), d(0.01), d(0.25), d(0.26), d(0.5), d(0.51), d(0.75), d(0.76), d(1.0)], [0, 1, 1, 2, 2, 3, 3, 4, 4]);
 }
 
+/// The three synth leads (`x_lead_synth`): each sounds, is finite, has
+/// nothing under 160 Hz, is as loud on average as the melodica with
+/// Mellow at 70% (they are held, as the reed and the flute are), and is
+/// two sides. The dial's thirds are the three, over the Lead instrument;
+/// at 0 that dial is as it was.
+#[test]
+fn the_synth_leads_sit_where_the_melodica_does() {
+    let mut wrong = Vec::new();
+    for sr in [44100.0, 48000.0, 96000.0] {
+        for freq in [311.0f32, 440.0, 880.0] {
+            let p = lead_note(freq);
+            // (The level of the two sides, not of their sum: the FM's two
+            // sines are a little apart and part of them is not in the sum.)
+            let both = |x: &(Vec<f32>, Vec<f32>)| db(rms(&[x.0.clone(), x.1.clone()].concat()));
+            let old = both(&play(voice::MELODICA, &p, Dials::default(), 0.7, 2.5, 4, sr));
+            for (kind, name) in [(0.2, "saw"), (0.5, "square"), (0.9, "fm")] {
+                let x = play(voice::MELODICA, &p, dials(|d| d.synth = kind), 0.7, 2.5, 4, sr);
+                let m = mono(&x);
+                assert!(m.iter().all(|v| v.is_finite()));
+                let low = db(band_rms(&m, sr, &[(0.0, 160.0)])[0]);
+                let lv = both(&x) - old;
+                if sr == 48000.0 {
+                    println!("{} at {} Hz: level {:+.1} dB against the melodica; under 160 Hz {:.0} dB", name, freq, lv, low);
+                }
+                assert!(low < -70.0, "{} at {} Hz, {} Hz: {:.1} dB under 160 Hz", name, freq, sr, low);
+                if lv.abs() >= 2.5 {
+                    wrong.push(format!("{} at {} Hz, {}: level {:+.1} dB against the melodica", name, freq, sr, lv));
+                }
+                if name != "square" {
+                    assert!(x.0 != x.1);
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    let d = |s: f32, l: f32| dials(|d| { d.synth = s; d.lead = l; }).lead_kind();
+    assert_eq!([d(0.0, 0.0), d(0.0, 0.95), d(0.01, 0.0), d(0.33, 0.95), d(0.34, 0.2), d(0.66, 0.0), d(1.0, 0.5)], [0, 4, 5, 5, 6, 6, 7]);
+}
+
 /// A note that is played harder is brighter, on the reed and the mallet:
 /// the band's trim does not come into it.
 #[test]

@@ -1,0 +1,16 @@
+# The synth leads (`x_lead_synth`, 2026-12-31): a saw, a square, an FM brass.
+# name | voice | seconds | dials | arguments [| like OTHER]
+mel5         | melodica | 2.0 | mellow=0.7 | freq=440 dur=0.6 amp=0.4
+mel5_lo      | melodica | 2.0 | mellow=0.7 | freq=311 dur=0.6 amp=0.34
+mel5_hi      | melodica | 2.0 | mellow=0.7 | freq=880 dur=0.6 amp=0.4
+saw          | melodica | 2.0 | mellow=0.7 synth=0.2 | freq=440 dur=0.6 amp=0.4 | like mel5
+saw_lo       | melodica | 2.0 | mellow=0.7 synth=0.2 | freq=311 dur=0.6 amp=0.34 | like mel5_lo
+saw_hi       | melodica | 2.0 | mellow=0.7 synth=0.2 | freq=880 dur=0.6 amp=0.4 | like mel5_hi
+saw_slur     | melodica | 2.0 | mellow=0.7 synth=0.2 | freq=440 dur=0.6 amp=0.4 from=392 slide=0.06 slur=1 | like mel5
+square       | melodica | 2.0 | mellow=0.7 synth=0.5 | freq=440 dur=0.6 amp=0.4 | like mel5
+square_lo    | melodica | 2.0 | mellow=0.7 synth=0.5 | freq=311 dur=0.6 amp=0.34 | like mel5_lo
+square_hi    | melodica | 2.0 | mellow=0.7 synth=0.5 | freq=880 dur=0.6 amp=0.4 | like mel5_hi
+fm           | melodica | 2.0 | mellow=0.7 synth=0.9 | freq=440 dur=0.6 amp=0.4 | like mel5
+fm_lo        | melodica | 2.0 | mellow=0.7 synth=0.9 | freq=311 dur=0.6 amp=0.34 | like mel5_lo
+fm_hi        | melodica | 2.0 | mellow=0.7 synth=0.9 | freq=880 dur=0.6 amp=0.4 | like mel5_hi
+fm_slur      | melodica | 2.0 | mellow=0.7 synth=0.9 | freq=440 dur=0.6 amp=0.4 from=392 slide=0.06 slur=1 | like mel5

@@ -21,18 +21,24 @@ pub struct Dials {
     /// `x_lead_voice`: 0 the melodica; to a quarter the reed, to a half
     /// the flute, to three quarters the mallet, above that the kora.
     pub lead: f32,
+    /// `x_lead_synth`: 0 for the lead above; to a third a saw lead, to
+    /// two thirds a square, above that an FM brass. Over `lead` when up.
+    pub synth: f32,
     /// The band's trim as an amplitude (`band_trim`).
     pub trim: f32,
 }
 impl Default for Dials {
     fn default() -> Dials {
-        Dials { warm: 0.0, lead: 0.0, trim: 0.398_107_17 }
+        Dials { warm: 0.0, lead: 0.0, synth: 0.0, trim: 0.398_107_17 }
     }
 }
 impl Dials {
-    /// Which lead instrument: 0 the melodica, 1 to 4 the newer four.
+    /// Which lead instrument: 0 the melodica, 1 to 4 the newer four, 5 to
+    /// 7 the synth leads.
     pub fn lead_kind(&self) -> usize {
-        if self.lead <= 0.0 {
+        if self.synth > 0.0 {
+            4 + ((self.synth * 3.0).ceil() as usize).clamp(1, 3)
+        } else if self.lead <= 0.0 {
             0
         } else {
             ((self.lead * 4.0).ceil() as usize).clamp(1, 4)
@@ -48,11 +54,11 @@ impl Dials {
 /// at 70%: the reed and the flute, which are held, as loud as it on
 /// average; the mallet and the kora, which are struck and die away,
 /// peaking 4 dB over it. The same numbers as band.scd's (`leadLevel`).
-pub const LEAD_LEVEL: [f32; 4] = [0.209, 0.115, 0.204, 0.31];
+pub const LEAD_LEVEL: [f32; 7] = [0.209, 0.115, 0.204, 0.31, 0.3, 0.15, 0.135];
 /// And over A4 each is brought up, by so many times an octave (`leadUp`):
 /// the melodica's three oscillators stay loud as they go up, and these,
 /// which are nearer a plain tone, did not.
-pub const LEAD_UP: [f32; 4] = [1.0, 0.55, 0.5, 0.45];
+pub const LEAD_UP: [f32; 7] = [1.0, 0.55, 0.5, 0.45, 0.3, 0.55, 0.4];
 fn lead_level(kind: usize, a: &LeadIn) -> f32 {
     a.amp * (1.0 - 0.3 * a.m) * LEAD_LEVEL[kind] * clipf(a.freq / 440.0, 1.0, 2.5).powf(LEAD_UP[kind])
 }
@@ -2308,6 +2314,143 @@ fn slot<T>(list: &mut [T], hdr: fn(&T) -> &Hdr) -> &mut T {
     &mut list[best]
 }
 
+// ---- the synth leads ----------------------------------------------------
+
+/// The synth leads (`x_lead_synth`; `sdLeadSaw`, `sdLeadSquare` and
+/// `sdLeadFm` in band.scd), for the dance presets, where a reed or a
+/// kora is the wrong instrument (Eli, 2026-12-31: "maybe some more 80s
+/// synth"). Kind 0, two saws a little apart and a square an octave under,
+/// through a resonant low-pass that opens with the note and closes part
+/// of the way; kind 1, a hollow square whose width drifts, with a quiet
+/// one an octave over; kind 2, two sines a little apart whose phase a
+/// third bends, hard at the front and less after (a brass of the DX
+/// kind), with a short bell on the attack.
+#[derive(Clone, Default)]
+pub struct SynthLead {
+    pub(crate) h: Hdr,
+    a: LeadIn,
+    kind: usize,
+    env: Env,
+    glide: Line,
+    vib: Sine,
+    vib_hz: f32,
+    vib_env: Env,
+    fenv: Env,
+    saw: [Saw; 2],
+    pu: [Pulse; 2],
+    lfo: Sine,
+    car: [Sine; 2],
+    md: Sine,
+    bell: Sine,
+    bell_env: Env,
+    rl: [Biquad; 2],
+    hp: [[Biquad; 2]; 2],
+    lp: [Biquad; 2],
+    cr: [Crunch; 2],
+    fnow: f32,
+    wnow: f32,
+    side: (f32, f32),
+}
+impl SynthLead {
+    pub(crate) fn start(&mut self, kind: usize, p: &NoteArgs, mellow: f32, d: &Dials, born: u64, wait: usize, cx: &mut Cx) {
+        let a = LeadIn::new(p, mellow, d);
+        let kr = cx.sr / SUB as f32;
+        let sl = a.slur > 0.5;
+        let (att, rel, sus, vib_hz, vib_in) = match kind {
+            0 => (if sl { 0.004 } else { 0.008 }, 0.14, 0.8, 5.2, 0.22),
+            1 => (0.004, 0.07, 0.9, 5.6, 0.18),
+            _ => (if sl { 0.006 } else { 0.012 }, 0.22, 0.75, 5.0, 0.25),
+        };
+        self.kind = kind;
+        self.h.start(born, wait, att + a.hold + rel, cx.sr);
+        self.env = Env::new(&[0.0, 1.0, sus, 0.0], &[att, a.hold, rel], &[Curve::Num(2.0), Curve::Lin, Curve::Num(-3.0)]);
+        self.glide = Line::exp(a.from, a.freq, a.slide, kr);
+        self.vib = Sine::new(0.0);
+        self.vib_hz = vib_hz + cx.rng.range(-0.3, 0.3);
+        self.vib_env = Env::new(&[0.0, 0.0, 1.0], &[vib_in, 0.25], &[Curve::Lin]);
+        // The filter's opening (the saw) or the bend's depth (the FM).
+        self.fenv = if kind == 0 {
+            Env::new(&[0.3, 1.0, 0.5], &[att + 0.01, 0.3], &[Curve::Lin, Curve::Num(-3.0)])
+        } else {
+            Env::new(&[0.3, 1.0, 0.45], &[att + 0.02, 0.35], &[Curve::Lin, Curve::Num(-3.0)])
+        };
+        self.saw = [Saw::default(); 2];
+        self.pu = [Pulse::default(); 2];
+        self.lfo = Sine::new(0.0);
+        self.car = [Sine::new(0.0); 2];
+        self.md = Sine::new(0.0);
+        self.bell = Sine::new(0.0);
+        self.bell_env = Env::perc(0.001, 0.12, 1.0, -4.0);
+        self.rl = [Biquad::default(); 2];
+        self.hp = [[Biquad::new(hpf(220.0, cx.sr)); 2]; 2];
+        let top = match kind {
+            0 => 9000.0,
+            1 => clipf(a.freq * 6.0, 1200.0, 6500.0) * a.dark * (1.0 - 0.4 * a.m),
+            _ => 6000.0 * a.dark * (1.0 - 0.35 * a.m),
+        };
+        self.lp = [Biquad::new(lpf(top.min(cx.sr * 0.45), cx.sr)); 2];
+        self.cr = [Crunch::new(a.crunch, 4500.0, cx.sr).warm(a.warm, cx.sr); 2];
+        self.fnow = a.from;
+        self.wnow = 0.5;
+        self.side = bal2(a.pan);
+        self.a = a;
+    }
+    pub(crate) fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
+        let kr = cx.sr / SUB as f32;
+        let a = self.a;
+        let v = a.vel.min(1.0);
+        let lvl = lead_level(4 + self.kind, &a);
+        for i in std::mem::take(&mut self.h.wait)..SUB {
+            if self.h.k % SUB as u64 == 0 {
+                let depth = [0.004, 0.0035, 0.003][self.kind];
+                let vib = self.vib.next(self.vib_hz, 1.0 / kr) * self.vib_env.next(kr) * depth * (1.0 - 0.5 * a.m);
+                self.fnow = self.glide.next() * (1.0 + vib);
+                match self.kind {
+                    0 => {
+                        let cut = clipf((self.fnow * 1.5 + 5200.0 * v * (1.0 - 0.5 * a.m) * self.fenv.next(kr)) * a.dark, 300.0, 9000.0);
+                        let c = rlpf(cut.min(cx.sr * 0.45), 0.5, cx.sr);
+                        self.rl[0].target(c);
+                        self.rl[1].target(c);
+                    }
+                    1 => self.wnow = 0.5 + self.lfo.next(0.9, 1.0 / kr) * 0.12,
+                    _ => {}
+                }
+            }
+            let f = self.fnow;
+            let e = self.env.next(cx.sr);
+            let mut o = match self.kind {
+                0 => {
+                    let (s1, s2) = (self.saw[0].next(f * 0.996, cx.isr), self.saw[1].next(f * 1.004, cx.isr));
+                    // (No octave under a note whose octave under is in the bass.)
+                    let sub = self.pu[0].next(f * 0.5, 0.5, cx.isr) * 0.35 * clipf((a.freq - 440.0) / 220.0, 0.0, 1.0);
+                    let (mid, side) = ((s1 + s2) * 0.5 + sub, (s1 - s2) * 0.25);
+                    [self.rl[0].next(mid + side), self.rl[1].next(mid - side)]
+                }
+                1 => {
+                    let x = self.pu[0].next(f, self.wnow, cx.isr) + self.pu[1].next(f * 2.004, 0.5, cx.isr) * 0.18 * v;
+                    [x, x]
+                }
+                _ => {
+                    let idx = (0.6 + 2.2 * v * (1.0 - 0.5 * a.m)) * self.fenv.next(cx.sr);
+                    let bell = if self.bell_env.done { 0.0 } else { self.bell.next(f * 3.5, cx.isr) * 0.9 * v * self.bell_env.next(cx.sr) * (1.0 - a.slur) };
+                    let bend = self.md.next(f, cx.isr) * idx + bell;
+                    [self.car[0].next_pm(f * 0.9985, bend, cx.isr), self.car[1].next_pm(f * 1.0015, bend, cx.isr)]
+                }
+            };
+            let tick = self.cr[0].will_tick();
+            for (c, x) in o.iter_mut().enumerate() {
+                let y = self.hp[c][0].next(*x * e);
+                let y = self.hp[c][1].next(y);
+                let y = self.lp[c].next(y) * lvl;
+                *x = if c == 0 { self.cr[0].next(y) } else { self.cr[1].next_with(y, tick) };
+            }
+            l[i] += o[0] * self.side.0;
+            r[i] += o[1] * self.side.1;
+            step!(self);
+        }
+    }
+}
+
 /// Every newer voice, and the generator they share.
 pub struct Organic {
     pub rng: Xo,
@@ -2315,6 +2458,7 @@ pub struct Organic {
     flute: Vec<Flute>,
     mallet: Vec<Mallet>,
     kora: Vec<Kora>,
+    synth: Vec<SynthLead>,
     horn: Vec<HornO>,
     sigh: Vec<SighO>,
     vox: Vec<VoxO>,
@@ -2344,6 +2488,7 @@ impl Organic {
             // (Eight: a bar rings for up to two and a half seconds.)
             mallet: vec![Mallet::default(); 8],
             kora: (0..8).map(|_| Kora::new(sr, &mut rng)).collect(),
+            synth: vec![SynthLead::default(); 6],
             horn: (0..6).map(|_| HornO::new(sr, &mut rng)).collect(),
             sigh: vec![SighO::default(); 3],
             vox: vec![VoxO::default(); 4],
@@ -2372,6 +2517,7 @@ impl Organic {
             1 => slot(&mut self.reed, |v| &v.h).start(p, mellow, d, born, wait, &mut cx),
             2 => slot(&mut self.flute, |v| &v.h).start(p, mellow, d, born, wait, &mut cx),
             3 => slot(&mut self.mallet, |v| &v.h).start(p, mellow, d, born, wait, &mut cx),
+            5..=7 => slot(&mut self.synth, |v| &v.h).start(kind - 5, p, mellow, d, born, wait, &mut cx),
             _ => slot(&mut self.kora, |v| &v.h).start(p, mellow, d, born, wait, &mut cx),
         }
     }
@@ -2433,6 +2579,7 @@ impl Organic {
         run!(self.flute, 9);
         run!(self.mallet, 9);
         run!(self.kora, 9);
+        run!(self.synth, 9);
         run!(self.stab, 6);
         run!(self.piano, 6);
         run!(self.sup, 6);
@@ -2455,6 +2602,6 @@ impl Organic {
         macro_rules! off {
             ($($l:expr),*) => { $(for v in $l.iter_mut() { v.h.on = false; })* };
         }
-        off!(self.reed, self.flute, self.mallet, self.kora, self.horn, self.sigh, self.vox, self.siren, self.drone, self.piano, self.stab, self.skank, self.organ, self.pad, self.sup, self.sup_pad, self.snare, self.hat, self.clap, self.perc, self.crash);
+        off!(self.reed, self.flute, self.mallet, self.kora, self.synth, self.horn, self.sigh, self.vox, self.siren, self.drone, self.piano, self.stab, self.skank, self.organ, self.pad, self.sup, self.sup_pad, self.snare, self.hat, self.clap, self.perc, self.crash);
     }
 }

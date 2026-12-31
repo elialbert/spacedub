@@ -143,7 +143,9 @@ pub mod ctl {
     /// The band's trim as an amplitude (`band_trim`): the newer voices
     /// take how hard a note is played from its level over this.
     pub const BAND_TRIM: usize = B + 65;
-    pub const N: usize = B + 66;
+    /// `x_lead_synth`: which synth lead, over `NG_LEAD` when up.
+    pub const NG_LEAD_SYNTH: usize = B + 66;
+    pub const N: usize = B + 67;
 
     /// What every control is before the desk has set it: the SynthDefs'
     /// own defaults.

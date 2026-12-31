@@ -340,6 +340,7 @@ fn voices(args: &Args) {
             match k.as_str() {
                 "warm" => band.dials.warm = v,
                 "lead" => band.dials.lead = v,
+                "synth" => band.dials.synth = v,
                 "mellow" => band.mellow = v,
                 "trim" => band.dials.trim = 10f32.powf(v / 20.0),
                 _ => panic!("no dial called {}", k),

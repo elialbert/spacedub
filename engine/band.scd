@@ -649,11 +649,11 @@
 	// the same numbers as `LEAD_LEVEL` in the browser engine): the reed
 	// and the flute, which are held, as loud as it on average; the mallet
 	// and the kora, which are struck and die away, peaking 4 dB over it.
-	leadLevel = [0.209, 0.115, 0.204, 0.31];
+	leadLevel = [0.209, 0.115, 0.204, 0.31, 0.3, 0.15, 0.135];
 	// And over A4 each is brought up, by so many times an octave: the
 	// melodica's three oscillators stay loud as they go up, and these,
 	// which are nearer a plain tone, did not.
-	leadUp = [1, 0.55, 0.5, 0.45];
+	leadUp = [1, 0.55, 0.5, 0.45, 0.3, 0.55, 0.4];
 
 	// The reed: one free reed in a box, where the melodica is three
 	// oscillators a little apart. A sine whose phase its own pitch bends,
@@ -774,7 +774,72 @@
 		sig = warmFn.(sig * env * amp * (1 - (0.3 * m)) * leadLevel[3] * ((freq / 440).clip(1, 2.5) ** leadUp[3]), crunch * 0.5, warm, 4500);
 		Out.ar(out, sig * 2.sqrt);
 	}).add;
-	leadDefs = [\sdLeadReed, \sdLeadFlute, \sdLeadMallet, \sdLeadKora];
+	// The synth leads (`x_lead_synth`), for the dance presets, where a
+	// reed or a kora is the wrong instrument (Eli, 2026-12-31: "maybe some
+	// more 80s synth"). They take the lead's arguments, and are held, so
+	// their levels are the reed's kind: as loud as the melodica on
+	// average, measured in the browser engine (`SynthLead` in
+	// `dsp/organic.rs`, the same sums).
+
+	// The saw: two saws a little apart, one more to either side, and a
+	// square an octave under (not under a note whose octave under is in
+	// the bass), through a resonant low-pass that opens with the note,
+	// the wider the harder it is played, and closes part of the way.
+	SynthDef(\sdLeadSaw, { |out = 0, freq = 440, amp = 1, dur = 0.5, pan = -0.12, deep = 0, crunch = 0, mellow = 0,
+			warm = 0, vel = 0.85, from = 0, slide = 0.001, slur = 0|
+		var hold = dur.max(0.08), m = mellow.clip(0, 1), v = vel.clip(0.25, 1.3).min(1), sl = slur.clip(0, 1);
+		var att = Select.kr(sl > 0.5, [0.008, 0.004]), rel = 0.14, dark = 1 - (deep * 0.45);
+		var env = EnvGen.ar(Env([0, 1, 0.8, 0], [att, hold, rel], [2, 0, -3]), doneAction: 2);
+		var glide = XLine.kr(Select.kr(from > 0, [freq, from]), freq, slide.max(0.001));
+		var vib = SinOsc.kr(5.2 + Rand(-0.3, 0.3)) * EnvGen.kr(Env([0, 0, 1], [0.22, 0.25])) * 0.004 * (1 - (0.5 * m));
+		var f = glide * (1 + vib);
+		var open = EnvGen.kr(Env([0.3, 1, 0.5], [att + 0.01, 0.3], [0, -3]));
+		var cut = (((f * 1.5) + (5200 * v * (1 - (0.5 * m)) * open)) * dark).clip(300, 9000);
+		var s1 = Saw.ar(f * 0.996), s2 = Saw.ar(f * 1.004);
+		var sub = Pulse.ar(f * 0.5, 0.5) * 0.35 * ((freq - 440) / 220).clip(0, 1);
+		var mid = ((s1 + s2) * 0.5) + sub, side = (s1 - s2) * 0.25;
+		var sig = RLPF.ar([mid + side, mid - side], cut, 0.5) * env;
+		sig = LPF.ar(HPF.ar(HPF.ar(sig, 220), 220), 9000);
+		sig = warmFn.(sig * amp * (1 - (0.3 * m)) * leadLevel[4] * ((freq / 440).clip(1, 2.5) ** leadUp[4]), crunch * 0.5, warm, 4500);
+		Out.ar(out, Balance2.ar(sig[0], sig[1], pan, 2.sqrt));
+	}).add;
+
+	// The square: hollow, its width drifting a little, with a quiet one
+	// an octave over that is louder the harder the note. Quick on and off.
+	SynthDef(\sdLeadSquare, { |out = 0, freq = 440, amp = 1, dur = 0.5, pan = -0.12, deep = 0, crunch = 0, mellow = 0,
+			warm = 0, vel = 0.85, from = 0, slide = 0.001, slur = 0|
+		var hold = dur.max(0.08), m = mellow.clip(0, 1), v = vel.clip(0.25, 1.3).min(1), dark = 1 - (deep * 0.45);
+		var env = EnvGen.ar(Env([0, 1, 0.9, 0], [0.004, hold, 0.07], [2, 0, -3]), doneAction: 2);
+		var glide = XLine.kr(Select.kr(from > 0, [freq, from]), freq, slide.max(0.001));
+		var vib = SinOsc.kr(5.6 + Rand(-0.3, 0.3)) * EnvGen.kr(Env([0, 0, 1], [0.18, 0.25])) * 0.0035 * (1 - (0.5 * m));
+		var f = glide * (1 + vib);
+		var sig = (Pulse.ar(f, 0.5 + (SinOsc.kr(0.9) * 0.12)) + (Pulse.ar(f * 2.004, 0.5) * 0.18 * v)) * env;
+		sig = LPF.ar(HPF.ar(HPF.ar(sig, 220), 220), ((freq * 6).clip(1200, 6500) * dark * (1 - (0.4 * m))).min(SampleRate.ir * 0.45));
+		sig = warmFn.(sig * amp * (1 - (0.3 * m)) * leadLevel[5] * ((freq / 440).clip(1, 2.5) ** leadUp[5]), crunch * 0.5, warm, 4500);
+		Out.ar(out, Balance2.ar(sig, sig, pan, 2.sqrt));
+	}).add;
+
+	// The FM brass, of the DX kind: two sines a little apart, one to a
+	// side, whose phase a third at the same pitch bends, hard at the front
+	// and less after, the harder the note the more; and a short bell three
+	// and a half times up on the attack, which a slurred note has not.
+	SynthDef(\sdLeadFm, { |out = 0, freq = 440, amp = 1, dur = 0.5, pan = -0.12, deep = 0, crunch = 0, mellow = 0,
+			warm = 0, vel = 0.85, from = 0, slide = 0.001, slur = 0|
+		var hold = dur.max(0.08), m = mellow.clip(0, 1), v = vel.clip(0.25, 1.3).min(1), sl = slur.clip(0, 1);
+		var att = Select.kr(sl > 0.5, [0.012, 0.006]), rel = 0.22, dark = 1 - (deep * 0.45);
+		var env = EnvGen.ar(Env([0, 1, 0.75, 0], [att, hold, rel], [2, 0, -3]), doneAction: 2);
+		var glide = XLine.kr(Select.kr(from > 0, [freq, from]), freq, slide.max(0.001));
+		var vib = SinOsc.kr(5 + Rand(-0.3, 0.3)) * EnvGen.kr(Env([0, 0, 1], [0.25, 0.25])) * 0.003 * (1 - (0.5 * m));
+		var f = glide * (1 + vib);
+		var idx = (0.6 + (2.2 * v * (1 - (0.5 * m)))) * EnvGen.ar(Env([0.3, 1, 0.45], [att + 0.02, 0.35], [0, -3]));
+		var bell = SinOsc.ar(f * 3.5) * 0.9 * v * EnvGen.ar(Env.perc(0.001, 0.12)) * (1 - sl);
+		var bend = (SinOsc.ar(f) * idx) + bell;
+		var sig = SinOsc.ar(f * [0.9985, 1.0015], bend) * env;
+		sig = LPF.ar(HPF.ar(HPF.ar(sig, 220), 220), (6000 * dark * (1 - (0.35 * m))).min(SampleRate.ir * 0.45));
+		sig = warmFn.(sig * amp * (1 - (0.3 * m)) * leadLevel[6] * ((freq / 440).clip(1, 2.5) ** leadUp[6]), crunch * 0.5, warm, 4500);
+		Out.ar(out, Balance2.ar(sig[0], sig[1], pan, 2.sqrt));
+	}).add;
+	leadDefs = [\sdLeadReed, \sdLeadFlute, \sdLeadMallet, \sdLeadKora, \sdLeadSaw, \sdLeadSquare, \sdLeadFm];
 
 	// The visitors (NEXT_GEN_SOUNDS.md, batch 2; they had a dial,
 	// `x_organic_vox`, until the voices before them were removed):
@@ -1293,7 +1358,7 @@
 		// desk's dials choose, not the sequencer's: the note is the same
 		// note.)
 		plan: { |self, voice, args|
-			var warm = ctx[\ngWarm] ? 0, lead = ctx[\ngLead] ? 0, def = defs[voice];
+			var warm = ctx[\ngWarm] ? 0, lead = ctx[\ngLead] ? 0, synth = ctx[\ngLeadSynth] ? 0, def = defs[voice];
 			// A snare or a hat is this section's by as much as it is not a
 			// machine's (`x_kit`), with the machine's drum under it; the
 			// clicks and taps are the old hand drum's.
@@ -1309,8 +1374,9 @@
 			};
 			// (The melodica mellowed is the desk's dial too, `x_melodica_mellow`.)
 			if(voice == \melodica) { args = args ++ [\mellow, ctx[\melodicaMellow] ? 0] };
-			if((voice == \melodica) and: { lead > 0 }) {
-				[[leadDefs[(lead * 4).ceil.asInteger.clip(1, 4) - 1], args ++ [\warm, warm, \vel, velOf.(args)]]];
+			// (A synth lead, `x_lead_synth`, over the Lead instrument when it is up.)
+			if((voice == \melodica) and: { (lead > 0) or: { synth > 0 } }) {
+				[[leadDefs[if(synth > 0) { 3 + (synth * 3).ceil.asInteger.clip(1, 3) } { (lead * 4).ceil.asInteger.clip(1, 4) - 1 }], args ++ [\warm, warm, \vel, velOf.(args)]]];
 			} {
 				if(o > 0) {
 					// (The organ held, `x_pad`, is the pad.)

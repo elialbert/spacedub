@@ -8,7 +8,7 @@
 // A line of CASES is
 //   name | voice | seconds | dial=value ... | argument=value ...
 // (seconds as 3x8 is eight of the note, three seconds apart: for a voice
-// that is another every time), where the dials are warm, lead, mellow and trim (the
+// that is another every time), where the dials are warm, lead, synth, mellow and trim (the
 // band's trim in dB), and an argument with several values is a/b/c.
 // OUTDIR gets name_sc.wav. It plays nothing.
 (
@@ -25,7 +25,7 @@ var next = { |i|
 		var list = List.new, id = 1000;
 		dials.clear;
 		pairs.(f[3] ? "").do { |kv| dials[kv[0].asSymbol] = kv[1].asFloat };
-		ctx[\ngWarm] = dials[\warm] ? 0; ctx[\ngLead] = dials[\lead] ? 0;
+		ctx[\ngWarm] = dials[\warm] ? 0; ctx[\ngLead] = dials[\lead] ? 0; ctx[\ngLeadSynth] = dials[\synth] ? 0;
 		ctx[\melodicaMellow] = dials[\mellow] ? 0;
 		// ("3x8": eight of the note, three seconds apart.)
 		times.do { |t|

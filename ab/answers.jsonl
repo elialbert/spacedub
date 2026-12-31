@@ -104,3 +104,20 @@
 {"choice": "A", "heard": {"a": 19.7, "b": 1.5, "c": 1.8}, "id": "q110", "listening": "headphones", "switches": 4, "text": "it\u2019ll be easier to decide these things with less gate", "time": "2026-12-31T11:03:17-06:00", "unix": 1798736597}
 {"choice": "B", "heard": {"a": 9.1, "b": 2.2}, "id": "q111", "listening": "headphones", "switches": 1, "text": "", "time": "2026-12-31T11:03:31-06:00", "unix": 1798736611}
 {"choice": "B", "heard": {"a": 8.7, "b": 1.7, "c": 2.0}, "id": "q063", "listening": "headphones", "switches": 2, "text": "", "time": "2026-12-31T11:03:45-06:00", "unix": 1798736625}
+{"choice": "Up to D", "heard": {"a": 5.4, "b": 1.2, "c": 1.1, "d": 6.9}, "id": "q116", "listening": "headphones", "switches": 5, "text": "", "time": "2026-12-31T12:04:59-06:00", "unix": 1798740299}
+{"choice": "C: as far as today", "heard": {"a": 19.4, "b": 1.0, "c": 33.2}, "id": "q117", "listening": "headphones", "switches": 4, "text": "", "time": "2026-12-31T12:05:52-06:00", "unix": 1798740352}
+{"choice": "C: as far as today", "heard": {"a": 11.0, "b": 5.2, "c": 10.3}, "id": "q118", "listening": "headphones", "switches": 8, "text": "", "time": "2026-12-31T12:06:19-06:00", "unix": 1798740379}
+{"choice": "No difference I can hear", "heard": {"a": 43.7, "b": 29.8}, "id": "q119", "listening": "headphones", "switches": 2, "text": "moving is fine this clip isn\u2019t helpful tho", "time": "2026-12-31T12:07:33-06:00", "unix": 1798740453}
+{"choice": "Moving is better", "heard": {"a": 7.4, "b": 8.4}, "id": "q120", "listening": "headphones", "switches": 1, "text": "", "time": "2026-12-31T12:07:49-06:00", "unix": 1798740469}
+{"choice": "No difference I can hear", "heard": {"a": 23.3, "b": 23.0}, "id": "q121", "listening": "headphones", "switches": 5, "text": "", "time": "2026-12-31T12:08:35-06:00", "unix": 1798740515}
+{"choice": "No difference I can hear", "heard": {"a": 45.4, "b": 23.4, "c": 16.5}, "id": "q122", "listening": "headphones", "switches": 9, "text": "", "time": "2026-12-31T12:10:13-06:00", "unix": 1798740613}
+{"choice": "A is fine: leave it", "heard": {"a": 23.5}, "id": "q123", "listening": "headphones", "switches": 0, "text": "", "time": "2026-12-31T12:10:37-06:00", "unix": 1798740637}
+{"choice": "A is fine: leave it", "heard": {"a": 55.8, "b": 7.3, "c": 4.7}, "id": "q124", "listening": "headphones", "switches": 8, "text": "snare out of the chamber is a massive difference- is there a way to keep the effect but turn it down? for many genres. maybe even techno", "time": "2026-12-31T12:11:45-06:00", "unix": 1798740705}
+{"choice": "B: as saved", "heard": {"a": 12.3, "b": 9.9, "c": 1.8}, "id": "q125", "listening": "headphones", "switches": 3, "text": "", "time": "2026-12-31T12:12:24-06:00", "unix": 1798740744}
+{"choice": "", "heard": {"a": 6.8}, "id": "q126", "later": true, "listening": "headphones", "switches": 0, "text": "", "time": "2026-12-31T12:12:30-06:00", "unix": 1798740750}
+{"choice": "A", "heard": {"a": 22.4, "b": 2.4, "c": 2.0}, "id": "q127", "listening": "headphones", "switches": 3, "text": "", "time": "2026-12-31T12:12:57-06:00", "unix": 1798740777}
+{"choice": "B", "heard": {"a": 3.1, "b": 4.4, "c": 1.2}, "id": "q128", "listening": "headphones", "switches": 3, "text": "", "time": "2026-12-31T12:13:06-06:00", "unix": 1798740786}
+{"choice": "A", "heard": {"a": 7.0, "b": 5.2, "c": 1.1}, "id": "q129", "listening": "headphones", "switches": 6, "text": "", "time": "2026-12-31T12:13:19-06:00", "unix": 1798740799}
+{"choice": "B", "heard": {"a": 5.5, "b": 5.4, "c": 4.8}, "id": "q130", "listening": "headphones", "switches": 5, "text": "", "time": "2026-12-31T12:13:35-06:00", "unix": 1798740815}
+{"choice": "A", "heard": {"a": 7.2, "b": 0.8, "c": 3.6}, "id": "q131", "listening": "headphones", "switches": 5, "text": "", "time": "2026-12-31T12:13:47-06:00", "unix": 1798740827}
+{"choice": "B", "heard": {"a": 9.7, "b": 4.1, "c": 11.6}, "id": "q132", "listening": "headphones", "switches": 6, "text": "", "time": "2026-12-31T12:14:12-06:00", "unix": 1798740852}
