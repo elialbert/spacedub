@@ -11,6 +11,7 @@
 # Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
 # From the A/B page (2026-12-30, Eli's answers; ab/THESES.md has each): Machine drums 40% (q087).
 # Now and then (Eli, 2026-12-31, of which other genres: 'try a bunch'): x_some_clap 0.25, x_some_shaker 0.3, x_some_clave 0.12, the share of tracks that have each where the preset has none. Not heard.
+# Spread (Eli, 2026-12-31: 50% on the four presets he was asked, then 'add spread to the other presets yes'): x_spread 0.5. Not heard on this preset.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -318,6 +319,7 @@ x_some_clap: 0.25
 x_some_clave: 0.12
 x_some_shaker: 0.3
 x_space_duck: 6.0
+x_spread: 0.5
 x_squelch: 0.0
 x_strip_sweep: 0.7
 x_stutter: 0.3

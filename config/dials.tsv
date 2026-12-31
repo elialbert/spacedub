@@ -217,6 +217,9 @@ x_arp_span	0	1	0	riddim,snap
 x_kit	0	1	0	-
 x_machine_perc	0	1	0	riddim
 x_break_set	0	1	0	riddim,snap
+x_break_clap	0	1	1	-
+x_clap_machine	0	1	0	-
+x_break_clap_snare	0	1	0	snap
 x_808	0	1	0	-
 x_bass_alt	0	1	0	snap
 x_wobble	0	1	0	-

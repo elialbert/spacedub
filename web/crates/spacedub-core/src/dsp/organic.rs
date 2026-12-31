@@ -2661,7 +2661,9 @@ impl Organic {
             // clicks and taps are the old hand drum's.)
             voice::SNARE | voice::HAT => 1.0 - clipf(arg(p[np::MACHINE], 0.0), 0.0, 1.0),
             voice::PERC if arg(p[np::MODE], 0.0) > 0.5 => 0.0,
-            voice::CLAP | voice::PERC => 1.0,
+            // (And less of the hands the more the clap is the machine's.)
+            voice::CLAP => 1.0 - clipf(arg(p[np::MACHINE], 0.0), 0.0, 1.0),
+            voice::PERC => 1.0,
             voice::HORN | voice::SIGH | voice::VOX | voice::SIREN | voice::DRONE => 1.0,
             voice::PIANO | voice::STAB | voice::SKANK | voice::ORGAN | voice::SUPER | voice::SUPER_PAD => 1.0,
             _ => 0.0,

@@ -610,6 +610,13 @@ const PASSAGES: &[Passage] = &[
     // where the track's own draw says which.
     Passage { n: 96, preset: "dark rumble", unix: 1798315200.0, bar: 16, bars: 16, sets: &[("x_some_clap", 1.0), ("x_some_shaker", 1.0), ("x_some_clave", 1.0)] },
     Passage { n: 97, preset: "dark rumble", unix: 1798322400.0, bar: 16, bars: 16, sets: &[("x_some_clap", 0.5), ("x_some_shaker", 0.5), ("x_some_clave", 0.5)] },
+    // The clap written into the second set of breaks (`x_break_clap`,
+    // `x_break_clap_snare`): gone, and on the snare at half.
+    Passage { n: 98, preset: "grime", unix: 1798315200.0, bar: 16, bars: 8, sets: &[("x_break_clap", 0.0)] },
+    Passage { n: 99, preset: "footwork", unix: 1798315200.0, bar: 16, bars: 8, sets: &[("x_break_clap", 0.5), ("x_break_clap_snare", 1.0)] },
+    // The machine's clap (`x_clap_machine`), on a backbeat and in a break.
+    Passage { n: 100, preset: "tech house", unix: 1798315200.0, bar: 16, bars: 8, sets: &[("x_clap_machine", 1.0)] },
+    Passage { n: 101, preset: "grime", unix: 1798315200.0, bar: 16, bars: 8, sets: &[("x_clap_machine", 0.6)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

@@ -1313,6 +1313,83 @@ impl Acid {
 // `sdClap`, `sdHouseBass`, `sdPiano`, `sdVox` and `sdSweep` in
 // `engine/band.scd`: what each is, is said there.
 
+/// The machine's clap (`x_clap_machine`), on the snare's strip: three short
+/// bursts of band-passed noise 8 ms apart with slight stereo spread and a
+/// stereo tail. It was the clap until 2026-12-30, when the four pairs of
+/// hands of `organic.rs` took its place; it is back as the drum machine's
+/// (Eli, 2026-12-31: "realistic claps in general should be used very
+/// sparingly"). `sdClap` in band.scd.
+#[derive(Clone, Default)]
+pub struct Clap {
+    h: Hdr,
+    bursts: [Env; 3],
+    tail: Env,
+    bp1l: Biquad,
+    bp1r: Biquad,
+    bp2l: Biquad,
+    bp2r: Biquad,
+    hpl: Biquad,
+    hpr: Biquad,
+    cl: Crunch,
+    cr: Crunch,
+    amp: f32,
+    pan: (f32, f32),
+}
+impl Clap {
+    fn start(&mut self, p: &NoteArgs, born: u64, wait: usize, cx: &mut Cx) {
+        // (`pitch`, the build roll's, moves both bands by that much.)
+        let dark = (1.0 - arg(p[np::DEEP], 0.0) * 0.3) * clipf(arg(p[np::PITCH], 1.0), 0.5, 2.5);
+        let d = arg(p[np::DECAY], 0.15).max(0.03);
+        let crunch = arg(p[np::CRUNCH], 0.0);
+        self.h.start(born, wait, 0.045 + d, cx.sr);
+        let late = [Curve::Lin, Curve::Lin, Curve::Num(-4.0)];
+        self.bursts = [
+            Env::perc(0.0005, 0.008, 1.0, -4.0),
+            Env::new(&[0.0, 0.0, 1.0, 0.0], &[0.008, 0.0005, 0.008], &late),
+            Env::new(&[0.0, 0.0, 1.0, 0.0], &[0.016, 0.0005, 0.008], &late),
+        ];
+        self.tail = Env::new(&[0.0, 0.0, 1.0, 0.0], &[0.024, 0.0005, d], &[Curve::Lin, Curve::Lin, Curve::Num(-5.0)]);
+        let b1 = bpf(1250.0 * dark, 0.55, cx.sr);
+        let b2 = bpf(2600.0 * dark, 0.9, cx.sr);
+        let hp = hpf(400.0, cx.sr);
+        self.bp1l = Biquad::new(b1);
+        self.bp1r = Biquad::new(b1);
+        self.bp2l = Biquad::new(b2);
+        self.bp2r = Biquad::new(b2);
+        self.hpl = Biquad::new(hp);
+        self.hpr = Biquad::new(hp);
+        self.cl = Crunch::new(crunch, 4200.0, cx.sr);
+        self.cr = Crunch::new(crunch, 4200.0, cx.sr);
+        self.amp = arg(p[np::AMP], 1.0);
+        // (`Balance2`, equal power, at a level of the square root of two:
+        // in the middle each side is as it came.)
+        let pan = clipf(arg(p[np::PAN], 0.0), -1.0, 1.0);
+        self.pan = if pan == 0.0 { (0.5f32.sqrt(), 0.5f32.sqrt()) } else { pan2(pan) };
+    }
+    fn render(&mut self, l: &mut [f32], r: &mut [f32], cx: &mut Cx) {
+        for i in std::mem::take(&mut self.h.wait)..SUB {
+            let nl = cx.rng.bi();
+            let nr = cx.rng.bi();
+            let b1 = self.bursts[0].next(cx.sr);
+            let b2 = self.bursts[1].next(cx.sr);
+            let b3 = self.bursts[2].next(cx.sr);
+            let tail = self.tail.next(cx.sr);
+            let sl = self.hpl.next(self.bp1l.next(nl) * (b1 * 1.15 + b2 * 0.85 + b3 + tail) * 1.6 + self.bp2l.next(nl) * tail * 0.35);
+            let sr_ = self.hpr.next(self.bp1r.next(nr) * (b1 * 0.85 + b2 * 1.15 + b3 + tail) * 1.6 + self.bp2r.next(nr) * tail * 0.35);
+            let tick = self.cl.will_tick();
+            let sl = self.cl.next((sl * self.amp * 0.9).tanh());
+            let sr_ = self.cr.next_with((sr_ * self.amp * 0.9).tanh(), tick);
+            l[i] += sl * self.pan.0 * std::f32::consts::SQRT_2;
+            r[i] += sr_ * self.pan.1 * std::f32::consts::SQRT_2;
+            self.h.k += 1;
+            if self.h.k >= self.h.end {
+                self.h.on = false;
+                break;
+            }
+        }
+    }
+}
+
 /// House bass (`x_bass_layer`), on the second bass's strip: an M1-style
 /// percussive organ, a tech-house pluck or a stereo-widened reese over the
 /// bass's body, following glide and tail, with no sub of its own.
@@ -1784,6 +1861,7 @@ pool!(slot_perc, Perc);
 pool!(slot_acid, Acid);
 pool!(slot_house_bass, HouseBass);
 pool!(slot_sweep, Sweep);
+pool!(slot_clap, Clap);
 pool!(slot_mperc, MPerc);
 
 pub struct Band {
@@ -1805,6 +1883,7 @@ pub struct Band {
     acid_perc: Vec<Acid>,
     house_bass: Vec<HouseBass>,
     sweep: Vec<Sweep>,
+    clap: Vec<Clap>,
     mperc: Vec<MPerc>,
     eight: Vec<Bass>,
     born: u64,
@@ -1834,6 +1913,7 @@ impl Band {
             acid_perc: vec![Acid::default(); 6],
             house_bass: vec![HouseBass::default(); 4],
             sweep: vec![Sweep::default(); 4],
+            clap: vec![Clap::default(); 8],
             // (Twelve: the arpeggio's plucks in sixteenths over the stabs
             // of a riff. Six pads: two held chords and the ends of two.)
             mperc: vec![MPerc::default(); 8],
@@ -1897,6 +1977,7 @@ impl Band {
             voice::ACID_PERC => slot_acid(&mut self.acid_perc).start(p, b, wait, cx),
             voice::HOUSE_BASS => slot_house_bass(&mut self.house_bass).start(p, b, wait, cx),
             voice::SWEEP => slot_sweep(&mut self.sweep).start(p, b, wait, cx),
+            voice::CLAP => slot_clap(&mut self.clap).start(p, b, wait, cx),
             voice::MPERC => slot_mperc(&mut self.mperc).start(p, b, wait, cx),
             voice::EIGHT => slot_bass(&mut self.eight).start_eight(p, b, wait, cx),
             _ => {}
@@ -1931,6 +2012,7 @@ impl Band {
         run!(self.acid_perc, 10);
         run!(self.mperc, 10);
         run!(self.sweep, 11);
+        run!(self.clap, 4);
         self.org.render(bus, live, cx.sr, cx.lowest);
     }
 

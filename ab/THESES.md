@@ -677,3 +677,27 @@ voice as a lead: `grime` 50% (and "i think the drums could go harder in
 grime actually. more machine": x_kit 1.0, and q216 to q219 ask how),
 `footwork` 50%, `halftime` 50% "sometimes" (0.3). The horn alone on `dub
 plate`: "like this". `grime hook` follows `grime`.
+
+**Claps, 2026-12-31 afternoon.** `grime` harder (q216 to q219): drum bus
+85 / 65 / 60, kick punch 60%, gated room 25%, machine percussion 20%;
+"but i still don't like the 'clap' like ness of it all. sounds cheesy".
+Then, in chat: "none of those work. it's the last 2 drum sounds in the
+clip. it's at the end of every phrase. clap clap"; "the hits currently
+sound a lot like an actual clap right"; "realistic claps in general
+should be used very sparingly"; and of a drum machine's clap: "yeah try
+it".
+- The two hits are claps written into the second set's grime break
+  (voice 7 of the pattern), which had no dial. `x_break_clap` (rests at
+  1: as written; 0: not played) and `x_break_clap_snare` (the snare has
+  the clap's place). Parity passages 98 and 99.
+- `x_clap_machine`: the clap that was the engine's until 2026-12-30
+  (three bursts of noise and a tail; out of the history at 692c945^), by
+  as much as the dial, in place of the four pairs of hands. As loud as
+  the hands. Passages 100 and 101; one note of each compared in
+  scripts/voices/batch6.txt.
+- Now and then: the clap is on one track in twenty (it was a quarter),
+  and is the machine's. Spread at 50% on every preset but `e1`, `plain`
+  and `bare` ("add spread to the other presets yes").
+- q223 to q228 ask handclap, machine clap or snare on five presets with a
+  backbeat clap and on grime's two hits. Thirteen presets still have the
+  handclap on the backbeat until he answers.

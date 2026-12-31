@@ -4,6 +4,7 @@
 # More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): echo.wow 0.85 (was 0.8), x_chorus 0.6 (was 0.55), x_ext9 0.8 (was 0.7), x_voicing 0.6 (was 0.45), x_pad 0.42 (was 0.35), x_ghosts 0.4 (was 0.3), x_break_swing 0.55 (was 0.5), cond_tension -0.28 (was -0.2), x_siren 0.1 (was 0.228), x_strip_sweep 0.3 (was 0.4), x_ring 0.1 (was 0.568). Not heard.
 # Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a mallet (x_lead_voice 0.7), Lead phrasing 0.6, Warm grit 1.0. All three at 0 is the preset without them. (The visitors, the keys and the drums had a dial each for the newer instruments; since later that day they are the only ones, his word: "just remove the old ones".)
 # Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
+# Spread (Eli, 2026-12-31: 50% on the four presets he was asked, then 'add spread to the other presets yes'): x_spread 0.5. Not heard on this preset.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -351,6 +352,7 @@ x_sigh: 0.25
 x_siren: 0.1
 x_snare_build: 0.0
 x_space_duck: 2.835
+x_spread: 0.5
 x_square_art: 0.0
 x_squelch: 0.1
 x_steppers: 0.0

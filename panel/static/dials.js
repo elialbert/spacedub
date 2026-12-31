@@ -123,6 +123,7 @@ function buildDials() {
   ctl('dDrums', 'x_kick_ver', 'Kick by thirds: it changes in the riddim\'s second and last thirds', 'pct');
   ctl('dDrums', 'x_rumble', 'Kick rumble: a cavernous low tail under the kick', 'pct');
   ctl('dDrums', 'x_clap', 'Clap: in place of the snare on two and four', 'pct');
+  ctl('dDrums', 'x_clap_machine', 'Machine clap: by so much every clap is a drum machine\'s (three bursts of noise and a short tail) and not four pairs of hands', 'pct');
   ctl('dDrums', 'x_clap_ease', 'Lighter clap: quieter (6 dB at 100%, the one on two softer still), a shorter tail, and its tone moving up and down over eight bars', 'pct');
   ctl('dDrums', 'x_drive_hat', 'Driving hats: an open hat on the offbeats and rolling sixteenths', 'pct');
   ctl('dDrums', 'x_shaker', 'Shaker: every sixteenth, on the hat\'s strip', 'pct');
@@ -151,6 +152,8 @@ function buildDials() {
   ctl('dBreak', 'x_break_squash', 'Break squash: the ghost notes and the hats lifted toward the kick and the backbeat, as a break through a compressor', 'pct');
   sw('dBreakSw', 'x_break_double', 'Double time (jungle, drum and bass): ');
   sw('dBreakSw', 'x_break_set', 'Second set of breaks (Which break then picks from boom bap, electro, dembow, grime, footwork, footwork in threes): ');
+  ctl('dBreak', 'x_break_clap', 'Break clap: how loud the clap written into the second set of breaks is (grime has two at the end of every phrase, footwork one on two and four). At 0 it is not played; at 100% as written', 'pct');
+  ctl('dBreak', 'x_break_clap_snare', 'Break clap as a snare: over half, the snare plays where the break has a clap (the machine\'s snare by as much as the drums are a machine)', 'pct');
   // Visitors
   [['melodica', 'Melodica', 'x_melodica'], ['horn', 'Hook and answer', 'x_horn'], ['perc', 'Hand drums', 'x_perc'], ['sigh', 'Sigh', 'x_sigh'],
     ['siren', 'Siren', 'x_siren'], ['drone', 'Drone', 'x_drone']].forEach(([v, name, need]) => {

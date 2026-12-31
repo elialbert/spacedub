@@ -933,6 +933,12 @@
 		// track that has it has it all through: the clap and the shaker at
 		// 50%, the clave as the main hits of one of the two machine
 		// percussion figures that have one, and no cowbell or tom.
+		// The machine's clap (`x_clap_machine`): by so much every clap is the
+		// drum machine's three bursts of noise and not the four pairs of hands.
+		// (A clap that a track has now and then, `x_some_clap`, is the
+		// machine's whatever the dial: "realistic claps in general should be
+		// used very sparingly".)
+		var clapKit = [\machine, if(((get.(\x_clap) ? 0) <= 0) and: { hash.(seed, 0, 331) < (get.(\x_some_clap) ? 0) }) { 1 } { get.(\x_clap_machine) ? 0 }];
 		var some = { |v, key, salt| if((v <= 0) and: { hash.(seed, 0, salt) < (get.(key) ? 0) }) { 0.5 } { v } };
 		var xPunch = get.(\x_kick_punch) ? 0, xClap = some.(get.(\x_clap) ? 0, \x_some_clap, 331), xShaker = some.(get.(\x_shaker) ? 0, \x_some_shaker, 337), xCongas = get.(\x_congas) ? 0;
 		var xHC = get.(\x_house_chords) ? 0, xBusy = get.(\x_riff_busy) ? 0, xPiano = get.(\x_piano) ? 0;
@@ -1568,7 +1574,7 @@
 			if(e[1] >= 0.75) { gateOpen.(td + h[1] + pkSnare) };
 			if(clapped) {
 				note.(\clap, td + h[1] + pkSnare, [\amp, lv * xClap * ease[0], \decay, 0.15 * (1 + dr2.(14, 27, 0.3)) * ease[1]]
-					++ if(xEase > 0) { [\pitch, ease[2]] } { [] } ++ tone);
+					++ if(xEase > 0) { [\pitch, ease[2]] } { [] } ++ tone ++ clapKit);
 			} } };
 		// Ghost notes (`x_ghosts`): quiet rim taps on the sixteenths between,
 		// a pattern of four bars that changes every sixteen, and from the
@@ -1647,7 +1653,7 @@
 						\decay, 0.14 - (0.095 * pr), \pitch, pitch] ++ tone ++ kit);
 					if(xClap > 0) {
 						note.(\clap, td + (o * stepDur), [\amp, vel * xClap, \decay, 0.15 - (0.09 * pr), \pitch, pitch,
-							\pan, 0.12 * pr * if((k + if(o > 0) { 1 } { 0 }).odd) { 1 } { -1 }] ++ tone);
+							\pan, 0.12 * pr * if((k + if(o > 0) { 1 } { 0 }).odd) { 1 } { -1 }] ++ tone ++ clapKit);
 					};
 				};
 			};
@@ -1720,7 +1726,7 @@
 								// (The gated room opens on the break's backbeat.)
 								if(ghost.not and: { h[3] >= 0.75 }) { gateOpen.(tb) };
 							if(clapped) {
-								note.(\clap, tb, [\amp, lv * xClap * ease[0], \decay, 0.15 / pr * (1 - (0.35 * grit)) * ease[1], \pitch, pr * ease[2]] ++ bTone);
+								note.(\clap, tb, [\amp, lv * xClap * ease[0], \decay, 0.15 / pr * (1 - (0.35 * grit)) * ease[1], \pitch, pr * ease[2]] ++ bTone ++ clapKit);
 							};
 						};
 					}
@@ -1735,9 +1741,20 @@
 					// it, and its toms, on the hand drums' and out as the congas
 					// are.)
 					{ v == 7 } {
-						if(p[\snare].notNil and: { rollOn.not }) {
-							note.(\clap, tb, [\amp, h[2] * trim * (1 - (0.2 * grit)) * ease[0], \decay, 0.15 / pr * (1 - (0.35 * grit)) * ease[1],
-								\pitch, pr * ease[2]] ++ bTone);
+						// (`x_break_clap`: how loud that clap is, and at 0 it is not
+						// played. Eli, 2026-12-31, of grime's two at the end of every
+						// phrase: "clap clap... sounds cheesy". At 1 as it was.)
+						// (`x_break_clap_snare`: the snare has the clap's place, the
+						// machine's by as much as the drums are a machine: "the hits
+						// currently sound a lot like an actual clap right".)
+						if(p[\snare].notNil and: { rollOn.not } and: { (get.(\x_break_clap) ? 1) > 0 }) {
+							if((get.(\x_break_clap_snare) ? 0) >= 0.5) {
+								note.(\snare, tb, [\amp, h[2] * trim * (1 - (0.2 * grit)) * (get.(\x_break_clap) ? 1), \tone, 0.85,
+									\decay, 0.13 / pr * (1 - (0.35 * grit)), \pitch, pr] ++ bTone ++ kit);
+							} {
+								note.(\clap, tb, [\amp, h[2] * trim * (1 - (0.2 * grit)) * ease[0] * (get.(\x_break_clap) ? 1), \decay, 0.15 / pr * (1 - (0.35 * grit)) * ease[1],
+									\pitch, pr * ease[2]] ++ bTone ++ clapKit);
+							};
 							if(h[3] >= 0.75) { gateOpen.(tb) };
 						};
 					}
@@ -2282,7 +2299,7 @@
 				2, { if(gs == 0) { note.(\clap, td, [\amp, trim, \decay, 0.15] ++ tone) } },
 				3, {
 					if(gs == 0) {
-						var fr = chordHz.(riddim[\chords][0], 55, 4);
+						var fr = chordHz.(riddim[\chords][0], 55, 4 ++ clapKit);
 						if((xPiano < 1) and: { xSuper < 1 }) {
 							note.(\stab, t, [\amp, back * (1 - xPiano) * superOut, \decay, 2 * stepDur * 1.2, \freqs, fr, \cutoff, 2800] ++ chordTone ++ fmArgs);
 						};
@@ -2502,6 +2519,9 @@
 			// Machine drums, machine percussion and the second set of
 			// breaks: see playStep. (The gated room's dial is the desk's.)
 			[\x_kit, \x_machine_perc, \x_break_set].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
+			ctx[\deskAdd].(\x_break_clap, 0, 1, 1, { });
+			ctx[\deskAdd].(\x_clap_machine, 0, 1, 0, { });
+			ctx[\deskAdd].(\x_break_clap_snare, 0, 1, 0, { });
 			// The 808 and the second kind of bass layer: see playStep.
 			[\x_808, \x_bass_alt].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			// More bass: the wobble's figure and its FM answer, and the

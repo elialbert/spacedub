@@ -416,6 +416,9 @@ impl Desk {
         }
         // Machine drums, machine percussion and the second set of breaks:
         // see `play_step`. (The gated room's dial is the desk's.)
+        d.dial("x_break_clap", Func::None);
+        d.dial("x_clap_machine", Func::None);
+        d.dial("x_break_clap_snare", Func::None);
         for k in ["x_kit", "x_machine_perc", "x_break_set"] {
             d.dial(k, Func::None);
         }

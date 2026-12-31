@@ -1247,6 +1247,11 @@ impl Controller {
         // Now and then (`x_some_clap`, `x_some_shaker`, `x_some_clave`): the
         // dial is the share of tracks that have it, where the preset itself
         // has none. See `some` in seq.scd.
+        // The machine's clap (`x_clap_machine`): by so much every clap is the
+        // drum machine's.
+        // (A clap that a track has now and then, `x_some_clap`, is the
+        // machine's whatever the dial.)
+        let x_clap_machine = if self.get("x_clap") <= 0.0 && hash(seed, 0.0, 331.0) < self.get("x_some_clap") { 1.0 } else { self.get("x_clap_machine") };
         let some = |v: f64, share: f64, salt: f64| if v <= 0.0 && hash(seed, 0.0, salt) < share { 0.5 } else { v };
         let x_clap = some(self.get("x_clap"), self.get("x_some_clap"), 331.0);
         // Lighter clap (`x_clap_ease`): the backbeat's clap is quieter by up
@@ -2097,6 +2102,7 @@ impl Controller {
                     p[np::PITCH] = ease[2] as f32;
                 }
                 tone(&mut p, false);
+                p[np::MACHINE] = x_clap_machine as f32;
                 self.note(voice::CLAP, td + h.1 + pk_snare, p);
             }
         }
@@ -2237,6 +2243,7 @@ impl Controller {
                     p[np::PITCH] = pitch as f32;
                     p[np::PAN] = (0.12 * pr * if (k + if o > 0.0 { 1 } else { 0 }) % 2 == 1 { 1.0 } else { -1.0 }) as f32;
                     tone(&mut p, false);
+                    p[np::MACHINE] = x_clap_machine as f32;
                     self.note(voice::CLAP, td + (o * step_dur), p);
                 }
             }
@@ -2354,6 +2361,7 @@ impl Controller {
                         p[np::PITCH] = (pr * ease[2]) as f32;
                         p[np::CRUNCH] = b_crunch as f32;
                         p[np::DEEP] = deep as f32;
+                        p[np::MACHINE] = x_clap_machine as f32;
                         self.note(voice::CLAP, tb, p);
                     }
                 } else if v <= 5 {
@@ -2379,15 +2387,34 @@ impl Controller {
                 } else if v == 7 {
                     // (The second set's clap, on the snare's strip and out
                     // with it.)
-                    if snare_pat.is_none() || roll_on {
+                    // (`x_break_clap`: how loud that clap is, and at 0 it is
+                    // not played. At 1 as it was.)
+                    let x_bclap = self.get("x_break_clap");
+                    if snare_pat.is_none() || roll_on || x_bclap <= 0.0 {
+                        continue;
+                    }
+                    // (`x_break_clap_snare`: the snare has the clap's place.)
+                    if self.get("x_break_clap_snare") >= 0.5 {
+                        let mut p = note_args();
+                        p[np::AMP] = (h[2] * trim * (1.0 - (0.2 * grit)) * x_bclap) as f32;
+                        p[np::TONE] = 0.85;
+                        p[np::DECAY] = (0.13 / pr * (1.0 - (0.35 * grit))) as f32;
+                        p[np::PITCH] = pr as f32;
+                        p[np::CRUNCH] = b_crunch as f32;
+                        p[np::DEEP] = deep as f32;
+                        if x_kit > 0.0 {
+                            p[np::MACHINE] = x_kit as f32;
+                        }
+                        self.note(voice::SNARE, tb, p);
                         continue;
                     }
                     let mut p = note_args();
-                    p[np::AMP] = (h[2] * trim * (1.0 - (0.2 * grit)) * ease[0]) as f32;
+                    p[np::AMP] = (h[2] * trim * (1.0 - (0.2 * grit)) * ease[0] * x_bclap) as f32;
                     p[np::DECAY] = (0.15 / pr * (1.0 - (0.35 * grit)) * ease[1]) as f32;
                     p[np::PITCH] = (pr * ease[2]) as f32;
                     p[np::CRUNCH] = b_crunch as f32;
                     p[np::DEEP] = deep as f32;
+                    p[np::MACHINE] = x_clap_machine as f32;
                     self.note(voice::CLAP, tb, p);
                     if h[3] >= 0.75 && x_gate > 0.0 && !self.muted_at("snare", n) && self.seq.trace.is_none() {
                         let frame = self.frame_in(tb.max(0.01));
@@ -3230,6 +3257,7 @@ impl Controller {
                         p[np::AMP] = trim as f32;
                         p[np::DECAY] = 0.15;
                         tone(&mut p, false);
+                        p[np::MACHINE] = x_clap_machine as f32;
                         self.note(voice::CLAP, td, p);
                     }
                 }

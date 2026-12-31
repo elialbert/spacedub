@@ -7,6 +7,7 @@
 # More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): x_poly 1.0 (was 0.92), x_offbeat 0.65 (was 0.55), x_triplets 0.15 (was 0, not in the file), x_drop_trip 0.3 (was 0.15), echo.head2 0.85 (was 0.75), x_micro 0.7 (was 0.65), x_stutter 0.45 (was 0.35), x_congas 0.5 (was 0.4), x_ghosts 0.72 (was 0.65), x_melodica 0.25 (was 0.35), x_sigh 0.12 (was 0.2). Not heard.
 # Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a reed (x_lead_voice 0.2), Lead phrasing 0.7, Warm grit 0.75. All three at 0 is the preset without them. (The visitors, the keys and the drums had a dial each for the newer instruments; since later that day they are the only ones, his word: "just remove the old ones".)
 # Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
+# Spread (Eli, 2026-12-31: 50% on the four presets he was asked, then 'add spread to the other presets yes'): x_spread 0.5. Not heard on this preset.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -281,6 +282,7 @@ x_saved: 0.5
 x_sigh: 0.12
 x_siren: 0.25
 x_space_duck: 0.0
+x_spread: 0.5
 x_strip_sweep: 0.35
 x_stutter: 0.45
 x_subject: 0.75

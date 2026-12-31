@@ -1,0 +1,5 @@
+# The clap: four pairs of hands, and the drum machine's (`x_clap_machine`, 2026-12-31).
+# name | voice | seconds | dials | arguments [| like OTHER]
+clap_hands   | clap | 1.0x4 | | amp=0.4 decay=0.15
+clap_machine | clap | 1.0x4 | | amp=0.4 decay=0.15 machine=1 | like clap_hands
+clap_half    | clap | 1.0x4 | | amp=0.4 decay=0.15 machine=0.5 | like clap_hands

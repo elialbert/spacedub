@@ -22,7 +22,7 @@
 		stab: \sdStabO, skank: \sdSkankO, organ: \sdOrganO,
 		melodica: \sdMelodica, perc: \sdPerc, sigh: \sdSighO, siren: \sdSirenO, horn: \sdHornO, drone: \sdDroneO,
 		acidStab: \sdAcid, acidPerc: \sdAcid,
-		clap: \sdClapO, houseBass: \sdHouseBass, piano: \sdPianoO, vox: \sdVoxO, sweep: \sdSweep,
+		clap: \sdClap, houseBass: \sdHouseBass, piano: \sdPianoO, vox: \sdVoxO, sweep: \sdSweep,
 		super: \sdSuperO, superPad: \sdSuperO, mperc: \sdMPerc, eight: \sdEight);
 	// Voices that have no strip of their own, and whose they play on.
 	var stripOf = (acidStab: \stab, acidPerc: \perc, clap: \snare, houseBass: \mid, piano: \stab, vox: \melodica,
@@ -459,6 +459,34 @@
 	// synthesized stand-in for a sound house takes from a drum machine, a
 	// workstation keyboard or a record. Each is asked for by a dial of the
 	// Lab's House section and is silent with that dial at 0.
+
+	// The machine's clap (`x_clap_machine`), on the snare's strip. It was
+	// the clap until 2026-12-30, when the four pairs of hands of `sdClapO`
+	// took its place; it is back as the drum machine's (Eli, 2026-12-31:
+	// "realistic claps in general should be used very sparingly"). Three
+	// short bursts of band-passed noise 8 ms apart with slight stereo
+	// spread, as several pairs of hands not quite together, and then the
+	// stereo room tail that dies away over `decay`. Nothing under 400 Hz.
+	// `pitch` (the build roll) moves both bands by that much.
+	SynthDef(\sdClap, { |out = 0, amp = 1, decay = 0.15, pan = 0, crunch = 0, deep = 0, pitch = 1|
+		var dark = (1 - (deep * 0.3)) * pitch.clip(0.5, 2.5), d = decay.max(0.03);
+		var nL = WhiteNoise.ar, nR = WhiteNoise.ar;
+		var b1 = EnvGen.ar(Env.perc(0.0005, 0.008));
+		var b2 = EnvGen.ar(Env([0, 0, 1, 0], [0.008, 0.0005, 0.008], [0, 0, -4]));
+		var b3 = EnvGen.ar(Env([0, 0, 1, 0], [0.016, 0.0005, 0.008], [0, 0, -4]));
+		var tail = EnvGen.ar(Env([0, 0, 1, 0], [0.024, 0.0005, d], [0, 0, -5]));
+		var sigL = (BPF.ar(nL, 1250 * dark, 0.55) * ((b1 * 1.15) + (b2 * 0.85) + b3 + tail) * 1.6)
+			+ (BPF.ar(nL, 2600 * dark, 0.9) * tail * 0.35);
+		var sigR = (BPF.ar(nR, 1250 * dark, 0.55) * ((b1 * 0.85) + (b2 * 1.15) + b3 + tail) * 1.6)
+			+ (BPF.ar(nR, 2600 * dark, 0.9) * tail * 0.35);
+		var sig = HPF.ar([sigL, sigR], 400);
+		EnvGen.kr(Env.linen(0, 0.035 + d, 0.01), doneAction: 2);
+		sig = crunchFn.((sig * amp * 0.9).tanh, crunch, 4200);
+		// (`Balance2` is equal power: in the middle each side is 3 dB down.
+		// The level puts that back, so that a clap in the middle is as loud
+		// as it was built to be, and as the browser engine plays it.)
+		Out.ar(out, Balance2.ar(sig[0], sig[1], pan, 2.sqrt));
+	}).add;
 
 	// House bass (`x_bass_layer`), on the second bass's strip: a layer
 	// over the bass's body, transposed uniformly up an octave for low keys
