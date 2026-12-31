@@ -393,3 +393,15 @@ the late snare hit on `broken pole` and `dancehall` (q123, q124); Squelch
 bursts in dub (q125 `black ark`); the sub shelf (q126, speakers only).
 Tunnel and Lead feel moving made no difference in a clip with the
 conductor off, so they were not asked.
+
+**Queued 2026-12-31 afternoon, q127 to q140** (Eli: "new lead instruments
+for edm genres, other forms of aural variety for same now that we've
+reduced it, more wandering configurations, harder hitting dance techno").
+All on `techno`, one dial at a time, Wander held still. Harder: drum bus,
+kick punch, rumble, pump, mix drive, driving hats, clap, and all of the
+middle settings at once (q127 to q134). Variety: acid sequence, vocal
+chops, machine percussion, shaker and congas, pad, and more build into
+the drop (q135 to q140). Not asked, because the dial changed nothing on
+this clip: Kick version, Arpeggio at 40%, Rave stabs. A synth lead is not
+built: the four leads are reed, flute, mallet, kora, and the lead only
+plays where a preset has lead visits (techno's family has them at 0).
