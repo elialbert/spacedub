@@ -10,6 +10,7 @@
 # Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
 # From the A/B page (2026-12-30, Eli's answers; ab/THESES.md has each): Machine drums 5%, near none and up so that it can wander (q055), the lead a mallet (q061).
 # As on techno (A/B q114, q115 of 2026-12-31; Eli: 'we can't be messing with the beat to the point where things sound clicky or offbeat'): snare.send_chamber -60 (was -16). Squelch kept.
+# A/B of 2026-12-31 (q089): x_chord_fm 0.6 (was 0.95).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -231,7 +232,7 @@ x_brake: 0.6
 x_breakdown: 0.45
 x_build_filter: 0.85
 x_causal: 1.0
-x_chord_fm: 0.95
+x_chord_fm: 0.6
 x_cloud: 0.55
 x_cloud_pitch: 0.88
 x_console: 0.45

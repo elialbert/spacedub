@@ -10,6 +10,7 @@
 # Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on the melodica (x_lead_voice 0.0), Lead phrasing 0.4, Warm grit 0.35. All three at 0 is the preset without them. (The visitors, the keys and the drums had a dial each for the newer instruments; since later that day they are the only ones, his word: "just remove the old ones".)
 # Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
 # As on techno (A/B q114, q115 of 2026-12-31; Eli: 'we can't be messing with the beat to the point where things sound clicky or offbeat'): snare.send_chamber -60 (was -16). Squelch kept.
+# A/B of 2026-12-31 (q096): x_squelch 0.5 (was 0.92).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.5
@@ -297,7 +298,7 @@ x_sigh: 0.5
 x_siren: 0.5
 x_snare_build: 0.6
 x_space_duck: 8.5
-x_squelch: 0.92
+x_squelch: 0.5
 x_strip_sweep: 0.85
 x_stutter: 0.73
 x_subject: 0.6

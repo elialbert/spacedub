@@ -1,5 +1,6 @@
 # A spacedub preset: every dial, saved from the panel.
 # Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
+# A/B of 2026-12-31 (q106: Eli picked 0%, 'i could see a small amount... for variety'): x_gate 0.1 (was 0.824).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.55
@@ -269,7 +270,7 @@ x_fold: 0.15
 x_four_floor: 0.0
 x_freeze: 0.5
 x_fx_colour: 0.85
-x_gate: 0.824
+x_gate: 0.1
 x_ghosts: 0.22
 x_grime_ab: 0.0
 x_half_drop: 0.0
