@@ -363,3 +363,17 @@ he heard the two late bursts and "at that bar they sound good". Left alone.
 "i liked the three i listened to, let's just leave it at emphatic yes for
 now"). q099 and q100 (`dubstep`) answered on the page, both places and movement; q102, q103
 retired unanswered. Both dials stay at 1 on the 57 presets.
+
+## 2026-12-31, the dancehall saves (q104 to q111, q063, on headphones)
+
+| Question | Answer | So (proposed, not applied) |
+|---|---|---|
+| q104 `dancehall`, his save / before | his save: "pretty similar" | Keep the save. |
+| q105 `dancehall`, Machine drums 0 / 10 / 40 / 70% | 10%, his save: "hard to tell difference" | No change. |
+| q106 `dancehall`, Gated room 0 / 48 / 82 / 100% | 0%: "i dont love it all the time but i could see a small amount wandering, for variety" | `dancehall` x_gate 0.82 to about 0.1. Gated room is not a Wander dial: he would like it to be. |
+| q107 `dancehall`, drum bus none / his / before / heavy | his save (20 / 10 / 25) | No change. |
+| q108 `dancehall`, lead reed / kora / flute / mallet | neither: "maybe some more 80s synth" | No lead fits. A fifth preset asking for a synth lead (grime, melodic techno, halftime, footwork before it). |
+| q109 `dark dancehall`, his save / before | before | See the next two: it was the squash. |
+| q110 `dark dancehall`, Drum squash 35 / 78 / 100% | 35%, before: "it'll be easier to decide these things with less gate" | `dark dancehall` x_drum_squash 0.35 (his save had 0.78). |
+| q111 `dark dancehall`, Machine drums 0 / 17 / 33 / 60% | 17%, his save | No change. |
+| q063 `dub plate`, shelf under 80 Hz 2.3 / 4.5 / 6 dB | 4.5 dB, again on headphones | Twice 4.5 on headphones; not yet heard on the sub. |
