@@ -14,6 +14,7 @@
 # A/B of 2026-12-31 (q170 to q172): the voice as an instrument, which the conductor lets in and out (Eli: 'it's a tool that the story can build with'): x_mic_inst 0.5.
 # A/B of 2026-12-31, late: x_spread 0.6 (q195: 50%, 'be interesting to hear 75'), x_mic_inst 0.15 (q179: 'shorter or rarer... like 15%').
 # Eli, 2026-12-31: lead hooks on at 15% (they were at 0, so the lead he chose never played): x_melodica 0.15.
+# A/B of 2026-12-31 (q199 to q204): the synced saw at Rough 50% (x_lead_synth 0.6, x_lead_rough 0.5); Sitting out on (x_sit_out 1.0, 'with, like this').
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -262,7 +263,8 @@ x_kick_throw: 0.27
 x_kick_ver: 0.0
 x_kit: 0.5
 x_lead_feel: 0.4
-x_lead_synth: 0.1
+x_lead_rough: 0.5
+x_lead_synth: 0.6
 x_lead_voice: 0.95
 x_mc: 0.32
 x_melodica: 0.15
@@ -300,6 +302,7 @@ x_rumble: 0.35
 x_saved: 0.8
 x_sigh: 0.2
 x_siren: 0.083
+x_sit_out: 1.0
 x_snare_build: 0.0
 x_some_clap: 0.3
 x_some_clave: 0.15

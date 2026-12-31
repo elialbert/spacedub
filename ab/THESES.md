@@ -629,3 +629,9 @@ and the two over. 42 of the 48 loud places of his eight recordings have
 a pitch (most 350 to 450 Hz), and the two engines find the same to a few
 Hz: the dev engine was given the recordings and logs them, which is also
 the first time `spotsOf` ran on a real engine. q205 to q208.
+
+**Heard 13:39 to 13:41** (q199 to q204). Rough at 50% on `techno` (both
+saws) and `tech house` (the square); "too much: between A and B" on
+`dark rumble` and `dubstep` (0.25); Sitting out: "with, like this".
+Applied: `techno` the synced saw at Rough 50% and x_sit_out 1.0; `tech
+house` the square at Rough 50%; `dark rumble` and `dubstep` Rough 0.25.
