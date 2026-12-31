@@ -583,6 +583,11 @@ const PASSAGES: &[Passage] = &[
     // slurs, and forty-eight bars at full with grace notes.
     Passage { n: 94, preset: "dub plate", unix: 1798315200.0, bar: 128, bars: 16, sets: &[("x_lead_feel", 0.8)] },
     Passage { n: 95, preset: "melodic", unix: 1798322400.0, bar: 16, bars: 48, sets: &[("x_subject", 0.5), ("feel_restless", 1.0), ("x_lead_feel", 1.0)] },
+    // Now and then (`x_some_clap`, `x_some_shaker`, `x_some_clave`): on
+    // every track, on a preset that has none of the three; and at a share
+    // where the track's own draw says which.
+    Passage { n: 96, preset: "dark rumble", unix: 1798315200.0, bar: 16, bars: 16, sets: &[("x_some_clap", 1.0), ("x_some_shaker", 1.0), ("x_some_clave", 1.0)] },
+    Passage { n: 97, preset: "dark rumble", unix: 1798322400.0, bar: 16, bars: 16, sets: &[("x_some_clap", 0.5), ("x_some_shaker", 0.5), ("x_some_clave", 0.5)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

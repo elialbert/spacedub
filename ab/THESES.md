@@ -455,3 +455,13 @@ techno` by itself: their lead visits (`x_melodica`) are at 0.
 
 **Sub shelf** (q126): "just set it to 4.5 and let this question go".
 `dub plate` bass_shelf_db 4.5, applied without the sub having been asked.
+
+**Now and then, built 2026-12-31** (his "could clap clave shaker be
+added to the wander between tracks list for some genres?"). Not on
+Wander's list: a dial at 0 cannot wander, and a house preset's clap must
+not become a sometimes thing. Three dials of their own, off at 0:
+`x_some_clap`, `x_some_shaker`, `x_some_clave`, each the share of tracks
+that have it where the preset has none (clap and shaker at 50%; the
+clave as the main hits of a machine percussion figure, no cowbell or
+toms). Both engines, parity passages 96 and 97. On in `techno` only:
+30%, 35%, 15%. Not heard by him. Which other genres: ask.

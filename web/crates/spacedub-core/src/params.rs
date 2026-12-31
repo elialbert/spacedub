@@ -386,6 +386,10 @@ impl Desk {
         for k in ["x_shuffle", "x_kick_punch", "x_clap", "x_shaker", "x_congas", "x_house_chords", "x_riff_busy", "x_piano", "x_bass_layer", "x_bass_kind", "x_riser", "x_vox"] {
             d.dial(k, Func::None);
         }
+        // Now and then (seq.rs): off at 0.
+        for k in ["x_some_clap", "x_some_shaker", "x_some_clave"] {
+            d.dial(k, Func::None);
+        }
         // Lighter clap (seq.rs): off at 0.
         d.dial("x_clap_ease", Func::None);
         // Builds and drops: see `play_step`. (The other three are the

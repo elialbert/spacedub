@@ -1243,7 +1243,11 @@ impl Controller {
         // House (the Lab's House section): what each does is said in
         // `engine/seq.scd`. Each at 0 leaves every note as it was.
         let x_punch = self.get("x_kick_punch");
-        let x_clap = self.get("x_clap");
+        // Now and then (`x_some_clap`, `x_some_shaker`, `x_some_clave`): the
+        // dial is the share of tracks that have it, where the preset itself
+        // has none. See `some` in seq.scd.
+        let some = |v: f64, share: f64, salt: f64| if v <= 0.0 && hash(seed, 0.0, salt) < share { 0.5 } else { v };
+        let x_clap = some(self.get("x_clap"), self.get("x_some_clap"), 331.0);
         // Lighter clap (`x_clap_ease`): the backbeat's clap is quieter by up
         // to 6 dB, the one on two a further 30% under the one on four, its
         // tail a third shorter, and its two bands move up and down four
@@ -1254,7 +1258,7 @@ impl Controller {
             1.0 - (0.35 * x_ease),
             2f64.powf(x_ease * (1.0 - (4.0 * (((((bar.rem_euclid(8)) * 16) + step) as f64 / 128.0) - 0.5).abs())) / 3.0),
         ];
-        let mut x_shaker = self.get("x_shaker");
+        let mut x_shaker = some(self.get("x_shaker"), self.get("x_some_shaker"), 337.0);
         let mut x_congas = self.get("x_congas");
         let x_hc = self.get("x_house_chords");
         let x_busy = self.get("x_riff_busy");
@@ -1271,7 +1275,8 @@ impl Controller {
         // ground", batch 4, in spec.md): what each dial does is said in
         // `engine/seq.scd`. Each at 0 leaves every note as it was.
         let x_kit = self.get("x_kit");
-        let mut x_mperc = self.get("x_machine_perc");
+        let some_clave = self.get("x_machine_perc") <= 0.0 && hash(seed, 0.0, 347.0) < self.get("x_some_clave");
+        let mut x_mperc = if some_clave { 0.4 } else { self.get("x_machine_perc") };
         let x_gate = self.get("x_gate");
         let mut x_layer = self.get("x_bass_layer");
         // The 808 and the second kind of bass layer ("New ground", batch
@@ -2593,10 +2598,11 @@ impl Controller {
         // another every sixteen bars. Below half the dial only the main
         // hits play. It sits out where the congas do.
         if x_mperc > 0.0 && !in_lock && !in_triplet && !self.muted_at("snare", n) && !(turn == 0 && step >= 12) && !hold_back && !beatless {
-            let pat_m = MPERC_PATS[((hash(seed, bar.div_euclid(16) as f64, 313.0) * 4.0).floor() as usize).min(3)];
+            let which = ((hash(seed, bar.div_euclid(16) as f64, 313.0) * 4.0).floor() as usize).min(3);
+            let pat_m = MPERC_PATS[if some_clave { [1, 1, 3, 3][which] } else { which }];
             let rel = (bar.rem_euclid(2) * 16 + step) as f64;
             for e in pat_m {
-                if e[0] != rel || !(e[2] >= 0.7 || x_mperc > 0.5) {
+                if e[0] != rel || !(e[2] >= 0.7 || x_mperc > 0.5) || (some_clave && e[1] != 1.0) {
                     continue;
                 }
                 let k = e[1] as usize;

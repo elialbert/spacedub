@@ -926,7 +926,15 @@
 		//   x_riser        noise that climbs into every sixteenth bar and
 		//                  some eighth bars, and a crash on the one
 		//   x_vox          vocal chops, a figure of two bars
-		var xPunch = get.(\x_kick_punch) ? 0, xClap = get.(\x_clap) ? 0, xShaker = get.(\x_shaker) ? 0, xCongas = get.(\x_congas) ? 0;
+		// Now and then (`x_some_clap`, `x_some_shaker`, `x_some_clave`; Eli,
+		// 2026-12-31: a clap "maybe a once in a while thing", "shaker
+		// sometimes", "clave sometimes. rarely tho"): the dial is the share
+		// of tracks that have it, where the preset itself has none. A
+		// track that has it has it all through: the clap and the shaker at
+		// 50%, the clave as the main hits of one of the two machine
+		// percussion figures that have one, and no cowbell or tom.
+		var some = { |v, key, salt| if((v <= 0) and: { hash.(seed, 0, salt) < (get.(key) ? 0) }) { 0.5 } { v } };
+		var xPunch = get.(\x_kick_punch) ? 0, xClap = some.(get.(\x_clap) ? 0, \x_some_clap, 331), xShaker = some.(get.(\x_shaker) ? 0, \x_some_shaker, 337), xCongas = get.(\x_congas) ? 0;
 		var xHC = get.(\x_house_chords) ? 0, xBusy = get.(\x_riff_busy) ? 0, xPiano = get.(\x_piano) ? 0;
 		// Supersaw and arpeggiator ("New ground", batch 3, in spec.md). Each
 		// at 0 leaves every note as it was.
@@ -954,7 +962,8 @@
 		//   x_gate          the gated room on the snare's strip (desk.scd):
 		//                   the sequencer opens it on a backbeat
 		//   x_break_set     the break's dial picks from the second six
-		var xKit = get.(\x_kit) ? 0, xMPerc = get.(\x_machine_perc) ? 0, xGate = get.(\x_gate) ? 0;
+		var xKit = get.(\x_kit) ? 0, someClave = ((get.(\x_machine_perc) ? 0) <= 0) and: { hash.(seed, 0, 347) < (get.(\x_some_clave) ? 0) },
+			xMPerc = if(someClave) { 0.4 } { get.(\x_machine_perc) ? 0 }, xGate = get.(\x_gate) ? 0;
 		var kit = if(xKit > 0) { [\machine, xKit] } { [] };
 		var gateOpen = { |tg| if((xGate > 0) and: { ctx[\mutedAt].(\snare, n).not } and: { tracing.not }) { ctx[\gateOpen] !? { |f| f.(tg) } } };
 		// Lighter clap (`x_clap_ease`): the backbeat's clap is quieter by up
@@ -1838,9 +1847,10 @@
 		// play. It sits out where the congas do.
 		if((xMPerc > 0) and: { inLock.not } and: { inTriplet.not } and: { ctx[\mutedAt].(\snare, n).not }
 				and: { ((turn == 0) and: { step >= 12 }).not } and: { holdBack.not } and: { beatless.not }) {
-			var pat = mpercPats[(hash.(seed, bar div: 16, 313) * 4).floor.asInteger.min(3)], rel = ((bar % 2) * 16) + step;
+			var which = (hash.(seed, bar div: 16, 313) * 4).floor.asInteger.min(3);
+			var pat = mpercPats[if(someClave) { [1, 1, 3, 3][which] } { which }], rel = ((bar % 2) * 16) + step;
 			pat.do { |e|
-				if((e[0] == rel) and: { (e[2] >= 0.7) or: { xMPerc > 0.5 } }) {
+				if((e[0] == rel) and: { (e[2] >= 0.7) or: { xMPerc > 0.5 } } and: { someClave.not or: { e[1] == 1 } }) {
 					var k = e[1], h = hand.(7);
 					note.(\mperc, t + h[1], [\kind, k.min(2), \freq, mpercHz[k],
 						\amp, e[2] * (0.3 + (0.35 * xMPerc)) * mpercLevel[k] * trim * h[0], \decay, mpercDecay[k],
@@ -2416,6 +2426,8 @@
 			// House: see playStep.
 			[\x_shuffle, \x_kick_punch, \x_clap, \x_shaker, \x_congas, \x_house_chords, \x_riff_busy, \x_piano, \x_bass_layer,
 				\x_bass_kind, \x_riser, \x_vox].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
+			// Now and then: see playStep. Off at 0.
+			[\x_some_clap, \x_some_shaker, \x_some_clave].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			// Lighter clap: see playStep. Off at 0.
 			ctx[\deskAdd].(\x_clap_ease, 0, 1, 0, { });
 			// Builds and drops: see playStep. (The other three are the

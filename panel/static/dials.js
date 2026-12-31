@@ -128,6 +128,9 @@ function buildDials() {
   ctl('dDrums', 'x_congas', 'Congas: a two-bar loop of congas and toms', 'pct');
   ctl('dDrums', 'x_kit', 'Machine drums: the snare and the hats toward a drum machine\'s. The snare two short tones and a burst of bright noise with a hard front, the hats shorter and all metal. Each as loud as it was', 'pct');
   ctl('dDrums', 'x_machine_perc', 'Machine percussion: a cowbell, a clave and three toms in a two-bar figure that changes every sixteen bars. Under 50% only its main hits', 'pct');
+  ctl('dDrums', 'x_some_clap', 'Clap now and then: the share of tracks that have a clap, where Clap is at 0', 'pct');
+  ctl('dDrums', 'x_some_shaker', 'Shaker now and then: the share of tracks that have a shaker, where Shaker is at 0', 'pct');
+  ctl('dDrums', 'x_some_clave', 'Clave now and then: the share of tracks that have a clave (the main hits only, and no cowbell or toms), where Machine percussion is at 0', 'pct');
   ctl('dDrums', 'x_gate', 'Gated room: a short dense room on the snare and the clap that opens on the backbeat and is shut after about 150 ms. 10 dB under the snare at 100%, 14 under at 40%, 17 under at 20%, 30 under at 1% (the whole dial is what its first tenth was until 2026-12-30)', 'pct');
   ctl('dDrums', 'x_drum_squash', 'Drum squash: the kick, the snare, the hats and the hand drums through one compressor together, as on a hip hop record. The hits stay where they were and what is between them (tails, ghost notes, hats) comes up, by as much as 14 dB at 100%', 'pct');
   ctl('dDrums', 'x_drum_drive', 'Drum drive: the drums pushed into a clipper ahead of the compressor, as into a sampler turned up too far. The loudest hits are flattened and come down, the quiet comes up', 'pct');
