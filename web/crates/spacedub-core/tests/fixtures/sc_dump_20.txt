@@ -404,6 +404,7 @@ DUMP gesture strike strike  1216-1217
 DUMP gesture throw hat to spring hat.throw_spring 1233-1236    
 DUMP gesture mic recording  1248-1272   0.63642875227911 0.052301264858014
 DUMP gesture stripsweep snare sweep snare.hpf 1280-1344  622.94236527603  
+DUMP gesture reveal voice  1280-1344   0.068819117764392 
 DUMP gesture set kick thinned kick.hpf 1311-1317    
 DUMP gesture throw kick to echo kick.throw_echo 1311-1314    
 DUMP gesture throw feed snare.throw_echo 1328-1339    
@@ -413,6 +414,7 @@ DUMP gesture throw kick to spring kick.throw_spring 1407-1410
 DUMP gesture stripsweep skank sweep skank.hpf 1408-1472  1198.1135373839  
 DUMP gesture set kick thinned kick.hpf 1439-1445    
 DUMP gesture throw kick to chamber kick.throw_chamber 1439-1442    
+DUMP gesture reveal voice  1472-1728   0.10606299485362 
 DUMP gesture throw growl to echo growl.throw_echo 1503-1506    
 DUMP gesture throw roll to echo snare.throw_echo 1532-1537    
 DUMP gesture mute bassroom  1536-1664 [ kick, snare, hat, stab, skank, organ ]   
@@ -441,6 +443,7 @@ DUMP gesture throw kick to chamber kick.throw_chamber 1983-1986
 DUMP gesture stripsweep stab sweep stab.hpf 1984-2048  2384.4773834917  
 DUMP gesture strike strike  1984-1985    
 DUMP gesture reveal hand drums  2048-2176   0.55158324099685 
+DUMP gesture reveal voice  2048-2176   0.61758540180399 
 DUMP gesture throw growl to echo growl.throw_echo 2063-2066    
 DUMP gesture smear smear  2096-2112  1.3333333333333  
 DUMP gesture throw roll to echo snare.throw_echo 2108-2113    
@@ -475,6 +478,7 @@ DUMP gesture throw kick to spring kick.throw_spring 2367-2370
 DUMP gesture set kick thinned kick.hpf 2383-2389    
 DUMP gesture throw kick to spring kick.throw_spring 2383-2386    
 DUMP gesture mute subout  2432-2496 [ bass ]   
+DUMP gesture reveal voice  2432-2560   0.76235427230706 
 DUMP gesture set kick thinned kick.hpf 2463-2469    
 DUMP gesture throw kick to echo kick.throw_echo 2463-2466    
 DUMP gesture ghost stab ghost  2473-2478    
@@ -482,6 +486,7 @@ DUMP gesture throw stab to spring stab.throw_spring 2473-2476
 DUMP gesture strike strike  2496-2497    
 DUMP gesture throw growl to echo growl.throw_echo 2527-2530    
 DUMP gesture mute subout  2560-2624 [ bass ]   
+DUMP gesture reveal voice  2560-2624   0.0036155409196464 
 DUMP gesture set kick thinned kick.hpf 2575-2581    
 DUMP gesture set kick thinned kick.hpf 2575-2581    
 DUMP gesture throw kick to chamber kick.throw_chamber 2575-2578    
@@ -494,6 +499,7 @@ DUMP gesture throw kick to echo kick.throw_echo 2639-2642
 DUMP gesture swell echo phaser swell x_phase_echo 2688-2752  0.74  
 DUMP gesture reveal hand drums  2688-2816   0.19992452450093 
 DUMP gesture mute subout  2688-2816 [ bass ]   
+DUMP gesture reveal voice  2688-2944   0.1981100776224 
 DUMP gesture set kick thinned kick.hpf 2735-2741    
 DUMP gesture throw kick to echo kick.throw_echo 2735-2738    
 DUMP gesture throw growl to echo growl.throw_echo 2751-2754    
@@ -514,14 +520,16 @@ DUMP gesture brake tape brake  2992-3008  1.105437391021
 DUMP gesture throw growl to echo growl.throw_echo 3007-3010    
 DUMP gesture news headline  3072-3120   0.10486106113757 
 DUMP gesture mute outro  3072-3200 [ bass, growl, mid ]   
+DUMP gesture reveal voice  3072-3200   0.053755106895117 
 DUMP gesture mute outro layers  3136-3200 [ kick ]   
 DUMP gesture wash washout  3200-3328    
 DUMP gesture airlock airlock  3328-3392    
 DUMP lean feel_crunch 0.539
 DUMP lean x_chord_fm 0.18
 DUMP lean x_squelch 0.225
+DUMP lean bass_presence 0.643
 DUMP lean x_reese_move 0.518
 DUMP lean x_break_grit 0.524
 DUMP lean x_warm_crunch 0.323
-DUMP this track: more squelch, more reese movement, crunchier, a harder crunch, a grittier break, less metal in the chords
+DUMP this track: more squelch, more reese movement, crunchier, a harder crunch, a grittier break, less metal in the chords, more bass presence
 DUMP end

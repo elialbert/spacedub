@@ -498,7 +498,9 @@ DUMP gesture throw kick to echo kick.throw_echo 2407-2410
 DUMP gesture wash washout  2432-2560    
 DUMP gesture airlock airlock  2560-2608    
 DUMP lean feel_crunch 0.569
+DUMP lean bass_presence 0.563
 DUMP lean x_kit 0.851
+DUMP lean x_gate 0.108
 DUMP lean x_warm_crunch 0.323
-DUMP this track: less machine in the drums, crunchier, a harder crunch
+DUMP this track: less machine in the drums, crunchier, a harder crunch, less gated room, more bass presence
 DUMP end

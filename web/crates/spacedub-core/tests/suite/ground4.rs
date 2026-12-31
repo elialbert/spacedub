@@ -31,7 +31,7 @@ fn tuning(name: &str) -> spacedub_core::params::Tuning {
 /// `bars` bars of a preset as played, from `bar` of the riddim at 14:00,
 /// with dials moved: the notes, and a sixteenth in seconds.
 fn perf(preset: &str, bar: i64, bars: i64, sets: &[(&str, f64)]) -> (Vec<Note>, f64) {
-    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0).with("x_wander", 0.0).with("x_wander_move", 0.0); // (Wander is in the presets since 2026-12-31: what a dial does is measured with the dial still.)
+    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0).with("x_wander", 0.0).with("x_wander_move", 0.0).with("x_some_clap", 0.0).with("x_some_shaker", 0.0).with("x_some_clave", 0.0); // (Wander is in the presets since 2026-12-31: what a dial does is measured with the dial still.)
     cfg.preset_name = Some(preset.into());
     let mut c = Controller::new(cfg);
     for (k, v) in sets {
@@ -580,7 +580,7 @@ fn electro_dancehall_and_steppers_are_what_they_say() {
 /// One strip of a preset alone, its sends shut and the conductor off: a
 /// minute from bar 8, with dials moved.
 fn solo(preset: &str, strip: &str, sets: &[(&str, f64)]) -> (Vec<f32>, Vec<f32>) {
-    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0).with("x_wander", 0.0).with("x_wander_move", 0.0); // (The gated room wanders since 2026-12-31: held still here.)
     cfg.preset_name = Some(preset.into());
     let mut m = spacedub_core::machine::Machine::new(cfg, UNIX);
     m.p("cond_auto", 0.0);

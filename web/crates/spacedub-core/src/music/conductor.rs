@@ -574,6 +574,9 @@ impl Controller {
         // The third batch: the horn, which answers the melodica.
         let mut r_horn = Rng::new((s_seed * 41.0) + 2713.0);
         let x_horn = self.get("x_horn");
+        // The horn alone (`x_horn_alone`): where there is no melodica the
+        // horn has the hooks to itself, as often as this.
+        let x_horn_alone = self.get("x_horn_alone");
         // The contemporary batch. The cloud is frozen over some of the
         // long drops: one number a drop.
         let mut r_freeze = Rng::new((s_seed * 43.0) + 3011.0);
@@ -904,6 +907,13 @@ impl Controller {
                     if zh < x_horn {
                         vis.push(reveal("horn", "horn", z[1], stp(bar0, 0), stp(bar0 + len, 0)));
                     }
+                    cool_mel = bar0 + len + 16;
+                }
+                // (The horn alone: the melodica's number and its rest, where
+                // the melodica is at 0.)
+                if x_mel <= 0.0 && z[0] < (x_horn_alone * 0.35 * [1.0 - (0.8 * x_ver), 1.0, 1.0 + x_ver][ver]) && bar0 >= cool_mel && bar0 >= 4 && (bar0 + 8) <= wash_start {
+                    let len = [4i64, 8, 8][ix(z[1], 3)];
+                    vis.push(reveal("horn", "horn", z[1], stp(bar0, 0), stp(bar0 + len, 0)));
                     cool_mel = bar0 + len + 16;
                 }
                 if z[2] < (x_sigh * 0.3 * [1.0 - (0.8 * x_ver), 1.0, 1.0 + x_ver][ver]) && bar0 >= cool_sigh && bar0 >= 4 && (bar0 + 4) <= wash_start {
@@ -2509,7 +2519,7 @@ impl Controller {
             round_to(self.get("feel_sparse"), 0.05),
         ];
         key.extend(r.feel.unwrap_or([-1.0; 19]));
-        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy", "x_breakdown", "x_break", "x_break_double", "x_break_kind", "x_break_chop", "x_rave", "x_mc_fast", "x_break_set", "x_mic_inst", "x_sit_out"] {
+        for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy", "x_breakdown", "x_break", "x_break_double", "x_break_kind", "x_break_chop", "x_rave", "x_mc_fast", "x_break_set", "x_mic_inst", "x_sit_out", "x_horn_alone"] {
             key.push(round_to(self.get(k), 0.02));
         }
         // The Story dials that write the script; and, where a pass reads

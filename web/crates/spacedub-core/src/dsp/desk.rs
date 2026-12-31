@@ -2004,7 +2004,7 @@ impl MicPlay {
                 for f in self.ap.iter_mut() {
                     y = f.next(y, self.apc, 1.0, -self.apc);
                 }
-                s = (s + y as f32) * 0.6;
+                s = (s + y as f32 * 0.6) * 0.7;
             }
             let v = (s * self.env.next(sr) * self.amp * 0.35 * self.pre).tanh() * self.post;
             out[0][i] += v * self.g_l;

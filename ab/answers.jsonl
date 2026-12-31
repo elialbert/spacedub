@@ -176,3 +176,7 @@
 {"choice": "Too much: between A and B", "heard": {"a": 4.3, "b": 3.3, "c": 3.7}, "id": "q202", "listening": "headphones", "switches": 1, "text": "", "time": "2026-12-31T13:39:50-06:00", "unix": 1798745990}
 {"choice": "B", "heard": {"a": 3.0, "b": 6.5, "c": 4.8}, "id": "q203", "listening": "headphones", "switches": 1, "text": "", "time": "2026-12-31T13:40:06-06:00", "unix": 1798746006}
 {"choice": "B: with, like this", "heard": {"a": 38.8, "b": 31.4}, "id": "q204", "listening": "headphones", "switches": 5, "text": "", "time": "2026-12-31T13:41:16-06:00", "unix": 1798746076}
+{"choice": "B", "heard": {"a": 6.5, "b": 35.5}, "id": "q205", "listening": "", "switches": 1, "text": "it's good. maybe a little less on the effects?", "time": "2026-12-31T14:09:30-06:00", "unix": 1798747770}
+{"choice": "B", "heard": {"a": 2.2, "b": 7.3, "c": 23.9}, "id": "q206", "listening": "", "switches": 4, "text": "I like B, I like C, i want tracks with each", "time": "2026-12-31T14:10:03-06:00", "unix": 1798747803}
+{"choice": "B", "heard": {"a": 1.4, "b": 23.2, "c": 1.6}, "id": "q207", "listening": "", "switches": 3, "text": "could we try some brazillian rhythms", "time": "2026-12-31T14:10:30-06:00", "unix": 1798747830}
+{"choice": "B", "heard": {"a": 2.7, "b": 5.4}, "id": "q208", "listening": "", "switches": 1, "text": "", "time": "2026-12-31T14:10:38-06:00", "unix": 1798747838}

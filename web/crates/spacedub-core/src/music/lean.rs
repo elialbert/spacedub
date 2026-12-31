@@ -277,8 +277,15 @@ pub const WANDER: [WanderDial; WANDER_N] = [
     wd("x_warm_crunch", None, 1.0, 32.0, "warmer grit", "a harder crunch"),
     wd("x_break_grit", Some("x_break"), 0.8, 16.0, "a grittier break", "a cleaner break"),
     wd("x_chord_fm", None, 0.8, 16.0, "more metal in the chords", "less metal in the chords"),
+    // (Eli, 2026-12-31, q116 to q120: the gated room up to 35% where a
+    // preset has 10; the bass's presence "moving is better"; the supersaw
+    // "moving is fine". They come after the seven, so the seven's numbers
+    // are the ones they had.)
+    wd("x_gate", None, 0.5, 32.0, "more gated room", "less gated room"),
+    wd("bass_presence", None, 0.8, 16.0, "more bass presence", "a barer bass"),
+    wd("x_super", None, 1.0, 16.0, "more supersaw", "less supersaw"),
 ];
-pub const WANDER_N: usize = 7;
+pub const WANDER_N: usize = 10;
 
 /// A riddim's two numbers for each wandering dial: where on the dial,
 /// and whether it moves on this track.

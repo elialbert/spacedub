@@ -354,6 +354,7 @@ DUMP gesture set kick thinned kick.hpf 383-389
 DUMP gesture throw kick to echo kick.throw_echo 383-386    
 DUMP gesture mute drumsonly  384-512 [ bass, growl, mid, stab, skank, organ ]   
 DUMP gesture news headline  384-432   0.94527445870697 
+DUMP gesture reveal voice  448-704   0.052664192883607 
 DUMP gesture sweep sweep into the return  480-512  1710.2807645448  
 DUMP gesture throw brake feed snare.throw_echo 492-500    
 DUMP gesture set kick thinned kick.hpf 495-501    
@@ -387,6 +388,7 @@ DUMP gesture ghost stab ghost  998-1003
 DUMP gesture throw stab to echo stab.throw_echo 998-1001    
 DUMP gesture throw growl to spring growl.throw_spring 1023-1026    
 DUMP gesture stripsweep snare sweep snare.hpf 1024-1088  2529.5815845193  
+DUMP gesture reveal voice  1088-1216   0.63541801629375 
 DUMP gesture set kick thinned kick.hpf 1103-1109    
 DUMP gesture set kick thinned kick.hpf 1103-1109    
 DUMP gesture throw kick to chamber kick.throw_chamber 1103-1106    
@@ -418,6 +420,7 @@ DUMP gesture set kick thinned kick.hpf 1423-1429
 DUMP gesture throw kick to echo kick.throw_echo 1423-1426    
 DUMP gesture throw feed snare.throw_echo 1440-1451    
 DUMP gesture news headline  1440-1488   0.23726831853263 
+DUMP gesture reveal voice  1472-1728   0.043880047762711 
 DUMP gesture recede recede  1536-1600 [ stab, skank, organ ]   
 DUMP gesture reveal sigh  1536-1600   0.71296048383832 
 DUMP gesture set kick thinned kick.hpf 1551-1557    
@@ -445,6 +448,7 @@ DUMP gesture set kick thinned kick.hpf 1807-1813
 DUMP gesture set kick thinned kick.hpf 1807-1813    
 DUMP gesture throw kick to chamber kick.throw_chamber 1807-1810    
 DUMP gesture throw kick to echo kick.throw_echo 1807-1810    
+DUMP gesture reveal voice  1856-2112   0.20215320689704 
 DUMP gesture throw growl to echo growl.throw_echo 1903-1906    
 DUMP gesture throw roll to echo snare.throw_echo 1918-1921    
 DUMP gesture set kick thinned kick.hpf 1935-1941    
@@ -482,13 +486,15 @@ DUMP gesture set kick thinned kick.hpf 2319-2325
 DUMP gesture throw kick to spring kick.throw_spring 2319-2322    
 DUMP gesture news headline  2368-2416   0.70579604651118 
 DUMP gesture mute outro layers  2368-2432 [ kick ]   
+DUMP gesture reveal voice  2368-2432   0.23187511890748 
 DUMP gesture wash washout  2432-2560    
 DUMP gesture airlock airlock  2560-2624    
 DUMP lean feel_crunch 0.694
 DUMP lean x_chord_fm 0.258
 DUMP lean x_squelch 0.087
+DUMP lean bass_presence 0.589
 DUMP lean x_reese_move 0.495
 DUMP lean x_break_grit 0.23
 DUMP lean x_warm_crunch 0.364
-DUMP this track: less squelch, more reese movement, crunchier, warmer grit, a cleaner break, more metal in the chords
+DUMP this track: less squelch, more reese movement, crunchier, warmer grit, a cleaner break, more metal in the chords, more bass presence
 DUMP end

@@ -8,6 +8,7 @@
 # More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): stab.send_echo -16.0 (was -60.0), stab.send_chamber -14.0 (was -60.0), room_hiss -58.0 (was -70.0), echo.fb 0.6 (was 0.55), echo.shift_hz 3.5 (was 2.8), x_chorus 0.28 (was 0.2), x_phase_echo 0.3 (was 0.2), x_phase_rate 0.06 (was 0.08), x_pump 3.8 (was 3.0), x_space_duck 7.2 (was 6.5), x_cloud 0.5 (was 0.42), x_subject 0.8 (was 0.7), feel_restless 0.28 (was 0.35), x_strip_sweep 0.3 (was 0.4). Not heard.
 # Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a mallet (x_lead_voice 0.7), Lead phrasing 0.6, Warm grit 0.85. All three at 0 is the preset without them. (The visitors, the keys and the drums had a dial each for the newer instruments; since later that day they are the only ones, his word: "just remove the old ones".)
 # Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
+# Now and then (Eli, 2026-12-31, of which other genres: 'try a bunch'): x_some_clap 0.25, x_some_shaker 0.3, x_some_clave 0.12, the share of tracks that have each where the preset has none. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -281,6 +282,9 @@ x_rumble: 0.25
 x_saved: 0.4
 x_sigh: 0.0
 x_siren: 0.0
+x_some_clap: 0.25
+x_some_clave: 0.12
+x_some_shaker: 0.3
 x_space_duck: 7.2
 x_strip_sweep: 0.3
 x_stutter: 0.0

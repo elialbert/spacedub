@@ -9,6 +9,7 @@
 # Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a kora (x_lead_voice 0.95), Lead phrasing 0.5, Warm grit 0.0. All three at 0 is the preset without them. (The visitors, the keys and the drums had a dial each for the newer instruments; since later that day they are the only ones, his word: "just remove the old ones".)
 # Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
 # A/B of 2026-12-31 (q095): x_super 0.5 (was 0.7).
+# Now and then (Eli, 2026-12-31, of which other genres: 'try a bunch'): x_some_clap 0.25, x_some_shaker 0.3, x_some_clave 0.12, the share of tracks that have each where the preset has none. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -297,6 +298,9 @@ x_riser: 0.3
 x_saved: 0.4
 x_sigh: 0.85
 x_siren: 0.4
+x_some_clap: 0.25
+x_some_clave: 0.12
+x_some_shaker: 0.3
 x_space_duck: 4.0
 x_squelch: 0.28
 x_strip_sweep: 0.65

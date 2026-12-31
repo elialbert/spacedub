@@ -435,5 +435,7 @@ DUMP gesture mic recording  2662-2686   0.87673820782301 0.030029824483222
 DUMP gesture wash washout  2688-2816    
 DUMP gesture airlock airlock  2816-2880    
 DUMP lean feel_crunch 0.539
-DUMP this track: crunchier
+DUMP lean bass_presence 0.793
+DUMP lean x_gate 0.089
+DUMP this track: crunchier, less gated room, more bass presence
 DUMP end

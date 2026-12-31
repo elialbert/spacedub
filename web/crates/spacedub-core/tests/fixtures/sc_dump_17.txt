@@ -514,7 +514,9 @@ DUMP gesture wash washout  1920-2048
 DUMP gesture airlock airlock  2048-2096    
 DUMP lean feel_crunch 0.684
 DUMP lean x_squelch 0.252
+DUMP lean bass_presence 0.623
+DUMP lean x_gate 0.086
 DUMP lean x_break_grit 0.788
 DUMP lean x_warm_crunch 0.606
-DUMP this track: more squelch, crunchier, a harder crunch, a grittier break
+DUMP this track: more squelch, crunchier, a harder crunch, a grittier break, less gated room, more bass presence
 DUMP end

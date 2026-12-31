@@ -325,6 +325,7 @@ impl Desk {
         d.dial("x_mic_vary", Func::None);
         d.dial("x_mic_stretch", Func::None);
         d.dial("x_mic_inst", Func::None);
+        d.dial("x_mic_brazil", Func::None);
         d.dial("mic_on", Func::None);
         d.dial("news_on", Func::None);
         d.dial("room_on", Func::Ctl(ctl::R_ON, Conv::Round));
@@ -452,7 +453,7 @@ impl Desk {
         // Wander, and the movement inside a track (music/lean.rs): off at 0.
         d.dial("x_wander", Func::None);
         d.dial("x_wander_move", Func::None);
-        for k in ["x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops"] {
+        for k in ["x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_horn_alone", "x_freeze", "x_drone", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops"] {
             d.dial(k, Func::Regen);
         }
         // The MC's fast cadence by itself (it was the dembow's alone).

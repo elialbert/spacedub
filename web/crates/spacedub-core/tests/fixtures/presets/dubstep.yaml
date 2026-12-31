@@ -9,6 +9,8 @@
 # A/B of 2026-12-31 (rough synth leads): x_lead_synth 0.8, the folded sine (q177; the ring 'ends up cheesy here').
 # A/B of 2026-12-31, late: x_spread 0.5 (q198).
 # A/B of 2026-12-31 (q199 to q204): x_lead_rough 0.25 ('too much: between A and B').
+# Now and then (Eli, 2026-12-31, of which other genres: 'try a bunch'): x_some_clap 0.25, x_some_shaker 0.3, x_some_clave 0.12, the share of tracks that have each where the preset has none. Not heard.
+# A/B q208: x_mic_inst 0.5.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -280,6 +282,7 @@ x_mc: 0.0
 x_mc_fast: 0.0
 x_melodica: 0.22
 x_melodica_mellow: 0.7
+x_mic_inst: 0.5
 x_mic_more: 0.0
 x_mic_stretch: 0.0
 x_mic_vary: 0.65
@@ -330,6 +333,9 @@ x_shuffle: 0.0
 x_sigh: 0.1
 x_siren: 0.75
 x_snare_build: 0.3
+x_some_clap: 0.25
+x_some_clave: 0.12
+x_some_shaker: 0.3
 x_space_duck: 7.0
 x_spread: 0.5
 x_squelch: 0.093

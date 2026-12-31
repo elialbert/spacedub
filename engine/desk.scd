@@ -793,7 +793,9 @@
 		dark = LPF.ar(sig, 850) * 1.15;
 		sig = (sig * (1 - tPos - tNeg).max(0)) + (radio * tPos) + (dark * tNeg);
 		ph = sig; 4.do { ph = FOS.ar(ph, apc, 1, apc.neg) };
-		sig = Select.ar(sweep >= 0, [sig, (sig + ph) * 0.6]);
+		// (Six tenths of the phased sound under the plain: "maybe a little
+		// less on the effects?")
+		sig = Select.ar(sweep >= 0, [sig, (sig + (ph * 0.6)) * 0.7]);
 		sig = (sig * env * amp * 0.35 * (1 + (drive.clip(0, 1) * 14))).tanh * gain / ((1 + (drive.clip(0, 1) * 14)) ** 0.75);
 		Out.ar(out, [sig * gL, sig * gR]);
 	}).add;
@@ -1173,6 +1175,7 @@
 			add.(\x_mic_vary, 0, 1, 0, { });
 			add.(\x_mic_stretch, 0, 1, 0, { });
 			add.(\x_mic_inst, 0, 1, 0, { });
+			add.(\x_mic_brazil, 0, 1, 0, { });
 			add.(\mic_on, 0, 1, 1, { });
 			add.(\news_on, 0, 1, 1, { });
 			add.(\room_on, 0, 1, 0, { |v| room.set(\on, v.round) }, false);
@@ -1647,7 +1650,12 @@
 				[\feel_crunch, nil, 0.8, 32, "crunchier", "cleaner"],
 				[\x_warm_crunch, nil, 1.0, 32, "warmer grit", "a harder crunch"],
 				[\x_break_grit, \x_break, 0.8, 16, "a grittier break", "a cleaner break"],
-				[\x_chord_fm, nil, 0.8, 16, "more metal in the chords", "less metal in the chords"]
+				[\x_chord_fm, nil, 0.8, 16, "more metal in the chords", "less metal in the chords"],
+				// (Eli, 2026-12-31, q116 to q120. After the seven, so the
+				// seven's numbers are the ones they had.)
+				[\x_gate, nil, 0.5, 32, "more gated room", "less gated room"],
+				[\bass_presence, nil, 0.8, 16, "more bass presence", "a barer bass"],
+				[\x_super, nil, 1.0, 16, "more supersaw", "less supersaw"]
 			];
 			// A riddim's two numbers for each: where on the dial, and
 			// whether it moves on this track.

@@ -166,6 +166,7 @@ function buildDials() {
   ctl('dVisit', 'x_lead_rough', 'Rough lead: a synth lead driven up to twenty times harder into a soft clip, bent to one side, part of it held at a low sample rate (9 kHz down to 3), and made wider. At 0 the lead is as it was', 'pct');
   ctl('dVisit', 'x_lead_feel', 'Lead phrasing: the hook and the horn\'s answer played as a phrase. It swells and falls away, near notes are joined with a glide, notes sit a little behind the beat, and now and then one has a grace note. At 0 every note is struck alone, as it was', 'pct');
   ctl('dVisit', 'x_horn', 'Horn: how many of the melodica\'s hooks it answers', 'pct');
+  ctl('dVisit', 'x_horn_alone', 'Horn alone: where the Melodica is at 0, how often the horn has the hooks to itself', 'pct');
   ctl('dVisit', 'x_perc', 'Hand drums: a heartbeat and a talking drum', 'pct');
   ctl('dVisit', 'x_sigh', 'Sigh: a voice without words, "ah" to "oo", on the chord', 'pct');
   ctl('dVisit', 'x_siren', 'Siren: through the last bar before the band comes back', 'pct');
@@ -256,6 +257,7 @@ function buildDials() {
   ctl('oMicCtl', 'x_mic_vary', 'Voice variety: wide pitches, chops, rhythmic stutters, radio/dark tone and pan', 'pct');
   ctl('oMicCtl', 'x_mic_stretch', 'Stretched: how many slices go by at half speed and their own pitch, in grains that repeat', 'pct');
   ctl('oMicCtl', 'x_mic_inst', 'Your voice as an instrument: one short slice of one recording played as a tune, every note the same slice at another pitch on the riddim\'s scale, two bars long, through a phaser that moves. Phrases of four bars come and go. The dial is how many phrases play and how many notes a tune has', 'pct');
+  ctl('oMicCtl', 'x_mic_brazil', 'Voice rhythm: under half, the four syncopated figures; over half, four from Brazil (a bossa clave, a tamborim figure, partido alto, an agogo)', 'pct');
   ctl('oMicCtl', 'x_varispeed', 'At tape speed: how many slices play slow', 'pct');
   ctl('oMicCtl', 'x_reverse', 'Backwards: how many slices', 'pct');
   toggle('oNewsSw', 'news_on', 'The conductor says them: ', 'yes', 'no', true);

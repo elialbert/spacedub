@@ -458,5 +458,7 @@ DUMP gesture airlock airlock  2048-2112
 DUMP key bar 64 semis 3
 DUMP lean feel_crunch 0.37
 DUMP lean x_squelch 0.164
-DUMP this track: less squelch, crunchier
+DUMP lean bass_presence 0.245
+DUMP lean x_super 0.749
+DUMP this track: less squelch, crunchier, a barer bass, more supersaw
 DUMP end

@@ -495,6 +495,8 @@ DUMP gesture airlock airlock  3072-3136
 DUMP key bar 128 semis 2
 DUMP lean feel_crunch 0.439
 DUMP lean x_chord_fm 0.18
+DUMP lean bass_presence 0.593
 DUMP lean x_warm_crunch 0.323
-DUMP this track: crunchier, a harder crunch, less metal in the chords
+DUMP lean x_super 0.766
+DUMP this track: crunchier, a harder crunch, less metal in the chords, more bass presence, less supersaw
 DUMP end

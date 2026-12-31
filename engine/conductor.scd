@@ -182,6 +182,10 @@
 		// The third batch: the horn, which answers the melodica (`x_horn`
 		// is the odds that a hook gets its answer). One number a phrase.
 		var rHorn = rngMake.((sSeed * 41.0) + 2713), xHorn = get.(\x_horn) ? 0;
+		// The horn alone (`x_horn_alone`; Eli, 2026-12-31, of dub plate with
+		// its melodica taken out: "maybe just horn?"): where there is no
+		// melodica the horn has the hooks to itself, as often as this.
+		var xHornAlone = get.(\x_horn_alone) ? 0;
 		// The contemporary batch (see "Contemporary dub" in spec.md). The
 		// cloud is frozen over some of the long drops: one number a drop.
 		var rFreeze = rngMake.((sSeed * 43.0) + 3011), xFreeze = get.(\x_freeze) ? 0;
@@ -436,6 +440,14 @@
 					if(zh < xHorn) {
 						vis.add((type: \reveal, name: \horn, voice: \horn, a: z[1], from: stp.(bar0, 0), to: stp.(bar0 + len, 0)));
 					};
+					coolVis[\melodica] = bar0 + len + 16;
+				};
+				// (The horn alone: the melodica's number and its rest, where
+				// the melodica is at 0.)
+				if((xMel <= 0) and: { z[0] < (xHornAlone * 0.35 * [1 - (0.8 * xVer), 1, 1 + xVer][ver]) } and: { bar0 >= coolVis[\melodica] }
+						and: { bar0 >= 4 } and: { (bar0 + 8) <= washStart }) {
+					var len = [4, 8, 8][ix.(z[1], 3)];
+					vis.add((type: \reveal, name: \horn, voice: \horn, a: z[1], from: stp.(bar0, 0), to: stp.(bar0 + len, 0)));
 					coolVis[\melodica] = bar0 + len + 16;
 				};
 				if((z[2] < (xSigh * 0.3 * [1 - (0.8 * xVer), 1, 1 + xVer][ver])) and: { bar0 >= coolVis[\sigh] }
@@ -1665,7 +1677,7 @@
 			(get.(\feel_sparse) ? 0).round(0.05), riddim[\feel]]
 			++ [\x_bass_throw, \x_kick_throw, \x_strip_sweep, \x_recede, \x_causal, \x_news_drops,
 				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch, \x_mc, \x_mic_more, \x_tight_drops, \x_triplets, \x_house_chords, \x_riff_busy, \x_breakdown,
-				\x_break, \x_break_double, \x_break_kind, \x_break_chop, \x_rave, \x_mc_fast, \x_break_set, \x_mic_inst, \x_sit_out].collect { |k| (get.(k) ? 0).round(0.02) };
+				\x_break, \x_break_double, \x_break_kind, \x_break_chop, \x_rave, \x_mc_fast, \x_break_set, \x_mic_inst, \x_sit_out, \x_horn_alone].collect { |k| (get.(k) ? 0).round(0.02) };
 		// The Story dials that write the script; and, where a pass reads
 		// the script's targets, what makes a drop a target.
 		var reads = ((get.(\x_arc) ? 0) > 0) or: { (get.(\x_switch) ? 0) > 0 };
@@ -2006,6 +2018,7 @@
 			[\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions].do { |k| ctx[\deskAdd].(k, 0, 1, 0, regen) };
 			// The third batch: how often the horn answers the melodica.
 			ctx[\deskAdd].(\x_horn, 0, 1, 0, regen);
+			ctx[\deskAdd].(\x_horn_alone, 0, 1, 0, regen);
 			// The contemporary batch: how many long drops freeze the cloud.
 			ctx[\deskAdd].(\x_freeze, 0, 1, 0, regen);
 			// And how often the drone swells.

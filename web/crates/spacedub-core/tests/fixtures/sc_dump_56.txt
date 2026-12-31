@@ -416,8 +416,9 @@ DUMP gesture mute outro layers  1600-1664 [ kick ]
 DUMP gesture wash washout  1664-1792    
 DUMP gesture airlock airlock  1792-1840    
 DUMP lean feel_crunch 0.489
+DUMP lean bass_presence 0.563
 DUMP lean x_kit 0.821
 DUMP lean x_break_grit 0.624
 DUMP lean x_warm_crunch 0.323
-DUMP this track: less machine in the drums, crunchier, a harder crunch, a grittier break
+DUMP this track: less machine in the drums, crunchier, a harder crunch, a grittier break, more bass presence
 DUMP end

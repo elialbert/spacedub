@@ -647,3 +647,26 @@ was of a second switching-on (start ...309.57, mix 0.4967). Wander only
 made the difference visible, because its places print the mixed dials to
 three figures. Both sides now ask three times more and are settled. All
 tests pass.
+
+**Heard and decided, 2026-12-31, 14:09 on** (q205 to q208, and in chat).
+The voice in tune: `techno` 50% "it's good. maybe a little less on the
+effects?"; `dub plate` "I like B, I like C, i want tracks with each";
+`tech house` 50% and "could we try some brazillian rhythms"; `dubstep`
+50%. In chat: now and then on other genres "try a bunch"; Wander's list
+"do it"; leads "idk. maybe yes our new vocoder instrument" (read as the
+voice instrument); `dub plate` "maybe just horn?".
+
+Built and applied the same hour:
+- The voice: six tenths of the phaser under the plain sound and less
+  drive; a track has from half of the dial to all of it (`dub plate` at
+  1.0, `dubstep` 0.5); `x_mic_brazil` over a half plays four figures from
+  Brazil (q209 to q211). q212 to q214 try it where no lead fitted.
+- `x_horn_alone`: where the melodica is at 0 the horn has the hooks to
+  itself. `dub plate` 0.75 (q215).
+- Wander's list is ten: the gated room (top 50%), the bass's presence,
+  the supersaw, after the seven so the seven's numbers did not move. Not
+  heard as the engine does it.
+- Now and then (clap 25%, shaker 30%, clave 12% of tracks) on 31 presets
+  across the genres. Not heard.
+- Every fixture posted again; six tests of other dials hold the
+  per-track things still. 214 pass.

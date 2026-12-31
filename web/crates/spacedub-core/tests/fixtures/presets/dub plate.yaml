@@ -13,6 +13,8 @@
 # A/B of 2026-12-31 (q170 to q172): the voice as an instrument, which the conductor lets in and out (Eli: 'it's a tool that the story can build with'): x_mic_inst 0.5.
 # A/B of 2026-12-31, late: x_spread 0.5 (q196).
 # Eli, 2026-12-31 (q181 'could we also take out the og melodic instrument'; then 'remove the melodica entirely'): x_melodica 0.
+# Now and then (Eli, 2026-12-31, of which other genres: 'try a bunch'): x_some_clap 0.25, x_some_shaker 0.3, x_some_clave 0.12, the share of tracks that have each where the preset has none. Not heard.
+# Eli, 2026-12-31: the horn alone ('maybe just horn?'): x_horn_alone 0.75; the voice at 1.0, which a track has from half to all of (q206: 'I like B, I like C, i want tracks with each').
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -250,6 +252,7 @@ x_freeze: 0.0
 x_fx_colour: 0.75
 x_ghosts: 0.6
 x_horn: 0.85
+x_horn_alone: 0.75
 x_intro: 0.4
 x_kick_throw: 0.45
 x_kick_ver: 1.0
@@ -258,7 +261,7 @@ x_lead_voice: 0.2
 x_mc: 0.45
 x_melodica: 0.0
 x_melodica_mellow: 0.7
-x_mic_inst: 0.5
+x_mic_inst: 1.0
 x_mic_more: 0.48
 x_mic_vary: 0.58
 x_micro: 0.0
@@ -293,6 +296,9 @@ x_saved: 0.5
 x_shaker: 0.4
 x_sigh: 0.65
 x_siren: 0.55
+x_some_clap: 0.25
+x_some_clave: 0.12
+x_some_shaker: 0.3
 x_space_duck: 0.0
 x_spread: 0.5
 x_strip_sweep: 0.68

@@ -2810,7 +2810,8 @@ impl Controller {
         // microphone recording, played as a tune of two bars on the
         // riddim's pentatonic, in phrases that come and go, through a
         // phaser that moves. See seq.scd.
-        let x_inst = self.get("x_mic_inst");
+        // (A track has from half of the dial to all of it.)
+        let x_inst = self.get("x_mic_inst") * (0.5 + (0.5 * hash(seed, 0.0, 431.0)));
         if x_inst > 0.0 && !in_lock && !beatless && self.seq.trace.is_none() && self.clip_count("mic") > 0 {
             let sec = bar.div_euclid(16);
             let sec32 = bar.div_euclid(32) as f64;
@@ -2822,7 +2823,9 @@ impl Controller {
             // on the one, the next of the four in the second bar and another
             // in the fourth.
             const MIC_PATS: [&[i64]; 4] = [&[0, 3, 6, 8, 11, 14], &[0, 3, 6, 10, 12], &[0, 3, 6, 9, 12, 14], &[0, 3, 7, 10, 14]];
-            let mic_pat = MIC_PATS[(((hash(seed, sec as f64, 423.0) * 4.0).floor() as i64).min(3) + bar.rem_euclid(2) + if fourth { 2 } else { 0 }).rem_euclid(4) as usize];
+            // (Or four from Brazil, `x_mic_brazil` over a half.)
+            const MIC_BRAZIL: [&[i64]; 4] = [&[0, 3, 6, 10, 13], &[0, 2, 5, 7, 9, 12, 14], &[0, 3, 5, 7, 10, 12, 14], &[0, 2, 4, 7, 9, 11, 14]];
+            let mic_pat = if self.get("x_mic_brazil") >= 0.5 { MIC_BRAZIL } else { MIC_PATS }[(((hash(seed, sec as f64, 423.0) * 4.0).floor() as i64).min(3) + bar.rem_euclid(2) + if fourth { 2 } else { 0 }).rem_euclid(4) as usize];
             // With the conductor on, it plays where the story has let it in
             // (the reveals named "voice"); with it off, a phrase of four
             // bars is played or left out by the dial.
@@ -2853,7 +2856,7 @@ impl Controller {
                     0.65 + (0.35 * hash(seed, at, 417.0)),
                     tn,
                     0.3 * (TAU * when / 4.0).sin(),
-                    hash(seed, sec as f64, 415.0) * 0.6,
+                    hash(seed, sec as f64, 415.0) * 0.4,
                     0.5 + (0.5 * (TAU * when / 8.0).sin()),
                     midicps(r.root as f64),
                     t,

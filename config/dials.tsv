@@ -117,6 +117,7 @@ x_news_voices	0	1	0	-
 x_mic_vary	0	1	0	-
 x_mic_stretch	0	1	0	-
 x_mic_inst	0	1	0	-
+x_mic_brazil	0	1	0	snap
 mic_on	0	1	1	snap
 news_on	0	1	1	snap
 room_on	0	1	0	nosave
@@ -254,6 +255,7 @@ x_siren	0	1	0	-
 x_brake	0	1	0	-
 x_versions	0	1	0	-
 x_horn	0	1	0	-
+x_horn_alone	0	1	0	-
 x_freeze	0	1	0	-
 x_drone	0	1	0	-
 x_aux_catch	0	1	0	-

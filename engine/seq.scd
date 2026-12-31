@@ -1989,7 +1989,9 @@
 		// desk knows the slice's own pitch and plays it so that it is the
 		// riddim's root.
 		if(((get.(\x_mic_inst) ? 0) > 0) and: { inLock.not } and: { beatless.not } and: { tracing.not } and: { ctx[\clipCount].(\mic) > 0 }) {
-			var xInst = get.(\x_mic_inst) ? 0, sec = bar div: 16, sec32 = bar div: 32, rel = ((bar % 2) * 16) + step;
+			// (A track has from half of the dial to all of it: "I like B, I
+			// like C, i want tracks with each".)
+			var xInst = (get.(\x_mic_inst) ? 0) * (0.5 + (0.5 * hash.(seed, 0, 431))), sec = bar div: 16, sec32 = bar div: 32, rel = ((bar % 2) * 16) + step;
 			var at = (sec * 64) + (if((bar % 4) == 3) { 32 } { 0 }) + rel, when = bar + (step / 16);
 			// Its rhythm (Eli, of the tune on any sixteenth: "should be more
 			// complex. still to the beat but like. syncopated?"): one of four
@@ -1999,7 +2001,11 @@
 			// "i don't actually like this rhythm pattern"), and the next of the
 			// four in the second bar and another in the fourth. The dial is how many of a
 			// figure's places sound, and now and then a note between them.
-			var micPat = [[0, 3, 6, 8, 11, 14], [0, 3, 6, 10, 12], [0, 3, 6, 9, 12, 14], [0, 3, 7, 10, 14]]
+			// (Or four from Brazil, `x_mic_brazil` over a half: "could we try
+			// some brazillian rhythms": a bossa clave, a tamborim figure,
+			// partido alto, an agogo.)
+			var micPat = if((get.(\x_mic_brazil) ? 0) >= 0.5) { [[0, 3, 6, 10, 13], [0, 2, 5, 7, 9, 12, 14], [0, 3, 5, 7, 10, 12, 14], [0, 2, 4, 7, 9, 11, 14]] }
+				{ [[0, 3, 6, 8, 11, 14], [0, 3, 6, 10, 12], [0, 3, 6, 9, 12, 14], [0, 3, 7, 10, 14]] }
 				[((hash.(seed, sec, 423) * 4).floor.asInteger.min(3) + (bar % 2) + if((bar % 4) == 3) { 2 } { 0 }) % 4];
 			// With the conductor on, it plays where the story has let it in
 			// (the reveals named "voice"); with it off, a phrase of four
@@ -2017,7 +2023,7 @@
 				var dur = stepDur * if(hash.(seed, at, 413) < 0.4) { 1.7 } { 0.9 };
 				var ht = hash.(seed, sec, 416), tn = if(ht < 0.25) { 0.6 } { if(ht < 0.4) { -0.5 } { 0 } };
 				ctx[\micNote].(hash.(seed, sec32, 405), hash.(seed, sec32, 409), 2 ** (semi / 12), dur,
-					0.65 + (0.35 * hash.(seed, at, 417)), tn, 0.3 * (2pi * when / 4).sin, hash.(seed, sec, 415) * 0.6,
+					0.65 + (0.35 * hash.(seed, at, 417)), tn, 0.3 * (2pi * when / 4).sin, hash.(seed, sec, 415) * 0.4,
 					0.5 + (0.5 * (2pi * when / 8).sin), riddim[\root].midicps, t);
 			};
 		};
