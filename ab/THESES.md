@@ -348,3 +348,13 @@ bars 16 to 24 of that track, offline:
   into the chamber; gone with x_kick_throw 0. Why they come late is not
   found. Rumble, Tunnel and chamber size leave them. Looks like a defect.
 - Three hits of the percussion voice on half-steps, -11 to -17 dB peak.
+
+**Settled the same morning.** q114: the click was Squelch's bursts on the
+percussion strip (techno had 12%, which still plays in a third of
+two-bar phrases at half level). q115: only the snare out of the chamber
+lost the late hit. Applied to `techno`, `dark rumble`, `electro`,
+`broken pole`, `minimal` (Squelch 0) and `techno`, `dark rumble`,
+`electro`, `melodic techno`, `darkpsy`, `forest psy` (snare.send_chamber
+-60). His rule: dub can take this kind of extra, dance music cannot
+have the beat sound clicky or offbeat. The kick thrown into the chamber:
+he heard the two late bursts and "at that bar they sound good". Left alone.
