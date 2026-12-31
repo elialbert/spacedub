@@ -485,7 +485,7 @@ impl MicSynth {
             gpos: [0.0; 2],
             gk: [usize::MAX; 2],
             env: Env::linen(0.02, dur, 0.12, 1.0, Curve::Sine),
-            amp: amp * 0.09 * gain,
+            amp: amp * 0.065 * gain,
             g_l: clipf(1.0 - pan.max(0.0), 0.0, 1.0),
             g_r: clipf(1.0 + pan.min(0.0), 0.0, 1.0),
             dc: Some(LeakDc::new(0.9995, sr)),
@@ -527,8 +527,10 @@ impl MicSynth {
             }
             let s = self.dc.as_mut().map_or(s, |d| d.next(s));
             let s = two(&mut self.hp, s);
-            let d = s * 3.0;
-            let s = (d + 0.2 * d * d).tanh();
+            // (Hard into the soft clip, so that a quiet recording is as
+            // loud as a loud one.)
+            let d = s * 10.0;
+            let s = (d + (0.1 * d * d).min(0.5)).tanh();
             let s = self.hp[2].next(self.rl.next(s)) * self.env.next(sr) * self.amp;
             out[0][i] += s * self.g_l;
             out[1][i] += s * self.g_r;

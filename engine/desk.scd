@@ -940,9 +940,11 @@
 		var sig = GrainBuf.ar(1, tr, glen / rate, buf, rate * BufRateScale.kr(buf), (at / BufDur.kr(buf)).clip(0, 1), 2, 0, -1, 16);
 		var gL = (1 - pan.max(0)).clip(0, 1), gR = (1 + pan.min(0)).clip(0, 1);
 		sig = HPF.ar(HPF.ar(LeakDC.ar(sig, 0.9995), 220), 220);
-		sig = ((sig * 3) + (0.2 * (sig * 3).squared)).tanh;
+		// (Hard into the soft clip, so that a quiet recording is as loud
+		// as a loud one.)
+		sig = ((sig * 10) + (0.1 * (sig * 10).squared).min(0.5)).tanh;
 		sig = RLPF.ar(sig, (900 + (3600 * amp.clip(0, 1))).clip(500, 6000), 0.6);
-		sig = HPF.ar(sig, 220) * env * amp * 0.09 * gain;
+		sig = HPF.ar(sig, 220) * env * amp * 0.065 * gain;
 		Out.ar(out, [sig * gL, sig * gR]);
 	}).add;
 
@@ -2406,8 +2408,9 @@
 					var start = if(spots.size > 0) { spots[k] } { pos * (clipDur.(buf) - 0.3).max(0) };
 					var f0 = if((f0s[k] ? 0) > 0) { f0s[k] } { 220 };
 					s.sendBundle(when.max(0.01), Synth.basicNew(\sdMicSynth, s).newMsg(srcGroup,
-						[\out, inBus[\mic].index, \buf, buf.bufnum, \start, start, \f0, f0, \freq, freq, \dur, dur, \amp, amp, \pan, pan,
-							\gain, 5 * (-22 - (values['mic.fader'.asSymbol] ? -22)).clip(-14, 14).dbamp],
+						// (On the lead's strip: it is the lead, and has its fader
+						// and its sends.)
+						[\out, inBus[\melodica].index, \buf, buf.bufnum, \start, start, \f0, f0, \freq, freq, \dur, dur, \amp, amp, \pan, pan],
 						\addToHead));
 					true;
 				} { false };

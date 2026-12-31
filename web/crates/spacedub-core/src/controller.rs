@@ -1023,7 +1023,7 @@ impl Controller {
             dur: dur as f32,
             amp: amp as f32,
             pan: pan as f32,
-            gain: (5.0 * 10f64.powf(clip(-22.0 - self.get("mic.fader"), -14.0, 14.0) / 20.0)) as f32,
+            gain: 1.0,
         });
         true
     }

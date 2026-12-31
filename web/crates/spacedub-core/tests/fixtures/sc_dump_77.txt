@@ -357,8 +357,6 @@ DUMP gesture throw hat to echo hat.throw_echo 573-576
 DUMP gesture mute chordsout  640-704 [ stab, skank, organ ]   
 DUMP gesture news headline  640-688   0.66417492770784 
 DUMP gesture mic recording  640-664   0.33439990893677 0.81800428676326
-DUMP gesture swell second act: chopped space x_space_chop 640-1280  0.5  
-DUMP gesture swell second act: ping-pong echo echo.pingpong 640-1280  0.7  
 DUMP gesture throw hat to echo hat.throw_echo 657-660    
 DUMP gesture throw brake feed snare.throw_echo 684-692    
 DUMP gesture brake tape brake  688-704  1.0586096933384  
@@ -390,8 +388,7 @@ DUMP gesture throw mc to echo news.throw_echo 1258-1272
 DUMP gesture reveal siren  1264-1280   0.47107256738053 
 DUMP gesture throw growl to echo growl.throw_echo 1279-1282    
 DUMP gesture peak drop peak  1280-1536    
-DUMP gesture swell third act: rough lead x_lead_rough 1280-1920  0.8  
-DUMP gesture swell third act: singing drums x_resonator 1280-1920  0.6  
+DUMP gesture ride fakeout drop  1280-1288 [ bass, growl, mid, kick, snare, hat, stab, skank, organ, melodica, perc, sigh, siren, horn, drone ]   
 DUMP gesture throw snare to echo snare.throw_echo 1323-1326    
 DUMP gesture stripsweep skank sweep skank.hpf 1344-1408  933.98370668826  
 DUMP gesture ghost snare ghost  1371-1376    

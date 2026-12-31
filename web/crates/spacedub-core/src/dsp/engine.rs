@@ -493,8 +493,9 @@ impl Engine {
         }
         for m in self.mic_synth.iter_mut() {
             if m.on {
-                m.render(&self.mic_clips, &mut self.in_bus[S_MIC], sr, &mut self.crng);
-                self.live[S_MIC] = true;
+                // (On the lead's strip: it is the lead.)
+                m.render(&self.mic_clips, &mut self.in_bus[9], sr, &mut self.crng);
+                self.live[9] = true;
             }
         }
         // The vocoder as an instrument, ahead of the strips, into the
