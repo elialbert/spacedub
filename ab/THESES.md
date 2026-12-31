@@ -502,3 +502,21 @@ The offline renderer loads recordings with `--mic FOLDER`, and a
 question with `"mic": true` uses them; those clips are family voices and
 are not in the repo. Not in the parity fixtures (mic events are not in a
 dump). Off in every preset.
+
+**`x_mic_inst`, first try heard** (q161 to q165): "right direction.
+volume is fine at 100. doesn't come across as an instrument yet tho...
+more melody?" (`techno`); "sounds like a dog barking. too repetitive"
+(`dark rumble`); "this could almost be something. thru a moving phaser?"
+(`dub plate`); 60% "with effects on top, could be cool" (`tech house`).
+And of `grime` as a whole: "i don't like any of grime tbh. it sounds
+cheesy and boring."
+
+**Second try, the same day** (q166 to q169): every note is one slice of
+one recording at another pitch, a tune of two bars on the riddim's
+pentatonic that rises and falls; the fourth bar of four is another and
+ends on the root; four-bar phrases are played or left out; a phaser of
+four stages in the voice, moved from note to note, once round in eight
+bars; and each engine finds where a recording is loudest (`spotsOf`,
+`mic_spots`: six places) and the slice starts there, because a place by
+chance was in a breath as often as not. Not tuned: the slice has the
+pitch it was sung or spoken at.

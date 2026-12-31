@@ -59,6 +59,9 @@ pub struct Engine {
     mic: [MicPlay; 6],
     news: [News; 3],
     pub mic_clips: Vec<Clip>,
+    /// Where each recording is loudest (`mic_spots`), for the voice as an
+    /// instrument.
+    pub mic_spots: Vec<Vec<f32>>,
     pub news_clips: Vec<Clip>,
     dev_in: DevIn,
     tones: [Tone; 2],
@@ -127,6 +130,7 @@ impl Engine {
             mic: Default::default(),
             news: Default::default(),
             mic_clips: Vec::new(),
+            mic_spots: Vec::new(),
             news_clips: Vec::new(),
             dev_in: DevIn::default(),
             tones: Default::default(),
@@ -223,13 +227,19 @@ impl Engine {
                 }
             }
             Event::Strike { .. } => self.spring.strike(&mut self.rng),
-            Event::MicPlay { clip, start, dur, amp, rate, tone, pan, stretch, grain, drive, snap, gain, .. } => {
+            Event::MicPlay { clip, start, dur, amp, rate, tone, pan, stretch, grain, drive, snap, gain, sweep, spot, .. } => {
                 if let Some(c) = self.mic_clips.get(clip as usize) {
                     self.born += 1;
                     let i = self.mic.iter().position(|m| !m.on).unwrap_or((self.born % 6) as usize);
+                    // (A note of the voice as an instrument starts where the
+                    // recording is loud: `spot` picks which of those places.)
+                    let start = match self.mic_spots.get(clip as usize) {
+                        Some(sp) if spot >= 0.0 && !sp.is_empty() => sp[((spot * sp.len() as f32) as usize).min(sp.len() - 1)],
+                        _ => start,
+                    };
                     self.mic[i].start(clip as usize, c, start, dur, amp, rate, tone, pan, wait, self.sr);
                     self.mic[i].stretch(stretch, grain, self.sr);
-                    self.mic[i].played(drive, snap, gain, dur);
+                    self.mic[i].played(drive, snap, gain, dur, sweep, self.sr);
                 }
             }
             Event::NewsPlay { clip, start, dur, rate, freqs, breath, pulse, pulse_hz, pan, x, .. } => {
@@ -257,6 +267,32 @@ impl Engine {
         }
     }
 
+}
+
+/// Where a recording is loudest: up to six places, the loudest first,
+/// 0.3 s apart or more and half a second or more before the end (the
+/// level of each 50 ms). See `spotsOf` in desk.scd.
+pub fn mic_spots(c: &Clip) -> Vec<f32> {
+    let win = (0.05 * c.sr) as usize;
+    if win == 0 {
+        return Vec::new();
+    }
+    let n = c.data.len() / win;
+    let rms: Vec<f64> = (0..n).map(|i| c.data[i * win..(i + 1) * win].iter().map(|x| (*x as f64) * (*x as f64)).sum()).collect();
+    let mut order: Vec<usize> = (0..n).collect();
+    order.sort_by(|a, b| rms[*b].partial_cmp(&rms[*a]).unwrap_or(std::cmp::Ordering::Equal).then(a.cmp(b)));
+    let lim = (c.data.len() as f32 / c.sr) - 0.5;
+    let mut out: Vec<f32> = Vec::new();
+    for i in order {
+        let tm = (i * win) as f32 / c.sr;
+        if out.len() < 6 && tm <= lim && out.iter().all(|o| (o - tm).abs() >= 0.3) {
+            out.push(tm);
+        }
+    }
+    out.iter().map(|tm| (tm - 0.01).max(0.0)).collect()
+}
+
+impl Engine {
     /// Recordings or spoken lines: the whole list at once. Called between
     /// blocks, not inside one.
     pub fn set_clips(&mut self, news: bool, clips: Vec<Clip>) {
@@ -269,6 +305,7 @@ impl Engine {
             for m in self.mic.iter_mut() {
                 m.on = false;
             }
+            self.mic_spots = clips.iter().map(mic_spots).collect();
             self.mic_clips = clips;
         }
     }

@@ -63,6 +63,7 @@
 	// and the spoken headlines. See "Outside sound" in spec.md.
 	var extraNames = [\mic, \news];
 	var clips = (mic: [], news: [], newsAlt: []), clipPaths = (mic: [], news: [], newsAlt: []), setClips, clipDur;
+	var clipSpots = IdentityDictionary.new, spotsOf;
 	var stripDefs;
 	// The contemporary batch: a granular cloud beside the chamber, and a
 	// tunnel (a pair of damped combs) across the echo's and the chamber's
@@ -768,7 +769,7 @@
 	// harder into the soft clip, and brought up after it. At 0, 0 and 1
 	// the slice is as it was.)
 	SynthDef(\sdMicPlay, { |out = 0, buf = 0, start = 0, dur = 2, amp = 1, rate = 1, tone = 0, pan = 0, stretch = 0, grain = 0.06,
-			drive = 0, snap = 0, gain = 1|
+			drive = 0, snap = 0, gain = 1, sweep = -1|
 		var att = Select.kr(snap > 0.5, [Select.kr(dur < 0.6, [0.03, 0.015]), 0.003]);
 		var rel = Select.kr(snap > 0.5, [Select.kr(dur < 0.6, [0.25, (dur * 0.35).clip(0.03, 0.25)]), (dur * 0.25).clip(0.012, 0.06)]);
 		var env = EnvGen.ar(Env.linen(att, (dur - att - rel).max(0.03), rel, 1, \sine), doneAction: 2);
@@ -778,11 +779,17 @@
 			* (gin.min(gr - gin) / 0.003).clip(0, 1);
 		var sig = Select.ar(stretch > 0, [plain, grains]);
 		var radio, dark, tPos = tone.clip(0, 1), tNeg = tone.neg.clip(0, 1);
+		// (`sweep`, 0 to 1: a phaser of four stages, its notches from 300 Hz
+		// up three and a half octaves. The sequencer moves it from note to
+		// note. Under 0 there is none.)
+		var apTan = (pi * 300 * (2 ** (sweep.clip(0, 1) * 3.5)) / SampleRate.ir).tan, apc = (apTan - 1) / (apTan + 1), ph;
 		var gL = (1 - pan.max(0)).clip(0, 1), gR = (1 + pan.min(0)).clip(0, 1);
 		sig = HPF.ar(HPF.ar(sig, 140), 140);
 		radio = BPF.ar(sig, 1150, 0.55) * 2.2;
 		dark = LPF.ar(sig, 850) * 1.15;
 		sig = (sig * (1 - tPos - tNeg).max(0)) + (radio * tPos) + (dark * tNeg);
+		ph = sig; 4.do { ph = FOS.ar(ph, apc, 1, apc.neg) };
+		sig = Select.ar(sweep >= 0, [sig, (sig + ph) * 0.6]);
 		sig = (sig * env * amp * 0.35 * (1 + (drive.clip(0, 1) * 14))).tanh * gain / ((1 + (drive.clip(0, 1) * 14)) ** 0.75);
 		Out.ar(out, [sig * gL, sig * gR]);
 	}).add;
@@ -1888,6 +1895,35 @@
 			// /sd/mic/set and /sd/news/set give the whole list of files. The
 			// panel owns the files; the engine only holds them in memory.
 			clipDur = { |b| b.numFrames / b.sampleRate.max(1) };
+			// Where a recording is loudest: up to six places, the loudest
+			// first, 0.3 s apart or more and half a second or more before
+			// the end (the level of each 50 ms). The voice as an instrument
+			// (`x_mic_inst`) starts its slice at one of them, and not in a
+			// breath between words. Read in the language, a little at a
+			// time, so that the clock is not held up. (`mic_spots` in the
+			// browser engine's `dsp/engine.rs` is the same sum.)
+			spotsOf = { |buf|
+				{
+					var f = SoundFile.openRead(buf.path);
+					if(f.notNil) {
+						var sr = f.sampleRate, win = (0.05 * sr).asInteger, n = f.numFrames div: win, rms = Array.newClear(n);
+						var d = FloatArray.newClear(win * f.numChannels), out = [], lim = (f.numFrames / sr) - 0.5;
+						n.do { |i|
+							var a = 0;
+							f.readData(d);
+							win.do { |j| var x = d[j * f.numChannels]; a = a + (x * x) };
+							rms[i] = a;
+							if((i % 20) == 19) { 0.005.wait };
+						};
+						f.close;
+						(0..n - 1).sort { |a, b| (rms[a] > rms[b]) or: { (rms[a] == rms[b]) and: { a < b } } }.do { |i|
+							var tm = i * win / sr;
+							if((out.size < 6) and: { tm <= lim } and: { out.every { |o| (o - tm).abs >= 0.3 } }) { out = out.add(tm) };
+						};
+						clipSpots[buf.bufnum] = out.collect { |tm| (tm - 0.01).max(0) };
+					};
+				}.fork(AppClock);
+			};
 			setClips = { |which, paths|
 				paths = paths.collect(_.asString).select { |p| p.endsWith(".wav") }.keep(16);
 				if(paths != clipPaths[which]) {
@@ -1899,6 +1935,7 @@
 							var old = clips[which], good = new.select { |b|
 								b.numFrames.notNil and: { b.numFrames > 9600 } and: { b.numChannels == 1 } };
 							clips[which] = good;
+							if(which == \mic) { good.do { |b| if(clipSpots[b.bufnum].isNil) { spotsOf.(b) } } };
 							new.reject { |b| good.includes(b) }.do(_.free);
 							// Anything still playing from the old ones has
 							// finished by then.
@@ -1974,17 +2011,18 @@
 			// One note of the voice as an instrument (`x_mic_inst`; the
 			// sequencer writes the figure): the recording `a` picks, from
 			// `pos` of the way through it, at `rate`, for `dur`.
-			ctx[\micNote] = { |a, pos, rate, dur, amp, tone, pan, drive, when = 0.05|
+			ctx[\micNote] = { |a, pos, rate, dur, amp, tone, pan, drive, sweep, when = 0.05|
 				var list = clips[\mic];
 				if((list.size > 0) and: { values[\mic_on] > 0.5 }) {
 					var buf = list[(a * list.size).floor.asInteger.clip(0, list.size - 1)];
-					var start = pos * (clipDur.(buf) - (dur * rate)).max(0);
+					var spots = clipSpots[buf.bufnum] ? [];
+					var start = if(spots.size > 0) { spots[(pos * spots.size).floor.asInteger.clip(0, spots.size - 1)] } { pos * (clipDur.(buf) - (dur * rate)).max(0) };
 					s.sendBundle(when.max(0.01), Synth.basicNew(\sdMicPlay, s).newMsg(srcGroup,
 						[\out, inBus[\mic].index, \buf, buf.bufnum, \start, start, \dur, dur, \amp, amp,
-							\rate, rate, \tone, tone, \pan, pan, \stretch, 0, \grain, 0.06, \drive, drive, \snap, 1,
+							\rate, rate, \tone, tone, \pan, pan, \stretch, 0, \grain, 0.06, \drive, drive, \snap, 1, \sweep, sweep,
 							// (As loud on every preset: the strip's fader is set for the
 							// voice in the echo, from -32 dB to -10, and is taken back out.)
-							\gain, 3.5 * (-22 - (values['mic.fader'.asSymbol] ? -22)).clip(-14, 14).dbamp],
+							\gain, 5 * (-22 - (values['mic.fader'.asSymbol] ? -22)).clip(-14, 14).dbamp],
 						\addToHead));
 				};
 			};

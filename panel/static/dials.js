@@ -252,7 +252,7 @@ function buildDials() {
   ctl('oMicCtl', 'x_mic_more', 'More of your voice: weave slices in often, with dub throws', 'pct');
   ctl('oMicCtl', 'x_mic_vary', 'Voice variety: wide pitches, chops, rhythmic stutters, radio/dark tone and pan', 'pct');
   ctl('oMicCtl', 'x_mic_stretch', 'Stretched: how many slices go by at half speed and their own pitch, in grains that repeat', 'pct');
-  ctl('oMicCtl', 'x_mic_inst', 'Your voice as an instrument: short slices of one recording played on the sixteenths as a riff, in a cycle of three to seven steps against the bar, pitched up and down, driven and filtered; a new figure every sixteen bars. The dial is how busy the figure is', 'pct');
+  ctl('oMicCtl', 'x_mic_inst', 'Your voice as an instrument: one short slice of one recording played as a tune, every note the same slice at another pitch on the riddim\'s scale, two bars long, through a phaser that moves. Phrases of four bars come and go. The dial is how many phrases play and how many notes a tune has', 'pct');
   ctl('oMicCtl', 'x_varispeed', 'At tape speed: how many slices play slow', 'pct');
   ctl('oMicCtl', 'x_reverse', 'Backwards: how many slices', 'pct');
   toggle('oNewsSw', 'news_on', 'The conductor says them: ', 'yes', 'no', true);

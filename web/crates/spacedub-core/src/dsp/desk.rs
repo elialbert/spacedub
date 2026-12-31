@@ -1909,12 +1909,24 @@ pub struct MicPlay {
     // the soft clip, and what it is brought up by after it.
     pre: f32,
     post: f32,
+    // Its phaser: four stages, and their coefficient (0 for none).
+    ap: [Fos; 4],
+    apc: f64,
+    phased: bool,
 }
 impl MicPlay {
     /// A note of the voice as an instrument: with `snap` it starts in 3 ms
     /// and ends as fast; `drive` pushes it into the soft clip and `gain`
     /// brings it up after. At 0, 0 and 1 the slice is as it was.
-    pub fn played(&mut self, drive: f32, snap: f32, gain: f32, dur: f32) {
+    /// `sweep`, 0 to 1, is a phaser of four stages with its notches from
+    /// 300 Hz up three and a half octaves; under 0 there is none.
+    pub fn played(&mut self, drive: f32, snap: f32, gain: f32, dur: f32, sweep: f32, sr: f32) {
+        self.phased = sweep >= 0.0;
+        if self.phased {
+            let tn = (std::f64::consts::PI * 300.0 * 2f64.powf(clipf(sweep, 0.0, 1.0) as f64 * 3.5) / sr as f64).tan();
+            self.apc = (tn - 1.0) / (tn + 1.0);
+            self.ap = [Fos::default(); 4];
+        }
         let d = clipf(drive, 0.0, 1.0);
         self.pre = 1.0 + (d * 14.0);
         self.post = gain / (1.0 + (d * 14.0)).powf(0.75);
@@ -1957,6 +1969,7 @@ impl MicPlay {
         self.dark = Biquad::new(lpf(850.0, sr));
         self.pre = 1.0;
         self.post = 1.0;
+        self.phased = false;
     }
     pub fn render(&mut self, clips: &[Clip], out: &mut Stereo, sr: f32) {
         let Some(c) = clips.get(self.clip) else {
@@ -1985,6 +1998,13 @@ impl MicPlay {
                 let r = self.radio.next(s) * 2.2;
                 let d = self.dark.next(s) * 1.15;
                 s = (s * dry) + (r * self.t_pos) + (d * self.t_neg);
+            }
+            if self.phased {
+                let mut y = s as f64;
+                for f in self.ap.iter_mut() {
+                    y = f.next(y, self.apc, 1.0, -self.apc);
+                }
+                s = (s + y as f32) * 0.6;
             }
             let v = (s * self.env.next(sr) * self.amp * 0.35 * self.pre).tanh() * self.post;
             out[0][i] += v * self.g_l;

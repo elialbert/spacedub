@@ -1972,32 +1972,34 @@
 		};
 		// The voice as an instrument (`x_mic_inst`; Eli, 2026-12-31: "a
 		// sample of someone singing, that gets used in fun beat-driven
-		// ways... play them as an instrument instead of an effect"). Short
-		// slices of one microphone recording on the sixteenths, on the
-		// microphone's strip. A figure goes round in a cycle of three,
-		// five, six or seven sixteenths against the sixteen of the bar;
-		// which places of the cycle sound, which of four syllables of the
-		// recording each plays, how far up or down it is played (a fourth,
-		// a fifth, an octave, a minor third or seventh), and how hard it is
-		// driven and through what tone, are new every sixteen bars; the
-		// recording and its four syllables every thirty-two. The dial is
-		// how many places sound. Now and then a note is twice as long, or
-		// is struck twice in a sixteenth.
+		// ways... play them as an instrument instead of an effect"; and of
+		// the first try, which was a figure of three to seven sixteenths
+		// going round on four syllables at any of eight intervals: "doesn't
+		// come across as an instrument yet... more melody?", "too
+		// repetitive", "thru a moving phaser?"). One short slice of one
+		// microphone recording is the instrument for thirty-two bars, and
+		// every note is that slice at another pitch, on the microphone's
+		// strip. The tune is two bars long, on the riddim's pentatonic,
+		// rising and falling once or twice across the two bars; the fourth
+		// bar of every four is another tune and ends on the root; it is new
+		// every sixteen bars. A phrase of four bars is played or left out
+		// (the dial is how many are played, and how many notes a tune
+		// has), so the voice comes and goes. Every note goes through a
+		// phaser that moves once round in eight bars.
 		if(((get.(\x_mic_inst) ? 0) > 0) and: { inLock.not } and: { beatless.not } and: { tracing.not } and: { ctx[\clipCount].(\mic) > 0 }) {
-			var xInst = get.(\x_mic_inst) ? 0, sec = bar div: 16, k = n - (sec * 256);
-			var per = [3, 5, 6, 7][(hash.(seed, sec, 401) * 4).floor.asInteger.min(3)], kp = k % per, at = (sec * 16) + kp;
-			if(hash.(seed, at, 403) < (0.2 + (0.8 * xInst))) {
-				var slice = (hash.(seed, at, 407) * 4).floor.asInteger.min(3);
-				var pos = hash.(seed, ((sec div: 2) * 8) + slice, 409);
-				var rate = 2 ** ([0, 0, 7, 12, -5, 3, 10, 5][(hash.(seed, at, 411) * 8).floor.asInteger.min(7)] / 12);
-				var dur = stepDur * if(hash.(seed, at, 413) < 0.25) { 1.9 } { 0.85 };
-				var hc = hash.(seed, sec, 415), ht = hash.(seed, sec, 416);
-				var tn = if(ht < 0.33) { 0.7 } { if(ht < 0.55) { -0.6 } { 0 } };
-				var amp = 0.6 + (0.4 * hash.(seed, at, 417)), pan = if(kp.odd) { 0.35 } { -0.35 };
-				ctx[\micNote].(hash.(seed, sec div: 2, 405), pos, rate, dur, amp, tn, pan, hc * 0.9, t);
-				if(hash.(seed, at, 419) < (0.15 * xInst)) {
-					ctx[\micNote].(hash.(seed, sec div: 2, 405), pos, rate, stepDur * 0.42, amp * 0.7, tn, pan.neg, hc * 0.9, t + (stepDur * 0.5));
-				};
+			var xInst = get.(\x_mic_inst) ? 0, sec = bar div: 16, sec32 = bar div: 32, rel = ((bar % 2) * 16) + step;
+			var at = (sec * 64) + (if((bar % 4) == 3) { 32 } { 0 }) + rel, when = bar + (step / 16);
+			if((hash.(seed, bar div: 4, 421) < (0.35 + (0.65 * xInst)))
+					and: { hash.(seed, at, 403) < ((0.1 + (0.32 * xInst)) * [1, 0.45, 0.9, 0.6][step % 4]) }) {
+				var penta = pentaOf.(riddim[\mode]);
+				var turns = if(hash.(seed, sec, 411) < 0.5) { 1 } { 2 };
+				var idx = (2 + (2.4 * (2pi * ((rel / 32 * turns) + hash.(seed, sec, 412))).sin)).round.asInteger.clip(0, 4);
+				var semi = if(((bar % 4) == 3) and: { step >= 12 }) { 0 } { penta[idx] };
+				var dur = stepDur * if(hash.(seed, at, 413) < 0.4) { 1.7 } { 0.9 };
+				var ht = hash.(seed, sec, 416), tn = if(ht < 0.25) { 0.6 } { if(ht < 0.4) { -0.5 } { 0 } };
+				ctx[\micNote].(hash.(seed, sec32, 405), hash.(seed, sec32, 409), 2 ** ((semi - 5) / 12), dur,
+					0.65 + (0.35 * hash.(seed, at, 417)), tn, 0.3 * (2pi * when / 4).sin, hash.(seed, sec, 415) * 0.6,
+					0.5 + (0.5 * (2pi * when / 8).sin), t);
 			};
 		};
 		// Clicks and taps (`x_micro`): two small sounds on the hand drums'

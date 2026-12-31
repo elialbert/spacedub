@@ -8,6 +8,7 @@
 //!
 //! The band is stopped when the machine starts.
 
+use std::f64::consts::TAU;
 use crate::controller::{jnum, jstr, Controller};
 use crate::events::{note_args, np, voice, Event, NoteArgs};
 use crate::music::conductor::Hook;
@@ -2805,36 +2806,46 @@ impl Controller {
                 }
             }
         }
-        // The voice as an instrument (`x_mic_inst`): short slices of one
-        // microphone recording on the sixteenths, a figure in a cycle of
-        // three, five, six or seven against the bar. See seq.scd.
+        // The voice as an instrument (`x_mic_inst`): one short slice of one
+        // microphone recording, played as a tune of two bars on the
+        // riddim's pentatonic, in phrases that come and go, through a
+        // phaser that moves. See seq.scd.
         let x_inst = self.get("x_mic_inst");
         if x_inst > 0.0 && !in_lock && !beatless && self.seq.trace.is_none() && self.clip_count("mic") > 0 {
             let sec = bar.div_euclid(16);
-            let k = n - (sec * 256);
-            let per: i64 = [3, 5, 6, 7][((hash(seed, sec as f64, 401.0) * 4.0).floor() as usize).min(3)];
-            let kp = k.rem_euclid(per);
-            let at = (sec * 16 + kp) as f64;
-            if hash(seed, at, 403.0) < (0.2 + (0.8 * x_inst)) {
-                let slice = ((hash(seed, at, 407.0) * 4.0).floor() as i64).min(3);
-                let pos = hash(seed, (sec.div_euclid(2) * 8 + slice) as f64, 409.0);
-                let rate = 2f64.powf([0.0, 0.0, 7.0, 12.0, -5.0, 3.0, 10.0, 5.0][((hash(seed, at, 411.0) * 8.0).floor() as usize).min(7)] / 12.0);
-                let dur = step_dur * if hash(seed, at, 413.0) < 0.25 { 1.9 } else { 0.85 };
-                let (hc, ht) = (hash(seed, sec as f64, 415.0), hash(seed, sec as f64, 416.0));
-                let tn = if ht < 0.33 {
-                    0.7
-                } else if ht < 0.55 {
-                    -0.6
+            let sec32 = bar.div_euclid(32) as f64;
+            let rel = bar.rem_euclid(2) * 16 + step;
+            let fourth = bar.rem_euclid(4) == 3;
+            let at = (sec * 64 + if fourth { 32 } else { 0 } + rel) as f64;
+            let when = bar as f64 + (step as f64 / 16.0);
+            if hash(seed, bar.div_euclid(4) as f64, 421.0) < (0.35 + (0.65 * x_inst))
+                && hash(seed, at, 403.0) < ((0.1 + (0.32 * x_inst)) * [1.0, 0.45, 0.9, 0.6][step.rem_euclid(4) as usize])
+            {
+                let penta: [f64; 5] = r.mode.penta();
+                let turns = if hash(seed, sec as f64, 411.0) < 0.5 { 1.0 } else { 2.0 };
+                let idx = (2.0 + (2.4 * (TAU * ((rel as f64 / 32.0 * turns) + hash(seed, sec as f64, 412.0))).sin())).round().clamp(0.0, 4.0) as usize;
+                let semi = if fourth && step >= 12 { 0.0 } else { penta[idx] };
+                let dur = step_dur * if hash(seed, at, 413.0) < 0.4 { 1.7 } else { 0.9 };
+                let ht = hash(seed, sec as f64, 416.0);
+                let tn = if ht < 0.25 {
+                    0.6
+                } else if ht < 0.4 {
+                    -0.5
                 } else {
                     0.0
                 };
-                let amp = 0.6 + (0.4 * hash(seed, at, 417.0));
-                let pan = if kp % 2 == 1 { 0.35 } else { -0.35 };
-                let a = hash(seed, sec.div_euclid(2) as f64, 405.0);
-                self.mic_note(a, pos, rate, dur, amp, tn, pan, hc * 0.9, t);
-                if hash(seed, at, 419.0) < (0.15 * x_inst) {
-                    self.mic_note(a, pos, rate, step_dur * 0.42, amp * 0.7, tn, -pan, hc * 0.9, t + (step_dur * 0.5));
-                }
+                self.mic_note(
+                    hash(seed, sec32, 405.0),
+                    hash(seed, sec32, 409.0),
+                    2f64.powf((semi - 5.0) / 12.0),
+                    dur,
+                    0.65 + (0.35 * hash(seed, at, 417.0)),
+                    tn,
+                    0.3 * (TAU * when / 4.0).sin(),
+                    hash(seed, sec as f64, 415.0) * 0.6,
+                    0.5 + (0.5 * (TAU * when / 8.0).sin()),
+                    t,
+                );
             }
         }
         // Clicks and taps (`x_micro`): two small sounds on the hand drums'
