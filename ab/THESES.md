@@ -315,3 +315,36 @@ each number is and which answer it came from. The two engines put the
 same seven dials in the same places on five tracks tried; all 211
 tests pass with the dials at rest. Not heard by him yet as the engine
 does it: the clips he heard were the renderer moving one dial by hand.
+
+## 2026-12-31, morning (q089 to q099, on headphones)
+
+| | Question | Answer | So (proposed, not applied) |
+|---|---|---|---|
+| T13 | q089 `darkpsy`, Metal chords 30 / 60 / 95% | 60% | `darkpsy` x_chord_fm 0.6. |
+| T13 | q090 `club 128`, Metal chords 0 / 35 / 72% | 72%, as saved: "they're quiet in this clip" | No change. |
+| | q091 `grime`, Crunchier 35 / 55 / 72% | 55%: "maybe 45" | `grime` feel_crunch 0.45 to 0.55. |
+| | q092 `hip hop`, Crunchier 35 / 70 / 95% | 70%, as saved: "could wander between tracks etc" | No change; Crunchier wanders. |
+| | q093 `grime`, Bass presence 20 / 42 / 70% | 42%, as saved | No change. |
+| | q094 `techstep`, Reese movement 20 / 45 / 70% | 45%: "should also wander between tracks" | `techstep` x_reese_move 0.45. |
+| | q095 `psydub`, Supersaw 30 / 50 / 70% | 50% | `psydub` x_super 0.5. |
+| | q096 `forest psy`, Squelch 50 / 75 / 92% | 50%: "agreed" | `forest psy` x_squelch 0.5. |
+| | q097 `techno`, Synth 50 / 84 / 100% | 84%, as saved | No change. |
+| | q098 `deep house`, Synth 15 / 45 / 80% | no difference: "only diff i can hear is hats sound quieter" | No change. Synth does little on this clip. |
+| T15 | q099 `acid warehouse`, Wander off / places / places and movement | places and movement (71 s and 61 s on the other two first) | The first answer on Wander as the engine does it: both kinds wanted. |
+
+### The techno mark of 07:25 (`20261231-072517`), in his words in chat
+
+He hears the click in all four clips of q113 and q114, "more like a
+machine-y drum", worse on the speakers than on headphones. Measured on
+bars 16 to 24 of that track, offline:
+
+- The hit on the last 16th before a 1 is the snare's tail in the chamber
+  (snare.send_chamber -18 dB) under Space duck 9 dB: held down by the
+  kick it lands with, back up about 10 dB over three 16ths, peak on the
+  last 16th before the next kick. About 3 dB with Space duck at 0. On
+  every techno track. q115 asks his ear.
+- Two bursts in the chamber's return, -6 and -5 dB peak above 1 kHz, up
+  in 2 ms and gone in 40, about 0.7 s and 1.3 s after a kick is thrown
+  into the chamber; gone with x_kick_throw 0. Why they come late is not
+  found. Rumble, Tunnel and chamber size leave them. Looks like a defect.
+- Three hits of the percussion voice on half-steps, -11 to -17 dB peak.
