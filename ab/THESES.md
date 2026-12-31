@@ -13,6 +13,67 @@ not be a preset as it stands: it can put a dial anywhere to find where
 his ear wants it. Results go into the presets when a session ends, not
 answer by answer.
 
+## Next session: start here (written 2026-12-31)
+
+**Where it stands.** Wander is live in both engines and on in 57 presets
+(`x_wander` 1, `x_wander_move` 1; not `e1`, `plain`, `bare`). Eli is
+listening to it in the living room between sessions, so he arrives with
+an opinion: ask for it first, before any clip. Nothing else his answers
+settled is in a preset yet: the pencilled list is in the tables below,
+and goes in at session end with the fixtures
+(`scripts/post-fixtures.py stale`).
+
+**What he expects to want** (his words, 2026-12-31: "we'll wanna turn
+on / opt in a bunch more wandering, both kinds, but probably opt out
+some of the crunch and warm or turn down"):
+
+1. *More dials wandering.* Today a preset wanders only what it has up:
+   3 or 4 of the seven in most, Crunchier in all 61, Warm grit in 51,
+   Metal chords 25, Squelch 21, Break grit 15, Machine drums 9, Reese
+   movement 4. So what he hears now is mostly the dirt moving, which is
+   the part he suspects is too much. Two ways to get more:
+   - opt a dial in on a preset by raising it from 0 (his idea: 1%). The
+     dial then sits between 8% and 26% each track, so it is a change to
+     the sound; ask per family which dials (Machine drums on the
+     techno, house and dubstep families is the obvious first; Squelch
+     and Metal chords where a preset has the voice).
+   - put more dials on the list (`WANDER` in `music/lean.rs`,
+     `wandKeys` in `engine/desk.scd`). Candidates that are tone and not
+     level: Synth, Supersaw, Bass presence, Lead feel, Break pitch,
+     Echo tone, Tunnel. Ask him which he would like to hear move.
+2. *Less crunch and warm grit.* There is no way yet to opt one dial
+   out, or to make one dial's wander narrower: a dial that is up
+   wanders, 45% of the range down and 25% up, all of them alike. Before
+   the session, build one of these behind its own default (as before =
+   today) and have clips ready:
+   - a width for each dial on the list (Crunchier and Warm grit at a
+     third of the others', say), or
+   - take the two off the list and leave them to Between tracks, or
+   - a second dial, "Wander: the dirt", that scales those two alone.
+   The first is the least to explain. Ask with clips of one track:
+   dirt wandering as now / a third as wide / still.
+
+**Questions to have rendered when he sits down**
+
+- The four already waiting that play Wander as built (q099, q100, q102,
+  q103), unless what he heard in the room has answered them: then
+  retire them and ask what the room left open.
+- Dirt width, as above, on a preset where Crunchier is high (`grime`
+  72%, `hip hop` 70%) and one where it is low.
+- An opt-in pair for each family: the preset as saved / with Machine
+  drums (or Squelch, or Metal chords) opted in and wandering, 32 bars,
+  two different tracks so he hears two places.
+- How often the movement comes: his choices on q099 to q103 include
+  "less often" and "more often" (six tracks in ten now, one stretch in
+  two on those).
+- Ten older ones still wait (q089 to q098) and q063 wants the big
+  speakers.
+
+**Rules of thumb from the first session:** put the voice under test
+forward (others 5 to 9 dB down); steps of 5 dB or 30% of a dial, he
+does not separate less; `try` before `add`; a wander clip needs a track
+on which the dial does move (check the dump, q101 had none).
+
 ## How to read an answer
 
 - **A, B, C**: that clip, as it is.

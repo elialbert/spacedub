@@ -39,7 +39,15 @@ the same bars, rendered offline by the Rust engine, with his answer
 written to `ab/answers.jsonl`. `scripts/ab.py` makes the questions and
 waits on the answers; `ab/THESES.md` has the fourteen theses the first
 queue of 54 tests, and gets the results. `AGENTS.md` says how a session
-of it runs. Nothing he has answered yet. The panel was restarted for it.
+of it runs. He answered 88 on 2026-12-30; the results are in
+`ab/THESES.md` and are **not in the presets yet**.
+
+**Wander** (2026-12-30 and 31, from those answers): `x_wander` gives
+seven tone dials a new place each track and `x_wander_move` moves them
+inside it (`spec.md`, section 9). Both engines; the live engine was
+restarted for it. On at 100% in 57 presets since 2026-12-31 (not `e1`,
+`plain`, `bare`) so that he can hear it in the room; the test fixtures
+have not been posted since.
 
 Two bounds moved when the extended tier was run for the first time
 since the old voices went, both said to Eli that evening:
@@ -59,6 +67,10 @@ removing the old voices; whether the melodica goes too; the presets as
 changed that morning; the phone's first screen at 216 px.
 
 ## Next
+
+The next A/B session is prepared at the top of `ab/THESES.md` ("Next
+session: start here"): more dials wandering, less of the crunch and the
+warm grit, and the pencilled results into the presets at its end.
 
 Eli answers the A/B queue (the fastest way to his ear now: the open
 questions of `docs/LISTENING.md` are its first thirteen), and listens
