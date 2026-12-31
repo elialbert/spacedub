@@ -44,7 +44,9 @@ A question, in FILE.json (one object or a list of them):
      "variants": [{"label": "Gated room 18%", "set": {"x_gated": 0.18}},
                   {"label": "Gated room 40%", "set": {"x_gated": 0.4}}]}
 
-A variant may also give "preset", "unix", "bar", "conductor" or "visit"
+A variant's "ramp": {"x_squelch": [0.35, 1]} moves a dial through the
+clip, from the first value to the second and back, to ask what a dial
+moving inside a track would be like. A variant may also give "preset", "unix", "bar", "conductor" or "visit"
 of its own. "seconds" in place of "bars" is a length in seconds.
 """
 
@@ -123,6 +125,11 @@ def render_variant(q: dict, i: int) -> dict:
     raw = CLIPS / f"{q['id']}-{LETTERS[i]}.raw.wav"
     cmd = [str(CLI), "render", "--out", str(raw), "--seconds", f"{lead + seconds:.4f}",
            "--bar", str(float(get("bar", 16)) - lead_bars), *args]
+    # A dial that moves through the clip, there and back: {"x_squelch": [0.35, 1]}.
+    for k, (lo, hi) in (v.get("ramp") or {}).items():
+        cmd += ["--ramp", f"{k}={lo}:{hi}"]
+    if v.get("ramp"):
+        cmd += ["--ramp-after", f"{lead:.4f}"]
     if not get("conductor", False):
         cmd.append("--no-conductor")
     for name in get("visit", []) or []:

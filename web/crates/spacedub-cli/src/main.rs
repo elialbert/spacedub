@@ -196,7 +196,43 @@ fn render(args: &Args) {
         }
     }
     let t0 = std::time::Instant::now();
-    let (l, r) = m.capture(seconds);
+    // `--ramp key=a:b` moves a dial while the render plays: at `a` until
+    // `--ramp-after` seconds, then to `b` and back over what is left (so
+    // that a clip of it loops). For hearing what a dial moving inside a
+    // track would be, before anything in the engine moves one.
+    let ramps: Vec<(String, f64, f64)> = args
+        .flags
+        .get("ramp")
+        .map(|v| {
+            v.iter()
+                .filter_map(|s| {
+                    let (k, ab) = s.split_once('=')?;
+                    let (a, b) = ab.split_once(':')?;
+                    Some((k.to_string(), a.parse().ok()?, b.parse().ok()?))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let (l, r) = if ramps.is_empty() {
+        m.capture(seconds)
+    } else {
+        let after = args.num("ramp-after", 0.0).min(seconds);
+        let (mut l, mut r) = (Vec::new(), Vec::new());
+        let step = 0.05;
+        let mut t = 0.0;
+        while t < seconds - 1e-9 {
+            let ph = if t <= after { 0.0 } else { (t - after) / (seconds - after).max(step) };
+            let tri = 1.0 - ((2.0 * ph) - 1.0).abs();
+            for (k, a, b) in &ramps {
+                m.p(k, a + ((b - a) * tri));
+            }
+            let (a, b) = m.capture(step.min(seconds - t));
+            l.extend(a);
+            r.extend(b);
+            t += step;
+        }
+        (l, r)
+    };
     let took = t0.elapsed().as_secs_f64();
     if let Some(out) = args.one("out") {
         std::fs::write(out, spacedub_core::wav::encode(&l, &r, sr as u32)).expect("could not write the file");
@@ -450,6 +486,7 @@ fn main() {
             eprintln!("  spacedub-cli dump --unix T --tz OFFSET [--preset NAME] [--set key=value]... [--station day,night[,seconds]] [--day]");
             eprintln!("  spacedub-cli render --out OUT.wav --seconds N --unix T --tz OFFSET [--preset NAME] [--set key=value]...");
             eprintln!("                      [--bar B] [--visit melodica|perc|sigh|siren|horn|drone]... [--no-conductor] [--sr RATE]");
+            eprintln!("                      [--ramp key=A:B]... [--ramp-after SECONDS]");
             eprintln!("  spacedub-cli bands FILE.wav... [--skip SECONDS]");
             eprintln!("  spacedub-cli diff A.wav B.wav");
             eprintln!("  spacedub-cli voices CASES --out FOLDER [--sr RATE]");

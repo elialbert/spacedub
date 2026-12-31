@@ -2384,6 +2384,9 @@
 		running: { running },
 		riddim: { riddim },
 		now: { wallNow.() },
+		// Where in the riddim the clock is, in bars and parts of one (for
+		// the dials that move inside a track: desk.scd, "wander").
+		barPos: { stepAt.(wallNow.() - riddimStart) / 16 },
 		// When the riddim in play began, as the sequencer has it.
 		riddimStart: { riddimStart },
 		stepDur: { stepDur },

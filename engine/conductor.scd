@@ -1949,6 +1949,9 @@
 			ctx[\deskAdd].(\x_fx_colour, 0, 1, 0, { });
 			// Between tracks (desk.scd): off at 0.
 			ctx[\deskAdd].(\x_between, 0, 1, 0, { });
+			// Wander, and the movement inside a track (desk.scd, "wander"): off at 0.
+			ctx[\deskAdd].(\x_wander, 0, 1, 0, { });
+			ctx[\deskAdd].(\x_wander_move, 0, 1, 0, { });
 			// What wanders with it is sound and nothing else (desk.scd, `dialKind`).
 			wanderKeys.do { |wk|
 				if(((ctx[\dialKind] !? { |f| f.(wk[0]) }) ? 0) != 0) { ("conductor: " ++ wk[0] ++ " is not a dial of sound and must not wander").warn };

@@ -2909,7 +2909,14 @@ impl Controller {
                 }
             }
         }
-        let leant: Vec<usize> = (0..crate::music::lean::LEAN_N).map(|i| self.desk.id(crate::music::lean::lean_dial(i).key)).filter(|id| self.lean.map.contains_key(id)).collect();
+        let mut leant: Vec<usize> = (0..crate::music::lean::LEAN_N).map(|i| self.desk.id(crate::music::lean::lean_dial(i).key)).filter(|id| self.lean.map.contains_key(id)).collect();
+        // (And the dials that wander and are not on the lean's list.)
+        for w in crate::music::lean::WANDER.iter() {
+            let id = self.desk.id(w.key);
+            if self.lean.map.contains_key(&id) && !leant.contains(&id) {
+                leant.push(id);
+            }
+        }
         for id in &leant {
             out.push(format!("DUMP lean {} {}", self.desk.params[*id].key, sc_float(round_to(self.desk.values[*id], 0.0001))));
         }

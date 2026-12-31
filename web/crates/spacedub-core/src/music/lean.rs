@@ -229,6 +229,93 @@ pub fn lean_feel(day: i64, k: usize, x: f64, skip: &BTreeSet<usize>, feel: &Feel
     out
 }
 
+// ---- Wander (`x_wander`, `x_wander_move`) ----------------------------
+//
+// Eli, 2026-12-30, after seventy answers on the A/B page (ab/THESES.md,
+// T15): on the dials of tone he would rather have a range than a value.
+// "i want both. and 2-6 of 54 is way too few." Both are: a new place on
+// the dial for each track, and the dial moving while the track plays.
+//
+// Wander (`x_wander`): every dial on the list below that is up takes its
+// own place each track, wide: as far as 45% of its range under where the
+// hand left it and 25% over, and no higher than the dial's `top` (the
+// top of a dial is for passing through, not for a whole track: q065,
+// q069). It is not one of Between's few: all of the list, every track.
+//
+// Movement (`x_wander_move`): inside the track the dial leaves its place
+// and comes back, once in `bars` bars (a filter's colour in sixteen,
+// what an instrument is made of in thirty-two: q068, q075). Not all
+// track long ("we have to wander on the wander", q077): six tracks in
+// ten a dial moves at all, and on those one stretch in two.
+//
+// Both are functions of the day, the riddim's place in it and the bar,
+// as the lean is. A dial at the bottom of its range does neither: a
+// preset opts a dial in by having it up at all. The same code is in
+// `engine/desk.scd` ("wander").
+
+pub struct WanderDial {
+    pub key: &'static str,
+    pub gate: Option<&'static str>,
+    /// The highest place a track takes, as a share of the range.
+    pub top: f64,
+    /// There and back, in bars.
+    pub bars: f64,
+    pub more: &'static str,
+    pub less: &'static str,
+}
+
+const fn wd(key: &'static str, gate: Option<&'static str>, top: f64, bars: f64, more: &'static str, less: &'static str) -> WanderDial {
+    WanderDial { key, gate, top, bars, more, less }
+}
+
+/// The dials that wander. A new one goes at the end, in both engines.
+pub const WANDER: [WanderDial; WANDER_N] = [
+    wd("x_kit", None, 1.0, 32.0, "more machine in the drums", "less machine in the drums"),
+    wd("x_squelch", None, 0.9, 16.0, "more squelch", "less squelch"),
+    wd("x_reese_move", Some("x_bass_layer"), 0.8, 16.0, "more reese movement", "less reese movement"),
+    wd("feel_crunch", None, 0.8, 32.0, "crunchier", "cleaner"),
+    wd("x_warm_crunch", None, 1.0, 32.0, "warmer grit", "a harder crunch"),
+    wd("x_break_grit", Some("x_break"), 0.8, 16.0, "a grittier break", "a cleaner break"),
+    wd("x_chord_fm", None, 0.8, 16.0, "more metal in the chords", "less metal in the chords"),
+];
+pub const WANDER_N: usize = 7;
+
+/// A riddim's two numbers for each wandering dial: where on the dial,
+/// and whether it moves on this track.
+pub fn wander_draws(day: i64, k: usize) -> Vec<(f64, f64)> {
+    let mut f = Rng::new(seed_mix(seed_mix(day_seed(day), k as f64 + 1.0), 104729.0));
+    (0..WANDER_N).map(|_| (f.next(), f.next())).collect()
+}
+
+/// A track's place on a dial the hand left at `c`.
+pub fn wander_place(c: f64, lo: f64, hi: f64, top: f64, x: f64, u: f64) -> f64 {
+    let r = hi - lo;
+    let lo_t = c.min((lo + (0.08 * r)).max(c - (0.45 * r)));
+    let hi_t = c.max((lo + (top * r)).min(c + (0.25 * r)));
+    let t = if u < 0.5 { c - ((c - lo_t) * (1.0 - (2.0 * u))) } else { c + ((hi_t - c) * ((2.0 * u) - 1.0)) };
+    round_to(c + (x * (t - c)), 0.001 * r)
+}
+
+/// Where a moving dial is at a bar of its track: at its place, or on the
+/// way out and back within one stretch of `len` bars.
+#[allow(clippy::too_many_arguments)]
+pub fn wander_at(place: f64, lo: f64, hi: f64, x: f64, len: f64, bar: f64, day: i64, k: usize, j: usize) -> f64 {
+    let r = hi - lo;
+    let block = (bar.max(0.0) / len).floor();
+    let ph = (bar.max(0.0) / len) - block;
+    let mut f = Rng::new(seed_mix(seed_mix(seed_mix(day_seed(day), k as f64 + 1.0), 15485863.0 + j as f64), block + 1.0));
+    let (still, depth, dir) = (f.next(), f.next(), f.next());
+    if still >= 0.5 {
+        return place;
+    }
+    let down = lo.max(place - (0.45 * r));
+    let up = hi.min(place + (0.45 * r));
+    // Toward the side the draw says, unless there is next to no room there.
+    let end = if (dir < 0.5 && (place - down) >= 0.1 * r) || (up - place) < 0.1 * r { down } else { up };
+    let t = place + (x * (0.5 + (0.5 * depth)) * (end - place));
+    round_to(place + ((t - place) * 0.5 * (1.0 - (2.0 * std::f64::consts::PI * ph).cos())), 0.01 * r)
+}
+
 #[derive(Default)]
 pub struct LeanState {
     /// The dials that lean now, each with where the hand left it.
@@ -243,12 +330,19 @@ pub struct LeanState {
     pub dirty: bool,
     /// "crunchier, more ghost notes": for Now playing.
     pub text: String,
+    /// The dials that wander on this riddim: (its place in `WANDER`, its
+    /// place on the dial for the track, whether it moves on this track).
+    pub wander: BTreeMap<usize, (usize, f64, bool)>,
 }
 
 impl Controller {
     /// The dial itself, in twentieths, as the clock's key has it.
     pub fn lean_x(&self) -> f64 {
         round_to(self.get("x_between"), 0.05)
+    }
+
+    pub fn wander_x(&self) -> (f64, f64) {
+        (round_to(self.get("x_wander"), 0.05), round_to(self.get("x_wander_move"), 0.05))
     }
 
     /// Where the hand left a dial: the dial's own value unless it leans.
@@ -275,8 +369,11 @@ impl Controller {
     /// and its new place is what the next lean is taken around.
     pub fn lean_hand(&mut self, id: usize) {
         self.lean.map.remove(&id);
+        self.lean.wander.remove(&id);
         let key = self.desk.params[id].key.clone();
-        if let Some(i) = (0..LEAN_N).find(|i| lean_dial(*i).key == key) {
+        let at = (0..LEAN_N).find(|i| lean_dial(*i).key == key);
+        let wat = (0..WANDER_N).find(|j| WANDER[*j].key == key).map(|j| LEAN_N + j);
+        for i in [at, wat].into_iter().flatten() {
             if self.lean.cur.is_some() {
                 if self.lean.hand_at != self.lean.cur {
                     self.lean.hand_at = self.lean.cur;
@@ -285,7 +382,11 @@ impl Controller {
                 self.lean.hand.insert(i);
             }
         }
-        if key == "x_between" || (0..LEAN_N).any(|i| lean_dial(i).gate == Some(key.as_str())) {
+        if key == "x_between"
+            || key == "x_wander"
+            || key == "x_wander_move"
+            || (0..WANDER_N).any(|j| WANDER[j].gate == Some(key.as_str()))
+            || (0..LEAN_N).any(|i| lean_dial(i).gate == Some(key.as_str())) {
             self.lean.dirty = true;
         }
     }
@@ -295,8 +396,9 @@ impl Controller {
     pub fn lean_compute(&self, dk: Option<(i64, usize)>, start: f64) -> Vec<(usize, f64, usize)> {
         let x = self.lean_x();
         let Some((day, k)) = dk else { return vec![] };
+        let mut wander = self.wander_compute(day, k);
         if x < LEAN_OFF {
-            return vec![];
+            return wander;
         }
         let feel = self.station_feel(start).unwrap_or_else(|| self.feel_now());
         let fd = feel_dials(&feel);
@@ -328,12 +430,64 @@ impl Controller {
                 }
                 let p = &self.desk.params[ids[i]];
                 let v = lean_value(val[i], p.lo, p.hi, x, lean_dial(i).w, dr[i].1, if feel_class { 0.05 } else { 0.001 * (p.hi - p.lo) });
-                if (v - val[i]).abs() > 1e-9 {
+                // (A dial that wanders on this track is the wander's.)
+                if (v - val[i]).abs() > 1e-9 && !wander.iter().any(|w| w.0 == ids[i]) {
                     out.push((ids[i], v, i));
                 }
             }
         }
+        out.append(&mut wander);
         out
+    }
+
+    /// The wander of a riddim: (the dial, its place for the track, its
+    /// place in `WANDER` after the lean's list). Every dial of the list
+    /// that is up, with its place where the hand left it when only the
+    /// movement is on.
+    pub fn wander_compute(&self, day: i64, k: usize) -> Vec<(usize, f64, usize)> {
+        let (x, xm) = self.wander_x();
+        if x < LEAN_OFF && xm < LEAN_OFF {
+            return vec![];
+        }
+        let hand = self.lean.hand_at == Some((day, k));
+        let dr = wander_draws(day, k);
+        let mut out = vec![];
+        for (j, w) in WANDER.iter().enumerate() {
+            let id = self.desk.id(w.key);
+            let p = &self.desk.params[id];
+            let c = self.centre(id);
+            let gate = match w.gate {
+                Some(g) => {
+                    let gid = self.desk.id(g);
+                    is_up(self.centre(gid), self.desk.params[gid].lo, self.desk.params[gid].hi)
+                }
+                None => true,
+            };
+            if !is_up(c, p.lo, p.hi) || !gate || (hand && self.lean.hand.contains(&(LEAN_N + j))) {
+                continue;
+            }
+            let v = if x < LEAN_OFF { c } else { wander_place(c, p.lo, p.hi, w.top, x, dr[j].0) };
+            out.push((id, v, LEAN_N + j));
+        }
+        out
+    }
+
+    /// The moving dials at this moment of the track (every tick).
+    pub fn wander_tick(&mut self) {
+        let (_, xm) = self.wander_x();
+        let Some((day, k)) = self.lean.cur else { return };
+        if xm < LEAN_OFF || !self.seq.running || self.lean.wander.is_empty() {
+            return;
+        }
+        let bar = self.step_at(self.seq_now() - self.seq.riddim_start) / 16.0;
+        let list: Vec<(usize, (usize, f64, bool))> = self.lean.wander.iter().map(|(a, b)| (*a, *b)).collect();
+        for (id, (j, place, moves)) in list {
+            if moves {
+                let (lo, hi) = (self.desk.params[id].lo, self.desk.params[id].hi);
+                let v = wander_at(place, lo, hi, xm, WANDER[j].bars, bar, day, k, j);
+                self.lean_put(id, v);
+            }
+        }
     }
 
     fn lean_put(&mut self, id: usize, v: f64) {
@@ -352,6 +506,7 @@ impl Controller {
         if station && self.station.on {
             // (The station sets every dial: nothing leans from before.)
             self.lean.map.clear();
+            self.lean.wander.clear();
             self.station_apply(pick.start);
         }
         self.lean.cur = if lean { pick.dk } else { None };
@@ -364,6 +519,8 @@ impl Controller {
             }
         }
         let mut words = vec![];
+        self.lean.wander.clear();
+        let wdr = pick.dk.map(|(day, k)| wander_draws(day, k));
         for (id, v, i) in new {
             // (A dial the conductor has borrowed rests where it was told.)
             let c = match self.lean.map.get(&id) {
@@ -373,8 +530,17 @@ impl Controller {
             };
             self.lean.map.insert(id, c);
             self.lean_put(id, v);
-            let ld = lean_dial(i);
-            words.push(if v > c { ld.more } else { ld.less });
+            if i >= LEAN_N {
+                let j = i - LEAN_N;
+                let moves = wdr.as_ref().is_some_and(|d| d[j].1 < 0.6);
+                self.lean.wander.insert(id, (j, v, moves));
+                if (v - c).abs() > 1e-9 {
+                    words.push(if v > c { WANDER[j].more } else { WANDER[j].less });
+                }
+            } else {
+                let ld = lean_dial(i);
+                words.push(if v > c { ld.more } else { ld.less });
+            }
         }
         self.lean.text = words.join(", ");
         self.send_cond();
@@ -396,6 +562,7 @@ impl Controller {
     pub fn lean_clear(&mut self) {
         let old: Vec<(usize, f64)> = self.lean.map.iter().map(|(k, v)| (*k, *v)).collect();
         self.lean.map.clear();
+        self.lean.wander.clear();
         for (id, c) in old {
             self.lean_put(id, c);
         }
@@ -408,6 +575,7 @@ impl Controller {
     /// leans, nothing is a hand's, and the lean is worked out afresh.
     pub fn lean_forget(&mut self) {
         self.lean.map.clear();
+        self.lean.wander.clear();
         self.lean.hand.clear();
         self.lean.hand_at = None;
         self.lean.dirty = true;

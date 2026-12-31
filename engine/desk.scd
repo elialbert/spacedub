@@ -50,6 +50,7 @@
 	// Between tracks (`x_between`): see "between tracks" below.
 	var leanKeys, leanUp, leanDraws, leanCounts, leanChoose, leanValue, leanX, leanSkip, leanCentre, leanCompute, leanPut, leanMoved,
 		riddimDials, leanNow, leanClear, leanForget, leanTook;
+	var wandKeys, wandDraws, wandPlace, wandAt, wandX, wandCompute, wandTick, wandMap = IdentityDictionary.new;
 	var leanMap = IdentityDictionary.new, leanHandAt = nil, leanHand = IdentitySet.new, leanCur = nil, leanDirty = false, leanText = "";
 	var stSkip, stSnap, stFeel, stRead, stNightAt, stMix, stSetAll, stApply, stNow, stRestore, stWrite, stOff, sendStation;
 	var tapeNames, tapePaths, tapeBufs, tapeDur = 0, tapeSeek = 0, tapeSeekAt = 0, tapePos = 0, tapeSynth;
@@ -1601,22 +1602,108 @@
 				};
 				out;
 			};
+			// ---- wander (`x_wander`, `x_wander_move`) ----
+			// Eli, 2026-12-30 (ab/THESES.md, T15): on the dials of tone he
+			// would rather have a range than a value, and wants both a new
+			// place on the dial for each track and the dial moving while
+			// the track plays. `music/lean.rs` has the same code and says
+			// what each number is for. Each: the dial, a dial that must be
+			// up for it to be heard, the highest place a track takes (a
+			// share of the range), bars there and back, and the words.
+			wandKeys = [
+				[\x_kit, nil, 1.0, 32, "more machine in the drums", "less machine in the drums"],
+				[\x_squelch, nil, 0.9, 16, "more squelch", "less squelch"],
+				[\x_reese_move, \x_bass_layer, 0.8, 16, "more reese movement", "less reese movement"],
+				[\feel_crunch, nil, 0.8, 32, "crunchier", "cleaner"],
+				[\x_warm_crunch, nil, 1.0, 32, "warmer grit", "a harder crunch"],
+				[\x_break_grit, \x_break, 0.8, 16, "a grittier break", "a cleaner break"],
+				[\x_chord_fm, nil, 0.8, 16, "more metal in the chords", "less metal in the chords"]
+			];
+			// A riddim's two numbers for each: where on the dial, and
+			// whether it moves on this track.
+			wandDraws = { |day, k|
+				var mix = ctx[\seedMix], f = ctx[\rngMake].(mix.(mix.(mix.(day, 4242), k + 1), 104729));
+				wandKeys.collect { var a = f.value, b = f.value; [a, b] };
+			};
+			// A track's place on a dial the hand left at `c`.
+			wandPlace = { |c, lo, hi, top, x, u|
+				var r = hi - lo;
+				var loT = min(c, max(lo + (0.08 * r), c - (0.45 * r)));
+				var hiT = max(c, min(lo + (top * r), c + (0.25 * r)));
+				var t = if(u < 0.5) { c - ((c - loT) * (1 - (2 * u))) } { c + ((hiT - c) * ((2 * u) - 1)) };
+				(c + (x * (t - c))).round(0.001 * r);
+			};
+			// Where a moving dial is at a bar of its track: at its place,
+			// or on the way out and back within one stretch of `len` bars.
+			wandAt = { |place, lo, hi, x, len, bar, day, k, j|
+				var r = hi - lo, b = max(bar, 0) / len, block = b.floor, ph = b - block;
+				var mix = ctx[\seedMix], f = ctx[\rngMake].(mix.(mix.(mix.(mix.(day, 4242), k + 1), 15485863 + j), block + 1));
+				var still = f.value, depth = f.value, dir = f.value;
+				if(still >= 0.5) { place } {
+					var down = max(lo, place - (0.45 * r)), up = min(hi, place + (0.45 * r));
+					var end = if(((dir < 0.5) and: { (place - down) >= (0.1 * r) }) or: { (up - place) < (0.1 * r) }) { down } { up };
+					var t = place + (x * (0.5 + (0.5 * depth)) * (end - place));
+					(place + ((t - place) * 0.5 * (1 - cos(2pi * ph)))).round(0.01 * r);
+				};
+			};
+			wandX = { [(values[\x_wander] ? 0).round(0.05), (values[\x_wander_move] ? 0).round(0.05)] };
+			// The wander of a riddim: for each dial of the list that is up,
+			// its place for the track (where the hand left it when only the
+			// movement is on) and its place in the list, after the lean's.
+			wandCompute = { |day, k|
+				var xs = wandX.(), x = xs[0], xm = xs[1], out = List.new;
+				if((x >= 0.025) or: { xm >= 0.025 }) {
+					var hand = (leanHandAt == [day, k]), dr = wandDraws.(day, k);
+					wandKeys.do { |w, j|
+						var p = params[w[0]], g = w[1];
+						if(p.notNil) {
+							var c = leanCentre.(w[0]);
+							var gate = g.isNil or: { params[g].notNil and: { leanUp.(leanCentre.(g), params[g]) } };
+							var taken = hand and: { leanHand.includes(leanKeys.size + j) };
+							if(leanUp.(c, p) and: { gate } and: { taken.not }) {
+								out.add([w[0], if(x < 0.025) { c } { wandPlace.(c, p[\lo], p[\hi], w[2], x, dr[j][0]) }, leanKeys.size + j]);
+							};
+						};
+					};
+				};
+				out.asArray;
+			};
+			// The moving dials at this moment of the track.
+			wandTick = {
+				var xm = wandX.()[1], sq = ctx[\seq];
+				if((xm >= 0.025) and: { leanCur.notNil } and: { wandMap.notEmpty } and: { sq.notNil } and: { sq.running }) {
+					var bar = sq.barPos;
+					leanMoved = List.new;
+					wandMap.keysValuesDo { |key, e|
+						if(e[2]) {
+							var p = params[key];
+							leanPut.(key, wandAt.(e[1], p[\lo], p[\hi], xm, wandKeys[e[0]][3], bar, leanCur[0], leanCur[1], e[0]));
+						};
+					};
+					if(leanMoved.notEmpty) { sendDesk.(leanMoved.asArray) };
+				};
+			};
 			// A hand moved a dial: it is the hand's until the next riddim
 			// starts, and its new place is what the next lean is taken around.
 			leanTook = { |key|
 				var i = leanKeys.detectIndex { |lk| lk[0] == key };
+				var wj = wandKeys.detectIndex { |w| w[0] == key };
 				leanMap.removeAt(key);
-				if(i.notNil and: { leanCur.notNil }) {
-					if(leanHandAt != leanCur) { leanHandAt = leanCur; leanHand = IdentitySet.new };
-					leanHand.add(i);
+				wandMap.removeAt(key);
+				[i, wj !? { |j| leanKeys.size + j }].do { |ix|
+					if(ix.notNil and: { leanCur.notNil }) {
+						if(leanHandAt != leanCur) { leanHandAt = leanCur; leanHand = IdentitySet.new };
+						leanHand.add(ix);
+					};
 				};
-				if((key == \x_between) or: { leanKeys.any { |lk| lk[2] == key } }) { leanDirty = true };
+				if((key == \x_between) or: { key == \x_wander } or: { key == \x_wander_move }
+					or: { wandKeys.any { |w| w[1] == key } } or: { leanKeys.any { |lk| lk[2] == key } }) { leanDirty = true };
 			};
 			// The lean of a riddim: for each dial, where it goes and its
 			// place in the list. Worked out from where the hand left every
 			// dial. (`dk`: the riddim's day and its place in it.)
 			leanCompute = { |dk, start|
-				var x = leanX.(), out = List.new;
+				var x = leanX.(), out = List.new, wander = if(dk.notNil) { wandCompute.(dk[0], dk[1]) } { [] };
 				if(dk.notNil and: { x >= 0.025 }) {
 					var day = dk[0], k = dk[1], flip = ctx[\feelFlip];
 					var feel = (ctx[\stationFeel].(start)) ? ctx[\feelNow].value;
@@ -1635,12 +1722,13 @@
 							if(skip.includes(i).not) {
 								var p = params[leanKeys[i][0]];
 								var v = leanValue.(val[i], p[\lo], p[\hi], x, leanKeys[i][1], dr[i][1], if(fc) { 0.05 } { 0.001 * (p[\hi] - p[\lo]) });
-								if((v - val[i]).abs > 1e-9) { out.add([leanKeys[i][0], v, i]) };
+								// (A dial that wanders on this track is the wander's.)
+								if(((v - val[i]).abs > 1e-9) and: { wander.any { |w| w[0] == leanKeys[i][0] }.not }) { out.add([leanKeys[i][0], v, i]) };
 							};
 						};
 					};
 				};
-				out.asArray;
+				out.asArray ++ wander;
 			};
 			// (What the conductor has borrowed is told where it now rests.)
 			leanPut = { |key, v|
@@ -1655,10 +1743,11 @@
 			// out again in the middle of one), and over it this riddim's
 			// lean (`lean`: the band is playing).
 			riddimDials = { |pick, lean = true, station = true|
-				var new, words;
+				var new, words, wdr;
 				if(station and: { stOn }) {
 					// (The station sets every dial: nothing leans from before.)
 					leanMap = IdentityDictionary.new;
+					wandMap = IdentityDictionary.new;
 					stApply.(pick[\start]);
 				};
 				leanCur = if(lean) { pick[\dk] } { nil };
@@ -1671,14 +1760,23 @@
 						leanPut.(key, c);
 					};
 				};
+				wandMap = IdentityDictionary.new;
+				wdr = pick[\dk] !? { |dk| wandDraws.(dk[0], dk[1]) };
 				words = new.collect { |e|
-					var key = e[0], v = e[1], lk = leanKeys[e[2]];
+					var key = e[0], v = e[1], wj = e[2] - leanKeys.size;
 					var held = ((ctx[\condHeld] !? { |fn| fn.value }) ? []).includes(key);
 					var c = leanMap[key] ? (if(held) { (ctx[\condBase] !? { |fn| fn.(key) }) ? values[key] } { values[key] });
 					leanMap[key] = c;
 					leanPut.(key, v);
-					if(v > c) { lk[3] } { lk[4] };
-				};
+					if(wj >= 0) {
+						// (The dial, its place for the track, whether it moves.)
+						wandMap[key] = [wj, v, wdr.notNil and: { wdr[wj][1] < 0.6 }];
+						if((v - c).abs > 1e-9) { if(v > c) { wandKeys[wj][4] } { wandKeys[wj][5] } } { nil };
+					} {
+						var lk = leanKeys[e[2]];
+						if(v > c) { lk[3] } { lk[4] };
+					};
+				}.reject(_.isNil);
 				if(lean and: { words.notEmpty } and: { words.join(", ") != leanText }) {
 					"DESK this track: % dials lean".format(words.size).postln;
 				};
@@ -1698,6 +1796,7 @@
 			leanClear = {
 				var old = leanMap;
 				leanMap = IdentityDictionary.new;
+				wandMap = IdentityDictionary.new;
 				leanMoved = List.new;
 				old.keysValuesDo { |key, c| leanPut.(key, c) };
 				leanCur = nil;
@@ -1707,14 +1806,19 @@
 			// The dials were all set from a preset or the saved tuning:
 			// nothing leans, nothing is a hand's, and the lean is worked
 			// out afresh.
-			leanForget = { leanMap = IdentityDictionary.new; leanHand = IdentitySet.new; leanHandAt = nil; leanDirty = true };
+			leanForget = { leanMap = IdentityDictionary.new; wandMap = IdentityDictionary.new; leanHand = IdentitySet.new; leanHandAt = nil; leanDirty = true };
 			ctx[\riddimDials] = riddimDials;
 			ctx[\leanClear] = { leanClear.() };
 			// For a dump: the dials that lean now, in the list's order, and where.
-			ctx[\leanList] = { leanKeys.select { |lk| leanMap[lk[0]].notNil }.collect { |lk| [lk[0], values[lk[0]]] } };
+			// (And after them the dials that wander and are not on that list.)
+			ctx[\leanList] = {
+				(leanKeys.collect(_[0]) ++ wandKeys.collect(_[0]).reject { |key| leanKeys.any { |lk| lk[0] == key } })
+					.select { |key| leanMap[key].notNil }.collect { |key| [key, values[key]] };
+			};
 			// For the conductor's report: which dials lean, and how, in words.
 			ctx[\leanInfo] = { [leanMap.keys.asArray.collect(_.asString).sort.join(","), leanText] };
 			SystemClock.sched(1, { if(leanDirty) { leanDirty = false; leanNow.() }; 0.05 });
+			SystemClock.sched(1, { wandTick.(); 0.25 });
 
 			if(File.exists(stationPath)) {
 				var lines = File.readAllString(stationPath).split($\n);

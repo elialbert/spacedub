@@ -351,3 +351,93 @@ fn the_station_leans_too() {
         assert!((now - centre).abs() > 1e-6);
     }
 }
+
+// ---- Wander (`x_wander`, `x_wander_move`) ----
+
+use spacedub_core::music::lean::{wander_at, wander_draws, wander_place, WANDER, WANDER_N};
+
+#[test]
+fn wander_gives_every_dial_of_its_list_that_is_up_a_place_for_the_track() {
+    for preset in ["acid warehouse", "dubstep", "techno", "jungle dub"] {
+        let mut places: BTreeMap<String, Vec<f64>> = BTreeMap::new();
+        for n in 0..6 {
+            let s = Sim::new(preset, &[("x_wander", 1.0), ("x_between", 0.0)], U0 + (n as f64 * 3600.0));
+            let leans = s.leans();
+            for w in WANDER.iter() {
+                let id = s.c.desk.id(w.key);
+                let p = &s.c.desk.params[id];
+                let r = p.hi - p.lo;
+                let gate = w.gate.is_none_or(|g| s.c.centre_key(g) > 0.0005);
+                match leans.get(w.key) {
+                    Some((c, v)) => {
+                        assert!(gate && *c > p.lo, "{} {}: wanders from the bottom or behind a shut gate", preset, w.key);
+                        assert!(*v >= c.min(p.lo + (0.08 * r)) - 1e-9 && *v >= c - (0.45 * r) - 0.002, "{} {}: {} from {}", preset, w.key, v, c);
+                        assert!(*v <= c.max(p.lo + (w.top * r)) + 0.002 && *v <= c + (0.25 * r) + 0.002, "{} {}: {} from {}", preset, w.key, v, c);
+                        places.entry(w.key.into()).or_default().push(*v);
+                    }
+                    None => assert!(!gate || s.c.centre(id) - p.lo <= 0.0005 * r, "{} {}: up and not wandering", preset, w.key),
+                }
+            }
+            // Only the list: with Between at rest nothing else has moved.
+            assert!(leans.keys().all(|k| WANDER.iter().any(|w| w.key == k.as_str())), "{}: {:?}", preset, leans.keys());
+        }
+        for (k, v) in &places {
+            let (lo, hi) = (v.iter().cloned().fold(f64::MAX, f64::min), v.iter().cloned().fold(f64::MIN, f64::max));
+            println!("{} {}: {:?}", preset, k, v);
+            assert!(hi - lo > 0.05, "{} {}: six tracks within {} of each other", preset, k, hi - lo);
+        }
+    }
+}
+
+#[test]
+fn a_dial_moves_inside_the_track_and_comes_back_and_not_all_the_time() {
+    // The numbers themselves: out and back within a stretch, never past
+    // the dial's ends, and still in about half the stretches.
+    let (mut still, mut all) = (0, 0);
+    for k in 0..40 {
+        for j in 0..WANDER_N {
+            for block in 0..6 {
+                let len = WANDER[j].bars;
+                let at = |ph: f64| wander_at(0.5, 0.0, 1.0, 1.0, len, (block as f64 + ph) * len, 20850, k, j);
+                assert_eq!(at(0.0), 0.5);
+                let mid = at(0.5);
+                assert!((0.05 - 1e-9..=0.95 + 1e-9).contains(&mid), "{}", mid);
+                assert!((at(0.25) - 0.5).abs() <= (mid - 0.5).abs() + 0.011);
+                all += 1;
+                if mid == 0.5 {
+                    still += 1;
+                }
+            }
+        }
+    }
+    assert!((still as f64 / all as f64 - 0.5).abs() < 0.08, "{} of {} stretches still", still, all);
+    let moving = (0..200).flat_map(|k| wander_draws(20850, k)).filter(|d| d.1 < 0.6).count();
+    assert!((moving as f64 / (200.0 * WANDER_N as f64) - 0.6).abs() < 0.05, "{}", moving);
+    assert_eq!(wander_place(0.5, 0.0, 1.0, 1.0, 0.0, 0.9), 0.5);
+
+    // And in the machine: over four minutes of a track some dial leaves
+    // its place and every dial is back where the hand left it at the end.
+    let mut found = false;
+    for n in 0..8 {
+        let mut s = Sim::new("acid warehouse", &[("x_wander", 1.0), ("x_wander_move", 1.0)], U0 + (n as f64 * 3600.0));
+        let hand: BTreeMap<String, f64> = s.leans().iter().map(|(k, (c, _))| (k.clone(), *c)).collect();
+        let place: BTreeMap<String, f64> = s.leans().iter().map(|(k, (_, v))| (k.clone(), *v)).collect();
+        let mut far: f64 = 0.0;
+        for _ in 0..120 {
+            s.run(2.0);
+            for (k, (_, v)) in s.leans() {
+                if let Some(p) = place.get(&k) {
+                    far = far.max((v - p).abs());
+                }
+            }
+        }
+        if far > 0.1 {
+            found = true;
+        }
+        s.c.lean_clear();
+        for (k, c) in &hand {
+            assert!((s.c.get(k) - c).abs() < 1e-6, "{}: {} and the hand left {}", k, s.c.get(k), c);
+        }
+    }
+    assert!(found, "nothing moved on eight tracks");
+}

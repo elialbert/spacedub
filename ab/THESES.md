@@ -47,4 +47,182 @@ answer by answer.
 
 ## Results
 
-None yet: the first queue went up on 2026-12-30.
+The first queue went up on 2026-12-30. To apply at session end unless a
+later answer says otherwise.
+
+| | Question | Answer | So |
+|---|---|---|---|
+| T1 | q001 `techno`, Machine drums 0 / 50 / 100% | 50% (headphones): "i like b but i could also see some wandering between all" | `techno` x_kit 0.5. His idea, not built: the dial wandering from track to track (a lean under Between tracks) on the dark presets. |
+| T1 | q002 `dark rumble`, Machine drums 0 / 60 / 100% | 60% (headphones) | `dark rumble` x_kit 0.6. Two for two: the dark presets want about half machine, not the played kit alone and not all machine. |
+| T1 | q003 `grime`, Machine drums 30 / 78 / 100% | 100% (headphones): "i like 100 or maybe a bit less" | `grime` and `grime hook` x_kit 0.92. |
+| T1 | q004 `darkpsy`, 0 / 100% | Neither: "this clip is hard to hear the drums. but i'm guessing 50" | Asked again with the rest of the band pulled down (q055). A lesson for every drum question: the drums must be forward in the clip. |
+| T1 | q005 `electro`, 40 / 90% | 90%, as saved | No change. |
+| T2 | q006 `jungle dub`, the break's snare as it is / 3 dB down / 5.6 dB down | 3 dB down (headphones) | T2 holds so far. `snare.fader` -3 on `jungle dub`; better, 3 dB off the break's snare in both engines if `ragga jungle` (q007) agrees. |
+| T2 | q007 `ragga jungle`, the same three | As it is: "not very different" | Not a fault of the break's snare itself: no engine change. `jungle dub` alone gets `snare.fader` -3. Steps of 3 dB on one drum are near the edge of what he hears in a full mix. |
+| T3 | q008 `atmo dnb`, Supersaw 0 / 32 / 70% | 32%, as saved: "b is nice. 50 might work but probably not more" | No change. The supersaw's ceiling on a pad is about 50%. |
+| T3 | q009 `melodic techno`, Supersaw 20 / 60 / 100% | 100% (headphones) | `melodic techno` x_super 1.0. Against q008: the supersaw is right at full where it is the chords of a four-on-the-floor track, and no more than half under a break's pad. |
+| T3 | q010 `atmo dnb`, the pad 4 dB down | Not heard: "what is the pad i should be listening to" | Retired; q056 asks it with the break down and in steps of 5 dB. The 4 dB the pad gained is not heard in the mix. |
+| T5 | q011 `electro`, Gated room 0 / 25 / 100% | 25%, as saved: "b is fine, could also go a touch lower" | `electro` x_gate 0.2. T5 is wrong: the tenth-strength dial left nothing too quiet. |
+| T5 | q012 `ragga jungle`, 0 / 20 / 100% | 20%: "could see 10-15" | `ragga jungle` x_gate 0.13. He spent 2 to 3 s on 100% both times: the top of the new dial is still more than anything wants. |
+| T6 | q013 `dub plate`, melodica / reed / flute / kora | "my preference is b, d, c, a": reed, kora, flute, melodica | Reed stays. The melodica is last. |
+| T6 | q014 `techno`, melodica / reed / mallet | Mallet: "reed is good but couldn't there be something better. or nothing at all sometimes" | `techno` x_lead_voice 0.7 for now. Two things asked for: a lead made for machine music (not built), and fewer hooks. q057 asks with no hook as a choice. |
+| T6 | q015 `dubstep`, melodica / reed / mallet / flute | Flute | `dubstep`, `dubstep wobble` x_lead_voice 0.45. |
+| T6 | q016 `deep house`, mallet / melodica / flute / kora | Mallet, as saved | No change. |
+| T6 | q017 `lovers rock`, reed / melodica / flute / mallet | Reed, as saved | No change. |
+| T6 | q018 `hip hop`, melodica / reed / mallet / kora | Kora | `hip hop` x_lead_voice 0.95. |
+
+**The melodica, after six questions:** never chosen, last where he ranked,
+and given 2 to 4 seconds where it was the saved lead. It goes from the
+presets that have it; what replaces it is by family (q057 to q061), and
+the choices he made where the preset already had a newer lead were all
+the saved one.
+
+| | Question | Answer | So |
+|---|---|---|---|
+| T6 | q019 `ambient dub`, the mallet with Mellow 0 / 70 / 100% | 70%, as saved | No change. |
+| T7 | q020 `lovers rock`, Lead phrasing 0 / 80% | 80%: "but maybe slightly less" | `lovers rock` x_lead_feel 0.7. |
+| T7 | q021 `techno`, 0 / 40 / 100% | 40%, as saved | No change. T7 is half wrong: phrasing is wanted on machine music too, only less of it. |
+| T8 | q022 `black ark`, Warm grit 0 / 100% | Neither: "i like 80 but i could see a wide wander for this one" | 80% stays. The second time he has asked for a dial to wander (q001). |
+| T8 | q023 `hip hop`, 0 / 100% | 100%: "but a bit less than 100" | `hip hop` x_warm_crunch 0.85. T8 holds: warm grit over the sampler's crunch, near the top and not at it. |
+| T9 | q024 `dub plate`, Bass presence 15 / 32 / 60% | 32%, as saved | No change. |
+| T9 | q025 `dubstep`, 40 / 71 / 100% | 40%, the lowest offered | Against T9, which had dubstep high. q062 asks 20 / 40 / 55%. |
+| T9 | q026 `deep house`, 25 / 50 / 80% | 50%, as saved | No change. |
+
+**Wander** (his word twice, q001 and q022): he likes a dial at a value
+and also wants it to move. Between tracks leans a few dials a track;
+Machine drums is on its list and Warm grit is not (to add). Whether that is the wander he means, and
+how wide, is a question for after the queue (a clip cannot show a
+change from track to track).
+
+| | Question | Answer | So |
+|---|---|---|---|
+| T9 | q027 `techno`, Bass presence 15 / 35 / 60% | 35%, as saved | No change. |
+| T9 | q028 `dub plate`, the shelf under 80 Hz at 0 / 2.3 / 4.5 dB | 4.5 dB, on headphones | Not applied yet: it is the sub's question and he was on headphones. q063 asks it again for the big speakers. |
+| T9 | q029 `jungle dub`, Deeper 40 / 64 / 90% | 64%, as saved | No change. |
+| T9 | q030 `dubstep`, Reese movement 0 / 45 / 85% | 45%: "this is a good wanderer" | `dubstep`, `dubstep wobble` x_reese_move 0.45. The third dial he wants to wander. |
+| T9 | q031 `halftime`, 808 at 0 / 38 / 80% | 38%, as saved | No change. |
+| T9 | q032 `hip hop`, 808 at 0 / 50 / 100% | 50%: "i could see 25-35" | `hip hop` x_808 0.3. |
+| T10 | q033 `dub plate`, the echo's top at 1.5 / 2.6 / 4.5 kHz | 2.6 kHz, as saved | No change. |
+| T10 | q034 `black ark`, the echo's drive at 4 / 11 / 16 dB | No choice: "having trouble hearing huge diff" | The echo's drive is not worth tuning by preset. No more questions on it. |
+
+**After 34:** of the 21 questions that offered the saved value against
+others, he kept the saved one 13 times. The presets are mostly where his
+ear wants them; the misses are the drums of the dark presets (too little
+machine), the melodica (everywhere), and dubstep's bass (too much above
+the sub, too much movement).
+
+| | Question | Answer | So |
+|---|---|---|---|
+| T10 | q035 `black ark`, the spring at 2.5 / 4.8 / 7 s | 4.8 s, as saved | No change. |
+| T10 | q036 `ambient dub`, the chamber at 5 / 10 / 16 s | No difference (55 s on the shortest) | A room's length is not heard in eight bars of a band that does not stop. Only a clip that ends, or has a drop in it, could ask this. |
+| T10 | q037 `tunnel dread`, Tunnel 0 / 85% | 85%, as saved | No change. |
+| T11 | q038 `black ark`, Console 0 / 58 / 100% | No difference | With the clips level-matched the console is not heard. Leave it. |
+| T11 | q039 `hip hop`, Drum squash 0 / 60 / 100% | 60%, as saved | No change. |
+| T11 | q040 `hip hop`, Drum drive 0 / 40 / 90% | 40%: "b or slightly lower" | `hip hop` x_drum_drive 0.35. |
+| T11 | q041 `dubstep`, bus drive 6 / 10.5 / 15 dB | Between: "could be a hair less than b" | `dubstep`, `dubstep wobble` bus_drive 9.5. |
+| T11 | q042 `techno`, the glue on / off | No difference | Level-matched, the glue is not heard on techno. Leave it. |
+
+**What his ear does not separate** (q007, q010, q034, q036, q038, q042):
+3 to 4 dB on one voice in a full mix; the echo's drive; a room's length
+under a band that keeps playing; the console and the glue once the
+clips are at the same loudness. T10 and T11 are mostly answered by
+that: these are not where the presets are won or lost. What he hears
+at once: which instrument, how much machine in the drums, the bass's
+body, how much a filter moves.
+
+| | Question | Answer | So |
+|---|---|---|---|
+| T12 | q043 `techno`, Kick punch 0 / 50 / 100% | 0%, as saved | No change. T12 is wrong for techno. |
+| T12 | q044 `dark rumble`, Kick rumble 30 / 88 / 100% | 88%, as saved (headphones) | No change. |
+| T12 | q045 `club 128`, Kick punch 20 / 62 / 100% | 62%, as saved | No change. The kicks are right. |
+| T13 | q046 `dubstep`, Crunchier 30 / 59 / 85% | 59%: "maybe 40-45 would be better" | `dubstep`, `dubstep wobble` feel_crunch 0.45. |
+| T13 | q047 `acid warehouse`, Squelch 35 / 72 / 100% | No choice: "great wandering candidate. big wanders" | 72% stays as the centre. Wander. |
+| T13 | q048 `techno`, Metal chords 0 / 78% | 0%: "78 is too high maybe 40" | `techno` x_chord_fm 0.4. |
+| T13 | q049 `piano house`, clean / Crunchier 70% / that with Warm grit 80% | No choice: "wander between all of these" | Wander. |
+
+**Wander, after five askings** (q001 Machine drums, q022 Warm grit, q030
+Reese movement, q047 Squelch "big wanders", q049 Crunchier with Warm
+grit): on tone dials he would rather have a range than a value. Between
+tracks (`x_between`, `music/lean.rs`) is the machine's one wanderer.
+Four of his five are on its list already (x_kit, x_reese_move,
+x_squelch, feel_crunch); x_warm_crunch is not. Three things stand
+between it and what he asks: a dial at 0 never leans (techno's Machine
+drums could not); only 2 to 6 dials lean a track, dealt from a list of
+54, so any one of these leans seldom; and how far a lean goes is one
+amount for every dial. What to build is his to say: the same dials
+leaning every track and further, or a dial moving inside a track.
+
+**His answer on wander** (2026-12-30, in the session): "i want both.
+and 2-6 of 54 is way too few. and 'a dial at 0 never leans' so we can
+turn a bunch of presets onto 1 instead of 0 for those dials to opt them
+in". So: T15, built in two steps. First his ear on the two kinds, from
+clips (q064 on): a range as three tracks would have it, and a dial
+moving inside a clip (`spacedub-cli render --ramp`, a variant's "ramp"
+in `scripts/ab.py`; the renderer's alone, nothing in the engines moves a
+dial yet). Then the engines, both, behind dials, with the widths and
+the pace his answers give.
+
+| | Question | Answer | So |
+|---|---|---|---|
+| T13 | q050 `lovers rock`, which chorus | No choice: "it's really low in the mix i can't make it out" | The chorus's kind is not heard at 52% under a band. Not asked again. |
+| T14 | q051 `jungle dub`, Break grit 0 / 48 / 90% | 48%, as saved: "wander!" | No change to the centre. The sixth dial he wants to wander. |
+| T14 | q052 `jungle dub`, the break 3 semitones down / as saved / up | As saved | No change. |
+| T14 | q053 `trip hop`, Break squash 0 / 40 / 90% | 40%, as saved: "subtle" | No change. |
+| T10 | q054 `berlin chord`, the chords' echo send -16 / -22 dB / none | -16 dB, as saved: "subtle" | No change: it does not fill up. |
+| T1 | q055 `darkpsy`, Machine drums 0 / 50 / 100%, drums forward | 0%: "kinda liking A or near zero but this could wander too" | `darkpsy` x_kit 0.05: near zero, and up so that it can lean. T1 is by preset, not by darkness: techno and dark rumble half, grime nearly all, darkpsy next to none. |
+| T3 | q056 `atmo dnb`, the pad as it is / 5 / 10 dB down, break down | As it is (64 s on it) | No change. The 4 dB the pad gained is right. T3's second half is wrong. |
+| T6 | q057 `techno`, mallet / kora / flute / no hook | Kora: "b with some more effects on top could work" | `techno` x_lead_voice 0.95, over the mallet of q014. q073 asks how wet. |
+| T6 | q058 `black ark`, melodica / reed / kora / flute | "c and d": kora and flute | `black ark` x_lead_voice 0.95 (the kora first). The kora has now won or tied on hip hop, techno and black ark, and was second on dub plate. |
+| T6 | q059 `grime`, melodica / flute / mallet / kora | Neither is right (17 s in all) | None of the five leads is grime's. With q014 ("couldn't there be something better"): the hard presets want a lead that is not built, a synth's. Until then `grime` keeps what it has and its Melodica dial could come down. |
+| T6 | q060 `trip hop`, melodica / kora / mallet / flute | Kora | `trip hop` x_lead_voice 0.95. |
+| T6 | q061 `darkpsy`, melodica / mallet / flute / no hook | Mallet | `darkpsy` x_lead_voice 0.7. |
+| T9 | q062 `dubstep`, Bass presence 20 / 40 / 55% | 40% | `dubstep`, `dubstep wobble` bass_presence 0.4. Settled. |
+| T15 | q064 `acid warehouse`, Squelch still / 50-95% / 20-100% inside sixteen bars | Moving a lot (74 s on it) | Inside a track: yes, wide, and there and back in sixteen bars is a good pace for a filter's colour. |
+| T15 | q065 `acid warehouse`, tracks at Squelch 20 / 72 / 100% | The high end goes too far | Track to track: 20% to about 90%. A whole track at 100% is too much where passing through it is not. |
+| T15 | q066 `dubstep`, Reese movement still / 25-65% / 0-90% inside sixteen bars | Moving a lot | As q064. |
+| T15 | q067 `dubstep`, tracks at 10 / 45 / 80% | All three are good tracks | Track to track: 10 to 80%. |
+| T15 | q068 `techno`, Machine drums still / 30-70% / 0-100% inside sixteen bars | Good, but slower | The kit changing under the listener wants thirty-two bars or more (q075). |
+| T15 | q069 `techno`, tracks at 15 / 50 / 85% | The high end goes too far | Track to track: 15% to about 70%. |
+| T15 | q070 `piano house`, clean / Crunchier 36-70% / that with Warm grit, inside sixteen bars | Good, but slower | Dirt wants a slower pace too (q076). |
+| T13 | q072 `lovers rock`, chorus / ensemble / flanger / none, at full with the chords forward | Chorus: "a is best" | No change of kind. |
+
+**T15 so far.** He wants both kinds and wants them wide. Inside a
+track: a filter's colour (squelch, the reese) there and back in sixteen
+bars; what an instrument is made of (the kit, the dirt) slower. Track to
+track: wide, but the top tenth or so of a dial is for passing through,
+not for a whole track: a track's place stops short of the top (squelch
+90, the kit 70) while the movement inside it may reach it.
+
+| | Question | Answer | So |
+|---|---|---|---|
+| T6 | q074 `techno`, the kora as sent / more echo and chamber / with the phaser / with the spring and the ring modulator | No choice: "they're all cool. D goes a bit too far" | `techno` melodica.send_echo -4, melodica.send_chamber -6, x_phase_echo 0.4: between B and C. Not the ring modulator. |
+| T15 | q075 `techno`, Machine drums still / 30-70% / 0-85% in thirty-two bars | 0 to 85% | The kit moves well at thirty-two bars, and wide. |
+| T15 | q076 `piano house`, clean / Crunchier to 70% / with Warm grit, thirty-two bars | "something in the sound between a and b" | Crunchier 36 to about 55% for piano house; Warm grit not in it. |
+| T15 | q077 `jungle dub`, Break grit still / 20-75% / 0-100% | 20 to 75%: "b is probably best. also we have to wander on the wander- something this obvious shouldn't be swinging around all track long, necessarily" | The movement inside a track comes and goes: some stretches still, some moving, and not every dial on every track. |
+| T6 | q078 `digital dub`, melodica / reed / kora / none | Reed | `digital dub` x_lead_voice 0.2. Roots: the reed, three for three. |
+| T6 | q079 `melodic techno`, melodica / kora / mallet / none | Neither is right | The lead that is not built. |
+| T6 | q080 `halftime`, melodica / kora / flute / none | Neither is right | The same. |
+| T6 | q081 `deep 140`, melodica / flute / kora / none | Kora | `deep 140`, `deep 140 space` x_lead_voice 0.95. |
+| T6 | q082 `footwork`, melodica / mallet / kora / none | Neither is right | The same. |
+| T1 | q083 `acid warehouse`, Machine drums 0 / 35 / 80% | 35%, as saved | No change. |
+
+**A lead for the hard presets** (q014, q059, q079, q080, q082): grime,
+melodic techno, halftime and footwork refused all five instruments and
+no hook; techno took the kora only with effects. To build: a
+synthesizer's lead, a sixth choice of Lead instrument, and candidates
+of it to put through this page before it goes in a preset.
+
+| | Question | Answer | So |
+|---|---|---|---|
+| T1 | q084 `footwork`, Machine drums 20 / 70 / 100% | "could wander between b and c" | `footwork` x_kit 0.85, wandering. (So the kit's top is not 75% everywhere: techno's "high end goes too far" at 85 was 35 over its own centre. A track's place is at most 25% over the centre, whatever the centre.) |
+| T1 | q085 `digital dub`, 30 / 88 / 100% | 88%, as saved | No change. |
+| T1 | q086 `tech house`, 0 / 50 / 100% | 0%: "i think maybe 10-20" | `tech house` x_kit 0.15. |
+| T1 | q087 `deep house`, 0 / 40 / 80% | 40% (69 s on 0 first) | `deep house` x_kit 0.4. |
+| T13 | q088 `dark rumble`, Metal chords 0 / 35 / 72% | 35%: "wander!" | `dark rumble` x_chord_fm 0.35, wandering. Metal chords were set about twice too high on the techno presets. |
+
+**T15 is built** (2026-12-30, while he answered): `x_wander` and
+`x_wander_move`, both engines, off at 0. `music/lean.rs` says what
+each number is and which answer it came from. The two engines put the
+same seven dials in the same places on five tracks tried; all 211
+tests pass with the dials at rest. Not heard by him yet as the engine
+does it: the clips he heard were the renderer moving one dial by hand.

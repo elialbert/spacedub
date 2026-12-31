@@ -1269,6 +1269,8 @@ impl Controller {
             self.lean_now();
         }
         self.seq_tick();
+        // (Wander: the dials that move inside a track, music/lean.rs.)
+        self.wander_tick();
         // The tape's place, for the page.
         if self.tape.playing && self.tape.dur > 0.0 {
             self.tape.pos = (self.tape.pos + dt).rem_euclid(self.tape.dur);

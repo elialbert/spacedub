@@ -534,6 +534,8 @@ Their defaults are those amounts.
 | Phaser on the hat | `x_phaser` | 0 | Four all-pass stages mixed with the dry hat. The notches move from note to note, over six bars. |
 | Effects change colour | `x_fx_colour` | 0 | The conductor moves `echo.hi`, `echo.lo`, `echo.wow`, `echo.flutter`, `spring.decay` and `chamber.lpf` around wherever the hand left them: darker at night, brighter with tension, and a runaway opens as it goes. Since 2026-12-29 (Eli's ask: more of the effects should change as a track goes) it also moves the phasers (`x_phase_hat`, `x_phase_chords`, `x_phase_echo`, `x_phase_fb`), the tunnel, the cloud, the ring modulator, the chorus and the second echo head (`x_tunnel`, `x_cloud`, `x_ring`, `x_chorus`, `echo.head2`), each up to 40% either way on a slow noise of its own, and the phasers' speed from half to twice; and now and then one of them **swells**: over two or four bars into a line of four it rides up, 40 to 90% of the way from where the hand left it to full, and drops back (more often with the dial and with tension, never two within sixteen bars, "hat phaser swell" and so on in "Doing now"). Only where a hand has that effect up (a twentieth or more): one that is off stays off. All of them are dials of sound ("The kinds of dial", section 10). At 0, and on Stop, they go back to the hand's values. |
 | Between tracks | `x_between` | 0 (50% in the presets) | Each riddim leans a few of the preset's dials one way or the other when it starts, and the next leans a different few: two at a touch of the dial, four at half, six at full. A dial that is off stays off; the tempo, the scale, the pickers, the switches and the levels never lean. "Now playing" says "This track: crunchier, more ghost notes, less melodica" and the board marks the dials in amber. Section 9, "Between tracks", has the list and the rules. At 0, and on Stop, every dial is where the hand left it. |
+| Wander | `x_wander` | 0 | Seven dials of tone take a new place each track, all of them every track: Machine drums, Squelch, Reese movement, Crunchier, Warm grit, Break grit, Metal chords. Each goes as far as 45% of its range under where the hand left it and 25% over, never under 8% and never over the dial's top for a whole track (90% for Squelch, 80% for Reese movement, Crunchier, Break grit and Metal chords). A dial at the bottom stays there: a preset opts a dial in by having it up at all. Where it wanders, a dial is not one of Between tracks' few. "Now playing" says which way each went. Made from Eli's answers on the A/B page (`ab/THESES.md`, T15). Section 9, "Wander". |
+| Wander inside the track | `x_wander_move` | 0 | The same seven leave their place for the track and come back while it plays, there and back in sixteen bars (Squelch, Reese movement, Break grit, Metal chords) or thirty-two (Machine drums, Crunchier, Warm grit), by up to 45% of the dial either way and as far as its ends. Not all track long: a dial moves on six tracks in ten, and on those in one stretch out of two. Works with Wander at 0, around where the hand left the dial. |
 | One voice's high-pass sweeps | `x_strip_sweep` | 0 | A gesture: the high-pass of the stab, skank, organ, hat or snare alone rides up over two or four bars and drops back. |
 | Voices recede | `x_recede` | 0 | A gesture: some of the chords, the snare or the hat drop 8 to 14 dB dry for four or eight bars while their sends come up to -12 dB. The dry gain is the strip's `ride`, after the sends are taken, so Eli's faders are not moved. |
 | Throws of a thinned kick | `x_kick_throw` | 0 | The odds that a throw is one hit of the kick, with the kick strip's high-pass at 260 Hz for that hit, or of the second bass where the plan has one. |
@@ -3954,6 +3956,43 @@ What this gives and what it does not:
 - Turning a dial on the panel overrides the script for that parameter until
   it is released back to the conductor. Overrides are local and temporary.
   They do not change the broadcast.
+
+### Wander
+
+Two dials beside Between tracks, both 0 to 1 and both off at 0
+(2026-12-30, from the A/B page: `ab/THESES.md`, T15). Eli, of the dials
+of tone: "i want both. and 2-6 of 54 is way too few", and of the
+movement, "we have to wander on the wander- something this obvious
+shouldn't be swinging around all track long". `music/lean.rs` and
+`engine/desk.scd` ("wander") have the same code.
+
+- **The list** is seven: `x_kit`, `x_squelch`, `x_reese_move` (with the
+  bass layer up), `feel_crunch`, `x_warm_crunch`, `x_break_grit` (with
+  the break up), `x_chord_fm`. A new one goes at the end, in both
+  engines. None reaches the sub.
+- **A place for the track** (`x_wander`). With `c` where the hand left
+  the dial, `r` its range and `u` the riddim's number for it: the low
+  end is `max(lo + 0.08 r, c - 0.45 r)` and the high end
+  `min(lo + top r, c + 0.25 r)`, neither on the wrong side of `c`; `u`
+  under a half goes toward the low end and over a half toward the
+  high, and the dial is how far of the way. Rounded to a thousandth of
+  the range. Every dial of the list that is up, every track.
+- **Movement** (`x_wander_move`). A dial moves on a track when the
+  riddim's second number for it is under 0.6. The track is cut in
+  stretches of 16 or 32 bars from its first bar; a stretch is still
+  when its first number is a half or more, and otherwise the dial goes
+  toward one side (the third number; the other side where there is
+  less than a tenth of the range of room) by `x_wander_move * (0.5 +
+  0.5 * depth)` of the way to `place -+ 0.45 r` or the dial's end, on
+  a raised cosine: at its place when the stretch begins and ends.
+  Rounded to a hundredth of the range. The Rust engine sets it every
+  tick and SuperCollider four times a second.
+- **The numbers** are from the day, the riddim's place in it, the
+  dial's place in the list and the stretch: nothing remembered, so the
+  same day is the same day and joining late lands on the same value.
+- **The hand's**: a dial moved by hand is the hand's until the next
+  riddim, as with a lean. What is saved, and what a preset holds, is
+  where the hand left the dial, never where it wandered to.
 
 ## 10. The panel and phone listening
 
