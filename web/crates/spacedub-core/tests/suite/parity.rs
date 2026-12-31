@@ -176,6 +176,10 @@ const CASES: &[Case] = &[
     Case { n: 75, preset: "deep house", unix: 1798315200.0, sets: &[("x_spotlight", 1.0), ("x_relay", 1.0), ("x_volume_story", 1.0), ("x_plot_twist", 1.0)], station: None },
     Case { n: 76, preset: "techno", unix: 1798322400.0, sets: &[("x_plot_twist", 1.0)], station: None },
     Case { n: 77, preset: "acid warehouse", unix: 1798329600.0, sets: &[("x_plot_twist", 1.0)], station: None },
+    // The wildcard (`x_wildcard`): a guest of its own for a track.
+    Case { n: 78, preset: "techno", unix: 1798315200.0, sets: &[("x_wildcard", 1.0)], station: None },
+    Case { n: 79, preset: "dub plate", unix: 1798322400.0, sets: &[("x_wildcard", 1.0)], station: None },
+    Case { n: 80, preset: "steppers", unix: 1798329600.0, sets: &[("x_wildcard", 1.0), ("x_wander", 0.5)], station: None },
 ];
 
 /// The repository's config with the presets as they were when the

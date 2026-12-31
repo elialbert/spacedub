@@ -51,6 +51,7 @@
 	var leanKeys, leanUp, leanDraws, leanCounts, leanChoose, leanValue, leanX, leanSkip, leanCentre, leanCompute, leanPut, leanMoved,
 		riddimDials, leanNow, leanClear, leanForget, leanTook;
 	var wandKeys, wandDraws, wandPlace, wandAt, wandX, wandCompute, wandTick, wandMap = IdentityDictionary.new;
+	var wildKeys, wildCompute;
 	var leanMap = IdentityDictionary.new, leanHandAt = nil, leanHand = IdentitySet.new, leanCur = nil, leanDirty = false, leanText = "";
 	var stSkip, stSnap, stFeel, stRead, stNightAt, stMix, stSetAll, stApply, stNow, stRestore, stWrite, stOff, sendStation;
 	var tapeNames, tapePaths, tapeBufs, tapeDur = 0, tapeSeek = 0, tapeSeekAt = 0, tapePos = 0, tapeSynth;
@@ -1963,6 +1964,43 @@
 				};
 				out.asArray;
 			};
+			// The wildcard (`x_wildcard`; MORE_CREATIVE_SOUNDS.md, 6D): the
+			// dial is the odds that a riddim has one guest, and which is the
+			// riddim's own number. A guest is what "This track:" says and
+			// the dials the track is given; it is drawn only where the hand
+			// has its first dial at 0 (and the voice as a synth only where
+			// there is a recording). The same list as `WILD` in
+			// `music/lean.rs`.
+			wildKeys = [
+				["singing drums", [[\x_resonator, 0.55]]],
+				["a ping-pong echo", [['echo.pingpong', 0.8]]],
+				["glitch catches", [[\x_glitch_catch, 0.55]]],
+				["chopped space", [[\x_space_chop, 0.5]]],
+				["a relay", [[\x_relay, 0.75]]],
+				["the drums talk", [[\x_vocode_inst, 0.55], [\x_vocode_src, 0.5]]],
+				["a spectral pan", [[\x_spectral_pan, 0.7]]],
+				["a plot twist", [[\x_plot_twist, 1.0]]],
+				["the voice as a synth", [[\x_mic_synth, 0.65]]],
+				["effects that listen", [[\x_fx_listen, 0.7]]]
+			];
+			wildCompute = { |day, k|
+				var x = leanCentre.(\x_wildcard) ? 0, out = [];
+				if(x > 0) {
+					var mix = ctx[\seedMix], f = ctx[\rngMake].(mix.(mix.(mix.(day, 4242), k + 1), 5623));
+					var u0 = f.value, u1 = f.value;
+					if(u0 < x) {
+						var ok = (0..(wildKeys.size - 1)).select { |j|
+							var key = wildKeys[j][1][0][0], p = params[key];
+							p.notNil and: { leanUp.(leanCentre.(key), p).not } and: { (j != 8) or: { clips[\mic].size > 0 } };
+						};
+						if(ok.notEmpty) {
+							var j = ok[(u1 * ok.size).floor.asInteger.min(ok.size - 1)];
+							out = wildKeys[j][1].collect { |e| [e[0], e[1], leanKeys.size + wandKeys.size + j] };
+						};
+					};
+				};
+				out;
+			};
 			// The moving dials at this moment of the track.
 			wandTick = {
 				var xm = wandX.()[1], sq = ctx[\seq];
@@ -1991,7 +2029,7 @@
 						leanHand.add(ix);
 					};
 				};
-				if((key == \x_between) or: { key == \x_wander } or: { key == \x_wander_move }
+				if((key == \x_between) or: { key == \x_wildcard } or: { key == \x_wander } or: { key == \x_wander_move }
 					or: { wandKeys.any { |w| w[1] == key } } or: { leanKeys.any { |lk| lk[2] == key } }) { leanDirty = true };
 			};
 			// The lean of a riddim: for each dial, where it goes and its
@@ -2023,7 +2061,7 @@
 						};
 					};
 				};
-				out.asArray ++ wander;
+				out.asArray ++ wander ++ if(dk.notNil) { wildCompute.(dk[0], dk[1]) } { [] };
 			};
 			// (What the conductor has borrowed is told where it now rests.)
 			leanPut = { |key, v|
@@ -2063,15 +2101,19 @@
 					var c = leanMap[key] ? (if(held) { (ctx[\condBase] !? { |fn| fn.(key) }) ? values[key] } { values[key] });
 					leanMap[key] = c;
 					leanPut.(key, v);
-					if(wj >= 0) {
+					if(wj >= wandKeys.size) {
+						// (The wildcard's guest: said once, below.)
+						wildKeys[wj - wandKeys.size][0];
+					} { if(wj >= 0) {
 						// (The dial, its place for the track, whether it moves.)
 						wandMap[key] = [wj, v, wdr.notNil and: { wdr[wj][1] < 0.6 }];
 						if((v - c).abs > 1e-9) { if(v > c) { wandKeys[wj][4] } { wandKeys[wj][5] } } { nil };
 					} {
 						var lk = leanKeys[e[2]];
 						if(v > c) { lk[3] } { lk[4] };
-					};
+					} };
 				}.reject(_.isNil);
+				words = words.inject([], { |acc, w| if(acc.includes(w)) { acc } { acc ++ [w] } });
 				if(lean and: { words.notEmpty } and: { words.join(", ") != leanText }) {
 					"DESK this track: % dials lean".format(words.size).postln;
 				};

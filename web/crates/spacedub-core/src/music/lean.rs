@@ -287,6 +287,23 @@ pub const WANDER: [WanderDial; WANDER_N] = [
 ];
 pub const WANDER_N: usize = 10;
 
+/// The wildcard's guests (`x_wildcard`; MORE_CREATIVE_SOUNDS.md, 6D): what
+/// "This track:" says, and the dials a track that draws it is given. A
+/// guest is drawn only where the hand has its first dial at 0. The same
+/// list, in the same order, as `wildKeys` in desk.scd.
+pub const WILD: [(&str, &[(&str, f64)]); 10] = [
+    ("singing drums", &[("x_resonator", 0.55)]),
+    ("a ping-pong echo", &[("echo.pingpong", 0.8)]),
+    ("glitch catches", &[("x_glitch_catch", 0.55)]),
+    ("chopped space", &[("x_space_chop", 0.5)]),
+    ("a relay", &[("x_relay", 0.75)]),
+    ("the drums talk", &[("x_vocode_inst", 0.55), ("x_vocode_src", 0.5)]),
+    ("a spectral pan", &[("x_spectral_pan", 0.7)]),
+    ("a plot twist", &[("x_plot_twist", 1.0)]),
+    ("the voice as a synth", &[("x_mic_synth", 0.65)]),
+    ("effects that listen", &[("x_fx_listen", 0.7)]),
+];
+
 /// A riddim's two numbers for each wandering dial: where on the dial,
 /// and whether it moves on this track.
 pub fn wander_draws(day: i64, k: usize) -> Vec<(f64, f64)> {
@@ -390,6 +407,7 @@ impl Controller {
             }
         }
         if key == "x_between"
+            || key == "x_wildcard"
             || key == "x_wander"
             || key == "x_wander_move"
             || (0..WANDER_N).any(|j| WANDER[j].gate == Some(key.as_str()))
@@ -404,6 +422,7 @@ impl Controller {
         let x = self.lean_x();
         let Some((day, k)) = dk else { return vec![] };
         let mut wander = self.wander_compute(day, k);
+        wander.append(&mut self.wild_compute(day, k));
         if x < LEAN_OFF {
             return wander;
         }
@@ -445,6 +464,33 @@ impl Controller {
         }
         out.append(&mut wander);
         out
+    }
+
+    /// The wildcard (`x_wildcard`): the dial is the odds that a riddim has
+    /// one guest of `WILD`, and which is the riddim's own number. (The
+    /// dial, where it goes, its place after the wander's list.)
+    pub fn wild_compute(&self, day: i64, k: usize) -> Vec<(usize, f64, usize)> {
+        let x = self.centre_key("x_wildcard");
+        if x <= 0.0 {
+            return vec![];
+        }
+        let mut f = Rng::new(seed_mix(seed_mix(day_seed(day), k as f64 + 1.0), 5623.0));
+        let (u0, u1) = (f.next(), f.next());
+        if u0 >= x {
+            return vec![];
+        }
+        let ok: Vec<usize> = (0..WILD.len())
+            .filter(|j| {
+                let id = self.desk.id(WILD[*j].1[0].0);
+                let p = &self.desk.params[id];
+                !is_up(self.centre(id), p.lo, p.hi) && (*j != 8 || self.clip_count("mic") > 0)
+            })
+            .collect();
+        if ok.is_empty() {
+            return vec![];
+        }
+        let j = ok[((u1 * ok.len() as f64).floor() as usize).min(ok.len() - 1)];
+        WILD[j].1.iter().map(|(key, v)| (self.desk.id(key), *v, LEAN_N + WANDER_N + j)).collect()
     }
 
     /// The wander of a riddim: (the dial, its place for the track, its
@@ -537,7 +583,13 @@ impl Controller {
             };
             self.lean.map.insert(id, c);
             self.lean_put(id, v);
-            if i >= LEAN_N {
+            if i >= LEAN_N + WANDER_N {
+                // (The wildcard's guest, said once.)
+                let name = WILD[i - LEAN_N - WANDER_N].0;
+                if !words.contains(&name) {
+                    words.push(name);
+                }
+            } else if i >= LEAN_N {
                 let j = i - LEAN_N;
                 let moves = wdr.as_ref().is_some_and(|d| d[j].1 < 0.6);
                 self.lean.wander.insert(id, (j, v, moves));
