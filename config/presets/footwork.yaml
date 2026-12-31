@@ -6,6 +6,7 @@
 # More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): x_vox 0.78 (was 0.7), x_break_chop 0.78 (was 0.7), x_808 0.75 (was 0.7), x_kit 0.7 (was 0.6), x_drum_drive 0.38 (was 0.3), x_drop_trip 0.4 (was 0.2), x_switch 0.8 (was 0.7), cond_wetness 0.0 (was 0.12), chamber.time 4.0 (was 6.2), spring.decay 2.4 (was 3.2), x_horn 0.4 (was 0.85), x_sigh 0.3 (was 0.65), x_piano 0.15 (was 0.35), x_siren 0.35 (was 0.55), x_recede 0.4 (was 0.6). Not heard.
 # (Triplets was to go to 20% and was left at 0: with it up the triplets' notes are the body's and not the 808's, 156 of the body to 115 of the 808 in 96 bars where 32 to 135, and the 808 on most notes is what this preset is.)
 # Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on the melodica (x_lead_voice 0.0), Lead phrasing 0.4, Warm grit 0.35. All three at 0 is the preset without them. (The visitors, the keys and the drums had a dial each for the newer instruments; since later that day they are the only ones, his word: "just remove the old ones".)
+# Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -310,4 +311,6 @@ x_varispeed: 0.45
 x_versions: 1.0
 x_voicing: 0.75
 x_vox: 0.78
+x_wander: 1.0
+x_wander_move: 1.0
 x_warm_crunch: 0.35
