@@ -309,7 +309,8 @@ impl Desk {
         d.dial("x_vocode_src", Func::Ctl(ctl::VC_SRC, Conv::Lin));
         d.dial("x_mic_synth", Func::Ctl(ctl::MS_MIX, Conv::Lin));
         // The sequencer's:
-        for k in ["x_mic_collage", "x_mic_choir", "x_stereo_story", "x_space_chop", "x_glitch_catch", "x_world_rhythm", "x_mutate", "x_exotic_scale", "x_wildcard"] {
+        d.dial("x_glitch_catch", Func::Ctl(ctl::GL_ON, Conv::Lin));
+        for k in ["x_mic_collage", "x_mic_choir", "x_stereo_story", "x_space_chop", "x_world_rhythm", "x_mutate", "x_exotic_scale", "x_wildcard"] {
             d.dial(k, Func::None);
         }
         // The conductor's:

@@ -18,6 +18,8 @@ use super::desk::{Chamber, Chorus, Clip, Cloud, DeskOut, DevIn, DrumBus, Echo, G
 use super::master::{Master, Meter, Tone};
 use super::organic::Dials;
 use super::ugens::{clipf, Lag, SUB};
+use super::ugens::Ramp;
+use super::creative::{Glitch, Listen, MicSynth, Resonator, SpecPan, VocodeInst, ORBIT};
 use crate::events::{ctl, Event, NSTRIP, S_CHAMBER, S_ECHO, S_MIC, S_NEWS, S_ROOM, S_SPRING, S_TAPE};
 use crate::prng::Xo;
 use crate::safety;
@@ -66,6 +68,19 @@ pub struct Engine {
     /// has none): the voice as an instrument is tuned by it.
     pub mic_f0: Vec<Vec<f32>>,
     spread_lag: Lag,
+    // MORE_CREATIVE_SOUNDS.md: the desk's new machines (`dsp/creative.rs`).
+    move_lag: Lag,
+    orbit_t: f64,
+    spec_pan: [SpecPan; 2],
+    chop: Lag,
+    chop_r: Ramp,
+    resonator: Resonator,
+    glitch: Glitch,
+    listen: Listen,
+    vocode: VocodeInst,
+    mic_synth: [MicSynth; 6],
+    /// (A generator of their own: they draw nothing from the band's noise.)
+    crng: Xo,
     pub news_clips: Vec<Clip>,
     dev_in: DevIn,
     tones: [Tone; 2],
@@ -137,6 +152,17 @@ impl Engine {
             mic_spots: Vec::new(),
             mic_f0: Vec::new(),
             spread_lag: Lag::new(0.1, sr / SUB as f32),
+            move_lag: Lag::new(0.2, sr / SUB as f32),
+            orbit_t: 0.0,
+            spec_pan: [SpecPan::new(sr), SpecPan::new(sr)],
+            chop: Lag::new(0.006, sr / SUB as f32),
+            chop_r: Ramp::default(),
+            resonator: Resonator::new(sr),
+            glitch: Glitch::new(sr),
+            listen: Listen::new(sr),
+            vocode: VocodeInst::new(sr),
+            mic_synth: Default::default(),
+            crng: Xo::new(0x6d63_735f_6e65_77),
             news_clips: Vec::new(),
             dev_in: DevIn::default(),
             tones: Default::default(),
@@ -270,6 +296,25 @@ impl Engine {
                     self.born += 1;
                     let i = self.news.iter().position(|m| !m.on).unwrap_or((self.born % 3) as usize);
                     self.news[i].start(clip as usize, c, start, dur, rate, freqs, breath, pulse, pulse_hz, pan, x, wait, self.sr);
+                }
+            }
+            Event::MicSynth { clip, spot, freq, dur, amp, pan, gain, .. } => {
+                if let Some(c) = self.mic_clips.get(clip as usize) {
+                    self.born += 1;
+                    let i = self.mic_synth.iter().position(|m| !m.on).unwrap_or((self.born % 6) as usize);
+                    // (The first loud place from `spot` on that has a pitch;
+                    // with none, the place itself, taken for 220 Hz.)
+                    let spots = self.mic_spots.get(clip as usize).map(|v| v.as_slice()).unwrap_or(&[]);
+                    let f0s = self.mic_f0.get(clip as usize).map(|v| v.as_slice()).unwrap_or(&[]);
+                    let (start, f0) = if spots.is_empty() {
+                        (spot * (c.data.len() as f32 / c.sr - 0.3).max(0.0), 220.0)
+                    } else {
+                        let k0 = ((spot * spots.len() as f32) as usize).min(spots.len() - 1);
+                        let k = (0..spots.len()).map(|j| (k0 + j) % spots.len()).find(|j| f0s.get(*j).copied().unwrap_or(0.0) > 0.0).unwrap_or(k0);
+                        let f = f0s.get(k).copied().unwrap_or(0.0);
+                        (spots[k], if f > 0.0 { f } else { 220.0 })
+                    };
+                    self.mic_synth[i].start(clip as usize, c, start, f0, freq, dur, amp, pan, gain, wait, self.sr);
                 }
             }
             Event::TapeSeek { pos, .. } => self.tape.seek(pos),
@@ -446,6 +491,20 @@ impl Engine {
                 self.live[S_MIC] = true;
             }
         }
+        for m in self.mic_synth.iter_mut() {
+            if m.on {
+                m.render(&self.mic_clips, &mut self.in_bus[S_MIC], sr, &mut self.crng);
+                self.live[S_MIC] = true;
+            }
+        }
+        // The vocoder as an instrument, ahead of the strips, into the
+        // vocoder's.
+        if self.ctl[ctl::VC_MIX] > 0.0 {
+            let (mic, hat, snare, perc) = (self.in_bus[S_MIC], self.in_bus[5], self.in_bus[4], self.in_bus[10]);
+            if self.vocode.process(&mic, &hat, &snare, &perc, &self.ctl, &mut self.in_bus[S_NEWS], sr, &mut self.crng) {
+                self.live[S_NEWS] = true;
+            }
+        }
         for n in self.news.iter_mut() {
             if n.on {
                 n.render(&self.news_clips, &mut self.in_bus[S_NEWS], sr, &mut self.rng);
@@ -475,13 +534,23 @@ impl Engine {
         // (What the drum strips put on the desk is kept beside it while
         // the drum bus runs: the bus adds what it makes of that, less it.)
         let spread = self.spread_lag.next(clipf(self.ctl[ctl::SP_SPREAD], 0.0, 1.0));
+        // (Movement, `x_stereo_move`: five strips drift round their places.)
+        let moving = self.move_lag.next(clipf(self.ctl[ctl::SP_MOVE], 0.0, 1.0));
+        self.orbit_t += SUB as f64 / sr as f64;
+        // (What the new machines hear of the band, as it is before the
+        // strips move it: the bass, the kick, the snare, the hat, the
+        // hand drums.)
+        let taps = [self.in_bus[0], self.in_bus[3], self.in_bus[4], self.in_bus[5], self.in_bus[10]];
         let bussed = self.drum_bus.wanted(&self.ctl);
         let mut drums: Stereo = ZERO;
         for i in 0..S_ECHO {
             // The spread (`x_spread`): the strip to its own place between
             // the speakers, at equal power. At 0 nothing is touched.
-            if spread > 1e-5 {
-                if let Some((_, off)) = SPREAD.iter().find(|(k, _)| *k == i) {
+            if spread > 1e-5 || moving > 1e-5 {
+                let orbit = ORBIT.iter().find(|(k, _, _)| *k == i).map_or(0.0, |(_, far, secs)| far * moving * (self.orbit_t / secs * std::f64::consts::TAU).sin() as f32);
+                let place = SPREAD.iter().find(|(k, _)| *k == i).map(|(_, off)| off * spread);
+                if let Some(off) = place.map(|p| clipf(p + orbit, -1.0, 1.0)).or(if orbit != 0.0 { Some(orbit) } else { None }) {
+                    let (off, spread) = (off, 1.0f32);
                     let at = ((off * spread) + 1.0) * std::f32::consts::FRAC_PI_4;
                     let (gl, gr) = (std::f32::consts::SQRT_2 * at.cos(), std::f32::consts::SQRT_2 * at.sin());
                     for k in 0..SUB {
@@ -508,6 +577,9 @@ impl Engine {
 
         // ---- effects: each reads its send bus, and what the return
         // strips sent it a block ago -------------------------------------
+        // Effects that listen (`x_fx_listen`): the kick and the snare
+        // into the spring's send.
+        self.listen.feed(&taps[1], &taps[2], &self.ctl, &mut sends[1], sr);
         let mut fx_in: [Stereo; 3] = sends;
         let mut fx_live = [false; 3];
         for j in 0..3 {
@@ -531,6 +603,30 @@ impl Engine {
         self.tunnels[1].process(&mut self.in_bus[S_CHAMBER], &self.ctl);
         // The ring modulator after the echo's tunnel: it has its ringing too.
         self.ring_mod.process(&mut self.in_bus[S_ECHO], &self.ctl);
+        // On the returns after it: the listening effects, the three bands,
+        // the space chopper's gate (up in 6 ms, down in 18).
+        {
+            let (a, b) = self.in_bus.split_at_mut(S_CHAMBER);
+            self.listen.react(&taps[2], &taps[0], &mut a[S_ECHO], &mut b[0], sr);
+        }
+        self.spec_pan[0].process(&mut self.in_bus[S_ECHO], &self.ctl, sr);
+        self.spec_pan[1].process(&mut self.in_bus[S_CHAMBER], &self.ctl, sr);
+        {
+            let kr = sr / SUB as f32;
+            let g = self.chop.next_ud(clipf(self.ctl[ctl::SQ_CHOP], 0.0, 1.0), Lag::coef(0.006, kr), Lag::coef(0.018, kr));
+            if g < 0.9999 || self.chop_r.cur < 0.9999 {
+                self.chop_r.target(g);
+                for k in 0..SUB {
+                    let x = self.chop_r.next();
+                    for s in [S_ECHO, S_CHAMBER] {
+                        self.in_bus[s][0][k] *= x;
+                        self.in_bus[s][1][k] *= x;
+                    }
+                }
+            } else {
+                self.chop_r.snap(1.0);
+            }
+        }
 
         // ---- return strips ----------------------------------------------
         let mut fb: [Stereo; 3] = [ZERO; 3];
@@ -547,6 +643,9 @@ impl Engine {
         self.fb = fb;
 
         // ---- desk out, calibration tones, master ------------------------
+        // The singing drums, straight to the desk; the glitch catch across it.
+        self.resonator.process(&taps[3], &taps[2], &taps[4], &self.ctl, &mut desk, sr);
+        self.glitch.process(&mut desk, self.ctl[ctl::GL_ON] > 1e-4, &self.ctl, sr);
         self.desk_out.process(&mut desk, &self.ctl);
         let mut cal: Stereo = ZERO;
         let mut cal_freq = 0.0;

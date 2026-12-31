@@ -291,6 +291,15 @@ pub struct SeqState {
     /// Shifts the clock, to visit another moment.
     pub offset: f64,
     manual: Vec<Visit>,
+    /// MORE_CREATIVE_SOUNDS.md: what the desk's new machines were last
+    /// told (the chord, the returns' gate, the width), the number of the
+    /// last catch, vowel and snag, and which recording and which place of
+    /// it the voice as a synth plays.
+    tones_now: [f64; 4],
+    chop_now: Option<f64>,
+    width_now: Option<f64>,
+    tick_id: f64,
+    ms_at: (f64, f64),
     /// How many steps in a row the bass has been out (cut, in the airlock,
     /// or with an empty bar), and whether its next note is a return.
     bass_quiet: i64,
@@ -835,8 +844,36 @@ impl Controller {
             t.push((v, when, p));
             return;
         }
+        // (The voice as a synth, `x_mic_synth`: with it up the lead's notes
+        // are played by a loop of a recording, where there is one, and not
+        // by the band; over a half the pad's chords have a quiet layer of
+        // it. See seq.scd.)
+        let xs = self.get("x_mic_synth");
+        let (a, pos) = self.seq.ms_at;
+        let g = |x: f32, d: f64| if x.is_nan() { d } else { x as f64 };
+        if xs > 0.5 && v == voice::ORGAN && g(p[np::ATTACK], 0.0) >= 0.15 {
+            for i in 0..3 {
+                let mut f = g(p[np::F0 + i], 0.0);
+                if f <= 0.0 {
+                    continue;
+                }
+                while f < 220.0 {
+                    f *= 2.0;
+                }
+                self.mic_synth(a, pos, f, g(p[np::DUR], 1.0) + g(p[np::ATTACK], 0.0), (g(p[np::AMP], 0.2) * 2.5 * 0.5).min(1.0), [-0.7, 0.0, 0.7][i], when);
+            }
+        }
+        if xs > 0.0 && v == voice::MELODICA && self.mic_synth(a, pos, g(p[np::FREQ], 440.0), g(p[np::DUR], 0.5), (g(p[np::AMP], 0.4) * 2.5).min(1.3), g(p[np::PAN], 0.0), when) {
+            return;
+        }
         let frame = self.frame_in(when.max(0.01));
         self.events.push(Event::Note { frame, voice: v, p });
+    }
+    /// The number of the next catch, vowel or snag: the engine acts when
+    /// it changes.
+    fn tick_id(&mut self) -> f64 {
+        self.seq.tick_id = (self.seq.tick_id + 1.0) % 4096.0;
+        self.seq.tick_id + 1.0
     }
 
     /// Raise a frequency by octaves until the sub is allowed to play it.
@@ -3106,6 +3143,118 @@ impl Controller {
                 }
                 if mu.ratchet {
                     self.mic_note(a_m, p_m, tune(semi), step_dur * 0.4, amp * 0.6, tn, pan, drv, swp, root_hz, t + (step_dur * 0.5), 0.0, 0.0, 0.0);
+                }
+            }
+        }
+        // MORE_CREATIVE_SOUNDS.md: what the sequencer tells the desk's new
+        // machines. With the dials at 0 nothing is sent. See seq.scd.
+        self.seq.ms_at = (hash(seed, bar.div_euclid(32) as f64, 461.0), hash(seed, bar.div_euclid(32) as f64, 463.0));
+        if self.seq.trace.is_none() {
+            use crate::events::ctl as c;
+            if self.get("x_resonator") > 0.0 || self.get("x_vocode_inst") > 0.0 {
+                let fr = self.chord_hz(&r, &chord, 60, 4);
+                let mut f = [0.0f64; 4];
+                for (i, x) in fr.iter().take(4).enumerate() {
+                    f[i] = *x;
+                }
+                if f != self.seq.tones_now {
+                    self.seq.tones_now = f;
+                    for (i, x) in f.iter().enumerate() {
+                        self.ctl(c::SQ_F0 + i, *x);
+                    }
+                }
+            }
+            // The stereo story.
+            {
+                let x = self.get("x_stereo_story");
+                let mut w = 1.0;
+                if x > 0.0 && bi.active {
+                    let left = (bi.build_bars * 16 - bi.build_step) as f64;
+                    if bi.in_gap {
+                        w = 1.0 - (0.82 * x);
+                    } else if bi.in_build && left <= 64.0 {
+                        w = 1.0 - (0.82 * x * (1.0 - (left / 64.0)));
+                    } else if bi.in_peak && bi.since_drop < 128 {
+                        w = 1.0 + (0.35 * x * (1.0 - (bi.since_drop as f64 / 128.0)));
+                    }
+                }
+                if (w - self.seq.width_now.unwrap_or(1.0)).abs() > 0.0001 {
+                    self.seq.width_now = Some(w);
+                    self.ctl_at(c::SQ_WIDTH, w, t);
+                }
+            }
+            // The space chopper.
+            {
+                let x = self.get("x_space_chop");
+                let mut g = 1.0;
+                if x > 0.0 && !in_lock && !beatless {
+                    let pal = self.pal_of();
+                    let hk = ((hash(seed, bar.div_euclid(16) as f64, 5701.0) * 4.0).floor() as i64).min(3);
+                    let fig = if pal > 0 {
+                        world_fig(pal, hk, bar)
+                    } else {
+                        match hk {
+                            0 => vec![0, 3, 6, 8, 10, 13],
+                            1 => world_fig(5, 0, bar),
+                            2 => world_fig(5, 1, bar),
+                            _ => vec![0, 3, 5, 8, 11, 13],
+                        }
+                    };
+                    if !fig.contains(&step) {
+                        g = 10f64.powf(-24.0 * x / 20.0);
+                    }
+                }
+                if (g - self.seq.chop_now.unwrap_or(1.0)).abs() > 0.0001 {
+                    self.seq.chop_now = Some(g);
+                    self.ctl_at(c::SQ_CHOP, g, t);
+                }
+            }
+            // The glitch catch.
+            {
+                let x = self.get("x_glitch_catch");
+                let ph = bar.div_euclid(8) as f64;
+                if x > 0.0 && !in_lock && !beatless && bar.rem_euclid(8) == 7 && hash(seed, ph, 5101.0) < (0.5 * x) && hash(seed, ph - 1.0, 5101.0) >= (0.5 * x) {
+                    let mode = ((hash(seed, ph, 5102.0) * 4.0).floor() as i64).min(3);
+                    let from = if hash(seed, ph, 5103.0) < 0.5 { 12 } else { 8 };
+                    let catch = |me: &mut Self, len: f64, reps: f64, mode: f64| {
+                        let id = me.tick_id();
+                        me.ctl_at(c::GL_LEN, len, t);
+                        me.ctl_at(c::GL_REPS, reps, t);
+                        me.ctl_at(c::GL_MODE, mode, t);
+                        me.ctl_at(c::GL_ID, id, t);
+                    };
+                    if mode == 3 {
+                        for (at, len, reps) in [(12, 2.0, 1.0), (14, 1.0, 1.0), (15, 0.5, 2.0)] {
+                            if step == at {
+                                catch(self, step_dur * len, reps, 3.0);
+                            }
+                        }
+                    } else if step == from {
+                        let len = step_dur * [1.0, 2.0, 0.5, 0.667][((hash(seed, ph, 5104.0) * 4.0).floor() as usize).min(3)];
+                        catch(self, len, (((16 - from) as f64 * step_dur) / len).round().clamp(2.0, 16.0), mode as f64);
+                    }
+                }
+            }
+            // The vocoder's stepped vowels.
+            if self.get("x_vocode_inst") > 0.0 && self.get("x_vocode_src") > 0.67 && !in_lock && !beatless {
+                let sec = bar.div_euclid(16) as f64;
+                let fig = world_fig(self.pal_of(), ((hash(seed, sec, 5801.0) * 4.0).floor() as i64).min(3) + bar.rem_euclid(2), bar);
+                if fig.contains(&step) {
+                    let one = ((hash(seed, sec, 5802.0) * 4.0).floor() as i64).min(3);
+                    let two = (one + 1 + ((hash(seed, sec, 5803.0) * 3.0).floor() as i64).min(2)) % 4;
+                    let id = self.tick_id();
+                    self.ctl_at(c::VC_VOWEL, if hash(seed, n as f64, 5804.0) < 0.5 { one } else { two } as f64, t);
+                    self.ctl_at(c::VC_STEPDUR, step_dur, t);
+                    self.ctl_at(c::VC_STEP_ID, id, t);
+                }
+            }
+            // A snag of the tape.
+            {
+                let x = self.get("x_tape_age");
+                if x > 0.0 && hash(seed, bar as f64, 5901.0) < (x / 18.0) && step == ((hash(seed, bar as f64, 5902.0) * 16.0).floor() as i64).min(15) {
+                    let id = self.tick_id();
+                    self.ctl_at(c::TP_SNAG_AMT, 0.09 * (1.0 - 2f64.powf(-(1.5 + (2.5 * hash(seed, bar as f64, 5903.0))) / 12.0)), t);
+                    self.ctl_at(c::TP_SNAG_ID, id, t);
                 }
             }
         }

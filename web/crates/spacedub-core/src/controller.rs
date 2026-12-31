@@ -1005,6 +1005,35 @@ impl Controller {
         });
     }
 
+    /// One note of the voice as a synth (`x_mic_synth`). False where there
+    /// is no recording to play.
+    #[allow(clippy::too_many_arguments)]
+    pub fn mic_synth(&mut self, a: f64, pos: f64, freq: f64, dur: f64, amp: f64, pan: f64, when: f64) -> bool {
+        let n = self.mic_clips.len();
+        if n == 0 || self.get("mic_on") <= 0.5 {
+            return false;
+        }
+        let i = ((a * n as f64).floor() as i64).clamp(0, n as i64 - 1) as usize;
+        let frame = self.frame_in(when.max(0.01));
+        self.events.push(Event::MicSynth {
+            frame,
+            clip: i as u16,
+            spot: pos as f32,
+            freq: freq as f32,
+            dur: dur as f32,
+            amp: amp as f32,
+            pan: pan as f32,
+            gain: (5.0 * 10f64.powf(clip(-22.0 - self.get("mic.fader"), -14.0, 14.0) / 20.0)) as f32,
+        });
+        true
+    }
+    /// A control set at a moment (`when` seconds from now), where `ctl`
+    /// sets it now.
+    pub(crate) fn ctl_at(&mut self, id: usize, value: f64, when: f64) {
+        let frame = self.frame_in(when.max(0.01));
+        self.events.push(Event::Ctl { frame, id: id as u16, value: value as f32 });
+    }
+
     /// One spoken line (or chopped/varied MC phrase), on the chord given.
     /// (`max_dur`: no longer than this, and no held last vowel.)
     pub fn news_play(&mut self, a: f64, freqs: &[f64], when: f64, b: f64, max_dur: Option<f64>) {

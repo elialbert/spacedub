@@ -69,6 +69,7 @@
 	// tunnel (a pair of damped combs) across the echo's and the chamber's
 	// returns. See "Contemporary dub" in spec.md.
 	var cloud, cloudBuf, cloudAwake = false, cloudShifted = false, tunnels, ring, freezeSet, rumble;
+	var specPans, chops, resonator, glitch, glitchBuf, listenA, listenB, vocodeInst, chopNow = 1, widthNow = 1, tonesNow = [];
 	// New ground, batch 2: the chorus on the chord strips.
 	var choruses;
 	// New ground, batch 4: the gated room on the snare's strip, and its
@@ -234,8 +235,11 @@
 	SynthDef(\sdStrip, { |in = 0, out = 0, busE = 0, busS = 0, busC = 0,
 			fader = 1, mute = 0, hpf = 20, pre = 0, throwLvl = 1,
 			sendE = 0, sendS = 0, sendC = 0, throwE = 0, throwS = 0, throwC = 0,
-			ride = 1, t_duck = 0, duckAmt = 0, shelf = 0, phaser = 0, phRate = 0.18, phFb = 0, lvBus = 0, bal = 0|
-		var sig, filt, post, src, useHpf, preL, toDesk, lvTr, balNow = (Lag.kr(bal.clip(-1, 1), 0.1) + 1) * 0.25pi;
+			ride = 1, t_duck = 0, duckAmt = 0, shelf = 0, phaser = 0, phRate = 0.18, phFb = 0, lvBus = 0, bal = 0, orbit = 0, orbSecs = 20|
+		// (`orbit`, `x_stereo_move`: the strip drifts round its place, this
+		// far either way, once in `orbSecs`.)
+		var sig, filt, post, src, useHpf, preL, toDesk, lvTr,
+			balNow = ((Lag.kr(bal.clip(-1, 1), 0.1) + (Lag.kr(orbit.clip(0, 1), 0.2) * SinOsc.kr(1 / orbSecs.max(1)))).clip(-1, 1) + 1) * 0.25pi;
 		sig = In.ar(in, 2);
 		// Where the strip sits between the speakers (`x_spread`): to one
 		// side by `bal`, at equal power; in the middle, 0, each side is as
@@ -325,14 +329,27 @@
 	// the loop, as moving a tape head does.
 	SynthDef(\sdEcho, { |inBus = 0, fbBus = 0, out = 0, time = 0.31, fb = 0.55,
 			runaway = 0, runFb = 1.5, loHz = 220, hiHz = 2800, drive = 2,
-			wow = 0.3, flutter = 0.3, inHpf = 180, smear = 0.4, width = 0.5, head2 = 0, ratio2 = 1.3333, shift = 0|
-		var in, loop, g, t, mod, d, wide, d2, h2, mix;
+			wow = 0.3, flutter = 0.3, inHpf = 180, smear = 0.4, width = 0.5, head2 = 0, ratio2 = 1.3333, shift = 0,
+			pingpong = 0, age = 0, t_snag = 0, snagAmt = 0|
+		var in, loop, g, t, mod, d, wide, d2, h2, mix, pp, dR, snag, old;
 		in = In.ar(inBus, 2) + InFeedback.ar(fbBus, 2);
 		// 12 dB of gain into the soft clip: the sends hit the machine hard.
 		in = (HPF.ar((in[0] + in[1]) * 0.5, inHpf.clip(20, 2000)) * 4).tanh;
-		loop = LocalIn.ar(1);
+		loop = LocalIn.ar(2);
+		// Ping-pong (`echo.pingpong`): a second head that hears the first
+		// and is on the right, and the loop closed through it, so a repeat
+		// is left, then right, then left. The second is 12% duller. By the
+		// dial the loop is that one and not the single head's; at 0 it is
+		// the single head's, as it was.
+		pp = Lag.kr(pingpong.clip(0, 1), 0.1);
+		loop = loop[0] + ((loop[1] - loop[0]) * pp);
 		g = Lag.kr(fb.clip(0, 1.3).max(runaway.clip(0, 1) * runFb.clip(0, 2)), 0.08);
 		t = Lag2.kr(time.clip(0.03, 2), smear.clip(0.01, 3));
+		// (A snag of the tape, `x_tape_age`: the head falls behind by
+		// `snagAmt` seconds over 90 ms and catches up in 50, so the pitch
+		// dips and comes back.)
+		snag = EnvGen.kr(Env([0, 1, 0], [0.09, 0.05]), t_snag) * snagAmt.clip(0, 0.05);
+		t = t + snag;
 		mod = 1 + (LFNoise2.kr(0.6) * 0.004 * wow) + (SinOsc.kr(0.9) * 0.0015 * wow)
 			+ (LFNoise2.kr(11) * 0.0008 * flutter);
 		// LocalIn is one control block late: take that off the delay.
@@ -367,7 +384,10 @@
 		d = LeakDC.ar(d, 0.999);
 		drive = drive.clip(1, 16);
 		d = (d * drive).tanh / drive;
-		LocalOut.ar(d);
+		dR = DelayC.ar(d, 2.6, (t * mod).clip(0.005, 2.5));
+		dR = LPF.ar(HPF.ar(dR, loHz.clip(20, 2000)), (hiHz.clip(300, 12000) * 0.88));
+		dR = Sanitize.ar((LeakDC.ar(dR, 0.999) * drive).tanh / drive);
+		LocalOut.ar([d, dR]);
 		d = Sanitize.ar(d);
 		// The loop is mono, and its repeats sat dead centre on the bass
 		// and the snare. Two short allpasses, different on each side,
@@ -377,7 +397,12 @@
 		// sits right: two rhythms, one in each ear.
 		h2 = Lag.kr(head2.clip(0, 1), 0.1);
 		mix = (d ! 2) + ((wide - d) * Lag.kr(width.clip(0, 1), 0.1));
-		Out.ar(out, (mix * [1, 1 - (h2 * 0.6)]) + ([0.25, 1] * d2 * h2));
+		mix = (mix * [1, 1 - (h2 * 0.6)]) + ([0.25, 1] * d2 * h2);
+		mix = (mix * (1 - pp)) + ([d, dR] * 1.4 * pp);
+		// (The tape's age: the right side up to a fifth duller.)
+		old = Lag.kr(age.clip(0, 1), 0.1);
+		mix = [mix[0], mix[1] + ((LPF.ar(mix[1], hiHz.clip(300, 12000) * 0.8) - mix[1]) * old)];
+		Out.ar(out, mix);
 	}).add;
 
 	// Spring. The tank is Faust (dsp/SdSpring.dsp). Here: the send
@@ -739,9 +764,16 @@
 	// 650 Hz and 2 dB less above 6 kHz at the top of the dial. The mix gets
 	// thick and a little dull, as off a cassette, at the level it had. At 0
 	// the mix goes past it.
-	SynthDef(\sdDeskOut, { |in = 0, out = 0, sweep = 20, drive = 1.4, makeup = 1, console = 0|
+	SynthDef(\sdDeskOut, { |in = 0, out = 0, sweep = 20, drive = 1.4, makeup = 1, console = 0, width = 1|
 		var sig, filt, f, use;
 		sig = In.ar(in, 2);
+		// The stereo story (`x_stereo_story`): what differs between the two
+		// sides over 220 Hz, by `width` times, which the sequencer moves
+		// (narrow into a drop, wide out of it). At 1 nothing is added.
+		{
+			var w = Lag.kr(width.clip(0, 2), 0.05) - 1, hi = HPF.ar(HPF.ar(sig, 220), 220), side = (hi[0] - hi[1]) * 0.5 * w;
+			sig = [sig[0] + side, sig[1] - side];
+		}.value;
 		f = Lag.kr(sweep.clip(20, 8000), 0.08);
 		filt = BHiPass.ar(BHiPass.ar(sig, f, 1 / 0.541), f, 1 / 1.307);
 		use = Lag.kr(f > 21, 0.05);
@@ -756,6 +788,161 @@
 		sig = (sig * drive).tanh / drive;
 		sig = sig * Lag.kr(makeup.clip(1, 2), 0.1);
 		Out.ar(out, Sanitize.ar(sig));
+	}).add;
+
+	// ---- MORE_CREATIVE_SOUNDS.md: the desk's new machines ---------------
+	// Each is switched past, or pauses itself, with its dial at 0. The
+	// same sums are in the browser engine's `dsp/creative.rs`.
+
+	// Three bands of a return, each drifting across the speakers on its
+	// own (`x_spectral_pan`): what is over 200 Hz is split at 650 Hz and
+	// 2.2 kHz, and the three parts are moved by three slow sines, 17, 11
+	// and 7 seconds round, a third of a turn apart, as far as 0.55, 0.75
+	// and 0.9 of the way to a side at full. The parts add up to what came
+	// in, so summed to one speaker nothing is changed.
+	SynthDef(\sdSpecPan, { |bus = 0, mix = 0|
+		var in = In.ar(bus, 2), m = Lag.kr(mix.clip(0, 1), 0.2), off = m <= 0.0001;
+		var sub = LPF.ar(LPF.ar(in, 200), 200), lo = LPF.ar(LPF.ar(in, 650), 650), hi = HPF.ar(HPF.ar(in, 2200), 2200);
+		var parts = [lo - sub, in - lo - hi, hi];
+		var out = sub + Mix(parts.collect { |x, i|
+			var at = ((SinOsc.kr(1 / [17, 11, 7][i], i * 2pi / 3) * [0.55, 0.75, 0.9][i] * m) + 1) * 0.25pi;
+			x * (2.sqrt * [at.cos, at.sin]);
+		});
+		PauseSelf.kr(off * (Sweep.kr(off) > 0.5));
+		ReplaceOut.ar(bus, out);
+	}).add;
+
+	// The space chopper's gate (`x_space_chop`): a return's level, which
+	// the sequencer opens and closes in time. Up in 6 ms, down in 18.
+	SynthDef(\sdChop, { |bus = 0, gain = 1|
+		ReplaceOut.ar(bus, In.ar(bus, 2) * LagUD.kr(gain.clip(0, 1), 0.006, 0.018));
+	}).add;
+
+	// The singing drums (`x_resonator`): the hats, the snare and the hand
+	// drums, over 240 Hz, through four resonances a quarter of a second
+	// long, tuned to the chord the sequencer gives (it moves there over
+	// 60 ms), each at a place of its own. Nothing under 220 Hz comes out.
+	SynthDef(\sdResonator, { |inHat = 0, inSnare = 0, inPerc = 0, out = 0, mix = 0, f0 = 0, f1 = 0, f2 = 0, f3 = 0|
+		var m = Lag.kr(mix.clip(0, 1), 0.1), off = m <= 0.0001;
+		var h = In.ar(inHat, 2), sn = In.ar(inSnare, 2), pc = In.ar(inPerc, 2);
+		var x = HPF.ar(HPF.ar(((h[0] + h[1]) * 0.5) + ((sn[0] + sn[1]) * 0.3) + ((pc[0] + pc[1]) * 0.4), 240), 240);
+		var sig = Mix([f0, f1, f2, f3].collect { |f, i|
+			var on = Lag.kr(f > 50, 0.05);
+			Pan2.ar(Ringz.ar(x, Lag.kr(f.clip(100, 4000), 0.06), 0.25) * on, [-0.7, 0.5, -0.35, 0.75][i]);
+		});
+		sig = HPF.ar(HPF.ar(LeakDC.ar(sig, 0.9995), 220), 220);
+		sig = (sig * 0.02).tanh * 1.6 * m;
+		PauseSelf.kr(off * (Sweep.kr(off) > 1.5));
+		Out.ar(out, sig);
+	}).add;
+
+	// The glitch catch (`x_glitch_catch`), across the desk's bus: what is
+	// over 180 Hz is kept for two seconds, and on a catch the last `len`
+	// seconds of it are played `reps` times in place of what is there
+	// (4 ms in and out). `mode` 0: each repeat two semitones higher than
+	// the one before. 1: left, right, left, and a low-pass that closes
+	// from 5 kHz to 700 Hz. 2: every other repeat backwards. 3: as it is.
+	// What is under 180 Hz is not touched.
+	SynthDef(\sdGlitch, { |bus = 0, buf = 0, t_catch = 0, len = 0.125, reps = 4, mode = 0|
+		var in = In.ar(bus, 2), hi = HPF.ar(HPF.ar(in, 180), 180), frames = BufFrames.kr(buf);
+		var wr = Phasor.ar(0, 1, 0, frames);
+		var ln = Latch.kr(len, t_catch).clip(0.01, 0.6), n = Latch.kr(reps, t_catch).clip(1, 16), md = Latch.kr(mode, t_catch).round;
+		var env = EnvGen.ar(Env([0, 1, 1, 0], [0.004, ((ln * n) - 0.008).max(0.004), 0.004]), t_catch);
+		var start = Latch.ar(wr, T2A.ar(t_catch)) - (ln * SampleRate.ir);
+		var el = Sweep.ar(t_catch, 1), k = (el / ln).floor.min(n - 1), ph = el - (k * ln);
+		var rate = Select.ar(K2A.ar(md.clip(0, 3)), [2 ** (k / 6), DC.ar(1), DC.ar(1), DC.ar(1)]);
+		var at = Select.ar(K2A.ar(md.clip(0, 3)), [ph * rate, ph, Select.ar(k % 2, [ph, ln - ph]), ph]);
+		var loop = BufRd.ar(2, buf, (start + (at * SampleRate.ir)).wrap(0, frames), 1, 2);
+		var side = Select.ar(k % 2, [DC.ar(1), DC.ar(0)]), isPong = (md - 1).abs < 0.5;
+		var pong = LPF.ar(loop * [side, 1 - side] * 1.4, (5000 * ((700 / 5000) ** (k / (n - 1).max(1)))).clip(500, 6000));
+		BufWr.ar(hi, buf, wr);
+		loop = Select.ar(K2A.ar(isPong), [loop, pong]);
+		ReplaceOut.ar(bus, in + ((loop - hi) * env));
+	}).add;
+
+	// Effects that listen (`x_fx_listen`), in two parts. Ahead of the
+	// effects: what the kick and the snare have over 150 Hz goes to the
+	// spring's send, 22 dB down at full, as a drum in the room rattles a
+	// tank. After them: a loud snare opens a ring modulator (a sine at
+	// 420 Hz) on the echo's return for a third of a second; and the bass's
+	// level lifts the chamber's return above 3.5 kHz, by up to 4 dB.
+	SynthDef(\sdListenA, { |inKick = 0, inSnare = 0, out = 0, mix = 0|
+		var m = Lag.kr(mix.clip(0, 1), 0.1), off = m <= 0.0001;
+		PauseSelf.kr(off * (Sweep.kr(off) > 0.5));
+		Out.ar(out, HPF.ar(In.ar(inKick, 2) + In.ar(inSnare, 2), 150) * 0.08 * m);
+	}).add;
+	SynthDef(\sdListenB, { |inSnare = 0, inBass = 0, echoBus = 0, chamberBus = 0, mix = 0|
+		var m = Lag.kr(mix.clip(0, 1), 0.1), off = m <= 0.0001;
+		var sn = In.ar(inSnare, 2), bs = In.ar(inBass, 2), e = In.ar(echoBus, 2), c = In.ar(chamberBus, 2);
+		var hit = Amplitude.kr((sn[0] + sn[1]) * 0.5, 0.001, 0.05) > 0.06;
+		var flare = EnvGen.kr(Env([0, 1, 0], [0.02, 0.31], [0, -3]), hit) * m;
+		var wet = HPF.ar(HPF.ar(e * SinOsc.ar(420) * 1.4, 160), 160);
+		var low = Amplitude.kr((bs[0] + bs[1]) * 0.5, 0.015, 0.18);
+		PauseSelf.kr(off * (Sweep.kr(off) > 0.5));
+		ReplaceOut.ar(echoBus, e + ((wet - e) * flare));
+		ReplaceOut.ar(chamberBus, BHiShelf.ar(c, 3500, 1, (low * 14).clip(0, 1) * 4 * m));
+	}).add;
+
+	// The vocoder as an instrument (`x_vocode_inst`, `x_vocode_src`;
+	// Eli, 2026-12-31: "what if it was that vocoder as instrument idea"),
+	// on the vocoder's strip. The carrier is the riddim's chord, rough: a
+	// synced saw and a folded sine on each of its notes. It is heard only
+	// through eighteen bands (the vocoder's own, 170 Hz to 7.2 kHz, set
+	// a fifth of the way down as a bigger mouth) that something else
+	// opens and closes: to a third of `src` the voice as an instrument;
+	// to two thirds the hats, the snare and the hand drums; above that a
+	// buzz through one of four vowels (oo, ah, ee, aw), which the
+	// sequencer steps and gates. Dark (nothing over 4.5 kHz) and nothing
+	// under 180 Hz.
+	SynthDef(\sdVocodeInst, { |inMic = 0, inHat = 0, inSnare = 0, inPerc = 0, out = 0, mix = 0, src = 0, f0 = 0, f1 = 0, f2 = 0, f3 = 0,
+			t_step = 0, vowel = 0, stepDur = 0.12|
+		var m = Lag.kr(mix.clip(0, 1), 0.1), off = m <= 0.0001;
+		var bands = Array.geom(18, 170, (7200 / 170) ** (1 / 17));
+		var mic = In.ar(inMic, 2), h = In.ar(inHat, 2), sn = In.ar(inSnare, 2), pc = In.ar(inPerc, 2);
+		var which = (src > 0.33) + (src > 0.67);
+		var v = vowel.round.clip(0, 3);
+		var fa = Lag.kr(Select.kr(v, [300, 730, 270, 570]), 0.03), fb = Lag.kr(Select.kr(v, [870, 1090, 2290, 840]), 0.03),
+			fc = Lag.kr(Select.kr(v, [2240, 2440, 3010, 2410]), 0.03);
+		var buzz = Saw.ar(110) + (WhiteNoise.ar * 0.1);
+		var mouthed = (BPF.ar(buzz, fa, 0.1) + (BPF.ar(buzz, fb, 0.1) * 0.7) + (BPF.ar(buzz, fc, 0.1) * 0.5))
+			* EnvGen.ar(Env([0, 1, 0], [0.005, stepDur.clip(0.03, 1) * 1.5], [0, -3]), t_step);
+		var mod = Select.ar(K2A.ar(which), [
+			HPF.ar((mic[0] + mic[1]) * 0.25, 170),
+			HPF.ar(((h[0] + h[1]) * 0.5) + ((sn[0] + sn[1]) * 0.3) + ((pc[0] + pc[1]) * 0.4), 200) * 3,
+			mouthed]);
+		var car = Mix([f0, f1, f2, f3].collect { |f|
+			var ff = f.clip(100, 4000), on = Lag.kr(f > 50, 0.05);
+			((SyncSaw.ar(ff, ff * 1.5) * 0.5) + ((SinOsc.ar(ff * 1.003) * 3).fold2(1) * 0.4)) * on;
+		}) * 0.3;
+		var sig = Mix(bands.collect { |f|
+			BPF.ar(car, f * 0.8, 0.16) * Amplitude.ar(BPF.ar(mod, f, 0.16), 0.005, 0.06);
+		});
+		sig = LPF.ar(HPF.ar(HPF.ar(LeakDC.ar(sig, 0.9995), 180), 180), 4500);
+		sig = (sig * 24).tanh * 0.5 * m;
+		PauseSelf.kr(off * (Sweep.kr(off) > 0.5));
+		Out.ar(out, sig ! 2);
+	}).add;
+
+	// One note of the voice as a synth (`x_mic_synth`): a place of a
+	// recording where the voice has a pitch, read in grains of about
+	// 40 ms (a whole number of that pitch's periods), two at a time under
+	// a Hann window, at the speed that makes its pitch the note's. Where
+	// the grains are read from moves on through the note and back and
+	// forth by 60 ms, so the vowel changes; each start is up to 3 ms off.
+	// Driven a little to one side, through a low-pass that the level
+	// opens. Nothing under 220 Hz.
+	SynthDef(\sdMicSynth, { |out = 0, buf = 0, start = 0, f0 = 220, freq = 440, dur = 0.5, amp = 1, pan = 0, gain = 1|
+		var rate = (freq / f0.max(40)).clip(0.25, 4), glen = (0.04 * f0).round.max(1) / f0.max(40);
+		var tr = Impulse.ar(2 * rate / glen);
+		var at = start + 0.03 + Line.kr(0, 0.05, dur.max(0.05)) + (LFTri.kr(1.3) * 0.06) + TRand.ar(-0.003, 0.003, tr);
+		var env = EnvGen.ar(Env.linen(0.02, dur.max(0.05), 0.12, 1, \sine), doneAction: 2);
+		var sig = GrainBuf.ar(1, tr, glen / rate, buf, rate * BufRateScale.kr(buf), (at / BufDur.kr(buf)).clip(0, 1), 2, 0, -1, 16);
+		var gL = (1 - pan.max(0)).clip(0, 1), gR = (1 + pan.min(0)).clip(0, 1);
+		sig = HPF.ar(HPF.ar(LeakDC.ar(sig, 0.9995), 220), 220);
+		sig = ((sig * 3) + (0.2 * (sig * 3).squared)).tanh;
+		sig = RLPF.ar(sig, (900 + (3600 * amp.clip(0, 1))).clip(500, 6000), 0.6);
+		sig = HPF.ar(sig, 220) * env * amp * 0.09 * gain;
+		Out.ar(out, [sig * gL, sig * gR]);
 	}).add;
 
 	// A slice of a microphone recording. It is high-passed and soft-clipped
@@ -958,6 +1145,23 @@
 			// tunnel's ringing too.
 			ring = Synth(\sdRingMod, [\bus, inBus[\echo]], fxGroup, \addToTail);
 			deskOut = Synth(\sdDeskOut, [\in, deskBus, \out, mixBus], outGroup);
+			// MORE_CREATIVE_SOUNDS.md. On the returns, after the ring
+			// modulator: the listening effects, the three bands, the chopper.
+			listenB = Synth(\sdListenB, [\inSnare, inBus[\snare], \inBass, inBus[\bass], \echoBus, inBus[\echo], \chamberBus, inBus[\chamber]], fxGroup, \addToTail);
+			specPans = [\echo, \chamber].collect { |n| Synth(\sdSpecPan, [\bus, inBus[n]], fxGroup, \addToTail) };
+			chops = [\echo, \chamber].collect { |n| Synth(\sdChop, [\bus, inBus[n]], fxGroup, \addToTail) };
+			// Ahead of the effects: the drums into the spring's send.
+			listenA = Synth(\sdListenA, [\inKick, inBus[\kick], \inSnare, inBus[\snare], \out, sendBus[fxNames.indexOf(\spring)]], fxGroup, \addToHead);
+			// The singing drums, straight to the desk.
+			resonator = Synth(\sdResonator, [\inHat, inBus[\hat], \inSnare, inBus[\snare], \inPerc, inBus[\perc], \out, deskBus], fxGroup, \addToTail);
+			// The vocoder as an instrument, ahead of the strips, into the
+			// vocoder's.
+			vocodeInst = Synth(\sdVocodeInst, [\inMic, inBus[\mic], \inHat, inBus[\hat], \inSnare, inBus[\snare], \inPerc, inBus[\perc],
+				\out, inBus[\news]], stripGroup, \addToHead);
+			// The glitch catch, across the desk's bus ahead of the way out.
+			glitchBuf = Buffer.alloc(s, (s.sampleRate * 2).asInteger, 2);
+			glitch = Synth(\sdGlitch, [\bus, deskBus, \buf, glitchBuf], deskOut, \addBefore);
+			glitch.run(false);
 
 			// ---- the parameter table -------------------------------------
 			// Where the two outside strips start. The microphone is nearly
@@ -1142,8 +1346,50 @@
 			add.(\x_lead_weird, 0, 1, 0, { |v| ctx[\ngLeadWeird] = v });
 			add.(\x_lead_style, 0, 1, 0, { });
 			// The sequencer's:
-			[\x_mic_collage, \x_mic_choir, \x_stereo_story, \x_space_chop, \x_glitch_catch, \x_world_rhythm, \x_mutate, \x_exotic_scale,
-				\x_wildcard].do { |k| add.(k, 0, 1, 0, { }) };
+			[\x_mic_collage, \x_mic_choir, \x_stereo_story, \x_space_chop, \x_world_rhythm, \x_mutate, \x_exotic_scale,
+				\x_wildcard, \x_mic_synth].do { |k| add.(k, 0, 1, 0, { }) };
+			// The desk's. Each synth pauses itself at 0 and is started
+			// again here.
+			add.('echo.pingpong', 0, 1, 0, { |v| fx[\echo].set(\pingpong, v) });
+			add.(\x_tape_age, 0, 1, 0, { |v| fx[\echo].set(\age, v) });
+			// (Movement, `x_stereo_move`: each of five strips drifts round
+			// its place, on a period of its own. The same as `ORBIT` in the
+			// browser engine.)
+			add.(\x_stereo_move, 0, 1, 0, { |v|
+				[\hat, 0.3, 13, \perc, 0.3, 17, \sigh, 0.4, 23, \stab, 0.3, 29, \drone, 0.7, 37].clump(3).do { |e|
+					strips[e[0]] !? { |st| st.set(\orbit, e[1] * v, \orbSecs, e[2]) } };
+			});
+			add.(\x_spectral_pan, 0, 1, 0, { |v| specPans.do { |x| x.set(\mix, v); if(v > 0.0001) { x.run(true) } } });
+			add.(\x_resonator, 0, 1, 0, { |v| resonator.set(\mix, v); if(v > 0.0001) { resonator.run(true) } });
+			add.(\x_fx_listen, 0, 1, 0, { |v| [listenA, listenB].do { |x| x.set(\mix, v); if(v > 0.0001) { x.run(true) } } });
+			add.(\x_vocode_inst, 0, 1, 0, { |v| vocodeInst.set(\mix, v); if(v > 0.0001) { vocodeInst.run(true) } });
+			add.(\x_vocode_src, 0, 1, 0, { |v| vocodeInst.set(\src, v) });
+			add.(\x_glitch_catch, 0, 1, 0, { |v| glitch.run(v > 0.0001) });
+			// What the sequencer tells these: the returns' gate, the width
+			// of what is over 220 Hz, the chord, a catch, a vowel, a snag.
+			// Each is sent only when it changes.
+			ctx[\spaceChop] = { |g, when = 0.05|
+				if((g - chopNow).abs > 0.0001) { chopNow = g; chops.do { |x| s.sendBundle(when.max(0.01), x.setMsg(\gain, g)) } };
+			};
+			ctx[\stereoWidth] = { |w, when = 0.05|
+				if((w - widthNow).abs > 0.0001) { widthNow = w; s.sendBundle(when.max(0.01), deskOut.setMsg(\width, w)) };
+			};
+			ctx[\chordTones] = { |freqs|
+				var f = (freqs ++ [0, 0, 0, 0]).keep(4);
+				if(f != tonesNow) {
+					tonesNow = f;
+					[resonator, vocodeInst].do { |x| x.set(\f0, f[0], \f1, f[1], \f2, f[2], \f3, f[3]) };
+				};
+			};
+			ctx[\glitchCatch] = { |len, reps, mode, when = 0.05|
+				s.sendBundle(when.max(0.01), glitch.setMsg(\len, len, \reps, reps, \mode, mode, \t_catch, 1));
+			};
+			ctx[\vocodeStep] = { |vowel, stepDur, when = 0.05|
+				s.sendBundle(when.max(0.01), vocodeInst.setMsg(\vowel, vowel, \stepDur, stepDur, \t_step, 1));
+			};
+			ctx[\tapeSnag] = { |secs, when = 0.05|
+				s.sendBundle(when.max(0.01), fx[\echo].setMsg(\snagAmt, secs, \t_snag, 1));
+			};
 			// The ring modulator on the echo's return, and its sine's pitch:
 			// fixed under a half, tuned to the key from a half. The synth
 			// pauses itself at 0 and is started again here.
@@ -2102,6 +2348,27 @@
 							\gain, 5 * (-22 - (values['mic.fader'.asSymbol] ? -22)).clip(-14, 14).dbamp],
 						\addToHead));
 				};
+			};
+			// One note of the voice as a synth (`x_mic_synth`): `a` picks the
+			// recording and `pos` one of its loud places; the first place
+			// from there on that has a pitch is the one played (and with
+			// none, the place itself, taken for 220 Hz). False where there
+			// is no recording to play.
+			ctx[\micSynth] = { |a, pos, freq, dur, amp, pan, when = 0.05|
+				var list = clips[\mic];
+				if((list.size > 0) and: { values[\mic_on] > 0.5 }) {
+					var buf = list[(a * list.size).floor.asInteger.clip(0, list.size - 1)];
+					var spots = clipSpots[buf.bufnum] ? [], f0s = clipF0[buf.bufnum] ? [];
+					var k0 = if(spots.size > 0) { (pos * spots.size).floor.asInteger.clip(0, spots.size - 1) } { 0 };
+					var k = (0..(spots.size - 1).max(0)).collect { |j| (k0 + j) % spots.size.max(1) }.detect { |j| (f0s[j] ? 0) > 0 } ? k0;
+					var start = if(spots.size > 0) { spots[k] } { pos * (clipDur.(buf) - 0.3).max(0) };
+					var f0 = if((f0s[k] ? 0) > 0) { f0s[k] } { 220 };
+					s.sendBundle(when.max(0.01), Synth.basicNew(\sdMicSynth, s).newMsg(srcGroup,
+						[\out, inBus[\mic].index, \buf, buf.bufnum, \start, start, \f0, f0, \freq, freq, \dur, dur, \amp, amp, \pan, pan,
+							\gain, 5 * (-22 - (values['mic.fader'.asSymbol] ? -22)).clip(-14, 14).dbamp],
+						\addToHead));
+					true;
+				} { false };
 			};
 			// One spoken line (or chopped/varied MC phrase), on the chord given.
 			// (`maxDur`: no longer than this, and no held last vowel.)

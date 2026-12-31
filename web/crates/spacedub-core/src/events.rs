@@ -165,7 +165,27 @@ pub mod ctl {
     pub const VC_MIX: usize = B + 77;
     pub const VC_SRC: usize = B + 78;
     pub const MS_MIX: usize = B + 79;
-    pub const N: usize = B + 80;
+    /// What the sequencer tells the new machines (not dials): the width
+    /// of what is over 220 Hz (1 at rest), the returns' gate (1), the
+    /// chord's four notes in Hz, a glitch catch (a new number is a catch)
+    /// and its length, repeats and kind, a vowel's step (the same) with
+    /// which vowel and how long a sixteenth is, and a snag of the tape
+    /// (the same) with how far the head falls behind.
+    pub const SQ_WIDTH: usize = B + 80;
+    pub const SQ_CHOP: usize = B + 81;
+    pub const SQ_F0: usize = B + 82; // +0 to +3
+    pub const GL_ID: usize = B + 86;
+    pub const GL_LEN: usize = B + 87;
+    pub const GL_REPS: usize = B + 88;
+    pub const GL_MODE: usize = B + 89;
+    pub const VC_STEP_ID: usize = B + 90;
+    pub const VC_VOWEL: usize = B + 91;
+    pub const VC_STEPDUR: usize = B + 92;
+    pub const TP_SNAG_ID: usize = B + 93;
+    pub const TP_SNAG_AMT: usize = B + 94;
+    /// `x_glitch_catch` over 0: the catcher keeps what it hears.
+    pub const GL_ON: usize = B + 95;
+    pub const N: usize = B + 96;
 
     /// What every control is before the desk has set it: the SynthDefs'
     /// own defaults.
@@ -198,6 +218,9 @@ pub mod ctl {
         c[CL_PITCH] = 0.5;
         c[DB_SNAP] = 0.3;
         c[BAND_TRIM] = 0.398_107_17;
+        c[SQ_WIDTH] = 1.0;
+        c[SQ_CHOP] = 1.0;
+        c[VC_STEPDUR] = 0.12;
         c
     }
 }
@@ -510,6 +533,10 @@ pub enum Event {
     /// in grains of `grain` seconds that repeat: `x_mic_stretch`.)
     MicPlay { frame: u64, clip: u16, start: f32, dur: f32, amp: f32, rate: f32, tone: f32, pan: f32, stretch: f32, grain: f32, drive: f32, snap: f32, gain: f32, sweep: f32, spot: f32, tune: f32, rev: f32, droop: f32, soft: f32 },
     NewsPlay { frame: u64, clip: u16, start: f32, dur: f32, rate: f32, freqs: [f32; 4], breath: f32, pulse: f32, pulse_hz: f32, pan: f32, x: NewsExtra },
+    /// One note of the voice as a synth (`x_mic_synth`): `spot` picks one
+    /// of the recording's loud places, and the first from there on that
+    /// has a pitch is played.
+    MicSynth { frame: u64, clip: u16, spot: f32, freq: f32, dur: f32, amp: f32, pan: f32, gain: f32 },
     TapeSeek { frame: u64, pos: f32 },
     /// A calibration tone: kind 0 sine, 1 sweep, 2 pink, 3 development
     /// sine (uncapped, tests only). `a` is the frequency (the sweep's
@@ -534,6 +561,7 @@ impl Event {
             | Event::Gate { frame }
             | Event::Strike { frame }
             | Event::MicPlay { frame, .. }
+            | Event::MicSynth { frame, .. }
             | Event::NewsPlay { frame, .. }
             | Event::TapeSeek { frame, .. }
             | Event::Beat { frame } => *frame,
@@ -560,6 +588,7 @@ impl Event {
                 put(1.0, *frame, &a)
             }
             Event::Duck { frame } => put(2.0, *frame, &[]),
+            Event::MicSynth { frame, clip, spot, freq, dur, amp, pan, gain } => put(14.0, *frame, &[*clip as f64, *spot as f64, *freq as f64, *dur as f64, *amp as f64, *pan as f64, *gain as f64]),
             Event::Strike { frame } => put(3.0, *frame, &[]),
             Event::MicPlay { frame, clip, start, dur, amp, rate, tone, pan, stretch, grain, drive, snap, gain, sweep, spot, tune, rev, droop, soft } => {
                 put(4.0, *frame, &[*clip as f64, *start as f64, *dur as f64, *amp as f64, *rate as f64, *tone as f64, *pan as f64, *stretch as f64, *grain as f64, *drive as f64, *snap as f64, *gain as f64, *sweep as f64, *spot as f64, *tune as f64, *rev as f64, *droop as f64, *soft as f64])
@@ -639,6 +668,7 @@ impl Event {
             11 => Event::Beat { frame },
             12 => Event::Panic,
             13 => Event::Gate { frame },
+            14 => Event::MicSynth { frame, clip: g(0) as u16, spot: g(1), freq: g(2), dur: g(3), amp: g(4), pan: g(5), gain: g(6) },
             _ => return None,
         };
         Some((ev, 3 + n))

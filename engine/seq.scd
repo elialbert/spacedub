@@ -37,7 +37,26 @@
 	// drop (`x_drop_gap`) nothing is played but the one sound that has it
 	// to itself: a note begun there on a cut strip would ring on over the
 	// drop when the strip opened.
-	var hush = false, note = { |voice, when, args| if(hush.not) { band.note(voice, when, args) } };
+	// (The voice as a synth, `x_mic_synth`: with it up the lead's notes
+	// are played by a loop of a recording, where there is one, and not by
+	// the band; and over a half the pad's chords have a quiet layer of it,
+	// three notes of each, spread, none under 220 Hz. Which recording and
+	// which place of it is the sequencer's, new every thirty-two bars.)
+	var micSynthAt = [0, 0], argOf = { |args, key, else| var i = args.indexOf(key); if(i.notNil) { args[i + 1] } { else } };
+	var hush = false, note = { |voice, when, args|
+		if(hush.not) {
+			var xs = if(tracing) { 0 } { (ctx[\deskGet] !? { |g| g.(\x_mic_synth) }) ? 0 };
+			if((xs > 0) and: { voice == \melodica } and: { (ctx[\micSynth] !? { |f| f.(micSynthAt[0], micSynthAt[1], argOf.(args, \freq, 440), argOf.(args, \dur, 0.5),
+					(argOf.(args, \amp, 0.4) * 2.5).min(1.3), argOf.(args, \pan, 0), when) }) ? false }) { } { band.note(voice, when, args) };
+			if((xs > 0.5) and: { voice == \organ } and: { argOf.(args, \attack, 0) >= 0.15 }) {
+				argOf.(args, \freqs, []).keep(3).do { |f, i|
+					while { f < 220 } { f = f * 2 };
+					ctx[\micSynth] !? { |g| g.(micSynthAt[0], micSynthAt[1], f, argOf.(args, \dur, 1) + argOf.(args, \attack, 0),
+						(argOf.(args, \amp, 0.2) * 2.5 * 0.5).min(1), [-0.7, 0, 0.7][i], when) };
+				};
+			};
+		};
+	};
 	var noStory = (on: false, trip: false, tripFirst: false, intro: false, outro: false);
 	var noBi = (main: false, small: false, active: false, xd: 0, inThrow: false, throwSpring: false, inBreak: false, inBuild: false, inGap: false, inPeak: false, breakProg: 0, buildProg: 0,
 		buildBars: 4, buildStep: 0, gapSteps: 0, gapStep: 0, cueKind: 0, dropNow: false, riserStart: 0, isFloor: false,
@@ -2241,6 +2260,87 @@
 				};
 				if(mu[\ratchet]) { ctx[\micNote].(aM, pM, 2 ** (semi / 12), stepDur * 0.4, amp * 0.6, tn, pan, drv, swp, rootHz, t + (stepDur * 0.5)) };
 			};
+		};
+		// MORE_CREATIVE_SOUNDS.md: what the sequencer tells the desk's new
+		// machines. With the dials at 0 nothing is sent.
+		micSynthAt = [hash.(seed, bar div: 32, 461), hash.(seed, bar div: 32, 463)];
+		if(tracing.not) {
+			// The chord, an octave up from middle C, for the singing drums
+			// and the vocoder as an instrument.
+			if(((get.(\x_resonator) ? 0) > 0) or: { (get.(\x_vocode_inst) ? 0) > 0 }) {
+				ctx[\chordTones] !? { |f| f.(chordHz.(chord, 60, 4)) };
+			};
+			// The stereo story (`x_stereo_story`): over the last four bars of
+			// a build what is over 220 Hz narrows, to 18% of its width at
+			// full by the breath; from the drop it is 135% and comes back
+			// over eight bars.
+			{
+				var x = get.(\x_stereo_story) ? 0, w = 1;
+				if((x > 0) and: { bi[\active] }) {
+					var left = (bi[\buildBars] * 16) - bi[\buildStep];
+					if(bi[\inGap]) { w = 1 - (0.82 * x) } {
+						if(bi[\inBuild] and: { left <= 64 }) { w = 1 - (0.82 * x * (1 - (left / 64))) } {
+							if(bi[\inPeak] and: { bi[\sinceDrop] < 128 }) { w = 1 + (0.35 * x * (1 - (bi[\sinceDrop] / 128))) };
+						};
+					};
+				};
+				ctx[\stereoWidth] !? { |f| f.(w, t) };
+			}.value;
+			// The space chopper (`x_space_chop`): the chamber's and the echo's
+			// returns are open on the sixteenths of a figure and down by up to
+			// 24 dB between them. The figure is one of four, new every
+			// sixteen bars (a dub figure, Euclid's five and seven, a lope of
+			// six), or the groove palette's.
+			{
+				var x = get.(\x_space_chop) ? 0, g = 1;
+				if((x > 0) and: { inLock.not } and: { beatless.not }) {
+					var pal = palOf.value, hk = (hash.(seed, bar div: 16, 5701) * 4).floor.asInteger.min(3);
+					var fig = if(pal > 0) { worldFig.(pal, hk, bar) } {
+						[[0, 3, 6, 8, 10, 13], worldFig.(5, 0, bar), worldFig.(5, 1, bar), [0, 3, 5, 8, 11, 13]][hk] };
+					if(fig.includes(step).not) { g = (-24 * x).dbamp };
+				};
+				ctx[\spaceChop] !? { |f| f.(g, t) };
+			}.value;
+			// The glitch catch (`x_glitch_catch`): in the last bar of an
+			// eight-bar phrase, at odds of half the dial and never two phrases
+			// running, the last beat or the last two are a catch: a slice of
+			// a sixteenth, an eighth, a thirty-second or a triplet, repeated
+			// to the bar line, in one of the catcher's four ways (the fourth
+			// is an eighth, a sixteenth, then two thirty-seconds).
+			{
+				var x = get.(\x_glitch_catch) ? 0, ph = bar div: 8;
+				if((x > 0) and: { inLock.not } and: { beatless.not } and: { (bar % 8) == 7 } and: { hash.(seed, ph, 5101) < (0.5 * x) }
+						and: { hash.(seed, ph - 1, 5101) >= (0.5 * x) }) {
+					var mode = (hash.(seed, ph, 5102) * 4).floor.asInteger.min(3), from = if(hash.(seed, ph, 5103) < 0.5) { 12 } { 8 };
+					if(mode == 3) {
+						[[12, 2, 1], [14, 1, 1], [15, 0.5, 2]].do { |e| if(step == e[0]) { ctx[\glitchCatch] !? { |f| f.(stepDur * e[1], e[2], 3, t) } } };
+					} {
+						if(step == from) {
+							var len = stepDur * [1, 2, 0.5, 0.667][(hash.(seed, ph, 5104) * 4).floor.asInteger.min(3)];
+							ctx[\glitchCatch] !? { |f| f.(len, (((16 - from) * stepDur) / len).round.clip(2, 16), mode, t) };
+						};
+					};
+				};
+			}.value;
+			// The vocoder's stepped vowels (`x_vocode_src` over two thirds):
+			// on a figure of the groove palette, one of two vowels, the two
+			// new every sixteen bars.
+			if(((get.(\x_vocode_inst) ? 0) > 0) and: { (get.(\x_vocode_src) ? 0) > 0.67 } and: { inLock.not } and: { beatless.not }) {
+				var sec = bar div: 16, fig = worldFig.(palOf.value, (hash.(seed, sec, 5801) * 4).floor.asInteger.min(3) + (bar % 2), bar);
+				if(fig.includes(step)) {
+					var one = (hash.(seed, sec, 5802) * 4).floor.asInteger.min(3), two = (one + 1 + (hash.(seed, sec, 5803) * 3).floor.asInteger.min(2)) % 4;
+					ctx[\vocodeStep] !? { |f| f.(if(hash.(seed, n, 5804) < 0.5) { one } { two }, stepDur, t) };
+				};
+			};
+			// A snag of the tape (`x_tape_age`): in one bar of eighteen at
+			// full, on one sixteenth of it, the echo's pitch dips by 1.5 to
+			// 4 semitones.
+			{
+				var x = get.(\x_tape_age) ? 0;
+				if((x > 0) and: { hash.(seed, bar, 5901) < (x / 18) } and: { step == (hash.(seed, bar, 5902) * 16).floor.asInteger.min(15) }) {
+					ctx[\tapeSnag] !? { |f| f.(0.09 * (1 - (2 ** ((1.5 + (2.5 * hash.(seed, bar, 5903))).neg / 12))), t) };
+				};
+			}.value;
 		};
 		// Clicks and taps (`x_micro`): two small sounds on the hand drums'
 		// strip, each going round in a cycle of its own, five sixteenths

@@ -385,6 +385,22 @@ pub struct Echo {
     sh_on_r: Ramp,
     sh_hp: Biquad,
     sh_live: bool,
+    // Ping-pong (`echo.pingpong`): the second head, on the right, and the
+    // loop through it. The tape's age (`x_tape_age`): the right side's
+    // low-pass, and a snag.
+    pp_lag: Lag,
+    pp_r: Ramp,
+    delay_r: Delay,
+    loop_prev_r: [f32; SUB],
+    dr_r: Ramp,
+    hp_r: Biquad,
+    lp_r: Biquad,
+    dc_r: LeakDc,
+    pp_live: bool,
+    age_lag: Lag,
+    age_lp: Biquad,
+    snag_id: f32,
+    snag: Env,
     sr: f32,
 }
 
@@ -434,6 +450,19 @@ impl Echo {
             sh_on_r: Ramp::default(),
             sh_hp: Biquad::default(),
             sh_live: false,
+            pp_lag: Lag::new(0.1, kr),
+            pp_r: Ramp::default(),
+            delay_r: Delay::new(2.7, sr),
+            loop_prev_r: [0.0; SUB],
+            dr_r: Ramp::default(),
+            hp_r: Biquad::default(),
+            lp_r: Biquad::default(),
+            dc_r: LeakDc::new(0.999, sr),
+            pp_live: false,
+            age_lag: Lag::new(0.1, kr),
+            age_lp: Biquad::default(),
+            snag_id: 0.0,
+            snag: Env::default(),
             sr,
         }
     }
@@ -452,7 +481,40 @@ impl Echo {
         }
         // Moving the time bends the pitch of what is in the loop, as
         // moving a tape head does.
-        let t = self.t2.next(self.t1.next(clipf(c[ctl::E_TIME], 0.03, 2.0)));
+        let mut t = self.t2.next(self.t1.next(clipf(c[ctl::E_TIME], 0.03, 2.0)));
+        // A snag of the tape (`x_tape_age`): the head falls behind over
+        // 90 ms and catches up in 50, so the pitch dips and comes back.
+        if c[ctl::TP_SNAG_ID] != self.snag_id {
+            self.snag_id = c[ctl::TP_SNAG_ID];
+            self.snag = Env::new(&[0.0, 1.0, 0.0], &[0.09, 0.05], &[Curve::Lin]);
+        }
+        if !self.snag.done {
+            t += self.snag.next(kr) * clipf(c[ctl::TP_SNAG_AMT], 0.0, 0.05);
+        }
+        // Ping-pong (`echo.pingpong`): a second head that hears the first
+        // and is on the right, and the loop closed through it. At 0 none
+        // of it runs and the loop is the single head's, as it was.
+        let pp = self.pp_lag.next(clipf(c[ctl::EC_PINGPONG], 0.0, 1.0));
+        let ponging = pp > 1e-4 || self.pp_r.cur > 1e-4;
+        if ponging {
+            if !self.pp_live {
+                self.pp_live = true;
+                self.delay_r.clear();
+                self.loop_prev_r = [0.0; SUB];
+                self.hp_r = Biquad::default();
+                self.lp_r = Biquad::default();
+                self.dr_r = Ramp::default();
+            }
+            self.pp_r.target(pp);
+        } else if self.pp_live {
+            self.pp_live = false;
+            self.pp_r.snap(0.0);
+        }
+        // (The tape's age: the right side up to a fifth duller.)
+        let old = self.age_lag.next(clipf(c[ctl::TP_AGE], 0.0, 1.0));
+        if old > 1e-4 {
+            self.age_lp.target(lpf(clipf(c[ctl::E_HI], 300.0, 12000.0) * 0.8, sr));
+        }
         let wow = c[ctl::E_WOW];
         let md = 1.0 + (self.wow1.step2(0.6, kr, rng) * 0.004 * wow) + (self.wow_sin.next(0.9, 1.0 / kr) * 0.0015 * wow) + (self.flut.step2(11.0, kr, rng) * 0.0008 * c[ctl::E_FLUTTER]);
         // The loop comes back one control block late: take that off.
@@ -463,6 +525,12 @@ impl Echo {
         self.d2_r.target(d2 * sr);
         let lo = hpf(clipf(c[ctl::E_LO], 20.0, 2000.0), sr);
         let hi = lpf(clipf(c[ctl::E_HI], 300.0, 12000.0), sr);
+        if ponging {
+            self.dr_r.target(clipf(t * md, 0.005, 2.5) * sr);
+            self.hp_r.target(lo);
+            self.lp_r.target(lpf(clipf(c[ctl::E_HI], 300.0, 12000.0) * 0.88, sr));
+        }
+        let mut loop_now_r = [0.0f32; SUB];
         self.hp.target(lo);
         self.lp.target(hi);
         let h2 = self.h2_lag.next(clipf(c[ctl::E_HEAD2], 0.0, 1.0));
@@ -505,7 +573,13 @@ impl Echo {
             // hard.
             let x = (self.in_hp.next((input[0][i] + input[1][i]) * 0.5) * 4.0).tanh();
             let g = self.g_r.next();
-            self.delay.write(x + self.loop_prev[i] * g);
+            let ppv = if ponging { self.pp_r.next() } else { 0.0 };
+            if ponging {
+                let lp = self.loop_prev[i];
+                self.delay.write(x + (lp + (self.loop_prev_r[i] - lp) * ppv) * g);
+            } else {
+                self.delay.write(x + self.loop_prev[i] * g);
+            }
             let ds = self.d_r.next();
             let mut y = self.delay.tap_c(ds);
             y = self.lp.next(self.hp.next(y));
@@ -548,6 +622,18 @@ impl Echo {
                 r = r * (1.0 - h * 0.6) + y2 * h;
                 l += 0.25 * y2 * h;
             }
+            if ponging {
+                self.delay_r.write(loop_now[i]);
+                let mut yr = self.delay_r.tap_c(self.dr_r.next());
+                yr = self.lp_r.next(self.hp_r.next(yr));
+                yr = sanitize((self.dc_r.next(yr) * drive).tanh() / drive);
+                loop_now_r[i] = yr;
+                l = l * (1.0 - ppv) + y * 1.4 * ppv;
+                r = r * (1.0 - ppv) + yr * 1.4 * ppv;
+            }
+            if old > 1e-4 {
+                r += (self.age_lp.next(r) - r) * old;
+            }
             if !l.is_finite() {
                 l = 0.0;
             }
@@ -558,6 +644,7 @@ impl Echo {
             out[1][i] += r;
         }
         self.loop_prev = loop_now;
+        self.loop_prev_r = loop_now_r;
     }
 }
 
@@ -1767,6 +1854,11 @@ pub struct DeskOut {
     mk_r: Ramp,
     hp1: [Biquad; 2],
     hp2: [Biquad; 2],
+    // The stereo story (`x_stereo_story`): the width's lag and the split.
+    w_lag: Lag,
+    w_r: Ramp,
+    w_hp: [[Biquad; 2]; 2],
+    w_live: bool,
     sr: f32,
 }
 impl DeskOut {
@@ -1790,11 +1882,38 @@ impl DeskOut {
             mk_r: Ramp::default(),
             hp1: [Biquad::default(); 2],
             hp2: [Biquad::default(); 2],
+            w_lag: Lag::new(0.05, kr),
+            w_r: Ramp::default(),
+            w_hp: [[Biquad::default(); 2]; 2],
+            w_live: false,
             sr,
         }
     }
     pub fn process(&mut self, io: &mut Stereo, c: &[f32]) {
         let sr = self.sr;
+        // The stereo story (`x_stereo_story`): what differs between the two
+        // sides over 220 Hz, by `width` times, which the sequencer moves.
+        // At 1 none of it runs.
+        let w = self.w_lag.next(clipf(c[ctl::SQ_WIDTH], 0.0, 2.0)) - 1.0;
+        if w.abs() > 1e-4 || self.w_r.cur.abs() > 1e-4 {
+            if !self.w_live {
+                self.w_live = true;
+                self.w_hp = [[Biquad::new(hpf(220.0, sr)); 2]; 2];
+                self.w_r.snap(0.0);
+            }
+            self.w_r.target(w);
+            for i in 0..SUB {
+                let hl = self.w_hp[0][0].next(io[0][i]);
+                let hl = self.w_hp[0][1].next(hl);
+                let hr = self.w_hp[1][0].next(io[1][i]);
+                let hr = self.w_hp[1][1].next(hr);
+                let side = (hl - hr) * 0.5 * self.w_r.next();
+                io[0][i] += side;
+                io[1][i] -= side;
+            }
+        } else {
+            self.w_live = false;
+        }
         let f = self.f_lag.next(clipf(c[ctl::D_SWEEP], 20.0, 8000.0));
         let us = self.use_lag.next(if f > 21.0 { 1.0 } else { 0.0 });
         let hp_on = us > 1e-5 || self.use_r.cur > 1e-5;
