@@ -2805,6 +2805,38 @@ impl Controller {
                 }
             }
         }
+        // The voice as an instrument (`x_mic_inst`): short slices of one
+        // microphone recording on the sixteenths, a figure in a cycle of
+        // three, five, six or seven against the bar. See seq.scd.
+        let x_inst = self.get("x_mic_inst");
+        if x_inst > 0.0 && !in_lock && !beatless && self.seq.trace.is_none() && self.clip_count("mic") > 0 {
+            let sec = bar.div_euclid(16);
+            let k = n - (sec * 256);
+            let per: i64 = [3, 5, 6, 7][((hash(seed, sec as f64, 401.0) * 4.0).floor() as usize).min(3)];
+            let kp = k.rem_euclid(per);
+            let at = (sec * 16 + kp) as f64;
+            if hash(seed, at, 403.0) < (0.2 + (0.8 * x_inst)) {
+                let slice = ((hash(seed, at, 407.0) * 4.0).floor() as i64).min(3);
+                let pos = hash(seed, (sec.div_euclid(2) * 8 + slice) as f64, 409.0);
+                let rate = 2f64.powf([0.0, 0.0, 7.0, 12.0, -5.0, 3.0, 10.0, 5.0][((hash(seed, at, 411.0) * 8.0).floor() as usize).min(7)] / 12.0);
+                let dur = step_dur * if hash(seed, at, 413.0) < 0.25 { 1.9 } else { 0.85 };
+                let (hc, ht) = (hash(seed, sec as f64, 415.0), hash(seed, sec as f64, 416.0));
+                let tn = if ht < 0.33 {
+                    0.7
+                } else if ht < 0.55 {
+                    -0.6
+                } else {
+                    0.0
+                };
+                let amp = 0.6 + (0.4 * hash(seed, at, 417.0));
+                let pan = if kp % 2 == 1 { 0.35 } else { -0.35 };
+                let a = hash(seed, sec.div_euclid(2) as f64, 405.0);
+                self.mic_note(a, pos, rate, dur, amp, tn, pan, hc * 0.9, t);
+                if hash(seed, at, 419.0) < (0.15 * x_inst) {
+                    self.mic_note(a, pos, rate, step_dur * 0.42, amp * 0.7, tn, -pan, hc * 0.9, t + (step_dur * 0.5));
+                }
+            }
+        }
         // Clicks and taps (`x_micro`): two small sounds on the hand drums'
         // strip, each going round in a cycle of its own, five sixteenths
         // and seven, against the sixteen of the bar. Which has which, and

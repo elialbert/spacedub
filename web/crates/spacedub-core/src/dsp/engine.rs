@@ -223,12 +223,13 @@ impl Engine {
                 }
             }
             Event::Strike { .. } => self.spring.strike(&mut self.rng),
-            Event::MicPlay { clip, start, dur, amp, rate, tone, pan, stretch, grain, .. } => {
+            Event::MicPlay { clip, start, dur, amp, rate, tone, pan, stretch, grain, drive, snap, gain, .. } => {
                 if let Some(c) = self.mic_clips.get(clip as usize) {
                     self.born += 1;
                     let i = self.mic.iter().position(|m| !m.on).unwrap_or((self.born % 6) as usize);
                     self.mic[i].start(clip as usize, c, start, dur, amp, rate, tone, pan, wait, self.sr);
                     self.mic[i].stretch(stretch, grain, self.sr);
+                    self.mic[i].played(drive, snap, gain, dur);
                 }
             }
             Event::NewsPlay { clip, start, dur, rate, freqs, breath, pulse, pulse_hz, pan, x, .. } => {

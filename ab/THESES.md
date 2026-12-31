@@ -465,3 +465,40 @@ that have it where the preset has none (clap and shaker at 50%; the
 clave as the main hits of a machine percussion figure, no cowbell or
 toms). Both engines, parity passages 96 and 97. On in `techno` only:
 30%, 35%, 15%. Not heard by him. Which other genres: ask.
+
+## What he wants next (2026-12-31, late afternoon, in chat)
+
+In his words, in the order he said them:
+
+1. **The voice as an instrument.** "what really makes it for me is often
+   a sample of someone singing, that gets used in fun beat-driven ways";
+   "let's use the recorded samples. chop and mix and distort in ways
+   that are interesting. play them as an instrument instead of an
+   effect." Built as `x_mic_inst` (below).
+2. **Stereo.** "another thing we havent played with yet very much is
+   stereo separation, right? besides the one acid thinger". Measured: a
+   render of `techno` has its side 38 to 42 dB under its middle, so the
+   mix is close to mono. Nothing built.
+3. **Uglier synths.** "more options for synth instruments that sound a
+   lot weirder... synth, driven, rough, heavy, ugly." The three synth
+   leads are clean. Nothing built.
+4. **More story.** "extend and expand the story part of the codebase. do
+   more with dropping in and out, bringing in this new voice instrument /
+   other instruments, more with volume." Nothing built. (q122: he heard
+   no difference when a dial climbed into a drop, so the story he means
+   is instruments entering and leaving and level, not dials gliding.)
+
+And of harder techno: "i dont necessarily want to just push our dials to
+the max... hypnotic, but i get bored when it's too repetitive."
+
+**`x_mic_inst`, built 2026-12-31.** The sequencer plays short slices of
+one microphone recording on the sixteenths, on the mic's strip: a figure
+in a cycle of 3, 5, 6 or 7 against the bar, four syllables of the
+recording, pitched by a fourth, fifth, octave, minor third or seventh,
+driven and filtered; a new figure every 16 bars, a new recording every
+32. `sdMicPlay` / `MicPlay` take `drive`, `snap` and `gain` (0, 0, 1 = as
+before). As loud on every preset (the strip's fader is taken back out).
+The offline renderer loads recordings with `--mic FOLDER`, and a
+question with `"mic": true` uses them; those clips are family voices and
+are not in the repo. Not in the parity fixtures (mic events are not in a
+dump). Off in every preset.

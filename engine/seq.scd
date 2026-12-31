@@ -1970,6 +1970,36 @@
 				};
 			};
 		};
+		// The voice as an instrument (`x_mic_inst`; Eli, 2026-12-31: "a
+		// sample of someone singing, that gets used in fun beat-driven
+		// ways... play them as an instrument instead of an effect"). Short
+		// slices of one microphone recording on the sixteenths, on the
+		// microphone's strip. A figure goes round in a cycle of three,
+		// five, six or seven sixteenths against the sixteen of the bar;
+		// which places of the cycle sound, which of four syllables of the
+		// recording each plays, how far up or down it is played (a fourth,
+		// a fifth, an octave, a minor third or seventh), and how hard it is
+		// driven and through what tone, are new every sixteen bars; the
+		// recording and its four syllables every thirty-two. The dial is
+		// how many places sound. Now and then a note is twice as long, or
+		// is struck twice in a sixteenth.
+		if(((get.(\x_mic_inst) ? 0) > 0) and: { inLock.not } and: { beatless.not } and: { tracing.not } and: { ctx[\clipCount].(\mic) > 0 }) {
+			var xInst = get.(\x_mic_inst) ? 0, sec = bar div: 16, k = n - (sec * 256);
+			var per = [3, 5, 6, 7][(hash.(seed, sec, 401) * 4).floor.asInteger.min(3)], kp = k % per, at = (sec * 16) + kp;
+			if(hash.(seed, at, 403) < (0.2 + (0.8 * xInst))) {
+				var slice = (hash.(seed, at, 407) * 4).floor.asInteger.min(3);
+				var pos = hash.(seed, ((sec div: 2) * 8) + slice, 409);
+				var rate = 2 ** ([0, 0, 7, 12, -5, 3, 10, 5][(hash.(seed, at, 411) * 8).floor.asInteger.min(7)] / 12);
+				var dur = stepDur * if(hash.(seed, at, 413) < 0.25) { 1.9 } { 0.85 };
+				var hc = hash.(seed, sec, 415), ht = hash.(seed, sec, 416);
+				var tn = if(ht < 0.33) { 0.7 } { if(ht < 0.55) { -0.6 } { 0 } };
+				var amp = 0.6 + (0.4 * hash.(seed, at, 417)), pan = if(kp.odd) { 0.35 } { -0.35 };
+				ctx[\micNote].(hash.(seed, sec div: 2, 405), pos, rate, dur, amp, tn, pan, hc * 0.9, t);
+				if(hash.(seed, at, 419) < (0.15 * xInst)) {
+					ctx[\micNote].(hash.(seed, sec div: 2, 405), pos, rate, stepDur * 0.42, amp * 0.7, tn, pan.neg, hc * 0.9, t + (stepDur * 0.5));
+				};
+			};
+		};
 		// Clicks and taps (`x_micro`): two small sounds on the hand drums'
 		// strip, each going round in a cycle of its own, five sixteenths
 		// and seven, against the sixteen of the bar. Which has which, and

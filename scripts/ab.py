@@ -134,6 +134,10 @@ def render_variant(q: dict, i: int) -> dict:
         cmd.append("--no-conductor")
     for name in get("visit", []) or []:
         cmd += ["--visit", name]
+    # "mic": true plays the microphone recordings (recordings/, never in the
+    # repo; the clips are not either): for the voice as an instrument.
+    if get("mic", False):
+        cmd += ["--mic", str(ROOT / "recordings")]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0 or not raw.exists():
         raise RuntimeError(f"{q['id']} {LETTERS[i]}: {r.stderr.strip()[-400:]}")

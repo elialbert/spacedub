@@ -2,6 +2,7 @@
 //! for parity with the SuperCollider engine, and (later in this file)
 //! offline renders, faster than real time.
 
+use spacedub_core::dsp::desk::Clip;
 use spacedub_core::controller::{Config, Controller};
 use spacedub_core::machine::Machine;
 use std::collections::BTreeMap;
@@ -175,10 +176,48 @@ fn report(name: &str, l: &[f32], r: &[f32], sr: f64) {
 }
 
 /// Render a stretch of the broadcast, faster than real time.
+/// A 16-bit PCM WAV file as one channel (the first).
+fn read_wav16(path: &std::path::Path) -> Option<Clip> {
+    let b = std::fs::read(path).ok()?;
+    if b.len() < 44 || &b[0..4] != b"RIFF" || &b[8..12] != b"WAVE" {
+        return None;
+    }
+    let (mut at, mut sr, mut ch, mut bits) = (12usize, 48000.0f32, 1usize, 16u16);
+    while at + 8 <= b.len() {
+        let size = u32::from_le_bytes([b[at + 4], b[at + 5], b[at + 6], b[at + 7]]) as usize;
+        let body = at + 8;
+        if &b[at..at + 4] == b"fmt " && body + 16 <= b.len() {
+            ch = u16::from_le_bytes([b[body + 2], b[body + 3]]).max(1) as usize;
+            sr = u32::from_le_bytes([b[body + 4], b[body + 5], b[body + 6], b[body + 7]]) as f32;
+            bits = u16::from_le_bytes([b[body + 14], b[body + 15]]);
+        } else if &b[at..at + 4] == b"data" {
+            if bits != 16 {
+                return None;
+            }
+            let end = (body + size).min(b.len());
+            let data = b[body..end].chunks_exact(2 * ch).map(|f| i16::from_le_bytes([f[0], f[1]]) as f32 / 32768.0).collect();
+            return Some(Clip { data, sr });
+        }
+        at = body + size + (size & 1);
+    }
+    None
+}
 fn render(args: &Args) {
     let mut m = machine(args);
     let sr = m.sr();
     let seconds = args.num("seconds", 60.0);
+    // `--mic FOLDER`: the microphone recordings of that folder (16-bit
+    // WAV, as the panel keeps them), in the order of their names, as the
+    // engine has them when the panel has sent them. They are family
+    // voices: a render made with them stays out of the repo.
+    if let Some(dir) = args.one("mic") {
+        let mut paths: Vec<_> = std::fs::read_dir(dir).map(|d| d.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "wav")).collect()).unwrap_or_default();
+        paths.sort();
+        let clips: Vec<Clip> = paths.iter().filter_map(|p| read_wav16(p)).collect();
+        let lens: Vec<String> = clips.iter().map(|c| format!("{}", c.data.len() as f64 / c.sr as f64)).collect();
+        m.e.set_clips(false, clips);
+        m.cmd(&format!("clips\tmic\t{}", lens.join("\t")));
+    }
     if let Some(b) = args.one("bar") {
         m.c.goto_bar(b.parse().unwrap_or(0.0));
     }

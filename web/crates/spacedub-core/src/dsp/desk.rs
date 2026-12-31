@@ -1905,8 +1905,24 @@ pub struct MicPlay {
     grain: usize,
     gk: usize,
     gj: usize,
+    // The voice as an instrument (`x_mic_inst`): how hard it is driven into
+    // the soft clip, and what it is brought up by after it.
+    pre: f32,
+    post: f32,
 }
 impl MicPlay {
+    /// A note of the voice as an instrument: with `snap` it starts in 3 ms
+    /// and ends as fast; `drive` pushes it into the soft clip and `gain`
+    /// brings it up after. At 0, 0 and 1 the slice is as it was.
+    pub fn played(&mut self, drive: f32, snap: f32, gain: f32, dur: f32) {
+        let d = clipf(drive, 0.0, 1.0);
+        self.pre = 1.0 + (d * 14.0);
+        self.post = gain / (1.0 + (d * 14.0)).powf(0.75);
+        if snap > 0.5 {
+            let (att, rel) = (0.003, clipf(dur * 0.25, 0.012, 0.06));
+            self.env = Env::linen(att, (dur - att - rel).max(0.03), rel, 1.0, Curve::Sine);
+        }
+    }
     /// The old sampler's time stretch: the slice is played in grains at
     /// its own pitch, each begun only `speed` of a grain after the one
     /// before, so it goes by slower and some of every grain is heard
@@ -1939,6 +1955,8 @@ impl MicPlay {
         self.hp2 = Biquad::new(h);
         self.radio = Biquad::new(bpf(1150.0, 0.55, sr));
         self.dark = Biquad::new(lpf(850.0, sr));
+        self.pre = 1.0;
+        self.post = 1.0;
     }
     pub fn render(&mut self, clips: &[Clip], out: &mut Stereo, sr: f32) {
         let Some(c) = clips.get(self.clip) else {
@@ -1968,7 +1986,7 @@ impl MicPlay {
                 let d = self.dark.next(s) * 1.15;
                 s = (s * dry) + (r * self.t_pos) + (d * self.t_neg);
             }
-            let v = (s * self.env.next(sr) * self.amp * 0.35).tanh();
+            let v = (s * self.env.next(sr) * self.amp * 0.35 * self.pre).tanh() * self.post;
             out[0][i] += v * self.g_l;
             out[1][i] += v * self.g_r;
             if self.env.done {

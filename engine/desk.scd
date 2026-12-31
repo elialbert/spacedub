@@ -763,9 +763,14 @@
 	// begun only `stretch` of a grain after the one before, so it goes by
 	// slower and some of every grain is heard twice. A grain fades in and
 	// out over 3 ms. At 0 the slice is played as it is.
-	SynthDef(\sdMicPlay, { |out = 0, buf = 0, start = 0, dur = 2, amp = 1, rate = 1, tone = 0, pan = 0, stretch = 0, grain = 0.06|
-		var att = Select.kr(dur < 0.6, [0.03, 0.015]);
-		var rel = Select.kr(dur < 0.6, [0.25, (dur * 0.35).clip(0.03, 0.25)]);
+	// (`snap`, `drive` and `gain` are the voice played as an instrument,
+	// `x_mic_inst`: a note that starts in 3 ms and ends as fast, driven
+	// harder into the soft clip, and brought up after it. At 0, 0 and 1
+	// the slice is as it was.)
+	SynthDef(\sdMicPlay, { |out = 0, buf = 0, start = 0, dur = 2, amp = 1, rate = 1, tone = 0, pan = 0, stretch = 0, grain = 0.06,
+			drive = 0, snap = 0, gain = 1|
+		var att = Select.kr(snap > 0.5, [Select.kr(dur < 0.6, [0.03, 0.015]), 0.003]);
+		var rel = Select.kr(snap > 0.5, [Select.kr(dur < 0.6, [0.25, (dur * 0.35).clip(0.03, 0.25)]), (dur * 0.25).clip(0.012, 0.06)]);
 		var env = EnvGen.ar(Env.linen(att, (dur - att - rel).max(0.03), rel, 1, \sine), doneAction: 2);
 		var plain = PlayBuf.ar(1, buf, BufRateScale.kr(buf) * rate, 1, start * BufSampleRate.kr(buf), 0);
 		var gr = grain.clip(0.02, 0.2), secs = Sweep.ar(Impulse.ar(0), 1), gj = (secs / gr).floor, gin = secs - (gj * gr);
@@ -778,7 +783,7 @@
 		radio = BPF.ar(sig, 1150, 0.55) * 2.2;
 		dark = LPF.ar(sig, 850) * 1.15;
 		sig = (sig * (1 - tPos - tNeg).max(0)) + (radio * tPos) + (dark * tNeg);
-		sig = (sig * env * amp * 0.35).tanh;
+		sig = (sig * env * amp * 0.35 * (1 + (drive.clip(0, 1) * 14))).tanh * gain / ((1 + (drive.clip(0, 1) * 14)) ** 0.75);
 		Out.ar(out, [sig * gL, sig * gR]);
 	}).add;
 
@@ -1144,6 +1149,7 @@
 			add.(\x_news_voices, 0, 1, 0, { });
 			add.(\x_mic_vary, 0, 1, 0, { });
 			add.(\x_mic_stretch, 0, 1, 0, { });
+			add.(\x_mic_inst, 0, 1, 0, { });
 			add.(\mic_on, 0, 1, 1, { });
 			add.(\news_on, 0, 1, 1, { });
 			add.(\room_on, 0, 1, 0, { |v| room.set(\on, v.round) }, false);
@@ -1963,6 +1969,23 @@
 								\rate, rate, \tone, tone, \pan, p, \stretch, stretch, \grain, grain],
 							\addToHead));
 					};
+				};
+			};
+			// One note of the voice as an instrument (`x_mic_inst`; the
+			// sequencer writes the figure): the recording `a` picks, from
+			// `pos` of the way through it, at `rate`, for `dur`.
+			ctx[\micNote] = { |a, pos, rate, dur, amp, tone, pan, drive, when = 0.05|
+				var list = clips[\mic];
+				if((list.size > 0) and: { values[\mic_on] > 0.5 }) {
+					var buf = list[(a * list.size).floor.asInteger.clip(0, list.size - 1)];
+					var start = pos * (clipDur.(buf) - (dur * rate)).max(0);
+					s.sendBundle(when.max(0.01), Synth.basicNew(\sdMicPlay, s).newMsg(srcGroup,
+						[\out, inBus[\mic].index, \buf, buf.bufnum, \start, start, \dur, dur, \amp, amp,
+							\rate, rate, \tone, tone, \pan, pan, \stretch, 0, \grain, 0.06, \drive, drive, \snap, 1,
+							// (As loud on every preset: the strip's fader is set for the
+							// voice in the echo, from -32 dB to -10, and is taken back out.)
+							\gain, 3.5 * (-22 - (values['mic.fader'.asSymbol] ? -22)).clip(-14, 14).dbamp],
+						\addToHead));
 				};
 			};
 			// One spoken line (or chopped/varied MC phrase), on the chord given.

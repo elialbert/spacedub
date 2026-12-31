@@ -114,6 +114,7 @@ x_news_ensemble	0	1	0	-
 x_news_voices	0	1	0	-
 x_mic_vary	0	1	0	-
 x_mic_stretch	0	1	0	-
+x_mic_inst	0	1	0	-
 mic_on	0	1	1	snap
 news_on	0	1	1	snap
 room_on	0	1	0	nosave

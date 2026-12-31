@@ -954,8 +954,42 @@ impl Controller {
                 pan: p as f32,
                 stretch: stretch as f32,
                 grain: grain as f32,
+                drive: 0.0,
+                snap: 0.0,
+                gain: 1.0,
             });
         }
+    }
+
+    /// One note of the voice as an instrument (`x_mic_inst`; the sequencer
+    /// writes the figure): the recording `a` picks, from `pos` of the way
+    /// through it, at `rate`, for `dur`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn mic_note(&mut self, a: f64, pos: f64, rate: f64, dur: f64, amp: f64, tone: f64, pan: f64, drive: f64, when: f64) {
+        let n = self.mic_clips.len();
+        if n == 0 || self.get("mic_on") <= 0.5 {
+            return;
+        }
+        let i = ((a * n as f64).floor() as i64).clamp(0, n as i64 - 1) as usize;
+        let start = pos * (self.mic_clips[i] - (dur * rate)).max(0.0);
+        let frame = self.frame_in(when.max(0.01));
+        self.events.push(Event::MicPlay {
+            frame,
+            clip: i as u16,
+            start: start as f32,
+            dur: dur as f32,
+            amp: amp as f32,
+            rate: rate as f32,
+            tone: tone as f32,
+            pan: pan as f32,
+            stretch: 0.0,
+            grain: 0.06,
+            drive: drive as f32,
+            snap: 1.0,
+            // (As loud on every preset: the strip's fader is set for the voice
+            // in the echo, and is taken back out.)
+            gain: (3.5 * 10f64.powf(clip(-22.0 - self.get("mic.fader"), -14.0, 14.0) / 20.0)) as f32,
+        });
     }
 
     /// One spoken line (or chopped/varied MC phrase), on the chord given.

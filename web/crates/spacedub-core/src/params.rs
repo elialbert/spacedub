@@ -322,6 +322,7 @@ impl Desk {
         d.dial("x_news_voices", Func::None);
         d.dial("x_mic_vary", Func::None);
         d.dial("x_mic_stretch", Func::None);
+        d.dial("x_mic_inst", Func::None);
         d.dial("mic_on", Func::None);
         d.dial("news_on", Func::None);
         d.dial("room_on", Func::Ctl(ctl::R_ON, Conv::Round));
