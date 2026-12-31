@@ -7,6 +7,7 @@
 # More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): room_crackle -26.0 (was -80.0), room_hiss -62.0 (was -70.0), x_cloud 0.8 (was 0.72), x_poly 0.8 (was 0.72), x_phrase4 0.42 (was 0.35), feel_sparse 0.72 (was 0.68), echo.shift_hz -10.0 (was -8.5), echo.smear 0.14 (was 0.18), x_reverse 0.6 (was 0.5), x_recede 0.55 (was 0.45), feel_crunch 0.32 (was 0.25), x_drift 0.95 (was 0.85), x_beatless 0.12 (was 0, not in the file). Not heard.
 # Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a mallet (x_lead_voice 0.7), Lead phrasing 0.6, Warm grit 0.85. All three at 0 is the preset without them. (The visitors, the keys and the drums had a dial each for the newer instruments; since later that day they are the only ones, his word: "just remove the old ones".)
 # Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
+# As on techno (A/B q114, q115 of 2026-12-31; Eli: 'we can't be messing with the beat to the point where things sound clicky or offbeat'): x_squelch 0 (was 0.1).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -282,7 +283,7 @@ x_saved: 0.4
 x_sigh: 0.0
 x_siren: 0.0
 x_space_duck: 5.5
-x_squelch: 0.1
+x_squelch: 0.0
 x_strip_sweep: 0.4
 x_stutter: 0.0
 x_subject: 0.45

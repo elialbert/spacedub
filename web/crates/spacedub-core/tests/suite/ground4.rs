@@ -570,7 +570,7 @@ fn electro_dancehall_and_steppers_are_what_they_say() {
     let kind = |t: &spacedub_core::params::Tuning| break_kind(1.0, t["x_break_kind"], t["x_break_set"] > 0.5);
     assert_eq!((BREAK_NAMES[kind(&el)], BREAK_NAMES[kind(&dh)]), ("electro", "dembow"));
     assert_eq!((el["x_kit"], el["x_machine_perc"], el["x_tempo_pin"], el.get("x_break_double").copied().unwrap_or(0.0)), (0.9, 0.7, 126.0, 0.0));
-    assert_eq!((dh["x_kit"], dh["x_gate"], dh["x_major"]), (0.1, 0.824, 0.7)); // (As Eli saved `dancehall` on 2026-12-30: the kit 0.7 and the room 0.48 before.)
+    assert_eq!((dh["x_kit"], dh["x_gate"], dh["x_major"]), (0.1, 0.1, 0.7)); // (The kit as Eli saved `dancehall` on 2026-12-30, 0.7 before; the room 0.1 by his A/B of 2026-12-31, q106, where he had saved 0.824.)
     assert_eq!((st["x_steppers"], st["feel_bass"], st.get("x_four_floor").copied().unwrap_or(0.0)), (1.0, 6.0, 0.0));
     assert!(st.get("x_kit").copied().unwrap_or(0.0) == 0.0);
 }
@@ -623,7 +623,8 @@ fn the_retrofit_is_light_and_says_what_it_did() {
     // retrofit's budget.)
     // (Not the kit: Eli saved `dancehall` with less of it than `dark dancehall`, 2026-12-30.)
     let _ = &dd;
-    assert!(ou["x_gate"] < tuning("dancehall")["x_gate"] && cl["x_machine_perc"] < tuning("electro")["x_machine_perc"]);
+    // (`dancehall` itself has the room at 0.1 since the A/B of 2026-12-31, under the retrofit's 0.3: no longer compared.)
+    assert!(cl["x_machine_perc"] < tuning("electro")["x_machine_perc"]);
     // (And one technique each, until 2026-12-30: no longer a rule.)
     let _ = &mc;
 

@@ -7,6 +7,7 @@
 # Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on the melodica (x_lead_voice 0.0), Lead phrasing 0.4, Warm grit 0.35. All three at 0 is the preset without them. (The visitors, the keys and the drums had a dial each for the newer instruments; since later that day they are the only ones, his word: "just remove the old ones".)
 # Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
 # From the A/B page (2026-12-30, Eli's answers; ab/THESES.md has each): Machine drums 92% from 78 (q003, asked of grime).
+# A/B of 2026-12-31 (q091 on grime: 55%, 'maybe 45'): feel_crunch 0.5 (was 0.72).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -64,7 +65,7 @@ echo.time: 0.31
 echo.width: 0.5
 echo.wow: 0.373
 feel_bass: 17.0
-feel_crunch: 0.72
+feel_crunch: 0.5
 feel_deep: 0.52
 feel_melodic: 0.65
 feel_restless: 0.95
