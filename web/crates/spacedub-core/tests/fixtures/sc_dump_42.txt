@@ -448,4 +448,9 @@ DUMP gesture throw stab to chamber stab.throw_chamber 1826-1829
 DUMP gesture mute outro layers  1856-1920 [ kick ]   
 DUMP gesture wash washout  1920-2048    
 DUMP gesture airlock airlock  2048-2112    
+DUMP lean feel_crunch 0.748
+DUMP lean x_squelch 0.088
+DUMP lean x_break_grit 0.722
+DUMP lean x_warm_crunch 0.666
+DUMP this track: less squelch, crunchier, a harder crunch, a grittier break
 DUMP end

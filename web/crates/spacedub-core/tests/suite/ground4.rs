@@ -31,7 +31,7 @@ fn tuning(name: &str) -> spacedub_core::params::Tuning {
 /// `bars` bars of a preset as played, from `bar` of the riddim at 14:00,
 /// with dials moved: the notes, and a sixteenth in seconds.
 fn perf(preset: &str, bar: i64, bars: i64, sets: &[(&str, f64)]) -> (Vec<Note>, f64) {
-    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
+    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0).with("x_wander", 0.0).with("x_wander_move", 0.0); // (Wander is in the presets since 2026-12-31: what a dial does is measured with the dial still.)
     cfg.preset_name = Some(preset.into());
     let mut c = Controller::new(cfg);
     for (k, v) in sets {
@@ -174,7 +174,10 @@ fn the_machines_drums_peak_where_the_drums_did() {
 #[test]
 fn the_kit_reaches_every_snare_and_hat_and_moves_no_note() {
     for (preset, bar, sets) in [("dub plate", 24, vec![]), ("jungle dub", 24, vec![]), ("tech house", 8, vec![("x_shaker", 0.8)]), ("forest psy", 8, vec![])] {
-        let (a, _) = perf(preset, bar, 16, &sets);
+        // (`tech house` has the kit at 15% since 2026-12-31: asked without it.)
+        let mut without = sets.clone();
+        without.push(("x_kit", 0.0));
+        let (a, _) = perf(preset, bar, 16, &without);
         let mut with = sets.clone();
         with.push(("x_kit", 0.7));
         let (b, _) = perf(preset, bar, 16, &with);
@@ -464,7 +467,9 @@ fn the_boom_baps_kick_goes_with_the_bass() {
         // is drier since 2026-12-30, `cond_wetness` -0.05, and cuts the
         // drums from under more of the bass's notes: 43 of 320, where
         // 20 of 326. The riddim's notes are the same.)
-        assert!((b.len() - on_kick - on_snare) * 7 <= b.len(), "{}: {} bass notes on no drum", preset, b.len() - on_kick - on_snare);
+        // (A sixth, 33 of 212, since 2026-12-31: `hip hop` has the 808 at
+        // 30% from Eli's A/B answers, and the 808 plays fewer notes.)
+        assert!((b.len() - on_kick - on_snare) * 6 <= b.len(), "{}: {} bass notes on no drum", preset, b.len() - on_kick - on_snare);
         assert!(off * 8 >= k.len(), "{}: {} of {} kicks off the eighths", preset, off, k.len());
     }
 }
@@ -538,8 +543,9 @@ fn electro_dancehall_and_steppers_are_what_they_say() {
             parent, 15.0 / pstep, count(&p, voice::KICK), per_bar(&p, pstep).iter().filter(|k| **k >= 4).count(), count(&p, voice::SNARE), count(&p, voice::HAT)
         );
         assert_eq!(count(&p, voice::MPERC), 0);
-        // (`dark dancehall` has a third of the kit since the retrofit.)
-        assert!(p.iter().filter(|x| x.0 == voice::SNARE || x.0 == voice::HAT).all(|x| x.2[np::MACHINE].is_nan() || x.2[np::MACHINE] <= 0.33), "{}: the machine's drums in the parent", parent);
+        // (`dark dancehall` has had some of the kit since the retrofit, and
+        // `techno` half of it since Eli's A/B answers of 2026-12-30.)
+        assert!(p.iter().filter(|x| x.0 == voice::SNARE || x.0 == voice::HAT).all(|x| x.2[np::MACHINE].is_nan() || x.2[np::MACHINE] <= 0.5), "{}: the machine's drums in the parent", parent);
         match *name {
             "electro" => {
                 assert!((bpm - 126.0).abs() <= 4.0, "electro at {} BPM", bpm);
@@ -564,7 +570,7 @@ fn electro_dancehall_and_steppers_are_what_they_say() {
     let kind = |t: &spacedub_core::params::Tuning| break_kind(1.0, t["x_break_kind"], t["x_break_set"] > 0.5);
     assert_eq!((BREAK_NAMES[kind(&el)], BREAK_NAMES[kind(&dh)]), ("electro", "dembow"));
     assert_eq!((el["x_kit"], el["x_machine_perc"], el["x_tempo_pin"], el.get("x_break_double").copied().unwrap_or(0.0)), (0.9, 0.7, 126.0, 0.0));
-    assert_eq!((dh["x_kit"], dh["x_gate"], dh["x_major"]), (0.7, 0.48, 0.7));
+    assert_eq!((dh["x_kit"], dh["x_gate"], dh["x_major"]), (0.1, 0.824, 0.7)); // (As Eli saved `dancehall` on 2026-12-30: the kit 0.7 and the room 0.48 before.)
     assert_eq!((st["x_steppers"], st["feel_bass"], st.get("x_four_floor").copied().unwrap_or(0.0)), (1.0, 6.0, 0.0));
     assert!(st.get("x_kit").copied().unwrap_or(0.0) == 0.0);
 }
@@ -611,11 +617,13 @@ fn colours(x: &(Vec<f32>, Vec<f32>)) -> [f64; 5] {
 fn the_retrofit_is_light_and_says_what_it_did() {
     let (ou, mc, dd, cl) = (tuning("on-u live"), tuning("mc session"), tuning("dark dancehall"), tuning("club 128"));
     // (2026-12-30: the numbers are the files' since PRESET_EVOLUTION.md was applied.)
-    assert_eq!((ou["x_gate"], mc["x_gate"], dd["x_kit"], cl["x_machine_perc"]), (0.3, 0.28, 0.33, 0.4));
+    assert_eq!((ou["x_gate"], mc["x_gate"], dd["x_kit"], cl["x_machine_perc"]), (0.3, 0.28, 0.1738, 0.4)); // (`dark dancehall`: 0.1738 as Eli saved it, where 0.33.)
     // Less than the new presets' amounts, and one technique each. (Half or
     // less, until 2026-12-30: PRESET_EVOLUTION.md knowingly went past the
     // retrofit's budget.)
-    assert!(ou["x_gate"] < tuning("dancehall")["x_gate"] && dd["x_kit"] < tuning("dancehall")["x_kit"] && cl["x_machine_perc"] < tuning("electro")["x_machine_perc"]);
+    // (Not the kit: Eli saved `dancehall` with less of it than `dark dancehall`, 2026-12-30.)
+    let _ = &dd;
+    assert!(ou["x_gate"] < tuning("dancehall")["x_gate"] && cl["x_machine_perc"] < tuning("electro")["x_machine_perc"]);
     // (And one technique each, until 2026-12-30: no longer a rule.)
     let _ = &mc;
 
@@ -637,7 +645,7 @@ fn the_retrofit_is_light_and_says_what_it_did() {
     let (was, _) = perf("dark dancehall", 0, 96, &[("x_kit", 0.0)]);
     let (is, _) = perf("dark dancehall", 0, 96, &[]);
     assert_eq!(was.len(), is.len());
-    let told = is.iter().filter(|x| (x.0 == voice::SNARE || x.0 == voice::HAT) && x.2[np::MACHINE] == 0.33).count();
+    let told = is.iter().filter(|x| (x.0 == voice::SNARE || x.0 == voice::HAT) && x.2[np::MACHINE] == 0.1738).count();
     let (sa, sb) = (colours(&solo("dark dancehall", "snare", &[("x_kit", 0.0)])), colours(&solo("dark dancehall", "snare", &[])));
     let (ha, hb) = (colours(&solo("dark dancehall", "hat", &[("x_kit", 0.0)])), colours(&solo("dark dancehall", "hat", &[])));
     println!(

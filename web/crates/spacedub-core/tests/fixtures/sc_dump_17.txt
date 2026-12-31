@@ -512,4 +512,9 @@ DUMP gesture mic recording  1900-1920   0.78806894448962 0.87601945822873
 DUMP gesture throw skank to echo skank.throw_echo 1907-1910    
 DUMP gesture wash washout  1920-2048    
 DUMP gesture airlock airlock  2048-2096    
+DUMP lean feel_crunch 0.684
+DUMP lean x_squelch 0.252
+DUMP lean x_break_grit 0.788
+DUMP lean x_warm_crunch 0.606
+DUMP this track: more squelch, crunchier, a harder crunch, a grittier break
 DUMP end

@@ -543,4 +543,8 @@ DUMP gesture ghost stab ghost  5194-5199
 DUMP gesture mic recording  5232-5248   0.25123659765871 0.4418055836306
 DUMP gesture wash washout  5248-5376    
 DUMP gesture airlock airlock  5376-5424    
+DUMP lean feel_crunch 0.139
+DUMP lean x_squelch 0.093
+DUMP lean x_warm_crunch 0.797
+DUMP this track: less squelch, cleaner, a harder crunch
 DUMP end

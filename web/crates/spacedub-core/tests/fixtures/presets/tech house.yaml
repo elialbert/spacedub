@@ -7,6 +7,8 @@
 # Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
 # More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): x_drum_snap 0.6 (was 0.5), duck_db 5.5 (was 5.0), x_space_duck 8.5 (was 8.0), x_phaser 0.35 (was 0.25), x_chord_fm 0.78 (was 0.7), x_fold 0.25 (was 0.15), x_motif 0.45 (was 0.3), x_micro 0.2 (was 0.25), x_riser 0.55 (was 0.65), x_pitch_riser 0.45 (was 0.55). Not heard.
 # Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a mallet (x_lead_voice 0.7), Lead phrasing 0.5, Warm grit 0.7. All three at 0 is the preset without them. (The visitors, the keys and the drums had a dial each for the newer instruments; since later that day they are the only ones, his word: "just remove the old ones".)
+# Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
+# From the A/B page (2026-12-30, Eli's answers; ab/THESES.md has each): Machine drums 15% (q086: "i think maybe 10-20").
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -262,6 +264,7 @@ x_intro: 0.8
 x_kick_punch: 0.8
 x_kick_throw: 0.2
 x_kick_ver: 0.8
+x_kit: 0.15
 x_lead_feel: 0.5
 x_lead_voice: 0.7
 x_mc: 0.25
@@ -321,4 +324,6 @@ x_varispeed: 0.3
 x_versions: 0.7
 x_voicing: 0.5
 x_vox: 0.55
+x_wander: 1.0
+x_wander_move: 1.0
 x_warm_crunch: 0.7

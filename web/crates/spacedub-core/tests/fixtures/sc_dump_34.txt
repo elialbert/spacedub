@@ -444,4 +444,9 @@ DUMP gesture throw snare to chamber snare.throw_chamber 6395-6398
 DUMP gesture mute outro layers  6400-6528 [ stab, skank, organ, snare ]   
 DUMP gesture wash washout  6528-6656    
 DUMP gesture airlock airlock  6656-6720    
+DUMP lean feel_crunch 0.13
+DUMP lean x_chord_fm 0.537
+DUMP lean x_squelch 0.08
+DUMP lean x_warm_crunch 0.827
+DUMP this track: cleaner, warmer grit, less metal in the chords
 DUMP end

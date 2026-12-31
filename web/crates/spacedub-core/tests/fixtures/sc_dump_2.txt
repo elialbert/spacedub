@@ -444,4 +444,7 @@ DUMP gesture throw kick to chamber kick.throw_chamber 1855-1858
 DUMP gesture throw snare to echo snare.throw_echo 1895-1898    
 DUMP gesture wash washout  1920-2048    
 DUMP gesture airlock airlock  2048-2096    
+DUMP lean feel_crunch 0.403
+DUMP lean x_warm_crunch 0.539
+DUMP this track: cleaner, warmer grit
 DUMP end

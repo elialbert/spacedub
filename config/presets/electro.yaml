@@ -7,6 +7,7 @@
 # More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): x_machine_perc 0.7 (was 0.6), x_gate 0.25 (was 0, not in the file), x_mc 0.6 (was 0.5), x_news_carrier 0.5 (was 0, not in the file), x_news_formant 0.2 (was 0, not in the file), x_square_art 0.35 (was 0, not in the file), x_bass_layer 0.55 (was 0.45), x_arp 0.3 (was 0.2), x_squelch 0.2 (was 0.12), cond_wetness 0.1 (was 0.22), chamber.time 5.0 (was 7.5), x_tunnel 0.3 (was 0.58), x_cloud 0.3 (was 0.55), x_drone 0.3 (was 0.645), x_freeze 0.5 (was 0.85), x_rumble 0.15 (was 0.25). Not heard.
 # Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on the melodica (x_lead_voice 0.0), Lead phrasing 0.4, Warm grit 0.35. All three at 0 is the preset without them. (The visitors, the keys and the drums had a dial each for the newer instruments; since later that day they are the only ones, his word: "just remove the old ones".)
 # Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
+# From the A/B page (2026-12-30, Eli's answers; ab/THESES.md has each): Gated room 20% from 25 (q011: "could also go a touch lower").
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -259,7 +260,7 @@ x_fold: 0.35
 x_four_floor: 1.0
 x_freeze: 0.5
 x_fx_colour: 0.85
-x_gate: 0.25
+x_gate: 0.2
 x_ghosts: 0.068
 x_horn: 0.0
 x_intro: 1.0

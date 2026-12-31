@@ -6,6 +6,7 @@
 # Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
 # More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): x_congas 0.7 (was 0.6), x_shaker 0.5 (was 0.4), x_ghosts 0.9 (was 0.85), x_phrase4 0.3 (was 0.13), x_phrygian 0.15 (was 0.33), x_poly 0.3 (was 0.414), cond_wetness 0.03 (was 0.1), echo.head2 0.2 (was 0.35), x_phase_hat 0.12 (was 0.25), x_phaser 0.05 (was 0.154), x_siren 0.0 (was 0.08), x_brake 0.08 (was 0.15), x_kick_throw 0.2 (was 0.321), x_bass_throw 0.12 (was 0.196), chamber.damp 0.75 (was 0.68), spring.decay 3.8 (was 3.4), perc.send_spring -8.0 (was -10.0), x_melodica 0.55 (was 0.65). Not heard.
 # Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a kora (x_lead_voice 0.95), Lead phrasing 0.7, Warm grit 0.0. All three at 0 is the preset without them. (The visitors, the keys and the drums had a dial each for the newer instruments; since later that day they are the only ones, his word: "just remove the old ones".)
+# Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -288,4 +289,6 @@ x_tunnel_tune: 0.35
 x_varispeed: 0.45
 x_versions: 0.55
 x_voicing: 0.7
+x_wander: 1.0
+x_wander_move: 1.0
 x_warm_crunch: 0.0

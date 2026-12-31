@@ -6,6 +6,7 @@
 # Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
 # More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): x_ext9 0.65 (was 0.5), x_voicing 0.9 (was 0.85), x_chorus 0.3 (was 0, not in the file), x_chorus_kind 0.5 (was 0, not in the file), x_pad 0.2 (was 0, not in the file), x_sigh 0.6 (was 0.52), echo.width 0.82 (was 0.72), chamber.time 5.2 (was 4.5), chamber.lpf 3000.0 (was 2600.0), feel_crunch 0.18 (was 0.24), x_strip_sweep 0.18 (was 0.256), x_brake 0.08 (was 0.15). Not heard.
 # Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on a reed (x_lead_voice 0.2), Lead phrasing 0.8, Warm grit 0.5. All three at 0 is the preset without them. (The visitors, the keys and the drums had a dial each for the newer instruments; since later that day they are the only ones, his word: "just remove the old ones".)
+# Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -291,4 +292,6 @@ x_varispeed: 0.45
 x_versions: 0.55
 x_voicing: 0.9
 x_vox: 0.25
+x_wander: 1.0
+x_wander_move: 1.0
 x_warm_crunch: 0.5

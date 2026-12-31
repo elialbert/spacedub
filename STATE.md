@@ -40,14 +40,18 @@ written to `ab/answers.jsonl`. `scripts/ab.py` makes the questions and
 waits on the answers; `ab/THESES.md` has the fourteen theses the first
 queue of 54 tests, and gets the results. `AGENTS.md` says how a session
 of it runs. He answered 88 on 2026-12-30; the results are in
-`ab/THESES.md` and are **not in the presets yet**.
+`ab/THESES.md` and went into 22 presets on 2026-12-31.
+
+**Failing on main, known:** `parity::dumps`, cases 5 and 6 (the station,
+`e1` to `deep night`), since Wander went into the presets. Every other
+test passes. `ab/THESES.md`, "Open defect", has what was looked at.
 
 **Wander** (2026-12-30 and 31, from those answers): `x_wander` gives
 seven tone dials a new place each track and `x_wander_move` moves them
 inside it (`spec.md`, section 9). Both engines; the live engine was
 restarted for it. On at 100% in 57 presets since 2026-12-31 (not `e1`,
-`plain`, `bare`) so that he can hear it in the room; the test fixtures
-have not been posted since.
+`plain`, `bare`) so that he can hear it in the room; the fixtures were
+posted after, with it on.
 
 Two bounds moved when the extended tier was run for the first time
 since the old voices went, both said to Eli that evening:

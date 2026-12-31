@@ -6,6 +6,7 @@
 # More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): chamber.time 7.5 (was 6.0), x_cloud 0.35 (was 0.25), x_drone 0.6 (was 0.5), x_recede 0.4 (was 0.2), x_tail 0.4 (was 0.2), x_octave 0.62 (was 0.55), x_phrygian 0.45 (was 0.33), feel_sparse 0.8 (was 0.75), bus_drive 8.5 (was 10.5), echo.drive 11.0 (was 13.5), x_console 0.1 (was 0.2), x_siren 0.15 (was 0.3), x_brake 0.5 (was 0.65), x_melodica 0.12 (was 0.22), x_stutter 0.05 (was 0.15). Not heard.
 # Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on the melodica (x_lead_voice 0.0), Lead phrasing 0.4, Warm grit 0.35. All three at 0 is the preset without them. (The visitors, the keys and the drums had a dial each for the newer instruments; since later that day they are the only ones, his word: "just remove the old ones".)
 # Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
+# From the A/B page (2026-12-30, Eli's answers; ab/THESES.md has each): the lead a kora (q081, asked of deep 140).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -257,7 +258,7 @@ x_kick_punch: 0.0
 x_kick_throw: 0.4
 x_kick_ver: 0.85
 x_lead_feel: 0.4
-x_lead_voice: 0.0
+x_lead_voice: 0.95
 x_mc: 0.0
 x_melodica: 0.12
 x_melodica_mellow: 0.7

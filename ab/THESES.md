@@ -18,10 +18,38 @@ answer by answer.
 **Where it stands.** Wander is live in both engines and on in 57 presets
 (`x_wander` 1, `x_wander_move` 1; not `e1`, `plain`, `bare`). Eli is
 listening to it in the living room between sessions, so he arrives with
-an opinion: ask for it first, before any clip. Nothing else his answers
-settled is in a preset yet: the pencilled list is in the tables below,
-and goes in at session end with the fixtures
-(`scripts/post-fixtures.py stale`).
+an opinion: ask for it first, before any clip. Everything his answers
+settled went into 22 presets on 2026-12-31 (each preset's header says
+what and which question), and the fixtures were posted after. Not
+applied: `dub plate`'s shelf (q063 wants the big speakers), and the
+melodica is still the lead of the presets he was not asked about.
+
+**Open defect.** With the station on (`e1` by day, `deep night` by
+night) the two engines disagree since Wander went into the presets:
+parity cases 5 and 6 fail (`scripts/test.sh parity::dumps`; a few
+gestures in 5, where the mix is 0.019 and Wander is off, and the two
+wander places by 0.001 and 0.004 in 6). The other 64 cases match with
+Wander at 100%. Not found in an hour of reading: `riddim_dials`,
+`wander_compute`, the station's mix and its skip list are the same in
+both. Not tried: posting 5 and 6 with `deep night`'s two Wander dials at
+0, which says whether Wander is the cause at all or only the preset
+copies that were posted with it. `SD_DUMP_TO=FOLDER` on that test
+writes the Rust dumps to diff.
+
+**Tie the movement to the builds** (Eli, 2026-12-31: "we already have
+the builds, tying it to them is probably better"). Not built. The
+plan: a dial `x_wander_story` (0 = by chance, as now). Up, a moving
+dial climbs to its end over the bars before a drop (half its stretch:
+8 bars for the filter kind, 16 for the kit and the dirt), is there on
+the drop, and comes back over as many bars; the main drop in full, a
+lesser one 60%; always toward more unless there is no room. The drops
+are the script's breakdowns and its cuts of four bars or more
+(`main_at` / `mainAt` says which is the main one); the conductor needs
+a `drops_at(riddim)` in both engines, and `wander_tick` / `wandTick`
+call it. From practice, to ask him with clips: the filter kind
+(Squelch, Reese movement, Metal chords) moving into drops; Machine
+drums and Break grit changing in a step at a phrase and not gliding;
+the dirt still inside a track.
 
 **What he expects to want** (his words, 2026-12-31: "we'll wanna turn
 on / opt in a bunch more wandering, both kinds, but probably opt out

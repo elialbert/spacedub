@@ -456,4 +456,7 @@ DUMP gesture reveal sigh  1856-1920   0.25726761122107
 DUMP gesture wash washout  1920-2048    
 DUMP gesture airlock airlock  2048-2112    
 DUMP key bar 64 semis 3
+DUMP lean feel_crunch 0.37
+DUMP lean x_squelch 0.164
+DUMP this track: less squelch, crunchier
 DUMP end

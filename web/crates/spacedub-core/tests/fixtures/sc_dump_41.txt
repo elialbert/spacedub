@@ -465,4 +465,8 @@ DUMP gesture swell cloud swell x_cloud 2400-2432  0.86
 DUMP gesture wash washout  2432-2560    
 DUMP gesture airlock airlock  2560-2624    
 DUMP key bar 96 semis 3
+DUMP lean feel_crunch 0.224
+DUMP lean x_chord_fm 0.346
+DUMP lean x_warm_crunch 0.496
+DUMP this track: crunchier, a harder crunch, more metal in the chords
 DUMP end

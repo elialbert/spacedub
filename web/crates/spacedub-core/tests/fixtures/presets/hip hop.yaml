@@ -7,6 +7,8 @@
 # Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
 # More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): x_news_smear 0.4 (was 0.85), x_news_ensemble 0.2 (was 0.55), x_news_carrier 0.3 (was 0.6), x_news_voices 0.5 (was 0.3), x_mc 0.68 (was 0.6), x_mc_fast 0.2 (was 0, not in the file), x_kick_punch 0.3 (was 0, not in the file), x_drum_snap 0.45 (was 0.4), x_vox 0.62 (was 0.55), x_piano 0.58 (was 0.5), x_ghosts 0.4 (was 0.3), x_switch 0.4 (was 0.25), cond_wetness -0.05 (was 0.05), spring.decay 2.5 (was 4.8), echo.wow 0.4 (was 0.58), echo.smear 0.5 (was 0.75), x_phase_hat 0.3 (was 0.55), x_phase_echo 0.15 (was 0.3), x_recede 0.35 (was 0.5), x_melodica 0.1 (was 0.28). Not heard.
 # Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on the melodica (x_lead_voice 0.0), Lead phrasing 0.0, Warm grit 0.7. All three at 0 is the preset without them. (The visitors, the keys and the drums had a dial each for the newer instruments; since later that day they are the only ones, his word: "just remove the old ones".)
+# Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
+# From the A/B page (2026-12-30, Eli's answers; ab/THESES.md has each): the lead a kora (q018), Warm grit 85% from 70 (q023), 808 at 30% (q032: "i could see 25-35"), Drum drive 35% from 40 (q040).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -219,6 +221,7 @@ tvocals.pre: 0.0
 tvocals.send_chamber: -60.0
 tvocals.send_echo: -60.0
 tvocals.send_spring: -60.0
+x_808: 0.3
 x_arc: 0.5
 x_aux_catch: 0.4
 x_b2_bass: 0.0
@@ -245,7 +248,7 @@ x_drone: 0.0
 x_drop_gap: 0.5
 x_drop_impact: 0.3
 x_drop_trip: 0.1
-x_drum_drive: 0.4
+x_drum_drive: 0.35
 x_drum_snap: 0.45
 x_drum_squash: 0.6
 x_dub_build: 1.0
@@ -261,7 +264,7 @@ x_kick_punch: 0.3
 x_kick_throw: 0.55
 x_kick_ver: 0.4
 x_lead_feel: 0.0
-x_lead_voice: 0.0
+x_lead_voice: 0.95
 x_mc: 0.68
 x_mc_fast: 0.2
 x_melodica: 0.1
@@ -318,4 +321,6 @@ x_varispeed: 0.85
 x_versions: 0.7
 x_voicing: 0.45
 x_vox: 0.62
-x_warm_crunch: 0.7
+x_wander: 1.0
+x_wander_move: 1.0
+x_warm_crunch: 0.85

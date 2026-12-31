@@ -5,6 +5,8 @@
 # Between tracks at 50% (2026-12-29, Eli: "add 50% to all besides those two", plain and bare): each track leans four of these dials a little. At 0 it is as it was. Not heard.
 # More of itself (2026-12-30, Eli: "make each preset 10-30% more of what it is"; PRESET_EVOLUTION.md has why for each): x_fold 0.62 (was 0.55), x_space_duck 7.0 (was 6.0), x_drop_gap 0.7 (was 0.6), x_snare_build 0.3 (was 0.2). Not heard.
 # Next-generation sounds (2026-12-30, Eli, having heard them: "bring in the new stuff too. i really liked it"): the lead on the melodica (x_lead_voice 0.0), Lead phrasing 0.4, Warm grit 0.35. All three at 0 is the preset without them. (The visitors, the keys and the drums had a dial each for the newer instruments; since later that day they are the only ones, his word: "just remove the old ones".)
+# Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
+# From the A/B page (2026-12-30, Eli's answers; ab/THESES.md has each): the lead a flute (q015), Bass presence 40% from 71 (q025, q062), Reese movement 45% from 85 (q030), bus drive 9.5 dB from 10.5 (q041), Crunchier 45% from 59 (q046). Asked of dubstep.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -13,9 +15,9 @@ bass.pre: 0.0
 bass.send_chamber: -60.0
 bass.send_echo: -30.894
 bass.send_spring: -60.0
-bass_presence: 0.707
+bass_presence: 0.4
 bass_shelf_db: 2.316
-bus_drive: 10.5
+bus_drive: 9.5
 bus_makeup: 0.906
 chamber.damp: 0.7
 chamber.fader: 0.0
@@ -62,7 +64,7 @@ echo.time: 0.31
 echo.width: 0.5
 echo.wow: 0.373
 feel_bass: 16.0
-feel_crunch: 0.593
+feel_crunch: 0.45
 feel_deep: 0.719
 feel_melodic: 0.65
 feel_restless: 0.95
@@ -269,7 +271,7 @@ x_kick_punch: 0.3
 x_kick_throw: 0.65
 x_kick_ver: 0.85
 x_lead_feel: 0.4
-x_lead_voice: 0.0
+x_lead_voice: 0.45
 x_mc: 0.0
 x_mc_fast: 0.0
 x_melodica: 0.22
@@ -311,7 +313,7 @@ x_poly: 0.414
 x_pump: 0.0
 x_rave: 0.0
 x_recede: 0.2
-x_reese_move: 0.85
+x_reese_move: 0.45
 x_reverse: 0.35
 x_rewind: 0.0
 x_riff_busy: 0.0
@@ -340,6 +342,8 @@ x_varispeed: 0.45
 x_versions: 0.7
 x_voicing: 0.133
 x_vox: 0.0
+x_wander: 1.0
+x_wander_move: 1.0
 x_warm_crunch: 0.35
 x_wobble: 1.0
 x_wobble_fm: 0.5

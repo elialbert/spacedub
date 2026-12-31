@@ -517,4 +517,11 @@ DUMP gesture mute outro  3072-3200 [ bass, growl, mid ]
 DUMP gesture mute outro layers  3136-3200 [ kick ]   
 DUMP gesture wash washout  3200-3328    
 DUMP gesture airlock airlock  3328-3392    
+DUMP lean feel_crunch 0.539
+DUMP lean x_chord_fm 0.18
+DUMP lean x_squelch 0.225
+DUMP lean x_reese_move 0.518
+DUMP lean x_break_grit 0.524
+DUMP lean x_warm_crunch 0.323
+DUMP this track: more squelch, more reese movement, crunchier, a harder crunch, a grittier break, less metal in the chords
 DUMP end

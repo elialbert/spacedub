@@ -442,14 +442,9 @@ DUMP gesture throw brake feed snare.throw_echo 1260-1268
 DUMP gesture brake tape brake  1264-1280  1.1930114506711  
 DUMP gesture throw roll to echo snare.throw_echo 1278-1281    
 DUMP gesture recede recede  1344-1408 [ stab ]   
-DUMP gesture mute subout  1344-1408 [ bass ]   
-DUMP gesture auxcatch aux catch  1376-1408    
-DUMP gesture sweep sweep into the return  1376-1408  1397.7128608331  
 DUMP gesture throw snare to echo snare.throw_echo 1381-1384    
-DUMP gesture catchcut catch cut  1408-1411    
 DUMP gesture news mc  1408-1432   0.87910450663376 0.25363971817011
 DUMP gesture stripsweep skank sweep skank.hpf 1408-1472  1198.1135373839  
-DUMP gesture strike strike  1408-1409    
 DUMP gesture throw roll to echo snare.throw_echo 1468-1473    
 DUMP gesture news mc  1476-1500   0.93136133855738 0.74317350319734
 DUMP gesture news mc  1496-1520   0.30136133855738 0.29882707779707
@@ -461,10 +456,9 @@ DUMP gesture mic recording  1548-1572   0.80641440246553 0.42962141355016
 DUMP gesture news mc  1556-1580   0.439755620174 0.44354141896756
 DUMP gesture news mc  1576-1600   0.809755620174 0.16245031723867
 DUMP gesture throw growl to echo growl.throw_echo 1583-1586    
-DUMP gesture throw hat to echo hat.throw_echo 1617-1620    
+DUMP gesture mute bassroom  1600-1728 [ kick, snare, hat, organ ]   
 DUMP gesture news mc  1632-1656   0.18388393529872 0.26144080434993
 DUMP gesture throw mc to echo news.throw_echo 1646-1660    
-DUMP gesture mute bassroom  1664-1728 [ kick, snare, hat, organ ]   
 DUMP gesture freeze cloud freeze  1664-1728    
 DUMP gesture news headline  1664-1712   0.041130395159652 
 DUMP gesture stripsweep hat sweep hat.hpf 1696-1728  918.66445800746  
@@ -541,4 +535,9 @@ DUMP gesture mic recording  2376-2400   0.27638509463351 0.38490305393231
 DUMP gesture news mc  2392-2416   0.20387949961884 0.40693510005108
 DUMP gesture wash washout  2432-2560    
 DUMP gesture airlock airlock  2560-2608    
+DUMP lean feel_crunch 0.469
+DUMP lean x_chord_fm 0.151
+DUMP lean x_kit 0.099
+DUMP lean x_warm_crunch 0.459
+DUMP this track: less machine in the drums, crunchier, a harder crunch, less metal in the chords
 DUMP end
