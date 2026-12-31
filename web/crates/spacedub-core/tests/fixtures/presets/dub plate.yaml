@@ -11,6 +11,7 @@
 # Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
 # A/B of 2026-12-31, afternoon (q063, q126: 4.5 dB twice on headphones, 'just set it to 4.5 and let this question go'): bass_shelf_db 4.5 (was 2.316).
 # A/B of 2026-12-31 (q170 to q172): the voice as an instrument, which the conductor lets in and out (Eli: 'it's a tool that the story can build with'): x_mic_inst 0.5.
+# A/B of 2026-12-31, late: x_spread 0.5 (q196).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -292,6 +293,7 @@ x_shaker: 0.4
 x_sigh: 0.65
 x_siren: 0.55
 x_space_duck: 0.0
+x_spread: 0.5
 x_strip_sweep: 0.68
 x_stutter: 0.0
 x_subject: 0.75

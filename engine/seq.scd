@@ -1990,14 +1990,15 @@
 			var xInst = get.(\x_mic_inst) ? 0, sec = bar div: 16, sec32 = bar div: 32, rel = ((bar % 2) * 16) + step;
 			var at = (sec * 64) + (if((bar % 4) == 3) { 32 } { 0 }) + rel, when = bar + (step / 16);
 			// Its rhythm (Eli, of the tune on any sixteenth: "should be more
-			// complex. still to the beat but like. syncopated?"): one of five
+			// complex. still to the beat but like. syncopated?"): one of four
 			// figures of a bar, each of five or six places that push across
-			// the beat (the tresillo, two of the clave's kind, and two that
-			// are all off the beat), and the next of the five in the second
-			// bar and another in the fourth. The dial is how many of a
+			// the beat and begin on the one (the tresillo and three of the
+			// clave's kind; two that were all off the beat were taken out:
+			// "i don't actually like this rhythm pattern"), and the next of the
+			// four in the second bar and another in the fourth. The dial is how many of a
 			// figure's places sound, and now and then a note between them.
-			var micPat = [[0, 3, 6, 8, 11, 14], [0, 3, 6, 10, 12], [2, 5, 8, 11, 14], [1, 4, 7, 10, 13], [0, 3, 7, 10, 14]]
-				[((hash.(seed, sec, 423) * 5).floor.asInteger.min(4) + (bar % 2) + if((bar % 4) == 3) { 2 } { 0 }) % 5];
+			var micPat = [[0, 3, 6, 8, 11, 14], [0, 3, 6, 10, 12], [0, 3, 6, 9, 12, 14], [0, 3, 7, 10, 14]]
+				[((hash.(seed, sec, 423) * 4).floor.asInteger.min(3) + (bar % 2) + if((bar % 4) == 3) { 2 } { 0 }) % 4];
 			// With the conductor on, it plays where the story has let it in
 			// (the reveals named "voice"); with it off, a phrase of four
 			// bars is played or left out by the dial.

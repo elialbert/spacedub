@@ -2818,10 +2818,11 @@ impl Controller {
             let fourth = bar.rem_euclid(4) == 3;
             let at = (sec * 64 + if fourth { 32 } else { 0 } + rel) as f64;
             let when = bar as f64 + (step as f64 / 16.0);
-            // Its rhythm: one of five syncopated figures of a bar, the next
-            // of the five in the second bar and another in the fourth.
-            const MIC_PATS: [&[i64]; 5] = [&[0, 3, 6, 8, 11, 14], &[0, 3, 6, 10, 12], &[2, 5, 8, 11, 14], &[1, 4, 7, 10, 13], &[0, 3, 7, 10, 14]];
-            let mic_pat = MIC_PATS[(((hash(seed, sec as f64, 423.0) * 5.0).floor() as i64).min(4) + bar.rem_euclid(2) + if fourth { 2 } else { 0 }).rem_euclid(5) as usize];
+            // Its rhythm: one of four syncopated figures of a bar that begin
+            // on the one, the next of the four in the second bar and another
+            // in the fourth.
+            const MIC_PATS: [&[i64]; 4] = [&[0, 3, 6, 8, 11, 14], &[0, 3, 6, 10, 12], &[0, 3, 6, 9, 12, 14], &[0, 3, 7, 10, 14]];
+            let mic_pat = MIC_PATS[(((hash(seed, sec as f64, 423.0) * 4.0).floor() as i64).min(3) + bar.rem_euclid(2) + if fourth { 2 } else { 0 }).rem_euclid(4) as usize];
             // With the conductor on, it plays where the story has let it in
             // (the reveals named "voice"); with it off, a phrase of four
             // bars is played or left out by the dial.

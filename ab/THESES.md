@@ -575,3 +575,24 @@ plan"; of the leads, "rougher. wider. more.").
   the middle 11 ms late on one side and off the other. Both engines
   within 0.5 dB on four notes. q186 to q190.
 Still owed: more story (other instruments in and out, level).
+
+**Heard, 2026-12-31, 13:14 to 13:18** (q179 to q198).
+- The voice in the story: `techno` "B, but shorter or rarer... like 15%"
+  (x_mic_inst 0.15); `tech house` rarer (0.5, from 1.0) and "i don't
+  actually like this rhythm pattern" (the two figures that were all off
+  the beat are gone: four figures now, all beginning on the one); `dub
+  plate`: "could we also take out the og melodic instrument" (not done:
+  ask whether he means the melodica's hooks on that preset, or only while
+  the voice plays).
+- Spread (the doubled places): 50% on all four asked; `techno` "be
+  interesting to hear 75" (0.6). Applied to `techno`, `dub plate`, `tech
+  house`, `dubstep`, and `dark rumble` ("spread is cool"). Not asked of
+  the other presets. On `dubstep` with a rough lead, "the full separation
+  is too much".
+- Rough lead: `techno` synced saw "More than D... i can barely tell";
+  `techno` ring and `dark rumble`: rough and spread at full; `dancehall`:
+  as built; `dubstep`: "meh still not it". So Rough at 100% is not rough
+  enough to hear on the synced saw. `dark rumble` x_lead_rough 1.0.
+- Open, asked three times now: `techno` and `dark rumble` have lead
+  visits (`x_melodica`) at 0, so none of the leads he chose there plays
+  outside an A/B clip.
