@@ -347,8 +347,6 @@ DUMP gesture news mc  96-120   0.79587382692186 0.53471033015973
 DUMP gesture throw stab to chamber stab.throw_chamber 105-108    
 DUMP gesture swell hat phaser swell x_phase_hat 160-192  0.54  
 DUMP gesture recede recede  192-320 [ snare ]   
-DUMP gesture reveal horn  256-320   0.067617237133727 
-DUMP gesture reveal melodica  256-320   0.067617237133727 
 DUMP gesture throw snare to spring snare.throw_spring 263-266    
 DUMP gesture throw skank to echo skank.throw_echo 275-278    
 DUMP gesture mute drumsbass  352-384 [ stab, skank, organ, hat ]   
@@ -398,8 +396,6 @@ DUMP gesture reveal sigh  1024-1088   0.63632260897957
 DUMP gesture smear smear  1040-1056  0.66666666666667  
 DUMP gesture strike strike  1056-1057    
 DUMP gesture stripsweep hat sweep hat.hpf 1088-1152  885.05508411892  
-DUMP gesture reveal horn  1088-1152   0.20286246771126 
-DUMP gesture reveal melodica  1088-1152   0.20286246771126 
 DUMP gesture recede recede  1088-1216 [ stab ]   
 DUMP gesture reveal voice  1088-1216   0.58180928536775 
 DUMP gesture set kick thinned kick.hpf 1127-1133    
@@ -451,8 +447,6 @@ DUMP gesture set kick thinned kick.hpf 1767-1773
 DUMP gesture throw kick to echo kick.throw_echo 1767-1770    
 DUMP gesture mute drumsbass  1792-1856 [ stab, skank, organ, hat ]   
 DUMP gesture swell hat phaser swell x_phase_hat 1792-1856  0.76  
-DUMP gesture reveal horn  1792-1856   0.30367766940206 
-DUMP gesture reveal melodica  1792-1856   0.30367766940206 
 DUMP gesture recede recede  1856-1920 [ skank, organ ]   
 DUMP gesture strike strike  1856-1857    
 DUMP gesture throw snare to chamber snare.throw_chamber 1895-1898    
@@ -478,8 +472,6 @@ DUMP gesture throw growl to echo growl.throw_echo 2079-2082
 DUMP gesture throw feed snare.throw_echo 2096-2107    
 DUMP gesture runaway runaway into the return  2104-2112    
 DUMP gesture throw growl to echo growl.throw_echo 2111-2114    
-DUMP gesture reveal horn  2112-2240   0.67932354085116 
-DUMP gesture reveal melodica  2112-2240   0.67932354085116 
 DUMP gesture strike strike  2112-2113    
 DUMP gesture stripsweep snare sweep snare.hpf 2144-2176  2112.9786289287  
 DUMP gesture set kick thinned kick.hpf 2151-2157    

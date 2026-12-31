@@ -596,3 +596,9 @@ Still owed: more story (other instruments in and out, level).
 - Open, asked three times now: `techno` and `dark rumble` have lead
   visits (`x_melodica`) at 0, so none of the leads he chose there plays
   outside an A/B clip.
+
+**Decided in chat, 2026-12-31:** lead hooks on at 15% on `techno` and
+`dark rumble` (`x_melodica` 0.15; "make it 15%"), and the melodica off
+`dub plate` altogether (`x_melodica` 0, from 0.75; "no remove the
+melodica entirely"). The horn only answers the melodica's hooks, so
+`dub plate` has no horn either now, though `x_horn` is still 0.85.

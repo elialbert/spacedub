@@ -13,6 +13,7 @@
 # x_lead_synth 0.1: the saw still (the dial is in sixths since three rough leads were added; it was 0.2 of thirds).
 # A/B of 2026-12-31 (q170 to q172): the voice as an instrument, which the conductor lets in and out (Eli: 'it's a tool that the story can build with'): x_mic_inst 0.5.
 # A/B of 2026-12-31, late: x_spread 0.6 (q195: 50%, 'be interesting to hear 75'), x_mic_inst 0.15 (q179: 'shorter or rarer... like 15%').
+# Eli, 2026-12-31: lead hooks on at 15% (they were at 0, so the lead he chose never played): x_melodica 0.15.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -264,7 +265,7 @@ x_lead_feel: 0.4
 x_lead_synth: 0.1
 x_lead_voice: 0.95
 x_mc: 0.32
-x_melodica: 0.0
+x_melodica: 0.15
 x_melodica_mellow: 0.7
 x_mic_inst: 0.15
 x_mic_more: 0.45

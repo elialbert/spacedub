@@ -604,6 +604,7 @@ PERF 14.77421 hat amp 0.20088 decay 0.0239 phaser 0.36 phHz 2257.90551 crunch 0.
 PERF 14.77612 skank amp 0.37008 freqs 329.62756/391.99544/466.16376/523.25113 crunch 0.57113 deep 0.89998 organic 0.21961 fm 0.268 fmRatio 2.0
 PERF 14.77612 acidStab freq 466.16376 amp 0.19705 dur 0.09515 pan -0.3 cutoff 1635.42782 res 0.5 accent 0.5 crunch 0.57113 deep 0.89998
 PERF 14.77612 super amp 0.32514 rel 0.14515 freqs 466.16376/466.16376/932.32752/932.32752 cutoff 2126.05617 cutTo 2126.05617 pluck 0.75 pan -0.3 crunch 0.57113 deep 0.89998
+PERF 14.77612 melodica freq 659.25511 dur 0.61567 amp 0.36944 crunch 0.57113 deep 0.89998
 PERF 14.88583 hat amp 0.05101 decay 0.018 pan 0.32 phaser 0.36 phHz 2232.46834 crunch 0.571 deep 0.89988 organic 0.21945 machine 0.473
 PERF 14.88896 perc mode 1.0 freq 932.32752 decay 0.03158 amp 0.14633 pan 0.59679
 PERF 14.88806 acidStab freq 523.25113 amp 0.1689 dur 0.08116 pan 0.3 cutoff 1634.73501 res 0.425 accent 0.25 crunch 0.571 deep 0.89988
@@ -629,11 +630,13 @@ PERF 15.22388 super amp 0.32514 rel 0.14515 freqs 659.25511/659.25511/1318.51023
 PERF 15.33329 hat amp 0.04429 decay 0.018 pan 0.32 phaser 0.36 phHz 2203.59441 crunch 0.57051 deep 0.89949 organic 0.2188 machine 0.473
 PERF 15.33582 acidStab freq 523.25113 amp 0.1689 dur 0.08116 pan 0.3 cutoff 1632.10328 res 0.425 accent 0.25 crunch 0.57051 deep 0.89949
 PERF 15.33582 super amp 0.27869 rel 0.13116 freqs 523.25113/523.25113/1046.50226/1046.50226 cutoff 2121.73427 cutTo 2121.73427 pluck 0.625 pan 0.3 crunch 0.57051 deep 0.89949
+PERF 15.39717 melodica freq 880.0 dur 0.05133 amp 0.16557 crunch 0.57051 deep 0.89949
 PERF 15.45037 hat amp 0.38868 decay 0.12805 pan -0.14 phaser 0.36 phHz 2214.39743 crunch 0.57039 deep 0.89939 organic 0.21864 machine 0.473
 PERF 15.44776 organ amp 0.29606 dur 0.06716 freqs 233.08188/261.62557/391.99544 crunch 0.57039 deep 0.89939 organic 0.21864
 PERF 15.44866 perc mode 1.0 freq 932.32752 decay 0.03158 amp 0.14633 pan 0.59679
 PERF 15.44776 acidStab freq 466.16376 amp 0.1689 dur 0.08116 pan -0.3 cutoff 1631.48138 res 0.425 accent 0.25 crunch 0.57039 deep 0.89939
 PERF 15.44776 super amp 0.27869 rel 0.13116 freqs 466.16376/466.16376/932.32752/932.32752 cutoff 2120.9258 cutTo 2120.9258 pluck 0.625 pan -0.3 crunch 0.57039 deep 0.89939
+PERF 15.44849 melodica freq 783.99087 dur 0.16791 amp 0.33114 crunch 0.57039 deep 0.89939 from 880.0 slide 0.03 slur 1.0
 PERF 15.55749 hat amp 0.13955 decay 0.01589 phaser 0.36 phHz 2232.46834 crunch 0.57027 deep 0.89929 organic 0.21848 machine 0.473
 PERF 15.5597 acidStab freq 391.99544 amp 0.1689 dur 0.08116 pan 0.3 cutoff 1630.87435 res 0.425 accent 0.25 crunch 0.57027 deep 0.89929
 PERF 15.5597 super amp 0.27869 rel 0.13116 freqs 391.99544/391.99544/783.99087/783.99087 cutoff 2120.13666 cutTo 2120.13666 pluck 0.625 pan 0.3 crunch 0.57027 deep 0.89929
@@ -646,6 +649,7 @@ PERF 15.66912 hat amp 0.19775 decay 0.02383 phaser 0.36 phHz 2257.90551 crunch 0
 PERF 15.67164 skank amp 0.33307 freqs 329.62756/391.99544/466.16376/523.25113 crunch 0.57015 deep 0.8992 organic 0.21833 fm 0.268 fmRatio 2.0
 PERF 15.67164 acidStab freq 329.62756 amp 0.19705 dur 0.09515 pan -0.3 cutoff 1630.28243 res 0.5 accent 0.5 crunch 0.57015 deep 0.8992
 PERF 15.67164 super amp 0.32514 rel 0.14515 freqs 329.62756/329.62756/659.25511/659.25511 cutoff 2119.36715 cutTo 2119.36715 pluck 0.75 pan -0.3 crunch 0.57015 deep 0.8992
+PERF 15.68111 melodica freq 440.0 dur 0.78358 amp 0.30366 crunch 0.57015 deep 0.8992
 PERF 15.7817 hat amp 0.05146 decay 0.018 pan 0.32 phaser 0.36 phHz 2290.84585 crunch 0.57003 deep 0.8991 organic 0.21817 machine 0.473
 PERF 15.78459 perc mode 1.0 freq 1760.0 decay 0.01861 amp 0.12155 pan 0.45659
 PERF 15.78358 acidStab freq 261.62557 amp 0.1689 dur 0.08116 pan 0.3 cutoff 1629.70583 res 0.425 accent 0.25 crunch 0.57003 deep 0.8991
@@ -768,6 +772,7 @@ PERF 18.35575 hat amp 0.19811 decay 0.02364 phaser 0.36 phHz 5744.59217 crunch 0
 PERF 18.35821 skank amp 0.37008 freqs 329.62756/391.99544/466.16376/523.25113 crunch 0.56775 deep 0.89689 organic 0.21463 fm 0.268 fmRatio 2.0
 PERF 18.35821 acidStab freq 659.25511 amp 0.19705 dur 0.09515 pan -0.3 cutoff 1646.62965 res 0.5 accent 0.5 crunch 0.56775 deep 0.89689
 PERF 18.35821 super amp 0.32514 rel 0.14515 freqs 659.25511/659.25511/1318.51023/1318.51023 cutoff 2140.61855 cutTo 2140.61855 pluck 0.75 pan -0.3 crunch 0.56775 deep 0.89689
+PERF 18.35821 melodica freq 659.25511 dur 0.61567 amp 0.36944 crunch 0.56775 deep 0.89689
 PERF 18.46833 hat amp 0.05155 decay 0.018 pan 0.32 phaser 0.36 phHz 6025.52495 crunch 0.56766 deep 0.89679 organic 0.21449 machine 0.473
 PERF 18.47015 acidStab freq 523.25113 amp 0.1689 dur 0.08116 pan 0.3 cutoff 1649.02619 res 0.425 accent 0.25 crunch 0.56766 deep 0.89679
 PERF 18.47015 super amp 0.27869 rel 0.13116 freqs 523.25113/523.25113/1046.50226/1046.50226 cutoff 2143.73405 cutTo 2143.73405 pluck 0.625 pan 0.3 crunch 0.56766 deep 0.89679
@@ -790,6 +795,7 @@ PERF 18.80597 super amp 0.32514 rel 0.14515 freqs 329.62756/329.62756/659.25511/
 PERF 18.91579 hat amp 0.04476 decay 0.018 pan 0.32 phaser 0.36 phHz 7203.16414 crunch 0.56735 deep 0.89641 organic 0.2139 machine 0.473
 PERF 18.91791 acidStab freq 261.62557 amp 0.1689 dur 0.08116 pan 0.3 cutoff 1659.96799 res 0.425 accent 0.25 crunch 0.56735 deep 0.89641
 PERF 18.91791 super amp 0.27869 rel 0.13116 freqs 261.62557/261.62557/523.25113/523.25113 cutoff 2157.95838 cutTo 2157.95838 pluck 0.625 pan 0.3 crunch 0.56735 deep 0.89641
+PERF 18.97926 melodica freq 880.0 dur 0.05133 amp 0.16557 crunch 0.56735 deep 0.89641
 PERF 19.03191 hat amp 0.38332 decay 0.12718 pan -0.14 phaser 0.36 phHz 7501.30236 crunch 0.56728 deep 0.89632 organic 0.21376 machine 0.473
 PERF 19.02985 stab amp 0.19723 decay 0.26866 freqs 233.08188/261.62557/329.62756/391.99544 cutoff 1221.19666 crunch 0.56728 deep 0.89632 organic 0.21376 fm 0.268 fmRatio 2.0
 PERF 19.02985 super amp 0.4339 rel 0.26866 freqs 233.08188/261.62557/329.62756/391.99544 cutoff 1709.67532 cutTo 1709.67532 pluck 0.6 crunch 0.56728 deep 0.89632
@@ -797,6 +803,7 @@ PERF 19.02985 organ amp 0.29606 dur 0.06716 freqs 233.08188/261.62557/391.99544 
 PERF 19.02985 perc mode 2.0 freq 767.48607 decay 0.03166 amp 0.19109 pan -0.6
 PERF 19.02985 acidStab freq 233.08188 amp 0.23646 dur 0.11474 pan -0.3 cutoff 1663.04071 res 0.605 accent 0.85 crunch 0.56728 deep 0.89632
 PERF 19.02985 super amp 0.39016 rel 0.16474 freqs 233.08188/233.08188/466.16376/466.16376 cutoff 2161.95293 cutTo 2161.95293 pluck 0.925 pan -0.3 crunch 0.56728 deep 0.89632
+PERF 19.03058 melodica freq 783.99087 dur 0.16791 amp 0.33114 crunch 0.56728 deep 0.89632 from 880.0 slide 0.03 slur 1.0
 PERF 19.13999 hat amp 0.14102 decay 0.01573 phaser 0.36 phHz 7796.26927 crunch 0.56721 deep 0.89622 organic 0.21361 machine 0.473
 PERF 19.1428 perc mode 1.0 freq 1760.0 decay 0.01861 amp 0.12155 pan 0.45659
 PERF 19.14179 acidStab freq 261.62557 amp 0.1689 dur 0.08116 pan 0.3 cutoff 1666.2478 res 0.425 accent 0.25 crunch 0.56721 deep 0.89622
@@ -810,6 +817,7 @@ PERF 19.25162 hat amp 0.19985 decay 0.02359 phaser 0.36 phHz 8085.41028 crunch 0
 PERF 19.25373 skank amp 0.33307 freqs 329.62756/391.99544/466.16376/523.25113 crunch 0.56714 deep 0.89613 organic 0.21347 fm 0.268 fmRatio 2.0
 PERF 19.25373 acidStab freq 329.62756 amp 0.19705 dur 0.09515 pan -0.3 cutoff 1669.589 res 0.5 accent 0.5 crunch 0.56714 deep 0.89613
 PERF 19.25373 super amp 0.32514 rel 0.14515 freqs 329.62756/329.62756/659.25511/659.25511 cutoff 2170.4657 cutTo 2170.4657 pluck 0.75 pan -0.3 crunch 0.56714 deep 0.89613
+PERF 19.2632 melodica freq 440.0 dur 0.78358 amp 0.30366 crunch 0.56714 deep 0.89613
 PERF 19.36324 hat amp 0.05075 decay 0.018 pan 0.32 phaser 0.36 phHz 8365.93803 crunch 0.56707 deep 0.89604 organic 0.21333 machine 0.473
 PERF 19.36657 perc mode 1.0 freq 932.32752 decay 0.03158 amp 0.14633 pan 0.59679
 PERF 19.36567 acidStab freq 391.99544 amp 0.1689 dur 0.08116 pan 0.3 cutoff 1673.06411 res 0.425 accent 0.25 crunch 0.56707 deep 0.89604

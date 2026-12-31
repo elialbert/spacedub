@@ -12,6 +12,7 @@
 # A/B of 2026-12-31, afternoon (q063, q126: 4.5 dB twice on headphones, 'just set it to 4.5 and let this question go'): bass_shelf_db 4.5 (was 2.316).
 # A/B of 2026-12-31 (q170 to q172): the voice as an instrument, which the conductor lets in and out (Eli: 'it's a tool that the story can build with'): x_mic_inst 0.5.
 # A/B of 2026-12-31, late: x_spread 0.5 (q196).
+# Eli, 2026-12-31 (q181 'could we also take out the og melodic instrument'; then 'remove the melodica entirely'): x_melodica 0.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -255,7 +256,7 @@ x_kick_ver: 1.0
 x_lead_feel: 0.6
 x_lead_voice: 0.2
 x_mc: 0.45
-x_melodica: 0.75
+x_melodica: 0.0
 x_melodica_mellow: 0.7
 x_mic_inst: 0.5
 x_mic_more: 0.48

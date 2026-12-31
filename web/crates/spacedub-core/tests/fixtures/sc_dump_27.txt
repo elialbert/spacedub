@@ -348,6 +348,7 @@ DUMP gesture mute intro  0-256 [ bass, growl, mid, snare ]
 DUMP gesture mute intro layers  0-128 [ stab, skank, organ ]   
 DUMP gesture news mc  64-100   0.42587382692186 0.35549934504344
 DUMP gesture swell chords phaser swell x_phase_chords 160-192  0.54  
+DUMP gesture reveal melodica  256-320   0.067617237133727 
 DUMP gesture throw snare to spring snare.throw_spring 267-270    
 DUMP gesture throw skank to echo skank.throw_echo 275-278    
 DUMP gesture news headline  352-400   0.87301755224961 
@@ -455,6 +456,7 @@ DUMP gesture throw growl to echo growl.throw_echo 2271-2274
 DUMP gesture mic recording  2280-2304   0.67218120753401 0.8590688742041
 DUMP gesture throw roll to echo snare.throw_echo 2302-2305    
 DUMP gesture stripsweep hat sweep hat.hpf 2304-2368  1947.7111368076  
+DUMP gesture reveal melodica  2304-2432   0.5633356727489 
 DUMP gesture recede recede  2304-2432 [ hat ]   
 DUMP gesture ghost snare ghost  2315-2320    
 DUMP gesture throw snare to echo snare.throw_echo 2315-2318    
