@@ -37,6 +37,8 @@ A question, in FILE.json (one object or a list of them):
                                         so the echo and the rooms are full
      "conductor": false,                the dubbing hands and the story
      "visit": ["horn"],                 visitors asked in
+     "visit_bars": 12,                  optional: how many bars they stay
+     "mic": true,                       optional: play the recordings
      "set": {"x_saved": 0},             dials moved in every clip
      "match": true,                     clips brought to the same loudness
                                         (false where level is the question)
@@ -134,6 +136,9 @@ def render_variant(q: dict, i: int) -> dict:
         cmd.append("--no-conductor")
     for name in get("visit", []) or []:
         cmd += ["--visit", name]
+    # "visit_bars": N keeps them that many bars (their own four otherwise).
+    if get("visit_bars", 0):
+        cmd += ["--visit-bars", str(int(get("visit_bars", 0)))]
     # "mic": true plays the microphone recordings (recordings/, never in the
     # repo; the clips are not either): for the voice as an instrument.
     if get("mic", False):

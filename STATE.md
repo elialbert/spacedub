@@ -107,6 +107,32 @@ once where the dev engine, which comes up with the station on, had been
 asked twice. Both now ask until it has settled (`dump` in parity.rs,
 `setup` in scripts/dev-post.py).
 
+## Built on 2026-12-31, evening: `MORE_CREATIVE_SOUNDS.md`
+
+Eli's spec, all of it, in both engines, every dial at 0 on every preset
+but eight new playground presets. Nobody has heard any of it: the end of
+`ab/THESES.md` says what each is, where the build departs from the spec,
+and what is not verified. Where the code is:
+
+- The weird leads: `sdLeadChaos` and five more in `band.scd`, `WeirdLead`
+  in `dsp/organic.rs`.
+- The desk's new machines: `sdSpecPan`, `sdChop`, `sdResonator`,
+  `sdGlitch`, `sdListenA`/`B`, `sdVocodeInst`, `sdMicSynth` in `desk.scd`;
+  `dsp/creative.rs` in the browser engine. The echo's ping-pong, its age
+  and its snag are in `sdEcho` / `Echo`; the stereo story's width is in
+  `sdDeskOut` / `DeskOut`. The sequencer tells them the chord, the width,
+  the gate, a catch, a vowel and a snag (`ctx[\chordTones]` and the rest;
+  `ctl::SQ_WIDTH` and the rest), and sends nothing with the dials at 0.
+- The lead's styles, the groove palettes, the evolving cell, the scales
+  and the hit-by-hit places: `leadStyle`, `worldFig`, `mutOf`, `fiveOf`,
+  `hopPan` in `seq.scd`, the same names in `music/seq.rs`.
+- Story 2.0: a last pass of `make_script` in both conductors, with two
+  new kinds of gesture (`ride`, `flip`).
+- The wildcard: `wildKeys` in `desk.scd`, `WILD` in `music/lean.rs`,
+  through the lean's own machinery, so "This track:" names the guest.
+- `spacedub-cli render --visit-bars N` keeps a visitor N bars (a
+  question's `"visit_bars"`).
+
 ## Next
 
 The next A/B session is prepared at the top of `ab/THESES.md` ("Next

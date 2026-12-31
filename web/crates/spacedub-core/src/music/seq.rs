@@ -291,6 +291,9 @@ pub struct SeqState {
     /// Shifts the clock, to visit another moment.
     pub offset: f64,
     manual: Vec<Visit>,
+    /// For a render: how many bars a visitor asked in by hand stays (0:
+    /// its own four, as from the panel).
+    pub visit_bars: i64,
     /// MORE_CREATIVE_SOUNDS.md: what the desk's new machines were last
     /// told (the chord, the returns' gate, the width), the number of the
     /// last catch, vowel and snag, and which recording and which place of
@@ -3914,6 +3917,7 @@ impl Controller {
             let len = match v {
                 voice::SIREN => 16,
                 voice::DRONE => 128,
+                _ if self.seq.visit_bars > 0 => self.seq.visit_bars * 16,
                 _ => 64,
             };
             self.seq.manual.push(Visit { voice: v, from, to: from + len, a });

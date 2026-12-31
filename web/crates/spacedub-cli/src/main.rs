@@ -230,6 +230,8 @@ fn render(args: &Args) {
     if let Some(v) = args.flags.get("visit") {
         // After a moment, so that the band is playing when it is asked.
         m.skip(0.5);
+        // (`--visit-bars N`: it stays that many bars, and not its own four.)
+        m.c.seq.visit_bars = args.num("visit-bars", 0.0) as i64;
         for name in v {
             m.p(&format!("visit_{}", name), 1.0);
         }
@@ -528,7 +530,7 @@ fn main() {
             eprintln!("usage:");
             eprintln!("  spacedub-cli dump --unix T --tz OFFSET [--preset NAME] [--set key=value]... [--station day,night[,seconds]] [--day]");
             eprintln!("  spacedub-cli render --out OUT.wav --seconds N --unix T --tz OFFSET [--preset NAME] [--set key=value]...");
-            eprintln!("                      [--bar B] [--visit melodica|perc|sigh|siren|horn|drone]... [--no-conductor] [--sr RATE]");
+            eprintln!("                      [--bar B] [--visit melodica|perc|sigh|siren|horn|drone]... [--visit-bars N] [--no-conductor] [--sr RATE]");
             eprintln!("                      [--ramp key=A:B]... [--ramp-after SECONDS]");
             eprintln!("  spacedub-cli bands FILE.wav... [--skip SECONDS]");
             eprintln!("  spacedub-cli diff A.wav B.wav");

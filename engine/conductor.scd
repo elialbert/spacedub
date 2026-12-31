@@ -1073,6 +1073,8 @@
 					and: { g[\from] < fb } and: { g[\to] > fa } };
 			};
 			var hasMic = ((ctx[\clipCount] !? { |f| f.(\mic) }) ? 0) > 0;
+			// (The lead of this pass: the horn where the preset has no melodica.)
+			var leadV = if((get.(\x_melodica) ? 0) > 0) { \melodica } { \horn };
 			var reveal = { |v, a, f, t|
 				out.add((type: \reveal, name: if(v == \micinst) { \voice } { if(v == \perc) { 'hand drums' } { v } }, voice: v, a: a, from: stp.(f, 0), to: stp.(t, 0)));
 			};
@@ -1102,12 +1104,18 @@
 			if(xTwist > 0) {
 				var rt = rngMake.((sSeed * 101.0) + 5413), z = 4.collect { rt.value };
 				if(z[0] < xTwist) {
+					var endBar = (out.select { |g| g[\name] == \outro }.collect { |g| g[\from] div: 16 } ++ [washStart]).minItem;
 					var longs = longDrops.value, kind = ix.(z[1], 4);
 					var main = longs.detect { |g| g[\type] == \breakdown } ? if(longs.notEmpty) { longs[(longs.size * 0.6).floor.asInteger.min(longs.size - 1)] } { nil };
 					var other = longs.detect { |g| g !== main };
 					if((kind == 0) and: { main.isNil }) { kind = 3 };
 					if((kind == 1) and: { other.isNil }) { kind = 2 };
-					if((kind == 3) and: { (washStart < 48) or: { busy.(washStart - 16, washStart) } }) { kind = 2 };
+					// (The false ending has its sixteen bars to itself, before
+					// the outro where there is one and else before the wash:
+					// not where a breakdown or its peak is, and the drops that
+					// fall there are taken out.)
+					if((kind == 3) and: { (endBar < 48) or: { out.any { |g| [\breakdown, \peak, \ride, \flip].includes(g[\type])
+						and: { g[\from] < stp.(endBar, 0) } and: { g[\to] > stp.(endBar - 16, 0) } } } }) { kind = if(main.notNil) { 0 } { 2 } };
 					switch(kind,
 						0, { ride.('fakeout drop', voices, -60, 3, main[\to], main[\to] + if(z[2] < 0.5) { 16 } { 8 }) },
 						1, {
@@ -1123,10 +1131,11 @@
 								out.add((type: \swell, name: e[2], key: e[0], top: e[1], from: stp.(a3, 0), to: stp.(washStart, 0))) };
 						},
 						3, {
-							var b = washStart - 16;
+							var b = endBar - 16;
+							out = out.reject { |g| (g[\type] == \mute) and: { g[\from] < stp.(endBar, 0) } and: { g[\to] > stp.(b, 0) } }.asList;
 							ride.('false ending', voices.reject { |v| lows.includes(v) }, -40, 3, stp.(b, 0), stp.(b + 8, 0));
 							reveal.(\micinst, z[3], b, b + 8);
-							reveal.(\melodica, z[3], b + 8, b + 16);
+							reveal.(leadV, z[3], b + 8, b + 16);
 						}
 					);
 				};
@@ -1152,7 +1161,7 @@
 							[[\kick, \snare, \hat, \perc] ++ chordsAll, chordsAll ++ lows, [\snare] ++ chordsAll ++ lows, voices][kind],
 							[-30, -24, -30, -32][kind], 3, stp.(b, 0), stp.(b + len, 0));
 						if([0, 2].includes(kind)) { reveal.(\micinst, z[2], b, b + len) };
-						if(kind == 1) { reveal.(\melodica, z[2], b, b + len) };
+						if(kind == 1) { reveal.(leadV, z[2], b, b + len) };
 						count = count + 1;
 						cool = b + len + 16;
 					};
@@ -1169,7 +1178,7 @@
 			// the script had those two doing in the twenty-eight bars goes.
 			if(xRelay > 0) {
 				var rr = rngMake.((sSeed * 89.0) + 5303), b = 16, count = 0, cool = 16;
-				var aV = if(hasMic and: { (get.(\x_mic_inst) ? 0) > 0 }) { \micinst } { \melodica }, bV = if(aV == \micinst) { \melodica } { \horn };
+				var aV = if(hasMic and: { (get.(\x_mic_inst) ? 0) > 0 }) { \micinst } { \melodica }, bV = if(aV == \micinst) { leadV } { \horn };
 				while { (b + 28) <= washStart } {
 					var z = 2.collect { rr.value };
 					if((z[0] < (xRelay * 0.45)) and: { count < 2 } and: { b >= cool }) {
@@ -1184,7 +1193,7 @@
 			};
 			// The volume story (`x_volume_story`): eight numbers a track,
 			// and each of three things at odds of the dial. One layer (the
-			// pad's strip, the stab, the skank, the hats or the hand drums)
+			// pad's strip, the stab, the skank, the hats or all the chords)
 			// creeps in from 18 dB down over twelve or sixteen bars and is
 			// then cut for four. The chords come back 7 dB for sixteen bars
 			// and then the hats and hand drums do for the next sixteen. And
@@ -1196,7 +1205,7 @@
 				if(z[0] < xVol) {
 					var len = if(z[1] < 0.5) { 12 } { 16 }, lines = (washStart - len - 20) div: 16;
 					if(lines >= 1) {
-						var b = 16 + (ix.(z[2], lines) * 16), who = [[\organ], [\stab], [\skank], [\hat], [\perc]][ix.(z[3], 5)];
+						var b = 16 + (ix.(z[2], lines) * 16), who = [[\organ], [\stab], [\skank], [\hat], chordsAll][ix.(z[3], 5)];
 						ride.('creeping in', who, -18, 1, stp.(b, 0), stp.(b + len, 0));
 						ride.(\cut, who, -40, 3, stp.(b + len, 0), stp.(b + len + 4, 0));
 					};

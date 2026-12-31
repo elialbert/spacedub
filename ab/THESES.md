@@ -701,3 +701,62 @@ it".
 - q223 to q228 ask handclap, machine clap or snare on five presets with a
   backbeat clap and on grime's two hits. Thirteen presets still have the
   handclap on the backbeat until he answers.
+
+## MORE_CREATIVE_SOUNDS.md, built 2026-12-31 evening (nothing of it heard yet)
+
+Eli wrote a spec (`MORE_CREATIVE_SOUNDS.md`) and said: "build it all if
+so, save test runs to the end, lay out a big ole batch of ab tests for
+me"; then "implement the spec as closely as possible unless it's wrong".
+All twenty-four dials are built in both engines and rest at 0. **Not one
+of them has been heard by anyone.** What is known of each is that it
+fires, that the two engines write the same notes and the same script
+(parity cases 71 to 80, passages 102 to 108), and its level in a render.
+
+What to listen for is in the spec, feature by feature ("How it could
+sound bad"). His rule from it: a thing marked cheesy, annoying or
+"neither" on two genres is taken out, not left as a dial; "cool, but not
+all track" goes to the relay, a spotlight or the wildcard.
+
+- **The six weird leads** (`x_lead_weird`): chaos horn, bowed metal,
+  throat, subharmonium, eski zap, swarm. One note of each is within 1 dB
+  between the engines (`scripts/voices/batch7.txt`); the throat's bands
+  differ by up to 5 dB (two moving band-passes).
+- **Lead styles** (`x_lead_style`): ostinato, fog calls, sparks.
+- **Voice**: collage (`x_mic_collage`), choir (`x_mic_choir`), the voice
+  as a synth (`x_mic_synth`), the vocoder as an instrument
+  (`x_vocode_inst`, `x_vocode_src`: your voice, the drums, stepped vowels).
+- **Space**: `echo.pingpong`, `x_stereo_move`, `x_stereo_story`,
+  `x_spectral_pan`, `x_space_chop`, `x_resonator`, `x_glitch_catch`,
+  `x_fx_listen`, `x_tape_age`.
+- **Story**: `x_spotlight`, `x_relay`, `x_volume_story`, `x_plot_twist`
+  (fakeout, flip, three acts, false ending), and sit-outs that are placed
+  after the drops and so stay (this changes `techno`, the one preset with
+  Sitting out up).
+- **Rhythm and scale**: `x_world_rhythm` (five palettes), `x_mutate`,
+  `x_exotic_scale`. **The wildcard** (`x_wildcard`): one guest a track.
+- Eight playground presets, each a parent with several of these on:
+  `eski grime v2`, `zion choir`, `iron tunnel`, `acid throat`,
+  `berlin ghost`, `gnawa sub`, `glitch box`, `alien drift`.
+
+Where the build is not the spec's letter:
+- Reverse-echo ghost tap (4D), the pad's side channel breathing (3B) and
+  the opposite-side first repeat (3A) are not built.
+- The sub-driven ripple (4D) lifts the chamber's return above 3.5 kHz by
+  the bass's level; it does not move the tunnel or the phaser.
+- The glitch catch is across the whole desk over 180 Hz (so the kick's
+  click is caught too), and the sequencer triggers it, not the conductor.
+- The evolving cell acts on the voice and the lead's ostinato, not on the
+  acid sequence or the clicks. The voice's own sound is not muted where
+  it opens the vocoder. The relay does not pan its two voices.
+- The scales change the leads' and the voice's notes only. Hijaz has a
+  major third and the riddims' chords are minor: that may clash, and only
+  an ear can say.
+- A wildcard's "plot twist" is whichever twist the track draws, not
+  always the fakeout.
+- The desk's new machines are the same sums in both engines but only the
+  leads were measured against each other; the rest were heard to load and
+  run on the dev engine and measured in the browser engine alone.
+
+The batch for it is q229 on (fifty questions: weird leads, your voice,
+the vocoder, space, the story, and the eight playgrounds against their
+parents).

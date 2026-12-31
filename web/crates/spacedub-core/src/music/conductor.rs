@@ -1713,6 +1713,8 @@ impl Controller {
                 out.iter().any(|g| (matches!(g.typ, GType::Mute | GType::Breakdown | GType::Peak | GType::Ride | GType::Flip | GType::Wash) || g.name == "sit out") && g.from < fb && g.to > fa)
             };
             let has_mic = self.clip_count("mic") > 0;
+            // (The lead of this pass: the horn where the preset has no melodica.)
+            let lead_v: &'static str = if self.get("x_melodica") > 0.0 { "melodica" } else { "horn" };
             let reveal = |out: &mut Vec<Gesture>, v: &'static str, a: f64, f: i64, t: i64| {
                 let name = match v {
                     "micinst" => "voice",
@@ -1755,8 +1757,13 @@ impl Controller {
                     if kind == 1 && other_i.is_none() {
                         kind = 2;
                     }
-                    if kind == 3 && (wash_start < 48 || busy(&out, wash_start - 16, wash_start)) {
-                        kind = 2;
+                    // (The false ending has its sixteen bars to itself: not
+                    // where a breakdown, its peak or the outro is, and the
+                    // drops that fall there are taken out.)
+                    let end_bar = out.iter().filter(|g| g.name == "outro").map(|g| g.from.div_euclid(16)).chain([wash_start]).min().unwrap();
+                    let (wa, wb) = (stp(end_bar - 16, 0), stp(end_bar, 0));
+                    if kind == 3 && (end_bar < 48 || out.iter().any(|g| matches!(g.typ, GType::Breakdown | GType::Peak | GType::Ride | GType::Flip) && g.from < wb && g.to > wa)) {
+                        kind = if main_i.is_some() { 0 } else { 2 };
                     }
                     match kind {
                         0 => {
@@ -1787,10 +1794,11 @@ impl Controller {
                             }
                         }
                         _ => {
-                            let b = wash_start - 16;
+                            let b = end_bar - 16;
+                            out.retain(|g| !(g.typ == GType::Mute && g.from < wb && g.to > wa));
                             ride(&mut out, "false ending", all.iter().copied().filter(|v| !lows.contains(v)).collect(), -40.0, 3.0, stp(b, 0), stp(b + 8, 0));
                             reveal(&mut out, "micinst", z[3], b, b + 8);
-                            reveal(&mut out, "melodica", z[3], b + 8, b + 16);
+                            reveal(&mut out, lead_v, z[3], b + 8, b + 16);
                         }
                     }
                 }
@@ -1815,7 +1823,7 @@ impl Controller {
                             reveal(&mut out, "micinst", z[2], b, b + len);
                         }
                         if kind == 1 {
-                            reveal(&mut out, "melodica", z[2], b, b + len);
+                            reveal(&mut out, lead_v, z[2], b, b + len);
                         }
                         count += 1;
                         cool = b + len + 16;
@@ -1828,7 +1836,7 @@ impl Controller {
                 let mut rr = Rng::new((s_seed * 89.0) + 5303.0);
                 let (mut b, mut count, mut cool) = (16i64, 0, 16i64);
                 let a_v: &'static str = if has_mic && self.get("x_mic_inst") > 0.0 { "micinst" } else { "melodica" };
-                let b_v: &'static str = if a_v == "micinst" { "melodica" } else { "horn" };
+                let b_v: &'static str = if a_v == "micinst" { lead_v } else { "horn" };
                 while (b + 28) <= wash_start {
                     let z = [rr.next(), rr.next()];
                     if z[0] < (x_relay * 0.45) && count < 2 && b >= cool {
@@ -1852,7 +1860,13 @@ impl Controller {
                     let lines = (wash_start - len - 20).div_euclid(16);
                     if lines >= 1 {
                         let b = 16 + (ix(z[2], lines as usize) as i64 * 16);
-                        let who: Vec<&'static str> = vec![["organ", "stab", "skank", "hat", "perc"][ix(z[3], 5)]];
+                        let who: Vec<&'static str> = match ix(z[3], 5) {
+                            0 => vec!["organ"],
+                            1 => vec!["stab"],
+                            2 => vec!["skank"],
+                            3 => vec!["hat"],
+                            _ => chords_all.to_vec(),
+                        };
                         ride(&mut out, "creeping in", who.clone(), -18.0, 1.0, stp(b, 0), stp(b + len, 0));
                         ride(&mut out, "cut", who, -40.0, 3.0, stp(b + len, 0), stp(b + len + 4, 0));
                     }
