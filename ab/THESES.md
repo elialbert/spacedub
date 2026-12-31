@@ -358,3 +358,8 @@ lost the late hit. Applied to `techno`, `dark rumble`, `electro`,
 -60). His rule: dub can take this kind of extra, dance music cannot
 have the beat sound clicky or offbeat. The kick thrown into the chamber:
 he heard the two late bursts and "at that bar they sound good". Left alone.
+
+**Wander, as the engine does it: an emphatic yes** (2026-12-31, in chat:
+"i liked the three i listened to, let's just leave it at emphatic yes for
+now"). q099 answered on the page (places and movement); q100, q102, q103
+retired unanswered. Both dials stay at 1 on the 57 presets.

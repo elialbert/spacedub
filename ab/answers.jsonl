@@ -94,3 +94,4 @@
 {"choice": "B", "heard": {"a": 21.6, "b": 3.8, "c": 16.6}, "id": "q097", "listening": "headphones", "switches": 3, "text": "", "time": "2026-12-31T10:48:38-06:00", "unix": 1798735718}
 {"choice": "No difference I can hear", "heard": {"a": 19.7, "c": 22.4}, "id": "q098", "listening": "headphones", "switches": 5, "text": "only diff i can hear is hats sound quoeter", "time": "2026-12-31T10:49:20-06:00", "unix": 1798735760}
 {"choice": "C", "heard": {"a": 70.6, "b": 61.3, "c": 24.4}, "id": "q099", "listening": "headphones", "switches": 13, "text": "", "time": "2026-12-31T10:51:56-06:00", "unix": 1798735916}
+{"choice": "C", "heard": {"a": 0.9, "b": 38.3, "c": 2.9}, "id": "q100", "listening": "headphones", "switches": 3, "text": "", "time": "2026-12-31T10:56:52-06:00", "unix": 1798736212}
