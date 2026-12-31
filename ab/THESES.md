@@ -361,5 +361,5 @@ he heard the two late bursts and "at that bar they sound good". Left alone.
 
 **Wander, as the engine does it: an emphatic yes** (2026-12-31, in chat:
 "i liked the three i listened to, let's just leave it at emphatic yes for
-now"). q099 answered on the page (places and movement); q100, q102, q103
+now"). q099 and q100 (`dubstep`) answered on the page, both places and movement; q102, q103
 retired unanswered. Both dials stay at 1 on the 57 presets.
