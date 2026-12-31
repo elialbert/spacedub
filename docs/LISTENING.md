@@ -5,6 +5,25 @@ section here has been heard and answered, it moves to
 [`LISTENING_ARCHIVE.md`](LISTENING_ARCHIVE.md), which has everything up to
 2026-12-30.
 
+## The creative batch (built 2026-12-31 evening, none of it heard)
+
+Your spec, `MORE_CREATIVE_SOUNDS.md`, is built: twenty-four dials, all at
+0 on every preset you had. Three ways to hear it:
+
+1. **`/ab`, q229 on**: fifty questions (weird leads, your voice, the
+   vocoder, space, the story, the playgrounds).
+2. **Eight presets under "Playgrounds"** in the list, each a preset you
+   know with several of the new things up: `eski grime v2`, `zion choir`,
+   `iron tunnel`, `acid throat`, `berlin ghost`, `gnawa sub`, `glitch box`,
+   `alien drift`.
+3. **Wildcard** (Story): the share of tracks that get one of the new
+   things as a guest, named in "This track:". Nothing else to set.
+
+What to tell the agents: which are cheesy or annoying (two of those on a
+thing and it is taken out, by the spec's rule), and which are "cool, but
+not all track" (those go to the relay, a spotlight or the wildcard). The
+end of `ab/THESES.md` says where the build is not the spec's letter.
+
 ## Before anything
 
 The old voices are gone (your word, 2026-12-30: "the new living
