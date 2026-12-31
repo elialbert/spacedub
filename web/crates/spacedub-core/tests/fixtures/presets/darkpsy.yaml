@@ -11,6 +11,7 @@
 # From the A/B page (2026-12-30, Eli's answers; ab/THESES.md has each): Machine drums 5%, near none and up so that it can wander (q055), the lead a mallet (q061).
 # As on techno (A/B q114, q115 of 2026-12-31; Eli: 'we can't be messing with the beat to the point where things sound clicky or offbeat'): snare.send_chamber -60 (was -16). Squelch kept.
 # A/B of 2026-12-31 (q089): x_chord_fm 0.6 (was 0.95).
+# A/B of 2026-12-31, afternoon (q124: 'keep the effect but turn it down... for many genres'; -26 on techno, -24 on dark rumble): snare.send_chamber -24 (was -60 since the morning).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -175,7 +176,7 @@ skank.send_spring: -60.0
 snare.fader: 0.0
 snare.hpf: 20.0
 snare.pre: 0.0
-snare.send_chamber: -60.0
+snare.send_chamber: -24.0
 snare.send_echo: -60.0
 snare.send_spring: -60.0
 spring.bright: 0.65

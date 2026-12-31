@@ -405,3 +405,53 @@ the drop (q135 to q140). Not asked, because the dial changed nothing on
 this clip: Kick version, Arpeggio at 40%, Rave stabs. A synth lead is not
 built: the four leads are reed, flute, mallet, kora, and the lead only
 plays where a preset has lead visits (techno's family has them at 0).
+
+## 2026-12-31, afternoon (q116 to q150, on headphones)
+
+**Wander.** Gated room may land up to 35% on `dancehall` (q116). The
+dirt moving as far as today is right, on `hip hop` and `dubstep` (q117,
+q118): his fear that crunch and warm grit wander too far is answered,
+leave them. Bass presence moving: better (q120). Supersaw moving: "fine",
+the clip did not show it (q119). Synth moving and a dial climbing into
+techno's drop: no difference heard (q121, q122), so tying movement to
+builds is not worth building on this evidence. Not built: Gated room,
+Bass presence and Supersaw on Wander's list. Gated room and Bass
+presence already lean under Between tracks (`leanKeys`), and Gated room
+is a control of the server and not read per note, so they are not a
+line each: think before adding.
+
+**The snare in the chamber** (q123, q124, q148 to q150): fine as saved on
+`broken pole` and `dancehall`; "snare out of the chamber is a massive
+difference- is there a way to keep the effect but turn it down? for many
+genres. maybe even techno". Then: `techno` -26 dB, `dark rumble` -24,
+`dancehall` -24. Applied, and -24 by analogy on `dark dancehall`,
+`electro`, `melodic techno`, `darkpsy`, `forest psy` (not asked one by one).
+
+**Squelch in dub** (q125): `black ark` as saved, 12%. The dub presets keep it.
+
+**Harder techno** (q127 to q134): no to more drum bus, rumble, mix drive
+and to all of the middle settings at once; yes to Kick punch 50%, Pump
+4 dB, Driving hats 55%. Applied to `techno`. A clap: "maybe a once in a
+while thing". Afterwards, in chat: "i dont necessarily want to just push
+our dials to the max... i like driving techno that's hypnotic, but i get
+bored when it's too repetitive. what really makes it for me is often a
+sample of someone singing, that gets used in fun beat-driven ways."
+
+**Variety for techno** (q135 to q140): vocal chops 40% yes (applied);
+acid sequence no; machine percussion no, "clave sometimes. rarely tho";
+"shaker sometimes. congas no"; a pad "meh"; riser and snare roll "cheesy
+for techno". So three things he wants *now and then* and not always
+(clap, clave, shaker): there is no dial for an element that is in some
+tracks and not others when the preset has it at 0. That is the next
+kind of Wander to build.
+
+**Synth leads** (q141 to q147): `techno` the saw ("getting somewhere.
+don't like the others"); `melodic techno` and `halftime` the square
+(applied: `x_lead_synth` 0.2 and 0.5). `grime`: none, "what if it was
+that vocoder as instrument idea". `footwork`, `dancehall`: none. `tech
+house`: "could be any and all but i'm interested in looking further none
+are perfect". The lead still never plays on `techno` and `melodic
+techno` by itself: their lead visits (`x_melodica`) are at 0.
+
+**Sub shelf** (q126): "just set it to 4.5 and let this question go".
+`dub plate` bass_shelf_db 4.5, applied without the sub having been asked.

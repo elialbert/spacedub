@@ -11,6 +11,7 @@
 # Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
 # As on techno (A/B q114, q115 of 2026-12-31; Eli: 'we can't be messing with the beat to the point where things sound clicky or offbeat'): snare.send_chamber -60 (was -16). Squelch kept.
 # A/B of 2026-12-31 (q096): x_squelch 0.5 (was 0.92).
+# A/B of 2026-12-31, afternoon (q124: 'keep the effect but turn it down... for many genres'; -26 on techno, -24 on dark rumble): snare.send_chamber -24 (was -60 since the morning).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.5
@@ -175,7 +176,7 @@ skank.send_spring: -60.0
 snare.fader: 0.0
 snare.hpf: 20.0
 snare.pre: 0.0
-snare.send_chamber: -60.0
+snare.send_chamber: -24.0
 snare.send_echo: -60.0
 snare.send_spring: -60.0
 spring.bright: 0.62
