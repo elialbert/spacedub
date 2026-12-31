@@ -959,6 +959,7 @@ impl Controller {
                 gain: 1.0,
                 sweep: -1.0,
                 spot: -1.0,
+                tune: 0.0,
             });
         }
     }
@@ -967,7 +968,7 @@ impl Controller {
     /// writes the figure): the recording `a` picks, from `pos` of the way
     /// through it, at `rate`, for `dur`.
     #[allow(clippy::too_many_arguments)]
-    pub fn mic_note(&mut self, a: f64, pos: f64, rate: f64, dur: f64, amp: f64, tone: f64, pan: f64, drive: f64, sweep: f64, when: f64) {
+    pub fn mic_note(&mut self, a: f64, pos: f64, rate: f64, dur: f64, amp: f64, tone: f64, pan: f64, drive: f64, sweep: f64, root_hz: f64, when: f64) {
         let n = self.mic_clips.len();
         if n == 0 || self.get("mic_on") <= 0.5 {
             return;
@@ -990,6 +991,7 @@ impl Controller {
             snap: 1.0,
             sweep: sweep as f32,
             spot: pos as f32,
+            tune: root_hz as f32,
             // (As loud on every preset: the strip's fader is set for the voice
             // in the echo, and is taken back out.)
             gain: (5.0 * 10f64.powf(clip(-22.0 - self.get("mic.fader"), -14.0, 14.0) / 20.0)) as f32,

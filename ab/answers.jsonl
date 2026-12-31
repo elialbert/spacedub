@@ -170,3 +170,9 @@
 {"choice": "B", "heard": {"a": 1.9, "b": 3.1}, "id": "q196", "listening": "headphones", "switches": 1, "text": "", "time": "2026-12-31T13:18:03-06:00", "unix": 1798744683}
 {"choice": "B", "heard": {"a": 1.5, "b": 2.0}, "id": "q197", "listening": "headphones", "switches": 1, "text": "", "time": "2026-12-31T13:18:07-06:00", "unix": 1798744687}
 {"choice": "B", "heard": {"a": 1.5, "b": 1.7}, "id": "q198", "listening": "headphones", "switches": 1, "text": "", "time": "2026-12-31T13:18:10-06:00", "unix": 1798744690}
+{"choice": "B", "heard": {"a": 3.0, "b": 9.9, "c": 10.3}, "id": "q199", "listening": "headphones", "switches": 1, "text": "", "time": "2026-12-31T13:39:03-06:00", "unix": 1798745943}
+{"choice": "B", "heard": {"a": 4.5, "b": 3.8, "c": 3.7}, "id": "q200", "listening": "headphones", "switches": 0, "text": "", "time": "2026-12-31T13:39:16-06:00", "unix": 1798745956}
+{"choice": "Too much: between A and B", "heard": {"a": 8.5, "b": 6.3, "c": 3.9}, "id": "q201", "listening": "headphones", "switches": 2, "text": "", "time": "2026-12-31T13:39:37-06:00", "unix": 1798745977}
+{"choice": "Too much: between A and B", "heard": {"a": 4.3, "b": 3.3, "c": 3.7}, "id": "q202", "listening": "headphones", "switches": 1, "text": "", "time": "2026-12-31T13:39:50-06:00", "unix": 1798745990}
+{"choice": "B", "heard": {"a": 3.0, "b": 6.5, "c": 4.8}, "id": "q203", "listening": "headphones", "switches": 1, "text": "", "time": "2026-12-31T13:40:06-06:00", "unix": 1798746006}
+{"choice": "B: with, like this", "heard": {"a": 38.8, "b": 31.4}, "id": "q204", "listening": "headphones", "switches": 5, "text": "", "time": "2026-12-31T13:41:16-06:00", "unix": 1798746076}

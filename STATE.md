@@ -70,6 +70,37 @@ worktree, untracked, his to delete.
 removing the old voices; whether the melodica goes too; the presets as
 changed that morning; the phone's first screen at 216 px.
 
+## Built on 2026-12-31 (one long day of A/B with Eli; `ab/THESES.md` has every answer)
+
+All behind dials that rest at 0, in both engines, heard by him only in A/B
+clips unless a preset is named:
+
+- **Synth leads** (`x_lead_synth`, by sixths: saw, square, FM brass, synced
+  saw, folded sine, ring and crush) and **Rough lead** (`x_lead_rough`:
+  drive, a low sample rate, width). `SynthLead` in `dsp/organic.rs`,
+  `sdLeadSaw` and the rest in `band.scd`; one note of each is compared
+  offline with `scripts/voices/batch5.txt`.
+- **The voice as an instrument** (`x_mic_inst`): one slice of a mic
+  recording played as a tune in the riddim's key, on syncopated figures,
+  through a phaser; the conductor lets it in and out (a reveal named
+  "voice"). Each engine finds a recording's loudest places and their
+  pitch (`spotsOf` / `mic_spots`, `mic_f0`). The offline renderer loads
+  recordings with `--mic FOLDER`; a question with `"mic": true` uses
+  them, and those clips are family voices: never in the repo.
+- **Now and then** (`x_some_clap`, `x_some_shaker`, `x_some_clave`): the
+  share of tracks that have each.
+- **Spread** (`x_spread`): each strip but the bass, kick and snare to its
+  own place between the speakers.
+- **Sitting out** (`x_sit_out`): a layer fades right out and back. The
+  passes that clear gestures around drops leave few of them.
+- Squelch and the snare's chamber send came down on the dance presets
+  (the click and the late hit he marked on `techno`).
+
+The live engine was off from 11:54 that day: it loads all of this when
+he next starts it.
+
+**Failing on main, known:** `parity::dumps` cases 5 and 6 (the station).
+
 ## Next
 
 The next A/B session is prepared at the top of `ab/THESES.md` ("Next

@@ -1985,7 +1985,9 @@
 		// every sixteen bars. A phrase of four bars is played or left out
 		// (the dial is how many are played, and how many notes a tune
 		// has), so the voice comes and goes. Every note goes through a
-		// phaser that moves once round in eight bars.
+		// phaser that moves once round in eight bars. And it is in tune: the
+		// desk knows the slice's own pitch and plays it so that it is the
+		// riddim's root.
 		if(((get.(\x_mic_inst) ? 0) > 0) and: { inLock.not } and: { beatless.not } and: { tracing.not } and: { ctx[\clipCount].(\mic) > 0 }) {
 			var xInst = get.(\x_mic_inst) ? 0, sec = bar div: 16, sec32 = bar div: 32, rel = ((bar % 2) * 16) + step;
 			var at = (sec * 64) + (if((bar % 4) == 3) { 32 } { 0 }) + rel, when = bar + (step / 16);
@@ -2009,12 +2011,14 @@
 				var penta = pentaOf.(riddim[\mode]);
 				var turns = if(hash.(seed, sec, 411) < 0.5) { 1 } { 2 };
 				var idx = (2 + (2.4 * (2pi * ((rel / 32 * turns) + hash.(seed, sec, 412))).sin)).round.asInteger.clip(0, 4);
-				var semi = if(((bar % 4) == 3) and: { step >= 12 }) { 0 } { penta[idx] };
+				// (Five notes of the scale about the root: the two under it,
+				// the root and the two over.)
+				var semi = if(((bar % 4) == 3) and: { step >= 12 }) { 0 } { [penta[3] - 12, penta[4] - 12, penta[0], penta[1], penta[2]][idx] };
 				var dur = stepDur * if(hash.(seed, at, 413) < 0.4) { 1.7 } { 0.9 };
 				var ht = hash.(seed, sec, 416), tn = if(ht < 0.25) { 0.6 } { if(ht < 0.4) { -0.5 } { 0 } };
-				ctx[\micNote].(hash.(seed, sec32, 405), hash.(seed, sec32, 409), 2 ** ((semi - 5) / 12), dur,
+				ctx[\micNote].(hash.(seed, sec32, 405), hash.(seed, sec32, 409), 2 ** (semi / 12), dur,
 					0.65 + (0.35 * hash.(seed, at, 417)), tn, 0.3 * (2pi * when / 4).sin, hash.(seed, sec, 415) * 0.6,
-					0.5 + (0.5 * (2pi * when / 8).sin), t);
+					0.5 + (0.5 * (2pi * when / 8).sin), riddim[\root].midicps, t);
 			};
 		};
 		// Clicks and taps (`x_micro`): two small sounds on the hand drums'

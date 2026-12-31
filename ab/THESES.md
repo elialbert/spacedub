@@ -619,3 +619,13 @@ melodica entirely"). The horn only answers the melodica's hooks, so
   gestures around drops take the rest. q204 asks. A second clip (hats
   alone, bars 32 to 48) rendered the same with and without, and was not
   asked: not looked into.
+
+**The voice in tune, 2026-12-31.** Each engine measures the pitch of the
+slice (80 ms from each loud place, autocorrelation at a quarter of the
+rate, 90 to 500 Hz, only where it is half or more of the level) and
+plays it within half an octave so that its pitch is the riddim's root;
+the tune is on the two notes of the pentatonic under the root, the root
+and the two over. 42 of the 48 loud places of his eight recordings have
+a pitch (most 350 to 450 Hz), and the two engines find the same to a few
+Hz: the dev engine was given the recordings and logs them, which is also
+the first time `spotsOf` ran on a real engine. q205 to q208.

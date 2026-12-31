@@ -63,7 +63,7 @@
 	// and the spoken headlines. See "Outside sound" in spec.md.
 	var extraNames = [\mic, \news];
 	var clips = (mic: [], news: [], newsAlt: []), clipPaths = (mic: [], news: [], newsAlt: []), setClips, clipDur;
-	var clipSpots = IdentityDictionary.new, spotsOf;
+	var clipSpots = IdentityDictionary.new, clipF0 = IdentityDictionary.new, spotsOf;
 	var stripDefs;
 	// The contemporary batch: a granular cloud beside the chamber, and a
 	// tunnel (a pair of damped combs) across the echo's and the chamber's
@@ -1936,7 +1936,37 @@
 							var tm = i * win / sr;
 							if((out.size < 6) and: { tm <= lim } and: { out.every { |o| (o - tm).abs >= 0.3 } }) { out = out.add(tm) };
 						};
-						clipSpots[buf.bufnum] = out.collect { |tm| (tm - 0.01).max(0) };
+						out = out.collect { |tm| (tm - 0.01).max(0) };
+						// And the pitch of the recording at each of them, in Hz
+						// (0 where it has none), which the voice is tuned by:
+						// every fourth sample of 80 ms (the mean of four), the
+						// lag from 1/500 s to 1/90 s at which it is most like
+						// itself, taken only where that is half or more of its
+						// level. (`mic_f0` in the browser engine.)
+						f = SoundFile.openRead(buf.path);
+						clipF0[buf.bufnum] = out.collect { |tm|
+							var i0 = (tm * sr).asInteger, nn = ((0.08 * sr).asInteger.min(f.numFrames - i0)) div: 4;
+							var srd = sr / 4, lmin = (srd / 500).asInteger, lmax = (srd / 90).asInteger, hz = 0;
+							if((nn >= (lmax + 100)) and: { lmin >= 2 }) {
+								var raw = FloatArray.newClear(nn * 4 * f.numChannels), y, mean, m = nn - lmax - 1, r, r0, best = -inf, at = 0;
+								f.seek(i0); f.readData(raw);
+								y = nn.collect { |k| var a = 0; 4.do { |j| a = a + raw[((k * 4) + j) * f.numChannels] }; a * 0.25 };
+								mean = y.sum / nn; y = y - mean;
+								r = { |l| var a = 0; m.do { |i| a = a + (y[i] * y[i + l]) }; a };
+								r0 = r.(0);
+								if(r0 > 1e-9) {
+									(lmin..lmax).do { |l| var v = r.(l); if(v > best) { best = v; at = l }; if((l % 8) == 0) { 0.002.wait } };
+									if((best / r0) >= 0.5) {
+										var a = r.(at - 1), d = r.(at + 1), den = a - (2 * best) + d;
+										hz = srd / (at + if(den.abs > 1e-12) { 0.5 * (a - d) / den } { 0 });
+									};
+								};
+							};
+							hz;
+						};
+						f.close;
+						clipSpots[buf.bufnum] = out;
+						("mic recording: " ++ out.size ++ " loud places, their pitches (Hz) " ++ clipF0[buf.bufnum].round(1)).postln;
 					};
 				}.fork(AppClock);
 			};
@@ -2027,12 +2057,22 @@
 			// One note of the voice as an instrument (`x_mic_inst`; the
 			// sequencer writes the figure): the recording `a` picks, from
 			// `pos` of the way through it, at `rate`, for `dur`.
-			ctx[\micNote] = { |a, pos, rate, dur, amp, tone, pan, drive, sweep, when = 0.05|
+			ctx[\micNote] = { |a, pos, rate, dur, amp, tone, pan, drive, sweep, rootHz = 0, when = 0.05|
 				var list = clips[\mic];
 				if((list.size > 0) and: { values[\mic_on] > 0.5 }) {
 					var buf = list[(a * list.size).floor.asInteger.clip(0, list.size - 1)];
 					var spots = clipSpots[buf.bufnum] ? [];
-					var start = if(spots.size > 0) { spots[(pos * spots.size).floor.asInteger.clip(0, spots.size - 1)] } { pos * (clipDur.(buf) - (dur * rate)).max(0) };
+					var which = if(spots.size > 0) { (pos * spots.size).floor.asInteger.clip(0, spots.size - 1) };
+					var start = if(which.notNil) { spots[which] } { pos * (clipDur.(buf) - (dur * rate)).max(0) };
+					// (In tune: faster or slower, by half an octave at the
+					// most, so that the slice's own pitch is a root.)
+					var f0 = if(which.notNil) { (clipF0[buf.bufnum] ? [])[which] ? 0 } { 0 };
+					if((rootHz > 0) and: { f0 > 0 }) {
+						var q = rootHz / f0;
+						while { q > 2.sqrt } { q = q * 0.5 };
+						while { q < 0.5.sqrt } { q = q * 2 };
+						rate = rate * q;
+					};
 					s.sendBundle(when.max(0.01), Synth.basicNew(\sdMicPlay, s).newMsg(srcGroup,
 						[\out, inBus[\mic].index, \buf, buf.bufnum, \start, start, \dur, dur, \amp, amp,
 							\rate, rate, \tone, tone, \pan, pan, \stretch, 0, \grain, 0.06, \drive, drive, \snap, 1, \sweep, sweep,

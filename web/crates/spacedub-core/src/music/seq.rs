@@ -2833,7 +2833,9 @@ impl Controller {
                 let penta: [f64; 5] = r.mode.penta();
                 let turns = if hash(seed, sec as f64, 411.0) < 0.5 { 1.0 } else { 2.0 };
                 let idx = (2.0 + (2.4 * (TAU * ((rel as f64 / 32.0 * turns) + hash(seed, sec as f64, 412.0))).sin())).round().clamp(0.0, 4.0) as usize;
-                let semi = if fourth && step >= 12 { 0.0 } else { penta[idx] };
+                // (Five notes of the scale about the root: the two under it,
+                // the root and the two over.)
+                let semi = if fourth && step >= 12 { 0.0 } else { [penta[3] - 12.0, penta[4] - 12.0, penta[0], penta[1], penta[2]][idx] };
                 let dur = step_dur * if hash(seed, at, 413.0) < 0.4 { 1.7 } else { 0.9 };
                 let ht = hash(seed, sec as f64, 416.0);
                 let tn = if ht < 0.25 {
@@ -2846,13 +2848,14 @@ impl Controller {
                 self.mic_note(
                     hash(seed, sec32, 405.0),
                     hash(seed, sec32, 409.0),
-                    2f64.powf((semi - 5.0) / 12.0),
+                    2f64.powf(semi / 12.0),
                     dur,
                     0.65 + (0.35 * hash(seed, at, 417.0)),
                     tn,
                     0.3 * (TAU * when / 4.0).sin(),
                     hash(seed, sec as f64, 415.0) * 0.6,
                     0.5 + (0.5 * (TAU * when / 8.0).sin()),
+                    midicps(r.root as f64),
                     t,
                 );
             }

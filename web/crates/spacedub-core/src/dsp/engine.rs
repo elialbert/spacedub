@@ -62,6 +62,9 @@ pub struct Engine {
     /// Where each recording is loudest (`mic_spots`), for the voice as an
     /// instrument.
     pub mic_spots: Vec<Vec<f32>>,
+    /// The pitch of the recording at each of those places, in Hz (0 where it
+    /// has none): the voice as an instrument is tuned by it.
+    pub mic_f0: Vec<Vec<f32>>,
     spread_lag: Lag,
     pub news_clips: Vec<Clip>,
     dev_in: DevIn,
@@ -132,6 +135,7 @@ impl Engine {
             news: Default::default(),
             mic_clips: Vec::new(),
             mic_spots: Vec::new(),
+            mic_f0: Vec::new(),
             spread_lag: Lag::new(0.1, sr / SUB as f32),
             news_clips: Vec::new(),
             dev_in: DevIn::default(),
@@ -229,15 +233,29 @@ impl Engine {
                 }
             }
             Event::Strike { .. } => self.spring.strike(&mut self.rng),
-            Event::MicPlay { clip, start, dur, amp, rate, tone, pan, stretch, grain, drive, snap, gain, sweep, spot, .. } => {
+            Event::MicPlay { clip, start, dur, amp, rate, tone, pan, stretch, grain, drive, snap, gain, sweep, spot, tune, .. } => {
                 if let Some(c) = self.mic_clips.get(clip as usize) {
                     self.born += 1;
                     let i = self.mic.iter().position(|m| !m.on).unwrap_or((self.born % 6) as usize);
                     // (A note of the voice as an instrument starts where the
                     // recording is loud: `spot` picks which of those places.)
-                    let start = match self.mic_spots.get(clip as usize) {
-                        Some(sp) if spot >= 0.0 && !sp.is_empty() => sp[((spot * sp.len() as f32) as usize).min(sp.len() - 1)],
-                        _ => start,
+                    let which = self.mic_spots.get(clip as usize).filter(|sp| spot >= 0.0 && !sp.is_empty()).map(|sp| ((spot * sp.len() as f32) as usize).min(sp.len() - 1));
+                    let start = which.map_or(start, |k| self.mic_spots[clip as usize][k]);
+                    // (And is tuned: `tune` is the riddim's root, and the
+                    // slice is played faster or slower, by half an octave at
+                    // the most, so that its own pitch is a root.)
+                    let f0 = which.map_or(0.0, |k| self.mic_f0[clip as usize][k]);
+                    let rate = if tune > 0.0 && f0 > 0.0 {
+                        let mut q = tune / f0;
+                        while q > std::f32::consts::SQRT_2 {
+                            q *= 0.5;
+                        }
+                        while q < std::f32::consts::FRAC_1_SQRT_2 {
+                            q *= 2.0;
+                        }
+                        rate * q
+                    } else {
+                        rate
                     };
                     self.mic[i].start(clip as usize, c, start, dur, amp, rate, tone, pan, wait, self.sr);
                     self.mic[i].stretch(stretch, grain, self.sr);
@@ -269,6 +287,44 @@ impl Engine {
         }
     }
 
+}
+
+/// The pitch of a recording in the 80 ms from `start`, in Hz, or 0 where it
+/// has none: every fourth sample (the mean of four), the lag from 1/500 s
+/// to 1/90 s at which it is most like itself, taken only where that is
+/// half or more of its level. See `spotsOf` in desk.scd.
+pub fn mic_f0(c: &Clip, start: f32) -> f32 {
+    let i0 = (start * c.sr) as usize;
+    let n = ((0.08 * c.sr) as usize).min(c.data.len().saturating_sub(i0)) / 4;
+    let srd = c.sr as f64 / 4.0;
+    let (lmin, lmax) = ((srd / 500.0) as usize, (srd / 90.0) as usize);
+    if n < lmax + 100 || lmin < 2 {
+        return 0.0;
+    }
+    let mut y: Vec<f64> = (0..n).map(|k| c.data[i0 + k * 4..i0 + k * 4 + 4].iter().map(|x| *x as f64).sum::<f64>() * 0.25).collect();
+    let mean = y.iter().sum::<f64>() / n as f64;
+    y.iter_mut().for_each(|x| *x -= mean);
+    let m = n - lmax - 1;
+    let r = |l: usize| -> f64 { (0..m).map(|i| y[i] * y[i + l]).sum() };
+    let r0 = r(0);
+    if r0 <= 1e-9 {
+        return 0.0;
+    }
+    let (mut best, mut at) = (f64::MIN, 0usize);
+    for l in lmin..=lmax {
+        let v = r(l);
+        if v > best {
+            best = v;
+            at = l;
+        }
+    }
+    if best / r0 < 0.5 {
+        return 0.0;
+    }
+    let (a, b, d) = (r(at - 1), best, r(at + 1));
+    let den = a - (2.0 * b) + d;
+    let lag = at as f64 + if den.abs() > 1e-12 { 0.5 * (a - d) / den } else { 0.0 };
+    (srd / lag) as f32
 }
 
 /// Where each strip goes at full spread (`x_spread`): the hat, the stab,
@@ -314,6 +370,7 @@ impl Engine {
                 m.on = false;
             }
             self.mic_spots = clips.iter().map(mic_spots).collect();
+            self.mic_f0 = clips.iter().zip(self.mic_spots.iter()).map(|(c, sp)| sp.iter().map(|t| mic_f0(c, *t)).collect()).collect();
             self.mic_clips = clips;
         }
     }
