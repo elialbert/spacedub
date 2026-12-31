@@ -380,6 +380,7 @@ DUMP gesture mute clearsub  992-1024 [ growl, mid ]
 DUMP gesture strike strike  992-993    
 DUMP gesture throw growl to chamber growl.throw_chamber 1007-1010    
 DUMP gesture mute outro  1024-1152 [ bass, growl, mid ]   
+DUMP gesture reveal voice  1024-1152   0.2611070355685 
 DUMP gesture mute outro layers  1088-1152 [ kick ]   
 DUMP gesture wash washout  1152-1280    
 DUMP gesture airlock airlock  1280-1328    

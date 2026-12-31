@@ -15,6 +15,7 @@
 # Eli, 2026-12-31 (q181 'could we also take out the og melodic instrument'; then 'remove the melodica entirely'): x_melodica 0.
 # Now and then (Eli, 2026-12-31, of which other genres: 'try a bunch'): x_some_clap 0.25, x_some_shaker 0.3, x_some_clave 0.12, the share of tracks that have each where the preset has none. Not heard.
 # Eli, 2026-12-31: the horn alone ('maybe just horn?'): x_horn_alone 0.75; the voice at 1.0, which a track has from half to all of (q206: 'I like B, I like C, i want tracks with each').
+# A/B of 2026-12-31 (q209 to q215): x_mic_brazil 1; the horn alone stays ('like this').
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -261,6 +262,7 @@ x_lead_voice: 0.2
 x_mc: 0.45
 x_melodica: 0.0
 x_melodica_mellow: 0.7
+x_mic_brazil: 1.0
 x_mic_inst: 1.0
 x_mic_more: 0.48
 x_mic_vary: 0.58

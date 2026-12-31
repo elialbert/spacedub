@@ -8,6 +8,7 @@
 # Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
 # From the A/B page (2026-12-30, Eli's answers; ab/THESES.md has each): Machine drums 92% from 78 (q003: "100 or maybe a bit less").
 # A/B of 2026-12-31 (q091: 55%, 'maybe 45'): feel_crunch 0.5 (was 0.72).
+# A/B of 2026-12-31 (q209 to q215): the voice as its lead (x_mic_inst 0.5); 'the drums could go harder in grime actually. more machine': x_kit 1.0 (was 0.92).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -261,13 +262,14 @@ x_intro: 0.6
 x_kick_punch: 0.3
 x_kick_throw: 0.65
 x_kick_ver: 0.85
-x_kit: 0.92
+x_kit: 1.0
 x_lead_feel: 0.4
 x_lead_voice: 0.0
 x_mc: 0.5
 x_mc_fast: 0.5
 x_melodica: 0.05
 x_melodica_mellow: 0.7
+x_mic_inst: 0.5
 x_mic_more: 0.0
 x_mic_vary: 0.65
 x_micro: 0.0

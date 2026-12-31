@@ -670,3 +670,10 @@ Built and applied the same hour:
   across the genres. Not heard.
 - Every fixture posted again; six tests of other dials hold the
   per-track things still. 214 pass.
+
+**Heard 14:27 to 14:29** (q209 to q215). The figures from Brazil on all
+three asked (`tech house`, `techno`, `dub plate`: x_mic_brazil 1). The
+voice as a lead: `grime` 50% (and "i think the drums could go harder in
+grime actually. more machine": x_kit 1.0, and q216 to q219 ask how),
+`footwork` 50%, `halftime` 50% "sometimes" (0.3). The horn alone on `dub
+plate`: "like this". `grime hook` follows `grime`.

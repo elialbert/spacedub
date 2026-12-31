@@ -385,6 +385,7 @@ DUMP gesture reveal sigh  1024-1088   0.63632260897957
 DUMP gesture stripsweep hat sweep hat.hpf 1088-1152  885.05508411892  
 DUMP gesture recede recede  1088-1216 [ stab ]   
 DUMP gesture sweep sweep  1088-1152  793.88749544207  
+DUMP gesture reveal voice  1088-1216   0.58180928536775 
 DUMP gesture strike strike  1120-1121    
 DUMP gesture set kick thinned kick.hpf 1151-1157    
 DUMP gesture set kick thinned kick.hpf 1151-1157    
@@ -401,6 +402,7 @@ DUMP gesture set kick thinned kick.hpf 1391-1397
 DUMP gesture throw kick to chamber kick.throw_chamber 1391-1394    
 DUMP gesture news mc  1408-1444   0.87910450663376 0.25363971817011
 DUMP gesture mute subout  1408-1504 [ bass ]   
+DUMP gesture reveal voice  1408-1664   0.24449557775841 
 DUMP gesture set kick thinned kick.hpf 1439-1445    
 DUMP gesture throw kick to echo kick.throw_echo 1439-1442    
 DUMP gesture stripsweep skank sweep skank.hpf 1472-1536  2474.144905725  

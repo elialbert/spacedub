@@ -12,6 +12,7 @@
 # A/B of 2026-12-31 (q170 to q172): the voice as an instrument, which the conductor lets in and out (Eli: 'it's a tool that the story can build with'): x_mic_inst 1.0 ('i kinda like c. i wouldn't want this on for a whole track tho').
 # A/B of 2026-12-31, late: x_spread 0.5 (q197), x_mic_inst 0.5 (q180: shorter or rarer; it was 1.0).
 # A/B of 2026-12-31 (q199 to q204): the hollow square at Rough 50% (x_lead_synth 0.3, x_lead_rough 0.5).
+# A/B of 2026-12-31 (q209 to q215): the voice on the four figures from Brazil (x_mic_brazil 1).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -275,6 +276,7 @@ x_lead_voice: 0.7
 x_mc: 0.25
 x_melodica: 0.0
 x_melodica_mellow: 0.7
+x_mic_brazil: 1.0
 x_mic_inst: 0.5
 x_mic_more: 0.35
 x_mic_vary: 0.8
