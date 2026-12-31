@@ -3,14 +3,23 @@
 mel5         | melodica | 2.0 | mellow=0.7 | freq=440 dur=0.6 amp=0.4
 mel5_lo      | melodica | 2.0 | mellow=0.7 | freq=311 dur=0.6 amp=0.34
 mel5_hi      | melodica | 2.0 | mellow=0.7 | freq=880 dur=0.6 amp=0.4
-saw          | melodica | 2.0 | mellow=0.7 synth=0.2 | freq=440 dur=0.6 amp=0.4 | like mel5
-saw_lo       | melodica | 2.0 | mellow=0.7 synth=0.2 | freq=311 dur=0.6 amp=0.34 | like mel5_lo
-saw_hi       | melodica | 2.0 | mellow=0.7 synth=0.2 | freq=880 dur=0.6 amp=0.4 | like mel5_hi
-saw_slur     | melodica | 2.0 | mellow=0.7 synth=0.2 | freq=440 dur=0.6 amp=0.4 from=392 slide=0.06 slur=1 | like mel5
-square       | melodica | 2.0 | mellow=0.7 synth=0.5 | freq=440 dur=0.6 amp=0.4 | like mel5
-square_lo    | melodica | 2.0 | mellow=0.7 synth=0.5 | freq=311 dur=0.6 amp=0.34 | like mel5_lo
-square_hi    | melodica | 2.0 | mellow=0.7 synth=0.5 | freq=880 dur=0.6 amp=0.4 | like mel5_hi
-fm           | melodica | 2.0 | mellow=0.7 synth=0.9 | freq=440 dur=0.6 amp=0.4 | like mel5
-fm_lo        | melodica | 2.0 | mellow=0.7 synth=0.9 | freq=311 dur=0.6 amp=0.34 | like mel5_lo
-fm_hi        | melodica | 2.0 | mellow=0.7 synth=0.9 | freq=880 dur=0.6 amp=0.4 | like mel5_hi
-fm_slur      | melodica | 2.0 | mellow=0.7 synth=0.9 | freq=440 dur=0.6 amp=0.4 from=392 slide=0.06 slur=1 | like mel5
+saw          | melodica | 2.0 | mellow=0.7 synth=0.1 | freq=440 dur=0.6 amp=0.4 | like mel5
+saw_lo       | melodica | 2.0 | mellow=0.7 synth=0.1 | freq=311 dur=0.6 amp=0.34 | like mel5_lo
+saw_hi       | melodica | 2.0 | mellow=0.7 synth=0.1 | freq=880 dur=0.6 amp=0.4 | like mel5_hi
+saw_slur     | melodica | 2.0 | mellow=0.7 synth=0.1 | freq=440 dur=0.6 amp=0.4 from=392 slide=0.06 slur=1 | like mel5
+square       | melodica | 2.0 | mellow=0.7 synth=0.3 | freq=440 dur=0.6 amp=0.4 | like mel5
+square_lo    | melodica | 2.0 | mellow=0.7 synth=0.3 | freq=311 dur=0.6 amp=0.34 | like mel5_lo
+square_hi    | melodica | 2.0 | mellow=0.7 synth=0.3 | freq=880 dur=0.6 amp=0.4 | like mel5_hi
+fm           | melodica | 2.0 | mellow=0.7 synth=0.45 | freq=440 dur=0.6 amp=0.4 | like mel5
+fm_lo        | melodica | 2.0 | mellow=0.7 synth=0.45 | freq=311 dur=0.6 amp=0.34 | like mel5_lo
+fm_hi        | melodica | 2.0 | mellow=0.7 synth=0.45 | freq=880 dur=0.6 amp=0.4 | like mel5_hi
+fm_slur      | melodica | 2.0 | mellow=0.7 synth=0.45 | freq=440 dur=0.6 amp=0.4 from=392 slide=0.06 slur=1 | like mel5
+sync         | melodica | 2.0 | mellow=0.7 synth=0.6 | freq=440 dur=0.6 amp=0.4 | like mel5
+sync_lo      | melodica | 2.0 | mellow=0.7 synth=0.6 | freq=311 dur=0.6 amp=0.34 | like mel5_lo
+sync_hi      | melodica | 2.0 | mellow=0.7 synth=0.6 | freq=880 dur=0.6 amp=0.4 | like mel5_hi
+fold         | melodica | 2.0 | mellow=0.7 synth=0.8 | freq=440 dur=0.6 amp=0.4 | like mel5
+fold_lo      | melodica | 2.0 | mellow=0.7 synth=0.8 | freq=311 dur=0.6 amp=0.34 | like mel5_lo
+fold_hi      | melodica | 2.0 | mellow=0.7 synth=0.8 | freq=880 dur=0.6 amp=0.4 | like mel5_hi
+ring         | melodica | 2.0 | mellow=0.7 synth=0.95 | freq=440 dur=0.6 amp=0.4 | like mel5
+ring_lo      | melodica | 2.0 | mellow=0.7 synth=0.95 | freq=311 dur=0.6 amp=0.34 | like mel5_lo
+ring_hi      | melodica | 2.0 | mellow=0.7 synth=0.95 | freq=880 dur=0.6 amp=0.4 | like mel5_hi

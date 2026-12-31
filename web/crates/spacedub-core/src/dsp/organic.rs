@@ -21,8 +21,10 @@ pub struct Dials {
     /// `x_lead_voice`: 0 the melodica; to a quarter the reed, to a half
     /// the flute, to three quarters the mallet, above that the kora.
     pub lead: f32,
-    /// `x_lead_synth`: 0 for the lead above; to a third a saw lead, to
-    /// two thirds a square, above that an FM brass. Over `lead` when up.
+    /// `x_lead_synth`: 0 for the lead above; then by sixths a saw lead, a
+    /// square, an FM brass, and the three rough ones: a hard-synced saw,
+    /// a folded sine, a ring-modulated square through a low sample rate.
+    /// Over `lead` when up.
     pub synth: f32,
     /// The band's trim as an amplitude (`band_trim`).
     pub trim: f32,
@@ -34,10 +36,10 @@ impl Default for Dials {
 }
 impl Dials {
     /// Which lead instrument: 0 the melodica, 1 to 4 the newer four, 5 to
-    /// 7 the synth leads.
+    /// 10 the synth leads.
     pub fn lead_kind(&self) -> usize {
         if self.synth > 0.0 {
-            4 + ((self.synth * 3.0).ceil() as usize).clamp(1, 3)
+            4 + ((self.synth * 6.0).ceil() as usize).clamp(1, 6)
         } else if self.lead <= 0.0 {
             0
         } else {
@@ -54,11 +56,11 @@ impl Dials {
 /// at 70%: the reed and the flute, which are held, as loud as it on
 /// average; the mallet and the kora, which are struck and die away,
 /// peaking 4 dB over it. The same numbers as band.scd's (`leadLevel`).
-pub const LEAD_LEVEL: [f32; 7] = [0.209, 0.115, 0.204, 0.31, 0.3, 0.15, 0.135];
+pub const LEAD_LEVEL: [f32; 10] = [0.209, 0.115, 0.204, 0.31, 0.3, 0.15, 0.135, 0.09, 0.12, 0.1];
 /// And over A4 each is brought up, by so many times an octave (`leadUp`):
 /// the melodica's three oscillators stay loud as they go up, and these,
 /// which are nearer a plain tone, did not.
-pub const LEAD_UP: [f32; 7] = [1.0, 0.55, 0.5, 0.45, 0.3, 0.55, 0.4];
+pub const LEAD_UP: [f32; 10] = [1.0, 0.55, 0.5, 0.45, 0.3, 0.55, 0.4, 0.75, 0.8, 0.6];
 fn lead_level(kind: usize, a: &LeadIn) -> f32 {
     a.amp * (1.0 - 0.3 * a.m) * LEAD_LEVEL[kind] * clipf(a.freq / 440.0, 1.0, 2.5).powf(LEAD_UP[kind])
 }
@@ -2350,7 +2352,20 @@ pub struct SynthLead {
     fnow: f32,
     wnow: f32,
     side: (f32, f32),
+    // The rough three: the synced saws' two phases each, and the low
+    // sample rate's clock and what it holds.
+    mph: [f64; 2],
+    sph: [f64; 2],
+    lat_ph: f64,
+    lat: f32,
 }
+
+/// `fold2(1)`: what is over 1 or under -1 is turned back.
+#[inline]
+fn fold1(x: f32) -> f32 {
+    ((x - 1.0).rem_euclid(4.0) - 2.0).abs() - 1.0
+}
+
 impl SynthLead {
     pub(crate) fn start(&mut self, kind: usize, p: &NoteArgs, mellow: f32, d: &Dials, born: u64, wait: usize, cx: &mut Cx) {
         let a = LeadIn::new(p, mellow, d);
@@ -2359,7 +2374,10 @@ impl SynthLead {
         let (att, rel, sus, vib_hz, vib_in) = match kind {
             0 => (if sl { 0.004 } else { 0.008 }, 0.14, 0.8, 5.2, 0.22),
             1 => (0.004, 0.07, 0.9, 5.6, 0.18),
-            _ => (if sl { 0.006 } else { 0.012 }, 0.22, 0.75, 5.0, 0.25),
+            2 => (if sl { 0.006 } else { 0.012 }, 0.22, 0.75, 5.0, 0.25),
+            3 => (0.006, 0.12, 0.85, 5.2, 0.22),
+            4 => (0.01, 0.18, 0.8, 5.0, 0.25),
+            _ => (0.004, 0.08, 0.9, 5.6, 0.18),
         };
         self.kind = kind;
         self.h.start(born, wait, att + a.hold + rel, cx.sr);
@@ -2369,24 +2387,34 @@ impl SynthLead {
         self.vib_hz = vib_hz + cx.rng.range(-0.3, 0.3);
         self.vib_env = Env::new(&[0.0, 0.0, 1.0], &[vib_in, 0.25], &[Curve::Lin]);
         // The filter's opening (the saw) or the bend's depth (the FM).
-        self.fenv = if kind == 0 {
-            Env::new(&[0.3, 1.0, 0.5], &[att + 0.01, 0.3], &[Curve::Lin, Curve::Num(-3.0)])
-        } else {
-            Env::new(&[0.3, 1.0, 0.45], &[att + 0.02, 0.35], &[Curve::Lin, Curve::Num(-3.0)])
+        self.fenv = match kind {
+            0 => Env::new(&[0.3, 1.0, 0.5], &[att + 0.01, 0.3], &[Curve::Lin, Curve::Num(-3.0)]),
+            // (The synced saw's own pitch, which falls.)
+            3 => Env::new(&[1.0, 0.35], &[0.4], &[Curve::Num(-3.0)]),
+            // (How far the sine is folded.)
+            4 => Env::new(&[0.4, 1.0, 0.55], &[att + 0.02, 0.4], &[Curve::Lin, Curve::Num(-3.0)]),
+            _ => Env::new(&[0.3, 1.0, 0.45], &[att + 0.02, 0.35], &[Curve::Lin, Curve::Num(-3.0)]),
         };
+        self.mph = [0.0; 2];
+        self.sph = [0.0; 2];
+        self.lat_ph = 1.0;
+        self.lat = 0.0;
         self.saw = [Saw::default(); 2];
         self.pu = [Pulse::default(); 2];
         self.lfo = Sine::new(0.0);
         self.car = [Sine::new(0.0); 2];
         self.md = Sine::new(0.0);
         self.bell = Sine::new(0.0);
-        self.bell_env = Env::perc(0.001, 0.12, 1.0, -4.0);
-        self.rl = [Biquad::default(); 2];
+        self.bell_env = if kind == 5 { Env::new(&[1.0, 0.0], &[0.08], &[Curve::Num(-4.0)]) } else { Env::perc(0.001, 0.12, 1.0, -4.0) };
+        self.rl = if kind == 5 { [Biquad::new(hpf(220.0, cx.sr)); 2] } else { [Biquad::default(); 2] };
         self.hp = [[Biquad::new(hpf(220.0, cx.sr)); 2]; 2];
         let top = match kind {
             0 => 9000.0,
             1 => clipf(a.freq * 6.0, 1200.0, 6500.0) * a.dark * (1.0 - 0.4 * a.m),
-            _ => 6000.0 * a.dark * (1.0 - 0.35 * a.m),
+            2 => 6000.0 * a.dark * (1.0 - 0.35 * a.m),
+            3 => 7000.0 * a.dark * (1.0 - 0.4 * a.m),
+            4 => 8000.0 * a.dark * (1.0 - 0.4 * a.m),
+            _ => 7500.0 * a.dark * (1.0 - 0.4 * a.m),
         };
         self.lp = [Biquad::new(lpf(top.min(cx.sr * 0.45), cx.sr)); 2];
         self.cr = [Crunch::new(a.crunch, 4500.0, cx.sr).warm(a.warm, cx.sr); 2];
@@ -2402,7 +2430,7 @@ impl SynthLead {
         let lvl = lead_level(4 + self.kind, &a);
         for i in std::mem::take(&mut self.h.wait)..SUB {
             if self.h.k % SUB as u64 == 0 {
-                let depth = [0.004, 0.0035, 0.003][self.kind];
+                let depth = [0.004, 0.0035, 0.003, 0.004, 0.003, 0.0035][self.kind];
                 let vib = self.vib.next(self.vib_hz, 1.0 / kr) * self.vib_env.next(kr) * depth * (1.0 - 0.5 * a.m);
                 self.fnow = self.glide.next() * (1.0 + vib);
                 match self.kind {
@@ -2413,6 +2441,8 @@ impl SynthLead {
                         self.rl[1].target(c);
                     }
                     1 => self.wnow = 0.5 + self.lfo.next(0.9, 1.0 / kr) * 0.12,
+                    // (The synced saw's own pitch, over the note's.)
+                    3 => self.wnow = 1.5 + 3.5 * v * self.fenv.next(kr),
                     _ => {}
                 }
             }
@@ -2428,6 +2458,54 @@ impl SynthLead {
                 }
                 1 => {
                     let x = self.pu[0].next(f, self.wnow, cx.isr) + self.pu[1].next(f * 2.004, 0.5, cx.isr) * 0.18 * v;
+                    [x, x]
+                }
+                3 => {
+                    // Two saws, each begun again by a clock at the note's
+                    // pitch (`SyncSaw`), a little apart, driven.
+                    let mut y = [0.0f32; 2];
+                    for (c, det) in [1.0f32, 1.006].iter().enumerate() {
+                        let (fm, fs) = ((f * det * cx.isr) as f64, (f * det * self.wnow * cx.isr) as f64);
+                        y[c] = (2.0 * self.sph[c] - 1.0) as f32;
+                        self.sph[c] += fs;
+                        self.sph[c] -= self.sph[c].floor();
+                        self.mph[c] += fm;
+                        if self.mph[c] >= 1.0 {
+                            self.mph[c] -= 1.0;
+                            self.sph[c] = self.mph[c] * (fs / fm.max(1e-9));
+                            self.sph[c] -= self.sph[c].floor();
+                        }
+                    }
+                    let (mid, side) = ((y[0] + y[1]) * 0.5, (y[0] - y[1]) * 0.3);
+                    let g = 1.5 + 2.5 * v;
+                    [((mid + side) * g).tanh(), ((mid - side) * g).tanh()]
+                }
+                4 => {
+                    // A sine and a little of its octave, folded back on
+                    // itself, the further the harder the note; two a little
+                    // apart, one to a side.
+                    let amt = (1.5 + 6.0 * v * (1.0 - 0.5 * a.m)) * self.fenv.next(cx.sr);
+                    let oct = self.md.next(f * 2.01, cx.isr) * 0.3;
+                    let x0 = self.car[0].next(f, cx.isr) + oct;
+                    let x1 = self.car[1].next(f * 1.004, cx.isr) + oct;
+                    [(fold1(x0 * amt) * 1.5).tanh(), (fold1(x1 * amt) * 1.5).tanh()]
+                }
+                5 => {
+                    // A square, and the square times a sine that is not in
+                    // tune with it and starts higher, held at a low sample
+                    // rate and driven.
+                    let sq = self.pu[0].next(f, 0.5, cx.isr);
+                    let pe = if self.bell_env.done { 0.0 } else { self.bell_env.next(cx.sr) };
+                    let mix = sq * 0.5 + sq * self.md.next(f * 2.414 * (1.0 + 0.5 * pe), cx.isr) * 1.2;
+                    self.lat_ph += (clipf(a.freq * 8.0, 3000.0, 9000.0) * cx.isr) as f64;
+                    if self.lat_ph >= 1.0 {
+                        self.lat_ph -= 1.0;
+                        self.lat = mix;
+                    }
+                    // (What the low rate folds down into the bass is taken
+                    // out again: two more high-passes than the others have.)
+                    let x = self.rl[0].next((self.lat * 3.0).tanh());
+                    let x = self.rl[1].next(x);
                     [x, x]
                 }
                 _ => {
@@ -2517,7 +2595,7 @@ impl Organic {
             1 => slot(&mut self.reed, |v| &v.h).start(p, mellow, d, born, wait, &mut cx),
             2 => slot(&mut self.flute, |v| &v.h).start(p, mellow, d, born, wait, &mut cx),
             3 => slot(&mut self.mallet, |v| &v.h).start(p, mellow, d, born, wait, &mut cx),
-            5..=7 => slot(&mut self.synth, |v| &v.h).start(kind - 5, p, mellow, d, born, wait, &mut cx),
+            5..=10 => slot(&mut self.synth, |v| &v.h).start(kind - 5, p, mellow, d, born, wait, &mut cx),
             _ => slot(&mut self.kora, |v| &v.h).start(p, mellow, d, born, wait, &mut cx),
         }
     }

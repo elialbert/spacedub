@@ -2818,8 +2818,12 @@ impl Controller {
             let fourth = bar.rem_euclid(4) == 3;
             let at = (sec * 64 + if fourth { 32 } else { 0 } + rel) as f64;
             let when = bar as f64 + (step as f64 / 16.0);
+            // Its rhythm: one of five syncopated figures of a bar, the next
+            // of the five in the second bar and another in the fourth.
+            const MIC_PATS: [&[i64]; 5] = [&[0, 3, 6, 8, 11, 14], &[0, 3, 6, 10, 12], &[2, 5, 8, 11, 14], &[1, 4, 7, 10, 13], &[0, 3, 7, 10, 14]];
+            let mic_pat = MIC_PATS[(((hash(seed, sec as f64, 423.0) * 5.0).floor() as i64).min(4) + bar.rem_euclid(2) + if fourth { 2 } else { 0 }).rem_euclid(5) as usize];
             if hash(seed, bar.div_euclid(4) as f64, 421.0) < (0.35 + (0.65 * x_inst))
-                && hash(seed, at, 403.0) < ((0.1 + (0.32 * x_inst)) * [1.0, 0.45, 0.9, 0.6][step.rem_euclid(4) as usize])
+                && if mic_pat.contains(&step) { hash(seed, at, 403.0) < (0.45 + (0.55 * x_inst)) } else { hash(seed, at, 404.0) < (0.05 * x_inst) }
             {
                 let penta: [f64; 5] = r.mode.penta();
                 let turns = if hash(seed, sec as f64, 411.0) < 0.5 { 1.0 } else { 2.0 };

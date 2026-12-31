@@ -520,3 +520,20 @@ bars; and each engine finds where a recording is loudest (`spotsOf`,
 `mic_spots`: six places) and the slice starts there, because a place by
 chance was in a breath as often as not. Not tuned: the slice has the
 pitch it was sung or spoken at.
+
+**Second try heard** (q166 to q169): 50% on `techno`, `dark rumble` and
+`dub plate` ("b and c are both fun in different ways. could see c if a
+bit quieter"); `tech house`: "the instrument rhythm should be more
+complex. still to the beat but like. syncopated?" So the tune now sits
+on one of five syncopated figures of a bar (a tresillo, two of the
+clave's kind, two all off the beat), the next of the five in the second
+bar and another in the fourth (q170 to q172 ask). Not put into a preset
+yet: the rhythm he chose 50% on is not the rhythm it has now.
+
+**Three rough synth leads, built the same day** (his "synth, driven,
+rough, heavy, ugly"): a hard-synced saw, a folded sine, a ring-modulated
+square through a low sample rate. `x_lead_synth` is in sixths now (saw,
+square, FM, sync, fold, ring), and the three presets that had it were
+moved to the same instruments (`techno` 0.1, `melodic techno` and
+`halftime` 0.25). Both engines within 0.6 dB of each other on one note
+(scripts/voices/batch5.txt). q173 to q178 ask.

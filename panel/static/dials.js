@@ -161,7 +161,7 @@ function buildDials() {
   ctl('dVisit', 'x_melodica', 'Melodica: a reed hook of three to five notes, for four or eight bars', 'pct');
   ctl('dVisit', 'x_melodica_mellow', 'Mellow melodica: less of a synthesizer. No scoop up into the note, a third of the vibrato, a hollower and darker reed, a slower front, and up to 4 dB quieter', 'pct');
   ctl('dVisit', 'x_lead_voice', 'Lead instrument: what plays the melodica\'s hooks. At 0 the melodica. To 25% a reed (one free reed in a box); to 50% a bamboo flute; to 75% a mallet (a struck bar: a kalimba with Mellow melodica down, a wooden bar with it up); above that a kora (two plucked strings and a gourd)', 'pct');
-  ctl('dVisit', 'x_lead_synth', 'Synth lead: a synthesizer plays the hooks, in place of the Lead instrument. At 0 off. To 33% a saw lead (two saws and a filter that opens with the note); to 66% a hollow square; above that an FM brass of the 80s kind', 'pct');
+  ctl('dVisit', 'x_lead_synth', 'Synth lead: a synthesizer plays the hooks, in place of the Lead instrument. At 0 off. By sixths: a saw lead (two saws and a filter that opens with the note); a hollow square; an FM brass of the 80s kind; and three rough ones: a hard-synced saw that screams and growls, a folded sine, and a ring-modulated square through a low sample rate', 'pct');
   ctl('dVisit', 'x_lead_feel', 'Lead phrasing: the hook and the horn\'s answer played as a phrase. It swells and falls away, near notes are joined with a glide, notes sit a little behind the beat, and now and then one has a grace note. At 0 every note is struck alone, as it was', 'pct');
   ctl('dVisit', 'x_horn', 'Horn: how many of the melodica\'s hooks it answers', 'pct');
   ctl('dVisit', 'x_perc', 'Hand drums: a heartbeat and a talking drum', 'pct');

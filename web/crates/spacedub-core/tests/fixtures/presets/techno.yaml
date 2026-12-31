@@ -10,6 +10,7 @@
 # A/B on the mark of 2026-12-31 07:25 (q114, q115; Eli: 'we can't be messing with the beat to the point where things sound clicky or offbeat'): x_squelch 0 (was 0.12: creature bursts on the percussion strip in a third of two-bar phrases, the click he marked), snare.send_chamber -60 (was -18: under Space duck 9 dB the snare's tail swelled back as a late hit before the 1).
 # A/B of 2026-12-31, afternoon (q128, q130, q132, q136, q141, q148): x_kick_punch 0.5 (was 0), x_pump 4 (was 0), x_drive_hat 0.55 (was 0.25), x_vox 0.4 (was 0), snare.send_chamber -26 (was -60 since the morning, -18 before), x_lead_synth 0.2 (the saw: 'getting somewhere').
 # Now and then (2026-12-31, q133 'maybe a once in a while thing', q137 'clave sometimes. rarely tho', q138 'shaker sometimes'): x_some_clap 0.3, x_some_shaker 0.35, x_some_clave 0.15: the share of tracks that have each.
+# x_lead_synth 0.1: the saw still (the dial is in sixths since three rough leads were added; it was 0.2 of thirds).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -258,7 +259,7 @@ x_kick_throw: 0.27
 x_kick_ver: 0.0
 x_kit: 0.5
 x_lead_feel: 0.4
-x_lead_synth: 0.2
+x_lead_synth: 0.1
 x_lead_voice: 0.95
 x_mc: 0.32
 x_melodica: 0.0

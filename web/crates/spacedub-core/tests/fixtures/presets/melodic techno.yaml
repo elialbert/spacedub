@@ -11,6 +11,7 @@
 # As on techno (A/B q114, q115 of 2026-12-31; Eli: 'we can't be messing with the beat to the point where things sound clicky or offbeat'): snare.send_chamber -60 (was -18).
 # A/B of 2026-12-31, afternoon (q124: 'keep the effect but turn it down... for many genres'; -26 on techno, -24 on dark rumble): snare.send_chamber -24 (was -60 since the morning).
 # A/B of 2026-12-31, afternoon (q142): x_lead_synth 0.5, the hollow square.
+# x_lead_synth 0.25: the square still (the dial is in sixths now; it was 0.5 of thirds).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -265,7 +266,7 @@ x_key_move: 0.25
 x_kick_throw: 0.27
 x_kick_ver: 0.0
 x_lead_feel: 0.4
-x_lead_synth: 0.5
+x_lead_synth: 0.25
 x_lead_voice: 0.0
 x_lift: 0.4
 x_mc: 0.32

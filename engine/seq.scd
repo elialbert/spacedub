@@ -1989,8 +1989,17 @@
 		if(((get.(\x_mic_inst) ? 0) > 0) and: { inLock.not } and: { beatless.not } and: { tracing.not } and: { ctx[\clipCount].(\mic) > 0 }) {
 			var xInst = get.(\x_mic_inst) ? 0, sec = bar div: 16, sec32 = bar div: 32, rel = ((bar % 2) * 16) + step;
 			var at = (sec * 64) + (if((bar % 4) == 3) { 32 } { 0 }) + rel, when = bar + (step / 16);
+			// Its rhythm (Eli, of the tune on any sixteenth: "should be more
+			// complex. still to the beat but like. syncopated?"): one of five
+			// figures of a bar, each of five or six places that push across
+			// the beat (the tresillo, two of the clave's kind, and two that
+			// are all off the beat), and the next of the five in the second
+			// bar and another in the fourth. The dial is how many of a
+			// figure's places sound, and now and then a note between them.
+			var micPat = [[0, 3, 6, 8, 11, 14], [0, 3, 6, 10, 12], [2, 5, 8, 11, 14], [1, 4, 7, 10, 13], [0, 3, 7, 10, 14]]
+				[((hash.(seed, sec, 423) * 5).floor.asInteger.min(4) + (bar % 2) + if((bar % 4) == 3) { 2 } { 0 }) % 5];
 			if((hash.(seed, bar div: 4, 421) < (0.35 + (0.65 * xInst)))
-					and: { hash.(seed, at, 403) < ((0.1 + (0.32 * xInst)) * [1, 0.45, 0.9, 0.6][step % 4]) }) {
+					and: { if(micPat.includes(step)) { hash.(seed, at, 403) < (0.45 + (0.55 * xInst)) } { hash.(seed, at, 404) < (0.05 * xInst) } }) {
 				var penta = pentaOf.(riddim[\mode]);
 				var turns = if(hash.(seed, sec, 411) < 0.5) { 1 } { 2 };
 				var idx = (2 + (2.4 * (2pi * ((rel / 32 * turns) + hash.(seed, sec, 412))).sin)).round.asInteger.clip(0, 4);
