@@ -115,6 +115,10 @@ for that. `main`'s own build is on 8449 and was not touched.
   band in full flight for that reason, takes `?look=` and `?soft=`
   before the first frame, and anything that eases in over seconds
   will not show.
+- **`web/test/browser.mjs` hangs on the build he is served**
+  (`SPACEDUB_NO_OFFLINE=1`): after "no error so far" it waits for an
+  offline copy that build does not keep, and the wait has no end. It
+  passes up to there; `web/test/viz.mjs` runs on either build.
 - **The browser check pins the lowest tier** (`?viztier=0`) and reads
   the clock itself: in software a frame can take seconds.
 - **I once blamed the engine for my page's fault** (a new track's
