@@ -3989,8 +3989,16 @@ The sequencer sets its clock by the wall clock at a change of riddim
 only where the track before washed out: inside a set there is no
 airlock to hide the grid moving in, and the set's wash sets it.
 
-Not done: a held riddim loops with its ways in and out; nothing of the
-next track is heard before the line (the tease).
+**Hold** on a track that is mixed into or out of loops the track as it
+is with no mix: its own bars from the same start, its wash and its
+airlock (`plain` on the timetable's entry, `clock_hold` / `hold:`). The
+steps are the same steps, so the band plays on in place and what a way
+in or out had cut comes back; pressed past the end of the track's own
+bars, it is at the top of the loop. Letting go is the broadcast, which
+has moved on.
+
+Not done: nothing of the next track is heard before the line (the
+tease).
 
 ### Between tracks
 

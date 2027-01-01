@@ -176,8 +176,10 @@
 		};
 		while { t < end } {
 			var r = if(ahead.notNil and: { ctx[\stationFeel].isNil }) { ahead } { riddimFor.(day, k, tint, feelAt.(t, k)) };
-			var barDur, len;
+			var barDur, len, plain = nil;
 			ahead = nil;
+			// (The track with no mix, for Hold: kept only where it is mixed.)
+			if(mixIn.notNil) { plain = r.copy };
 			if(mixIn.notNil) { r[\mixIn] = mixIn; r[\bars] = r[\bars] + mixIn[\bars]; mixIn = nil };
 			barDur = 240 / r[\bpm];
 			len = r[\bars] * barDur;
@@ -196,6 +198,7 @@
 						a[\mixOut] = m;
 						aLen = seconds.(a);
 						if((end - (t + aLen + bLen)) >= 300) {
+							if(plain.isNil) { plain = r.copy };
 							r = a;
 							len = aLen;
 							mixIn = (kind: m[\kind], bars: m[\bars], bpm: r[\bpm], glide: m[\glide]);
@@ -204,7 +207,7 @@
 					ahead = b;
 				};
 			};
-			out.add((riddim: r, start: t, end: t + len, dk: [day, k]));
+			out.add((riddim: r, start: t, end: t + len, dk: [day, k], plain: plain));
 			t = t + len;
 			k = k + 1;
 			pause.value;
@@ -368,7 +371,19 @@
 			ctx[\deskAdd].(\lean_light, -1, 1, -1, { }, false);
 		},
 		// Stay on the riddim playing at `now`, or let go.
-		hold: { |self, now, on| held = if(on) { find.(now) } { nil } },
+		//   A track that is mixed into or out of (`x_mix`) is held as the
+		// track it is with no mix: its own bars from the same start, its
+		// wash and its airlock, and no way in from a track that is not
+		// there or out to one that never comes. Its steps are the same
+		// steps, so the band plays on in place and what the way in or out
+		// had cut comes back; pressed past the end of its own bars, it is
+		// at the top of the loop.
+		hold: { |self, now, on|
+			held = if(on) {
+				var e = find.(now), p = e[\plain];
+				if(p.notNil) { (riddim: p, start: e[\start], end: e[\start] + seconds.(p), dk: e[\dk]) } { e };
+			} { nil };
+		},
 		held: { held.notNil },
 		// When the riddim playing at `now` ends.
 		endOf: { |self, now| find.(now)[\end] },

@@ -125,3 +125,51 @@ fn the_kick_plays_through_every_mix_but_the_stop() {
         }
     }
 }
+
+/// Hold on a track that is mixed into and out of: the track as it is
+/// with no mix, from the same start, round and round.
+#[test]
+fn hold_loops_a_mixed_track_as_the_track_it_is_with_no_mix() {
+    let sets = [("x_mix", 1.0)];
+    let off = at("tech house", UNIX, &[]).day_list(UNIX);
+    let list = at("tech house", UNIX, &sets).day_list(UNIX);
+    // (Nothing is kept where nothing is mixed.)
+    assert!(list.iter().all(|e| e.plain.is_some() == (e.riddim.mix_in.is_some() || e.riddim.mix_out.is_some())));
+    assert!(off.iter().all(|e| e.plain.is_none()));
+    let (i, e) = list.iter().enumerate().find(|(_, e)| e.riddim.mix_in.is_some() && e.riddim.mix_out.is_some()).unwrap();
+    let plain = e.plain.clone().unwrap();
+    assert_eq!((plain.seed, plain.bars, plain.airlock), (off[i].riddim.seed, off[i].riddim.bars, off[i].riddim.airlock));
+    assert!(plain.mix_in.is_none() && plain.mix_out.is_none() && plain.airlock >= 1);
+    let life = plain.seconds();
+    let bar = 240.0 / plain.bpm;
+    for (what, now, wraps) in [("in the way in", e.start + 2.5 * bar, 0.0), ("in the middle", e.start + 40.5 * bar, 0.0), ("in the way out", e.end - 2.5 * bar, 1.0)] {
+        let mut c = at("tech house", now, &sets);
+        c.band_op("play");
+        c.tick(0.0, now, 5.0);
+        let was = c.seq.riddim.clone().unwrap();
+        assert!(was.mix_in.is_some() && was.mix_out.is_some(), "{}", what);
+        let step_was = c.seq.next_step;
+        c.band_op("hold");
+        let p = c.schedule(now);
+        assert!(p.riddim.mix_in.is_none() && p.riddim.mix_out.is_none() && p.riddim.airlock == plain.airlock && p.riddim.bars == plain.bars, "{}", what);
+        assert!((p.start - (e.start + wraps * life)).abs() < 1e-6, "{}: {} s from the track's start", what, p.start - e.start);
+        // Round and round, a whole life at a time.
+        let later = c.schedule(now + 2.5 * life);
+        let turns = (later.start - e.start) / life;
+        assert!((turns - turns.round()).abs() < 1e-9 && turns.round() >= 2.0, "{}: {}", what, turns);
+        // The band goes over to it in place: no way in or out in its
+        // script, and where the hand was not past its end the steps go on.
+        c.tick(0.03 * SR, now + 0.03, 5.03);
+        let r = c.seq.riddim.clone().unwrap();
+        assert!(r.mix_in.is_none() && r.mix_out.is_none(), "{}", what);
+        println!("{}: step {} before and {} after, bar {} of {} (its own {} and an airlock of {})", what, step_was, c.seq.next_step, c.seq.next_step / 16, r.bars, r.bars - r.airlock, r.airlock);
+        if wraps == 0.0 {
+            assert!((c.seq.next_step - step_was).abs() <= 8, "{}", what);
+        } else {
+            assert!(c.seq.next_step < step_was && c.seq.next_step >= 0);
+        }
+        // Let go: the broadcast, with its mix.
+        c.band_op("unhold");
+        assert!(c.schedule(now).riddim.mix_out.is_some());
+    }
+}

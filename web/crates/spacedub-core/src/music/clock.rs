@@ -21,6 +21,10 @@ pub struct Entry {
     /// The day it is of, and its place in the day.
     pub day: i64,
     pub k: usize,
+    /// Where the track is mixed into or out of (`x_mix`): the track as it
+    /// is written with no mix, its own bars and its airlock. Hold loops
+    /// this one (`clock_hold`).
+    pub plain: Option<Rc<Riddim>>,
 }
 
 /// What `schedule` answers: the riddim, and when it began.
@@ -172,6 +176,8 @@ pub fn layout(day: i64, tz: f64, tint: Option<[f64; 2]>, lowest: f64, mix: &MixD
             Some((key, r)) if key == f.key() => r,
             _ => riddim_for(day, k, tint, &f, lowest),
         };
+        // (The track with no mix, for Hold: kept only where it is mixed.)
+        let mut plain = mix_in.map(|_| r.clone());
         r.mix_in = mix_in.take();
         if let Some(m) = r.mix_in {
             r.bars += m.bars;
@@ -194,6 +200,9 @@ pub fn layout(day: i64, tz: f64, tint: Option<[f64; 2]>, lowest: f64, mix: &MixD
                 a.mix_out = Some(m);
                 let a_len = a.seconds();
                 if (end - (t + a_len + b_len)) >= 300.0 {
+                    if plain.is_none() {
+                        plain = Some(r.clone());
+                    }
                     r = a;
                     len = a_len;
                     mix_in = Some(Mix { kind: m.kind, bars: m.bars, bpm: r.bpm, glide: m.glide });
@@ -201,7 +210,7 @@ pub fn layout(day: i64, tz: f64, tint: Option<[f64; 2]>, lowest: f64, mix: &MixD
             }
             ahead = Some((f2.key().to_vec(), b));
         }
-        out.push(Entry { riddim: Rc::new(r), start: t, end: t + len, day, k });
+        out.push(Entry { riddim: Rc::new(r), start: t, end: t + len, day, k, plain: plain.map(Rc::new) });
         t += len;
         k += 1;
     }
@@ -354,8 +363,24 @@ impl Controller {
     }
 
     /// Stay on the riddim playing at `now`, or let go.
+    ///
+    /// A track that is mixed into or out of (`x_mix`) is held as the track
+    /// it is with no mix: its own bars from the same start, its wash and
+    /// its airlock, and no way in from a track that is not there or out
+    /// to one that never comes. Its steps are the same steps, so the band
+    /// plays on in place and what the way in or out had cut comes back;
+    /// pressed past the end of its own bars, it is at the top of the loop.
     pub fn clock_hold(&mut self, now: f64, on: bool) {
-        self.clock.held = if on { Some(self.find(now)) } else { None };
+        self.clock.held = if on {
+            let mut e = self.find(now);
+            if let Some(p) = e.plain.take() {
+                e.end = e.start + p.seconds();
+                e.riddim = p;
+            }
+            Some(e)
+        } else {
+            None
+        };
     }
     /// When the riddim playing at `now` ends.
     pub fn end_of(&mut self, now: f64) -> f64 {

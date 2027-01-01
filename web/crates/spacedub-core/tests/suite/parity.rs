@@ -219,6 +219,9 @@ const CASES: &[Case] = &[
     Case { n: 105, preset: "tech house", unix: 1798315200.0, sets: &[("x_mix", 1.0)], station: None },
     Case { n: 106, preset: "techno", unix: 1798322400.0, sets: &[("x_mix", 1.0), ("x_mix_glide", 3.0)], station: None },
     Case { n: 107, preset: "tech house", unix: 1798315500.0, sets: &[("x_mix", 1.0), ("x_mix_kind", 2.0), ("x_mix_bars", 16.0)], station: None },
+    // Hold on a mixed track: the track with no mix (`clock_hold`).
+    Case { n: 108, preset: "tech house", unix: 1798315800.0, sets: &[("x_mix", 1.0), ("band_hold", 1.0)], station: None },
+    Case { n: 109, preset: "techno", unix: 1798323600.0, sets: &[("x_mix", 1.0), ("x_mix_glide", 3.0), ("band_hold", 1.0)], station: None },
 ];
 
 /// The repository's config with the presets as they were when the
@@ -238,7 +241,11 @@ fn dump(case: &Case) -> Vec<String> {
     let mut cfg = posted().with("feel_gap", 1.0).with("x_between", 0.0);
     cfg.preset_name = Some(case.preset.to_string());
     let mut c = Controller::new(cfg);
-    for (k, v) in case.sets {
+    // (`band_hold` is no dial: Hold is pressed once the dials are set, as
+    // `setup` in scripts/dev-post.py does.)
+    let hold = case.sets.iter().any(|(k, v)| *k == "band_hold" && *v > 0.5);
+    let sets: Vec<(&str, f64)> = case.sets.iter().filter(|(k, _)| *k != "band_hold").cloned().collect();
+    for (k, v) in &sets {
         c.p(k, *v);
     }
     c.begin(0.0, case.unix, 0.0);
@@ -257,13 +264,16 @@ fn dump(case: &Case) -> Vec<String> {
             c.mono = 5.0 * (k + 1) as f64;
             c.send_band();
             c.station_set(true, day, night, 86400.0);
-            for (k, v) in case.sets {
+            for (k, v) in &sets {
                 c.p(k, *v);
             }
         }
     }
     // The dials have rested: a changed day is dealt again.
     c.mono += 5.0;
+    if hold {
+        c.band_op("hold");
+    }
     let list = c.day_list(case.unix);
     let mut out = vec![format!("DAY {} riddims", list.len())];
     for (i, e) in list.iter().enumerate() {
