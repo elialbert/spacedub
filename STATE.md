@@ -58,9 +58,33 @@ and never two in a row. Nothing is measured on his Mac or phone.
 **Where he sees it**: the same address as before,
 `tailscale serve` of this worktree's `web/dist` on port 8452, rebuilt
 with `SPACEDUB_NO_OFFLINE=1 web/build-web.sh` after the Desk went in.
-VIZ, then "Optical Desk" in the selector. His first word on it
-(2027-01-01, night): "cool!", and "i have thoughts": **those thoughts
-are the next thing, before anything else here.**
+VIZ, then "Optical Desk" in the selector.
+
+**His feedback in motion and next steps
+([`VISUALIZER_OPTICAL_DESK_V2_SPEC.md`](VISUALIZER_OPTICAL_DESK_V2_SPEC.md),
+2027-01-01, evening)**:
+1. Too static — should flow lava-lamp style, driven by melodic
+   visitors/instruments (dual-phase plate flow + 6-body analytical
+   metaball oil convection refracting the Plate in OKLab).
+2. Melodic elements way too subtle — root causes audited: `director.js`
+   only reads 12 of 26 strip meters (omits `melodica`, `horn`, `siren`,
+   `sigh`, `drone`, `perc`, `growl`, `mid`, `tape` stems), drops
+   `micinst` reveals, and `pres[n]`'s 0.7 s decay chokes sparse
+   stab/skank/snare attacks before 10 Hz meters arrive.
+3. Flashing (hats) too distracting — remove giant 0.245-radius 90 ms
+   hat flashes (and tame 8 Hz `spaceChop` flicker / harsh snare+kick
+   flashes), replace with a 1-draw-call GPU foreground sparkle/confetti
+   overlay (`world.overlay`, 96–144 soft particles, `< 0.06 ms`).
+4. Bass as a hole in the center feels disconnected (movement is cool
+   and strong enough) — retire `Orbital basin`'s dark center pit into
+   `Tidal eddy`, channel bold bass/kick weight coherently into swelling
+   the lava-lamp bodies and archetype-aligned pressure waves.
+5. More audio signal into the viz — read all 25 strips, decouple desk
+   fader/mute gates from live meter boost, wire 60 Hz `SD.analyser()`
+   5-band FFT/centroid/flux (`fs.audio`, with clean fallback), expose
+   `pat.hat[2]` openness, and connect unused desk/conductor/tape cues.
+Next: build Phase 1 of `VISUALIZER_OPTICAL_DESK_V2_SPEC.md` (keeping
+60 fps as an invariant).
 
 **Checked**: `node web/test/viz-time.mjs` passes (with a new check
 that a chord says its instrument). By stills (software WebGL) all four
