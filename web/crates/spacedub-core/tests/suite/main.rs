@@ -38,5 +38,8 @@ mod wander;
 /// stale` has asked SuperCollider about it and copied it here. That is
 /// the moment to look at what a test pinned of it.
 pub fn kept(root: &std::path::Path, sr: f64, tz: f64) -> spacedub_core::controller::Config {
-    spacedub_core::controller::Config::from_repo_with(root, &root.join("web/crates/spacedub-core/tests/fixtures/presets"), sr, tz)
+    // (Mix between tracks, `x_mix`, is on in the dance presets since
+    // 2027-01-01 and moves every track's start. The tests were measured
+    // with every track washing out: a test of the mix turns it up.)
+    spacedub_core::controller::Config::from_repo_with(root, &root.join("web/crates/spacedub-core/tests/fixtures/presets"), sr, tz).with("x_mix", 0.0)
 }

@@ -8,30 +8,36 @@ Eli has heard and what to ask him is in
 ## Handoff (2027-01-01, afternoon): the mix between tracks
 
 Eli asked for dance tracks to go into each other with the beat going.
-It is built **in the browser engine only**, behind `x_mix` (0
-everywhere: nothing he plays has changed), and 37 questions about it
-are on the A/B page: q360 to q396, `ab/THESES.md` "The mix between
-tracks", T16. spec.md, "Mix between tracks", says what it does.
-Tests: 238 pass (`mix::` is its four), parity and safety in them.
+It is built in both engines behind `x_mix` and on at 100% in 34 dance
+presets (spec.md, "Mix between tracks"; `ab/THESES.md`, T16). He heard
+one A/B question of it, on tech house, liked the drum bridge and the
+echo over the beat, and said the same goes for the rest. **Nothing of
+it has been heard in the room**: the live engine was off (his doing)
+and loads it when he starts it.
 
-**Next:** read his answers (`scripts/ab.py wait`), then port what he
-keeps to SuperCollider and put `x_mix` into the dance presets. Until
-then the five dials are on the panel and do nothing in the room: the
-Dials tab says so. Run `scripts/ab.py` with `cd panel && uv run
---frozen python ../scripts/ab.py`.
+**Next:** his ear on it in the room. Ask him, when he has heard a
+set or two: the stop and jump (his idea, never heard), how long a set
+should be, whether 8 bars a side is right, and whether dancehall, the
+hip hop presets and `gnawa sub` want it.
 
 **Easy to trip on:**
 
+- The tests pin `x_mix` at 0 (`kept` in `tests/suite/main.rs`, and
+  `scripts/post-fixtures.py` posts with it at 0): they were measured
+  with every track washing out. `mix::` and parity cases 105 to 107
+  and passages 124 to 129 turn it up.
 - A dial that moves the timetable moves every track's start, so two
   renders at one `--unix` are different tracks. `spacedub-cli render
   --track K --bar-end B` (a question's `"track"` and `"end_bar"`) is
   the K-th track of the day, B bars before its last bar line; `render`
-  now prints where a clip began and ended.
-- `life_end` (conductor.rs) is where the wash begins, not where the
-  track ends: a build in the last bars needed its own test of `n`.
-- Not done, and written in spec.md: the clock is still set by the wall
-  clock at every riddim change (no airlock to hide it in now), Hold
-  loops a mixed track with its ways in and out, no tease.
+  prints where a clip began and ended.
+- `life_end` / `lifeEnd` is where the wash or the way out begins, not
+  where the track ends: a build in the last bars has its own test.
+- The clock is set by the wall clock only after a wash now, not at a
+  mixed boundary. Not done, and written in spec.md: Hold loops a mixed
+  track with its ways in and out, no tease.
+- Run `scripts/ab.py` as `cd panel && uv run --frozen python
+  ../scripts/ab.py`.
 
 ## Handoff (2027-01-01, early afternoon)
 

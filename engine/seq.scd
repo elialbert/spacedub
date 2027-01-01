@@ -859,7 +859,13 @@
 	// between the points, and the riddim's tempo after the last.
 	warpFor = { |r, start|
 		var xL = ctx[\deskGet].(\x_lift) ? 0, xR = ctx[\deskGet].(\x_rit) ? 0;
-		if(r.isNil or: { (xL <= 0) and: { xR <= 0 } }) { nil } {
+		// Mix (`x_mix`): the tempo glides to the next track's over the last
+		// bars of this one, a straight line from step to step, and the
+		// track is as much longer or shorter as that makes it
+		// (`riddimSeconds` in clock.scd, which the timetable is laid by).
+		var glide = r !? { r[\mixOut] };
+		if(glide.notNil and: { glide[\glide].not or: { (r[\airlock] ? 0) != 0 } }) { glide = nil };
+		if(r.isNil or: { (xL <= 0) and: { xR <= 0 } and: { glide.isNil } }) { nil } {
 			var base = 60 / r[\bpm] / 4, all = r[\bars] * 16, end = (r[\bars] - (r[\airlock] ? 0)) * 16;
 			var gap = (ctx[\deskGet].(\feel_gap) ? 1).clip(0, 1), main = nil, key;
 			// (The wash is the conductor's. With it off nothing goes out
@@ -872,11 +878,11 @@
 				main = ctx[\mainAt] !? { |f| f.(r) };
 				if(main.notNil and: { (main <= 0) or: { main >= end } }) { main = nil };
 			};
-			key = [r[\seed], r[\bpm], r[\bars], r[\airlock], xL, xR, main, gap, auto];
+			key = [r[\seed], r[\bpm], r[\bars], r[\airlock], xL, xR, main, gap, auto, glide !? { glide[\bpm] }, glide !? { glide[\bars] }];
 			if(key != warpKey) {
 				var d1 = base, d = base, pts = List[[0, 0.0]], tNow = 0.0, nNow = 0;
 				var go = { |n, dur| if(n > nNow) { tNow = tNow + ((n - nNow) * dur); nNow = n; pts.add([n, tNow]) } };
-				var total = end div: 16, washLen = 8.min(total div: 4) * 16;
+				var total = end div: 16, washLen = 8.min(total div: 4) * 16, glideFrom = nil;
 				var quiet = if(auto) { ((end - washLen) + ((1 - (0.25 * gap)) * washLen)).ceil.asInteger } { end }, r0 = quiet - 32;
 				if(main.notNil) {
 					var e = 0.03 * xL, a, b;
@@ -892,9 +898,18 @@
 					go.(r0, d);
 					32.do { |i| go.(r0 + i + 1, d * slow.(x, i)) };
 				};
+				if(glide.notNil) {
+					// (From this part of the track's sixteenth to the next
+					// track's, less what the lift has this part off by:
+					// the bars of the glide last what the timetable says.)
+					var n = (glide[\bars] * 16).min(end - nNow), to = d + (15 / glide[\bpm]) - base;
+					glideFrom = end - n;
+					go.(end - n, d);
+					n.do { |i| go.(end - n + i + 1, d + ((to - d) * (i + 0.5) / n)) };
+				};
 				go.(end, d);
 				if(all > end) { pts.add([all, all * base]) };
-				warpMade = [pts.asArray, base, main, d1, d];
+				warpMade = [pts.asArray, base, main, d1, d, glideFrom];
 				warpKey = key;
 			};
 			warpMade;
@@ -2833,8 +2848,14 @@
 			if(fresh) {
 				// A new riddim, which begins in the quiet of the airlock:
 				// the moment to set this clock by the wall clock again.
-				wall0 = Date.getDate.rawSeconds;
-				logical0 = Main.elapsedTime;
+				// (Not where the last track was mixed into this one, `x_mix`:
+				// there is no airlock, and setting the clock moves the grid
+				// by however late this tick is, which under a kick that has
+				// not stopped is a stumble. The set's wash sets it.)
+				if(pick[\riddim][\mixIn].isNil) {
+					wall0 = Date.getDate.rawSeconds;
+					logical0 = Main.elapsedTime;
+				};
 				now = wallNow.();
 				pick = ctx[\schedule].(now);
 				// Steps of the riddim that is going are already on their way,
@@ -2854,7 +2875,7 @@
 			} {
 				// The same riddim written again in place: the steps already
 				// sent stay sent, or they would sound twice.
-				if(pick[\riddim][\feel] != riddim[\feel]) { setRiddim.(pick[\riddim], pick[\start]) };
+				if((pick[\riddim][\feel] != riddim[\feel]) or: { pick[\riddim][\mixIn] != riddim[\mixIn] } or: { pick[\riddim][\mixOut] != riddim[\mixOut] } or: { pick[\riddim][\bars] != riddim[\bars] }) { setRiddim.(pick[\riddim], pick[\start]) };
 				// The map has moved under the riddim in play (a dial of
 				// time by hand, or with the lift up a dial that moves the
 				// main drop): the conductor's moves on their way were
@@ -2975,7 +2996,10 @@
 		stepDur: { stepDur },
 		// A sixteenth of the echo's at step n: the riddim's, or under the
 		// tempo lift this part of the track's (the slowing is not in it).
-		echoDur: { |self, n| if(warp.isNil) { baseDur } { if(warp[2].notNil and: { n < warp[2] }) { warp[3] } { warp[4] } } },
+		// (Through a glide into the next track, `x_mix`, the bar's.)
+		echoDur: { |self, n| if(warp.isNil) { baseDur } {
+			if(warp[5].notNil and: { n >= warp[5] }) { var b = (n div: 16) * 16; timeOf.(b + 1) - timeOf.(b) } {
+				if(warp[2].notNil and: { n < warp[2] }) { warp[3] } { warp[4] } } } },
 		// The next step to be played, for what is asked for "at the next bar line".
 		nextStep: { nextStep },
 		// A hook is called for every step as hook.(riddim, n, when), with

@@ -117,24 +117,21 @@ Every clip is the end of one track and the start of the next
 the conductor on, the set fixed at 12 so the boundary is never a set's
 end. Nothing of it was heard before it was asked.
 
-- q360 to q376, *which way across*: 17 dance presets, each with the
-  wash, the drum bridge, build and drop, and the echo over the beat.
-- q377 to q382, *a big tempo change* (10% or so): the wash, the stop
-  and jump, a bridge that glides, a bridge that jumps; and for techno
-  the build gliding or jumping.
-- q383 to q385, *a small tempo change*: does the glide matter?
-- q386 to q392, *how long*: bridge 4 / 8 / 16, build 4 / 8, echo
-  4 / 8 / 16.
-- q393 to q396, *does this genre want it*: dancehall, dub disco, hip
-  hop, dub plate.
+**Result (2027-01-01, headphones not said).** He answered q360 (tech
+house: wash, drum bridge, build and drop, echo over the beat) in
+words, "A works sometimes. B is great. D is great. C can work
+occassionally.", and then: "you can skip the other answers about
+transitions, my answer is same for all of them". q361 to q396 were
+retired unheard. So T16 holds, and:
 
-When they are answered: the kinds he keeps go into SuperCollider
-(`engine/clock.scd` `layout`, `engine/seq.scd` `warpFor`,
-`engine/conductor.scd`), parity cases are posted with the mix on, and
-`x_mix` goes into the presets of the genres he said yes to ("Extend his
-yeses" applies: a yes on two of a family is the family). Ask him in
-words what no clip can: how long a set should be, and whether a set's
-last track should still wash.
+- the planner mixes 45% drum bridge, 45% echo over the beat, 10% build
+  and drop; the wash is a set's end ("works sometimes");
+- it is in SuperCollider too, and `x_mix` is 1 in 34 dance presets
+  (spec.md, "Mix between tracks", says which);
+- never asked, and at the agent's guesses: the stop and jump on a big
+  tempo change (he proposed it, has not heard it), the glide and its 6%
+  limit, 8 bars a side, sets of 4 to 7, and whether dancehall and the
+  hip hop presets want it (they have the wash).
 
 ## How to read an answer
 

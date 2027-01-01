@@ -32,10 +32,10 @@ function buildDials() {
   ctl('dForm', 'feel_short', 'Shorter songs: 3 to 6 minutes at 100%, 10 to 20 at 0', 'pct');
   ctl('dForm', 'feel_gap', 'Gap between tracks: how long the echo is left alone between two. 100% is 5 to 9 seconds and the two bars before it; it rests at 40%, about half the time', 'pct');
   ctl('dForm', 'x_rit', 'Slowing into the wash: the last two bars before the band is out slow down, to 70% of the tempo at 100%. The time comes out of the gap between tracks, so the next track starts when it would have', 'pct');
-  ctl('dForm', 'x_mix', 'Mix between tracks: the band does not stop between two tracks. The day is in sets of tracks; inside a set each track is mixed into the next (this is the share of them that are), and the last of a set washes out as before. At 0 every track washes out. IN THE BROWSER ENGINE ONLY FOR NOW: the engine in the room does not have it yet', 'pct');
+  ctl('dForm', 'x_mix', 'Mix between tracks: the band does not stop between two tracks. The day is in sets of tracks; inside a set each track is mixed into the next (this is the share of them that are), and the last of a set washes out as before. At 0 every track washes out.', 'pct');
   UNIT.mixn = v => '' + Math.round(v);
   UNIT.mixk = v => ['the planner\'s choice', 'drum bridge', 'build and drop', 'echo over the beat', 'stop and jump'][Math.max(0, Math.min(4, Math.round(v)))];
-  ctl('dForm', 'x_mix_kind', 'Mix, which kind: 0 is the planner\'s choice (drum bridges early in a set, build and drop in its middle, the echo over the beat toward its end, a stop and a jump where the tempo changes a lot). 1 to 4 is that one every time: drum bridge, build and drop, echo over the beat, stop and jump', 'mixk');
+  ctl('dForm', 'x_mix_kind', 'Mix, which kind: 0 is the planner\'s choice (mostly drum bridges and the echo over the beat, now and then a build and drop, and a stop and a jump where the tempo changes a lot). 1 to 4 is that one every time: drum bridge, build and drop, echo over the beat, stop and jump', 'mixk');
   ctl('dForm', 'x_mix_bars', 'Mix, how long: the bars of each track a mix takes (4, 8, 12 or 16). They are added to the track', 'mixn');
   ctl('dForm', 'x_mix_glide', 'Mix, glide up to: a change of tempo of this many percent or less glides over the last bars of the track that is leaving. A bigger one jumps', 'mixn');
   ctl('dForm', 'x_mix_set', 'Mix, tracks in a set: a set ends in the wash. 0 draws 4 to 7 for each set', 'mixn');

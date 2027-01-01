@@ -3965,7 +3965,12 @@ impl Controller {
         if fresh {
             // A new riddim, which begins in the quiet of the airlock: the
             // moment to set this clock by the wall clock again.
-            self.seq_sync();
+            // (Not where the last track was mixed into this one, `x_mix`:
+            // there is no airlock to hide the grid moving in. See `tick`
+            // in `engine/seq.scd`.)
+            if pick.riddim.mix_in.is_none() {
+                self.seq_sync();
+            }
             now = self.seq_now();
             pick = self.schedule(now);
             // Steps of the riddim that is going are already on their way,

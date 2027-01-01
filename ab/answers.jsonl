@@ -313,3 +313,4 @@
 {"choice": "", "heard": {"a": 10.5}, "id": "q358", "listening": "headphones", "switches": 0, "text": "same as last answer", "time": "2027-01-01T11:23:23-06:00", "unix": 1798824203}
 {"choice": "B", "heard": {"a": 7.9, "b": 21.9}, "id": "q359", "listening": "headphones", "switches": 0, "text": "", "time": "2027-01-01T11:23:59-06:00", "unix": 1798824239}
 {"choice": "", "heard": {"a": 26.0, "b": 14.3, "c": 24.3, "d": 28.9}, "id": "q360", "listening": "", "switches": 3, "text": "A works sometimes. B is great. D is great. C can work occassionally.", "time": "2027-01-01T12:33:31-06:00", "unix": 1798828411}
+{"choice": "D", "heard": {"a": 26.6, "b": 40.1, "c": 17.7, "d": 13.7}, "id": "q361", "listening": "", "switches": 3, "text": "all great!", "time": "2027-01-01T12:38:27-06:00", "unix": 1798828707}

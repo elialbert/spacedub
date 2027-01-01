@@ -97,11 +97,11 @@ impl MixDials {
 /// of the boundaries under 100%, and where either track is too short.
 ///
 /// The meta story: the day is in sets of 4 to 7 tracks. Inside a set the
-/// band does not stop. Early in a set the tracks are bridged on the
-/// drums, in its middle they build and drop into each other, toward its
-/// end one is left in the echo over the next one's beat; the set's last
-/// track washes out, as every track once did. A change of tempo over the
-/// glide's limit is a stop and a jump wherever it falls.
+/// band does not stop: nine boundaries in twenty are bridged on the
+/// drums, nine leave one track in the echo over the next one's beat, and
+/// two are a build and a drop. The set's last track washes out, as every
+/// track once did. A change of tempo over the glide's limit is a stop
+/// and a jump wherever it falls.
 pub fn mix_between(day: i64, k: usize, a: &Riddim, b: &Riddim, d: &MixDials) -> Option<Mix> {
     if d.on <= 0.0 {
         return None;
@@ -133,10 +133,15 @@ pub fn mix_between(day: i64, k: usize, a: &Riddim, b: &Riddim, d: &MixDials) -> 
     } else if big {
         4
     } else {
-        // (How far through the set's boundaries this one is.)
-        let frac = (i + 1) as f64 / len as f64;
-        let own = if frac < 0.4 { 1 } else if frac < 0.75 { 2 } else { 3 };
-        if z1 < 0.25 && own != 1 { 1 } else { own }
+        // (His ear, 2027-01-01, q360: the bridge and the echo "great",
+        // build and drop "can work occasionally".)
+        if z1 < 0.45 {
+            1
+        } else if z1 < 0.9 {
+            3
+        } else {
+            2
+        }
     };
     Some(Mix { kind, bars, bpm: b.bpm, glide: !big && kind != 4 })
 }

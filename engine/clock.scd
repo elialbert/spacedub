@@ -18,6 +18,7 @@
 { |ctx|
 	var riddims = ctx[\riddims], mix = ctx[\seedMix];
 	var tz, dayOf, layout, cache = IdentityDictionary.new, held = nil, epochHand = 1767225600;
+	var mixNow, seconds, mixBetween;
 	var daySeed, riddimFor, find, tintNow, feelNow, cacheKey = nil, pendKey = nil, pendAt = 0;
 	// A day being dealt behind the band: its key, and a count that says
 	// which deal is the one wanted (see `find`).
@@ -101,23 +102,107 @@
 		r;
 	};
 
+	// Mix between tracks (`x_mix` and its four; spec.md, "Mix between
+	// tracks"; `music/clock.rs` in the browser engine is the same). The
+	// dials as the clock reads them: the share of a set's boundaries that
+	// are mixed, the kind (0 the planner's), the bars, the tempo change in
+	// percent up to which the tempo glides, and the tracks in a set.
+	mixNow = {
+		var get = ctx[\deskGet];
+		[(get.(\x_mix) ? 0).round(0.05), (get.(\x_mix_kind) ? 0).round.clip(0, 4).asInteger,
+			(((get.(\x_mix_bars) ? 8) / 4).round.asInteger * 4).clip(4, 16), (get.(\x_mix_glide) ? 6).round, (get.(\x_mix_set) ? 0).round.asInteger];
+	};
+	// How long a riddim lasts, in seconds. Where the tempo glides to the
+	// next one's over its last bars, those bars are at the mean of the two
+	// tempos (`warpFor` in seq.scd plays them so).
+	seconds = { |r|
+		var base = 15 / r[\bpm], m = r[\mixOut];
+		if(m.notNil and: { m[\glide] }) {
+			var n = m[\bars] * 16;
+			(((r[\bars] * 16) - n) * base) + (n * (base + (15 / m[\bpm])) / 2);
+		} { (r[\bars] * 16) * base };
+	};
+	ctx[\riddimSeconds] = seconds;
+	// The mix between the k-th track of a day and the next, or nil where
+	// the wash stays: with the dial at rest, at the end of a set, on a
+	// share of the boundaries under 100%, where either track is short.
+	//   The meta story: the day is in sets of 4 to 7 tracks. Inside a set
+	// the band does not stop: nine boundaries in twenty are bridged on the
+	// drums (1), nine leave one track in the echo over the next one's beat
+	// (3), two are a build and a drop (2) (his ear, 2027-01-01, q360: the
+	// bridge and the echo "great", build and drop "can work
+	// occasionally"). The set's last track washes out, as every track
+	// once did. A change of tempo over the glide's limit is a stop and a
+	// jump (4) wherever it falls.
+	mixBetween = { |day, k, a, b, d|
+		var out = nil;
+		if(d[0] > 0) {
+			var rs = ctx[\rngMake].(mix.(daySeed.(day), 7771)), first = 0, len = 0;
+			while { (first + len) <= k } {
+				first = first + len;
+				len = if(d[4] >= 1) { d[4] } { 4 + (rs.value * 4).floor.asInteger.min(3) };
+			};
+			if(((k - first) + 1) < len) {
+				var rh = ctx[\rngMake].(mix.(mix.(daySeed.(day), 7793), k + 1)), z0 = rh.value, z1 = rh.value;
+				if((z0 < d[0]) and: { (a[\bars] - a[\airlock]) >= 48 } and: { (b[\bars] - b[\airlock]) >= 48 }) {
+					var big = (((b[\bpm] / a[\bpm]) - 1).abs * 100) > d[3];
+					var kind = if(d[1] >= 1) { d[1] } { if(big) { 4 } { if(z1 < 0.45) { 1 } { if(z1 < 0.9) { 3 } { 2 } } } };
+					out = (kind: kind, bars: d[2], bpm: b[\bpm], glide: big.not and: { kind != 4 });
+				};
+			};
+		};
+		out;
+	};
+
 	// The day's riddims with their start times.
 	// (`pause` is called after each riddim: a deal behind the band waits a
 	// moment there, so that the notes go out between two riddims.)
 	// (`ls`: Between tracks as the desk has it, for each riddim's lean.)
+	//   Mix: where two tracks are mixed the first has no airlock, the bars
+	// of the mix are added to each (the way out to the one, the way in to
+	// the other), and the first lasts what the glide of the tempo makes
+	// it. The next track is written one ahead for that, and kept for its
+	// own turn (with the station on it is written again: its dials are
+	// the only ones that move with the moment).
 	layout = { |day, tint, feel, pause, ls|
 		var start = (day * 86400) + 14400 - tz, end = start + 86400, t = start, k = 0, out = List.new;
-		while { t < end } {
-			// With the station on (desk.scd), each riddim is written with
-			// the dials as the two presets mix at the moment it starts, so
-			// the timetable is still a function of the time alone.
+		var md = mixNow.(), ahead = nil, mixIn = nil;
+		// With the station on (desk.scd), each riddim is written with
+		// the dials as the two presets mix at the moment it starts, so
+		// the timetable is still a function of the time alone.
+		var feelAt = { |t, k|
 			var f0 = (ctx[\stationFeel] !? { |fn| fn.(t) }) ? feel;
-			var r = riddimFor.(day, k, tint, if(ls.notNil and: { ctx[\leanFeel].notNil }) { ctx[\leanFeel].(day, k, f0, ls) } { f0 });
-			var barDur = 240 / r[\bpm], len = r[\bars] * barDur;
+			if(ls.notNil and: { ctx[\leanFeel].notNil }) { ctx[\leanFeel].(day, k, f0, ls) } { f0 };
+		};
+		while { t < end } {
+			var r = if(ahead.notNil and: { ctx[\stationFeel].isNil }) { ahead } { riddimFor.(day, k, tint, feelAt.(t, k)) };
+			var barDur, len;
+			ahead = nil;
+			if(mixIn.notNil) { r[\mixIn] = mixIn; r[\bars] = r[\bars] + mixIn[\bars]; mixIn = nil };
+			barDur = 240 / r[\bpm];
+			len = r[\bars] * barDur;
 			// Less than five minutes would be left: this one runs to the end.
 			if((end - (t + len)) < 300) {
 				r[\bars] = ((end - t) / barDur).floor.asInteger.max(r[\airlock] + 16);
 				len = end - t;
+			} {
+				if(md[0] > 0) {
+					var b = riddimFor.(day, k + 1, tint, feelAt.(t + len, k + 1));
+					var bLen = (b[\bars] + md[2]) * 240 / b[\bpm], m = mixBetween.(day, k, r, b, md);
+					if(m.notNil) {
+						var a = r.copy, aLen;
+						a[\bars] = a[\bars] - a[\airlock] + m[\bars];
+						a[\airlock] = 0;
+						a[\mixOut] = m;
+						aLen = seconds.(a);
+						if((end - (t + aLen + bLen)) >= 300) {
+							r = a;
+							len = aLen;
+							mixIn = (kind: m[\kind], bars: m[\bars], bpm: r[\bpm], glide: m[\glide]);
+						};
+					};
+					ahead = b;
+				};
 			};
 			out.add((riddim: r, start: t, end: t + len, dk: [day, k]));
 			t = t + len;
@@ -139,7 +224,7 @@
 		// does not depend on where they stand, and is not dealt again.)
 		var key = (if(stKey.notNil) { [tint, stKey] } { [tint, feel[\slow], feel[\sparse], feel[\static], feel[\bass], feel[\restless],
 			feel[\phrygian], feel[\offbeat], feel[\phrase4], feel[\poly], feel[\fourFloor], feel[\fast], feel[\dancehall], feel[\short], feel[\subject], feel[\houseBpm], feel[\gap], feel[\major], feel[\steppers], feel[\ab],
-			feel[\unlock], feel[\notes], feel[\notesKind], feel[\turn], feel[\chords], feel[\bassB], feel[\bassC], feel[\free], feel[\wander], feel[\bassD], feel[\within], feel[\join]] }) ++ [ls];
+			feel[\unlock], feel[\notes], feel[\notesKind], feel[\turn], feel[\chords], feel[\bassB], feel[\bassC], feel[\free], feel[\wander], feel[\bassD], feel[\within], feel[\join]] }) ++ [ls, mixNow.()];
 		// A dial being dragged crosses many steps, and dealing a day is
 		// some sixty riddims of work on the thread that plays the notes.
 		// So the old day plays on until the dial has rested a moment.
@@ -256,10 +341,7 @@
 			// the time once the airlock is rounded up to whole bars (Eli's
 			// asking, 2026-12-28: "about half as long").
 			ctx[\deskAdd].(\feel_gap, 0, 1, 0.4, { });
-			// Mix between tracks (`x_mix` and its four; spec.md, "Mix
-			// between tracks"): NOT BUILT IN THIS ENGINE YET. The browser
-			// engine has them, for the A/B page's clips; here they are
-			// dials that do nothing, and every track washes out.
+			// Mix between tracks (`mixBetween`, above): off at 0.
 			[[\x_mix, 0, 1, 0], [\x_mix_kind, 0, 4, 0], [\x_mix_bars, 4, 16, 8], [\x_mix_glide, 0, 30, 6], [\x_mix_set, 0, 12, 0]].do { |d|
 				ctx[\deskAdd].(d[0], d[1], d[2], d[3], { });
 			};

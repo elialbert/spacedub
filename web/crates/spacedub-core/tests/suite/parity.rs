@@ -214,6 +214,11 @@ const CASES: &[Case] = &[
     Case { n: 102, preset: "tech house", unix: 1798315200.0, sets: &[("x_bass_within", 1.0), ("x_bass_join", 1.0)], station: None },
     Case { n: 103, preset: "dub plate", unix: 1798401600.0, sets: &[("x_bass_within", 0.5), ("x_bass_join", 0.5), ("x_chords_more", 1.0)], station: None },
     Case { n: 104, preset: "techno", unix: 1798322400.0, sets: &[("x_bass_within", 1.0), ("x_bass_join", 1.0), ("x_bass_notes", 0.0)], station: None },
+    // Mix between tracks (`x_mix`): the day in sets, the planner's kinds,
+    // a track that is come into and left, and the stop and jump.
+    Case { n: 105, preset: "tech house", unix: 1798315200.0, sets: &[("x_mix", 1.0)], station: None },
+    Case { n: 106, preset: "techno", unix: 1798322400.0, sets: &[("x_mix", 1.0), ("x_mix_glide", 3.0)], station: None },
+    Case { n: 107, preset: "tech house", unix: 1798315500.0, sets: &[("x_mix", 1.0), ("x_mix_kind", 2.0), ("x_mix_bars", 16.0)], station: None },
 ];
 
 /// The repository's config with the presets as they were when the
@@ -699,6 +704,14 @@ const PASSAGES: &[Passage] = &[
     // Styles inside a track, and the join, as the notes are played.
     Passage { n: 122, preset: "tech house", unix: 1798315200.0, bar: 24, bars: 56, sets: &[("x_bass_within", 1.0), ("x_bass_join", 1.0)] },
     Passage { n: 123, preset: "dub plate", unix: 1798401600.0, bar: 76, bars: 24, sets: &[("x_chords_more", 1.0), ("x_bass_join", 1.0)] },
+    // Mix between tracks: each kind's way out of the track
+    // it plays at that moment, and two ways into the next.
+    Passage { n: 124, preset: "tech house", unix: 1798315200.0, bar: 116, bars: 12, sets: &[("x_mix", 1.0), ("x_mix_kind", 1.0)] },
+    Passage { n: 125, preset: "tech house", unix: 1798315200.0, bar: 116, bars: 12, sets: &[("x_mix", 1.0), ("x_mix_kind", 2.0)] },
+    Passage { n: 126, preset: "tech house", unix: 1798315200.0, bar: 116, bars: 12, sets: &[("x_mix", 1.0), ("x_mix_kind", 3.0)] },
+    Passage { n: 127, preset: "tech house", unix: 1798315200.0, bar: 116, bars: 12, sets: &[("x_mix", 1.0), ("x_mix_kind", 4.0)] },
+    Passage { n: 128, preset: "tech house", unix: 1798315500.0, bar: 0, bars: 12, sets: &[("x_mix", 1.0), ("x_mix_kind", 3.0)] },
+    Passage { n: 129, preset: "tech house", unix: 1798315500.0, bar: 0, bars: 12, sets: &[("x_mix", 1.0), ("x_mix_kind", 2.0)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

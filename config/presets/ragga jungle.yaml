@@ -15,6 +15,7 @@
 # Spread (Eli, 2026-12-31: 50% on the four presets he was asked, then 'add spread to the other presets yes'): x_spread 0.5. Not heard on this preset.
 # Extended from his answers (Eli, 2027-01-01: 'going by what i've already chosen, you can extend those choices for me', then 'yes do it'): Glitch catch on (q259, q260); Spotlights on (q266 to q268); Movement 50% (q257); the collage at 50% (q239, q240; heard only with recordings); Wildcard 50% (half the tracks get one surprise he has said yes to). Each was 0 here. By the agent, from his yeses on two genres; not heard on this preset.
 # The crash's bell on a quarter of the drops (2027-01-01, Eli: "the bell sound at the peak of drops in eg house genres is too common"): x_crash_bell 0.25. The crash's noise and the heavier kick are on every drop as before; at 1 the bell is too. Not heard.
+# Mix between tracks at 100% (2027-01-01, Eli on tech house, q360: the drum bridge "is great", the echo over the beat "is great", build and drop "can work occasionally", the wash "works sometimes"; "my answer is same for all of them"): inside a set of 4 to 7 tracks the band does not stop, and the set's last track washes out. Heard on tech house only, as clips.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 0.5
@@ -281,6 +282,7 @@ x_mic_more: 0.75
 x_mic_stretch: 0.4
 x_mic_vary: 0.88
 x_micro: 0.0
+x_mix: 1.0
 x_mono_bass: 1.0
 x_motif: 0.4
 x_news_carrier: 0.2

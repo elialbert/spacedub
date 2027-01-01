@@ -19,6 +19,7 @@
 # The crash's bell on a quarter of the drops (2027-01-01, Eli: "the bell sound at the peak of drops in eg house genres is too common"): x_crash_bell 0.25. The crash's noise and the heavier kick are on every drop as before; at 1 the bell is too. Not heard.
 # 2027-01-01, extended from what he chose on two genres or more (q293 to q347), not heard here: Free bass at full, the turnaround every fourth bar, More notes to 15 under Wander, Unlock to 20 under Wander.
 # 2027-01-01, q353 ('for deep house it should be calmer than B'): Free bass 0 from 1; the free bass went to the new preset jazz house.
+# Mix between tracks at 100% (2027-01-01, Eli on tech house, q360: the drum bridge "is great", the echo over the beat "is great", build and drop "can work occasionally", the wash "works sometimes"; "my answer is same for all of them"): inside a set of 4 to 7 tracks the band does not stop, and the set's last track washes out. Heard on tech house only, as clips.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -293,6 +294,7 @@ x_mic_collage: 0.5
 x_mic_more: 0.4
 x_mic_vary: 0.6
 x_micro: 0.2
+x_mix: 1.0
 x_mono_bass: 1.0
 x_motif: 0.3
 x_news_drops: 1.0
