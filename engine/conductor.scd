@@ -1117,7 +1117,9 @@
 					if((kind == 3) and: { (endBar < 48) or: { out.any { |g| [\breakdown, \peak, \ride, \flip].includes(g[\type])
 						and: { g[\from] < stp.(endBar, 0) } and: { g[\to] > stp.(endBar - 16, 0) } } } }) { kind = if(main.notNil) { 0 } { 2 } };
 					switch(kind,
-						0, { ride.('fakeout drop', voices, -60, 3, main[\to], main[\to] + if(z[2] < 0.5) { 16 } { 8 }) },
+						// (Eli, 2026-12-31, q262: "the bass should not be involved
+						// in the fake out": the three bass strips land on the one.)
+						0, { ride.('fakeout drop', voices.reject { |v| [\bass, \growl, \mid].includes(v) }, -60, 3, main[\to], main[\to] + if(z[2] < 0.5) { 16 } { 8 }) },
 						1, {
 							var fast = riddim[\bpm] >= 118;
 							out.add((type: \flip, name: if(fast) { 'half-time flip' } { 'double-time flip' }, mode: if(fast) { 1 } { 2 },

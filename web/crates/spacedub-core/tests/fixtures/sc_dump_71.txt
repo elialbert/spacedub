@@ -382,6 +382,7 @@ DUMP gesture throw kick to echo kick.throw_echo 623-626
 DUMP gesture throw mc to echo news.throw_echo 634-648    
 DUMP gesture reveal horn  640-704   0.088816434186332 
 DUMP gesture reveal melodica  640-704   0.088816434186332 
+DUMP gesture ride room vacuum  640-704 [ echo, chamber ]   
 DUMP gesture mute subout  640-704 [ bass ]   
 DUMP gesture throw growl to echo growl.throw_echo 671-674    
 DUMP gesture swell echo phaser swell x_phase_echo 672-704  0.52  
@@ -405,9 +406,13 @@ DUMP gesture breakdown breakdown  896-1024 [ kick, bass, growl, mid ]    build 9
 DUMP gesture swell chords phaser swell x_phase_chords 896-960  0.61  
 DUMP gesture reveal drone  896-1024   0.50516221323291 
 DUMP gesture news mc  904-952   0.68692351257751 0.48487562895048
+DUMP gesture ride room vacuum  960-1024 [ echo, chamber ]   
+DUMP gesture swell second act: chopped space x_space_chop 960-1984  0.5  
+DUMP gesture swell second act: ping-pong echo echo.pingpong 960-1984  0.7  
 DUMP gesture throw growl to echo growl.throw_echo 991-994    
 DUMP gesture set kick thinned kick.hpf 991-997    
 DUMP gesture throw kick to chamber kick.throw_chamber 991-994    
+DUMP gesture ride chords back  1024-1280 [ stab, skank, organ ]   
 DUMP gesture peak drop peak  1024-1280    
 DUMP gesture reveal melodica  1024-1152   0.20959787406474 
 DUMP gesture throw mic to spring mic.throw_spring 1024-1036    
@@ -424,6 +429,8 @@ DUMP gesture reveal drone  1216-1280   0.088600518688839
 DUMP gesture stripsweep snare sweep snare.hpf 1216-1280  746.12829249298  
 DUMP gesture mic recording  1248-1272   0.63642875227911 0.052301264858014
 DUMP gesture throw hat to echo hat.throw_echo 1249-1252    
+DUMP gesture ride creeping in  1280-1472 [ organ ]   
+DUMP gesture ride hats back  1280-1536 [ hat, perc ]   
 DUMP gesture reveal melodica  1280-1312   0.20959787406474 
 DUMP gesture reveal horn  1312-1344   0.20959787406474 
 DUMP gesture breakdown breakdown  1344-1536 [ kick, bass, growl, mid ]    build 1408 flavor 0
@@ -436,6 +443,8 @@ DUMP gesture reveal horn  1408-1472   0.20959787406474
 DUMP gesture reveal melodica  1408-1472   0.20959787406474 
 DUMP gesture reveal sigh  1408-1472   0.16758668849598 
 DUMP gesture stripsweep skank sweep skank.hpf 1408-1472  1198.1135373839  
+DUMP gesture ride cut  1472-1536 [ organ ]   
+DUMP gesture ride room vacuum  1472-1536 [ echo, chamber ]   
 DUMP gesture reveal voice  1472-1728   0.10606299485362 
 DUMP gesture throw growl to spring growl.throw_spring 1503-1506    
 DUMP gesture throw roll to echo snare.throw_echo 1532-1537    
@@ -459,7 +468,10 @@ DUMP gesture breakdown breakdown  1792-2048 [ kick, bass, growl, mid ]    build 
 DUMP gesture news mc  1800-1848   0.45121443478913 0.57198170599154
 DUMP gesture stripsweep snare sweep snare.hpf 1856-1920  791.61967783724  
 DUMP gesture throw mc to echo news.throw_echo 1946-1960    
+DUMP gesture ride room vacuum  1984-2048 [ echo, chamber ]   
 DUMP gesture stripsweep stab sweep stab.hpf 1984-2048  2384.4773834917  
+DUMP gesture swell third act: rough lead x_lead_rough 1984-2944  0.8  
+DUMP gesture swell third act: singing drums x_resonator 1984-2944  0.6  
 DUMP gesture throw snare to echo snare.throw_echo 2011-2014    
 DUMP gesture peak drop peak  2048-2304    
 DUMP gesture ghost snare ghost  2091-2096    
@@ -489,6 +501,7 @@ DUMP gesture mute subout  2368-2496 [ bass ]
 DUMP gesture throw mic to echo mic.throw_echo 2376-2388    
 DUMP gesture mic recording  2376-2400   0.27638509463351 0.38490305393231
 DUMP gesture throw hat to echo hat.throw_echo 2401-2404    
+DUMP gesture ride room vacuum  2432-2496 [ echo, chamber ]   
 DUMP gesture reveal voice  2432-2560   0.76235427230706 
 DUMP gesture news mc  2440-2476   0.69142512590225 0.78225242755481
 DUMP gesture set kick thinned kick.hpf 2463-2469    
@@ -527,5 +540,6 @@ DUMP lean x_chord_fm 0.268
 DUMP lean bass_presence 0.593
 DUMP lean x_kit 0.473
 DUMP lean x_warm_crunch 0.323
-DUMP this track: less machine in the drums, crunchier, a harder crunch, less metal in the chords, more bass presence
+DUMP lean echo.pingpong 0.591
+DUMP this track: less machine in the drums, crunchier, a harder crunch, less metal in the chords, more bass presence, less ping-pong, the swarm leads
 DUMP end

@@ -314,6 +314,9 @@ impl Desk {
         // The sequencer's:
         d.dial("x_glitch_catch", Func::Ctl(ctl::GL_ON, Conv::Lin));
         d.dial("x_clap_quiet", Func::None);
+        for k in ["x_lead_weird_b", "x_lead_weird_c", "x_lead_style_b", "x_world_rhythm_b", "x_world_rhythm_c", "x_exotic_scale_b"] {
+            d.dial(k, Func::None);
+        }
         d.dial("x_clap_wander", Func::None);
         for k in ["x_mic_collage", "x_mic_choir", "x_stereo_story", "x_space_chop", "x_world_rhythm", "x_mutate", "x_exotic_scale", "x_wildcard"] {
             d.dial(k, Func::None);

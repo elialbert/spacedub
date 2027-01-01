@@ -1768,7 +1768,9 @@ impl Controller {
                     match kind {
                         0 => {
                             let to = longs[main_i.unwrap()].2;
-                            ride(&mut out, "fakeout drop", all.clone(), -60.0, 3.0, to, to + if z[2] < 0.5 { 16 } else { 8 });
+                            // (q262: the three bass strips land on the one.)
+                            let who: Vec<&'static str> = all.iter().copied().filter(|v| !["bass", "growl", "mid"].contains(v)).collect();
+                            ride(&mut out, "fakeout drop", who, -60.0, 3.0, to, to + if z[2] < 0.5 { 16 } else { 8 });
                         }
                         1 => {
                             let to = longs[other_i.unwrap()].2;

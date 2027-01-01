@@ -17,6 +17,7 @@
 # Eli, 2026-12-31: the horn alone ('maybe just horn?'): x_horn_alone 0.75; the voice at 1.0, which a track has from half to all of (q206: 'I like B, I like C, i want tracks with each').
 # A/B of 2026-12-31 (q209 to q215): x_mic_brazil 1; the horn alone stays ('like this').
 # Eli, 2026-12-31: 'realistic claps in general should be used very sparingly': x_some_clap 0.05 (one track in twenty), and that one the machine's clap (x_clap_machine 1 where the preset had no clap of its own).
+# Eli, 2026-12-31 evening, on headphones (q240, q241, q252, q268, q281): the choir 100% with the collage 50%; ping-pong around 65% (50 to 80); spotlights on; an old tape with its backwards ghost.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -63,6 +64,7 @@ echo.hi: 2600.0
 echo.hpf: 150.0
 echo.in_hpf: 180.0
 echo.lo: 220.0
+echo.pingpong: 0.65
 echo.pre: 0.0
 echo.run_fb: 1.5
 echo.send_chamber: -60.0
@@ -264,6 +266,8 @@ x_mc: 0.45
 x_melodica: 0.0
 x_melodica_mellow: 0.7
 x_mic_brazil: 1.0
+x_mic_choir: 1.0
+x_mic_collage: 0.5
 x_mic_inst: 1.0
 x_mic_more: 0.48
 x_mic_vary: 0.58
@@ -303,12 +307,14 @@ x_some_clap: 0.05
 x_some_clave: 0.12
 x_some_shaker: 0.3
 x_space_duck: 0.0
+x_spotlight: 1.0
 x_spread: 0.5
 x_strip_sweep: 0.68
 x_stutter: 0.0
 x_subject: 0.75
 x_switch: 0.35
 x_tail: 0.55
+x_tape_age: 1.0
 x_tunnel: 0.0
 x_tunnel_tune: 0.35
 x_varispeed: 0.45

@@ -14,6 +14,7 @@
 # Spread (Eli, 2026-12-31: 50% on the four presets he was asked, then 'add spread to the other presets yes'): x_spread 0.5. Not heard on this preset.
 # Eli, 2026-12-31: 'realistic claps in general should be used very sparingly': x_some_clap 0.05 (one track in twenty), and that one the machine's clap (x_clap_machine 1 where the preset had no clap of its own).
 # Eli, 2026-12-31 (q224): the machine's clap, 'b but quieter': x_clap_machine 1; the level is his next question.
+# Eli, 2026-12-31 evening, on headphones (q285): the machine clap 9 dB quieter.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -239,6 +240,7 @@ x_chord_fm: 0.72
 x_clap: 0.85
 x_clap_ease: 0.7
 x_clap_machine: 1.0
+x_clap_quiet: 0.75
 x_cloud: 0.0
 x_cloud_pitch: 0.5
 x_console: 0.0

@@ -353,6 +353,8 @@ DUMP gesture throw skank to echo skank.throw_echo 275-278
 DUMP gesture mute drumsbass  352-384 [ stab, skank, organ, hat ]   
 DUMP gesture news headline  352-400   0.87301755224961 
 DUMP gesture throw snare to echo snare.throw_echo 359-362    
+DUMP gesture ride skeleton  384-448 [ snare, stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal voice  384-448   0.0057489066411503 
 DUMP gesture smear smear  432-448  0.66666666666667  
 DUMP gesture throw snare to echo snare.throw_echo 439-442    
 DUMP gesture recede recede  448-576 [ hat ]   
@@ -391,6 +393,8 @@ DUMP gesture sweep sweep into the return  896-960  1754.6812250349
 DUMP gesture throw growl to echo growl.throw_echo 911-914    
 DUMP gesture throw growl to spring growl.throw_spring 959-962    
 DUMP gesture stripsweep stab sweep stab.hpf 992-1024  2041.4162429296  
+DUMP gesture ride drums and lead  1024-1152 [ stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal horn  1024-1152   0.69205036977867 
 DUMP gesture throw mic to spring mic.throw_spring 1024-1036    
 DUMP gesture mic recording  1024-1048   0.22506873785754 0.29304512138155
 DUMP gesture reveal sigh  1024-1088   0.63632260897957 
@@ -510,5 +514,6 @@ DUMP key bar 132 semis 0
 DUMP lean feel_crunch 0.489
 DUMP lean bass_presence 0.563
 DUMP lean x_warm_crunch 0.556
-DUMP this track: crunchier, a harder crunch, more bass presence
+DUMP lean echo.pingpong 0.591
+DUMP this track: crunchier, a harder crunch, more bass presence, less ping-pong
 DUMP end

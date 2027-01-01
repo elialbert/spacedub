@@ -13,6 +13,7 @@
 # Spread (Eli, 2026-12-31: 50% on the four presets he was asked, then 'add spread to the other presets yes'): x_spread 0.5. Not heard on this preset.
 # Eli, 2026-12-31 (q228): the two hits at the end of the phrase are the machine's claps ('could wander to C', the machine snare): x_clap_machine 1.
 # Eli, 2026-12-31 (q228: 'could wander to C'): x_clap_wander 0.3, so on three tracks in ten the snare plays the two hits at the end of the phrase.
+# Eli, 2026-12-31 evening, on headphones (q233, q246): the lead is the eski zap or the subharmonium, on an ostinato or in sparks; two vowels step on a figure (vocoder 70%).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -271,7 +272,11 @@ x_kick_throw: 0.65
 x_kick_ver: 0.85
 x_kit: 1.0
 x_lead_feel: 0.4
+x_lead_style: 0.25
+x_lead_style_b: 0.85
 x_lead_voice: 0.0
+x_lead_weird: 0.75
+x_lead_weird_b: 0.58
 x_machine_perc: 0.2
 x_mc: 0.5
 x_mc_fast: 0.5
@@ -323,6 +328,8 @@ x_tunnel: 0.0
 x_tunnel_tune: 0.35
 x_varispeed: 0.45
 x_versions: 0.7
+x_vocode_inst: 0.7
+x_vocode_src: 0.9
 x_voicing: 0.133
 x_wander: 1.0
 x_wander_move: 1.0

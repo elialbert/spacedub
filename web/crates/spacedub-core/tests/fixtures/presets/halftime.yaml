@@ -15,6 +15,7 @@
 # A/B of 2026-12-31 (q209 to q215): the voice 'sometimes' (x_mic_inst 0.3).
 # Spread (Eli, 2026-12-31: 50% on the four presets he was asked, then 'add spread to the other presets yes'): x_spread 0.5. Not heard on this preset.
 # Eli, 2026-12-31: 'realistic claps in general should be used very sparingly': x_some_clap 0.05 (one track in twenty), and that one the machine's clap (x_clap_machine 1 where the preset had no clap of its own).
+# Eli, 2026-12-31 evening, on headphones (q245): his voice as the lead's synth, and three notes of it on the pad's chords.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -272,6 +273,7 @@ x_melodica: 0.2
 x_melodica_mellow: 0.7
 x_mic_inst: 0.3
 x_mic_more: 0.0
+x_mic_synth: 0.9
 x_mic_vary: 0.55
 x_micro: 0.0
 x_mono_bass: 1.0
@@ -285,6 +287,7 @@ x_octave: 0.72
 x_offbeat: 0.3
 x_once: 1.0
 x_outro: 0.6
+x_pad: 0.6
 x_perc: 0.2
 x_persona: 0.9
 x_phase_chords: 0.28

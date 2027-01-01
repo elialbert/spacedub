@@ -15,6 +15,7 @@
 # A/B of 2026-12-31 (q209 to q215): the voice on the four figures from Brazil (x_mic_brazil 1).
 # Eli, 2026-12-31 (q223, on headphones): the machine's clap on the backbeat, not the hands: x_clap_machine 1.
 # Eli, 2026-12-31 (q223: 'b but also would be cool to wander between tracks'): x_clap_wander 0.3, so three tracks in ten have another clap than the machine's (of those, 45% half hands, 45% the snare, 10% hands).
+# Eli, 2026-12-31 evening, on headphones (q238: 'can wander between all'): the figures are its own, the bells' or Euclid's, by the track.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -340,3 +341,5 @@ x_vox: 0.55
 x_wander: 1.0
 x_wander_move: 1.0
 x_warm_crunch: 0.7
+x_world_rhythm_b: 0.4
+x_world_rhythm_c: 1.0

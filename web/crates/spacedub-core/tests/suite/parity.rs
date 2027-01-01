@@ -180,6 +180,11 @@ const CASES: &[Case] = &[
     Case { n: 78, preset: "techno", unix: 1798315200.0, sets: &[("x_wildcard", 1.0)], station: None },
     Case { n: 79, preset: "dub plate", unix: 1798322400.0, sets: &[("x_wildcard", 1.0)], station: None },
     Case { n: 80, preset: "steppers", unix: 1798329600.0, sets: &[("x_wildcard", 1.0), ("x_wander", 0.5)], station: None },
+    // The pools, and the wander's four dials with a range of their own
+    // (Eli's answers of 2026-12-31 evening), at three hours.
+    Case { n: 81, preset: "techno", unix: 1798315200.0, sets: &[("x_lead_weird", 0.42), ("x_lead_weird_b", 0.75), ("x_lead_weird_c", 0.95), ("x_lead_style", 0.25), ("x_lead_style_b", 0.55), ("x_world_rhythm_b", 0.4), ("x_world_rhythm_c", 0.6), ("echo.pingpong", 0.65), ("x_space_chop", 0.4), ("x_fx_listen", 0.33), ("x_resonator", 0.4), ("x_wander", 1.0), ("x_wander_move", 1.0)], station: None },
+    Case { n: 82, preset: "dub plate", unix: 1798322400.0, sets: &[("x_lead_weird", 0.42), ("x_lead_weird_b", 0.75), ("x_lead_weird_c", 0.95), ("x_lead_style", 0.25), ("x_lead_style_b", 0.55), ("x_world_rhythm_b", 0.4), ("x_world_rhythm_c", 0.6), ("echo.pingpong", 0.65), ("x_space_chop", 0.4), ("x_fx_listen", 0.33), ("x_resonator", 0.4), ("x_wander", 1.0), ("x_wander_move", 1.0)], station: None },
+    Case { n: 83, preset: "steppers", unix: 1798329600.0, sets: &[("x_lead_weird", 0.42), ("x_lead_weird_b", 0.75), ("x_lead_weird_c", 0.95), ("x_lead_style", 0.25), ("x_lead_style_b", 0.55), ("x_world_rhythm_b", 0.4), ("x_world_rhythm_c", 0.6), ("echo.pingpong", 0.65), ("x_space_chop", 0.4), ("x_fx_listen", 0.33), ("x_resonator", 0.4), ("x_wander", 0.6), ("x_plot_twist", 1.0)], station: None },
 ];
 
 /// The repository's config with the presets as they were when the

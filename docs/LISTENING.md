@@ -5,6 +5,16 @@ section here has been heard and answered, it moves to
 [`LISTENING_ARCHIVE.md`](LISTENING_ARCHIVE.md), which has everything up to
 2026-12-30.
 
+## After your answers of 2026-12-31 (q223 to q285)
+
+Thirteen presets have what you chose (each file's header says what), and
+three things were built for "wander": a track now draws its lead, its
+way of playing, its groove palette and its scale from a preset's choices
+("This track:" names them); ping-pong, chopped space, listening effects
+and singing drums wander inside ranges you gave; the fakeout leaves the
+bass alone. None of that has been heard. Listen to techno first: it
+changed most. The end of `ab/THESES.md` lists the agent's guesses.
+
 ## The creative batch (built 2026-12-31 evening, none of it heard)
 
 Your spec, `MORE_CREATIVE_SOUNDS.md`, is built: twenty-four dials, all at

@@ -50,8 +50,8 @@
 	// Between tracks (`x_between`): see "between tracks" below.
 	var leanKeys, leanUp, leanDraws, leanCounts, leanChoose, leanValue, leanX, leanSkip, leanCentre, leanCompute, leanPut, leanMoved,
 		riddimDials, leanNow, leanClear, leanForget, leanTook;
-	var wandKeys, wandDraws, wandPlace, wandAt, wandX, wandCompute, wandTick, wandMap = IdentityDictionary.new;
-	var wildKeys, wildCompute;
+	var wandKeys, wandSome, wandDraws, wandPlace, wandAt, wandX, wandCompute, wandTick, wandMap = IdentityDictionary.new;
+	var wildKeys, wildCompute, poolKeys, poolWord, poolCompute;
 	var leanMap = IdentityDictionary.new, leanHandAt = nil, leanHand = IdentitySet.new, leanCur = nil, leanDirty = false, leanText = "";
 	var stSkip, stSnap, stFeel, stRead, stNightAt, stMix, stSetAll, stApply, stNow, stRestore, stWrite, stOff, sendStation;
 	var tapeNames, tapePaths, tapeBufs, tapeDur = 0, tapeSeek = 0, tapeSeekAt = 0, tapePos = 0, tapeSynth;
@@ -1372,7 +1372,7 @@
 			add.(\x_lead_style, 0, 1, 0, { });
 			// The sequencer's:
 			[\x_mic_collage, \x_mic_choir, \x_stereo_story, \x_space_chop, \x_world_rhythm, \x_mutate, \x_exotic_scale,
-				\x_wildcard, \x_mic_synth].do { |k| add.(k, 0, 1, 0, { }) };
+				\x_wildcard, \x_mic_synth, \x_lead_weird_b, \x_lead_weird_c, \x_lead_style_b, \x_world_rhythm_b, \x_world_rhythm_c, \x_exotic_scale_b].do { |k| add.(k, 0, 1, 0, { }) };
 			// (In a function of its own: the one around it is as full of
 			// names as sclang lets a function be.)
 			{
@@ -1956,8 +1956,21 @@
 				// seven's numbers are the ones they had.)
 				[\x_gate, nil, 0.5, 32, "more gated room", "less gated room"],
 				[\bass_presence, nil, 0.8, 16, "more bass presence", "a barer bass"],
-				[\x_super, nil, 1.0, 16, "more supersaw", "less supersaw"]
+				[\x_super, nil, 1.0, 16, "more supersaw", "less supersaw"],
+				// (Eli, 2026-12-31 evening, q250 to q258: each of these has
+				// a range of its own, the lowest place a track takes as the
+				// seventh number, and the movement keeps to it (the ninth);
+				// the eighth is the share of tracks that have it at all.)
+				['echo.pingpong', nil, 0.8, 16, "more ping-pong", "less ping-pong", 0.5, 1, true],
+				[\x_space_chop, nil, 0.5, 16, "space chopped harder", "space chopped softer", 0.25, 1, true],
+				[\x_fx_listen, nil, 0.4, 32, "the effects listen more", "the effects listen less", 0.25, 0.5, true],
+				[\x_resonator, nil, 0.6, 32, "the drums sing more", "the drums sing less", 0.25, 0.5, true]
 			];
+			// Whether a riddim has the `j`th of them at all.
+			wandSome = { |day, k, j|
+				var mix = ctx[\seedMix], sh = wandKeys[j][7] ? 1;
+				(sh >= 1) or: { ctx[\rngMake].(mix.(mix.(mix.(mix.(day, 4242), k + 1), 32452843), j)).value < sh };
+			};
 			// A riddim's two numbers for each: where on the dial, and
 			// whether it moves on this track.
 			wandDraws = { |day, k|
@@ -1965,21 +1978,22 @@
 				wandKeys.collect { var a = f.value, b = f.value; [a, b] };
 			};
 			// A track's place on a dial the hand left at `c`.
-			wandPlace = { |c, lo, hi, top, x, u|
+			wandPlace = { |c, lo, hi, top, x, u, floor = 0.08|
 				var r = hi - lo;
-				var loT = min(c, max(lo + (0.08 * r), c - (0.45 * r)));
+				var loT = min(c, max(lo + (floor * r), c - (0.45 * r)));
 				var hiT = max(c, min(lo + (top * r), c + (0.25 * r)));
 				var t = if(u < 0.5) { c - ((c - loT) * (1 - (2 * u))) } { c + ((hiT - c) * ((2 * u) - 1)) };
 				(c + (x * (t - c))).round(0.001 * r);
 			};
 			// Where a moving dial is at a bar of its track: at its place,
 			// or on the way out and back within one stretch of `len` bars.
-			wandAt = { |place, lo, hi, x, len, bar, day, k, j|
+			wandAt = { |place, lo, hi, x, len, bar, day, k, j, within|
 				var r = hi - lo, b = max(bar, 0) / len, block = b.floor, ph = b - block;
 				var mix = ctx[\seedMix], f = ctx[\rngMake].(mix.(mix.(mix.(mix.(day, 4242), k + 1), 15485863 + j), block + 1));
 				var still = f.value, depth = f.value, dir = f.value;
 				if(still >= 0.5) { place } {
-					var down = max(lo, place - (0.45 * r)), up = min(hi, place + (0.45 * r));
+					var low = if(within.isNil) { lo } { min(within[0], place) }, high = if(within.isNil) { hi } { max(within[1], place) };
+					var down = max(low, place - (0.45 * r)), up = min(high, place + (0.45 * r));
 					var end = if(((dir < 0.5) and: { (place - down) >= (0.1 * r) }) or: { (up - place) < (0.1 * r) }) { down } { up };
 					var t = place + (x * (0.5 + (0.5 * depth)) * (end - place));
 					(place + ((t - place) * 0.5 * (1 - cos(2pi * ph)))).round(0.01 * r);
@@ -2000,7 +2014,8 @@
 							var gate = g.isNil or: { params[g].notNil and: { leanUp.(leanCentre.(g), params[g]) } };
 							var taken = hand and: { leanHand.includes(leanKeys.size + j) };
 							if(leanUp.(c, p) and: { gate } and: { taken.not }) {
-								out.add([w[0], if(x < 0.025) { c } { wandPlace.(c, p[\lo], p[\hi], w[2], x, dr[j][0]) }, leanKeys.size + j]);
+								out.add([w[0], if(wandSome.(day, k, j).not) { p[\lo] } {
+									if(x < 0.025) { c } { wandPlace.(c, p[\lo], p[\hi], w[2], x, dr[j][0], w[6] ? 0.08) } }, leanKeys.size + j]);
 							};
 						};
 					};
@@ -2015,17 +2030,50 @@
 			// there is a recording). The same list as `WILD` in
 			// `music/lean.rs`.
 			wildKeys = [
-				["singing drums", [[\x_resonator, 0.55]]],
-				["a ping-pong echo", [['echo.pingpong', 0.8]]],
+				["singing drums", [[\x_resonator, 0.4]]],
+				["a ping-pong echo", [['echo.pingpong', 0.65]]],
 				["glitch catches", [[\x_glitch_catch, 0.55]]],
-				["chopped space", [[\x_space_chop, 0.5]]],
+				["chopped space", [[\x_space_chop, 0.4]]],
 				["a relay", [[\x_relay, 0.75]]],
-				["the drums talk", [[\x_vocode_inst, 0.55], [\x_vocode_src, 0.5]]],
-				["a spectral pan", [[\x_spectral_pan, 0.7]]],
+				["the drums talk", [[\x_vocode_inst, 0.25], [\x_vocode_src, 0.5]]],
+				["a spectral pan", [[\x_spectral_pan, 0.5]]],
 				["a plot twist", [[\x_plot_twist, 1.0]]],
-				["the voice as a synth", [[\x_mic_synth, 0.65]]],
-				["effects that listen", [[\x_fx_listen, 0.7]]]
+				["the voice as a synth", [[\x_mic_synth, 0.4]]],
+				["effects that listen", [[\x_fx_listen, 0.33]]],
+				["an evolving cell", [[\x_mutate, 0.5]]]
 			];
+			// Pools (Eli, 2026-12-31 evening, q229 to q242: "could wander",
+			// "wander between", "can wander between all"): a dial that picks
+			// one of several things, and the dials that hold its other
+			// choices. A track draws one of them, the dial's own counting
+			// twice; a choice at 0 is not in the draw. The same as `POOL`
+			// and `pool_word` in `music/lean.rs`.
+			poolKeys = [
+				[\x_lead_weird, [\x_lead_weird_b, \x_lead_weird_c]],
+				[\x_lead_style, [\x_lead_style_b]],
+				[\x_world_rhythm, [\x_world_rhythm_b, \x_world_rhythm_c]],
+				[\x_exotic_scale, [\x_exotic_scale_b]]
+			];
+			poolWord = { |j, v|
+				switch(j,
+					0, { ["the chaos horn leads", "bowed metal leads", "the throat leads", "the subharmonium leads", "the eski zap leads", "the swarm leads"][(v * 6).floor.asInteger.min(5)] },
+					1, { if(v < 0.125) { "the lead plays its hook" } { if(v < 0.4) { "the lead on an ostinato" } { if(v < 0.7) { "the lead in fog calls" } { "the lead in sparks" } } } },
+					2, { ["the figures as written", "Brazil's figures", "West African bells", "a Gnawa lope", "broken-beat figures", "Euclid's figures"][(v * 5).round.asInteger.min(5)] },
+					{ ["the riddim's own scale", "the Hijaz scale", "the double harmonic scale", "whole tones before the drops"][(v * 3).round.asInteger.min(3)] });
+			};
+			poolCompute = { |day, k|
+				var mix = ctx[\seedMix], out = List.new, hand = (leanHandAt == [day, k]);
+				poolKeys.do { |pk, j|
+					var at = leanKeys.size + wandKeys.size + wildKeys.size + j;
+					var alts = pk[1].collect { |a| leanCentre.(a) ? 0 }.select { |v| v > 0 };
+					if(params[pk[0]].notNil and: { alts.notEmpty } and: { (hand and: { leanHand.includes(at) }).not }) {
+						var u = ctx[\rngMake].(mix.(mix.(mix.(mix.(day, 4242), k + 1), 49979687), j)).value;
+						var n = alts.size + 2, i = (u * n).floor.asInteger.min(n - 1);
+						if(i >= 2) { out.add([pk[0], alts[i - 2], at]) };
+					};
+				};
+				out.asArray;
+			};
 			wildCompute = { |day, k|
 				var x = leanCentre.(\x_wildcard) ? 0, out = [];
 				if(x > 0) {
@@ -2053,7 +2101,9 @@
 					wandMap.keysValuesDo { |key, e|
 						if(e[2]) {
 							var p = params[key];
-							leanPut.(key, wandAt.(e[1], p[\lo], p[\hi], xm, wandKeys[e[0]][3], bar, leanCur[0], leanCur[1], e[0]));
+							var w = wandKeys[e[0]], r = p[\hi] - p[\lo];
+							leanPut.(key, wandAt.(e[1], p[\lo], p[\hi], xm, w[3], bar, leanCur[0], leanCur[1], e[0],
+								if(w[8] ? false) { [p[\lo] + (w[6] * r), p[\lo] + (w[2] * r)] } { nil }));
 						};
 					};
 					if(leanMoved.notEmpty) { sendDesk.(leanMoved.asArray) };
@@ -2064,15 +2114,17 @@
 			leanTook = { |key|
 				var i = leanKeys.detectIndex { |lk| lk[0] == key };
 				var wj = wandKeys.detectIndex { |w| w[0] == key };
+				var pj = poolKeys.detectIndex { |pk| pk[0] == key };
 				leanMap.removeAt(key);
 				wandMap.removeAt(key);
-				[i, wj !? { |j| leanKeys.size + j }].do { |ix|
+				[i, wj !? { |j| leanKeys.size + j }, pj !? { |j| leanKeys.size + wandKeys.size + wildKeys.size + j }].do { |ix|
 					if(ix.notNil and: { leanCur.notNil }) {
 						if(leanHandAt != leanCur) { leanHandAt = leanCur; leanHand = IdentitySet.new };
 						leanHand.add(ix);
 					};
 				};
 				if((key == \x_between) or: { key == \x_wildcard } or: { key == \x_wander } or: { key == \x_wander_move }
+					or: { poolKeys.any { |pk| pk[1].includes(key) } }
 					or: { wandKeys.any { |w| w[1] == key } } or: { leanKeys.any { |lk| lk[2] == key } }) { leanDirty = true };
 			};
 			// The lean of a riddim: for each dial, where it goes and its
@@ -2104,7 +2156,7 @@
 						};
 					};
 				};
-				out.asArray ++ wander ++ if(dk.notNil) { wildCompute.(dk[0], dk[1]) } { [] };
+				out.asArray ++ wander ++ if(dk.notNil) { wildCompute.(dk[0], dk[1]) ++ poolCompute.(dk[0], dk[1]) } { [] };
 			};
 			// (What the conductor has borrowed is told where it now rests.)
 			leanPut = { |key, v|
@@ -2144,17 +2196,20 @@
 					var c = leanMap[key] ? (if(held) { (ctx[\condBase] !? { |fn| fn.(key) }) ? values[key] } { values[key] });
 					leanMap[key] = c;
 					leanPut.(key, v);
-					if(wj >= wandKeys.size) {
+					if(wj >= (wandKeys.size + wildKeys.size)) {
+						// (A pool's draw.)
+						poolWord.(wj - wandKeys.size - wildKeys.size, v);
+					} { if(wj >= wandKeys.size) {
 						// (The wildcard's guest: said once, below.)
 						wildKeys[wj - wandKeys.size][0];
 					} { if(wj >= 0) {
 						// (The dial, its place for the track, whether it moves.)
-						wandMap[key] = [wj, v, wdr.notNil and: { wdr[wj][1] < 0.6 }];
+						wandMap[key] = [wj, v, wdr.notNil and: { wdr[wj][1] < 0.6 } and: { wandSome.(pick[\dk][0], pick[\dk][1], wj) }];
 						if((v - c).abs > 1e-9) { if(v > c) { wandKeys[wj][4] } { wandKeys[wj][5] } } { nil };
 					} {
 						var lk = leanKeys[e[2]];
 						if(v > c) { lk[3] } { lk[4] };
-					} };
+					} } };
 				}.reject(_.isNil);
 				words = words.inject([], { |acc, w| if(acc.includes(w)) { acc } { acc ++ [w] } });
 				if(lean and: { words.notEmpty } and: { words.join(", ") != leanText }) {

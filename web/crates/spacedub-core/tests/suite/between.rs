@@ -150,7 +150,9 @@ fn the_three_rules_and_how_far() {
             for j in [0, 3, 5, 9, 10, 11, 12, 14, 15, 16, 17, 18] {
                 assert_eq!(f[j], base.key()[j], "{}: the feel's {} moved", preset, j);
             }
-            let lean = c.lean_compute(Some((e.day, e.k)), e.start);
+            // (A pool's draw, a lead or a palette for the track, is not
+            // one of Between's few.)
+            let lean: Vec<(usize, f64, usize)> = c.lean_compute(Some((e.day, e.k)), e.start).into_iter().filter(|l| l.2 < LEAN_N).collect();
             assert!(lean.len() <= 6, "{}: {} dials lean", preset, lean.len());
             let mut n_far = 0;
             for (id, v, i) in &lean {
@@ -379,7 +381,8 @@ fn wander_gives_every_dial_of_its_list_that_is_up_a_place_for_the_track() {
                 }
             }
             // Only the list: with Between at rest nothing else has moved.
-            assert!(leans.keys().all(|k| WANDER.iter().any(|w| w.key == k.as_str())), "{}: {:?}", preset, leans.keys());
+            // (And the pools' dials, where a track drew another choice.)
+            assert!(leans.keys().all(|k| WANDER.iter().any(|w| w.key == k.as_str()) || spacedub_core::music::lean::POOL.iter().any(|p| p.0 == k.as_str())), "{}: {:?}", preset, leans.keys());
         }
         for (k, v) in &places {
             let (lo, hi) = (v.iter().cloned().fold(f64::MAX, f64::min), v.iter().cloned().fold(f64::MIN, f64::max));

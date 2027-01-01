@@ -12,6 +12,7 @@
 # Spread (Eli, 2026-12-31: 50% on the four presets he was asked, then 'add spread to the other presets yes'): x_spread 0.5. Not heard on this preset.
 # Eli, 2026-12-31: 'realistic claps in general should be used very sparingly': x_some_clap 0.05 (one track in twenty), and that one the machine's clap (x_clap_machine 1 where the preset had no clap of its own).
 # Eli, 2026-12-31 (q227, on headphones): the machine's clap on the backbeat, not the hands: x_clap_machine 1.
+# Eli, 2026-12-31 evening, on headphones (q251: 'wander'): singing drums on one track in two, 25 to 60%.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -301,6 +302,7 @@ x_pocket: 0.85
 x_poly: 0.0
 x_pump: 4.0
 x_recede: 0.1
+x_resonator: 0.4
 x_reverse: 0.2
 x_riff_busy: 0.0
 x_riser: 0.1

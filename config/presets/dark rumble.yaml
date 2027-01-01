@@ -18,6 +18,7 @@
 # A/B of 2026-12-31 (q199 to q204): x_lead_rough 0.25 ('too much: between A and B'; it was 1.0 of the first, milder Rough).
 # Now and then (Eli, 2026-12-31, of which other genres: 'try a bunch'): x_some_clap 0.25, x_some_shaker 0.3, x_some_clave 0.12, the share of tracks that have each where the preset has none. Not heard.
 # Eli, 2026-12-31: 'realistic claps in general should be used very sparingly': x_some_clap 0.05 (one track in twenty), and that one the machine's clap (x_clap_machine 1 where the preset had no clap of its own).
+# Eli, 2026-12-31 evening, on headphones (q234, q249): the lead is bowed metal in fog calls; stepped vowels 50%.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.4
@@ -266,8 +267,10 @@ x_kick_ver: 0.0
 x_kit: 0.6
 x_lead_feel: 0.4
 x_lead_rough: 0.25
+x_lead_style: 0.55
 x_lead_synth: 0.6
 x_lead_voice: 0.0
+x_lead_weird: 0.25
 x_mc: 0.15
 x_melodica: 0.15
 x_melodica_mellow: 0.7
@@ -321,6 +324,8 @@ x_tunnel: 0.72
 x_tunnel_tune: 0.66
 x_varispeed: 0.55
 x_versions: 0.68
+x_vocode_inst: 0.5
+x_vocode_src: 0.9
 x_voicing: 0.65
 x_wander: 1.0
 x_wander_move: 1.0

@@ -294,7 +294,10 @@ x_vocode_inst	0	1	0	-
 x_vocode_src	0	1	0	snap
 x_mic_choir	0	1	0	riddim
 x_lead_weird	0	1	0	snap
+x_lead_weird_b	0	1	0	snap
+x_lead_weird_c	0	1	0	snap
 x_lead_style	0	1	0	riddim,snap
+x_lead_style_b	0	1	0	snap
 echo.pingpong	0	1	0	-
 echo.pingpong_cross	0	1	1	-
 x_stereo_move	0	1	0	-
@@ -312,8 +315,11 @@ x_relay	0	1	0	-
 x_volume_story	0	1	0	-
 x_plot_twist	0	1	0	-
 x_world_rhythm	0	1	0	riddim,snap
+x_world_rhythm_b	0	1	0	snap
+x_world_rhythm_c	0	1	0	snap
 x_mutate	0	1	0	riddim
 x_exotic_scale	0	1	0	riddim,snap
+x_exotic_scale_b	0	1	0	snap
 x_wildcard	0	1	0	-
 build_now	0	1	0	nosave
 lean_density	-0.25	0.25	0	nosave

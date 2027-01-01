@@ -388,7 +388,7 @@ DUMP gesture throw mc to echo news.throw_echo 1258-1272
 DUMP gesture reveal siren  1264-1280   0.47107256738053 
 DUMP gesture throw growl to echo growl.throw_echo 1279-1282    
 DUMP gesture peak drop peak  1280-1536    
-DUMP gesture ride fakeout drop  1280-1288 [ bass, growl, mid, kick, snare, hat, stab, skank, organ, melodica, perc, sigh, siren, horn, drone ]   
+DUMP gesture ride fakeout drop  1280-1288 [ kick, snare, hat, stab, skank, organ, melodica, perc, sigh, siren, horn, drone ]   
 DUMP gesture throw snare to echo snare.throw_echo 1323-1326    
 DUMP gesture stripsweep skank sweep skank.hpf 1344-1408  933.98370668826  
 DUMP gesture ghost snare ghost  1371-1376    

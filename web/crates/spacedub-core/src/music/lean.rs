@@ -262,10 +262,23 @@ pub struct WanderDial {
     pub bars: f64,
     pub more: &'static str,
     pub less: &'static str,
+    /// The lowest place a track takes, as a share of the range.
+    pub floor: f64,
+    /// The share of tracks that have it at all; on the others it is at
+    /// the bottom of its range.
+    pub some: f64,
+    /// Whether the movement inside a track stays between `floor` and
+    /// `top` too.
+    pub keep: bool,
 }
 
 const fn wd(key: &'static str, gate: Option<&'static str>, top: f64, bars: f64, more: &'static str, less: &'static str) -> WanderDial {
-    WanderDial { key, gate, top, bars, more, less }
+    WanderDial { key, gate, top, bars, more, less, floor: 0.08, some: 1.0, keep: false }
+}
+/// A dial with a range of its own that the movement keeps to, on a share
+/// of the tracks.
+const fn wr(key: &'static str, floor: f64, top: f64, bars: f64, some: f64, more: &'static str, less: &'static str) -> WanderDial {
+    WanderDial { key, gate: None, top, bars, more, less, floor, some, keep: true }
 }
 
 /// The dials that wander. A new one goes at the end, in both engines.
@@ -284,25 +297,74 @@ pub const WANDER: [WanderDial; WANDER_N] = [
     wd("x_gate", None, 0.5, 32.0, "more gated room", "less gated room"),
     wd("bass_presence", None, 0.8, 16.0, "more bass presence", "a barer bass"),
     wd("x_super", None, 1.0, 16.0, "more supersaw", "less supersaw"),
+    // (Eli, 2026-12-31 evening, on the creative batch. q252, the
+    // ping-pong: "wander 50->80 even within a track". q255, the chopped
+    // space: "would like 25-50 range". q258, the effects that listen:
+    // "25 - 40 range, wandering in on some tracks". q251, the singing
+    // drums on minimal: "wander", and on techno none (q250). Each has a
+    // range of its own that the movement keeps to; the last two are on
+    // one track in two.)
+    wr("echo.pingpong", 0.5, 0.8, 16.0, 1.0, "more ping-pong", "less ping-pong"),
+    wr("x_space_chop", 0.25, 0.5, 16.0, 1.0, "space chopped harder", "space chopped softer"),
+    wr("x_fx_listen", 0.25, 0.4, 32.0, 0.5, "the effects listen more", "the effects listen less"),
+    wr("x_resonator", 0.25, 0.6, 32.0, 0.5, "the drums sing more", "the drums sing less"),
 ];
-pub const WANDER_N: usize = 10;
+pub const WANDER_N: usize = 14;
 
 /// The wildcard's guests (`x_wildcard`; MORE_CREATIVE_SOUNDS.md, 6D): what
 /// "This track:" says, and the dials a track that draws it is given. A
 /// guest is drawn only where the hand has its first dial at 0. The same
-/// list, in the same order, as `wildKeys` in desk.scd.
-pub const WILD: [(&str, &[(&str, f64)]); 10] = [
-    ("singing drums", &[("x_resonator", 0.55)]),
-    ("a ping-pong echo", &[("echo.pingpong", 0.8)]),
+/// list, in the same order, as `wildKeys` in desk.scd. (The levels are
+/// the ones Eli chose on 2026-12-31, q247 to q258: the drums talk at 25,
+/// the spectral pan at 50, the listening effects at 33, the voice as a
+/// synth at 40, the ping-pong and the chop in the middle of their ranges,
+/// the singing drums at 40.)
+pub const WILD: [(&str, &[(&str, f64)]); 11] = [
+    ("singing drums", &[("x_resonator", 0.4)]),
+    ("a ping-pong echo", &[("echo.pingpong", 0.65)]),
     ("glitch catches", &[("x_glitch_catch", 0.55)]),
-    ("chopped space", &[("x_space_chop", 0.5)]),
+    ("chopped space", &[("x_space_chop", 0.4)]),
     ("a relay", &[("x_relay", 0.75)]),
-    ("the drums talk", &[("x_vocode_inst", 0.55), ("x_vocode_src", 0.5)]),
-    ("a spectral pan", &[("x_spectral_pan", 0.7)]),
+    ("the drums talk", &[("x_vocode_inst", 0.25), ("x_vocode_src", 0.5)]),
+    ("a spectral pan", &[("x_spectral_pan", 0.5)]),
     ("a plot twist", &[("x_plot_twist", 1.0)]),
-    ("the voice as a synth", &[("x_mic_synth", 0.65)]),
-    ("effects that listen", &[("x_fx_listen", 0.7)]),
+    ("the voice as a synth", &[("x_mic_synth", 0.4)]),
+    ("effects that listen", &[("x_fx_listen", 0.33)]),
+    // (q243: "i wouldn't want this thru the whole track but b is nice";
+    // by the spec's rule it goes here.)
+    ("an evolving cell", &[("x_mutate", 0.5)]),
 ];
+
+/// Pools (Eli, 2026-12-31 evening, q229 to q242: "could wander", "wander
+/// between", "can wander between all"): a dial that picks one of several
+/// things, and the dials that hold its other choices. A track draws one
+/// of them, the dial's own counting twice; a choice at 0 is not in the
+/// draw. What "This track:" says is in `pool_word`. The same list as
+/// `poolKeys` in desk.scd.
+pub const POOL: [(&str, &[&str]); 4] = [
+    ("x_lead_weird", &["x_lead_weird_b", "x_lead_weird_c"]),
+    ("x_lead_style", &["x_lead_style_b"]),
+    ("x_world_rhythm", &["x_world_rhythm_b", "x_world_rhythm_c"]),
+    ("x_exotic_scale", &["x_exotic_scale_b"]),
+];
+pub fn pool_word(j: usize, v: f64) -> &'static str {
+    match j {
+        0 => ["the chaos horn leads", "bowed metal leads", "the throat leads", "the subharmonium leads", "the eski zap leads", "the swarm leads"][((v * 6.0).floor() as usize).min(5)],
+        1 => {
+            if v < 0.125 {
+                "the lead plays its hook"
+            } else if v < 0.4 {
+                "the lead on an ostinato"
+            } else if v < 0.7 {
+                "the lead in fog calls"
+            } else {
+                "the lead in sparks"
+            }
+        }
+        2 => ["the figures as written", "Brazil's figures", "West African bells", "a Gnawa lope", "broken-beat figures", "Euclid's figures"][((v * 5.0).round() as usize).min(5)],
+        _ => ["the riddim's own scale", "the Hijaz scale", "the double harmonic scale", "whole tones before the drops"][((v * 3.0).round() as usize).min(3)],
+    }
+}
 
 /// A riddim's two numbers for each wandering dial: where on the dial,
 /// and whether it moves on this track.
@@ -311,10 +373,19 @@ pub fn wander_draws(day: i64, k: usize) -> Vec<(f64, f64)> {
     (0..WANDER_N).map(|_| (f.next(), f.next())).collect()
 }
 
+/// Whether a riddim has the `j`th wandering dial at all (`some`).
+pub fn wander_some(day: i64, k: usize, j: usize) -> bool {
+    WANDER[j].some >= 1.0 || Rng::new(seed_mix(seed_mix(seed_mix(day_seed(day), k as f64 + 1.0), 32452843.0), j as f64)).next() < WANDER[j].some
+}
+
 /// A track's place on a dial the hand left at `c`.
 pub fn wander_place(c: f64, lo: f64, hi: f64, top: f64, x: f64, u: f64) -> f64 {
+    wander_place_in(c, lo, hi, 0.08, top, x, u)
+}
+/// The same with the lowest place given (`floor`).
+pub fn wander_place_in(c: f64, lo: f64, hi: f64, floor: f64, top: f64, x: f64, u: f64) -> f64 {
     let r = hi - lo;
-    let lo_t = c.min((lo + (0.08 * r)).max(c - (0.45 * r)));
+    let lo_t = c.min((lo + (floor * r)).max(c - (0.45 * r)));
     let hi_t = c.max((lo + (top * r)).min(c + (0.25 * r)));
     let t = if u < 0.5 { c - ((c - lo_t) * (1.0 - (2.0 * u))) } else { c + ((hi_t - c) * ((2.0 * u) - 1.0)) };
     round_to(c + (x * (t - c)), 0.001 * r)
@@ -324,6 +395,11 @@ pub fn wander_place(c: f64, lo: f64, hi: f64, top: f64, x: f64, u: f64) -> f64 {
 /// way out and back within one stretch of `len` bars.
 #[allow(clippy::too_many_arguments)]
 pub fn wander_at(place: f64, lo: f64, hi: f64, x: f64, len: f64, bar: f64, day: i64, k: usize, j: usize) -> f64 {
+    wander_at_in(place, lo, hi, x, len, bar, day, k, j, None)
+}
+/// The same, kept between two places of the dial where `within` gives them.
+#[allow(clippy::too_many_arguments)]
+pub fn wander_at_in(place: f64, lo: f64, hi: f64, x: f64, len: f64, bar: f64, day: i64, k: usize, j: usize, within: Option<(f64, f64)>) -> f64 {
     let r = hi - lo;
     let block = (bar.max(0.0) / len).floor();
     let ph = (bar.max(0.0) / len) - block;
@@ -332,8 +408,9 @@ pub fn wander_at(place: f64, lo: f64, hi: f64, x: f64, len: f64, bar: f64, day: 
     if still >= 0.5 {
         return place;
     }
-    let down = lo.max(place - (0.45 * r));
-    let up = hi.min(place + (0.45 * r));
+    let (low, high) = within.map_or((lo, hi), |(a, b)| (a.min(place), b.max(place)));
+    let down = low.max(place - (0.45 * r));
+    let up = high.min(place + (0.45 * r));
     // Toward the side the draw says, unless there is next to no room there.
     let end = if (dir < 0.5 && (place - down) >= 0.1 * r) || (up - place) < 0.1 * r { down } else { up };
     let t = place + (x * (0.5 + (0.5 * depth)) * (end - place));
@@ -397,7 +474,8 @@ impl Controller {
         let key = self.desk.params[id].key.clone();
         let at = (0..LEAN_N).find(|i| lean_dial(*i).key == key);
         let wat = (0..WANDER_N).find(|j| WANDER[*j].key == key).map(|j| LEAN_N + j);
-        for i in [at, wat].into_iter().flatten() {
+        let pat = (0..POOL.len()).find(|j| POOL[*j].0 == key).map(|j| LEAN_N + WANDER_N + WILD.len() + j);
+        for i in [at, wat, pat].into_iter().flatten() {
             if self.lean.cur.is_some() {
                 if self.lean.hand_at != self.lean.cur {
                     self.lean.hand_at = self.lean.cur;
@@ -410,6 +488,7 @@ impl Controller {
             || key == "x_wildcard"
             || key == "x_wander"
             || key == "x_wander_move"
+            || POOL.iter().any(|p| p.1.contains(&key.as_str()))
             || (0..WANDER_N).any(|j| WANDER[j].gate == Some(key.as_str()))
             || (0..LEAN_N).any(|i| lean_dial(i).gate == Some(key.as_str())) {
             self.lean.dirty = true;
@@ -423,6 +502,7 @@ impl Controller {
         let Some((day, k)) = dk else { return vec![] };
         let mut wander = self.wander_compute(day, k);
         wander.append(&mut self.wild_compute(day, k));
+        wander.append(&mut self.pool_compute(day, k));
         if x < LEAN_OFF {
             return wander;
         }
@@ -493,6 +573,28 @@ impl Controller {
         WILD[j].1.iter().map(|(key, v)| (self.desk.id(key), *v, LEAN_N + WANDER_N + j)).collect()
     }
 
+    /// The pools of a riddim: for each dial of `POOL` with another choice
+    /// up, the choice the track drew where it is not the dial's own. (The
+    /// dial, the choice, its place after the wildcard's list.)
+    pub fn pool_compute(&self, day: i64, k: usize) -> Vec<(usize, f64, usize)> {
+        let hand = self.lean.hand_at == Some((day, k));
+        let mut out = vec![];
+        for (j, (key, alts)) in POOL.iter().enumerate() {
+            let at = LEAN_N + WANDER_N + WILD.len() + j;
+            let alts: Vec<f64> = alts.iter().map(|a| self.centre_key(a)).filter(|v| *v > 0.0).collect();
+            if alts.is_empty() || (hand && self.lean.hand.contains(&at)) {
+                continue;
+            }
+            let u = Rng::new(seed_mix(seed_mix(seed_mix(day_seed(day), k as f64 + 1.0), 49979687.0), j as f64)).next();
+            let n = alts.len() + 2;
+            let i = ((u * n as f64).floor() as usize).min(n - 1);
+            if i >= 2 {
+                out.push((self.desk.id(key), alts[i - 2], at));
+            }
+        }
+        out
+    }
+
     /// The wander of a riddim: (the dial, its place for the track, its
     /// place in `WANDER` after the lean's list). Every dial of the list
     /// that is up, with its place where the hand left it when only the
@@ -519,7 +621,13 @@ impl Controller {
             if !is_up(c, p.lo, p.hi) || !gate || (hand && self.lean.hand.contains(&(LEAN_N + j))) {
                 continue;
             }
-            let v = if x < LEAN_OFF { c } else { wander_place(c, p.lo, p.hi, w.top, x, dr[j].0) };
+            let v = if !wander_some(day, k, j) {
+                p.lo
+            } else if x < LEAN_OFF {
+                c
+            } else {
+                wander_place_in(c, p.lo, p.hi, w.floor, w.top, x, dr[j].0)
+            };
             out.push((id, v, LEAN_N + j));
         }
         out
@@ -537,7 +645,8 @@ impl Controller {
         for (id, (j, place, moves)) in list {
             if moves {
                 let (lo, hi) = (self.desk.params[id].lo, self.desk.params[id].hi);
-                let v = wander_at(place, lo, hi, xm, WANDER[j].bars, bar, day, k, j);
+                let w = &WANDER[j];
+                let v = wander_at_in(place, lo, hi, xm, w.bars, bar, day, k, j, if w.keep { Some((lo + (w.floor * (hi - lo)), lo + (w.top * (hi - lo)))) } else { None });
                 self.lean_put(id, v);
             }
         }
@@ -583,7 +692,10 @@ impl Controller {
             };
             self.lean.map.insert(id, c);
             self.lean_put(id, v);
-            if i >= LEAN_N + WANDER_N {
+            if i >= LEAN_N + WANDER_N + WILD.len() {
+                // (A pool's draw.)
+                words.push(pool_word(i - LEAN_N - WANDER_N - WILD.len(), v));
+            } else if i >= LEAN_N + WANDER_N {
                 // (The wildcard's guest, said once.)
                 let name = WILD[i - LEAN_N - WANDER_N].0;
                 if !words.contains(&name) {
@@ -591,7 +703,7 @@ impl Controller {
                 }
             } else if i >= LEAN_N {
                 let j = i - LEAN_N;
-                let moves = wdr.as_ref().is_some_and(|d| d[j].1 < 0.6);
+                let moves = wdr.as_ref().is_some_and(|d| d[j].1 < 0.6) && pick.dk.is_some_and(|(day, k)| wander_some(day, k, j));
                 self.lean.wander.insert(id, (j, v, moves));
                 if (v - c).abs() > 1e-9 {
                     words.push(if v > c { WANDER[j].more } else { WANDER[j].less });

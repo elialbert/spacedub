@@ -143,6 +143,10 @@ and what is not verified. Where the code is:
   `{ }.value` block that holds the creative batch's, or one like it.
 - `scripts/dev-compare.py` leaves the conductor on when `cond_auto=1` is
   among its dials.
+- Pools (`POOL` / `poolKeys`, after the wildcard's list in the lean's
+  numbering) and four wandering dials with a range (`wr(...)` in `WANDER`;
+  the seventh to ninth numbers in `wandKeys`): from his answers to q229
+  to q285, which are at the end of `ab/THESES.md`.
 - `x_clap_quiet` (in the sequencers' `note`) and `x_clap_wander` (beside
   `x_some_clap`, one draw a track): from his answers to q223 to q228.
 - `scripts/check-safety.py` records about 80 MB into `$TMPDIR`; /tmp has

@@ -436,5 +436,7 @@ DUMP gesture airlock airlock  1536-1584
 DUMP lean feel_crunch 0.371
 DUMP lean bass_presence 0.374
 DUMP lean x_warm_crunch 0.71
-DUMP this track: cleaner, warmer grit, more bass presence, a ping-pong echo
+DUMP lean echo.pingpong 0.65
+DUMP lean x_fx_listen 0.0
+DUMP this track: cleaner, warmer grit, more bass presence, the effects listen less, a ping-pong echo
 DUMP end

@@ -795,3 +795,67 @@ parents).
   of the afternoon ("very sparingly").
 - Both are in the sequencer of each engine and the notes agree
   (`parity.rs`, passages 109 to 111).
+
+## 2026-12-31, late evening: the creative batch answered (q229 to q285, on headphones)
+
+He went through all of it. Nothing was called cheesy or annoying, so
+nothing is taken out. The word that came back most was "wander".
+
+What was built for the answers:
+- **Pools** (`x_lead_weird_b`, `_c`, `x_lead_style_b`, `x_world_rhythm_b`,
+  `_c`, `x_exotic_scale_b`): a track draws its lead, its way of playing,
+  its groove palette and its scale from the preset's choices. The dial's
+  own counts twice, so with two others up it has half the tracks. "This
+  track:" names what was drawn. (`POOL` in `music/lean.rs`, `poolKeys` in
+  `desk.scd`.) A pool is a cross of its dials: grime's "A and D" (eski on
+  an ostinato, subharmonium in sparks) also gives eski in sparks.
+- **Wander with a range**: four more dials wander, each inside a range of
+  its own that the movement inside a track keeps to: `echo.pingpong` 50 to
+  80 (q252: "wander 50->80 even within a track"), `x_space_chop` 25 to 50
+  (q255), and on one track in two `x_fx_listen` 25 to 40 (q258) and
+  `x_resonator` 25 to 60 (q251; off on the other tracks).
+- **The fakeout** leaves the three bass strips alone (q262: "the bass
+  should not be involved in the fake out"): read as, the bass lands on
+  the one and the rest lands late. That reading is the agent's.
+- **The wildcard**'s guests are at the levels he chose (the drums talk
+  25, spectral pan 50, listening 33, the voice as a synth 40, ping-pong
+  65, chop 40, singing drums 40), and it has an eleventh, "an evolving
+  cell" (`x_mutate` 0.5; q243: "i wouldn't want this thru the whole track
+  but b is nice". A guest is still a whole track of it, one track now and
+  then: inside one track it is not built).
+
+What was saved, preset by preset, is in each file's header. In short:
+techno (throat, or eski zap or swarm; ostinato or fog calls; rough 50;
+collage 50; the voice as a synth 40; the drums talk 25; ping-pong 65;
+movement 50; glitch catch, stereo story, spotlights, relay, volume story
+on; a plot twist on one track in two), grime, dark rumble, dubstep,
+footwork (leads and styles; grime's stepped vowels; footwork's glitch
+catch), psydub (Hijaz one track in three, chop 40, movement 50), tech
+house (palettes), dub plate (choir 100 with collage 50, ping-pong 65,
+spotlights, old tape), halftime (the voice as a synth 90, pad 60),
+berlin chord (drums talk 25, chop 40, spectral pan 50, movement 50),
+minimal (singing drums), steppers (listening, old tape), club 128 (the
+machine clap 9 dB quieter, q285).
+
+Guesses of the agent's in that, to be undone if wrong:
+- `x_tape_age` 1 on dub plate and steppers: he chose the ghost over no
+  ghost with the tape at 1 in both clips; the tape's age alone was never
+  asked.
+- `x_stereo_move` 0.5 on psydub and berlin chord: he chose the pad's
+  sides breathing, which needs movement; 0.5 is what he chose on techno.
+- Tech house's palettes are its own, the bells and Euclid's: "all" was
+  four and a pool holds three.
+- techno's spotlight, relay, volume story and stereo story are at 1, as
+  the clips he chose were.
+
+Left as they are:
+- All eight playgrounds: "keep". Of acid throat: "not sure about the
+  throat noise tho". Not changed; which lead instead is a question for
+  him.
+- `echo.pingpong_cross` (q279 "either", q280 "not a big diff"): rests at
+  1. `x_tape_ghost` and `x_move_side` (B on both genres each): rest at 1.
+- q250, singing drums on techno: none. q237, the double harmonic on
+  psydub: "c is off" (once; the rule asks for two genres).
+- q254, the chopped space: "a sweet technique and we need a lot more of
+  it". It is on berlin chord and psydub and in the wildcard; more presets
+  have not been given it unheard.
