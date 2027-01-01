@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- The visualizer's harness: the fixture score and a scrub bar, no engine
      and no sound. ?bar=31.5 holds a moment; ?play=1 runs from it;
-     ?preset=NAME, ?world=ID, ?look=0..5, ?tier=0..2, ?fallback=1, ?reduced=1. -->
+     ?preset=NAME, ?world=ID, ?look=0..5, ?soft=0..1 (the steepness rule), ?world=test_card, ?tier=0..2, ?fallback=1, ?reduced=1. -->
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>spacedub visualizer harness</title>
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#root{position:fixed;inset:0}
@@ -26,6 +26,7 @@ e.fs.standby = q.get('stop') === '1' ? 1 : 0;
 e.setScore(FIXTURE);
 e.setWorld(q.get('world') || sig.world, sig);
 window.viz = e;
+if (q.has('soft')) setInterval(() => { const r = e.post; if (r) r.uniforms.uSoft.value = +q.get('soft'); }, 50);
 if (q.get('ui') === '0') document.getElementById('ui').style.display = 'none';
 const scrub = document.getElementById('scrub'), at = document.getElementById('at'), pp = document.getElementById('pp');
 scrub.value = bar;

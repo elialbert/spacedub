@@ -18,7 +18,10 @@ export const WORLDS = [
   { id: 'solar_sound_system', name: 'Solar Sound System', genre: 'Dancehall', as: 'zion_orbital', load: () => import('./worlds/09_solar_sound_system.js') },
   { id: 'anechoic_lab', name: 'Anechoic Lab', genre: 'Playgrounds', as: 'zion_orbital', load: () => import('./worlds/10_anechoic_lab.js') },
 ];
-export const worldById = id => WORLDS.find(w => w.id === id) || WORLDS[1];
+// (The harness's test card is no world of the list: no preset and no
+// selector shows it.)
+const CARD = { id: 'test_card', name: 'Test card', load: () => import('./worlds/00_test_card.js') };
+export const worldById = id => id === 'test_card' ? CARD : WORLDS.find(w => w.id === id) || WORLDS[1];
 // preset: [world, room, light, accent, { numbers }]
 //   fog 0..1 (how thick), pace (the glide against the tempo), scale (how
 //   big the place is), bloom, grain, and a `twist` a world may know.

@@ -189,13 +189,15 @@ export async function createEngine(root, source, opts) {
   if (!document.hidden) raf = requestAnimationFrame(frame);
 
   return {
-    fs: director.fs, director, webgl: !!renderer,
+    fs: director.fs, director, webgl: !!renderer, get post() { return post; },
     get world() { return worldId; }, get tier() { return TIERS[tier].name; }, get frameMs() { return fpsEma; },
     get ready() { return !renderer || (!!world && !switching); },
     info() { return renderer ? { programs: renderer.info.programs ? renderer.info.programs.length : 0, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls, w: W, h: H } : null; },
     setScore(s) { director.setScore(s); },
     looks: LOOKS, get look() { return lookMix > 0 ? lookB : lookA; },
     setLook(k) { lookWant = k; },
+    // How hard the rule against steepness is kept: 0 not at all, 1 wholly.
+    setSoft(v) { if (post) post.uniforms.uSoft.value = Math.max(0, Math.min(1, v)); },
     setWorld, setSignature(sig) { signature = sig; tints(sig); if (world) world.applySignature(sig); },
     dispose() {
       dead = true; gen++;

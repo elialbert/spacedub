@@ -3,7 +3,8 @@
 // Everything before the last pass is linear light.
 //
 //   scene (multisampled)
-//     -> soft1 (half size), soft2 (quarter): the picture, out of focus
+//     -> soft1 (half size), soft2 (quarter), soft3 (eighth), soft4 (sixteenth): the picture,
+//        out of focus by degrees
 //     -> bloom: what is bright in soft2, down and back up
 //     -> trail (half size, kept from frame to frame): light that lingers
 //     -> out: the look, tone-mapped and converted for the display, once
@@ -11,8 +12,8 @@
 // Two things in the last pass are for Eli's eye (2027-01-01: "still
 // seeing hard lines here and there; they really don't work well", and
 // "overlay effects on top ... like a watercolor filter"):
-//   - a thin sharp thing differs greatly from its own blur, and where it
-//     does the picture leans to the blur: no world can show a hairline;
+//   - nothing on the glass changes steeply (`base`, below): a hard edge
+//     or a line cannot reach the screen, whatever a world draws;
 //   - LOOKS, drawn over any world and faded from one to the next.
 //
 // No example passes from Three.js: a triangle and five small shaders.
@@ -62,18 +63,28 @@ void main(){
 }`;
 
 const OUT = `precision highp float; varying vec2 vUv;
-uniform sampler2D tScene, tSoft1, tSoft2, tBloom, tTrail; uniform vec2 uRes;
+uniform sampler2D tScene, tSoft1, tSoft2, tSoft3, tSoft4, tBloom, tTrail; uniform vec2 uRes;
 uniform float uBloom, uExposure, uCA, uSag, uVignette, uGrain, uTime, uWarm, uSlice, uDrift, uFlow, uSoft, uLookMix;
 uniform int uLookA, uLookB;
 uniform vec3 uTintA, uTintB;
 ${NOISE}
 vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 float peak(vec3 c){ return max(c.r, max(c.g, c.b)); }
-// The scene with its hairlines taken out.
+// The rule no world can break: nothing on the glass changes steeply.
+// How steep the picture is round a place is read off its out-of-focus
+// copies (the scene against the quarter, the half against the eighth,
+// the quarter against the sixteenth), which see an edge from well to
+// either side of it; and there the place is given the coarse copies. So
+// a hard edge, or a line, comes out as a gradient a fiftieth of the
+// picture wide, whatever drew it; and
+// where nothing is steep (grain, a soft shading) the scene is untouched,
+// so the picture is not simply out of focus.
 vec3 base(vec2 uv){
-  vec3 s = texture2D(tScene, uv).rgb, b = texture2D(tSoft1, uv).rgb, b2 = texture2D(tSoft2, uv).rgb;
-  float thin = clamp(peak(abs(s - b2)) * 6.0 / (0.2 + peak(b2) * 2.0), 0.0, 1.0);
-  return mix(s, mix(b, b2, 0.5 * thin), clamp(uSoft * (0.3 + 0.7 * thin), 0.0, 1.0));
+  vec3 s = texture2D(tScene, uv).rgb, b1 = texture2D(tSoft1, uv).rgb, b2 = texture2D(tSoft2, uv).rgb, b3 = texture2D(tSoft3, uv).rgb, b4 = texture2D(tSoft4, uv).rgb;
+  float n = 0.10 + peak(b4) * 0.55;
+  float steep = max(max(peak(abs(s - b2)), peak(abs(b1 - b3)) * 1.3), peak(abs(b2 - b4)) * 1.5) / n;
+  float k = smoothstep(0.08, 0.50, steep) * uSoft;
+  return mix(s, mix(b3, b4, 0.5), k);
 }
 vec3 look(int k, vec2 uv, vec2 p){
   if (k == 1) {
@@ -171,7 +182,7 @@ export function createPost(renderer, samples) {
   // The scene's own target is multisampled: the edges of things are the
   // first place a picture looks cheap.
   const scene = new THREE.WebGLRenderTarget(4, 4, Object.assign(opt(true), { samples: samples === undefined ? 4 : samples }));
-  const soft1 = rt(), soft2 = rt(), chain = [rt(), rt(), rt()], ups = [rt(), rt()], trail = [rt(), rt()];
+  const soft1 = rt(), soft2 = rt(), soft3 = rt(), soft4 = rt(), chain = [rt(), rt(), rt()], ups = [rt(), rt()], trail = [rt(), rt()];
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const tri = new THREE.BufferGeometry();
   tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -181,12 +192,12 @@ export function createPost(renderer, samples) {
   const mUp = mat(UP, { tSrc: { value: null }, tAdd: { value: null }, uTexel: { value: new THREE.Vector2() }, uMix: { value: 0.6 } });
   const mTrail = mat(TRAIL, { tNow: { value: soft1.texture }, tPrev: { value: null }, uKeep: { value: 0.9 }, uFlow: { value: 0 }, uAspect: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) } });
   const U = {
-    tScene: { value: scene.texture }, tSoft1: { value: soft1.texture }, tSoft2: { value: soft2.texture }, tBloom: { value: null }, tTrail: { value: null },
+    tScene: { value: scene.texture }, tSoft1: { value: soft1.texture }, tSoft2: { value: soft2.texture }, tSoft3: { value: soft3.texture }, tSoft4: { value: soft4.texture }, tBloom: { value: null }, tTrail: { value: null },
     uRes: { value: new THREE.Vector2() },
     uBloom: { value: 0.9 }, uExposure: { value: 1 }, uCA: { value: 0 }, uSag: { value: 0 }, uVignette: { value: 0.35 },
     uGrain: { value: 0.3 }, uTime: { value: 0 }, uWarm: { value: 0 }, uSlice: { value: 0 },
     uDrift: { value: 0.7 }, uFlow: { value: 0 }, uTintA: { value: new THREE.Color(1, 1, 1) }, uTintB: { value: new THREE.Color(1, 1, 1) },
-    uSoft: { value: 0.95 }, uLookA: { value: 0 }, uLookB: { value: 0 }, uLookMix: { value: 0 },
+    uSoft: { value: 0.65 }, uLookA: { value: 0 }, uLookB: { value: 0 }, uLookMix: { value: 0 },
   };
   const mOut = mat(OUT, U);
   const quad = new THREE.Mesh(tri, mDown);
@@ -211,7 +222,7 @@ export function createPost(renderer, samples) {
       W = Math.max(2, w | 0); H = Math.max(2, h | 0); levels = Math.max(1, Math.min(3, bloomLevels | 0));
       const sw = n => Math.max(2, W >> n), sh = n => Math.max(2, H >> n);
       scene.setSize(W, H);
-      soft1.setSize(sw(1), sh(1)); soft2.setSize(sw(2), sh(2));
+      soft1.setSize(sw(1), sh(1)); soft2.setSize(sw(2), sh(2)); soft3.setSize(sw(3), sh(3)); soft4.setSize(sw(4), sh(4));
       trail[0].setSize(sw(1), sh(1)); trail[1].setSize(sw(1), sh(1));
       for (let i = 0; i < 3; i++) chain[i].setSize(sw(i + 3), sh(i + 3));
       for (let i = 0; i < 2; i++) ups[i].setSize(sw(i + 3), sh(i + 3));
@@ -228,8 +239,10 @@ export function createPost(renderer, samples) {
       mDown.uniforms.uKnee.value = 0;
       pass(mDown, scene, soft1);
       pass(mDown, soft1, soft2);
+      pass(mDown, soft2, soft3);
+      pass(mDown, soft3, soft4);
       mDown.uniforms.uKnee.value = 0.2;
-      pass(mDown, soft2, chain[0]);
+      pass(mDown, soft3, chain[0]);
       mDown.uniforms.uKnee.value = 0;
       for (let i = 1; i < levels; i++) pass(mDown, chain[i - 1], chain[i]);
       let src = chain[levels - 1];
@@ -248,7 +261,7 @@ export function createPost(renderer, samples) {
       pass(mOut, null, null);
     },
     dispose() {
-      [scene, soft1, soft2, ...chain, ...ups, ...trail].forEach(t => t.dispose());
+      [scene, soft1, soft2, soft3, soft4, ...chain, ...ups, ...trail].forEach(t => t.dispose());
       tri.dispose(); mDown.dispose(); mUp.dispose(); mTrail.dispose(); mOut.dispose();
     },
   };

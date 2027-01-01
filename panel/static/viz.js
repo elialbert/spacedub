@@ -116,8 +116,8 @@ function metersOn(on) {
 
 // ---- the layer ----
 let isOpen = false, gen = 0, root = null, engine = null, lib = null, bar = null, hideT = 0, wake = null, poll = 0, focusWas = null, worldKey = '';
-let pin = 'auto', lookPin = 'auto';
-try { pin = localStorage.getItem('sd_viz_world') || 'auto'; lookPin = localStorage.getItem('sd_viz_look') || 'auto'; } catch (e) {}
+let pin = 'auto', lookPin = 'auto', softPin = 0.65;
+try { pin = localStorage.getItem('sd_viz_world') || 'auto'; lookPin = localStorage.getItem('sd_viz_look') || 'auto'; const sv = localStorage.getItem('sd_viz_soft'); if (sv !== null && isFinite(+sv)) softPin = +sv; } catch (e) {}
 
 const CSS = `
 #vizRoot { position: fixed; inset: 0; z-index: 50; background: #030505; touch-action: none; overflow: hidden; }
@@ -126,10 +126,11 @@ const CSS = `
 #vizBar.on, #vizBar:focus-within { opacity: 1; pointer-events: auto; }
 #vizBar button, #vizBar select { font: 600 11px/1 system-ui, sans-serif; letter-spacing: .1em; color: #dfe6e0; background: #ffffff14; border: 1px solid #ffffff2e; border-radius: 99px;
   padding: 9px 13px; min-height: 34px; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-#vizBar select { max-width: 30vw; text-overflow: ellipsis; letter-spacing: .04em; }
+#vizBar select { max-width: 24vw; text-overflow: ellipsis; letter-spacing: .04em; }
 #vizBar select option { background: #0b0d0c; color: #dfe6e0; }
 #vizBar button:hover, #vizBar select:hover { background: #ffffff26; }
 #vizBar .sp { flex: 1; }
+#vizBar input[type=range] { width: 18vw; max-width: 120px; min-width: 56px; accent-color: #9fc9b4; }
 #vizOpen { font: 600 12px system-ui, sans-serif; letter-spacing: .08em; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line, #333); color: var(--dim, #999); background: none; cursor: pointer; margin-left: 6px; }
 #vizOpen:hover { color: #46c08a; border-color: #46c08a; }
 html.viz-open { overflow: hidden; }
@@ -195,7 +196,9 @@ async function open() {
   const full = el('button', '', '\u26F6'); full.setAttribute('aria-label', 'Full screen');
   full.onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen().catch(() => {}); };
   const lsel = el('select'); lsel.id = 'vizLook'; lsel.setAttribute('aria-label', 'Look');
-  bar.appendChild(back); bar.appendChild(sel); bar.appendChild(lsel); bar.appendChild(el('span', 'sp')); bar.appendChild(play);
+  const soft = el('input'); soft.id = 'vizSoft'; soft.type = 'range'; soft.min = '0'; soft.max = '1'; soft.step = '0.05'; soft.value = String(softPin); soft.setAttribute('aria-label', 'Softness'); soft.title = 'Softness';
+  soft.oninput = () => { softPin = +soft.value; try { localStorage.setItem('sd_viz_soft', String(softPin)); } catch (x) {} if (engine) engine.setSoft(softPin); wakeBar(); };
+  bar.appendChild(back); bar.appendChild(sel); bar.appendChild(lsel); bar.appendChild(soft); bar.appendChild(el('span', 'sp')); bar.appendChild(play);
   if (root.requestFullscreen) bar.appendChild(full);
   root.appendChild(bar);
   document.body.appendChild(root);
@@ -224,7 +227,7 @@ async function open() {
     lsel.value = lookPin; if (lsel.value !== lookPin) { lookPin = 'auto'; lsel.value = 'auto'; }
     const setLook = () => e.setLook(lookPin === 'auto' ? -1 : +lookPin);
     lsel.onchange = () => { lookPin = lsel.value; try { localStorage.setItem('sd_viz_look', lookPin); } catch (x) {} setLook(); lsel.blur(); };
-    setLook();
+    setLook(); e.setSoft(softPin);
     engine = e; worldKey = ''; scoreShown = null; scoreDirty = true;
     window.spacedubViz.engine = e;
     tick();
