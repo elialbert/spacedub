@@ -113,10 +113,9 @@ run after this change); `node web/test/viz.mjs` on the built page.
   Not corrected.
 - The live-meter and fader paths were checked in the director only:
   the harness has no desk.
-- 106 old profiles of test browsers are in `/tmp` (`spacedub-viz*`,
-  `spacedub-chrome-*`, 480 MB), left by runs that were stopped. Not
-  deleted: it is his to say. `viz-harness.mjs` now takes its browser
-  down with it when it is stopped.
+- `viz-harness.mjs` now takes its browser down with it when it is
+  stopped (runs that were stopped had left browsers and profiles in
+  `/tmp`; those are cleared, by his word).
 
 **Easy to trip on here:**
 
