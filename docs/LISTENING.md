@@ -89,32 +89,6 @@ changed most. The end of `ab/THESES.md` lists the agent's guesses.
 much, or "take it out". For q313 to q316: every style a preset's tracks
 could also have. Nothing is in a preset until you say.
 
-## 2027-01-01: two more batches on `/ab`, neither heard
-
-- **The space chopper is in nineteen more presets** (40%, wandering
-  25 to 50), extended from your two yeses; not heard on any of them.
-  Two questions are left as a check, q319 (`dub plate`) and q320
-  (`steppers`), where it changes most: it gates the echo of a throw.
-  Say if a preset should lose it.
-- **Your choices, extended to 55 presets** (your "yes do it"):
-  ping-pong, glitch catches, spotlights, movement, the drums talking,
-  the collage, each where its family is, and the **wildcard at 50%**:
-  about half of all tracks now get one surprise, named in "Now
-  playing". None heard. Tell me a guest that is wrong ("no relay", "no
-  singing drums") or a preset that should be left out, and the
-  wildcard's share if a half is too often.
-- **q338 to q347, "The five left over"**: the five parts of
-  `MORE_CREATIVE_SOUNDS.md` that had been left are built, each with a
-  dial at 0. The bass rippling the tunnel and the phaser; a glitch
-  catch that leaves the kick and the bass playing; a relay where the
-  acid line or the vocoder has the first voice; pure tuning on the
-  swarm and the sigh; the stereo story wider in the wash and on a
-  choir's bloom. Headphones for the last two.
-
-**Recordings into the browser version**: Outside tab, **Bring in
-files**, and choose the audio files on that device. They stay in that
-browser; the site is public, so they are never sent through it.
-
 ## Before anything
 
 The old voices are gone (your word, 2026-12-30: "the new living
