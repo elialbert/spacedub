@@ -29,8 +29,8 @@ cp "$root/panel/static/board.js" "$root/panel/static/dials.js" "$root/panel/stat
 # The visualizer: its modules, and Three.js as it is kept in the repository
 # (scripts/fetch-three.sh says how it got there).
 mkdir -p "$dist/viz/worlds" "$dist/vendor"
-cp "$root"/panel/static/viz/*.js "$dist/viz/"
-rm -f "$dist/viz/fixture.js"
+# (dev.html is the harness: a fixture score and a scrub bar, no engine.)
+cp "$root"/panel/static/viz/*.js "$root"/panel/static/viz/dev.html "$dist/viz/"
 cp "$root"/panel/static/viz/worlds/*.js "$dist/viz/worlds/"
 cp "$root"/panel/static/vendor/three.* "$dist/vendor/"
 cp "$here/app/index.html" "$dist/board.html"

@@ -2,29 +2,23 @@
 // colours (the room, the light, the accent) and a few numbers a world
 // reads its own way. The colours are VISUALIZER_SPEC.md's tables.
 //
-// A world that is not built yet is played by its stand-in (`as`), with
-// the preset's own colours, so every preset already looks like itself.
+// A world whose file is not there yet is played by its stand-in (`as`),
+// with the preset's own colours, so every preset already looks like
+// itself (the engine falls back when the import fails).
 
 export const WORLDS = [
-  { id: 'tape_cathedral', name: 'Tape Cathedral', genre: 'Roots dub', as: 'zion_orbital' },
+  { id: 'tape_cathedral', name: 'Tape Cathedral', genre: 'Roots dub', as: 'zion_orbital', load: () => import('./worlds/01_tape_cathedral.js') },
   { id: 'zion_orbital', name: 'Zion Orbital', genre: 'Deep dub and dub techno', load: () => import('./worlds/02_zion_orbital.js') },
-  { id: 'abyssal_biolume', name: 'Abyssal Biolume', genre: 'Downtempo and ambient', as: 'zion_orbital' },
-  { id: 'chromatic_pavilion', name: 'Chromatic Pavilion', genre: 'House and garage', as: 'zion_orbital' },
-  { id: 'ferrofluid_monolith', name: 'Ferrofluid Monolith', genre: 'Techno', as: 'zion_orbital' },
-  { id: 'hyperbolic_mycelium', name: 'Hyperbolic Mycelium', genre: 'Psytrance', as: 'zion_orbital' },
-  { id: 'kinetic_wireframe_city', name: 'Kinetic Wireframe City', genre: 'Jungle and drum & bass', as: 'zion_orbital' },
-  { id: 'gravity_well', name: 'Gravity Well', genre: 'Dubstep and grime', as: 'zion_orbital' },
-  { id: 'solar_sound_system', name: 'Solar Sound System', genre: 'Dancehall', as: 'zion_orbital' },
-  { id: 'anechoic_lab', name: 'Anechoic Lab', genre: 'Playgrounds', as: 'zion_orbital' },
+  { id: 'abyssal_biolume', name: 'Abyssal Biolume', genre: 'Downtempo and ambient', as: 'zion_orbital', load: () => import('./worlds/03_abyssal_biolume.js') },
+  { id: 'chromatic_pavilion', name: 'Chromatic Pavilion', genre: 'House and garage', as: 'zion_orbital', load: () => import('./worlds/04_chromatic_pavilion.js') },
+  { id: 'ferrofluid_monolith', name: 'Ferrofluid Monolith', genre: 'Techno', as: 'zion_orbital', load: () => import('./worlds/05_ferrofluid_monolith.js') },
+  { id: 'hyperbolic_mycelium', name: 'Hyperbolic Mycelium', genre: 'Psytrance', as: 'zion_orbital', load: () => import('./worlds/06_hyperbolic_mycelium.js') },
+  { id: 'kinetic_wireframe_city', name: 'Kinetic Wireframe City', genre: 'Jungle and drum & bass', as: 'zion_orbital', load: () => import('./worlds/07_kinetic_wireframe_city.js') },
+  { id: 'gravity_well', name: 'Gravity Well', genre: 'Dubstep and grime', as: 'zion_orbital', load: () => import('./worlds/08_gravity_well.js') },
+  { id: 'solar_sound_system', name: 'Solar Sound System', genre: 'Dancehall', as: 'zion_orbital', load: () => import('./worlds/09_solar_sound_system.js') },
+  { id: 'anechoic_lab', name: 'Anechoic Lab', genre: 'Playgrounds', as: 'zion_orbital', load: () => import('./worlds/10_anechoic_lab.js') },
 ];
 export const worldById = id => WORLDS.find(w => w.id === id) || WORLDS[1];
-// The module that draws a world today.
-export function loaderOf(id) {
-  let w = worldById(id);
-  for (let i = 0; i < 4 && !w.load && w.as; i++) w = worldById(w.as);
-  return w.load ? w : WORLDS[1];
-}
-
 // preset: [world, room, light, accent, { numbers }]
 //   fog 0..1 (how thick), pace (the glide against the tempo), scale (how
 //   big the place is), bloom, grain, and a `twist` a world may know.

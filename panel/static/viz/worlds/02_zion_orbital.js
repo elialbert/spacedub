@@ -35,12 +35,17 @@ vec3 fogged(vec3 col, vec3 w, float amount){
 const MONO_V = COMMON + `
 attribute vec3 iPos; attribute vec3 iSize; attribute vec4 iRnd;
 uniform float uOpen, uHeave, uTilt, uDissolve, uPart, uLift, uSpring;
-varying vec3 vW, vN, vL; varying vec4 vRnd;
+varying vec3 vW, vN, vL, vS; varying vec4 vRnd;
 void main(){
   float z = zOf(iPos.y);
   float ahead = max(0.0, -z);
   float open = uOpen * smoothstep(30.0, 170.0, ahead);
+  // Setbacks: the shaft steps in twice on its way up, and the shoulders
+  // between are the chamfers.
+  float l = position.y + 0.5;
+  float prof = 1.0 - 0.16 * smoothstep(0.50, 0.52, l - iRnd.x * 0.12) - 0.20 * smoothstep(0.70, 0.72, l - iRnd.w * 0.1) - 0.3 * smoothstep(0.90, 0.93, l) * step(0.5, iRnd.z);
   vec3 p = position * iSize;
+  p.xz *= prof;
   float a = uTilt * (iRnd.x - 0.5) * 0.55, ca = cos(a), sa = sin(a);
   p.xy = mat2(ca, sa, -sa, ca) * p.xy;
   vec3 n = normal; n.xy = mat2(ca, sa, -sa, ca) * n.xy;
@@ -50,12 +55,13 @@ void main(){
     + uLift * (1.0 + 4.0 * iRnd.w) + uDissolve * iRnd.y * 34.0;
   vec3 w = vec3(x + p.x, y + p.y, z + p.z);
   w.x += uSpring * 0.3 * sin(w.y * 0.55 + iRnd.x * 6.283);
-  vW = w; vN = n; vL = position; vRnd = iRnd;
+  vW = w; vN = n; vL = position; vRnd = iRnd; vS = iSize;
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;
 const MONO_F = COMMON + `
 uniform float uKick, uPulse, uPulseD, uEchoGap, uPan, uDrop, uDropD, uChord, uHollow, uDissolve, uSlit, uTension, uRunaway;
-varying vec3 vW, vN, vL; varying vec4 vRnd;
+varying vec3 vW, vN, vL, vS; varying vec4 vRnd;
+float aaLine(float x, float w){ float d = fwidth(x) + 1e-5; return 1.0 - smoothstep(w, w + d * 1.5, abs(x)); }
 void main(){
   vec3 e = abs(vL) * 2.0;
   float edge = max(max(min(e.x, e.y), min(e.y, e.z)), min(e.x, e.z));
@@ -65,8 +71,17 @@ void main(){
   float dist = length(vW - cameraPosition), depth = -vW.z;
   float inner = max(-n.x * sign(vW.x), 0.0);
   // Wet slate, ribbed.
-  float rib = smoothstep(0.0, 0.06, abs(fract(vW.y * 0.22 + vRnd.w) - 0.5) - 0.02);
-  vec3 base = vec3(0.030, 0.034, 0.040) * (0.55 + 0.6 * vRnd.z) * (0.7 + 0.3 * rib);
+  // Cast in lifts: a joint every few metres, recessed panels between,
+  // and the formwork's faint vertical grain. All of it fades with distance.
+  vec3 q = vL * vS;
+  float across = abs(n.x) > 0.5 ? q.z : q.x;
+  float near = smoothstep(260.0, 40.0, dist);
+  float jointY = aaLine(fract(vW.y / 5.5 + vRnd.w) - 0.5, 0.012);
+  float jointX = aaLine(fract(across / 2.4 + vRnd.x) - 0.5, 0.02) * step(0.45, vRnd.z);
+  float panel = smoothstep(0.30, 0.34, abs(fract(vW.y / 11.0 + vRnd.y) - 0.5)) * step(0.3, vRnd.x);
+  float grain = 0.92 + 0.08 * sin(across * 9.0 + vRnd.y * 40.0) * near;
+  float rib = 1.0 - (0.55 * max(jointY, jointX) + 0.18 * panel) * near;
+  vec3 base = vec3(0.030, 0.034, 0.040) * (0.55 + 0.6 * vRnd.z) * rib * grain;
   vec3 col = base * (uBg * 10.0 + 0.18) * (0.6 + 0.4 * smoothstep(FLOOR, FLOOR + 60.0, vW.y));
   // The light behind the ranks wraps a little round each one's outer edges.
   float back = smoothstep(0.55, 1.0, e.z) * inner + max(n.z, 0.0) * 0.35 * smoothstep(0.5, 1.0, e.x);
@@ -75,19 +90,28 @@ void main(){
   vec3 toDoor = normalize(vec3(0.0, 4.0, -DOOR) - vW);
   float fall = 1.0 / (1.0 + pow(max(0.0, DOOR - depth) * 0.02, 2.0));
   float lam = max(dot(n, toDoor), 0.0);
-  col += base * uPrimary * lam * uDoorGlow * 34.0 * fall;
+  col += base * uPrimary * lam * uDoorGlow * 60.0 * fall;
+  // The slits' own light along the inner faces, brighter low down.
+  col += base * mix(uPrimary, uAccent, 0.25) * inner * uSlit * 2.2 * smoothstep(FLOOR + 70.0, FLOOR, vW.y) * smoothstep(300.0, 60.0, dist);
   float fres = pow(1.0 - max(dot(n, v), 0.0), 4.0);
   col += uPrimary * fres * inner * 0.05 * uDoorGlow * fall;
   // The edges: the architecture's own thin light.
-  float line = smoothstep(0.955, 0.995, edge);
-  col += uAccent * line * (0.05 + 0.5 * uKick + 0.25 * uChord + 0.35 * uTension) * (0.4 + 0.6 * vRnd.x);
+  float ew = fwidth(edge) * 1.5 + 0.004;
+  float line = smoothstep(1.0 - ew * 2.0, 1.0 - ew * 0.5, edge) * smoothstep(420.0, 120.0, dist);
+  col += uAccent * line * (0.012 + 0.05 * step(0.7, vRnd.y) + 0.45 * uKick + 0.25 * uChord + 0.35 * uTension) * (0.4 + 0.6 * vRnd.x);
   // A slit of light down an inner face, where this monolith has one.
-  float slit = inner * smoothstep(0.03, 0.0, abs(vL.z - (vRnd.x - 0.5) * 0.6)) * step(0.5, vRnd.y);
+  float slit = inner * aaLine(vL.z - (vRnd.x - 0.5) * 0.6, 0.018) * step(0.5, vRnd.y);
+  // Windows: a few lit cells, high up.
+  vec2 cell = vec2(across / 2.1 + vRnd.y * 3.0, vW.y / 5.5 + vRnd.w);
+  float lit = step(0.9, hash1(vec3(floor(cell), vRnd.x * 91.0))) * step(0.55, vRnd.w) * step(FLOOR + 14.0, vW.y) * smoothstep(0.3, 0.08, fwidth(cell.x));
+  vec2 cf = abs(fract(cell) - 0.5);
+  float win = lit * (1.0 - smoothstep(0.10, 0.10 + fwidth(cell.x) * 1.5, cf.x)) * (1.0 - smoothstep(0.36, 0.36 + fwidth(cell.y) * 1.5, cf.y));
   float side = 0.5 + 0.5 * sign(vW.x) * uPan;
   float pd = depth - uPulseD;
   float pulse = (exp(-pd * pd / 90.0) + 0.6 * exp(-(pd + uEchoGap) * (pd + uEchoGap) / 90.0) + 0.35 * exp(-(pd + 2.0 * uEchoGap) * (pd + 2.0 * uEchoGap) / 90.0)) * uPulse * (1.0 - abs(uPan) + abs(uPan) * 2.0 * side);
   col += mix(uPrimary, uAccent, step(0.6, vRnd.z)) * slit * (0.8 * uSlit + 1.2 * uChord + 0.8 * uRunaway);
-  col += uAccent * pulse * (2.2 * slit + 0.35 * inner + 0.5 * line);
+  col += uAccent * pulse * (2.2 * slit + 0.35 * inner + 0.5 * line + 1.5 * win);
+  col += mix(uAccent, uPrimary, 0.5) * win * (0.12 + 0.5 * uChord + 0.3 * uKick) * uSlit;
   // The return: a sheet of light down the whole corridor.
   float sheet = exp(-pow((vW.y - (FLOOR + 7.0)) / 1.3, 2.0)) * smoothstep(uDropD, uDropD - 40.0, DOOR - depth) * uDrop;
   col += uPrimary * sheet * (4.0 * inner + 0.6);
@@ -103,7 +127,8 @@ void main(){
   float depth = -vW.z, fromDoor = DOOR - depth;
   vec3 col = vec3(0.004, 0.0045, 0.0055) + uBg * 0.12;
   vec2 g = vec2(vW.x, vW.z - uTravel) / 6.5, f = abs(fract(g) - 0.5);
-  float seam = smoothstep(0.468, 0.5, max(f.x, f.y));
+  float sw = max(fwidth(g.x), fwidth(g.y));
+  float seam = smoothstep(0.5 - 0.012 - sw, 0.5 - 0.004, max(f.x, f.y)) * smoothstep(0.35, 0.05, sw);
   col += uAccent * seam * (0.008 + 0.10 * uKick);
   // The doorway on a wet floor: a streak that widens toward the eye.
   float ripple = 0.75 + 0.25 * sin(vW.z * 0.9 - uTravel * 0.9 + sin(vW.x * 0.7) * 2.0);
@@ -164,7 +189,7 @@ const SHAFT_F = COMMON + `
 uniform float uShaft, uChop, uBreath;
 varying vec2 vUv; varying float vMix, vFade, vRnd;
 void main(){
-  float a = exp(-vUv.x * vUv.x * 5.0) * smoothstep(0.0, 0.06, vUv.y) * pow(1.0 - vUv.y, 1.4);
+  float a = exp(-vUv.x * vUv.x * 3.2) * smoothstep(0.0, 0.1, vUv.y) * pow(1.0 - vUv.y, 1.8) * 0.55;
   a *= 0.8 + 0.2 * sin(vUv.y * 24.0 + uTime * 0.6 + vRnd * 40.0);
   float gate = 1.0 - uChop * step(0.5, fract(vRnd * 7.0 + 0.25));
   vec3 col = mix(uPrimary, uAccent, step(0.68, vMix)) * a * vFade * uShaft * gate * (1.0 - 0.6 * uBreath) * (1.0 - uVoid);
@@ -176,9 +201,10 @@ const DOOR_F = `precision highp float; uniform vec3 uPrimary, uAccent; uniform f
 void main(){
   vec2 c = vUv - 0.5;
   float x = c.x * uDoorW;
-  float core = exp(-x * x / 0.012) ;
+  float dw = fwidth(x) * 1.5;
+  float core = (1.0 - smoothstep(0.075, 0.075 + dw, abs(x))) * 0.8 + exp(-x * x / 0.03) * 0.35;
   float body = smoothstep(0.5, 0.30, abs(c.x)) * smoothstep(0.5, 0.25, abs(c.y));
-  float vert = smoothstep(0.5, 0.1, abs(c.y));
+  float vert = smoothstep(0.5, 0.46, abs(c.y)) * (0.75 + 0.25 * smoothstep(0.5, 0.0, abs(c.y)));
   // What is behind the doorway, seen when it opens: a far colonnade of light.
   float cols = 0.55 + 0.45 * smoothstep(0.1, 0.0, abs(fract(x * 3.0 + 0.5) - 0.5) - 0.28);
   float floorLine = exp(-pow((c.y + 0.32) / 0.02, 2.0));
@@ -277,7 +303,7 @@ function create() {
     uDrop: { value: 0 }, uDropD: { value: 0 }, uChord: { value: 0 }, uTension: { value: 0 }, uBreath: { value: 0 },
   };
   const U = extra => Object.assign({}, G, extra);
-  let sig = null, cam = null, ctx = null, rings = [], ribs = [], fovBase = 58, travel = 0, ringSpin = 0, first = true;
+  let sig = null, cam = null, ctx = null, rings = [], ribs = [], gate = [], bridges = [], fovBase = 58, travel = 0, ringSpin = 0, first = true;
   let mono, floor, glow, shafts, door, halo, dust, sconces;
 
   function init(c) {
@@ -288,8 +314,9 @@ function create() {
     // ---- the two ranks of monoliths ----
     const n = Math.max(56, Math.round(160 * budget / 2) * 2), per = n / 2, spacing = LEN / per;
     const box = keep(new THREE.BoxGeometry(1, 1, 1));
+    const tower = keep(new THREE.BoxGeometry(1, 1, 1, 1, 40, 1));
     const g = keep(new THREE.InstancedBufferGeometry());
-    g.index = box.index; g.setAttribute('position', box.attributes.position); g.setAttribute('normal', box.attributes.normal);
+    g.index = tower.index; g.setAttribute('position', tower.attributes.position); g.setAttribute('normal', tower.attributes.normal);
     const iPos = new Float32Array(n * 3), iSize = new Float32Array(n * 3), iRnd = new Float32Array(n * 4);
     for (let i = 0; i < n; i++) {
       const slot = i >> 1, sd = i & 1 ? 1 : -1;
@@ -351,6 +378,12 @@ function create() {
     const rg = keep(new THREE.TorusGeometry(1, 0.011, 4, 96));
     const rm = keep(new THREE.ShaderMaterial({ vertexShader: RING_V, fragmentShader: RING_F, uniforms: U({ uRingGlow: { value: 0 } }) }));
     for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(rg, rm); m.frustumCulled = false; m.userData.slot = i * LEN / 9 + 17; m.userData.r = rnd(seed, i, 50); group.add(m); rings.push(m); }
+
+    // ---- the gate the doorway stands in, and bridges between the ranks ----
+    for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(box, rm); m.position.set(i ? 7.5 : -7.5, FLOOR + 40, -DOOR - 1); m.scale.set(3.2, 100, 5); m.frustumCulled = false; group.add(m); gate.push(m); }
+    { const m = new THREE.Mesh(box, rm); m.position.set(0, FLOOR + 66, -DOOR - 1); m.scale.set(22, 5, 5); m.frustumCulled = false; group.add(m); gate.push(m); }
+    const nb = Math.max(4, Math.round(9 * budget));
+    for (let i = 0; i < nb; i++) { const m = new THREE.Mesh(box, rm); m.frustumCulled = false; m.userData.slot = (i + rnd(seed, i, 81) * 0.6) * LEN / nb; m.userData.y = FLOOR + 22 + rnd(seed, i, 82) * 52; m.userData.t = 0.5 + rnd(seed, i, 83) * 1.4; group.add(m); bridges.push(m); }
 
     // ---- dust ----
     const nd = Math.max(300, Math.round(1200 * budget));
@@ -451,7 +484,7 @@ function create() {
     gl.uSide.value = (0.5 + 0.9 * fs.dyn + 0.5 * F.peak + 0.3 * X.ghostThrow) * (1 - 0.75 * F.inBreakdown * (1 - 0.6 * F.buildTension)) * (1 - 0.6 * F.washDissolve) * (1 - 0.3 * still);
     gl.uApproach.value = F.breakdownApproach; gl.uSwell.value = X.swell;
     const S = shafts.material.uniforms;
-    S.uConverge.value = smooth(F.buildTension) * 0.92;
+    S.uConverge.value = smooth(F.buildTension) * 0.8;
     S.uShaft.value = (0.22 + 0.3 * fs.dyn + 0.5 * F.buildTension + 0.6 * F.peak + 0.25 * L.wetness) * (1 - 0.5 * F.inBreakdown * (1 - F.buildTension)) * (tw === 'bauhaus' ? 0.6 : 1);
     S.uChop.value = X.spaceChop;
 
@@ -482,6 +515,12 @@ function create() {
       m.scale.set(R, R * (tw === 'tunnel' ? 1 : 1.25), R);
       m.rotation.z = ringSpin * (i & 1 ? 1 : -1) + m.userData.r * 6.28;
     }
+    for (let i = 0; i < bridges.length; i++) {
+      const m = bridges[i], z = NEAR - ((m.userData.slot + travel) % LEN + LEN) % LEN;
+      m.position.set(0, m.userData.y + 2.5 * X.sweep, z);
+      m.scale.set(2 * G.uHalf.value + 14, m.userData.t, m.userData.t * 1.6);
+    }
+    gate[0].visible = gate[1].visible = gate[2].visible = quiet < 0.98;
     dust.material.uniforms.uDust.value = 0.35 + 0.35 * F.washDissolve + 0.4 * quiet + 0.3 * X.cloudFreeze;
 
     // ---- the visitors ----
@@ -510,7 +549,7 @@ function create() {
 
   function dispose() {
     for (const x of owned) x.dispose();
-    owned.length = 0; rings = []; ribs = [];
+    owned.length = 0; rings = []; ribs = []; gate = []; bridges = [];
   }
 
   return { group, init, applySignature, update, resize, dispose };

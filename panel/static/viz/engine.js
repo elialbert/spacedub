@@ -10,7 +10,7 @@
 import * as THREE from './three.js';
 import { createDirector } from './director.js';
 import { createPost } from './post.js';
-import { loaderOf } from './presets.js';
+import { worldById } from './presets.js';
 
 // The quality tiers: the cap on the device's pixel ratio, on the pixels
 // drawn in all (a 4K half-float target alone is 63 MiB), the bloom's
@@ -40,7 +40,7 @@ export async function createEngine(root, source, opts) {
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.outputColorSpace = THREE.LinearSRGBColorSpace;   // the composite converts, once
     renderer.setClearColor(0x000000, 1);
-    post = createPost(renderer);
+    post = createPost(renderer, Math.min(4, renderer.capabilities.maxSamples || 0));
   } catch (e) {
     console.info('spacedub visualizer: no WebGL2 here, drawing the plain one');
     if (renderer) { try { renderer.dispose(); } catch (x) {} renderer = null; }
@@ -78,7 +78,9 @@ export async function createEngine(root, source, opts) {
 
   // ---- the world in view, and the eclipse between two ----
   async function load(id, sig, mine) {
-    const mod = (await loaderOf(id).load()).default;
+    // A world that is not built yet: its stand-in draws it.
+    let mod = null, w0 = worldById(id);
+    try { mod = (await w0.load()).default; } catch (e) { mod = (await worldById(w0.as || 'zion_orbital').load()).default; }
     if (dead || mine !== gen) return;
     if (world) { scene.remove(world.group); world.dispose(); world = null; }
     camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); camera.fov = 58; camera.near = 0.1; camera.far = 2000;

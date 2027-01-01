@@ -58,12 +58,14 @@ void main(){
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-export function createPost(renderer) {
+export function createPost(renderer, samples) {
   const gl = renderer.getContext();
   const half = !!(renderer.capabilities.isWebGL2 && gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   const type = half ? THREE.HalfFloatType : THREE.UnsignedByteType;
   const opt = depth => ({ type, format: THREE.RGBAFormat, depthBuffer: depth, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
-  const scene = new THREE.WebGLRenderTarget(4, 4, opt(true));
+  // The scene's own target is multisampled: the edges of things are the
+  // first place a picture looks cheap.
+  const scene = new THREE.WebGLRenderTarget(4, 4, Object.assign(opt(true), { samples: samples === undefined ? 4 : samples }));
   const chain = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(2, 2, opt(false)));
   const ups = [0, 1, 2].map(() => new THREE.WebGLRenderTarget(2, 2, opt(false)));
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
