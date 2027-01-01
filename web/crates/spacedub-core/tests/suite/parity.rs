@@ -185,6 +185,26 @@ const CASES: &[Case] = &[
     Case { n: 81, preset: "techno", unix: 1798315200.0, sets: &[("x_lead_weird", 0.42), ("x_lead_weird_b", 0.75), ("x_lead_weird_c", 0.95), ("x_lead_style", 0.25), ("x_lead_style_b", 0.55), ("x_world_rhythm_b", 0.4), ("x_world_rhythm_c", 0.6), ("echo.pingpong", 0.65), ("x_space_chop", 0.4), ("x_fx_listen", 0.33), ("x_resonator", 0.4), ("x_wander", 1.0), ("x_wander_move", 1.0)], station: None },
     Case { n: 82, preset: "dub plate", unix: 1798322400.0, sets: &[("x_lead_weird", 0.42), ("x_lead_weird_b", 0.75), ("x_lead_weird_c", 0.95), ("x_lead_style", 0.25), ("x_lead_style_b", 0.55), ("x_world_rhythm_b", 0.4), ("x_world_rhythm_c", 0.6), ("echo.pingpong", 0.65), ("x_space_chop", 0.4), ("x_fx_listen", 0.33), ("x_resonator", 0.4), ("x_wander", 1.0), ("x_wander_move", 1.0)], station: None },
     Case { n: 83, preset: "steppers", unix: 1798329600.0, sets: &[("x_lead_weird", 0.42), ("x_lead_weird_b", 0.75), ("x_lead_weird_c", 0.95), ("x_lead_style", 0.25), ("x_lead_style_b", 0.55), ("x_world_rhythm_b", 0.4), ("x_world_rhythm_c", 0.6), ("echo.pingpong", 0.65), ("x_space_chop", 0.4), ("x_fx_listen", 0.33), ("x_resonator", 0.4), ("x_wander", 0.6), ("x_plot_twist", 1.0)], station: None },
+    // BASSLINE_VARIETY.md: a locked style unlocked, notes that are not
+    // the chord's (all kinds, and each alone), the turnaround bar, a
+    // style drawn for the track, and three or four chords.
+    Case { n: 84, preset: "techno", unix: 1798315200.0, sets: &[("x_bass_unlock", 1.0), ("feel_restless", 1.0)], station: None },
+    Case { n: 85, preset: "darkpsy", unix: 1798315200.0, sets: &[("x_bass_unlock", 0.6), ("x_bass_notes", 1.0)], station: None },
+    Case { n: 86, preset: "dub plate", unix: 1798315200.0, sets: &[("x_bass_notes", 1.0), ("x_switch", 1.0)], station: None },
+    Case { n: 87, preset: "dubstep", unix: 1798322400.0, sets: &[("x_bass_notes", 0.7), ("x_bass_notes_kind", 0.4), ("x_chords_more", 1.0)], station: None },
+    Case { n: 88, preset: "tech house", unix: 1798315200.0, sets: &[("x_bass_turn", 1.0), ("feel_bass_b", 12.0), ("feel_bass_c", 13.0), ("x_bass_notes", 0.5), ("x_bass_notes_kind", 0.6)], station: None },
+    Case { n: 89, preset: "steppers", unix: 1798329600.0, sets: &[("x_bass_turn", 0.3), ("x_chords_more", 1.0), ("x_bass_notes", 1.0), ("x_bass_notes_kind", 0.9), ("x_bass_unlock", 0.3)], station: None },
+    Case { n: 90, preset: "deep house", unix: 1798315200.0, sets: &[("feel_bass_b", 11.0), ("x_chords_more", 0.5), ("x_bass_turn", 0.6), ("x_bass_unlock", 1.0)], station: None },
+    Case { n: 91, preset: "jungle dub", unix: 1798315200.0, sets: &[("x_bass_notes", 1.0), ("x_bass_turn", 1.0), ("x_chords_more", 1.0), ("feel_bass_b", 19.0), ("feel_bass_c", 4.0)], station: None },
+    // (A wobble's one note a bar: the turnaround's first kind leaves it as it was and gives way to the next.)
+    Case { n: 92, preset: "dubstep", unix: 1798315200.0, sets: &[("x_bass_turn", 1.0)], station: None },
+    Case { n: 93, preset: "dubstep", unix: 1798322400.0, sets: &[("x_bass_turn", 0.4), ("x_bass_notes", 1.0)], station: None },
+    // (Unlock's second kind on bars that end in their third beat: deep sub, the wobble, slides, deep space.)
+    Case { n: 94, preset: "deep house", unix: 1798322400.0, sets: &[("x_bass_unlock", 1.0), ("feel_restless", 1.0)], station: None },
+    Case { n: 95, preset: "dubstep", unix: 1798315200.0, sets: &[("x_bass_unlock", 1.0), ("feel_restless", 1.0)], station: None },
+    Case { n: 96, preset: "dubstep", unix: 1798329600.0, sets: &[("x_bass_unlock", 1.0), ("feel_restless", 1.0), ("feel_bass", 19.0)], station: None },
+    Case { n: 97, preset: "dubstep", unix: 1798322400.0, sets: &[("x_bass_unlock", 1.0), ("feel_restless", 1.0), ("feel_bass", 20.0)], station: None },
+    Case { n: 98, preset: "deep house", unix: 1798329600.0, sets: &[("x_bass_unlock", 1.0), ("feel_restless", 1.0), ("feel_bass", 14.0)], station: None },
 ];
 
 /// The repository's config with the presets as they were when the
@@ -277,9 +297,9 @@ fn no_bass_note_below_the_lowest() {
     let mut low = f64::MAX;
     let feels = [
         Feel::default(),
-        Feel { slow: 0.38, sparse: 0.32, static_: 0.29, restless: 0.89, phrygian: 0.33, offbeat: 0.5, phrase4: 0.5, poly: 0.5, bass: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0 },
-        Feel { slow: 0.0, sparse: 0.0, static_: 0.88, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 6.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0 },
-        Feel { slow: 0.0, sparse: 0.0, static_: 0.85, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 7.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0 },
+        Feel { slow: 0.38, sparse: 0.32, static_: 0.29, restless: 0.89, phrygian: 0.33, offbeat: 0.5, phrase4: 0.5, poly: 0.5, bass: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0, ..Default::default() },
+        Feel { slow: 0.0, sparse: 0.0, static_: 0.88, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 6.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0, ..Default::default() },
+        Feel { slow: 0.0, sparse: 0.0, static_: 0.85, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, bass: 7.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0, ..Default::default() },
     ];
     for i in 0..500 {
         let r = generate(seed_mix(i as f64, 777.0), None, &feels[i % 4], 36.7);
@@ -311,7 +331,7 @@ fn the_generator_repeats() {
 fn four_on_the_floor_and_on_the_beat_bass() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::seed_mix;
-    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.88, bass: 6.0, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0 };
+    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.88, bass: 6.0, restless: 0.35, phrygian: 0.65, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0, ..Default::default() };
     for i in 0..20 {
         let r = generate(seed_mix(i as f64, 999.0), None, &feel, 36.7);
         assert_eq!(r.skeleton, Skeleton::Steppers);
@@ -334,7 +354,7 @@ fn four_on_the_floor_and_on_the_beat_bass() {
 fn rolling_16ths_and_tempo_boost() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::seed_mix;
-    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 7.0, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0 };
+    let feel = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 7.0, restless: 0.55, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.72, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0, ..Default::default() };
     let want = vec![1.0, 2.0, 3.0, 5.0, 6.0, 7.0, 9.0, 10.0, 11.0, 13.0, 14.0, 15.0];
     for i in 0..20 {
         let r = generate(seed_mix(i as f64, 1001.0), None, &feel, 36.7);
@@ -354,8 +374,8 @@ fn rolling_16ths_and_tempo_boost() {
 fn offbeat_pump_and_dark_gallop_bass() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::{midicps, seed_mix};
-    let f_off = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 8.0, restless: 0.4, phrygian: 0.78, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.12, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0 };
-    let f_gal = Feel { slow: 0.0, sparse: 0.0, static_: 0.86, bass: 9.0, restless: 0.52, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.62, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0 };
+    let f_off = Feel { slow: 0.0, sparse: 0.0, static_: 0.85, bass: 8.0, restless: 0.4, phrygian: 0.78, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.12, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0, ..Default::default() };
+    let f_gal = Feel { slow: 0.0, sparse: 0.0, static_: 0.86, bass: 9.0, restless: 0.52, phrygian: 1.0, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 1.0, fast: 0.62, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0, ..Default::default() };
     let want_off = vec![2.0, 6.0, 10.0, 14.0];
     let want_gal = vec![2.0, 3.0, 6.0, 7.0, 10.0, 11.0, 14.0, 15.0];
     for i in 0..20 {
@@ -385,7 +405,7 @@ fn offbeat_pump_and_dark_gallop_bass() {
 fn dancehall_dembow_and_tight_bass_returns() {
     use spacedub_core::music::riddim::{generate, Feel, Skeleton};
     use spacedub_core::prng::{midicps, seed_mix};
-    let f_dh = Feel { slow: 0.42, sparse: 0.0, static_: 0.8, bass: 10.0, restless: 0.5, phrygian: 0.72, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 1.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0 };
+    let f_dh = Feel { slow: 0.42, sparse: 0.0, static_: 0.8, bass: 10.0, restless: 0.5, phrygian: 0.72, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 1.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0, ..Default::default() };
     for i in 0..20 {
         let r = generate(seed_mix(i as f64, 1004.0), None, &f_dh, 36.7);
         assert_eq!(r.skeleton, Skeleton::Steppers);
@@ -659,6 +679,10 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 114, preset: "psydub", unix: 1798315200.0, bar: 16, bars: 16, sets: &[("x_arp", 1.0), ("x_exotic_scale", 0.33)] },
     Passage { n: 115, preset: "psydub", unix: 1798315200.0, bar: 16, bars: 16, sets: &[("x_arp", 1.0), ("x_exotic_scale", 0.67)] },
     Passage { n: 116, preset: "techno", unix: 1798315200.0, bar: 16, bars: 48, sets: &[("x_relay", 1.0), ("x_melodica", 1.0), ("x_horn", 1.0)] },
+    // BASSLINE_VARIETY.md, as the notes are played.
+    Passage { n: 117, preset: "techno", unix: 1798315200.0, bar: 16, bars: 48, sets: &[("x_bass_unlock", 1.0), ("feel_restless", 1.0), ("x_bass_notes", 1.0), ("x_bass_turn", 1.0)] },
+    Passage { n: 118, preset: "dub plate", unix: 1798315200.0, bar: 16, bars: 48, sets: &[("x_bass_notes", 1.0), ("x_bass_turn", 0.4), ("x_chords_more", 1.0)] },
+    Passage { n: 119, preset: "dubstep", unix: 1798315200.0, bar: 16, bars: 48, sets: &[("x_bass_notes", 1.0), ("x_chords_more", 1.0), ("x_bass_unlock", 0.8), ("x_key", 1.0)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

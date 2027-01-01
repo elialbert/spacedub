@@ -109,15 +109,28 @@ pub struct Feel {
     pub steppers: f64,
     /// Grime in eight-bar A and B (`x_grime_ab`): 1 on.
     pub ab: f64,
+    /// BASSLINE_VARIETY.md, each 0 for the riddim as it was: a locked
+    /// style's turnarounds (`x_bass_unlock`), notes that are not the
+    /// chord's (`x_bass_notes`) and which kinds (`x_bass_notes_kind`), a
+    /// turnaround bar (`x_bass_turn`), three or four chords
+    /// (`x_chords_more`), and two more bass styles a track may draw
+    /// (`feel_bass_b`, `feel_bass_c`).
+    pub unlock: f64,
+    pub notes: f64,
+    pub notes_kind: f64,
+    pub turn: f64,
+    pub chords: f64,
+    pub bass_b: f64,
+    pub bass_c: f64,
 }
 impl Default for Feel {
     fn default() -> Feel {
-        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0 }
+        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0, unlock: 0.0, notes: 0.0, notes_kind: 0.0, turn: 0.0, chords: 0.0, bass_b: 0.0, bass_c: 0.0 }
     }
 }
 impl Feel {
-    pub fn key(&self) -> [f64; 19] {
-        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast, self.dancehall, self.short, self.subject, self.house_bpm, self.gap, self.major, self.steppers, self.ab]
+    pub fn key(&self) -> [f64; 26] {
+        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast, self.dancehall, self.short, self.subject, self.house_bpm, self.gap, self.major, self.steppers, self.ab, self.unlock, self.notes, self.notes_kind, self.turn, self.chords, self.bass_b, self.bass_c]
     }
 }
 
@@ -166,7 +179,10 @@ pub struct Riddim {
     pub switches: Vec<Pattern>,
     /// What the dials were, so the sequencer can tell a riddim that has
     /// been written again from the one it is playing. None for the hand's.
-    pub feel: Option<[f64; 19]>,
+    pub feel: Option<[f64; 25]>,
+    /// The bass style the track drew (`feel_bass_b`, `feel_bass_c`),
+    /// where it is not the preset's.
+    pub bass_drawn: Option<i32>,
     pub hand: bool,
     /// Key change (`x_key`): the root of the riddim this is a copy of,
     /// where the sequencer is playing a step from a copy with its root
@@ -603,6 +619,204 @@ fn sort_bar(bar: &mut [Ev]) {
     bar.sort_by(|a, b| a[0].partial_cmp(&b[0]).unwrap());
 }
 
+/// More notes (`x_bass_notes`; BASSLINE_VARIETY.md, step 3): a pass over a
+/// phrase as it is played. What it adds, how often, and what it leaves
+/// alone are said in `engine/riddim.scd`. Eight numbers a bar from `gen`.
+#[allow(clippy::too_many_arguments)]
+fn more_notes(pat: &Pattern, gen: &mut Rng, style: i32, x_notes: f64, x_kind: f64, floor_of: f64, ceil_of: f64, kick_steps: &[f64], chord_bars: &[usize], scale: &[i32; 7]) -> Pattern {
+    let n = pat.len();
+    let mut out: Pattern = pat.clone();
+    if n == 0 {
+        return out;
+    }
+    let cycle = chord_bars.len();
+    let do_app = x_kind < 0.5;
+    let do_pass = x_kind < 0.25 || (0.5..0.75).contains(&x_kind);
+    let do_oct = x_kind < 0.25 || x_kind >= 0.75;
+    let dub_fam = style <= 5 || [14, 15, 16, 19, 20].contains(&style);
+    #[allow(clippy::too_many_arguments)]
+    fn put(out: &mut Pattern, kick_steps: &[f64], style: i32, bi: usize, slot: f64, semi: f64, lvl: f64, len: f64) {
+        let n = out.len();
+        let at = out[bi].iter().position(|e| (e[0] - slot).abs() < 1.0);
+        let held = out[bi].iter().position(|e| e[0] < slot && (e[0] + e[2]) > slot);
+        let mut ok = !out[(bi + n - 1) % n].iter().any(|e| ((e[0] + e[2]) - 16.0) > slot);
+        // (Where two notes are already sounding, a slide into a slide,
+        // there is no room to make.)
+        if out[bi].iter().filter(|e| e[0] < slot && (e[0] + e[2]) > slot).count() > 1 {
+            ok = false;
+        }
+        if ok {
+            if let Some(i) = at {
+                let e = &mut out[bi][i];
+                if e[2] <= 1.2 && e[0] > 0.0 && e[4] == 0.0 {
+                    e[1] = semi;
+                }
+                ok = false;
+            }
+        }
+        // (A locked style is its rhythm: nothing new where its kick lands,
+        // and in the two rolling ones nothing new at all.)
+        if ok && style >= 6 && ([7, 9].contains(&style) || kick_steps.iter().any(|s| *s == slot)) {
+            ok = false;
+        }
+        // (A held note gives up four tenths of its length at the most.)
+        if ok {
+            if let Some(i) = held {
+                let e = &mut out[bi][i];
+                if (e[2] >= 4.0 && kick_steps.iter().any(|s| *s == slot)) || (slot - e[0]) < 0.5 || (slot - e[0]) < (0.6 * e[2]) {
+                    ok = false;
+                } else {
+                    e[2] = slot - e[0];
+                }
+            }
+        }
+        if ok {
+            out[bi].push(ev(slot, semi, len, round_to(lvl, 0.01), 0.0));
+            sort_bar(&mut out[bi]);
+        }
+    }
+    let near = |p: f64, z: f64, line: bool| -> Option<f64> {
+        let dn = (p - 1.0) >= floor_of;
+        let up = (p + 1.0) <= ceil_of;
+        if line && dub_fam && z < 0.3 && (p - 2.0) >= floor_of {
+            Some(p - 2.0)
+        } else if dn && (!up || ((z * 7.3) % 1.0) < 0.6) {
+            Some(p - 1.0)
+        } else if up {
+            Some(p + 1.0)
+        } else {
+            None
+        }
+    };
+    for bi in 0..n {
+        let mut z = [0.0; 8];
+        for v in z.iter_mut() {
+            *v = gen.next();
+        }
+        if do_oct && z[0] < (x_notes * 0.25) {
+            let c: Vec<usize> = (0..out[bi].len()).filter(|i| out[bi][*i][0] >= 8.0 && out[bi][*i][4] == 0.0).collect();
+            if !c.is_empty() {
+                let e = &mut out[bi][c[ix(z[1], c.len())]];
+                if (e[1] + 12.0) <= ceil_of {
+                    e[1] += 12.0;
+                } else if (e[1] - 12.0) >= floor_of {
+                    e[1] -= 12.0;
+                }
+            }
+        }
+        // (The next bar as it stands now: its first note, if it is on the one.)
+        let nb: Option<Ev> = out[(bi + 1) % n].first().copied();
+        // (What is led to and passed between is the phrase's own notes, as
+        // they stand here, not one this pass has added.)
+        let was: Bar = out[bi].clone();
+        if let Some(t) = nb {
+            let change = chord_bars[bi % cycle] != chord_bars[(bi + 1) % cycle];
+            if do_app && t[0] == 0.0 && t[4] == 0.0 && z[2] < (x_notes * 0.5 * if change { 1.5 } else { 1.0 }) {
+                if let Some(s) = near(t[1], z[5], true) {
+                    put(&mut out, kick_steps, style, bi, 15.0, s, t[3] * 0.7, 0.75);
+                }
+            }
+        }
+        if do_app && z[3] < (x_notes * 0.25) {
+            let c: Vec<Ev> = was.iter().filter(|e| e[0] >= 2.0 && e[0] == e[0].floor() && e[4] == 0.0).copied().collect();
+            if !c.is_empty() {
+                let e = c[ix(z[4], c.len())];
+                if let Some(s) = near(e[1], (z[5] * 3.7) % 1.0, false) {
+                    put(&mut out, kick_steps, style, bi, e[0] - 1.0, s, e[3] * 0.7, 0.75);
+                }
+            }
+        }
+        if do_pass && z[6] < (x_notes * 0.5) {
+            let bar: &Bar = &was;
+            for i in 0..bar.len().saturating_sub(1) {
+                let (a, b) = (bar[i], bar[i + 1]);
+                if (b[1] - a[1]).abs() >= 3.0 && (b[0] - a[0]) >= 3.0 && b[4] == 0.0 {
+                    let (lo, hi, mid) = (a[1].min(b[1]) as i32, a[1].max(b[1]) as i32, (a[1] + b[1]) / 2.0);
+                    let mut best: Option<f64> = None;
+                    for s in (lo + 1)..hi {
+                        if scale.contains(&s.rem_euclid(12)) && best.map(|x| (s as f64 - mid).abs() < (x - mid).abs()).unwrap_or(true) {
+                            best = Some(s as f64);
+                        }
+                    }
+                    if let Some(p) = best {
+                        put(&mut out, kick_steps, style, bi, a[0].floor() + ((b[0] - a[0]) / 2.0).floor(), p, b[3] * 0.65, 1.0);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The turnaround bar (`x_bass_turn`): the phrase written out to `len`
+/// bars, the last of them another bar. None where it cannot be (a phrase
+/// whose length does not go into `len`, or an empty one). See
+/// `engine/riddim.scd`.
+fn turn_bar(pat: &Pattern, len: usize, kind: usize, floor_of: f64, ceil_of: f64) -> Option<Pattern> {
+    let n = pat.len();
+    if n == 0 || len % n != 0 || pat.iter().all(|b| b.is_empty()) {
+        return None;
+    }
+    let mut out: Pattern = (0..len).map(|i| pat[i % n].clone()).collect();
+    let lift = |p: f64, by: f64| -> f64 {
+        if (p + by) <= ceil_of {
+            p + by
+        } else if (p + by - 12.0) >= floor_of {
+            p + by - 12.0
+        } else {
+            p
+        }
+    };
+    // (A kind that leaves this bar as it was gives way to the next.)
+    let mut last: Bar = out[len - 1].clone();
+    for tries in 0..4 {
+    let kind = (kind + tries) % 4;
+    last = out[len - 1].clone();
+    match kind {
+        0 => {
+            for e in last.iter_mut() {
+                if e[0] >= 8.0 && e[4] == 0.0 {
+                    e[1] = lift(e[1], 7.0);
+                }
+            }
+        }
+        1 => {
+            let first: Option<Ev> = out[0].iter().find(|e| e[0] == 0.0).copied();
+            last.retain(|e| e[0] < 12.0);
+            for e in last.iter_mut() {
+                if (e[0] + e[2]) > 12.0 {
+                    e[2] = (12.0 - e[0]).max(0.5);
+                }
+            }
+            if let Some(f) = first {
+                last.push(ev(15.0, f[1], 0.75, round_to(f[3] * 0.7, 0.01), 0.0));
+            }
+        }
+        _ => {
+            let before: Bar = last.iter().filter(|e| e[0] < 12.0).copied().collect();
+            let rf: Option<Ev> = before.last().copied().or(last.first().copied());
+            last = before;
+            for e in last.iter_mut() {
+                if (e[0] + e[2]) > 12.0 {
+                    e[2] = (12.0 - e[0]).max(0.5);
+                }
+            }
+            if let Some(r) = rf {
+                last.push(ev(12.0, r[1], 0.8, round_to(r[3] * 0.8, 0.01), 0.0));
+                last.push(ev(13.0, lift(r[1], if kind == 2 { 12.0 } else { 7.0 }), 0.8, round_to(r[3] * 0.7, 0.01), 0.0));
+                last.push(ev(14.0, r[1], 0.8, round_to(r[3] * 0.85, 0.01), 0.0));
+            }
+        }
+    }
+    if last != out[len - 1] {
+        break;
+    }
+    }
+    out[len - 1] = last;
+    Some(out)
+}
+
 /// Make a riddim from a seed. `tint` is None, or [warm, light], each 0 to
 /// 1: a lean on the key from outside. `lowest_hz` is the lowest note the
 /// sub is allowed.
@@ -722,7 +936,32 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     let bars2: Vec<usize> = [[0usize, 0, 1, 1], [0, 0, 0, 1], [0, 1, 0, 1], [0, 0, 1, 0]][ix(rnd.next(), 4)].to_vec();
     // Below the default the odds of a single chord fall away to none.
     let single = u < if still >= 0.7 { 0.4 + (0.55 * still) } else { 0.785 * (still / 0.7).powf(1.5) };
-    let (chords, chord_bars) = if single { (vec![chord_on(0)], vec![0usize, 0]) } else { (vec![chord_on(0), chord_on(degree2)], bars2) };
+    let (mut chords, mut chord_bars) = if single { (vec![chord_on(0)], vec![0usize, 0]) } else { (vec![chord_on(0), chord_on(degree2)], bars2) };
+    // More chords (`x_chords_more`; BASSLINE_VARIETY.md): the odds that
+    // the riddim has three or four chords over four bars, whatever Melodic
+    // made of it. One number from a generator of its own. See riddim.scd.
+    let x_chords = clip(feel.chords, 0.0, 1.0);
+    {
+        let hc = Rng::new(seed_mix(seed, 9940.0)).next();
+        if hc < x_chords {
+            let progs: [[usize; 4]; 4] = match mode {
+                Mode::Dorian => [[0, 0, 3, 6], [0, 3, 6, 3], [0, 6, 3, 0], [0, 0, 6, 3]],
+                Mode::Phrygian => [[0, 0, 5, 6], [0, 1, 0, 6], [0, 5, 1, 0], [0, 0, 1, 6]],
+                Mode::Ionian => [[0, 0, 3, 4], [0, 3, 0, 4], [0, 5, 3, 4], [0, 3, 4, 3]],
+                Mode::Mixolydian => [[0, 0, 3, 4], [0, 3, 0, 4], [0, 5, 3, 4], [0, 6, 3, 0]],
+                _ => [[0, 0, 5, 6], [0, 3, 5, 4], [0, 5, 3, 6], [0, 0, 3, 4]],
+            };
+            let prog = progs[((((hc / x_chords) * 61.7) % 1.0) * 4.0).floor().min(3.0) as usize];
+            let mut degs: Vec<usize> = Vec::new();
+            for d in prog {
+                if !degs.contains(&d) {
+                    degs.push(d);
+                }
+            }
+            chords = degs.iter().map(|d| chord_on(*d)).collect();
+            chord_bars = prog.iter().map(|d| degs.iter().position(|x| x == d).unwrap()).collect();
+        }
+    }
 
     // Bass: one rhythm and one contour for the riddim.
     let rhythm = BASS_RHYTHMS[ix(rnd.next(), 8)];
@@ -750,12 +989,37 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     let vary = rf.next() >= still;
     // Sparser: in some riddims every other bar is the downbeat alone.
     let rest_odd = rf.next() < (sparse * 0.4);
-    let asked = (round1(feel.bass) as i32).clamp(0, 20);
+    let preset_bass = (round1(feel.bass) as i32).clamp(0, 20);
+    // A bass style drawn for the track (`feel_bass_b`, `feel_bass_c`;
+    // BASSLINE_VARIETY.md, step 4): among the preset's style, which counts
+    // twice, and the others that are up. From a generator of its own.
+    let asked = {
+        let mut pool = vec![preset_bass, preset_bass];
+        for v in [feel.bass_b, feel.bass_c] {
+            let s = (round1(v) as i32).clamp(0, 20);
+            if s > 0 {
+                pool.push(s);
+            }
+        }
+        if pool.len() > 2 {
+            pool[ix(Rng::new(seed_mix(seed, 9950.0)).next(), pool.len())]
+        } else {
+            preset_bass
+        }
+    };
+    let x_unlock = clip(feel.unlock, 0.0, 1.0);
+    let x_notes = clip(feel.notes, 0.0, 1.0);
+    let x_kind = clip(feel.notes_kind, 0.0, 1.0);
+    let x_turn = clip(feel.turn, 0.0, 1.0);
     let low = low_midi - root; // how far below the root the sub allows
     let mut top = low + round1(19.0 - (7.0 * still)) as i32;
     // House bass styles (`house roll`, `organ house`, `deep sub`) rely on
     // octave jumps (`+12`); never fold them back down to the root.
     if asked >= 11 {
+        top = top.max(12);
+    }
+    // (And a locked style that is unlocked, `x_bass_unlock`.)
+    if x_unlock > 0.0 && asked >= 6 {
         top = top.max(12);
     }
 
@@ -942,6 +1206,18 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     let mut grime_a: Option<Phrase> = None;
     let mut grime_n = 0i32;
     let mut switches: Vec<Pattern> = Vec::new();
+    // BASSLINE_VARIETY.md: the unlock's, the added notes' and the
+    // turnaround bar's generators and state. See `engine/riddim.scd`.
+    let mut ru = Rng::new(seed_mix(seed, 9970.0));
+    let (mut unl_wait, mut unl_left, mut unl_kind, mut unl_to, mut unl_to2, mut unl_n) = (0i32, 0i32, 0i32, 2.0f64, 4.0f64, 0i32);
+    let unl_every = (round1(4.0 - (3.0 * x_unlock * (0.4 + (0.6 * clip(feel.restless, 0.0, 1.0))))) as i32).clamp(1, 4);
+    let mut rn = Rng::new(seed_mix(seed, 9980.0));
+    let mut rn2 = Rng::new(seed_mix(seed, 9981.0));
+    let mut rt = Rng::new(seed_mix(seed, 9990.0));
+    let mut turn_kind = 0usize;
+    let (floor_of, ceil_of) = ((low + 1) as f64, (low + 19) as f64);
+    let kick_steps: Vec<f64> = kick_bar.iter().map(|e| e[0]).collect();
+    let mut chap_styles: Vec<i32> = Vec::new();
     let top_tone = g.chords.iter().map(|c| c.len()).min().unwrap_or(1) as f64;
 
     fn count(ph: &Phrase) -> usize {
@@ -1001,6 +1277,13 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
             stale[2] = 0.0;
             marks.clear();
             age = 0;
+            unl_wait = (unl_every - 1).max(1);
+            unl_left = 0;
+            unl_n = 0;
+            if x_turn > 0.0 {
+                turn_kind = ix(rt.next(), 4);
+            }
+            chap_styles.push(style);
             if x_subj > 0.0 && style < 6 {
                 if let Some(e) = phrase[0].first() {
                     marks.push((0, e[0]));
@@ -1453,12 +1736,84 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
             phrase = g.base_phrase(17, &q);
         }
         history.push(phrase.clone());
+        // (What is played: the plan's phrase, or a locked style's with its
+        // turnaround, `x_bass_unlock`.)
+        let mut unl_on = false;
+        let mut turn_on = false;
+        let mut played: Phrase = phrase.clone();
+        if x_unlock > 0.0 && style >= 6 && style != 17 {
+            let z = [ru.next(), ru.next(), ru.next(), ru.next()];
+            if unl_left <= 0 {
+                if unl_wait <= 0 {
+                    unl_kind = if unl_n == 0 {
+                        0
+                    } else if z[0] < 0.45 {
+                        0
+                    } else if z[0] < 0.8 || x_unlock <= 0.5 {
+                        1
+                    } else {
+                        2
+                    };
+                    unl_to = g.alt_of(z[1], z[2]).min(top_tone);
+                    unl_to2 = if unl_to == 2.0 { 4.0f64.min(top_tone) } else { 2.0 };
+                    unl_left = if unl_every >= 2 && z[3] < 0.35 { 2 } else { 1 };
+                    unl_wait = unl_every - unl_left;
+                    unl_n += 1;
+                } else {
+                    unl_wait -= 1;
+                }
+            }
+            unl_on = unl_left > 0 && !played[1].is_empty();
+            if unl_left > 0 {
+                unl_left -= 1;
+            }
+            if unl_on {
+                let b = &mut played[1];
+                if unl_kind == 2 {
+                    for e in b.iter_mut() {
+                        if e[0] < 8.0 && e[1] == 0.0 {
+                            e[1] = if unl_to == 2.0 { 2.0 } else { 3.0f64.min(top_tone) };
+                        }
+                    }
+                } else {
+                    let any_tail = b.iter().any(|e| e[0] >= 12.0);
+                    let last = b.len() - 1;
+                    for (i, e) in b.iter_mut().enumerate() {
+                        if if any_tail { e[0] >= 12.0 } else { i == last } {
+                            e[1] = if e[1] == unl_to { 0.0 } else { unl_to };
+                        } else if unl_kind == 1 && e[0] >= 8.0 && e[0] < 12.0 {
+                            e[1] = if e[1] == unl_to2 { 0.0 } else { unl_to2 };
+                        }
+                    }
+                }
+            }
+        }
+        // What a block's phrase goes through on its way out: the added
+        // notes (`x_bass_notes`) and the turnaround bar (`x_bass_turn`).
+        let mut fin = |pat: Pattern, turn_on: &mut bool| -> Pattern {
+            let mut p = pat;
+            if x_notes > 0.0 {
+                p = more_notes(&p, &mut rn, style, x_notes, x_kind, floor_of, ceil_of, &kick_steps, &g.chord_bars, &scale);
+            }
+            if x_turn > 0.0 {
+                let z = [rt.next(), rt.next()];
+                // (In threes the phrase is six bars or twelve already: its
+                // last bar is the one.)
+                if (form == 0 || form == 3) && z[0] < if x_turn < 0.5 { x_turn * 2.0 } else { x_turn } {
+                    if let Some(t) = turn_bar(&p, if form == 3 { p.len() } else if x_turn < 0.5 { 8 } else { 4 }, turn_kind, floor_of, ceil_of) {
+                        p = t;
+                        *turn_on = true;
+                    }
+                }
+            }
+            p
+        };
         // Two basses: the first holds a long fundamental while a second,
         // an octave up, takes the phrase; or the second holds and the
         // first keeps moving.
         let mut mid_ph: Option<Pattern> = None;
         if duet > 0 {
-            let mut moving: Phrase = phrase.iter().map(|bar| bar.iter().filter(|e| e[0] > 0.0).cloned().collect()).collect();
+            let mut moving: Phrase = played.iter().map(|bar| bar.iter().filter(|e| e[0] > 0.0).cloned().collect()).collect();
             let hold: Phrase = vec![vec![ev(0.0, 0.0, 12.0, 1.0, 0.0)], vec![ev(0.0, 0.0, 12.0, 1.0, 0.0)]];
             if count(&moving) < 2 {
                 moving = vec![
@@ -1470,13 +1825,13 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                 phrases.push(g.render(&hold, 0, 0));
                 mid_ph = Some(g.render(&moving, 12, form));
             } else {
-                phrases.push(g.render(&phrase, 0, form));
+                phrases.push(fin(g.render(&played, 0, form), &mut turn_on));
                 let second: Phrase = vec![vec![ev(2.0, 2.0, 11.0, 0.8, 0.0)], vec![ev(2.0, 2.0, 11.0, 0.8, 0.0)]];
                 mid_ph = Some(g.render(&second, 12, 0));
             }
             duet -= 1;
         } else {
-            phrases.push(g.render(&phrase, 0, form));
+            phrases.push(fin(g.render(&played, 0, form), &mut turn_on));
         }
         let has_mid = mid_ph.is_some();
         mids.push(mid_ph);
@@ -1491,6 +1846,12 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
             text.push_str(", ");
             text.push_str(l);
         }
+        if unl_on {
+            text.push_str(", its end on another note");
+        }
+        if turn_on {
+            text.push_str(", a turnaround bar");
+        }
         text.push_str(["", "", "", ", in threes", ", four bars", ", in five beats"][form as usize]);
         if off_one {
             text.push_str(", off the one");
@@ -1498,7 +1859,12 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         plan.push(Block { bass: k, mid: has_mid, off: off.clone(), lean, dyn_, style, label: text, chap: switches.len().saturating_sub(1) });
     }
 
+    // (Switch-up's phrases get the added notes too.)
+    if x_notes > 0.0 {
+        switches = switches.iter().enumerate().map(|(i, sw)| more_notes(sw, &mut rn2, chap_styles.get(i).copied().unwrap_or(1), x_notes, x_kind, floor_of, ceil_of, &kick_steps, &g.chord_bars, &scale)).collect();
+    }
     Riddim {
+        bass_drawn: if asked != preset_bass { Some(asked) } else { None },
         name,
         seed,
         script_seed: None,
@@ -1524,7 +1890,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         bass_phrases: phrases,
         mid_phrases: mids,
         switches,
-        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }, x_short, x_subj, if pin > 0.0 { pin } else if x_house_bpm { 1.0 } else { 0.0 }, clip(feel.gap, 0.0, 1.0), x_major, x_steppers, if x_ab { 1.0 } else { 0.0 }]),
+        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }, x_short, x_subj, if pin > 0.0 { pin } else if x_house_bpm { 1.0 } else { 0.0 }, clip(feel.gap, 0.0, 1.0), x_major, x_steppers, if x_ab { 1.0 } else { 0.0 }, x_unlock, x_notes, x_kind, x_turn, x_chords, preset_bass as f64]),
         hand: false,
     }
 }
@@ -1567,6 +1933,7 @@ pub fn hand() -> Riddim {
         mid_phrases: vec![],
         switches: vec![],
         feel: None,
+        bass_drawn: None,
         hand: true,
     }
 }

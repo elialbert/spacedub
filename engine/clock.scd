@@ -58,6 +58,11 @@
 			major: (get.(\x_major) ? 0).round(0.05),
 			steppers: (get.(\x_steppers) ? 0).round(0.05),
 			ab: if((get.(\x_grime_ab) ? 0) > 0.5) { 1 } { 0 },
+			// (BASSLINE_VARIETY.md.)
+			unlock: (get.(\x_bass_unlock) ? 0).round(0.05), notes: (get.(\x_bass_notes) ? 0).round(0.05),
+			notesKind: (get.(\x_bass_notes_kind) ? 0).round(0.05), turn: (get.(\x_bass_turn) ? 0).round(0.05),
+			chords: (get.(\x_chords_more) ? 0).round(0.05),
+			bassB: (get.(\feel_bass_b) ? 0).round, bassC: (get.(\feel_bass_c) ? 0).round,
 			// (A tempo pin of 60 BPM or more rides in House tempo's slot.)
 			houseBpm: if((get.(\x_tempo_pin) ? 0) >= 60) { get.(\x_tempo_pin).round } { if((get.(\x_house_bpm) ? 0) > 0.5) { 1 } { 0 } });
 	};
@@ -130,7 +135,8 @@
 		// (The station moves the dials at every riddim. The day it deals
 		// does not depend on where they stand, and is not dealt again.)
 		var key = (if(stKey.notNil) { [tint, stKey] } { [tint, feel[\slow], feel[\sparse], feel[\static], feel[\bass], feel[\restless],
-			feel[\phrygian], feel[\offbeat], feel[\phrase4], feel[\poly], feel[\fourFloor], feel[\fast], feel[\dancehall], feel[\short], feel[\subject], feel[\houseBpm], feel[\gap], feel[\major], feel[\steppers], feel[\ab]] }) ++ [ls];
+			feel[\phrygian], feel[\offbeat], feel[\phrase4], feel[\poly], feel[\fourFloor], feel[\fast], feel[\dancehall], feel[\short], feel[\subject], feel[\houseBpm], feel[\gap], feel[\major], feel[\steppers], feel[\ab],
+			feel[\unlock], feel[\notes], feel[\notesKind], feel[\turn], feel[\chords], feel[\bassB], feel[\bassC]] }) ++ [ls];
 		// A dial being dragged crosses many steps, and dealing a day is
 		// some sixty riddims of work on the thread that plays the notes.
 		// So the old day plays on until the dial has rested a moment.
@@ -251,6 +257,10 @@
 			ctx[\deskAdd].(\x_subject, 0, 1, 0, { });
 			// Grime in eight-bar A and B (riddim.scd): off at 0.
 			ctx[\deskAdd].(\x_grime_ab, 0, 1, 0, { });
+			// More variety in the bass's notes (riddim.scd;
+			// BASSLINE_VARIETY.md): each off at 0.
+			[\x_bass_unlock, \x_bass_notes, \x_bass_notes_kind, \x_bass_turn, \x_chords_more].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
+			[\feel_bass_b, \feel_bass_c].do { |k| ctx[\deskAdd].(k, 0, 20, 0, { }) };
 			// House tempo (riddim.scd): off at 0.
 			ctx[\deskAdd].(\x_house_bpm, 0, 1, 0, { });
 			// The frame's tempo, pinned (riddim.scd): off under 60.

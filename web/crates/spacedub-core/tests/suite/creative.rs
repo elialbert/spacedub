@@ -16,7 +16,7 @@ fn root() -> std::path::PathBuf {
 
 /// (Under 100 Hz, under 25 Hz, the peak), all in dB, of `secs` of a
 /// preset from `bar` with the dials given; and the peak a while after Stop.
-fn take(preset: &str, sets: &[(&str, f64)], conductor: bool, bar: f64, secs: f64, sr: f64) -> (f64, f64, f64, f64) {
+pub fn take(preset: &str, sets: &[(&str, f64)], conductor: bool, bar: f64, secs: f64, sr: f64) -> (f64, f64, f64, f64) {
     let mut cfg = crate::kept(&root(), sr, -21600.0).with("feel_gap", 1.0).with("x_between", 0.0).with("x_wander", 0.0).with("x_wander_move", 0.0);
     cfg.preset_name = Some(preset.into());
     let mut m = Machine::new(cfg, UNIX);

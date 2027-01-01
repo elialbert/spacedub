@@ -885,3 +885,31 @@ To ask him (q286 on): the flare on throws or on every snare
 relay's sides; the scale on the arpeggio (the Hijaz's major third
 against a minor chord was already a doubt); the fakeout with the bass
 on the one (q262, never heard as built); which lead for `acid throat`.
+
+## 2026-12-31, night: the bass's notes (`BASSLINE_VARIETY.md`), built and asked
+
+Seven dials, all at 0 on every preset, none heard. What each writes is
+in `spec.md`, "More variety in the bass's notes". The questions, all
+under "Bass notes", 16 to 32 bars each:
+
+- **B1, what the old dials can do** (q293 to q296): Restless and
+  Melodic at full on techno (and with Subject at 0), dub plate and tech
+  house; Switch-up across a drop on techno. If these are enough on a
+  preset, it needs none of the rest.
+- **B2, unlock** (q297 to q299): techno, tech house, darkpsy, at 35%
+  and at 100% with Restless full.
+- **B3, more notes** (q300 to q306): dub plate, steppers, techno,
+  dubstep, tech house at 40% and 100%; on dub plate and techno each
+  kind alone. The spec's rule holds: cheesy or annoying on two genres
+  and it comes out.
+- **B5, the turnaround bar** (q307, q308, q317, q318): techno, tech
+  house, steppers, dubstep. On the last two the track is "in threes",
+  so the bar that turns is the sixth, whatever the label says.
+- **B6, more chords** (q309 to q312): techno, dub plate, dubstep, deep
+  house.
+- **B4, a second style** (q313 to q316): which styles a techno, tech
+  house, dubstep and steppers track could also have. His answers are
+  what goes into `feel_bass_b` and `_c`: nothing is set until then.
+
+And q286 to q292 are the open questions of the critique's fixes (above).
+Nothing goes into a preset until he answers.

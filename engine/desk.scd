@@ -1710,7 +1710,9 @@
 			stFeel = (slow: \feel_slow, sparse: \feel_sparse, static: \feel_melodic, bass: \feel_bass,
 				restless: \feel_restless, phrygian: \x_phrygian, offbeat: \x_offbeat, phrase4: \x_phrase4, poly: \x_poly,
 				fourFloor: \x_four_floor, fast: \x_fast, dancehall: \x_dancehall, short: \feel_short, subject: \x_subject, gap: \feel_gap,
-				houseBpm: \x_house_bpm, major: \x_major, steppers: \x_steppers, ab: \x_grime_ab);
+				houseBpm: \x_house_bpm, major: \x_major, steppers: \x_steppers, ab: \x_grime_ab,
+				unlock: \x_bass_unlock, notes: \x_bass_notes, notesKind: \x_bass_notes_kind, turn: \x_bass_turn, chords: \x_chords_more,
+				bassB: \feel_bass_b, bassC: \feel_bass_c);
 			stRead = { |name|
 				var path = presetDir +/+ name ++ ".yaml", y, out;
 				if(name.notEmpty and: { File.exists(path) }) { y = path.parseYAMLFile };
@@ -1807,7 +1809,7 @@
 					var x = stNightAt.(t), out = ();
 					stFeel.keysValuesDo { |name, key|
 						out[name] = if(params[key].isNil) { ctx[\feelDefault][name] } {
-							(if(name == \static) { ctx[\feelFlip].(stMix.(key, x)) } { stMix.(key, x) }).round(if([\bass, \fourFloor, \dancehall, \houseBpm].includes(name)) { 1 } { 0.05 }) };
+							(if(name == \static) { ctx[\feelFlip].(stMix.(key, x)) } { stMix.(key, x) }).round(if([\bass, \fourFloor, \dancehall, \houseBpm, \bassB, \bassC].includes(name)) { 1 } { 0.05 }) };
 					};
 					// (A tempo pin rides in House tempo's slot, as `feelNow` has it.)
 					if(params[\x_tempo_pin].notNil and: { stMix.(\x_tempo_pin, x) >= 60 }) { out[\houseBpm] = stMix.(\x_tempo_pin, x).round };
@@ -2792,6 +2794,7 @@
 				{ k == "echo.shift_hz" } { if(r < 0.7) { 0 } { ((r2 * 2) - 1) * 25 } }
 				{ k == "bus_drive" } { 2 + (r * 10) }
 				{ k == "feel_bass" } { (r * 21).floor }
+				{ k.beginsWith("feel_bass_") } { 0 }
 				{ k.beginsWith("cond_") } { (r - 0.5) * 0.7 }
 				{ ["x_bass_kind", "x_chorus_kind", "x_arp_rate", "x_arp_span"].includesEqual(k) } { (r * 3).floor * 0.5 }
 				{ k == "x_ring_tune" } { if(r < 0.5) { 0.25 } { 0.75 } }

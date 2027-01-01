@@ -3668,6 +3668,26 @@ line naming every dial that moved and what it was.
 - **Nothing that reaches the sub was raised**, as the document held
   itself to, and the limits' tests pass on the new files.
 
+### More variety in the bass's notes (2026-12-31)
+
+`BASSLINE_VARIETY.md` has the plan and what was built. Seven dials, all
+of the riddim's writing (`engine/riddim.scd`, `music/riddim.rs`), each at
+0 the riddim as it was, each with a generator of its own so that none
+moves what another chose or the riddim's length, tempo, key or drums.
+
+| Dial | What it does |
+|---|---|
+| `x_bass_unlock` (Unlock) | A locked style (`feel_bass` 6 to 20, not grime) keeps every onset and the end of its second bar goes to another note of the chord (the fifth, the seventh or the octave, by Melodic) for a block or two of eight bars, then comes back. Once in four blocks at a touch, every block with it and Restless full. Three kinds: the last beat; the last beat and the one before; over half the dial, the first half of the bar from the root to the fifth or seventh. A rolling bass moves its four sixteenths together. The plan's phrase is not touched: what is played is a copy. Such a style's notes may reach an octave over the root with the dial up (they were folded down). |
+| `x_bass_notes` (More notes) | A pass over each phrase as it is played. An approach: a short note a semitone under or over a note on the sixteenth before it, into the next bar's first note (half the bars at full, more where the chord changes) or into a note of this bar (a quarter); into a bar line the dub and dubstep styles may take the flat seventh. A passing note: a note of the scale between two notes a third or more apart. An octave: a note of the second half of a bar up an octave (a bar in four). Added notes are 0.75 or 1 sixteenth long and 0.65 to 0.7 of the level of the note they lead to. The note sounding there is cut to make room, by four tenths of its length at the most. A locked style gets nothing new on a step its kick has; the two rolling styles get no new onset at all, a sixteenth takes the pitch. Nothing under a note held over the bar line, into a note that is slid into, or where two notes already sound. Nothing under the riddim's lowest allowed note but one. Switch-up's phrases get them too. |
+| `x_bass_notes_kind` | Which of the three: under 25% all, then approaches only, passing notes only, octaves only. |
+| `x_bass_turn` (Turnaround bar) | A block's two-bar phrase is written out to eight bars (under half the dial) or four, and the last is another bar: its second half a fifth up; its last beat empty but for a pickup into the one; or its last beat a fill of three sixteenths with the middle one an octave or a fifth up. One kind a chapter; a kind that would leave the bar as it was gives way to the next. The dial is the share of blocks that have it (twice the dial under a half). A phrase in threes has its own last bar turned; four-bar and five-beat forms are left. |
+| `x_chords_more` (More chords) | The share of riddims with three or four chords over four bars where Melodic had given one or two (with Melodic low, as on techno, nine riddims in ten are one chord). Four progressions a mode, none with a diminished chord: the minors to the sixth and seventh or the fourth and fifth, the dorian to its major fourth and flat seventh, the phrygian to its flat second, the majors to the fourth and fifth. The bass, the chords and the leads follow. |
+| `feel_bass_b`, `feel_bass_c` | Two more bass styles on `feel_bass`'s scale, 0 not in the draw. A riddim draws among the preset's style, which counts twice, and those that are up, before anything is written from the style. The plan's labels name the style ("Now playing"); the Bass buttons stay the preset's. |
+
+The plan's label says ", its end on another note" and ", a turnaround
+bar" on the blocks that have them. Tests: `tests/suite/bassline.rs`;
+`parity.rs` cases 84 to 93 and passages 117 to 119.
+
 ## 7. The riddim
 
 A riddim is the unit of composition. It is generated whole from a single seed

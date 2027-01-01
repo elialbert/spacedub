@@ -111,6 +111,8 @@
 		var stabSteps, hatBar, kickBar, snareBars, organBar, skankBar, low;
 		var u, bars2, vary, restOdd, top, fill, asked, choose, fit, ix, altOf, basePhrase, render;
 		var xPhryg, xOff, xFour, xPoly, xFourFloor, xFast, xDancehall, xShort, xSubj, xHouseBpm, offbeat, pin, xMajor, hm, xSteppers, xAB;
+		// BASSLINE_VARIETY.md: each 0 is the riddim as it was.
+		var xUnlock, xNotes, xKind, xTurn, xChords, presetBass;
 		// The bass style's own random numbers.
 		var rb = rngMake.(ctx[\seedMix].(seed, 7270)), q = 8.collect { rb.value };
 
@@ -128,6 +130,8 @@
 		xDancehall = (feel[\dancehall] ? 0) > 0.5;
 		xMajor = (feel[\major] ? 0).clip(0, 1);
 		xSteppers = (feel[\steppers] ? 0).clip(0, 1);
+		xUnlock = (feel[\unlock] ? 0).clip(0, 1); xNotes = (feel[\notes] ? 0).clip(0, 1); xKind = (feel[\notesKind] ? 0).clip(0, 1);
+		xTurn = (feel[\turn] ? 0).clip(0, 1); xChords = (feel[\chords] ? 0).clip(0, 1);
 		// (A tempo pin, `x_tempo_pin`, rides in House tempo's slot: 60 or
 		// more is a tempo in BPM, and Slower, Faster and House tempo are
 		// then left out.)
@@ -215,6 +219,31 @@
 			r[\chords] = [chordOn.(0), chordOn.(degree2)];
 			r[\chordBars] = bars2;
 		};
+		// More chords (`x_chords_more`; BASSLINE_VARIETY.md): the odds that
+		// the riddim has three or four chords over four bars, whatever
+		// Melodic made of it (with Melodic low nearly every riddim was one
+		// chord, so a bass that is held to its root never left one note).
+		// One number from a generator of its own, and which progression is
+		// made out of it, so at 0 nothing about any riddim moves. Each
+		// mode has its own four, none with a diminished chord in it: the
+		// minors go to the sixth and the seventh, the dorian to its major
+		// fourth, the phrygian to its flat second, the majors to the
+		// fourth and the fifth.
+		{
+			var hc = rngMake.(ctx[\seedMix].(seed, 9940)).value;
+			if(hc < xChords) {
+				var progs = switch(r[\mode],
+					\dorian, { [[0, 0, 3, 6], [0, 3, 6, 3], [0, 6, 3, 0], [0, 0, 6, 3]] },
+					\phrygian, { [[0, 0, 5, 6], [0, 1, 0, 6], [0, 5, 1, 0], [0, 0, 1, 6]] },
+					\ionian, { [[0, 0, 3, 4], [0, 3, 0, 4], [0, 5, 3, 4], [0, 3, 4, 3]] },
+					\mixolydian, { [[0, 0, 3, 4], [0, 3, 0, 4], [0, 5, 3, 4], [0, 6, 3, 0]] },
+					{ [[0, 0, 5, 6], [0, 3, 5, 4], [0, 5, 3, 6], [0, 0, 3, 4]] });
+				var prog = progs[((((hc / xChords) * 61.7) % 1) * 4).floor.asInteger.min(3)], degs = [];
+				prog.do { |d| if(degs.includes(d).not) { degs = degs.add(d) } };
+				r[\chords] = degs.collect { |d| chordOn.(d) };
+				r[\chordBars] = prog.collect { |d| degs.indexOf(d) };
+			};
+		}.value;
 		cycle = r[\chordBars].size;
 
 		// Bass: one rhythm and one contour for the riddim, sung over
@@ -237,11 +266,24 @@
 		// Sparser: in some riddims every other bar is the downbeat alone.
 		restOdd = rf.value < (sparse * 0.4);
 		asked = (feel[\bass] ? 0).round.asInteger.clip(0, 20);
+		// A bass style drawn for the track (`feel_bass_b`, `feel_bass_c`;
+		// BASSLINE_VARIETY.md, step 4): the riddim draws among the
+		// preset's style, which counts twice, and the others that are up.
+		// Here, before anything is made of the style, and from a generator
+		// of its own: the riddim's length, tempo and drums are not its.
+		presetBass = asked;
+		{
+			var pool = [asked, asked] ++ [(feel[\bassB] ? 0).round.asInteger.clip(0, 20), (feel[\bassC] ? 0).round.asInteger.clip(0, 20)].select { |x| x > 0 };
+			if(pool.size > 2) { asked = pool[(rngMake.(ctx[\seedMix].(seed, 9950)).value * pool.size).floor.asInteger.min(pool.size - 1)] };
+		}.value;
 		low = lowMidi - r[\root];  // how far below the root the sub allows
 		top = low + (19 - (7 * still)).round.asInteger;
 		// House bass styles (`house roll`, `organ house`, `deep sub`) rely on
 		// octave jumps (`+12`); never fold them back down to the root.
 		if(asked >= 11) { top = top.max(12) };
+		// (And a locked style that is unlocked, `x_bass_unlock`: its turn
+		// to the fifth or the octave was folded back down onto the root.)
+		if((xUnlock > 0) and: { asked >= 6 }) { top = top.max(12) };
 		tones = { |chord|
 			// The chord's notes as semitones from the key's root, placed
 			// as low as the sub allows.
@@ -823,6 +865,212 @@
 				phrase = sort.(ph);
 			};
 
+			// ---- BASSLINE_VARIETY.md ---------------------------------------
+			// Unlock (`x_bass_unlock`, step 2): a locked style keeps its
+			// rhythm and is let to change pitch. Every `unlEvery` blocks (4
+			// at a touch of the dial, 1 with it and Restless full) the end
+			// of the second bar goes to another note of the chord for a
+			// block or two and comes back: a turnaround. What plays it is a
+			// copy: the plan's phrase is not touched. Three kinds: the last
+			// beat (all of it, so four sixteenths of a rolling bass move
+			// together); the last beat and the one before, to two notes;
+			// and, over half the dial, the first half of the second bar
+			// from the root to the fifth or the seventh. A chapter's first
+			// is always the first kind. Four numbers a block from a
+			// generator of its own. Not grime, which has a new figure
+			// every block.
+			var ru = rngMake.(ctx[\seedMix].(seed, 9970)), unlWait = 0, unlLeft = 0, unlKind = 0, unlTo = 2, unlTo2 = 4, unlN = 0, unlOn = false;
+			var unlEvery = (4 - (3 * xUnlock * (0.4 + (0.6 * restless)))).round.asInteger.clip(1, 4);
+			var unlock = { |ph|
+				var c = copy.(ph), z = 4.collect { ru.value }, tail;
+				if(unlLeft <= 0) {
+					if(unlWait <= 0) {
+						unlKind = if(unlN == 0) { 0 } { if(z[0] < 0.45) { 0 } { if((z[0] < 0.8) or: { xUnlock <= 0.5 }) { 1 } { 2 } } };
+						unlTo = altOf.(z[1], z[2]).min(topTone);
+						unlTo2 = if(unlTo == 2) { 4.min(topTone) } { 2 };
+						unlLeft = if((unlEvery >= 2) and: { z[3] < 0.35 }) { 2 } { 1 };
+						unlWait = unlEvery - unlLeft;
+						unlN = unlN + 1;
+					} { unlWait = unlWait - 1 };
+				};
+				unlOn = (unlLeft > 0) and: { c[1].notEmpty };
+				if(unlLeft > 0) { unlLeft = unlLeft - 1 };
+				if(unlOn) {
+					tail = c[1].select { |e| e[0] >= 12 };
+					if(tail.isEmpty) { tail = [c[1].last] };
+					if(unlKind == 2) {
+						c[1].do { |e| if((e[0] < 8) and: { e[1] == 0 }) { e[1] = if(unlTo == 2) { 2 } { 3.min(topTone) } } };
+					} {
+						tail.do { |e| e[1] = if(e[1] == unlTo) { 0 } { unlTo } };
+						if(unlKind == 1) {
+							// (Not a note the first part has just moved: where
+							// the bar ends in its third beat that note is the tail.)
+							c[1].do { |e| if((e[0] >= 8) and: { e[0] < 12 } and: { tail.any { |t| t === e }.not }) { e[1] = if(e[1] == unlTo2) { 0 } { unlTo2 } } };
+						};
+					};
+					c;
+				} { ph };
+			};
+			// More notes (`x_bass_notes`, step 3): a pass over a phrase as
+			// it is played, so it is the same for every style. It adds
+			// notes that are not the chord's:
+			//   an approach   a short note a semitone under or over a note,
+			//        on the sixteenth before it: into the next bar's first
+			//        note (half the bars at full, and half again as often
+			//        where the chord changes there), or into a note of this
+			//        bar (a quarter). Into a bar line the dub and dubstep
+			//        styles may take the flat seventh, a tone under.
+			//   a passing note   between two notes a third or more apart
+			//        with three sixteenths or more between them, a note of
+			//        the scale that is between them (half the bars).
+			//   an octave   a note of the second half of a bar up an
+			//        octave, or down where up is too high (a bar in four).
+			// `x_bass_notes_kind` picks: under a quarter all three, then
+			// approaches only, passing notes only, octaves only. An added
+			// note is short (three quarters of a sixteenth, a passing note
+			// one) and quiet (0.7 or 0.65 of the note it leads to). The
+			// note that was sounding there is cut to make room; where a
+			// short note already has the sixteenth, that note takes the
+			// pitch and nothing is added (a rolling bass has no room).
+			// A locked style gets nothing new on a step its kick has.
+			// Nothing is added under a note held over from the bar before,
+			// or where the kick lands under a long note, or into a note
+			// that is slid into. Nothing goes under the riddim's lowest
+			// note but one, or over its highest. Eight numbers a bar from
+			// a generator of its own (Switch-up's phrases have another).
+			var rn = rngMake.(ctx[\seedMix].(seed, 9980)), rn2 = rngMake.(ctx[\seedMix].(seed, 9981));
+			var floorOf = low + 1, ceilOf = low + 19, kickSteps = kickBar.collect { |e| e[0] };
+			var more = { |pat, gen, style|
+				var n = pat.size, out = pat.collect { |bar| bar.collect { |e| e.copy } };
+				var doApp = xKind < 0.5, doPass = (xKind < 0.25) or: { (xKind >= 0.5) and: { xKind < 0.75 } }, doOct = (xKind < 0.25) or: { xKind >= 0.75 };
+				var dubFam = (style <= 5) or: { [14, 15, 16, 19, 20].includes(style) };
+				var put = { |bi, slot, semi, lvl, len|
+					var at = out[bi].detect { |e| (e[0] - slot).abs < 1 }, held = out[bi].detect { |e| (e[0] < slot) and: { (e[0] + e[2]) > slot } };
+					var ok = out[(bi - 1) % n].any { |e| ((e[0] + e[2]) - 16) > slot }.not;
+					// (Where two notes are already sounding, a slide into a
+					// slide, there is no room to make.)
+					if(out[bi].count { |e| (e[0] < slot) and: { (e[0] + e[2]) > slot } } > 1) { ok = false };
+					if(ok and: { at.notNil }) {
+						if((at[2] <= 1.2) and: { at[0] > 0 } and: { at[4] == 0 }) { at[1] = semi };
+						ok = false;
+					};
+					// (A locked style is its rhythm: nothing new where its
+					// kick lands, and in the two rolling ones nothing new
+					// at all, only a sixteenth that takes another pitch.)
+					if(ok and: { style >= 6 } and: { [7, 9].includes(style) or: { kickSteps.any { |s| s == slot } } }) { ok = false };
+					// (A held note gives up four tenths of its length at the
+					// most: a drone cut in half is not a drone.)
+					if(ok and: { held.notNil }) {
+						if(((held[2] >= 4) and: { kickSteps.any { |s| s == slot } }) or: { (slot - held[0]) < 0.5 } or: { (slot - held[0]) < (0.6 * held[2]) }) { ok = false } { held[2] = slot - held[0] };
+					};
+					if(ok) { out[bi] = out[bi].add([slot, semi, len, lvl.round(0.01), 0]).sort { |a, b| a[0] < b[0] } };
+				};
+				var near = { |p, z, line|
+					var dn = (p - 1) >= floorOf, up = (p + 1) <= ceilOf;
+					if(line and: { dubFam } and: { z < 0.3 } and: { (p - 2) >= floorOf }) { p - 2 } {
+						if(dn and: { up.not or: { ((z * 7.3) % 1) < 0.6 } }) { p - 1 } { if(up) { p + 1 } { nil } } };
+				};
+				n.do { |bi|
+					var z = 8.collect { gen.value }, nb = out[(bi + 1) % n], was;
+					if(doOct and: { z[0] < (xNotes * 0.25) }) {
+						var c = out[bi].select { |e| (e[0] >= 8) and: { e[4] == 0 } };
+						if(c.notEmpty) {
+							var e = c[ix.(z[1], c.size)];
+							if((e[1] + 12) <= ceilOf) { e[1] = e[1] + 12 } { if((e[1] - 12) >= floorOf) { e[1] = e[1] - 12 } };
+						};
+					};
+					// (What is led to and passed between is the phrase's own
+					// notes, as they stand here, not one this pass has added.)
+					was = out[bi].collect { |e| e.copy };
+					if(doApp and: { nb.notEmpty } and: { nb[0][0] == 0 } and: { nb[0][4] == 0 }
+							and: { z[2] < (xNotes * 0.5 * if(r[\chordBars][bi % cycle] != r[\chordBars][(bi + 1) % cycle]) { 1.5 } { 1 }) }) {
+						var s = near.(nb[0][1], z[5], true);
+						if(s.notNil) { put.(bi, 15, s, nb[0][3] * 0.7, 0.75) };
+					};
+					if(doApp and: { z[3] < (xNotes * 0.25) }) {
+						var c = was.select { |e| (e[0] >= 2) and: { e[0] == e[0].floor } and: { e[4] == 0 } };
+						if(c.notEmpty) {
+							var e = c[ix.(z[4], c.size)], s = near.(e[1], (z[5] * 3.7) % 1, false);
+							if(s.notNil) { put.(bi, e[0] - 1, s, e[3] * 0.7, 0.75) };
+						};
+					};
+					if(doPass and: { z[6] < (xNotes * 0.5) }) {
+						var bar = was, done = false;
+						(bar.size - 1).do { |i|
+							var a = bar[i], b = bar[i + 1];
+							if(done.not and: { (b[1] - a[1]).abs >= 3 } and: { (b[0] - a[0]) >= 3 } and: { b[4] == 0 }) {
+								var lo = a[1].min(b[1]), hi = a[1].max(b[1]), mid = (a[1] + b[1]) / 2, best = nil;
+								((lo + 1) .. (hi - 1)).do { |s|
+									if(scale.includes(s.asInteger % 12) and: { best.isNil or: { (s - mid).abs < (best - mid).abs } }) { best = s } };
+								if(best.notNil) { put.(bi, a[0].floor + ((b[0] - a[0]) / 2).floor, best, b[3] * 0.65, 1); done = true };
+							};
+						};
+					};
+				};
+				out;
+			};
+			// The turnaround bar (`x_bass_turn`): the phrase is two bars,
+			// so it began again every two. With this up a block's phrase
+			// is written out to eight bars (under half the dial) or four
+			// (from half), and the last of them is another bar: its second
+			// half a fifth up (a fourth down where that is too high); or
+			// its last beat left empty but for a pickup into the one; or
+			// its last beat a fill of three sixteenths, the middle one an
+			// octave or a fifth up. One kind for the chapter. The dial is
+			// the share of blocks that have it (twice the dial under a
+			// half). One number a chapter and two a block from a generator
+			// of its own. Only a phrase laid out as it is or in threes (not
+			// four bars, whose fourth is empty, or five beats).
+			var rt = rngMake.(ctx[\seedMix].(seed, 9990)), turnKind = 0, turnOn = false;
+			var turn = { |pat, len|
+				var n = pat.size;
+				if(((len % n) != 0) or: { pat.every { |b| b.isEmpty } }) { turnOn = false; pat } {
+					var out = len.collect { |i| pat[i % n].collect { |e| e.copy } }, last, tries = 0, same = true;
+					var lift = { |p, by| if((p + by) <= ceilOf) { p + by } { if((p + by - 12) >= floorOf) { p + by - 12 } { p } } };
+					// (A kind that leaves this bar as it was, a fifth up where
+					// the bar has one note on the one, gives way to the next.)
+					while { same and: { tries < 4 } } {
+					last = out[len - 1].collect { |e| e.copy };
+					switch((turnKind + tries) % 4,
+						0, { last.do { |e| if((e[0] >= 8) and: { e[4] == 0 }) { e[1] = lift.(e[1], 7) } } },
+						1, {
+							var first = out[0].detect { |e| e[0] == 0 };
+							last = last.select { |e| e[0] < 12 };
+							last.do { |e| if((e[0] + e[2]) > 12) { e[2] = (12 - e[0]).max(0.5) } };
+							if(first.notNil) { last = last.add([15, first[1], 0.75, (first[3] * 0.7).round(0.01), 0]) };
+						},
+						{
+							var before = last.select { |e| e[0] < 12 }, ref = if(before.notEmpty) { before.last } { last.first };
+							last = before;
+							last.do { |e| if((e[0] + e[2]) > 12) { e[2] = (12 - e[0]).max(0.5) } };
+							if(ref.notNil) {
+								last = last ++ [[12, ref[1], 0.8, (ref[3] * 0.8).round(0.01), 0],
+									[13, lift.(ref[1], if(((turnKind + tries) % 4) == 2) { 12 } { 7 }), 0.8, (ref[3] * 0.7).round(0.01), 0],
+									[14, ref[1], 0.8, (ref[3] * 0.85).round(0.01), 0]];
+							};
+						});
+					same = last == out[len - 1];
+					tries = tries + 1;
+					};
+					out[len - 1] = last;
+					out;
+				};
+			};
+			// What a block's phrase goes through on its way out.
+			var fin = { |pat, style, form|
+				var p = pat;
+				if(xNotes > 0) { p = more.(p, rn, style) };
+				if(xTurn > 0) {
+					var z = 2.collect { rt.value };
+					turnOn = ((form == 0) or: { form == 3 }) and: { z[0] < if(xTurn < 0.5) { xTurn * 2 } { xTurn } };
+					// (In threes the phrase is six bars or twelve already:
+					// its last bar is the one.)
+					if(turnOn) { p = turn.(p, if(form == 3) { p.size } { if(xTurn < 0.5) { 8 } { 4 } }) };
+				};
+				p;
+			};
+			var chapStyles = List.new, played;
+
 			dims.do { |d| stale[d] = 0 };
 			r[\plan] = nBlocks.collect { |k|
 				var label, n = 0, applied = 0, ranked;
@@ -853,6 +1101,9 @@
 					}.value;
 					[\pitch, \place, \dur].do { |d| stale[d] = 0 };
 					marks = []; age = 0; kept = false;
+					unlWait = (unlEvery - 1).max(1); unlLeft = 0; unlN = 0;
+					if(xTurn > 0) { turnKind = ix.(rt.value, 4) };
+					chapStyles.add(style);
 					if((xSubj > 0) and: { style < 6 }) {
 						var long = nil;
 						if(phrase[0].notEmpty) { marks = marks.add([0, phrase[0].first[0]]) };
@@ -989,38 +1240,49 @@
 					} { phrase = grime.value };
 				};
 				history.add(copy.(phrase));
+				// (What is played: the plan's phrase, or a locked style's
+				// with its turnaround.)
+				unlOn = false; turnOn = false;
+				played = if((xUnlock > 0) and: { style >= 6 } and: { style != 17 }) { unlock.(phrase) } { phrase };
 				// Two basses: the first holds a long fundamental while a
 				// second, an octave up and with no sub in it, takes the
 				// phrase; or the second holds and the first keeps moving.
 				midPh = nil;
 				if(duet > 0) {
-					var moving = phrase.collect { |bar| bar.select { |e| e[0] > 0 } };
+					var moving = played.collect { |bar| bar.select { |e| e[0] > 0 } };
 					var hold = 2.collect { [[0, 0, 12, 1, 0]] };
 					if(count.(moving) < 2) { moving = [[[6, 2, 2, 0.8, 0], [10, 0, 2, 0.8, 0]], [[11, 4, 1.5, 0.8, 0], [14, 2, 2, 0.8, 1]]] };
 					if(duetKind == 0) {
 						phrases.add(render.(hold)); midPh = render.(moving, 12, form);
 					} {
-						phrases.add(render.(phrase, 0, form)); midPh = render.(2.collect { [[2, 2, 11, 0.8, 0]] }, 12);
+						phrases.add(fin.(render.(played, 0, form), style, form)); midPh = render.(2.collect { [[2, 2, 11, 0.8, 0]] }, 12);
 					};
 					duet = duet - 1;
 				} {
-					phrases.add(render.(phrase, 0, form));
+					phrases.add(fin.(render.(played, 0, form), style, form));
 				};
 				mids.add(midPh);
 				(bass: k, mid: if(midPh.notNil) { 1 } { 0 }, off: off, lean: lean, dyn: dyn, style: style, chap: (switches.size - 1).max(0),
 					label: ["drone", "answer", "pulse", "slide", "walk", "on the beat", "rolling 16ths", "offbeat pump", "dark gallop", "dancehall", "house roll", "organ house", "deep sub", "sub roller", "reese steps", "wobble", "grime", "log drum", "slides", "deep space"][style - 1] ++ " bass"
 						++ if((style == 17) and: { xAB }) { if(grimeN.odd) { ", A" } { ", B" } } { "" }
 						++ if(midPh.notNil) { ", two basses" } { "" } ++ if(label.notNil) { ", " ++ label } { "" }
+						++ if(unlOn) { ", its end on another note" } { "" } ++ if(turnOn) { ", a turnaround bar" } { "" }
 						++ ["", "", "", ", in threes", ", four bars", ", in five beats"][form]
 						++ if(offOne) { ", off the one" } { "" });
 			};
 			r[\bassPhrases] = phrases.asArray;
 			r[\midPhrases] = mids.asArray;
+			// (Switch-up's phrases get the added notes too, or the bass
+			// would come back from a drop barer than it left.)
+			if(xNotes > 0) { switches = switches.collect { |sw, i| more.(sw, rn2, chapStyles[i] ? 1) } };
 			r[\switches] = switches.asArray;
+			// (The style the track drew, where it is not the preset's.)
+			if(asked != presetBass) { r[\bassDrawn] = asked };
 		}.value;
 		// What the dials were, so the sequencer can tell a riddim that
 		// has been written again from the one it is playing.
-		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast, if(xDancehall) { 1 } { 0 }, xShort, xSubj, if(pin > 0) { pin } { if(xHouseBpm) { 1 } { 0 } }, (feel[\gap] ? 1).clip(0, 1), xMajor, xSteppers, if(xAB) { 1 } { 0 }];
+		r[\feel] = [slow, sparse, still, asked, (feel[\restless] ? 0.5), xPhryg, xOff, xFour, xPoly, if(xFourFloor) { 1 } { 0 }, xFast, if(xDancehall) { 1 } { 0 }, xShort, xSubj, if(pin > 0) { pin } { if(xHouseBpm) { 1 } { 0 } }, (feel[\gap] ? 1).clip(0, 1), xMajor, xSteppers, if(xAB) { 1 } { 0 },
+			xUnlock, xNotes, xKind, xTurn, xChords, presetBass];
 		r;
 	};
 

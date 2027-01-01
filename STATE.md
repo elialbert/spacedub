@@ -153,9 +153,55 @@ and what is not verified. Where the code is:
   a quota that old sessions' scratch has nearly filled, so give it
   `TMPDIR=state/tmp` (and run it on an engine just restarted).
 
+## Built on 2026-12-31, night: the critique's fixes, and the bass's notes
+
+Two jobs at Eli's word, both in both engines, neither heard. The live
+engine was off throughout (`state/off`): it loads all of it when he
+next turns it on.
+
+- **The critique of the creative batch** (`MORE_CREATIVE_SOUNDS.md`,
+  section 13; section 14 says what was done). Five bugs fixed: the voice
+  as a synth is a share of 32-bar stretches and no longer takes every
+  lead note; the desk's listening machines hear a strip by how open it
+  is (`gateBus` in `sdStrip`, `Strip::open`); 48 dB an octave after the
+  listening ring modulator; the glitch catch wraps inside its slice;
+  the ping-pong leaves the second echo head. Five new switches:
+  `x_vocode_mute`, `x_listen_throws`, `x_relay_sides`, `x_mutate_wide`,
+  `x_scale_wide`. The desk's machines were compared between the engines
+  (all within a decibel; the voice as a synth and the spring's share
+  not measured). `techno` and `tech house` have `x_world_rhythm` 0.2.
+- **`BASSLINE_VARIETY.md`**, all of it: `x_bass_unlock`, `x_bass_notes`,
+  `x_bass_notes_kind`, `x_bass_turn`, `x_chords_more`, `feel_bass_b`,
+  `feel_bass_c`, at 0 on every preset. All in `generate` of
+  `engine/riddim.scd` and `music/riddim.rs`; `spec.md`, "More variety in
+  the bass's notes". A riddim's recorded dials (`r[\feel]`, `Riddim::feel`)
+  are 25 numbers now: the six new ones after the nineteen, with the
+  drawn style in the fourth place and the preset's in the last.
+  `tests/suite/bassline.rs`; parity cases 84 to 93, passages 112 to 119.
+- **Thirty-three questions wait on `/ab`**, q286 to q318
+  (`docs/LISTENING.md`; the end of `ab/THESES.md` says what each batch
+  asks). Nothing of either job is in a preset but the palette on two.
+
+Things to know from the night:
+- **`git checkout FILE` to drop a debug line drops the whole file's
+  work.** Take the line out by hand.
+- **A preset's wander can hold a dial at 0 on a track** (`wr(...)` with
+  a share under 1: the singing drums and the listening effects on
+  `techno`). To measure such a dial set `x_wander` and `x_wander_move`
+  to 0, or a `--set` of it does nothing on half the tracks.
+- **`scripts/ab.py try` says THE SAME where a dial has nothing to act
+  on in those bars** (the turnaround on a track laid out in threes was
+  dead until it was made to act there): read its output before `add`,
+  which leaves such a question out without a word.
+- **sclang: every `var` before the first statement of its block.** Four
+  edits of the night failed to load for that; the dev engine says where.
+
 ## Next
 
-The next A/B session is prepared at the top of `ab/THESES.md` ("Next
+First: his answers to q286 to q318 (the bass's notes, and the choices
+left by the critique's fixes), into the presets by what he says.
+
+Then the A/B session prepared at the top of `ab/THESES.md` ("Next
 session: start here"): more dials wandering, less of the crunch and the
 warm grit, and the pencilled results into the presets at its end.
 

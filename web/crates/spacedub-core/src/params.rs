@@ -398,6 +398,9 @@ impl Desk {
         d.dial("x_subject", Func::None);
         // Grime in eight-bar A and B (`music/riddim.rs`): off at 0.
         d.dial("x_grime_ab", Func::None);
+        for k in ["x_bass_unlock", "x_bass_notes", "x_bass_notes_kind", "x_bass_turn", "x_chords_more", "feel_bass_b", "feel_bass_c"] {
+            d.dial(k, Func::None);
+        }
         d.dial("x_house_bpm", Func::None);
         // The frame's tempo, pinned (riddim.rs): off under 60.
         d.dial("x_tempo_pin", Func::None);

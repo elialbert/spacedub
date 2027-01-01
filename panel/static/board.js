@@ -322,7 +322,9 @@ function grab(box, key, toX, toV, redraw, span) {
   // A step of so many hundredths of the turn: the wheel's, and the arrow keys'.
   box._step = (n, fine) => {
     if (dk[key] === undefined || box._held) return;
-    const v = toV(clamp(toX(dk[key]) + n * (fine ? 0.002 : 0.01)));
+    // (A dial that picks a bass style goes a whole style at a step.)
+    const v = /^feel_bass_[bc]$/.test(key) ? Math.max(toV(0), Math.min(toV(1), Math.round(dk[key]) + Math.sign(n)))
+      : toV(clamp(toX(dk[key]) + n * (fine ? 0.002 : 0.01)));
     movedAt = Date.now();
     took(key); P(key, v); draw(key);
     if (!tipAt || !tipAt.stay) tipShow(box, tipAt && tipAt.node === box ? tipAt : { key });

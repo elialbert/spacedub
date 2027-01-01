@@ -130,6 +130,14 @@ impl Controller {
             major: round_to(self.get("x_major"), 0.05),
             steppers: round_to(self.get("x_steppers"), 0.05),
             ab: if self.get("x_grime_ab") > 0.5 { 1.0 } else { 0.0 },
+            // (BASSLINE_VARIETY.md.)
+            unlock: round_to(self.get("x_bass_unlock"), 0.05),
+            notes: round_to(self.get("x_bass_notes"), 0.05),
+            notes_kind: round_to(self.get("x_bass_notes_kind"), 0.05),
+            turn: round_to(self.get("x_bass_turn"), 0.05),
+            chords: round_to(self.get("x_chords_more"), 0.05),
+            bass_b: round1(self.get("feel_bass_b")),
+            bass_c: round1(self.get("feel_bass_c")),
             // (A tempo pin of 60 BPM or more rides in House tempo's slot.)
             house_bpm: if self.get("x_tempo_pin") >= 60.0 { round1(self.get("x_tempo_pin")) } else if self.get("x_house_bpm") > 0.5 { 1.0 } else { 0.0 },
         }

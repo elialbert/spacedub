@@ -139,7 +139,7 @@ try {
   check(look.cells >= 20 && look.vals === look.cells && look.next === 'The break' && look.strip[0] === 'Kick' && look.strip[1] === 4 && look.strip[2] === 1 && look.shut === 0,
     'the board looks closer at a module and at a strip, with every value', JSON.stringify(look));
   check(look.hits >= 26 && look.dim > 300 && look.cond[0] === 1 && look.cond[1] === 0 && look.cond[2] === 1 && look.nudge && look.help >= 15 && look.still,
-    'the board finds controls by name, and its keys work (C, the arrows, ?, Esc)');
+    'the board finds controls by name, and its keys work (C, the arrows, ?, Esc)', JSON.stringify(look));
   // The board is the one view: up from the load, a list on a phone's
   // screen, and the page's own parts in a sheet.
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
@@ -220,7 +220,8 @@ try {
     + ':' + ['x_tempo_pin', 'x_reese_move', 'x_pad', 'x_rave', 'x_mic_stretch', 'x_mc_fast', 'x_rewind'].filter(k => SD.st.spec[k]).length;`);
   // (Two switches since New ground, batch 4: Double time and the second
   // set of breaks. That batch's other dials are on the page too.)
-  check(bk === '7:2:7', 'the break has its group, and the other new dials are there', bk);
+  // (Nine since 2026-12-31: the break's clap and the snare in its place.)
+  check(bk === '9:2:7', 'the break has its group, and the other new dials are there', bk);
   const g4 = await js(`return ['x_kit', 'x_machine_perc', 'x_gate', 'x_break_set', 'x_steppers'].filter(k => SD.st.spec[k]).length + ':' + [...document.querySelectorAll('#pList button')].filter(b => ['electro', 'dancehall', 'steppers'].includes(b.textContent)).length;`);
   check(g4 === '5:3', 'machine drums, machine percussion, the gated room, the second set and Steppers are dials, and their three presets are listed', g4);
   // Story (`STORY_PLAN.md`): a group of eight dials, the key change's two
@@ -229,7 +230,8 @@ try {
   // with the chords.
   const sy = await js(`return document.getElementById('dStory').children.length
     + ':' + ['x_once', 'x_switch', 'x_drop_trip', 'x_intro', 'x_arc', 'x_saved', 'x_outro', 'x_motif', 'x_key', 'x_key_move', 'x_brake_key', 'x_hold_key', 'x_echo_bass', 'x_half_drop', 'x_major'].filter(k => SD.st.spec[k]).length;`);
-  check(sy === '14:15', 'the Story group has its fourteen dials, and Major keys is there', sy);
+  // (Seventeen since the creative batch: the fakeout's, the stereo story and the glitch catch are in it.)
+  check(sy === '17:15', 'the Story group has its seventeen dials, and Major keys is there', sy);
   // New ground, batches 7 and 8: the ring modulator, Beatless, slowing into
   // the wash and the tempo lift are dials on the page and knobs on the
   // board, and `ambient dub` is listed.

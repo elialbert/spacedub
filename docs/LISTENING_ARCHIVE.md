@@ -213,3 +213,29 @@ Found and left, because each changes what he has tuned by ear. Ask him which to 
 - "Too many drops" on the house presets: Breakdowns came down to 40 to 50% there.
 - `dubstep` is his own save from the panel: the file is his. He renamed `dub tech` to `techno` and `atmospheric` to `atmo dnb`.
 - Choices made for him that he may want otherwise: recordings are kept until he deletes them (since 2026-12-29; they went after 24 hours before); headlines are titles of today's articles and podcast episodes in a British male Kokoro voice (`news_voice` in `config/local.yaml`); `docs/ANSWERS.md` is committed, and the repo is public.
+
+---
+
+(Moved here 2026-12-31, night: heard and answered as q229 to q285.)
+
+## The creative batch (built 2026-12-31 evening, none of it heard)
+
+Your spec, `MORE_CREATIVE_SOUNDS.md`, is built: twenty-four dials, all at
+0 on every preset you had. Three ways to hear it:
+
+1. **`/ab`, q229 on**: fifty-six questions (weird leads, your voice,
+   the vocoder, space, the story, the playgrounds; the last six are the
+   three parts built after the rest: the first repeat on the other side,
+   the backwards ghost, the pad's sides).
+2. **Eight presets under "Playgrounds"** in the list, each a preset you
+   know with several of the new things up: `eski grime v2`, `zion choir`,
+   `iron tunnel`, `acid throat`, `berlin ghost`, `gnawa sub`, `glitch box`,
+   `alien drift`.
+3. **Wildcard** (Story): the share of tracks that get one of the new
+   things as a guest, named in "This track:". Nothing else to set.
+
+What to tell the agents: which are cheesy or annoying (two of those on a
+thing and it is taken out, by the spec's rule), and which are "cool, but
+not all track" (those go to the relay, a spotlight or the wildcard). The
+end of `ab/THESES.md` says where the build is not the spec's letter.
+

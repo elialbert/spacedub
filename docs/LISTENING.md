@@ -15,26 +15,28 @@ and singing drums wander inside ranges you gave; the fakeout leaves the
 bass alone. None of that has been heard. Listen to techno first: it
 changed most. The end of `ab/THESES.md` lists the agent's guesses.
 
-## The creative batch (built 2026-12-31 evening, none of it heard)
+## Overnight, 2026-12-31: two things, neither heard
 
-Your spec, `MORE_CREATIVE_SOUNDS.md`, is built: twenty-four dials, all at
-0 on every preset you had. Three ways to hear it:
+**On `/ab`, q286 to q318.** Thirty-three questions.
 
-1. **`/ab`, q229 on**: fifty-six questions (weird leads, your voice,
-   the vocoder, space, the story, the playgrounds; the last six are the
-   three parts built after the rest: the first repeat on the other side,
-   the backwards ghost, the pad's sides).
-2. **Eight presets under "Playgrounds"** in the list, each a preset you
-   know with several of the new things up: `eski grime v2`, `zion choir`,
-   `iron tunnel`, `acid throat`, `berlin ghost`, `gnawa sub`, `glitch box`,
-   `alien drift`.
-3. **Wildcard** (Story): the share of tracks that get one of the new
-   things as a guest, named in "This track:". Nothing else to set.
+- q286 to q292, "Fixes of the creative batch": the critique at the end
+  of `MORE_CREATIVE_SOUNDS.md` was worked through (its section 14 says
+  what was done). What you will notice without a question: techno plays
+  its throat, zap and swarm now (your voice as a synth had been taking
+  every lead note; it has four stretches in ten), and the singing
+  drums, the drums that talk and the listening effects stop when the
+  drums are cut. The seven questions are the choices that are yours:
+  the flare on throws, the voice under the vocoder, a relay's sides,
+  the Hijaz on the arpeggio, the evolving cell on the acid line, the
+  fakeout as rebuilt, and acid throat's lead.
+- q293 to q318, "Bass notes": `BASSLINE_VARIETY.md` is built, seven
+  dials under Bass and Chords, all at 0 everywhere. Long clips (16 to
+  32 bars): listen to the bass's notes, on headphones or the big
+  speakers. The first four ask what the dials you already had can do.
 
-What to tell the agents: which are cheesy or annoying (two of those on a
-thing and it is taken out, by the spec's rule), and which are "cool, but
-not all track" (those go to the relay, a spotlight or the wildcard). The
-end of `ab/THESES.md` says where the build is not the spec's letter.
+**What to tell the agents.** For each bass dial: which presets, how
+much, or "take it out". For q313 to q316: every style a preset's tracks
+could also have. Nothing is in a preset until you say.
 
 ## Before anything
 

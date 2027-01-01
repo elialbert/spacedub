@@ -1,6 +1,7 @@
 //! Every integration test in one binary: one link, and libtest runs them
 //! all side by side. `scripts/test.sh` says which are run when.
 mod bass;
+mod bassline;
 mod between;
 mod contemporary;
 mod creative;

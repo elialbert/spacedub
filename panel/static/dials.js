@@ -72,6 +72,14 @@ function buildDials() {
     });
     $('cBass').appendChild(b);
   });
+  // BASSLINE_VARIETY.md: more variety in the bass's notes. Each at 0 is the bass as it was.
+  UNIT.bassn = v => Math.round(v) < 1 ? 'not in the draw' : BASS[Math.min(20, Math.round(v))][0];
+  ctl('dBass', 'feel_bass_b', 'A second bass style: some tracks take this style in place of the one chosen above. A track draws among the one above, which counts twice, and the second and third, so with both up it has half the tracks and these a quarter each. Now playing names the style a track has', 'bassn');
+  ctl('dBass', 'feel_bass_c', 'A third bass style: as the second', 'bassn');
+  ctl('dBass', 'x_bass_unlock', 'Unlock: for the styles that never leave their rhythm (On the beat and every style after it but Grime). The end of the second bar goes to another note of the chord (the fifth, the seventh or the octave, by Melodic) for eight or sixteen bars and comes back, once in thirty-two bars at a touch and every eight with this and Restless full; over 50% sometimes the first half of that bar instead. The rhythm is not touched', 'pct');
+  ctl('dBass', 'x_bass_notes', 'More notes: notes that are not the chord\'s. A short quiet note a semitone under or over the next one, on the sixteenth before it (into a bar line the dub and dubstep styles may take the flat seventh); a note of the scale between two notes a third or more apart; a note of the second half of a bar up an octave. How often: at 100% about one added note a bar and an octave in four bars', 'pct');
+  ctl('dBass', 'x_bass_notes_kind', 'More notes, which kinds: under 25% all three; to 50% the approach notes only; to 75% the passing notes only; above that the octaves only', 'pct');
+  ctl('dBass', 'x_bass_turn', 'Turnaround bar: the bass\'s phrase is two bars, over and over. With this up the last bar of eight (under 50%) or of four (from 50%) is another bar: its second half a fifth up, or its last beat empty but for a pickup, or its last beat a fill of three sixteenths. One kind for some minutes. (A phrase in threes has its own last bar turned; four-bar phrases and five-beat figures are left.) The dial is the share of eight-bar blocks that have it (twice the dial under 50%)', 'pct');
   ctl('dBass', 'bass_presence', 'Bass presence: from a bare sub tone to a bass you can hear', 'pct');
   ctl('dBass', 'feel_wander', 'Wander: how far the bass roams between its characters', 'pct');
   ctl('dBass', 'x_persona', 'Personalities: from a blend of all five to one at a time', 'pct');
@@ -286,6 +294,7 @@ function buildDials() {
   ctl('dDrums', 'x_world_rhythm_c', 'A third groove palette: as the second', 'pct');
   ctl('dDrums', 'x_mutate', 'Evolving cell: every four bars a hit of the voice\'s and the ostinato\'s figure may be dropped (12%), added softly (6%), moved to another note (15%) or doubled (10%); 1.8 times as likely in the last four bars of sixteen; the first four are always the figure as written. On the voice, the lead\'s ostinato and (by the switch below) the acid sequence and the clicks', 'pct');
   ctl('dDrums', 'x_mutate_wide', 'Evolving cell, on the sequence and the clicks too: with Evolving cell up, the acid sequence and the clicks and taps change in the same way (a note left out, a soft one added, doubled, and the sequence\'s pitch moved). At 0 only the voice and the lead\'s ostinato change, as at first', 'pct');
+  ctl('dChords', 'x_chords_more', 'More chords: the share of tracks with three or four chords over four bars (the minors to the sixth and seventh, or the fourth and fifth; the dorian to its major fourth; the phrygian to its flat second) where they would have had one or two. The bass follows the chords, so its root moves. With Melodic low nearly every track is one chord', 'pct');
   ctl('dChords', 'x_exotic_scale', 'Scale of the leads and the voice: by thirds, the riddim\'s own; Hijaz (flat second, major third); double harmonic (raised fourth); the riddim\'s own with whole tones in the four bars before a drop. The bass and chords do not change', 'pct');
   ctl('dChords', 'x_scale_wide', 'Scale, on the arpeggio and the singing drums too: with Hijaz or the double harmonic chosen above, a note of the arpeggio, and of the chord the singing drums and the vocoder are tuned to, that is not in the scale moves a semitone to one that is. At 0 only the leads and the voice are in the scale, as at first', 'pct');
   ctl('dChords', 'x_exotic_scale_b', 'A second scale: one track in three takes this one in place of Scale (the same scale of values). At 0 none does', 'pct');
