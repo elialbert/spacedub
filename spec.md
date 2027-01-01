@@ -4751,7 +4751,7 @@ seconds. The page's volume slider goes down from the ceiling and never up.
 | Dials, presets, station | Files in `config/` and `state/` | This browser (`localStorage`); presets go to and from files |
 | Marks | `marks/marks.jsonl` and `renders/` | This browser; the clip and the records are saved as files from the Listen tab |
 | Tape in | `reference/tape/` | A file picker: one file, or four stems |
-| Your voice | Sent to the computer | Stays on the device (twelve, a day each) |
+| Your voice | Sent to the computer | Stays on the device (the newest twelve play; kept until deleted). **Bring in files** (2027-01-01) takes audio files chosen on the device as recordings: each made one channel, cut at ten seconds and levelled as a take is, dated by a panel recording's name where it has one, kept once however often it is brought in. The site is public, so the house's recordings never go by way of it or the repo: they are put on the device by hand |
 | The lean | The panel fetches two addresses | The page fetches them: each must allow it (CORS) |
 | Headlines | The library tool and Kokoro | Lines typed in, and lines fetched from an address (plain text, a feed's titles, the sentences in any JSON, or `@name` for a Bluesky account's posts), spoken by eSpeak in the page. A browser that has been told nothing reads Eli's public daily file, for the lean and for the lines |
 | Strips | 24, or 21 with one tape file | Always 25: `tape` and the four stems |

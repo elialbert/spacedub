@@ -11,6 +11,7 @@
 # Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
 # From the A/B page (2026-12-30, Eli's answers; ab/THESES.md has each): the lead a kora (q058).
 # Spread (Eli, 2026-12-31: 50% on the four presets he was asked, then 'add spread to the other presets yes'): x_spread 0.5. Not heard on this preset.
+# The space chopper (Eli, 2027-01-01, of q254 'a sweet technique and we need a lot more of it' and q255 '25-50 range': 'extend those choices for me'): x_space_chop 0.4 (was 0), which Wander keeps between 25% and 50% a track. Extended by the agent from berlin chord and psydub; not heard on this preset.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 0.5
@@ -294,6 +295,7 @@ x_saved: 0.5
 x_shaker: 0.45
 x_sigh: 0.45
 x_siren: 0.65
+x_space_chop: 0.4
 x_space_duck: 0.0
 x_spread: 0.5
 x_squelch: 0.12

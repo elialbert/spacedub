@@ -40,11 +40,11 @@ could also have. Nothing is in a preset until you say.
 
 ## 2027-01-01: two more batches on `/ab`, neither heard
 
-- **q319 to q337, the space chopper** (the gated echo and chamber you
-  liked on q254), on nineteen more presets: as now, 25% and 50%. A
-  preset you say yes to gets it wandering between those. On the eight
-  dub presets the clips have the dubbing hands on, because there the
-  chopper is heard only on a throw.
+- **The space chopper is in nineteen more presets** (40%, wandering
+  25 to 50), extended from your two yeses; not heard on any of them.
+  Two questions are left as a check, q319 (`dub plate`) and q320
+  (`steppers`), where it changes most: it gates the echo of a throw.
+  Say if a preset should lose it.
 - **q338 to q347, "The five left over"**: the five parts of
   `MORE_CREATIVE_SOUNDS.md` that had been left are built, each with a
   dial at 0. The bass rippling the tunnel and the phaser; a glitch
@@ -52,6 +52,10 @@ could also have. Nothing is in a preset until you say.
   acid line or the vocoder has the first voice; pure tuning on the
   swarm and the sigh; the stereo story wider in the wash and on a
   choir's bloom. Headphones for the last two.
+
+**Recordings into the browser version**: Outside tab, **Bring in
+files**, and choose the audio files on that device. They stay in that
+browser; the site is public, so they are never sent through it.
 
 ## Before anything
 

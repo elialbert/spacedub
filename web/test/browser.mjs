@@ -347,6 +347,19 @@ try {
   await js(`SDRec.toggle(); return true;`);
   await until(`SDRec.state() === 'idle'`, 8000, 'the recording to be kept');
   check(await js(`return SD.st.outside.mic;`) === 1, 'a recording is kept', await js(`return SDRec.note();`));
+  // A recording brought in from a file: a second of a tone as a WAV,
+  // named as the panel names one.
+  const brought = await js(`
+    const sr = 48000, n = sr, b = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+    b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); w(36, 'data'); b.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) b.setInt16(44 + i * 2, Math.sin(i * 0.05) * 8000, true);
+    const f = new File([b.buffer], 'rec-20261229-185956-b34c.wav', { type: 'audio/wav' });
+    const got = await SDRec.bring([f]); await SDRec.bring([f]);
+    const out = got + ':' + SDRec.list().length + ':' + SDRec.list().filter(r => r.id.startsWith('file-')).length + ':' + SDRec.note();
+    await SDRec.forgetOne('file-' + f.name);
+    return out;`);
+  check(String(brought).startsWith('1:2:1:'), 'a file is brought in as a recording, once', brought);
   await sleep(8000);
   // (The fake microphone beeps, with quiet between, and a piece is cut
   // from anywhere in the recording: one that falls in the quiet lights

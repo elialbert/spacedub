@@ -321,7 +321,8 @@
     <div class="row"><button id="recBtn" class="rec" style="min-height:64px;font-weight:600">Record</button></div>
     <div class="dim" id="recTxt"></div>
     <div id="recList"></div>
-    <div class="row" style="margin-top:8px"><button id="recPlay">Play a piece now</button><button id="recForget" class="nowait">Forget them all</button></div>
+    <div class="row" style="margin-top:8px"><button id="recPlay">Play a piece now</button><button id="recBring" class="nowait">Bring in files</button><button id="recForget" class="nowait">Forget them all</button></div>
+    <input type="file" id="recFile" accept="audio/*,.wav" multiple hidden>
     <div class="row" id="oMicSw"></div>
     <div id="oMicCtl"></div>
     <h3>HEADLINES</h3>
@@ -1363,6 +1364,9 @@ $('recForget').onclick = async () => {
   SDRec.setNote('Forgotten.'); renderOutside();
 };
 $('recBtn').onclick = () => SDRec.toggle();
+// (Recordings from files of this device: they stay in this browser.)
+$('recBring').onclick = () => $('recFile').click();
+$('recFile').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) { await SDRec.bring(fs); renderOutside(); } };
 SDRec.onchange(renderOutside);
 SDOut.onchange(renderOutside);
 $('newsSave').onclick = () => { SDOut.setLines($('newsLines').value, $('newsUrl').value); $('newsUrl').value = SDOut.feed(); $('newsTxt').textContent = 'Speaking…'; };

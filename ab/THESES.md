@@ -937,3 +937,42 @@ until he answers. Guesses of the agent's in them: the ripple's amounts
 (15% of the tunnel's brightness, 35% of the phaser's place), the just
 intervals (five-limit, the minor seventh as 9/5), the bloom's four
 sixteenths.
+
+## 2027-01-01, later: extending what he chose
+
+Eli: "i keep asking for wandering but it's still opt in", then "going by
+what i've already chosen, you can extend those choices for me? if im
+just going to be saying yes to almost all of 62 questions we can
+shortcut". He stays with opting in; he does not want to be asked preset
+by preset for a thing he has already said yes to.
+
+**Done.** The space chopper at 0.4 in nineteen more presets (q254, q255;
+q321 to q337 retired, q319 and q320 kept as a check on dub plate and
+steppers).
+
+**His record.** Of 124 answers where A was "as it is": the new thing 103
+times, as it is 21. In the creative batch (q229 to q285) the only noes
+were the singing drums on techno (q250), the double harmonic on psydub
+(q237), the evolving cell for a whole track (q243), one lead on
+footwork (q236) and a doubt about the throat (q274).
+
+**Offered, not done** (each a yes on two genres, so by the standing rule
+it may go to the rest of its family; none is outside techno, the
+playgrounds and the presets asked):
+
+| What | He said yes on | Would go to |
+|---|---|---|
+| Ping-pong, wandering 50 to 80 | dub plate, techno | the dub and techno families |
+| Glitch catch | techno, footwork | the presets with a drum machine's beat |
+| Spotlights | techno, dub plate | every preset with the story on |
+| Movement at 50 | techno, psydub, berlin chord | every preset that has Spread |
+| The drums talk at 25 | techno, berlin chord | the techno family |
+| The collage at 50 | techno, dub plate | every preset (heard only with recordings) |
+| The voice as a synth | techno, halftime | not clear: 40 on one, 90 on the other |
+
+Yes once only, so not offered: the stereo story, a relay, creeping in,
+effects that listen, the choir. And the wildcard (`x_wildcard`, at 0 on
+every preset) would do most of what he is asking for with one dial: a
+share of tracks get one of eleven things he has said yes to, at the
+level he chose, named in "Now playing".
+

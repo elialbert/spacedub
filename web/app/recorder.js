@@ -123,11 +123,45 @@ window.SDRec = (() => {
     timer = setTimeout(finish, SECONDS * 1000);
   }
 
+  // Recordings brought in from files of this device (2027-01-01, Eli: "copy
+  // my current batch of active recordings over to the web version"). The
+  // site is public and a recording is a voice of the house, so they do not
+  // come by way of it: the files are put on the device by hand and chosen
+  // here, and like one taken here they are kept in this browser and go
+  // nowhere. Each is read by the browser, made one channel, cut at the
+  // same ten seconds, and tidied as a take is. Its time is the one in a
+  // panel recording's name (rec-YYYYMMDD-HHMMSS), else the file's, so the
+  // newest twelve here are the newest there; the same file brought in
+  // twice is kept once.
+  async function bring(files) {
+    if (state !== 'idle') return 0;
+    set('saving', '');
+    const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    let n = 0, bad = 0;
+    for (const f of files) {
+      try {
+        const raw = await f.arrayBuffer();
+        const buf = await new Promise((ok, no) => { const p = new AC(1, 1, 48000).decodeAudioData(raw, ok, no); if (p && p.catch) p.catch(no); });
+        const sr = buf.sampleRate, len = Math.min(buf.length, sr * SECONDS), x = new Float32Array(len);
+        for (let ch = 0; ch < buf.numberOfChannels; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < len; i++) x[i] += d[i] / buf.numberOfChannels; }
+        const pcm = tidy(x, sr);
+        if (!pcm) { bad++; continue; }
+        const m = /(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)/.exec(f.name);
+        const at = m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime() : (f.lastModified || Date.now());
+        await SD.idb.put('recordings', { id: 'file-' + f.name, createdAt: at, sampleRate: sr, pcm });
+        n++;
+      } catch (e) { bad++; }
+    }
+    await sync();
+    set('idle', (n ? n + ' brought in' : 'None brought in') + (bad ? ', ' + bad + ' could not be read.' : '.'));
+    return n;
+  }
+
   // One taken or deleted in another tab of this browser is found here.
   setInterval(() => { if (state === 'idle' && SD.context()) sync(true); }, 300e3);
 
   return {
-    toggle, sync, forget, forgetOne, list: () => listed,
+    toggle, sync, forget, forgetOne, bring, list: () => listed,
     can: () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioWorkletNode),
     state: () => state, note: () => note, setNote(n) { note = n; },
     onchange(f) { onchange = f; },

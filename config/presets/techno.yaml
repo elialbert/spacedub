@@ -19,6 +19,7 @@
 # Eli, 2026-12-31: 'realistic claps in general should be used very sparingly': x_some_clap 0.05 (one track in twenty), and that one the machine's clap (x_clap_machine 1 where the preset had no clap of its own).
 # Eli, 2026-12-31 evening, on headphones (q229 to q270): the lead is the throat, and on some tracks the eski zap or the swarm; on an ostinato, or in fog calls; rough 50%. His voice: collage 50%, its figures Brazil's, the bells or the Gnawa lope; as a synth 40%. The drums talk at 25%. Ping-pong around 65% (it wanders 50 to 80). Movement 50%, glitch catch, stereo story, spotlights, relay, volume story on; a plot twist on one track in two.
 # Fix of 2026-12-31, night (MORE_CREATIVE_SOUNDS.md, section 13): the groove palette's own choice is Brazil (x_world_rhythm 0.2, was 0), so that on the tracks that draw it the lead's ostinato, the space chopper and the vocoder's steps are on the figures the voice already has (x_mic_brazil 1), not the old ones. Not heard.
+# The space chopper (Eli, 2027-01-01, of q254 'a sweet technique and we need a lot more of it' and q255 '25-50 range': 'extend those choices for me'): x_space_chop 0.4 (was 0), which Wander keeps between 25% and 50% a track. Extended by the agent from berlin chord and psydub; not heard on this preset.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -323,6 +324,7 @@ x_snare_build: 0.0
 x_some_clap: 0.05
 x_some_clave: 0.15
 x_some_shaker: 0.35
+x_space_chop: 0.4
 x_space_duck: 9.0
 x_spotlight: 1.0
 x_spread: 0.6

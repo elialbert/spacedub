@@ -18,6 +18,7 @@
 # A/B of 2026-12-31 (q209 to q215): x_mic_brazil 1; the horn alone stays ('like this').
 # Eli, 2026-12-31: 'realistic claps in general should be used very sparingly': x_some_clap 0.05 (one track in twenty), and that one the machine's clap (x_clap_machine 1 where the preset had no clap of its own).
 # Eli, 2026-12-31 evening, on headphones (q240, q241, q252, q268, q281): the choir 100% with the collage 50%; ping-pong around 65% (50 to 80); spotlights on; an old tape with its backwards ghost.
+# The space chopper (Eli, 2027-01-01, of q254 'a sweet technique and we need a lot more of it' and q255 '25-50 range': 'extend those choices for me'): x_space_chop 0.4 (was 0), which Wander keeps between 25% and 50% a track. Extended by the agent from berlin chord and psydub; not heard on this preset.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -306,6 +307,7 @@ x_siren: 0.55
 x_some_clap: 0.05
 x_some_clave: 0.12
 x_some_shaker: 0.3
+x_space_chop: 0.4
 x_space_duck: 0.0
 x_spotlight: 1.0
 x_spread: 0.5

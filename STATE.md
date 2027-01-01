@@ -235,6 +235,24 @@ document). Not heard. The live engine was off (`state/off`).
   presets it is heard only with the hands on, and `ambient dub` has
   none (beatless).
 
+## 2027-01-01, later: his choices extended, and recordings into the browser
+
+- **The space chopper is in nineteen more presets** (`x_space_chop` 0.4,
+  which Wander keeps at 25 to 50), at his word: "going by what i've
+  already chosen, you can extend those choices for me". Each file's
+  header says so and that it was not heard there. q321 to q337 are
+  retired; q319 (dub plate) and q320 (steppers) stay, as a check on the
+  two presets where it changes most (it gates the echo of a throw).
+- **The record he was going by**: of 124 answers where A was "as it is",
+  he took the new thing 103 times. Almost none of the creative batch is
+  outside techno, the playground presets and the presets he was asked
+  on (`ab/THESES.md`, the last section, has the table).
+- **"Bring in files"** on the browser version's Outside tab
+  (`SDRec.bring` in `web/app/recorder.js`): audio files chosen on the
+  device become recordings in that browser. Nothing of `recordings/`
+  goes in the repo or through the site, which is public: he moves the
+  files himself (Taildrop, or any way he likes).
+
 ## Next
 
 First: his answers to q286 to q347 (the bass's notes, the choices left
