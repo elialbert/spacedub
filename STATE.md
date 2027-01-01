@@ -5,37 +5,119 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
-## The visualizer (branch `visualizer`, 2027-01-01): a proof of concept on both engines
+## The visualizer: handoff (branch `visualizer`, 2027-01-01, 12:50)
 
 This branch is not `main`: Eli asked for a worktree
-(`~/Projects/spacedub-visualizer`) and a branch. `VISUALIZER_SPEC.md` is
-his spec; its section 11 is the contract as built, and wins over
-section 2.
+(`~/Projects/spacedub-visualizer`) and a branch. Everything is committed
+and pushed. `VISUALIZER_SPEC.md` is his spec; section 11 is the contract
+as built and wins over section 2.
 
-- **Built**: both engines make a score on demand and a small clock
-  (`engine/seq.scd` and `conductor.scd`, `viz.rs` and
-  `viz_builds`/`viz_keys` in the Rust conductor; `panel/server.py` has
-  `/api/viz-score`; `SD.vizNow()` in `bridge.js`). `panel/static/viz.js`
-  is the VIZ button (the board's top, the classic header, key V, `?viz`)
-  and the layer; `panel/static/viz/` is the director, the engine, the
-  optics, the 67 signatures and one world, Zion Orbital. The other nine
-  worlds are played by Zion in their presets' own colours.
-- **Checked**: `scripts/test.sh` (234 pass), `web/test/browser.mjs`,
-  and `web/test/viz.mjs` against the browser engine and against the dev
-  panel (`VIZ_URL=http://127.0.0.1:8470/ NOSTART=1`, with the dev band
-  playing). `scripts/check-viz-score.py`: the two engines' scores are
-  the same on six cases. `panel/static/viz/dev.html` is a harness with
-  a fixture score and a scrub bar (`?bar=31.8&preset=space echo`).
-- **Not done**: Eli has not seen it move. Nine worlds. The station's
-  switch of worlds waiting for the airlock. Reduced motion is honoured
-  but not looked at. The phone stream's delay is applied but was never
-  run with a real stream. Real frame times on a phone: every picture so
-  far was drawn in software at 50 to 100 ms a frame.
-- **The dev engine is one for all worktrees** (`dev-engine.sh` finds any
-  of them): the session on `main` stopped this one's twice. Look at
-  whose it is before `stop`.
+**Next, at his word ("yeah let's try the rebuild. go for it"): one
+painted world as a prototype, beside the current one, for him to
+compare on the laptop and the phone before anything else is rebuilt.**
+Take the Gravity Well, the one he liked. What was agreed:
+
+- **Why.** The five worlds are 3D scenes of solid things, softened
+  afterwards. A solid thing ends on an edge, so every hard line he
+  found was patched (in a world, then in the optics), and each patch
+  cost more of the GPU. His words: "we're burning too much cpu/gpu. on
+  the other hand it's not even looking all that good. the
+  ideas/executions are solid and the potential is there, but im seeing
+  some issues in approach."
+- **What.** Draw light, not objects. One persistent canvas at a fixed
+  small size (about the size a world is drawn at now); each frame the
+  engine carries what is on it along a field of flow and lets it fade,
+  and a world is a small "painter" that puts coloured light and motion
+  onto it. The score drives both: a build draws everything inward, the
+  breath stops the flow, a return bursts outward. The trail buffer in
+  `post.js` is the small version of it. Where real 3D earns its place
+  (the hole), it is drawn into the same canvas.
+- **What stays.** Both engines' score and clock, `viz.js` (the button,
+  the layer, the bridge), `director.js` (the score to cues), the 67
+  signatures, the looks, the harness and the checks.
+- **What it costs.** The flight through a place (Zion's corridor, the
+  dolly zoom). He was told, and chose to try it.
+- **How to show him.** A second world id beside `gravity_well` in the
+  selector, on the tailnet address below. He judges in motion, on his
+  own screens: stills have misled every time.
+
+**What he has said about the look** (also in the memory file
+`visualizer-look-soft-not-sharp`): no thin lines, no hard angles, more
+wash, more moving colour, more fuzz; "gravity well very cool"; "not too
+soft"; the looks are liked ("some of the effects are great").
+
+**Where it is served for him**: `tailscale serve`, tailnet only, of
+`web/dist` in this worktree on port 8452 (and 8451, the first one,
+which his phone cached). Build with
+`SPACEDUB_NO_OFFLINE=1 web/build-web.sh`: that build keeps no offline
+copy, so a reload is the new one. `web/serve-https.sh off` with
+`SPACEDUB_WEB_PORT=8452` (and 8451) takes them down; he has not asked
+for that. `main`'s own build is on 8449 and was not touched.
+
+**Built and checked:**
+
+- Both engines make a score on demand and a small clock
+  (`engine/seq.scd`, `engine/conductor.scd`; `viz.rs`, `viz_builds` and
+  `viz_keys` in the Rust conductor; `panel/server.py` has
+  `/api/viz-score`; `SD.vizNow()` in `bridge.js`).
+  `scripts/check-viz-score.py`: the two scores are the same on six
+  cases.
+- `panel/static/viz.js`: VIZ at the board's top and in the classic
+  header, key V, `?viz`; in the layer a top bar with BOARD, the world,
+  the look, a softness dial, play and full screen.
+- `panel/static/viz/`: `director.js`, `engine.js`, `post.js`,
+  `presets.js`, and five worlds: 01 Tape Cathedral, 02 Zion Orbital,
+  04 Chromatic Pavilion, 05 Ferrofluid Monolith, 08 Gravity Well. The
+  other five names are played by Zion in their presets' colours.
+- `post.js`: a world is drawn at 0.4, 0.7 or 1.05 million pixels by
+  tier whatever the screen, and only the last pass is the screen's
+  size; four out-of-focus copies, a rule against steepness (`base`), a
+  trail kept from frame to frame, six looks in turn every sixteen bars.
+- `scripts/test.sh` (234 pass, before the last Rust change; `viz::` and
+  `parity::` after it), `web/test/browser.mjs`, `web/test/viz.mjs`
+  against the browser engine (many runs) and once against the dev
+  panel. `scripts/viz-shot.sh` and `panel/static/viz/dev.html` are the
+  harness (`?bar= &preset= &look= &soft= &world=test_card`).
+
+**Not done, and not known:**
+
+- Frame rate: fine on his phone throughout; on his MacBook Pro "still
+  seeing some framerate issues" after worlds went to a million pixels.
+  Nothing was ever measured on a real GPU: every picture of mine is
+  software WebGL. The last pass (the looks' noise, at up to 4.2 million
+  pixels) and the worlds' own shaders (the hole's ray steps, the
+  Pavilion's glass, Ferrofluid's laser pass) are the suspects.
+- The rule against steepness softens an edge and does not remove it
+  (a white box on black keeps a step of a quarter), and at the top of
+  the dial the picture is out of focus. The rebuild is the answer to
+  both.
+- The SuperCollider path has not been run since the first build: not
+  with the looks, the five worlds, or a real phone stream's delay.
+- Five worlds; the station's change of world waiting for the airlock;
+  reduced motion never looked at.
 - The live panel has none of this until the branch is merged and the
   panel restarted (new routes in `server.py`).
+
+**Easy to trip on:**
+
+- **The dev engine is one for all worktrees** (`dev-engine.sh` finds
+  any of them): the session on `main` stopped this one's twice. Look at
+  whose it is before `stop`.
+- **A harness still is a few frames in.** `dev.html` begins with the
+  band in full flight for that reason, takes `?look=` and `?soft=`
+  before the first frame, and anything that eases in over seconds
+  will not show.
+- **The browser check pins the lowest tier** (`?viztier=0`) and reads
+  the clock itself: in software a frame can take seconds.
+- **I once blamed the engine for my page's fault** (a new track's
+  seconds read by the old tempo for a quarter second, and a check
+  reading in that gap). The engine's score was right. `viz.js` now
+  takes a track's score with its clock (`take`, `held`).
+- **An agent writing a world judges by stills**, and says so. Four
+  worlds were built that way in parallel from
+  one brief; each then had to be softened at his word.
+- `git add -A` while such agents are writing takes their half-made
+  files: add by path.
 
 ## Handoff (2027-01-01, 10:30)
 
