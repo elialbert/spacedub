@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # Deep house with the free bass (Eli, 2027-01-01, q353, of deep house with Free bass: 'for deep house it should be calmer than B. but jazz house would fit great'). It is deep house as it was until then and nothing else: not heard as a preset.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# 2027-01-01, Eli: 'the jazz house acid riff machine can be more melodic too', then 'maybe add it and a lead and a bit more melodic': the acid sequence at 40% (x_seq, was 0), the lead's hooks on half the chances (x_melodica 0.5, was 0; the lead is the mallet it was set to) with Lead phrasing 80% (was 50), Melodic 50% (was 34). The amounts are the agent's. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -60,7 +61,7 @@ echo.wow: 0.08
 feel_bass: 13.0
 feel_crunch: 0.12
 feel_deep: 0.6
-feel_melodic: 0.335
+feel_melodic: 0.5
 feel_restless: 0.5
 feel_short: 1.0
 feel_slow: 0.05
@@ -266,10 +267,10 @@ x_kick_punch: 0.28
 x_kick_throw: 0.0
 x_kick_ver: 0.6
 x_kit: 0.4
-x_lead_feel: 0.5
+x_lead_feel: 0.8
 x_lead_voice: 0.7
 x_mc: 0.25
-x_melodica: 0.0
+x_melodica: 0.5
 x_melodica_mellow: 0.7
 x_mic_collage: 0.5
 x_mic_more: 0.4
@@ -306,7 +307,7 @@ x_riff_busy: 0.25
 x_riser: 0.15
 x_rumble: 0.0
 x_saved: 0.7
-x_seq: 0.0
+x_seq: 0.4
 x_shaker: 0.5
 x_shuffle: 0.5
 x_sigh: 0.38

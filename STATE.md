@@ -24,9 +24,9 @@ wherever it moves. `x_bass_within` is built and off everywhere: he
 took the ask back.
 
 **Next:** the A/B session prepared at the top of `ab/THESES.md`
-("Next session: start here"). Open with him: what makes `jazz house` jazz (2027-01-01: "the jazz
-house acid riff machine can be more melodic too"; the preset has no
-acid line, `x_seq` 0, so he was asked which part he means). Dirt
+("Next session: start here"). `jazz house` has, at his word ("maybe add it and a lead and a bit
+more melodic"), the acid sequence at 40%, the lead's hooks at 50%
+and Melodic at 50%: amounts the agent's, not heard. Dirt
 does not go to `techstep` and `amapiano` ("nah maybe not").
 
 **Learned today, and easy to trip on:**

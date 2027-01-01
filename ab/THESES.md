@@ -1169,8 +1169,9 @@ asks which. Both at 0 on every preset until he answers.
   techno, the turnaround on lovers rock: as saved. q353, deep house:
   "for deep house it should be calmer than B. but jazz house would
   fit great". Deep house has Free bass at 0 again, and a new preset,
-  `jazz house`, is deep house with it: the agent's reading of "jazz
-  house", and nothing else about it is jazz yet.
+  `jazz house`, is deep house with it; then, at his word ("maybe add
+  it and a lead and a bit more melodic"), the acid sequence at 40%,
+  the lead's hooks at 50% and Melodic at 50%. Amounts the agent's.
 - q356, the chopper: B, off, in and off again. Built: a stretch of
   its movement that goes down goes to nothing and rests there
   (`spec.md`, "Wander"). Not heard as built.

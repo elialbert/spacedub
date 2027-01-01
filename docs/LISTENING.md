@@ -29,8 +29,9 @@ stayed locked or has none.
 
 From your answers to q348 to q359 (2027-01-01): Dirt is at 60% on
 `dubstep` and `dubstep wobble`. Deep house is calmer again, and there
-is a new preset, `jazz house`, which for now is only deep house with
-the free bass: say what else would make it jazz house. The joining
+is a new preset, `jazz house`: deep house with the free bass, an acid
+line (40%), a lead playing hooks (a mallet) and Melodic at 50%. The
+amounts are mine: say what is too much or too little. The joining
 note is on `dub plate` and `techno`. Styles changing inside a track
 stays off. And the chopper now drops out for a stretch and comes back
 on some tracks (techno, tech house, psydub and the rest that have it):
