@@ -5,6 +5,51 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
+## Handoff (2027-01-01, 10:30)
+
+`main` is clean and pushed (`VISUALIZER_SPEC.md` is untracked and not
+this session's: Eli or another session wrote it at 10:06; ask before
+touching it). The A/B queue is empty and `state/ab-seen` is level.
+The dev engine is stopped; the live engine is off (`state/off`, his
+doing) and the panel was restarted at 09:30. Tests: 230 pass, parity
+and safety in them.
+
+**Start at "Next" below.** Its first list is what he asked for in
+q286 to q347 and was not built, in the order he would feel it:
+
+1. **The fakeout without the bass note at its front** (q291). His
+   words are in `ab/THESES.md` (search "q291"). The rebuild after q262
+   put the bass on the one; he wants the fakeout and no bass hit
+   there. The two clips of q291 sounded the same to him: render them
+   again (`scripts/ab.py render q291`) and `spacedub-cli diff` them
+   before changing anything, since a fakeout that does nothing is a
+   fault of its own.
+2. **Dubstep's bass** (q311): "cheesy regardless. the bass needs an
+   overhaul. more driven and dirty without being overdriven to
+   static. more complex." A build, then A/B on `dubstep` and
+   `dubstep wobble`.
+3. Bass styles changing **within** a track (q314, tech house);
+   passing notes between chords that share a note (q310, dub plate);
+   the chopper's amount moving more inside a track (q319).
+4. A/B questions on what was extended to 37 presets without his ear
+   (`ab/THESES.md`, last section, "Extended" and "Guesses"): the
+   largest changes first, which are Free bass at full on the roots
+   dub list and the turnaround every fourth bar.
+
+**Learned today, and easy to trip on:**
+
+- A preset change breaks tests that assume a preset (five did:
+  `between`, `house`, `ground2`, `leftovers`). They pin the new dial
+  to 0 in the test, they do not loosen the check.
+- After presets change, `scripts/post-fixtures.py all` takes ten
+  minutes now (223 cases), and `stale` brings the copies over.
+- A dial that writes the notes and should differ by track goes into
+  the feel a riddim is written with (`track_feel` in `lean.rs`,
+  `leanFeel` in `desk.scd`), never through the desk: set on the desk
+  it deals the whole day again at every track.
+- "DUMP this track:" is in the parity dumps, so the words a track
+  says must be the same string in both engines.
+
 ## Where things stand (2026-12-30, evening)
 
 `main` is clean and pushed. The music is as it was that afternoon: the
