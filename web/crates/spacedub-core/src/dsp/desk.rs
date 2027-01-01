@@ -421,6 +421,8 @@ pub struct Echo {
     // The backwards ghost (`x_tape_ghost`): what the loop has played, and
     // how far into a ghost we are, in samples (under 0: none).
     ghost: Delay,
+    /// Whether the ghost's tape was being kept in the last block.
+    ghost_kept: bool,
     ghost_id: f32,
     ghost_at: f32,
     ghost_len: f32,
@@ -492,6 +494,7 @@ impl Echo {
             cross_r: Amplitude::new(0.005, 0.05, sr),
             cross_live: false,
             ghost: Delay::new(4.3, sr),
+            ghost_kept: false,
             ghost_id: 0.0,
             ghost_at: -1.0,
             ghost_len: 0.0,
@@ -569,6 +572,13 @@ impl Echo {
         // bar before a throw into the echo.
         let ghost_lvl = self.ghost_lvl.next(0.25 * clipf(c[ctl::TP_AGE], 0.0, 1.0) * clipf(c[ctl::TP_GHOST], 0.0, 1.0));
         let keeping = ghost_lvl > 1e-5;
+        // (Kept again after a time at rest: what is on it is from the
+        // last time the dial was up, and a ghost in the first two
+        // seconds read that back.)
+        if keeping && !self.ghost_kept {
+            self.ghost.clear();
+        }
+        self.ghost_kept = keeping;
         if c[ctl::TP_GHOST_ID] != self.ghost_id {
             self.ghost_id = c[ctl::TP_GHOST_ID];
             if keeping {

@@ -93,7 +93,7 @@ window.SDOut = (() => {
   }
   async function fetchJson(url) {
     try {
-      const r = await fetch(url, { cache: 'no-store' });
+      const r = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(20000) });
       return r.ok ? await r.json() : null;
     } catch (e) { return null; }
   }
@@ -241,15 +241,19 @@ window.SDOut = (() => {
     }
     return t.split('\n');
   }
+  // (Asked for while it was busy, it did nothing: lines saved in the
+  // first seconds after the page loaded were not spoken. It goes round
+  // once more when it is done.)
+  let again = false;
   async function speak() {
-    if (speaking) return;
+    if (speaking) { again = true; return; }
     speaking = true;
     try {
       // What was typed, and what the address has.
       let raw = SD.LS.get('sd_headlines').split('\n');
       const feed = feedUrl();
       if (feed) {
-        try { const r = await fetch(sourceUrl(feed), { cache: 'no-store' }); if (r.ok) raw = raw.concat(linesFrom(await r.text())); } catch (e) {}
+        try { const r = await fetch(sourceUrl(feed), { cache: 'no-store', signal: AbortSignal.timeout(20000) }); if (r.ok) raw = raw.concat(linesFrom(await r.text())); } catch (e) {}
       }
       let lines = [...new Set(raw.map(tidyLine).filter(t => t.length >= 8))];
       found = lines.length;
@@ -285,7 +289,7 @@ window.SDOut = (() => {
       others = alt.map((c, i) => c === clips[i] ? 0 : c.data.length / c.sr);
       ready = said;
       newsNote = '';
-    } finally { speaking = false; onchange(); }
+    } finally { speaking = false; onchange(); if (again) { again = false; speak(); } }
   }
   function setLines(text, feed) {
     SD.LS.set('sd_headlines', text);

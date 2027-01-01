@@ -1942,7 +1942,7 @@ impl Band {
         let o = Organic::has(v, p);
         let mut shared = *p;
         // (The crash is a layer under the sweep, not in its place.)
-        if v == voice::SWEEP && arg(p[np::FALL], 0.0) > 0.5 && arg(p[np::IMPACT], 0.0) > 0.0 {
+        if v == voice::SWEEP && arg(p[np::FALL], 0.0) > 0.5 && arg(p[np::IMPACT], 0.0) > 0.0 && arg(p[np::BELL], 1.0) > 0.0 {
             self.org.note(v, p, d.vel(p), &d, b, wait, cx.sr, cx.lowest);
         }
         let p = if o > 0.0 {

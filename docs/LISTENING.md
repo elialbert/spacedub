@@ -5,6 +5,29 @@ section here has been heard and answered, it moves to
 [`LISTENING_ARCHIVE.md`](LISTENING_ARCHIVE.md), which has everything up to
 2026-12-30.
 
+## 2027-01-01: the bell, and a sweep for bugs
+
+**Choose your preset once more**, on the panel and in each browser.
+Until today a preset that was loaded kept its old numbers over a
+changed file, so some of what these notes said you would hear you did
+not. After that one tap, changes reach you at the next start.
+
+**The bell on drops** is on one drop in four now (Dials, Drums, "Crash
+bell": 100% is as it was, 0 is never). The crash's noise and the heavy
+kick are still on every drop. Say if a quarter is still too many, or if
+the noise without it sounds thin.
+
+**The sweep** fixed faults in both engines, the panel, the browser
+version and the scripts (`docs/BUGS.md`, the last section). What you
+might notice: Start can no longer stick on STARTING; Stop no longer
+leaves the echo quiet on chopper presets; the wandering clap now does
+take the clap away on some tracks (grime, tech house); glitch catches
+come in all four ways. Two faults were left for your word because
+fixing them changes presets you have approved: the kick's variations
+(`x_kick_ver`) nearly always pick the same one, and techno's accents
+(`x_subject`) lose their soft half after a chapter's first block. Say
+"fix the kicks" or "fix the accents".
+
 ## After your answers of 2026-12-31 (q223 to q285)
 
 Thirteen presets have what you chose (each file's header says what), and

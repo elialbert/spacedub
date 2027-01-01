@@ -495,7 +495,8 @@ const $ = id => document.getElementById(id);
 let ws, st = {}, eng = {}, dk = {}, dragging = {}, freq = 50, lvl = -40, bypass = false;
 let wantAudio = false, lastPhone = 0, audioState = 'off';
 
-function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+// (Says whether it went: a press on a page that has lost the panel goes nowhere.)
+function send(o) { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true; } return false; }
 
 function connect() {
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
@@ -514,7 +515,7 @@ function connect() {
     else if (m.t === 'station') { st.station = m.station; renderStation(); }
     else if (m.t === 'meter') meters(m.v);
   };
-  ws.onclose = () => { st = {}; eng = {}; render(); renderPower(); setTimeout(connect, 1500); };
+  ws.onclose = () => { st = {}; eng = {}; render(); renderPower(); renderOutside(); setTimeout(connect, 1500); };
 }
 
 const db = x => x > 1e-6 ? 20 * Math.log10(x) : -120;
@@ -1240,7 +1241,8 @@ let showWait = null;
 $('show').onclick = () => {
   if (showWait && Date.now() < showWait.until) return;
   const op = showOn() ? 'stop' : 'start';
-  send({ cmd: 'show', op });
+  // (Not connected: nothing was sent, and the page said "Done" all the same.)
+  if (!send({ cmd: 'show', op })) { $('showTxt').textContent = 'Not connected to the panel: nothing was sent. Try again in a moment.'; return; }
   if (wantAudio) {
     showWait = { op, until: Date.now() + lag };
     setTimeout(() => { showWait = null; renderOutside(); }, lag + 50);

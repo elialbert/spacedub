@@ -72,6 +72,8 @@ async def answer(request: web.Request) -> web.Response:
         msg = await request.json()
     except ValueError:
         raise web.HTTPBadRequest()
+    if not isinstance(msg, dict):
+        raise web.HTTPBadRequest()
     qid = str(msg.get("id", ""))[:20]
     if qid != "note" and qid not in {q["id"] for q in lines(QUESTIONS)}:
         raise web.HTTPNotFound()
@@ -84,8 +86,8 @@ async def answer(request: web.Request) -> web.Response:
         "text": str(msg.get("text") or "")[:TEXT_MAX],
         "listening": str(msg.get("listening") or "")[:40],
         "heard": {str(k)[:1]: round(float(v), 1) for k, v in list(heard.items())[:4]
-                  if isinstance(v, (int, float))},
-        "switches": int(msg.get("switches") or 0),
+                  if isinstance(v, (int, float)) and v == v and abs(v) < 1e9},
+        "switches": int(sw) if isinstance(sw := msg.get("switches"), (int, float)) and sw == sw and abs(sw) < 1e9 else 0,
     }
     if msg.get("later"):
         rec["later"] = True

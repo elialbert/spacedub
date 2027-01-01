@@ -110,6 +110,11 @@ pub fn band_rms(x: &[f32], sr: f64, bands: &[(f64, f64)]) -> Vec<f64> {
             let a = (lo / sr * N as f64).ceil() as usize;
             let b = ((hi / sr * N as f64).floor() as usize).min(N / 2);
             let mut p = 0.0;
+            // (A band above half the rate has nothing in it: it read past
+            // the spectrum, at `--sr 8000`.)
+            if a > N / 2 {
+                return 0.0;
+            }
             for k in a..=b.max(a) {
                 // Two-sided power: bins other than DC and Nyquist twice.
                 p += acc[k] * if k == 0 || k == N / 2 { 1.0 } else { 2.0 };

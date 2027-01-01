@@ -268,6 +268,70 @@ document). Not heard. The live engine was off (`state/off`).
   back. It could happen on techno before today (plot twist and wander
   were both on there). `swap::a_swap_leaves_the_desk...` found it.
 
+## 2027-01-01, the sweep, and the crash's bell
+
+Eli: "i won't have time to do next round of ab for a while. please do a
+wide and deep bug sweep and fix anything you find", and then "the bell
+sound at the peak of drops in eg house genres is too common".
+
+- **The bell** is the crash's layer of four ringing tones (`sdCrashO`).
+  `x_crash_bell` (Drums, resting at 1) is the share of drops that have
+  it; 0.25 in the 61 presets with a drop impact. Not heard.
+- **The sweep**: `docs/BUGS.md`, "The sweep of 2027-01-01", has every
+  fix. The ones that change what he hears or does:
+  - **A preset loaded no longer writes every dial down as the hand's.**
+    Until now a changed preset file was not heard where that preset was
+    the one loaded (at an engine start, or in a browser after a push):
+    every "it loads when he next turns it on" in this file was untrue
+    of the preset he had loaded. His `state/desk-last.yaml` and his
+    browsers still hold every dial from before: **he has to choose his
+    preset once more** for the file to be what plays.
+  - `hashM` / `hash_m` beside `hash` in the sequencers: for a second
+    number that goes with a first, and for shares by bar. The draws
+    that were stuck (the wandering clap, the now-and-then trio, the
+    glitch catch's ways, the evolving cell's flips, the tape's snag,
+    the collage, the lead's sparks and ostinato) are free, so tracks
+    with those dials up are other tracks than they were: 59 fixtures
+    were posted again.
+  - Stop gives back what the conductor borrowed before the lean lets
+    go, and opens the space chopper's gate.
+  - In SuperCollider the cloud is ahead of the echo in the effects'
+    group (it had lost what the returns send into the chamber when the
+    tape's ghost was built).
+- **Found and left**, each for a reason:
+  - `x_kick_ver`'s two draws go together (at 0.2 the middle third is
+    one variation on 97% of tracks). Freeing them moves the kicks of
+    presets he has heard and approved: his word first.
+  - `x_subject` on the locked styles: the soft half of the accent is
+    gone after a chapter's first block (the rule that grows a passing
+    note lifts it). In techno since it was built; same reason.
+  - `clock.scd`: the day turning at 4:00 with the band playing deals
+    the new day on the playing thread (a bar or so skipped). Read, not
+    run.
+  - The panel answers GETs for a page under a name another site has
+    pointed at this machine (DNS rebinding): a check of `Host` against
+    the machine's names would stop it, and was not made without a way
+    to test it through `tailscale serve` (a wrong guess locks him out).
+  - Headlines after a panel restart wait for the first run to succeed,
+    and a failed run waits an hour.
+  - The dev panel plays the live stream on "Phone only", and shares
+    `marks/marks.jsonl` and `config/calibration.yaml` with the live one.
+  - Browser: Mark copies thirty seconds on the sound thread (8 to 20 ms
+    on the desktop); a tape is held twice while it loads.
+  - One sample that is no number in an effect's own loop still silences
+    that effect in SuperCollider (no source of one is known; the
+    browser engine now stops them at the strips).
+  - `scripts/post-fixtures.py`: an answer later than 45 seconds is
+    written as the next case's fixture (it does exit 1).
+  - `state/ab-seen` is 224 and `ab/answers.jsonl` has 257 lines: the
+    next `scripts/ab.py wait` returns at once with q253 to q285, which
+    are in `ab/THESES.md` already. Do not write them in twice.
+- **`scripts/ab.py try` names its clips `tryPID-a.flac`** now, and
+  `spacedub-cli` ends with a message on a dial, a value or a flag it
+  does not know (`--seconds 4`, never `--seconds=4`).
+- **The live engine was playing throughout and was not restarted**: it
+  loads all of this at its next start.
+
 ## Next
 
 First: his answers to q286 to q347 (the bass's notes, the choices left

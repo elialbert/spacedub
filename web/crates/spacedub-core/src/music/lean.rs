@@ -456,7 +456,8 @@ impl Controller {
         match self.lean.map.get(&id) {
             Some(c) => *c,
             None if self.seq.running && self.auto() && self.cond.owned.contains(&id) && !self.cond.overrides.contains(&id) => self.cond.base.get(&id).copied().unwrap_or(self.desk.values[id]),
-            None => self.desk.values[id],
+            // (Or one just given back and not yet landed.)
+            None => self.cond.restoring.get(&id).copied().unwrap_or(self.desk.values[id]),
         }
     }
     pub fn centre_key(&self, key: &str) -> f64 {
@@ -664,8 +665,13 @@ impl Controller {
     fn lean_put(&mut self, id: usize, v: f64) {
         if self.cond_held().contains(&id) {
             self.cond_rebase(id, v);
-        } else if (self.desk.values[id] - v).abs() > 0.000001 {
-            self.set(id, v);
+        } else {
+            // (One on its way back from the conductor is set here now:
+            // what was coming would have landed over it.)
+            self.cond.restoring.remove(&id);
+            if (self.desk.values[id] - v).abs() > 0.000001 {
+                self.set(id, v);
+            }
         }
     }
 
@@ -697,7 +703,7 @@ impl Controller {
             let c = match self.lean.map.get(&id) {
                 Some(c) => *c,
                 None if self.cond_held().contains(&id) => self.cond.base.get(&id).copied().unwrap_or(self.desk.values[id]),
-                None => self.desk.values[id],
+                None => self.cond.restoring.get(&id).copied().unwrap_or(self.desk.values[id]),
             };
             self.lean.map.insert(id, c);
             self.lean_put(id, v);

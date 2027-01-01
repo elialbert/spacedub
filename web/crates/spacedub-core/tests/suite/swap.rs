@@ -140,3 +140,66 @@ fn a_dial_of_time_moved_and_put_back_leaves_nothing_behind() {
     }
     assert!(bad.is_empty(), "{} controls left behind", bad.len());
 }
+
+/// A preset loaded, and the machine started again later with the preset's
+/// file changed (a push): it plays the file as it is now, with only what
+/// the hand moved since the load over it. (Every dial of a loaded preset
+/// used to be remembered as the hand's, and came back over the new file.)
+#[test]
+fn a_preset_changed_since_it_was_loaded_is_heard_at_the_next_start() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let mut c = Controller::new(crate::kept(&root, 48000.0, -21600.0));
+    c.preset_load("techno");
+    assert!(c.last.is_empty(), "a load left {} dials as the hand's", c.last.len());
+    c.p("echo.wow", 0.31);
+    assert_eq!(c.last.len(), 1);
+    // The next start: the same preset's file with two dials changed.
+    let mut cfg = crate::kept(&root, 48000.0, -21600.0);
+    cfg.preset_name = Some("techno".into());
+    cfg.last = c.last.clone();
+    let t = cfg.presets.get_mut("techno").unwrap();
+    t.insert("x_crash_bell".into(), 0.6);
+    t.insert("echo.wow".into(), 0.9);
+    let c2 = Controller::new(cfg);
+    let at = |k: &str| c2.desk.values[c2.desk.index[k]];
+    assert_eq!(at("x_crash_bell"), 0.6, "the changed file is not what plays");
+    assert_eq!(at("echo.wow"), 0.31, "what the hand moved after the load is kept");
+}
+
+/// Stop in the second act of a plot twist, where the conductor has raised
+/// the chopped space and the ping-pong, both of them dials that lean from
+/// track to track: each is back where the preset has it. (The lean let go
+/// first and the conductor then gave back the track's own place, which
+/// was the hand's from then on and drifted further at every Stop.)
+#[test]
+fn stop_in_a_plot_twist_leaves_the_borrowed_dials_at_the_presets() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let mut cfg = crate::kept(&root, 48000.0, -21600.0);
+    cfg.preset_name = Some("techno".into());
+    let mut c = Controller::new(cfg);
+    let u0 = 1798322400.0;
+    c.begin(0.0, u0, 0.0);
+    let mut frame = 0.0;
+    let mut run = |c: &mut Controller, seconds: f64| {
+        for _ in 0..(seconds * 48000.0 / 1024.0) as usize {
+            frame += 1024.0;
+            c.tick(frame, u0 + frame / 48000.0, frame / 48000.0);
+            c.take_events();
+            c.msgs.clear();
+        }
+    };
+    let keys = ["x_space_chop", "echo.pingpong", "x_resonator"];
+    let at = |c: &Controller, k: &str| c.desk.values[c.desk.id(k)];
+    let rest: Vec<f64> = keys.iter().map(|k| at(&c, k)).collect();
+    for _ in 0..2 {
+        c.command("show\tstart");
+        run(&mut c, 1.0);
+        c.goto_bar(60.0);
+        run(&mut c, 6.0);
+        c.command("show\tstop");
+        run(&mut c, 2.0);
+        for (k, r) in keys.iter().zip(&rest) {
+            assert!((at(&c, k) - r).abs() < 1e-6, "{} is {} after Stop, and the preset has {}", k, at(&c, k), r);
+        }
+    }
+}

@@ -14,9 +14,13 @@
 # (a dial that disagrees with config/dials.tsv).
 root=$(cd "$(dirname "$0")/.." && pwd)
 log=${SPACEDUB_DEV_LOG:-$root/state/dev.log}
-running() { pgrep -f "main.scd dev" >/dev/null; }
+# (The whole command line, as check-safety.py has it: "main.scd dev"
+# alone is also in the command line of a shell that was asked to look
+# for it, which `stop` then killed and `running` took for the engine.)
+pat='sclang .*engine/main.scd dev$'
+running() { pgrep -f "$pat" >/dev/null; }
 stop() {
-  pkill -f "main.scd dev"
+  pkill -f "$pat"
   pkill -f "H spacedub_dev"
   i=0
   while running && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
@@ -43,7 +47,7 @@ start() {
 case "$1" in
   start) start ;;
   stop) stop ;;
-  restart) stop; start ;;
+  restart) stop; if running; then echo "the dev engine did not stop: the old code is still loaded"; exit 1; fi; start ;;
   status) if running; then echo "running (log: $log)"; else echo "not running"; fi ;;
   log) echo "$log" ;;
   *) sed -n '2,15p' "$0"; exit 2 ;;

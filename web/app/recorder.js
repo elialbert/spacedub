@@ -59,6 +59,8 @@ window.SDRec = (() => {
     let x1 = 0, x2 = 0, y1 = 0, y2 = 0, sum = 0, peak = 0;
     for (let i = 0; i < x.length; i++) {
       const v = b0 * x[i] + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2;
+      // (A file brought in with a sample that is no number: not kept.)
+      if (!Number.isFinite(v)) return null;
       x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v;
     }
     // The level of the part that has something in it.

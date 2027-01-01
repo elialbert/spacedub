@@ -70,7 +70,7 @@
 	// tunnel (a pair of damped combs) across the echo's and the chamber's
 	// returns. See "Contemporary dub" in spec.md.
 	var cloud, cloudBuf, cloudAwake = false, cloudShifted = false, tunnels, ring, freezeSet, rumble;
-	var gateOf, specPans, chops, resonator, glitch, glitchBuf, listenA, listenB, vocodeInst, chopNow = 1, widthNow = 1, tonesNow = [], moveNow = 0, sideNow = 1, holdNow = false;
+	var gateOf, specPans, chops, resonator, glitch, glitchBuf, listenA, listenB, vocodeInst, chopNow = 1, widthNow = 1, tonesNow = [], moveNow = 0, sideNow = 1, holdNow = false, glitchOn = false;
 	// New ground, batch 2: the chorus on the chord strips.
 	var choruses;
 	// New ground, batch 4: the gated room on the snare's strip, and its
@@ -1224,7 +1224,13 @@
 			// After the effects: the cloud first, so that the tunnel on the
 			// chamber's return has it too. It reads both sends and feedback
 			// (e.g. echo.send_chamber), just as the chamber does.
-			cloud = Synth(\sdCloud, [\inBus, sendBus[2], \fbBus, fbBus[2], \out, inBus[\chamber], \buf, cloudBuf], fxGroup, \addToTail);
+			// (Ahead of the echo, which since the tape's ghost writes on the
+			// chamber's feedback bus: after it, the cloud read only the
+			// ghost, and what the returns send on into the chamber, the
+			// echo carried into the airlock, never reached the cloud.
+			// Ahead of it the cloud reads the cycle before, as the chamber
+			// does. Still ahead of the tunnels, which are at the tail.)
+			cloud = Synth(\sdCloud, [\inBus, sendBus[2], \fbBus, fbBus[2], \out, inBus[\chamber], \buf, cloudBuf], fx[\echo], \addBefore);
 			tunnels = [\echo, \chamber].collect { |n| Synth(\sdTunnel, [\bus, inBus[n]], fxGroup, \addToTail) };
 			tunnels.do { |t| t.map(\rip, ctx[\ripBus]) };
 			// The ring modulator after the echo's tunnel, so that it has the
@@ -1491,7 +1497,9 @@
 			ctx[\listenFlare] = { |when = 0.05|
 				s.sendBundle(when.max(0.01), listenB.setMsg(\flareLen, values['echo.time'] ? 0.31, \t_flare, 1));
 			};
-			add.(\x_glitch_catch, 0, 1, 0, { |v| glitch.run(v > 0.0001) });
+			// (Woken with an empty tape: it sleeps with what it had, and a
+			// catch in its first half second played that back.)
+			add.(\x_glitch_catch, 0, 1, 0, { |v| var on = v > 0.0001; if(on and: { glitchOn.not }) { glitchBuf.zero }; glitchOn = on; glitch.run(on) });
 			// What the sequencer tells these: the returns' gate, the width
 			// of what is over 220 Hz, the chord, a catch, a vowel, a snag.
 			// Each is sent only when it changes.
@@ -1635,7 +1643,7 @@
 							if(b.notNil) { out[key.asString] = b } {
 								if(out[key.asString].isNil) { out[key.asString] = params[key][\def] };
 							};
-						} { out[key.asString] = values[key] } };
+						} { out[key.asString] = (ctx[\condResting] !? { |fn| fn.(key) }) ? values[key] } };
 					};
 				};
 				out;
@@ -1670,8 +1678,13 @@
 			// Load one: every dial goes where the file has it, and a dial
 			// the file does not name goes to its built-in value, so a
 			// preset from before a control existed plays as it did then.
-			// It is as if a hand had set them all: they are remembered
-			// for the next start, and Reset comes back here.
+			// What the hand left is forgotten, and Reset comes back here:
+			// the next start is this preset as its file then has it, and
+			// over it what is moved from here on. (Every dial used to be
+			// written down as if a hand had set it, so a preset changed
+			// in the repo was not heard where that preset was the one
+			// loaded: the old numbers came back over the new file at
+			// every start, until the preset was chosen again.)
 			loadPreset = { |name|
 				var path = presetDir +/+ name ++ ".yaml", y;
 				if(File.exists(path)) { y = path.parseYAMLFile };
@@ -1679,10 +1692,10 @@
 					var out = Dictionary.new;
 					turned.(y).keysValuesDo { |k, v| out[k] = v.asFloat };
 					leanForget.();
+					last = Dictionary.new;
 					order.do { |key|
 						if(noSave.includes(key).not) {
 							set.(key, out[key.asString] ? params[key][\def]);
-							last[key.asString] = values[key];
 						};
 					};
 					preset = out;
@@ -1797,6 +1810,7 @@
 						if(held.includes(key)) {
 							(ctx[\condRebase] !? { |fn| fn.(key, v) });
 						} {
+							ctx[\condForget] !? { |fn| fn.(key) };
 							if((values[key] - v).abs > 0.000001) { set.(key, v); moved.add(key) };
 						};
 					};
@@ -2007,7 +2021,7 @@
 			// kept the chopper for the rest of the track. 2027-01-01.)
 			leanCentre = { |key|
 				leanMap[key] ? (if(((ctx[\condHeld] !? { |fn| fn.value }) ? []).includes(key)) {
-					(ctx[\condBase] !? { |fn| fn.(key) }) ? values[key] } { values[key] });
+					(ctx[\condBase] !? { |fn| fn.(key) }) ? values[key] } { (ctx[\condResting] !? { |fn| fn.(key) }) ? values[key] });
 			};
 			ctx[\deskCentre] = leanCentre;
 			// For the clock's key: the dial, and what a hand holds of the
@@ -2265,6 +2279,7 @@
 				if(((ctx[\condHeld] !? { |fn| fn.value }) ? []).includes(key)) {
 					(ctx[\condRebase] !? { |fn| fn.(key, v) });
 				} {
+					ctx[\condForget] !? { |fn| fn.(key) };
 					if((values[key] - v).abs > 0.000001) { set.(key, v); leanMoved.add(key) };
 				};
 			};
@@ -2295,7 +2310,7 @@
 				words = new.collect { |e|
 					var key = e[0], v = e[1], wj = e[2] - leanKeys.size;
 					var held = ((ctx[\condHeld] !? { |fn| fn.value }) ? []).includes(key);
-					var c = leanMap[key] ? (if(held) { (ctx[\condBase] !? { |fn| fn.(key) }) ? values[key] } { values[key] });
+					var c = leanMap[key] ? (if(held) { (ctx[\condBase] !? { |fn| fn.(key) }) ? values[key] } { (ctx[\condResting] !? { |fn| fn.(key) }) ? values[key] });
 					leanMap[key] = c;
 					leanPut.(key, v);
 					if(wj >= (wandKeys.size + wildKeys.size)) {

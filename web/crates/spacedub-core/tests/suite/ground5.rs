@@ -501,8 +501,10 @@ fn the_hiss_and_the_crackle_are_back_in_small_amounts() {
     // (Fourteen since 2026-12-30, PRESET_EVOLUTION.md: three more, and a
     // decibel or two more on some of the eleven. Still 8 dB or more under
     // the hiss he heard as a fault and 10 under the crackle.)
+    // (And the playground presets of 2026-12-31 that were made from these
+    // and have their hiss and crackle: the list had not been told.)
     let with: &[(&str, f64, f64)] = &[
-        ("berlin chord", -58.0, -80.0), ("biokinetics", -60.0, -80.0), ("black ark", -54.0, -80.0), ("broken pole", -62.0, -26.0),
+        ("berlin chord", -58.0, -80.0), ("berlin ghost", -58.0, -80.0), ("zion choir", -60.0, -26.0), ("biokinetics", -60.0, -80.0), ("black ark", -54.0, -80.0), ("broken pole", -62.0, -26.0),
         ("chill hip hop", -58.0, -24.0), ("dub plate", -60.0, -26.0), ("ghost room", -56.0, -80.0), ("hip hop", -70.0, -28.0),
         ("jungle dub", -70.0, -28.0), ("lovers rock", -70.0, -28.0), ("on-u live", -58.0, -80.0), ("space echo", -54.0, -80.0),
         ("steppers", -60.0, -28.0), ("trip hop", -58.0, -24.0),

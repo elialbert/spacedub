@@ -206,6 +206,7 @@ x_some_clave	0	1	0	-
 x_snare_build	0	1	0	-
 x_pitch_riser	0	1	0	-
 x_drop_impact	0	1	0	-
+x_crash_bell	0	1	1	-
 x_break	0	1	0	riddim
 x_break_double	0	1	0	riddim,snap
 x_break_kind	0	1	0	riddim
@@ -274,7 +275,7 @@ x_drone	0	1	0	-
 x_aux_catch	0	1	0	-
 x_mc	0	1	0	-
 x_mic_more	0	1	0	-
-x_tight_drops	0	1	0	-
+x_tight_drops	0	1	0	snap
 x_mc_fast	0	1	0	-
 x_breakdown	0	1	0	-
 x_build_filter	0	1	0	-

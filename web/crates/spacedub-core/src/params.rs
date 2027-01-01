@@ -443,6 +443,8 @@ impl Desk {
         for k in ["x_snare_build", "x_pitch_riser", "x_drop_impact"] {
             d.dial(k, Func::None);
         }
+        // The crash's bell (seq.rs): every drop at 1.
+        d.dial("x_crash_bell", Func::None);
         // The break ("Jungle and drum and bass" in spec.md): see `play_step`.
         for k in ["x_break", "x_break_double", "x_break_kind", "x_break_chop", "x_break_swing", "x_break_grit", "x_break_squash"] {
             d.dial(k, Func::None);

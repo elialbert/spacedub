@@ -384,6 +384,16 @@ pub fn hash(seed: f64, a: f64, b: f64) -> f64 {
     prng::first((seed * 3.0) + (a * 7919.0) + (b * 104729.0) + 31.0)
 }
 
+/// A number that goes with no other (`hashM` in seq.scd). `hash` is a
+/// straight line in its salt and in what it is given, so two of its
+/// numbers a fixed step apart are a fixed distance apart: where the first
+/// is under a threshold the second has only part of its range, and a
+/// share drawn bar by bar comes in a cycle of three. This mixes the three
+/// first. For a second number beside a `hash`, and for shares by bar.
+pub fn hash_m(seed: f64, a: f64, b: f64) -> f64 {
+    prng::first(prng::seed_mix(prng::seed_mix(seed, a), b))
+}
+
 fn at(pattern: Option<&Pattern>, bar: i64) -> &[[f64; 5]] {
     match pattern {
         Some(p) if !p.is_empty() => &p[bar.rem_euclid(p.len() as i64) as usize],
@@ -451,7 +461,10 @@ pub fn motif_in(r: &Riddim, a: f64, penta: [f64; 5]) -> Vec<[f64; 4]> {
             idx = (idx + [-2i64, -1, -1, 1, 1, -1][((rn.next() * 6.0).floor() as usize).min(5)]).clamp(0, 6);
         }
         if last {
-            idx = [0i64, 3, 5][((rn.next() * 3.0).floor() as usize).min(2)];
+            // (The fifth where these five have it: on the exotic scales
+            // the fourth place is the fourth or the raised fourth.)
+            let fifth = penta.iter().position(|x| *x == 7.0).unwrap_or(3) as i64;
+            idx = [0i64, fifth, 5][((rn.next() * 3.0).floor() as usize).min(2)];
         }
         let semi = penta[(idx % 5) as usize] + (12 * (idx / 5)) as f64;
         out.push([st, semi, len, if i == 0 { 1.0 } else { 0.75 + (rn.next() * 0.2) }]);
@@ -540,7 +553,12 @@ pub fn lead_phrase(r: &Riddim, a: f64, notes: &[[f64; 4]], salt: f64, feel: f64)
 
 /// The next note up of the riddim's five, for a grace note.
 pub fn step_up(r: &Riddim, semi: f64) -> f64 {
-    let penta = r.mode.penta();
+    step_up_in(r.mode.penta(), semi)
+}
+/// The same on five notes given (`x_exotic_scale`: the hook is written on
+/// them, and a note not in the riddim's own five was answered with the
+/// second note of the bottom octave).
+pub fn step_up_in(penta: [f64; 5], semi: f64) -> f64 {
     let deg: Vec<f64> = (0..20).map(|j| penta[j % 5] + (12 * (j / 5)) as f64).collect();
     deg[deg.iter().position(|d| *d == semi.round()).unwrap_or(0) + 1]
 }
@@ -996,8 +1014,8 @@ impl Controller {
             } else {
                 Mutated {
                     play: true,
-                    flip: if hash(seed, key, 5511.0) < (0.15 * amt) { Some([1.0, 14.0, 12.0][((hash(seed, key, 5512.0) * 3.0).floor() as usize).min(2)]) } else { None },
-                    ratchet: hash(seed, key, 5513.0) < (0.1 * amt),
+                    flip: if hash(seed, key, 5511.0) < (0.15 * amt) { Some([1.0, 14.0, 12.0][((hash_m(seed, key, 5512.0) * 3.0).floor() as usize).min(2)]) } else { None },
+                    ratchet: hash_m(seed, key, 5513.0) < (0.1 * amt),
                     soft: false,
                 }
             }
@@ -1046,13 +1064,13 @@ impl Controller {
             let cell: Vec<i64> = match len {
                 5 => vec![0, 2, 3],
                 7 => vec![0, 2, 4, 5],
-                _ => world_fig(pal, ((hash(seed, ka, 5602.0) * 4.0).floor() as i64).min(3) + bar.rem_euclid(2), bar),
+                _ => world_fig(pal, ((hash_m(seed, ka, 5602.0) * 4.0).floor() as i64).min(3) + bar.rem_euclid(2), bar),
             };
             let mu = self.mut_of(seed, bar, pos, cell.contains(&pos));
             if mu.play {
                 let h = hash(seed, ka + pos as f64, 5603.0);
-                let h2 = hash(seed, ka + pos as f64, 5604.0);
-                let alt = [1.0, 7.0][((hash(seed, ka, 5605.0) * 2.0).floor() as usize).min(1)];
+                let h2 = hash_m(seed, ka + pos as f64, 5604.0);
+                let alt = [1.0, 7.0][((hash_m(seed, ka, 5605.0) * 2.0).floor() as usize).min(1)];
                 let semi = mu.flip.unwrap_or(if h2 < 0.25 { alt } else { 0.0 });
                 let vel = if mu.soft { 0.35 } else if pos == 0 { 1.25 } else { 0.35 + (0.75 * h) };
                 let p = mk(base + semi, step_dur * (0.5 + (1.2 * h2)), vel * 0.8 * trim, self.hop_pan(pos));
@@ -1066,27 +1084,27 @@ impl Controller {
             let q = rel.rem_euclid(64);
             let blk = rel.div_euclid(64) as f64;
             let set = [0.0, 7.0, if r.mode.is_major() { 4.0 } else { 3.0 }, 10.0];
-            let pick = |j: f64| set[((hash(seed, ka + (blk * 2.0) + j, 5611.0) * 4.0).floor() as usize).min(3)];
+            let pick = |j: f64| set[((hash_m(seed, ka + (blk * 2.0) + j, 5611.0) * 4.0).floor() as usize).min(3)];
             if q == 0 && (vz.to - n) >= 16 {
                 let p = mk(base + pick(0.0), (6.0 + (hash(seed, ka + blk, 5612.0) * 8.0).floor()) * step_dur, 0.9 * trim, self.hop_pan(blk as i64 * 2));
                 self.note(voice::MELODICA, when, p);
             }
-            if q == 32 && (vz.to - n) >= 16 && hash(seed, ka + blk, 5613.0) < 0.6 {
-                let mut p = mk(base + pick(1.0), (6.0 + (hash(seed, ka + blk, 5614.0) * 8.0).floor()) * step_dur, 0.8 * trim, self.hop_pan(blk as i64 * 2 + 1));
+            if q == 32 && (vz.to - n) >= 16 && hash_m(seed, ka + blk, 5613.0) < 0.6 {
+                let mut p = mk(base + pick(1.0), (6.0 + (hash_m(seed, ka + blk, 5614.0) * 8.0).floor()) * step_dur, 0.8 * trim, self.hop_pan(blk as i64 * 2 + 1));
                 p[np::FROM] = midicps(base + pick(0.0)) as f32;
-                p[np::SLIDE] = (0.25 + (0.35 * hash(seed, ka + blk, 5615.0))) as f32;
+                p[np::SLIDE] = (0.25 + (0.35 * hash_m(seed, ka + blk, 5615.0))) as f32;
                 p[np::LEAD_SLUR] = 1.0;
                 self.note(voice::MELODICA, when, p);
             }
-        } else if hash(seed, ka + bar as f64, 5621.0) < 0.6 {
+        } else if hash_m(seed, ka + bar as f64, 5621.0) < 0.6 {
             let kb = ka + bar as f64;
-            let k = 2 + ((hash(seed, kb, 5622.0) * 3.0).floor() as i64).min(2);
-            let s0 = (16 - k) - [0i64, 1, 2, 0][((hash(seed, kb, 5623.0) * 4.0).floor() as usize).min(3)];
+            let k = 2 + ((hash_m(seed, kb, 5622.0) * 3.0).floor() as i64).min(2);
+            let s0 = (16 - k) - [0i64, 1, 2, 0][((hash_m(seed, kb, 5623.0) * 4.0).floor() as usize).min(3)];
             let i = step - s0;
             if i >= 0 && i < k {
                 let five = self.five_of(r, Some(n));
-                let dir = if hash(seed, kb, 5625.0) < 0.5 { 1 } else { -1 };
-                let idx = (((hash(seed, kb, 5624.0) * 3.0).floor() as i64).min(2) + 2 + (i * dir)).clamp(0, 6);
+                let dir = if hash_m(seed, kb, 5625.0) < 0.5 { 1 } else { -1 };
+                let idx = (((hash_m(seed, kb, 5624.0) * 3.0).floor() as i64).min(2) + 2 + (i * dir)).clamp(0, 6);
                 let p = mk(
                     base + five[(idx % 5) as usize] + (12 * (idx / 5)) as f64,
                     step_dur * 0.45,
@@ -1117,7 +1135,8 @@ impl Controller {
                 // The last time round, only its first two notes: it trails off.
                 let last_lap = (vz.to - n) <= 32;
                 let feel = self.get("x_lead_feel");
-                let mo = motif_in(r, a, self.five_of(r, None));
+                let five = self.five_of(r, None);
+                let mo = motif_in(r, a, five);
                 let ph = if feel > 0.0 { Some(lead_phrase(r, a, &mo, 3719.0, feel)) } else { None };
                 let hz = |semi: f64| midicps(r.root as f64 + 36.0 + semi) as f32;
                 let swing_odd = self.seq.swing_odd;
@@ -1140,7 +1159,7 @@ impl Controller {
                                 p[np::SLIDE] = q.slide as f32;
                                 p[np::LEAD_SLUR] = 1.0;
                             } else if q.grace {
-                                p[np::FROM] = hz(step_up(r, e[1]));
+                                p[np::FROM] = hz(step_up_in(five, e[1]));
                                 p[np::SLIDE] = 0.03;
                                 p[np::LEAD_SLUR] = 1.0;
                             }
@@ -1159,7 +1178,7 @@ impl Controller {
                             let odd = n.rem_euclid(2) == 1;
                             let at = when - if odd { swing_odd } else { 0.0 } + step_dur + if odd { 0.0 } else { swing_odd } + q.late - q.lead;
                             let mut p = note_args();
-                            p[np::FREQ] = hz(step_up(r, e[1]));
+                            p[np::FREQ] = hz(step_up_in(five, e[1]));
                             p[np::DUR] = q.lead as f32;
                             p[np::AMP] = (e[3] * q.gain * 0.5 * trim) as f32;
                             tone(&mut p);
@@ -1559,15 +1578,15 @@ impl Controller {
         // plays) and 10 have the hands; and where a break has a clap
         // written in, the snare has its place.
         let cw_on = hash(seed, 0.0, 347.0) < self.get("x_clap_wander");
-        let cw_pick = hash(seed, 0.0, 349.0);
-        let x_clap_machine = if self.get("x_clap") <= 0.0 && hash(seed, 0.0, 331.0) < self.get("x_some_clap") {
+        let cw_pick = hash_m(seed, 0.0, 349.0);
+        let x_clap_machine = if self.get("x_clap") <= 0.0 && hash_m(seed, 0.0, 331.0) < self.get("x_some_clap") {
             1.0
         } else if cw_on {
             if cw_pick < 0.45 { 0.5 } else { 0.0 }
         } else {
             self.get("x_clap_machine")
         };
-        let some = |v: f64, share: f64, salt: f64| if v <= 0.0 && hash(seed, 0.0, salt) < share { 0.5 } else { v };
+        let some = |v: f64, share: f64, salt: f64| if v <= 0.0 && hash_m(seed, 0.0, salt) < share { 0.5 } else { v };
         let x_clap = if cw_on && cw_pick >= 0.45 && cw_pick < 0.9 && self.get("x_clap") > 0.0 { 0.0 } else { some(self.get("x_clap"), self.get("x_some_clap"), 331.0) };
         // Lighter clap (`x_clap_ease`): the backbeat's clap is quieter by up
         // to 6 dB, the one on two a further 30% under the one on four, its
@@ -1596,7 +1615,7 @@ impl Controller {
         // ground", batch 4, in spec.md): what each dial does is said in
         // `engine/seq.scd`. Each at 0 leaves every note as it was.
         let x_kit = self.get("x_kit");
-        let some_clave = self.get("x_machine_perc") <= 0.0 && hash(seed, 0.0, 347.0) < self.get("x_some_clave");
+        let some_clave = self.get("x_machine_perc") <= 0.0 && hash_m(seed, 0.0, 353.0) < self.get("x_some_clave");
         let mut x_mperc = if some_clave { 0.4 } else { self.get("x_machine_perc") };
         let x_gate = self.get("x_gate");
         let mut x_layer = self.get("x_bass_layer");
@@ -1661,7 +1680,7 @@ impl Controller {
         let share = |x: f64, per: i64, salt: f64| x > 0.0 && (x >= 1.0 || ((hash(r.seed, bar.div_euclid(per) as f64, salt) * 29.3) % 1.0) < x);
         let wob_on = reese.is_some() && share(x_wob, 2, 337.0);
         let wob_fm = wob_on && share(x_wob_fm, 8, 347.0);
-        let wob_fig = ((hash(r.seed, 0.0, 349.0) * 3.0).floor() as usize).min(2);
+        let wob_fig = ((hash_m(r.seed, 0.0, 349.0) * 3.0).floor() as usize).min(2);
         let sq_art = x_layer > 0.0 && x_kind == 3.0 && share(x_sq_art, 2, 353.0);
         // (Deep space, `feel_bass` 20: the answers have more of their
         // harmonics than the anchor.)
@@ -3190,7 +3209,7 @@ impl Controller {
             // With the conductor on, it plays where the story has let it in
             // (the reveals named "voice"); with it off, a phrase of four
             // bars is played or left out by the dial.
-            let let_in = if self.get("cond_auto") > 0.5 { self.reveals_at(n).iter().any(|g| g.voice == Some("micinst")) } else { hash(seed, bar.div_euclid(4) as f64, 421.0) < (0.35 + (0.65 * x_inst)) };
+            let let_in = if self.get("cond_auto") > 0.5 { self.reveals_at(n).iter().any(|g| g.voice == Some("micinst")) } else { hash_m(seed, bar.div_euclid(4) as f64, 421.0) < (0.35 + (0.65 * x_inst)) };
             // (The evolving cell, `x_mutate`.)
             let mu = self.mut_of(seed, bar, rel, mic_pat.contains(&step));
             // The collage and the choir (`x_mic_collage`, `x_mic_choir`):
@@ -3203,8 +3222,8 @@ impl Controller {
             let swp = 0.5 + (0.5 * (TAU * when / 8.0).sin());
             let odd_bar = bar.rem_euclid(2) == 1;
             let half = bar.div_euclid(2) as f64;
-            if let_in && x_col > 0.0 && step == if odd_bar { 1 } else { 9 } && hash(seed, half, 445.0) < (0.6 * x_col) {
-                let long = hash(seed, half, 446.0) < 0.5;
+            if let_in && x_col > 0.0 && step == if odd_bar { 1 } else { 9 } && hash_m(seed, half, 445.0) < (0.6 * x_col) {
+                let long = hash_m(seed, half, 446.0) < 0.5;
                 self.mic_note(a_m, (p_m + 0.2) % 1.0, 1.0, step_dur * if long { 3.0 } else { 2.0 }, 0.8, 0.0, -0.35 * wide, drv, swp, root_hz, t + if long { 0.0 } else { step_dur }, 1.0, 0.0, 0.0);
             }
             if let_in
@@ -3237,13 +3256,13 @@ impl Controller {
                     let up = if hash(seed, sec as f64, 447.0) < 0.7 { 7.0 } else { 12.0 };
                     self.mic_note((a_m + 0.41) % 1.0, (p_m + 0.61) % 1.0, tune(semi + up), dur, amp, tn, 0.75 * wide, drv, swp, root_hz, t, 0.0, 0.0, 0.0);
                 } else if x_col > 0.0 && fourth && step >= 12 && hash(seed, at, 441.0) < (0.15 * x_col) {
-                    let k = if hash(seed, at, 442.0) < 0.5 { 3 } else { 4 };
+                    let k = if hash_m(seed, at, 442.0) < 0.5 { 3 } else { 4 };
                     for j in 0..k {
                         let u = j as f64 / (k - 1) as f64;
                         self.mic_note(a_m, p_m, tune(semi), step_dur * 0.4, amp * (0.5 + (0.5 * u)), tn, (u - 0.5) * 1.3 * wide, drv, swp, root_hz, t + (j as f64 * step_dur * 0.5), 0.0, 0.0, 0.0);
                     }
                 } else {
-                    let droop = if x_col > 0.0 && long && odd_bar && step >= 10 && hash(seed, at, 443.0) < (0.2 * x_col) { 3.0 + (4.0 * hash(seed, at, 444.0)) } else { 0.0 };
+                    let droop = if x_col > 0.0 && long && odd_bar && step >= 10 && hash(seed, at, 443.0) < (0.2 * x_col) { 3.0 + (4.0 * hash_m(seed, at, 444.0)) } else { 0.0 };
                     self.mic_note(a_m, p_m, tune(semi), dur, amp, tn, if x_col > 0.0 { pan - (0.35 * wide * x_col) } else { pan }, drv, swp, root_hz, t, 0.0, droop, 0.0);
                     if x_choir > 0.0 && long && odd_bar && step >= 8 && hash(seed, half, 449.0) < x_choir {
                         self.seq.bloom_to = n + 4;
@@ -3354,8 +3373,8 @@ impl Controller {
                 let x = self.get("x_glitch_catch");
                 let ph = bar.div_euclid(8) as f64;
                 if x > 0.0 && !in_lock && !beatless && !bi.in_break && !bi.in_gap && bar.rem_euclid(8) == 7 && hash(seed, ph, 5101.0) < (0.5 * x) && hash(seed, ph - 1.0, 5101.0) >= (0.5 * x) {
-                    let mode = ((hash(seed, ph, 5102.0) * 4.0).floor() as i64).min(3);
-                    let from = if hash(seed, ph, 5103.0) < 0.5 { 12 } else { 8 };
+                    let mode = ((hash_m(seed, ph, 5102.0) * 4.0).floor() as i64).min(3);
+                    let from = if hash_m(seed, ph, 5103.0) < 0.5 { 12 } else { 8 };
                     let catch = |me: &mut Self, len: f64, reps: f64, mode: f64| {
                         let id = me.tick_id();
                         me.ctl_at(c::GL_LEN, len, t);
@@ -3370,7 +3389,7 @@ impl Controller {
                             }
                         }
                     } else if step == from {
-                        let len = step_dur * [1.0, 2.0, 0.5, 0.667][((hash(seed, ph, 5104.0) * 4.0).floor() as usize).min(3)];
+                        let len = step_dur * [1.0, 2.0, 0.5, 0.667][((hash_m(seed, ph, 5104.0) * 4.0).floor() as usize).min(3)];
                         catch(self, len, (((16 - from) as f64 * step_dur) / len).round().clamp(2.0, 16.0), mode as f64);
                     }
                 }
@@ -3397,9 +3416,9 @@ impl Controller {
             // A snag of the tape.
             {
                 let x = self.get("x_tape_age");
-                if x > 0.0 && hash(seed, bar as f64, 5901.0) < (x / 18.0) && step == ((hash(seed, bar as f64, 5902.0) * 16.0).floor() as i64).min(15) {
+                if x > 0.0 && hash_m(seed, bar as f64, 5901.0) < (x / 18.0) && step == ((hash_m(seed, bar as f64, 5902.0) * 16.0).floor() as i64).min(15) {
                     let id = self.tick_id();
-                    self.ctl_at(c::TP_SNAG_AMT, 0.09 * (1.0 - 2f64.powf(-(1.5 + (2.5 * hash(seed, bar as f64, 5903.0))) / 12.0)), t);
+                    self.ctl_at(c::TP_SNAG_AMT, 0.09 * (1.0 - 2f64.powf(-(1.5 + (2.5 * hash_m(seed, bar as f64, 5903.0))) / 12.0)), t);
                     self.ctl_at(c::TP_SNAG_ID, id, t);
                 }
                 // Its backwards ghost (`x_tape_ghost`): half a bar before
@@ -3735,6 +3754,13 @@ impl Controller {
                     p[np::LO] = 500.0;
                     p[np::HI] = 11000.0;
                     p[np::IMPACT] = bi.xi as f32;
+                    // (The crash's bell, `x_crash_bell`: the share of
+                    // drops whose crash has the cymbal's ringing tones
+                    // under its noise. All of them at 1, as it was.)
+                    let x_bell = self.get("x_crash_bell");
+                    if !(x_bell >= 1.0 || (hash(seed, bar as f64, 977.0) * 29.3) % 1.0 < x_bell) {
+                        p[np::BELL] = 0.0;
+                    }
                     self.note(voice::SWEEP, t, p);
                 }
             } else if riser_new && x_riser > 0.0 {
@@ -3937,8 +3963,18 @@ impl Controller {
         // time. Sent late they would all sound at once. The conductor sets
         // the desk for the step it lands on.
         if step_time < (now - LATE) {
+            let was = step_time;
             self.seq.next_step = (self.step_at(now - LATE - self.seq.riddim_start).ceil() as i64).max(0);
             step_time = self.seq.riddim_start + self.time_of(self.seq.next_step as f64);
+            // (Further on than anything on its way reaches: the clock was
+            // put forward, after a pause or a sleep. The conductor's moves
+            // still on their way were for the old place; they landed after
+            // the new place's first and stayed, a filter up or a strip
+            // muted until the track ended. Not on an ordinary late tick,
+            // where they have already run.)
+            if !fresh && !moved && (step_time - was) > (LOOKAHEAD + LATENCY) {
+                self.cond_remap();
+            }
         } else if !moved && step_time > (horizon + (self.seq.base_dur * 2.0)) {
             // The clock has gone back within the riddim: play from there,
             // and the conductor's moves already on their way are dropped.
@@ -4018,10 +4054,32 @@ impl Controller {
     }
     fn seq_stop(&mut self) {
         self.seq.running = false;
-        // (Between tracks: every dial back where the hand left it.)
-        self.lean_clear();
+        // (The conductor gives back what it borrowed first, and then every
+        // leaning dial goes back where the hand left it. The other way
+        // round, a dial that both leaned and was borrowed, the chopped
+        // space in a plot twist's second act, was given back to the
+        // track's own place after the lean had let go of it, and that
+        // place was the hand's from then on.)
         if let Some(r) = self.seq.riddim.clone() {
             self.cond_hook(&r, Hook::Stop, 0.0);
+        }
+        self.lean_clear();
+        // What only the steps set goes back to rest: the returns' gate
+        // (Stop on a closed sixteenth of the space chopper left the echo
+        // and the chamber 16 dB down, and the recordings and the room
+        // tone through them, until the next Start), the desk's width and
+        // the vocoder's hold.
+        if self.seq.chop_now.is_some_and(|g| (g - 1.0).abs() > 0.0001) {
+            self.seq.chop_now = Some(1.0);
+            self.ctl_at(crate::events::ctl::SQ_CHOP, 1.0, 0.0);
+        }
+        if self.seq.width_now.is_some_and(|w| (w - 1.0).abs() > 0.0001) {
+            self.seq.width_now = Some(1.0);
+            self.ctl_at(crate::events::ctl::SQ_WIDTH, 1.0, 0.0);
+        }
+        if self.seq.hold_sent {
+            self.seq.hold_sent = false;
+            self.ctl_at(crate::events::ctl::VC_HOLD, 0.0, 0.0);
         }
         self.send_band();
     }

@@ -21,6 +21,7 @@
 # Fix of 2026-12-31, night (MORE_CREATIVE_SOUNDS.md, section 13): the groove palette's own choice is Brazil (x_world_rhythm 0.2, was 0), so that on the tracks that draw it the lead's ostinato, the space chopper and the vocoder's steps are on the figures the voice already has (x_mic_brazil 1), not the old ones. Not heard.
 # The space chopper (Eli, 2027-01-01, of q254 'a sweet technique and we need a lot more of it' and q255 '25-50 range': 'extend those choices for me'): x_space_chop 0.4 (was 0), which Wander keeps between 25% and 50% a track. Extended by the agent from berlin chord and psydub; not heard on this preset.
 # Extended from his answers (Eli, 2027-01-01: 'going by what i've already chosen, you can extend those choices for me', then 'yes do it'): Wildcard 50% (half the tracks get one surprise he has said yes to). Each was 0 here. By the agent, from his yeses on two genres; not heard on this preset.
+# The crash's bell on a quarter of the drops (2027-01-01, Eli: "the bell sound at the peak of drops in eg house genres is too common"): x_crash_bell 0.25. The crash's noise and the heavier kick are on every drop as before; at 1 the bell is too. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -247,6 +248,7 @@ x_chord_fm: 0.4
 x_cloud: 0.55
 x_cloud_pitch: 0.36
 x_console: 0.35
+x_crash_bell: 0.25
 x_drift: 0.972
 x_drive_hat: 0.55
 x_drone: 0.645

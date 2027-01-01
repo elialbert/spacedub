@@ -356,7 +356,12 @@ fn the_band_stays_inside_the_limits() {
     // Every preset there is, as it is saved: one that Eli saves from the
     // panel is checked the next time this runs.
     let mut names: Vec<String> = std::fs::read_dir(root.join("config/presets")).unwrap()
-        .filter_map(|e| e.unwrap().file_name().to_str().and_then(|n| n.strip_suffix(".yaml")).map(String::from)).collect();
+        .filter_map(|e| e.unwrap().file_name().to_str().and_then(|n| n.strip_suffix(".yaml")).map(String::from))
+        // (Not "random", the last deal of Totally random on this machine:
+        // `Config::from_repo` leaves it out, so its name played the
+        // starting tuning, forty seconds of it, under a name that was
+        // not what was measured. A deal is new every time it is asked for.)
+        .filter(|n| n != "random").collect();
     names.sort();
     let names: Vec<&str> = names.iter().map(|n| n.as_str()).collect();
     assert!(names.len() >= 60);

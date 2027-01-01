@@ -418,6 +418,7 @@ DUMP gesture catchcut catch cut  1376-1379
 DUMP gesture mute clearsub  1376-1408 [ growl, mid ]   
 DUMP gesture reveal sigh  1408-1472   0.16758668849598 
 DUMP gesture throw growl to spring growl.throw_spring 1471-1474    
+DUMP gesture news headline  1488-1536   0.041130395159652 
 DUMP gesture sweep sweep  1504-1536  1287.988448882  
 DUMP gesture set kick thinned kick.hpf 1519-1525    
 DUMP gesture throw kick to spring kick.throw_spring 1519-1522    
@@ -425,7 +426,6 @@ DUMP gesture mute outro  1536-1664 [ bass, growl, mid ]
 DUMP gesture mic recording  1548-1572   0.80641440246553 0.42962141355016
 DUMP gesture throw skank to echo skank.throw_echo 1571-1574    
 DUMP gesture mute outro layers  1600-1664 [ kick ]   
-DUMP gesture news headline  1632-1664   0.041130395159652 
 DUMP gesture wash washout  1664-1792    
 DUMP gesture airlock airlock  1792-1840    
 DUMP lean feel_crunch 0.239

@@ -36,7 +36,7 @@ local = load_local()
 SUFFIX = "" if instance() == "live" else "-" + instance()
 
 REC_DIR = ROOT / ("recordings" + SUFFIX)
-REC_PLAY = 24            # the newest of them that the engine holds; none is ever deleted for its age
+REC_PLAY = 16            # (as `setClips` in engine/desk.scd keeps: it said 24, and the play key of the 5th of 20 played the 4th) the newest of them that the engine holds; none is ever deleted for its age
 REC_MAX_BYTES = 4_000_000
 REC_SECONDS = 12
 
@@ -294,7 +294,9 @@ async def take_recording(body: bytes) -> str | None:
     REC_DIR.mkdir(exist_ok=True)
     # Two in the same second must not share a name.
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + os.urandom(2).hex()
-    raw, out = REC_DIR / f".in-{stamp}", REC_DIR / f"rec-{stamp}.wav"
+    # (Converted under another name and then given its own: a panel
+    # stopped while converting left half a recording on the list.)
+    raw, part, out = REC_DIR / f".in-{stamp}", REC_DIR / f".in-{stamp}.wav", REC_DIR / f"rec-{stamp}.wav"
     raw.write_bytes(body)
     try:
         proc = await asyncio.create_subprocess_exec(
@@ -303,18 +305,19 @@ async def take_recording(body: bytes) -> str | None:
             "-protocol_whitelist", "file",
             "-i", str(raw), "-t", str(REC_SECONDS), "-vn",
             "-af", "highpass=f=120,loudnorm=I=-18:TP=-3:LRA=11",
-            "-ac", "1", "-ar", "48000", "-c:a", "pcm_s16le", str(out),
+            "-ac", "1", "-ar", "48000", "-c:a", "pcm_s16le", "-f", "wav", str(part),
             stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
         await finish(proc, proc.wait(), 40)
     except asyncio.TimeoutError:
-        out.unlink(missing_ok=True)
+        part.unlink(missing_ok=True)
         return None
     finally:
         raw.unlink(missing_ok=True)
     # Under about half a second is a slip of the thumb.
-    if proc.returncode != 0 or not out.exists() or out.stat().st_size < 48000:
-        out.unlink(missing_ok=True)
+    if proc.returncode != 0 or not part.exists() or part.stat().st_size < 48000:
+        part.unlink(missing_ok=True)
         return None
+    os.replace(part, out)
     return str(out)
 
 

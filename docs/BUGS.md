@@ -850,3 +850,103 @@ it a place, and it stayed there for the rest of the track. Both engines
 had it. Fixed in `centre` (`music/lean.rs`) and `leanCentre`
 (`engine/desk.scd`).
 
+
+## The sweep of 2027-01-01
+
+Eli: "please do a wide and deep bug sweep and fix anything you find".
+Six readers, one each for the note generators, the conductor, the
+sound, the panel, the browser version and the tooling, and the extended
+tier run. Fixed, in both engines where both had it:
+
+**The music**
+
+- **A preset loaded was remembered as if a hand had set every dial**
+  (`preset_load`, `loadPreset`), so where that preset was the one
+  loaded a change to its file was not heard: the old numbers came back
+  over the new file at every start, in the browser after every push,
+  until the preset was chosen again. A load now forgets what the hand
+  left; only what is moved after it is kept over the file.
+  `swap::a_preset_changed_since_it_was_loaded_is_heard_at_the_next_start`.
+  (A `state/desk-last.yaml` or a browser from before the fix still has
+  every dial: choose the preset once.)
+- **Numbers from `hash` that went together.** `hash` is a straight line
+  in its salt, so a second number beside a first that is under a
+  threshold has only part of its range. The wandering clap at 0.3 never
+  took the clap away (always "half hands, half machine"); no track had
+  two of the now-and-then clap, shaker and clave, and the clave's draw
+  was the wandering clap's; a glitch catch was in two of its four ways
+  and always on the last beat; the evolving cell never flipped a note
+  to the flat second and never ratcheted a flipped one; a tape snag was
+  always on the ninth or tenth sixteenth, 1.8 to 1.9 semitones deep,
+  in runs three bars apart; the collage's ratchet was always four hits
+  and its droop always 5 to 6 semitones; the lead's sparks and its
+  ostinato kept to part of their figures, three bars in a cycle; the
+  voice as an instrument with the conductor off came in a cycle of
+  three phrases. Those draws are `hashM` / `hash_m` now, which mixes
+  its three numbers first. Not changed, because it moves the kicks of
+  presets he has heard: `x_kick_ver`'s two thirds (salts 91 and 92).
+- **Under an exotic scale the hook ended on the fourth or the tritone**
+  a third of the time (`motifOf` took the fourth place of the five for
+  the fifth), and a grace note came from under the note, up to an
+  octave (`stepUp` looked in the riddim's own five).
+- **Stop in a plot twist's act** left the chopped space, the ping-pong
+  or the resonator at the track's place and not the preset's, as the
+  hand's from then on (the lean let go before the conductor gave back).
+  `swap::stop_in_a_plot_twist_leaves_the_borrowed_dials_at_the_presets`.
+- **For a sixth of a second after the conductor gives a dial back** the
+  desk still has the gesture's value: a Save in that time wrote it into
+  the preset (a kick's high-pass at 260 Hz), a lean worked out then took
+  it for the hand's, and the station setting the dial was overwritten
+  when the old value landed.
+- **A headline moved into a drop that lay in the wash** was spoken in
+  the wash.
+- **Browser only: after a pause or a sleep** the conductor's moves
+  already on their way landed after the new place's first and stayed
+  (a filter up, a strip muted, about one resume in five); and where the
+  browser did not say the sound had stopped, the band played behind
+  the broadcast until its riddim ended.
+
+**The panel**
+
+- **Start pressed while the engine was up but had not named its band**
+  left the page on STARTING, with Stop and the power button dead, until
+  the panel was restarted (`show_with_power` never cleared `busy`).
+- Start or Stop on a page that had lost the panel said "Done" and sent
+  nothing.
+- The A/B page kept every clip it had decoded (a long sitting ended
+  with the tab thrown away) and played the old sound of a question
+  rendered again; Enter twice wrote two answers.
+- The panel said the engine holds 24 recordings and the engine keeps
+  16: with more than 16 the play key played a neighbour.
+- A panel stopped while converting a recording left half a file on the
+  list; the stream through the panel said 200 with nothing in it when
+  the relay was down; `x_tight_drops`, a switch, was not marked `snap`.
+
+**The browser version**: a full disk left Record, Bring in files and
+Mark waiting for ever (no `onabort`); headlines saved while the speech
+was busy were not spoken; a preset file named `e1` brought in took the
+starting tuning's place for good; a recording with a sample that is no
+number stopped every later load of recordings.
+
+**The tooling**
+
+- `scripts/ab.py`: two writers of the queue at once lost one's work or
+  gave two questions one id (a lock now); a file with one bad question
+  queued the ones before it and stopped (all checked first now); a
+  question rendered again took the first clip's seconds for its length;
+  a question copied from the queue kept `retired`; B and C the same as
+  each other were queued; it exited 0 with questions left out.
+- `spacedub-cli` took a dial that does not exist, a value that is no
+  number and a flag it does not know, and rendered something else.
+  It ends with a message now, and so do `set-preset.py` and
+  `make-preset.py` for a key that is no dial.
+- `scripts/test.sh NAME` passed when no test had that name;
+  `check-dials.py` compared against a binary that might be older than
+  the table; `dev-engine.sh` looked for its engine by words that were
+  also in the command line of the shell asking; the safety tier played
+  the starting tuning under the name "random"; `.claude/` was not
+  ignored.
+- `ground5::the_hiss_and_the_crackle...` (extended) had not been told
+  of `berlin ghost`.
+
+Found and left, with why, in `STATE.md`.

@@ -22,9 +22,14 @@ stale=$(for f in ../config/presets/*.yaml; do n=$(basename "$f"); [ "$n" = rando
 [ -z "$stale" ] || echo "presets saved since the tests' copy was made (only the safety tier plays them as they are; scripts/post-fixtures.py stale brings them over):$stale"
 tier=${1:-quick}
 [ $# -gt 0 ] && shift
+case "$tier" in -*) echo "the first word is a tier or a test's name, not $tier (scripts/test.sh NAME $tier)"; exit 2 ;; esac
 case "$tier" in
   quick)    run -- "$@" ;;
   safety)   run --test suite -- safety:: "$@" ;;
   extended) run --test suite -- --ignored "$@" ;;
-  *)        run --test suite -- --include-ignored "$tier" "$@" ;;
+  *)        # (A name that matches no test is a mistake, not a pass.)
+            out=$(mktemp); trap 'rm -f "$out"' EXIT
+            set +e; run --test suite -- --include-ignored "$tier" "$@" 2>&1 | tee "$out"; set -e
+            grep -q "^test result: ok" "$out" || exit 1
+            if grep -q "^running 0 tests" "$out"; then echo "no test has \"$tier\" in its name"; exit 1; fi ;;
 esac

@@ -25,6 +25,29 @@ pub struct Args {
     pub rest: Vec<String>,
 }
 
+const FLAGS: [&str; 24] = ["bar", "bars", "by", "count", "day", "mic", "no-conductor", "out", "preset", "ramp", "ramp-after", "root", "seconds", "seed", "set", "skip", "sr", "station", "tz", "unix", "visit", "visit-bars", "voice", "help"];
+
+/// A `--set key=value`: the dial's name and the number, or the run ends
+/// there. (A dial misspelt, or a value that was no number, was passed
+/// over without a word: an A/B question of two clips that were one.)
+fn set_of<'a>(s: &'a str, index: &std::collections::HashMap<String, usize>) -> (&'a str, f64) {
+    let Some((k, v)) = s.split_once('=') else {
+        eprintln!("--set takes key=value, not {:?}", s);
+        std::process::exit(2);
+    };
+    if !index.contains_key(k) {
+        eprintln!("--set {}: there is no dial called {:?} (spacedub-cli dials lists them)", s, k);
+        std::process::exit(2);
+    }
+    match v.parse::<f64>() {
+        Ok(x) if x.is_finite() => (k, x),
+        _ => {
+            eprintln!("--set {}: {:?} is not a number", s, v);
+            std::process::exit(2);
+        }
+    }
+}
+
 fn parse_args() -> Args {
     let mut it = std::env::args().skip(1);
     let cmd = it.next().unwrap_or_default();
@@ -33,6 +56,12 @@ fn parse_args() -> Args {
     let mut key: Option<String> = None;
     for a in it {
         if let Some(k) = a.strip_prefix("--") {
+            // (A flag this does not know, or `--seconds=1`, was taken in
+            // silence and the render was of something else.)
+            if !FLAGS.contains(&k) {
+                eprintln!("no flag --{}{}. The flags: --{}", k, if k.contains('=') { " (a value is the next word, not after an =)" } else { "" }, FLAGS.join(" --"));
+                std::process::exit(2);
+            }
             if let Some(prev) = key.take() {
                 flags.entry(prev).or_default().push("1".into());
             }
@@ -92,9 +121,8 @@ pub fn controller(args: &Args, sr: f64) -> Controller {
     let mut c = Controller::new(cfg);
     if let Some(sets) = args.flags.get("set") {
         for s in sets {
-            if let Some((k, v)) = s.split_once('=') {
-                c.p(k, v.parse().unwrap_or(0.0));
-            }
+            let (k, v) = set_of(s, &c.desk.index);
+            c.p(k, v);
         }
     }
     c
@@ -152,9 +180,8 @@ fn machine(args: &Args) -> Machine {
     let mut m = Machine::new(cfg, args.num("unix", 1798315200.0));
     if let Some(sets) = args.flags.get("set") {
         for s in sets {
-            if let Some((k, v)) = s.split_once('=') {
-                m.p(k, v.parse().unwrap_or(0.0));
-            }
+            let (k, v) = set_of(s, &m.c.desk.index);
+            m.p(k, v);
         }
     }
     m

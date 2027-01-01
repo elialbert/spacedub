@@ -395,6 +395,9 @@ pub mod np {
     pub const ROOT_HZ: usize = 1;
     pub const OCTAVES: usize = 10;
     pub const NOISE_MIX: usize = 15;
+    /// The sweep's `bell` (`x_crash_bell`): 0 where a drop's crash has no
+    /// ringing tones under its noise.
+    pub const BELL: usize = 20;
     // the supersaw (it shares AMP, DUR, CRUNCH, DEEP, PAN, the four
     // frequencies, CUTOFF and REL): its front, where its filter ends,
     // how far the filter snaps open at the front, and the spread
@@ -425,6 +428,7 @@ pub fn arg_slot(voice: &str, name: &str) -> Option<usize> {
         "rootHz" => np::ROOT_HZ,
         "octaves" => np::OCTAVES,
         "noiseMix" => np::NOISE_MIX,
+        "bell" => np::BELL,
         "amp" => np::AMP,
         "freq" => np::FREQ,
         "dur" => np::DUR,

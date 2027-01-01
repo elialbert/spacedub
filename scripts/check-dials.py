@@ -23,10 +23,10 @@ POST = os.path.join(ROOT, "scripts", "dev-post.py")
 
 
 def main():
-    cli = next((p for p in (os.path.join(ROOT, "web/target", d, "spacedub-cli") for d in ("quick", "release")) if os.path.exists(p)), None)
-    if cli is None:
-        sys.exit("no spacedub-cli: scripts/test.sh dials builds one")
-    if subprocess.run(["pgrep", "-f", "main.scd dev"], capture_output=True).returncode != 0:
+    # (Built if it has to be: the table is compiled in, and a binary from
+    # before a dial was added said the dial was only in SuperCollider.)
+    cli = os.path.join(ROOT, "scripts", "cli.sh")
+    if subprocess.run(["pgrep", "-f", "sclang .*engine/main.scd dev$"], capture_output=True).returncode != 0:
         sys.exit("the dev engine is not running: scripts/dev-engine.sh start")
     pos = os.path.getsize(LOG)
     data = ""

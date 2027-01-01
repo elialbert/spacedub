@@ -43,7 +43,8 @@ pub fn decode(b: &[u8]) -> Option<(Vec<Vec<f32>>, u32)> {
             sr = u32::from_le_bytes(b[body + 4..body + 8].try_into().ok()?);
             bits = u16::from_le_bytes([b[body + 14], b[body + 15]]) as usize;
         } else if id == b"data" {
-            if ch == 0 || !(fmt == 1 || fmt == 3 || fmt == 0xFFFE) {
+            // (Fewer than eight bits a sample divided by nothing, below.)
+            if ch == 0 || bits < 8 || !(fmt == 1 || fmt == 3 || fmt == 0xFFFE) {
                 return None;
             }
             let end = (body + len).min(b.len());

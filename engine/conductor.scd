@@ -564,7 +564,11 @@
 		// the chords waits for, or comes early to, the nearest stretch
 		// with the chords out, when there is one within 24 bars.
 		if(xNews) {
-			var rooms = out.select { |g| (g[\type] == \mute) and: { [\chordsout, \bassroom, \drumsbass, \drumsonly].includes(g[\name]) } };
+			// (Not a drop in the wash or within three bars of it: the drop
+			// is taken out later, and the headline was spoken in the wash,
+			// ending before it began.)
+			var rooms = out.select { |g| (g[\type] == \mute) and: { [\chordsout, \bassroom, \drumsbass, \drumsonly].includes(g[\name]) }
+				and: { g[\from] < (stp.(washStart, 0) - 48) } };
 			var used = IdentitySet.new;
 			out.do { |g|
 				if(g[\type] == \news) {
@@ -2369,6 +2373,12 @@
 			// Where the hand left a control the conductor has borrowed, or
 			// nil: that, and not where the conductor has it, is the tuning.
 			ctx[\condBase] = { |key| base[key] };
+			// One just given back and not yet landed (for a sixth of a
+			// second the desk still has the gesture's value): where the
+			// hand left it, or nil. And the desk setting such a one
+			// itself: what was coming would have landed over it.
+			ctx[\condResting] = { |key| restoring[key] };
+			ctx[\condForget] = { |key| restoring.removeAt(key) };
 			// The station (desk.scd) moves a control the conductor has
 			// borrowed: where it rests is now there. True if it was borrowed.
 			// (One on its way back is no longer: the station sets it.)

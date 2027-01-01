@@ -366,7 +366,9 @@ pub fn mic_f0(c: &Clip, start: f32) -> f32 {
     let m = n - lmax - 1;
     let r = |l: usize| -> f64 { (0..m).map(|i| y[i] * y[i + l]).sum() };
     let r0 = r(0);
-    if r0 <= 1e-9 {
+    // (Written so that a recording with a sample that is no number stops
+    // here: it went on with no lag found and read before the first one.)
+    if !(r0 > 1e-9) {
         return 0.0;
     }
     let (mut best, mut at) = (f64::MIN, 0usize);
@@ -377,7 +379,7 @@ pub fn mic_f0(c: &Clip, start: f32) -> f32 {
             at = l;
         }
     }
-    if best / r0 < 0.5 {
+    if !(best / r0 >= 0.5) || at == 0 {
         return 0.0;
     }
     let (a, b, d) = (r(at - 1), best, r(at + 1));
@@ -548,6 +550,22 @@ impl Engine {
             let s = self.dev_in.strip;
             self.dev_in.render(&mut self.in_bus[s], sr);
             self.live[s] = true;
+        }
+        // A sample that is no number, from whatever made it, stops here:
+        // one of them on a send left the echo, the spring and the chamber
+        // silent for the rest of the session (their loops and their
+        // filters keep it). The master would not let it out; this keeps
+        // it from staying in.
+        for (bus, live) in self.in_bus.iter_mut().zip(self.live.iter()) {
+            if *live {
+                for side in bus.iter_mut() {
+                    for x in side.iter_mut() {
+                        if !x.is_finite() {
+                            *x = 0.0;
+                        }
+                    }
+                }
+            }
         }
         // Kick rumble in place ahead of the kick strip (index 3).
         if self.rumble.process(&mut self.in_bus[3], &self.ctl) {

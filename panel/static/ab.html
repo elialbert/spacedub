@@ -193,14 +193,27 @@ function audio() {
   if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
   return ac;
 }
-function load(name) {
-  if (!buffers.has(name)) {
-    const p = fetch('/ab/clip/' + name).then(r => { if (!r.ok) throw new Error(name + ': ' + r.status); return r.arrayBuffer(); })
+// (A clip is kept by its name and when it was rendered: a question made
+// again has the same names, and the page went on playing the old sound.
+// `ver` is the question's `rendered`.)
+function load(name, ver) {
+  const key = name + '|' + (ver || 0);
+  if (!buffers.has(key)) {
+    const p = fetch('/ab/clip/' + name + '?v=' + (ver || 0), { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(name + ': ' + r.status); return r.arrayBuffer(); })
       .then(b => new Promise((ok, no) => audio().decodeAudioData(b, ok, no)));
-    p.catch(() => buffers.delete(name));
-    buffers.set(name, p);
+    p.catch(() => buffers.delete(key));
+    buffers.set(key, p);
   }
-  return buffers.get(name);
+  return buffers.get(key);
+}
+// Only the clips of these questions are kept: every clip ever played
+// stayed decoded (about 20 MB a question), and a long sitting on a phone
+// ended with the tab thrown away.
+function keepOnly(qs) {
+  const want = new Set();
+  qs.forEach(q => q && q.variants.forEach(v => want.add(v.clip + '|' + (q.rendered || 0))));
+  if (playing) { const q = byId(playing.id); if (q) q.variants.forEach(v => want.add(v.clip + '|' + (q.rendered || 0))); }
+  [...buffers.keys()].forEach(k => { if (!want.has(k)) buffers.delete(k); });
 }
 function tally() {
   if (!playing) return;
@@ -234,7 +247,7 @@ async function start(q, idx, offset) {
   stop();
   $('playBtn').textContent = 'Loading';
   let bufs;
-  try { bufs = await Promise.all(q.variants.map(v => load(v.clip))); await woke; }
+  try { bufs = await Promise.all(q.variants.map(v => load(v.clip, q.rendered))); await woke; }
   catch (e) { if (mine === starting) { $('playBtn').textContent = 'No clip'; } return; }
   if (mine !== starting || cur !== q.id) return;
   const out = c.createGain();
@@ -374,9 +387,10 @@ function drawCard() {
   if (q.reply) was.appendChild(el('div', 'reply', q.reply));
   $('sendBtn').textContent = a && !a.later ? 'Send new answer' : 'Send answer';
   drawPlay();
-  q.variants.forEach(v => load(v.clip).catch(() => {}));
+  q.variants.forEach(v => load(v.clip, q.rendered).catch(() => {}));
   const next = waiting().find(x => x.id !== q.id);
-  if (next) next.variants.forEach(v => load(v.clip).catch(() => {}));
+  if (next) next.variants.forEach(v => load(v.clip, next.rendered).catch(() => {}));
+  keepOnly([q, next]);
 }
 function drawChoices() {
   const q = byId(cur); if (!q) return;
@@ -413,7 +427,10 @@ async function post(body) {
   const r = await fetch('/api/ab/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error('the panel said ' + r.status);
 }
+let sending = false;
 async function send(later) {
+  // (The Enter key does not mind a disabled button: two presses wrote two answers.)
+  if (sending) return;
   const q = byId(cur); if (!q) return;
   const d = drafts[q.id] || {};
   const text = $('text').value.trim();
@@ -422,8 +439,10 @@ async function send(later) {
   const body = { id: q.id, choice: later ? '' : d.choice || '', text, listening, heard: heard[q.id] || {}, switches: switches[q.id] || 0 };
   if (later) body.later = true;
   $('sendBtn').disabled = $('laterBtn').disabled = true;
+  sending = true;
   try { await post(body); }
   catch (e) { $('sendBtn').textContent = 'Not sent: try again'; $('sendBtn').disabled = $('laterBtn').disabled = false; return; }
+  finally { sending = false; }
   $('sendBtn').disabled = $('laterBtn').disabled = false;
   q.answer = Object.assign({ time: new Date().toISOString() }, body);
   delete drafts[q.id];

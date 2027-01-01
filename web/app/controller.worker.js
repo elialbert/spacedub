@@ -38,9 +38,19 @@ function command(line) {
   flush();
 }
 
+// Where the sound's own ticks last were: the frame, and the wall clock.
+let heardFrame = -1, heardWall = 0;
 function tick(frame) {
+  // The sound stood still while the clock went on (a laptop asleep with
+  // the page open: the browser does not always say the sound stopped, and
+  // the band then played an hour behind the broadcast until its riddim
+  // ended). More than two seconds gone with under a second of frames:
+  // go by the wall clock, as after a pause the browser did tell of.
+  const w = wall(), late = heardFrame >= 0 && w - heardWall > 2 && frame - heardFrame < 40000;
+  heardFrame = frame; heardWall = w;
   lastFrame = frame;
   lastTick = performance.now();
+  if (late) x.sd_ctl_resync(c, frame, w, mono());
   x.sd_ctl_tick(c, frame, wall(), mono());
   flush();
 }

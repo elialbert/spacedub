@@ -405,3 +405,36 @@ fn tones_for_comparing_the_engines() {
         std::fs::write(format!("{}/{}.wav", dir, name), spacedub_core::wav::encode(&l, &r, SR as u32)).unwrap();
     }
 }
+
+/// The crash's bell (`x_crash_bell`; Eli, 2027-01-01: "the bell sound at
+/// the peak of drops in eg house genres is too common"): the share of
+/// drops whose crash has the ringing tones. Every drop at 1, as it was;
+/// none at 0; about a quarter at a quarter. The crash's noise stays.
+#[test]
+fn the_crashs_bell_is_on_the_share_of_drops_the_dial_says() {
+    let crashes = |x: f64| {
+        let (mut all, mut rung) = (0, 0);
+        for preset in ["deep house", "tech house", "techno", "piano house"] {
+            for h in HOURS {
+                let mut c = at(preset, UNIX + h, &[("x_crash_bell", x)]);
+                let bars = life(&c);
+                for n in c.perf(0, bars).iter().filter(|n| n.0 == voice::SWEEP && n.2[np::FALL] > 0.5 && n.2[np::IMPACT] > 0.0) {
+                    all += 1;
+                    if !(n.2[np::BELL] <= 0.0) {
+                        rung += 1;
+                    }
+                }
+            }
+        }
+        (all, rung)
+    };
+    let (all, rung) = crashes(1.0);
+    assert!(all >= 40, "only {} crashes to count", all);
+    assert_eq!(rung, all, "at 1 every crash rings");
+    let (all0, rung0) = crashes(0.0);
+    assert_eq!((all0, rung0), (all, 0), "at 0 the crashes are all there and none rings");
+    let (all_q, rung_q) = crashes(0.25);
+    assert_eq!(all_q, all);
+    let share = rung_q as f64 / all as f64;
+    assert!((0.12..=0.4).contains(&share), "at a quarter {} of {} crashes ring", rung_q, all);
+}

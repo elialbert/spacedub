@@ -1,6 +1,7 @@
 # A spacedub preset: every dial.
 # A playground (MORE_CREATIVE_SOUNDS.md): grime with the eski zap on an ostinato, your voice through the vocoder, a collage, glitch catches, spotlights and a plot twist.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
+# The crash's bell on a quarter of the drops (2027-01-01, Eli: "the bell sound at the peak of drops in eg house genres is too common"): x_crash_bell 0.25. The crash's noise and the heavier kick are on every drop as before; at 1 the bell is too. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -235,6 +236,7 @@ x_chord_fm: 0.3
 x_cloud: 0.0
 x_cloud_pitch: 0.5
 x_console: 0.45
+x_crash_bell: 0.25
 x_drift: 0.815
 x_drone: 0.0
 x_drop_gap: 0.6

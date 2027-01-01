@@ -118,7 +118,7 @@ def main():
     for p in {p for c in want for p in presets_of(c)}:
         if not os.path.exists(os.path.join(PRESETS, p + ".yaml")):
             sys.exit("config/presets has no %s.yaml, and a case is posted from it" % p)
-    if want and subprocess.run(["pgrep", "-f", "main.scd dev"], capture_output=True).returncode != 0:
+    if want and subprocess.run(["pgrep", "-f", "sclang .*engine/main.scd dev$"], capture_output=True).returncode != 0:
         sys.exit("the dev engine is not running: scripts/dev-engine.sh start")
 
     began = time.time()

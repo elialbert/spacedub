@@ -1618,7 +1618,8 @@
 			var org = orgDefs[voice], o = if(org.isNil) { 0 } {
 				(1 - argOf.(args, \machine, 0).clip(0, 1)) * if(argOf.(args, \mode, 0) > 0.5) { 0 } { 1 } };
 			// (The crash is a layer under the sweep, not in its place.)
-			var crash = (voice == \sweep) and: { argOf.(args, \fall, 0) > 0.5 } and: { argOf.(args, \impact, 0) > 0 };
+			var crash = (voice == \sweep) and: { argOf.(args, \fall, 0) > 0.5 } and: { argOf.(args, \impact, 0) > 0 }
+				and: { argOf.(args, \bell, 1) > 0 };
 			// The band's own voice (its melodica has no glide: the phrasing's
 			// three arguments are not its).
 			var own = { |a|

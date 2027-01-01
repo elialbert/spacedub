@@ -1075,6 +1075,10 @@ impl Controller {
                 .iter()
                 .filter(|g| g.typ == GType::Mute && ["chordsout", "bassroom", "drumsbass", "drumsonly"].contains(&g.name.as_str()))
                 .map(|g| (g.id, g.from))
+                // (Not a drop in the wash or within three bars of it: the
+                // drop is taken out later, and the headline was spoken in
+                // the wash, ending before it began.)
+                .filter(|(_, from)| *from < stp(wash_start, 0) - 48)
                 .collect();
             let mut used: BTreeSet<usize> = BTreeSet::new();
             let last = stp(wash_start, 0);

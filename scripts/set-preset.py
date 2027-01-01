@@ -12,6 +12,26 @@ from pathlib import Path
 D = Path(__file__).resolve().parent.parent / "config/presets"
 name, what = sys.argv[1:3]
 sets = dict(kv.split("=") for kv in sys.argv[3:])
+
+
+def check(sets):
+    """Every key a dial and every value inside its range, by the engine's
+    own table. (A misspelt dial was written, added to the header and
+    reported as done.)"""
+    import subprocess
+    r = subprocess.run([str(D.parent.parent / "scripts/cli.sh"), "dials"], capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit("spacedub-cli did not build, so the dials could not be checked:\n" + r.stderr[-1500:])
+    table = {f[0]: (float(f[1]), float(f[2])) for f in (line.split("\t") for line in r.stdout.splitlines()) if len(f) >= 3}
+    for k, v in sets.items():
+        if k not in table:
+            sys.exit(f"{k} is not a dial (config/dials.tsv; scripts/cli.sh dials lists them all)")
+        lo, hi = table[k]
+        if not lo <= float(v) <= hi:
+            sys.exit(f"{k} goes from {lo:g} to {hi:g}, not to {v}")
+
+
+check(sets)
 # (`plain`, `bare`, `biokinetics` and `dubstep` were on this list until
 # 2026-12-29, when Eli took them off it: "no reason to keep that sacrosanct".)
 if name in ("e1",):

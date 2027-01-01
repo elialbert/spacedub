@@ -53,7 +53,9 @@ of its own. "seconds" in place of "bars" is a length in seconds.
 """
 
 import concurrent.futures
+import contextlib
 import datetime
+import fcntl
 import json
 import os
 import re
@@ -86,9 +88,21 @@ def read_lines(path: Path) -> list[dict]:
         return []
 
 
+@contextlib.contextmanager
+def locked():
+    """One writer of the queue at a time. `add`, `retire`, `reply` and
+    `render` each read the whole file and write it back: two of them at
+    once (an `add` of twenty questions takes minutes) lost whichever
+    wrote first, and two `add`s gave two questions one id."""
+    QUESTIONS.parent.mkdir(exist_ok=True)
+    with open(QUESTIONS.parent / ".lock", "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
 def write_questions(qs: list[dict]) -> None:
     QUESTIONS.parent.mkdir(exist_ok=True)
-    tmp = QUESTIONS.with_suffix(".tmp")
+    tmp = QUESTIONS.with_suffix(f".{os.getpid()}.tmp")
     tmp.write_text("".join(json.dumps(q, sort_keys=True) + "\n" for q in qs))
     os.replace(tmp, QUESTIONS)
 
@@ -123,7 +137,14 @@ def render_variant(q: dict, i: int) -> dict:
     bar_s = 240.0 / bpm
     lead_bars = min(float(get("lead", 2)), float(get("bar", 16)))
     lead = lead_bars * bar_s
-    seconds = float(get("seconds", 0)) or float(get("bars", 4)) * bar_s
+    # (By the bars where the question has them: `render` below writes the
+    # first clip's seconds into every question, and a question made again
+    # took those for its length, whatever the tempo had become and
+    # whichever variant it was.)
+    if get("bars") is not None:
+        seconds = float(get("bars")) * bar_s
+    else:
+        seconds = float(get("seconds", 0)) or 4 * bar_s
     raw = CLIPS / f"{q['id']}-{LETTERS[i]}.raw.wav"
     cmd = [str(CLI), "render", "--out", str(raw), "--seconds", f"{lead + seconds:.4f}",
            "--bar", str(float(get("bar", 16)) - lead_bars), *args]
@@ -175,6 +196,17 @@ def render(q: dict) -> None:
         a = re.search(r"the first file: rms (-?[\d.]+)", d)
         b = re.search(r"rms L (-?[\d.]+) R (-?[\d.]+)", d)
         v["differs_db"] = round(max(float(b.group(1)), float(b.group(2))) - float(a.group(1)), 1) if a and b else None
+    # (And each of the others from each other: two places of a dial that
+    # has nothing more to give are one clip under two letters.)
+    for v in q["variants"]:
+        v.pop("same_as", None)
+    for j in range(2, n):
+        for i in range(1, j):
+            d = subprocess.run([str(CLI), "diff", str(out[i]["raw"]), str(out[j]["raw"])], capture_output=True, text=True).stdout
+            a = re.search(r"the first file: rms (-?[\d.]+)", d)
+            b = re.search(r"rms L (-?[\d.]+) R (-?[\d.]+)", d)
+            if a and b and max(float(b.group(1)), float(b.group(2))) - float(a.group(1)) < SAME_DB:
+                q["variants"][j]["same_as"] = LETTERS[i].upper()
     louds = [o["lufs"] for o in out if o["lufs"] is not None and o["lufs"] > -60]
     floor = min(louds) if q.get("match", True) and len(louds) == n else None
     for i, (v, o) in enumerate(zip(q["variants"], out)):
@@ -216,6 +248,8 @@ def describe(q: dict) -> str:
         same = ""
         if i and v.get("differs_db") is not None:
             same = f"   differs by {v['differs_db']} dB" + ("  <-- THE SAME AS A" if v["differs_db"] < SAME_DB else "")
+        if v.get("same_as"):
+            same += f"  <-- THE SAME AS {v['same_as']}"
         lines.append(f"    {LETTERS[i].upper()}  {v['label']}   {v.get('lufs')} LUFS, "
                      f"gain {v.get('gain_db')} dB, peak {v.get('peak')}{same}{diff}")
     return "\n".join(lines)
@@ -225,39 +259,65 @@ def cmd_add(path: str, keep: bool = True) -> None:
     text = sys.stdin.read() if path == "-" else Path(path).read_text()
     new = json.loads(text)
     new = new if isinstance(new, list) else [new]
+    # Everything that can be seen to be wrong is, before anything is
+    # rendered: a file that stopped at its sixth question had queued five,
+    # and run again queued them twice.
     for q in new:
-        if not q.get("prompt") or not 2 <= len(q.get("variants", [])) <= 4:
+        if not isinstance(q, dict) or not q.get("prompt") or not 2 <= len(q.get("variants", [])) <= 4:
             sys.exit(f"a question needs a prompt and two to four variants: {json.dumps(q)[:200]}")
-        if any(not v.get("label") for v in q["variants"]):
+        if any(not isinstance(v, dict) or not v.get("label") for v in q["variants"]):
             sys.exit(f"every variant needs a label: {q['prompt']}")
+        spec = q.get("choices", "pick")
+        if not isinstance(spec, list) and spec not in CHOICES:
+            sys.exit(f"choices is a list, or one of {', '.join(CHOICES)}: {q['prompt']}")
+        for v in q["variants"]:
+            for k, r in (v.get("ramp") or {}).items():
+                if not (isinstance(r, list) and len(r) == 2):
+                    sys.exit(f"a ramp is a pair, {{\"{k}\": [from, to]}}: {q['prompt']}")
+            # (A question copied out of the queue brings what was measured
+            # of it, and whether it was retired.)
+            for k in ("clip", "differs_db", "same_as", "lufs", "gain_db", "peak", "levels"):
+                v.pop(k, None)
+        for k in ("retired", "reply", "rendered", "answer", "id", "added"):
+            q.pop(k, None)
     build()
-    qs = read_lines(QUESTIONS)
-    n = max([int(q["id"][1:]) for q in qs] or [0])
-    for q in new:
-        n += 1
-        q["id"] = f"q{n:03d}"
-        q["added"] = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-        q["choices"] = choices_of(q)
-        q.setdefault("match", True)
-        if not keep:
-            q["id"] = "q000"
-        try:
-            render(q)
-        except (RuntimeError, subprocess.CalledProcessError) as e:
-            n -= 1
-            print(f"NOT ADDED: {q['prompt']}\n    {e}", file=sys.stderr)
-            continue
-        same = [v["label"] for v in q["variants"][1:] if (v.get("differs_db") or 0) < SAME_DB]
-        if not keep or (same and not q.get("allow_same")):
-            n -= 1
-            for v in q["variants"]:
-                (CLIPS / v["clip"]).unlink(missing_ok=True)
-            print(describe(q) + ("" if not keep else f"\n    NOT ADDED: the same as A: {', '.join(same)}"), flush=True)
-            continue
-        # Written question by question: each shows on the page as it is made.
-        qs.append(q)
-        write_questions(qs)
-        print(describe(q), flush=True)
+    missed = 0
+    with locked() if keep else contextlib.nullcontext():
+        qs = read_lines(QUESTIONS)
+        n = max([int(q["id"][1:]) for q in qs] or [0])
+        for q in new:
+            n += 1
+            q["id"] = f"q{n:03d}"
+            q["added"] = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            q["choices"] = choices_of(q)
+            q.setdefault("match", True)
+            if not keep:
+                # (Its own name: two tries at once rendered into one file.)
+                q["id"] = f"try{os.getpid()}"
+            try:
+                render(q)
+            except Exception as e:
+                n -= 1
+                missed += 1
+                print(f"NOT ADDED: {q['prompt']}\n    {type(e).__name__}: {e}", file=sys.stderr)
+                continue
+            # (A clip that could not be compared is not known to differ.)
+            same = [v["label"] for v in q["variants"][1:]
+                    if v.get("differs_db") is None or v["differs_db"] < SAME_DB or v.get("same_as")]
+            if not keep or (same and not q.get("allow_same")):
+                n -= 1
+                for v in q["variants"]:
+                    (CLIPS / v["clip"]).unlink(missing_ok=True)
+                if keep:
+                    missed += 1
+                print(describe(q) + ("" if not keep else f"\n    NOT ADDED: the same as another, or not compared: {', '.join(same)}"), flush=True)
+                continue
+            # Written question by question: each shows on the page as it is made.
+            qs.append(q)
+            write_questions(qs)
+            print(describe(q), flush=True)
+    if missed:
+        sys.exit(f"{missed} of {len(new)} not added")
 
 
 def last_answers() -> dict[str, dict]:
@@ -326,20 +386,21 @@ def cmd_wait(quiet: float, most: int, longest: float) -> None:
     SEEN.parent.mkdir(exist_ok=True)
     SEEN.write_text(str(len(answers)))
     done = last_answers()
-    left = sum(1 for q in qs.values() if not q.get("retired") and q["id"] not in done)
+    left = sum(1 for q in qs.values() if not q.get("retired") and (q["id"] not in done or done[q["id"]].get("later")))
     print(f"\n{left} waiting in the queue")
 
 
 def edit(ids: list[str], change) -> None:
-    qs = read_lines(QUESTIONS)
-    known = {q["id"] for q in qs}
-    for i in ids:
-        if i not in known:
-            sys.exit(f"no question {i}")
-    for q in qs:
-        if q["id"] in ids:
-            change(q)
-    write_questions(qs)
+    with locked():
+        qs = read_lines(QUESTIONS)
+        known = {q["id"] for q in qs}
+        for i in ids:
+            if i not in known:
+                sys.exit(f"no question {i}")
+        for q in qs:
+            if q["id"] in ids:
+                change(q)
+        write_questions(qs)
 
 
 def main() -> None:

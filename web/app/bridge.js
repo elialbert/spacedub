@@ -59,11 +59,11 @@ window.SD = (() => {
     },
     async put(store, v) {
       const d = await db();
-      return new Promise((ok, no) => { const t = d.transaction(store, 'readwrite'); t.objectStore(store).put(v); t.oncomplete = ok; t.onerror = () => no(t.error); });
+      return new Promise((ok, no) => { const t = d.transaction(store, 'readwrite'); t.objectStore(store).put(v); t.oncomplete = ok; t.onerror = () => no(t.error); t.onabort = () => no(t.error || new Error('aborted')); });
     },
     async del(store, id) {
       const d = await db();
-      return new Promise((ok, no) => { const t = d.transaction(store, 'readwrite'); t.objectStore(store).delete(id); t.oncomplete = ok; t.onerror = () => no(t.error); });
+      return new Promise((ok, no) => { const t = d.transaction(store, 'readwrite'); t.objectStore(store).delete(id); t.oncomplete = ok; t.onerror = () => no(t.error); t.onabort = () => no(t.error || new Error('aborted')); });
     },
   };
 
@@ -400,6 +400,8 @@ window.SD = (() => {
     const name = file.name.replace(/\.(ya?ml|txt)$/i, '').toLowerCase().replace(/[^a-z0-9 _-]/g, '').slice(0, 24).trim();
     const text = await file.text();
     if (!name || !/^[\w.]+:\s*-?[\d.]+\s*$/m.test(text)) return 'That is not a preset file: it should be lines of "name: value".';
+    // (As Save as refuses it: brought in, it took the starting tuning's place for good, with no button to delete it.)
+    if (name === 'e1') return 'A preset cannot be called e1: that is the starting tuning. Rename the file and bring it in again.';
     cmd('preset_import', name, text.replace(/\r/g, '').replace(/\t/g, ' ').replace(/\n/g, '\\n'));
     return 'Brought in "' + name + '". Tap it to load it.';
   }

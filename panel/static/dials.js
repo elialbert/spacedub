@@ -151,6 +151,7 @@ function buildDials() {
   ctl('dDrums', 'x_stutter', 'Rolls: a quick run of hits into every fourth bar\'s turn', 'pct');
   ctl('dDrums', 'x_snare_build', 'Snare build: a roll that doubles and climbs through the build into a drop', 'pct');
   ctl('dDrums', 'x_drop_impact', 'Drop impact: a crash and a heavier kick on the drop, the congas and top hats held back until it', 'pct');
+  ctl('dDrums', 'x_crash_bell', 'Crash bell: the share of drops whose crash has a cymbal\'s ringing tones under its noise (it sounds like a bell). Every drop at 100%, none at 0; the crash\'s noise and the heavier kick stay', 'pct');
   ctl('dDrums', 'x_micro', 'Clicks and taps: a figure in five or seven against the bar', 'pct');
   // The break
   ctl('dBreak', 'x_break', 'Break: a break in place of the written drums, and how much of it', 'pct');

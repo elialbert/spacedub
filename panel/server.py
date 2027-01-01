@@ -216,15 +216,24 @@ async def show_with_power(start: bool) -> None:
     if not start:
         await set_power(False)  # quiet_down() stops the show and waits for the tails
         return
-    if time.monotonic() - engine_seen >= 3:
-        await set_power(True)
-        if power["error"]:
-            return
-    for _ in range(120):  # the band's name comes when the sequencer is up
-        if band:
-            break
-        await asyncio.sleep(0.25)
-    engine.send_message("/sd/show", ["start"])
+    # (Start pressed while the engine was up but had not yet named its
+    # band came here without set_power, which is what clears `busy`: the
+    # page said STARTING for good and Stop and the power button did
+    # nothing until the panel was restarted.)
+    try:
+        if time.monotonic() - engine_seen >= 3:
+            await set_power(True)
+            if power["error"]:
+                return
+            power["busy"] = "starting"  # still: the band has not been named
+        for _ in range(120):  # the band's name comes when the sequencer is up
+            if band:
+                break
+            await asyncio.sleep(0.25)
+        engine.send_message("/sd/show", ["start"])
+    finally:
+        power["busy"] = ""
+        await broadcast(snapshot())
 
 
 def ask_show(op: str) -> None:
@@ -859,6 +868,9 @@ async def stream_proxy(request: web.Request) -> web.StreamResponse:
                 await asyncio.wait_for(resp.write(chunk), timeout=20)
     except (aiohttp.ClientError, OSError, asyncio.TimeoutError):
         pass
+    if not resp.prepared:
+        # (The relay is not there: it said 200 and sent nothing.)
+        return web.Response(status=502, text="the stream is not running")
     return resp
 
 

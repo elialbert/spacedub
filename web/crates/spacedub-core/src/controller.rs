@@ -559,6 +559,11 @@ impl Controller {
                 } else if !out.contains_key(&p.key) {
                     out.insert(p.key.clone(), p.def);
                 }
+            } else if let Some(v) = self.cond.restoring.get(&i) {
+                // (One the conductor has just given back, not yet landed:
+                // for a sixth of a second the desk still had the gesture's
+                // value, and a Save then wrote it into the preset.)
+                out.insert(p.key.clone(), *v);
             } else {
                 out.insert(p.key.clone(), self.desk.values[i]);
             }
@@ -645,12 +650,18 @@ impl Controller {
         self.station_off();
         let Some(y) = self.presets.get(&name).cloned() else { return };
         self.lean_forget();
+        // What the hand left is forgotten: the next start is this preset
+        // as its file then has it, and over it what is moved from here on.
+        // (Every dial used to be written down as if a hand had set it, so
+        // a preset changed by a push was not heard where that preset was
+        // the one loaded: the old numbers came back over the new file at
+        // every start, until the preset was chosen again.)
+        self.last.clear();
         for i in 0..self.desk.params.len() {
             if self.desk.params[i].save {
                 let key = self.desk.params[i].key.clone();
                 let v = y.get(&key).copied().unwrap_or(self.desk.params[i].def);
                 self.set(i, v);
-                self.last.insert(key, self.desk.values[i]);
             }
         }
         self.preset = y;
@@ -783,9 +794,14 @@ impl Controller {
             let v = want(self, i);
             if held.contains(&i) {
                 self.cond_rebase(i, v);
-            } else if (self.desk.values[i] - v).abs() > 0.000001 {
-                self.set(i, v);
-                moved += 1;
+            } else {
+                // (One on its way back from the conductor is set here
+                // now: what was coming would have landed over it.)
+                self.cond.restoring.remove(&i);
+                if (self.desk.values[i] - v).abs() > 0.000001 {
+                    self.set(i, v);
+                    moved += 1;
+                }
             }
         }
         moved
