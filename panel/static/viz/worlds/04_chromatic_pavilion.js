@@ -30,7 +30,8 @@ vec3 air(vec3 d){
   vec2 h = normalize(d.xz + vec2(0.0, -1e-4));
   float az = max(-h.y, 0.0);
   float g = exp(-abs(d.y) * 4.5) * (0.10 + 0.90 * az * az * az);
-  return uBg * (1.0 - 0.85 * uVoid) + uPrimary * g * 0.07 * uSun;
+  vec3 tint = mix(uPrimary, uAccent, 0.22 + 0.22 * sin(uTime * 0.13 + d.x * 2.2 + d.y * 3.0));
+  return uBg * (1.0 - 0.85 * uVoid) + tint * (g * 0.10 * uSun + 0.006 * (1.0 - uVoid) * exp(-abs(d.y) * 2.0));
 }
 vec3 fogged(vec3 col, vec3 w, float amount){
   vec3 v = w - cameraPosition; float dist = length(v);
@@ -54,14 +55,16 @@ void main(){
   vec3 col = air(d);
   float core = exp(-ay * ay * 1400.0) * pow(az, 160.0);
   float sdist = length(vec2(side, d.y));
-  float disc = 1.0 - smoothstep(0.033, 0.033 + fwidth(sdist) * 1.5, sdist);
+  float disc = smoothstep(0.050, 0.020, sdist);
   float halo = exp(-ay * 16.0) * pow(az, 14.0);
   float band = exp(-ay * 34.0) * (0.12 + 0.88 * pow(az, 5.0));
-  float line = exp(-ay * ay * 52000.0) * (0.25 + 0.75 * az * az);
+  float w1 = 0.5 + 0.5 * sin(side * 1.3 + uTime * 0.09 + sin(ay * 6.0 - uTime * 0.05) * 1.2);
+  float w2 = 0.5 + 0.5 * sin(side * 2.1 - uTime * 0.06 + 1.0 + ay * 4.0);
   // Thin strata of haze above the horizon, each a little out of level.
   float st = 0.5 + 0.5 * sin(ay * 84.0 + sin(side * 2.0 + 0.6) * 1.7 + sin(side * 5.0) * 0.5);
   float strata = st * st * exp(-ay * 8.0) * (0.25 + 0.75 * az * az) * smoothstep(0.0, 0.05, ay);
-  col += uPrimary * (core * 0.7 + halo * 0.5 + band * 0.30 + line * 0.55 + strata * uStrata) * uSun;
+  col += uPrimary * (core * 0.7 + halo * 0.5 + band * 0.42 + strata * uStrata) * uSun;
+  col += mix(uPrimary, uAccent, w1) * exp(-ay * 3.2) * w2 * 0.05 * (0.4 + 0.6 * uSun) * (1.0 - uVoid);
   col += mix(uPrimary, vec3(1.0, 0.95, 0.88), 0.55) * disc * (2.2 + 1.2 * uSun);
   col += uAccent * exp(-ay * 9.0) * 0.016 * (1.0 - az) * (0.4 + 0.6 * uSun) * (1.0 - uVoid);
   gl_FragColor = vec4(col, 1.0);
@@ -70,8 +73,8 @@ void main(){
 // ---- the columns ----
 const COL_V = COMMON + `
 attribute vec4 iA; attribute vec4 iRnd;
-uniform float uWave, uDim, uOuter1, uOuter2, uBase, uStep, uHat, uSpring, uChop, uSiren, uSirenA, uPulse, uPulseD, uEchoGap, uPan, uSparse;
-varying vec3 vW, vN, vL, vNL; varying vec4 vRnd; varying vec4 vLit; varying vec2 vHA;
+uniform float uWave, uDim, uOuter1, uOuter2, uBase, uStep, uHat, uChop, uSiren, uSirenA, uPulse, uPulseD, uEchoGap, uPan, uSparse, uSpring;
+varying vec3 vW; varying vec4 vRnd; varying vec4 vLit; varying vec2 vHA, vUv;
 void main(){
   float ring = iA.y, ang = iA.x, a01 = abs(ang) / PI;
   float rad = iA.z * (1.0 + (uExpand - 1.0) * (ring < 0.5 ? 1.0 : 0.5));
@@ -79,74 +82,68 @@ void main(){
   vec3 base = vec3(rd.x * rad, 0.0, rd.y * rad);
   float h = iA.w * uSH;
   float dcam = distance(base.xz, cameraPosition.xz);
-  float wd = (0.36 + 0.2 * ring) * smoothstep(13.0, 21.0, dcam);
+  float wd = 2.1 + 0.9 * ring, nearF = smoothstep(12.0, 24.0, dcam);
   if (uSparse > 0.5 && iRnd.w > 0.5) wd = 0.0;
   float y01 = position.y + 0.5;
-  float ca = cos(ang), sa = sin(ang);
-  vec2 q = mat2(ca, sa, -sa, ca) * (position.xz * wd);
-  vec3 w = base + vec3(q.x, y01 * h, q.y);
-  w.x += uSpring * 0.22 * sin(y01 * 9.0 + iRnd.x * 6.283) * y01;
-  if (uMirror < 0.0) w.x += 0.07 * sin(w.y * 1.1 + uTime * 1.3 + base.z * 0.3) * smoothstep(0.0, 6.0, w.y);
+  vec3 sd = normalize(vec3(cameraPosition.z - base.z, 0.0, base.x - cameraPosition.x));
+  vec3 w = base + sd * position.x * wd + vec3(0.0, y01 * h, 0.0);
+  w.x += uSpring * 0.3 * sin(y01 * 6.0 + iRnd.x * 6.283) * y01;
+  if (uMirror < 0.0) w.x += 0.10 * sin(w.y * 0.8 + uTime * 1.3 + base.z * 0.3) * smoothstep(0.0, 6.0, w.y);
   w.y *= uMirror;
-  vec2 nq = mat2(ca, sa, -sa, ca) * normal.xz;
-  vN = vec3(nq.x, normal.y * uMirror, nq.y); vNL = normal; vL = position; vRnd = iRnd; vHA = vec2(h, ang); vW = w;
+  vRnd = iRnd; vHA = vec2(h, ang); vW = w; vUv = vec2(position.x * 2.0, y01);
   // Which are alight: the far ones go out first, one column at a time.
   float farK = clamp(dcam / 130.0, 0.0, 1.0);
-  float gate = 1.0 - smoothstep(-0.05, 0.0, farK - (1.0 - uDim) * 1.06);
+  float gate = (1.0 - smoothstep(-0.05, 0.0, farK - (1.0 - uDim) * 1.06)) * nearF;
   float lvl = ring < 0.5 ? 1.0 : ring < 1.5 ? uOuter1 : uOuter2;
   gate *= 1.0 - uChop * step(0.5, iRnd.w);
   // The kick: a wave that leaves the far centre and runs round both arms.
   float wp = a01 + ring * 0.07 - uWaveP;
-  float wave = exp(-wp * wp / 0.012) + 0.5 * exp(-(wp + 1.0) * (wp + 1.0) / 0.012);
+  float wave = exp(-wp * wp / 0.014) + 0.5 * exp(-(wp + 1.0) * (wp + 1.0) / 0.014);
   // A throw: light that runs the other way, and its echoes after it.
   float pd = (1.0 - a01) - uPulseD;
   float side = 0.5 + 0.5 * sign(ang) * uPan;
-  float pulse = (exp(-pd * pd / 0.004) + 0.6 * exp(-(pd + uEchoGap) * (pd + uEchoGap) / 0.004) + 0.35 * exp(-(pd + 2.0 * uEchoGap) * (pd + 2.0 * uEchoGap) / 0.004)) * uPulse * (1.0 - abs(uPan) + abs(uPan) * 2.0 * side);
+  float pulse = (exp(-pd * pd / 0.006) + 0.6 * exp(-(pd + uEchoGap) * (pd + uEchoGap) / 0.006) + 0.35 * exp(-(pd + 2.0 * uEchoGap) * (pd + 2.0 * uEchoGap) / 0.006)) * uPulse * (1.0 - abs(uPan) + abs(uPan) * 2.0 * side);
   float siren = pow(0.5 + 0.5 * cos(ang - uSirenA), 14.0) * uSiren;
   float hat = uHat * smoothstep(0.5, 0.9, fract(sin(iRnd.y * 91.7 + uStep * 12.9898) * 43758.5453));
-  vLit = vec4(uBase * lvl * gate * (0.7 + 0.3 * iRnd.x), wave * uWave * gate * max(lvl, 0.25), (pulse + siren) * gate, (0.25 + hat * 1.7) * gate * lvl);
+  vLit = vec4(uBase * lvl * gate * (0.7 + 0.3 * iRnd.x), wave * uWave * gate * max(lvl, 0.25), (pulse + siren) * gate, (0.2 + hat * 1.6) * gate * lvl);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;
 const COL_F = COMMON + `
 uniform float uThin, uCasc, uChordC, uBass, uBassY, uLean, uSweep, uSweepY, uFill, uMech, uChordPick;
-varying vec3 vW, vN, vL, vNL; varying vec4 vRnd; varying vec4 vLit; varying vec2 vHA;
+varying vec3 vW; varying vec4 vRnd; varying vec4 vLit; varying vec2 vHA, vUv;
 void main(){
-  vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
-  float y01 = vL.y + 0.5, yW = y01 * vHA.x;
-  float top = step(0.5, abs(vNL.y));
-  float u = abs(vNL.x) > 0.5 ? vL.z : vL.x;
-  // A frosted tube in an obsidian frame; thinned to a filament when the
-  // room is holding back.
-  float core = exp(-u * u * mix(16.0, 260.0, uThin));
-  float fil = 1.0 - smoothstep(0.02, 0.02 + fwidth(u) * 1.5, abs(u));
-  // The joints between its lengths.
-  float seg = mix(8.0, 2.0, uMech);
-  float jd = (0.5 - abs(fract(yW / seg) - 0.5)) * seg;
-  float joint = smoothstep(0.015, 0.03 + fwidth(yW) * 1.5, jd);
-  float env = mix(1.0, 0.62, y01) * (0.7 + 0.3 * joint) * smoothstep(uFill + 0.12, uFill - 0.12, y01);
+  float u = vUv.x, y01 = vUv.y, yW = y01 * vHA.x;
+  // A tube of light with no edge to it: a hot heart and a wide soft coat,
+  // drawn in to a slimmer glow when the room is holding back.
+  float coat = exp(-u * u * mix(5.5, 16.0, uThin)) * (1.0 - u * u);
+  float heart = exp(-u * u * mix(34.0, 60.0, uThin));
+  float tube = coat * 0.55 + heart * (0.9 - 0.4 * uThin);
+  float ends = smoothstep(1.0, 0.90, y01) * smoothstep(0.0, 0.02, y01);
+  float beads = 1.0 - uMech * 0.35 * (0.5 + 0.5 * cos(yW * 2.094));
+  float env = mix(1.0, 0.6, y01) * beads * ends * smoothstep(uFill + 0.15, uFill - 0.15, y01);
+  // Colour moves slowly up the ring and round it.
+  float dr = 0.5 + 0.5 * sin(vHA.y * 2.0 + yW * 0.07 - uTime * 0.23 + vRnd.x * 1.5);
+  vec3 tint = mix(uPrimary, uAccent, 0.55 * dr);
   // A chord falls down the columns it picks.
   float c = fract(yW * 0.04 + uCasc + vRnd.x * 3.0);
   float pick = smoothstep(0.35, 0.6, fract(vRnd.y * 7.0 + uChordPick * 0.381));
-  float casc = smoothstep(0.0, 0.06, c) * smoothstep(0.55, 0.06, c) * pick * uChordC;
+  float casc = smoothstep(0.0, 0.12, c) * smoothstep(0.6, 0.12, c) * pick * uChordC;
   // The bass: one band of light round the whole ring, at the note's height.
   float by = yW - uBassY - uLean * sin(vHA.y);
-  float bass = exp(-by * by / 1.6) * uBass;
+  float bass = exp(-by * by / 3.5) * uBass;
   float sy = yW - uSweepY;
-  float sweep = exp(-sy * sy / 2.5) * uSweep;
-  float rise = uTension * smoothstep(uRiseY + 3.0, uRiseY - 3.0, yW);
-  float lit = vLit.x * (1.0 - 0.7 * uThin);
-  vec3 tube = uPrimary * lit * env * (0.30 + 1.5 * core + 0.8 * fil * uThin) * (1.0 + 1.6 * rise);
-  tube += mix(uAccent, vec3(1.0), 0.25) * vLit.y * env * (0.5 + 1.8 * core);
-  tube += uAccent * (vLit.z * 2.6 + casc * 3.6 + bass * 1.5 + sweep * 2.0) * (0.35 + core) * step(0.001, vLit.x + vLit.y + vLit.z);
-  // The cap: a point of light at the head, where the hats land.
-  float cap = smoothstep(0.965, 0.99, y01) * vLit.w;
-  tube += mix(uPrimary, uAccent, 0.5) * cap * 1.6;
-  tube = mix(tube, vec3(dot(tube, vec3(0.33))) * vec3(0.8, 0.92, 1.1), 0.6 * uFreeze);
-  vec3 col = (vec3(0.010, 0.011, 0.013) + uBg * 0.35) * (0.5 + 0.5 * joint);
-  col += air(reflect(-v, n)) * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.8;
-  col += tube * (1.0 - top) + uPrimary * top * lit * 0.6;
+  float sweep = exp(-sy * sy / 5.0) * uSweep;
+  float rise = uTension * smoothstep(uRiseY + 4.0, uRiseY - 4.0, yW);
+  float lit = vLit.x * (1.0 - 0.65 * uThin);
+  vec3 col = tint * lit * env * tube * 1.7 * (1.0 + 1.6 * rise);
+  col += mix(uAccent, vec3(1.0), 0.25) * vLit.y * env * tube * 1.9;
+  col += uAccent * (vLit.z * 2.6 + casc * 3.2 + bass * 1.6 + sweep * 2.0) * tube * ends * step(0.001, vLit.x + vLit.y + vLit.z);
+  // The head: a soft bloom of light, where the hats land.
+  float hy = (y01 - 0.93) * vHA.x;
+  col += mix(uPrimary, uAccent, 0.5) * exp(-hy * hy / 2.0) * exp(-u * u * 4.0) * (1.0 - u * u) * vLit.w * 1.3;
+  col = mix(col, vec3(dot(col, vec3(0.33))) * vec3(0.8, 0.92, 1.1), 0.6 * uFreeze);
   col *= 1.0 - 0.55 * uGhost;
-  gl_FragColor = vec4(fogged(col, vW, 1.0) * mirrorGain(vW), 1.0);
+  gl_FragColor = vec4(col * exp(-length(vW - cameraPosition) * uFog) * mirrorGain(vW), 1.0);
 }`;
 
 // ---- the louvers: dichroic glass ----
@@ -195,7 +192,7 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;
 const LOU_F = COMMON + `
-uniform float uGlass, uDissolve, uPrism, uColLevel, uHold, uFlare, uChordL, uFlute;
+uniform float uGlass, uDissolve, uPrism, uHold, uFlare, uChordL;
 varying vec3 vW, vN; varying vec2 vUv, vSize; varying vec4 vRnd; varying vec4 vFx;
 void main(){
   vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
@@ -203,64 +200,59 @@ void main(){
   float c = dot(n, v);
   float fres = 0.04 + 0.96 * pow(1.0 - c, 5.0);
   vec3 r = reflect(-v, n);
+  // A long rounded pane with no edge: it fades into the air all round.
+  vec2 p = (vUv - 0.5) * vSize; float rad = vSize.x * 0.5;
+  float dp = length(vec2(p.x, max(abs(p.y) - (vSize.y * 0.5 - rad), 0.0))) - rad;
+  float shape = smoothstep(0.0, -0.55, dp);
+  float rim = exp(-pow((dp + 0.38) / 0.30, 2.0));
   // The film: what it gives back and what it lets through are opposite
-  // colours, and both turn with the angle.
-  float film = c * 1.45 + vRnd.x * 0.4 + vUv.y * 0.14;
+  // colours; both turn with the angle, and drift through the glass.
+  float film = c * 1.45 + vRnd.x * 0.4 + vUv.y * 0.3 + 0.28 * sin(vUv.y * 3.0 + uTime * 0.35 + vRnd.y * 6.283) + uTime * 0.045;
   float s = 0.5 + 0.5 * cos(6.2832 * film);
   vec3 back = mix(uPrimary, uAccent, s), thru = mix(uAccent, uPrimary, s);
   vec3 iris = 0.5 + 0.5 * cos(6.2832 * (film * 1.7 + vec3(0.0, 0.33, 0.67)));
-  back = mix(back, iris * (0.4 + dot(back, vec3(0.4))), 0.16 + 0.5 * uPrism);
-  // What it reflects: the sun, the horizon, the ring of columns.
+  back = mix(back, iris * (0.4 + dot(back, vec3(0.4))), 0.18 + 0.5 * uPrism);
+  // What it reflects: the sun, and the glow of the horizon.
   vec3 S = normalize(vec3(0.0, 0.05, -1.0));
   float sd = max(dot(r, S), 0.0);
-  vec3 spec = vec3(pow(sd, 70.0));
-  if (uPrism > 0.0) spec = mix(spec, vec3(pow(max(dot(normalize(r + vec3(0.05, 0.0, 0.0)), S), 0.0), 70.0), spec.g, pow(max(dot(normalize(r - vec3(0.05, 0.0, 0.0)), S), 0.0), 70.0)), uPrism);
-  float azr = atan(r.x, -r.z) * 40.0 / 6.2832;
-  float cd = abs(fract(azr) - 0.5);
-  float cols = (1.0 - smoothstep(0.05, 0.09 + fwidth(azr) * 1.5, cd)) * smoothstep(-0.04, 0.03, r.y) * smoothstep(0.55, 0.15, r.y) * clamp(1.0 - fwidth(azr), 0.0, 1.0);
-  float hz = exp(-abs(r.y) * 10.0);
-  vec3 refl = uPrimary * (spec * 5.0 * uSun + hz * 0.22 * uSun) + mix(uPrimary, vec3(1.0), 0.3) * cols * 0.55 * uColLevel;
-  // Fluted, faintly: the glass has a grain.
-  float fa = vUv.x * vSize.x * 9.0;
-  float flute = 1.0 + uFlute * 0.22 * cos(fa * 6.2832) * clamp(1.0 - fwidth(fa) * 2.0, 0.0, 1.0);
-  float rise = uTension * smoothstep(uRiseY + 2.5, uRiseY - 2.5, abs(vW.y));
+  vec3 spec = vec3(pow(sd, 40.0));
+  if (uPrism > 0.0) spec = mix(spec, vec3(pow(max(dot(normalize(r + vec3(0.07, 0.0, 0.0)), S), 0.0), 40.0), spec.g, pow(max(dot(normalize(r - vec3(0.07, 0.0, 0.0)), S), 0.0), 40.0)), uPrism);
+  float hz = exp(-abs(r.y) * 7.0);
+  vec3 refl = uPrimary * (spec * 4.0 * uSun + hz * 0.25 * uSun);
+  float rise = uTension * smoothstep(uRiseY + 3.5, uRiseY - 3.5, abs(vW.y));
   float hold = mix(1.0 - 0.9 * uHold, 1.6, vFx.w);
-  // A sheen that slides across the pane as the angle turns, and a bevel.
-  float sh = vUv.x + vUv.y * 0.35 - c * 1.3 + vRnd.z * 0.4;
-  float sheen = exp(-pow(fract(sh) - 0.5, 2.0) * 40.0);
-  float grade = 0.55 + 0.45 * smoothstep(0.0, 1.0, vUv.y) + 0.35 * exp(-vUv.y * 5.0);
-  vec3 body = back * (0.05 + 0.34 * c * c + 0.2 * sheen * c) * grade * uGlass * flute * mix(1.0, 0.22 + 3.0 * rise, uTension) * hold;
+  // A sheen that slides across the pane as the angle turns.
+  float sh = vUv.x * 0.6 + vUv.y * 0.5 - c * 1.3 + vRnd.z * 0.4 + uTime * 0.03;
+  float sheen = exp(-pow(fract(sh) - 0.5, 2.0) * 12.0);
+  float grade = 0.6 + 0.4 * vUv.y + 0.3 * exp(-vUv.y * 4.0);
+  vec3 body = back * (0.07 + 0.36 * c * c + 0.24 * sheen * c) * grade * uGlass * mix(1.0, 0.22 + 3.0 * rise, uTension) * hold;
+  body += thru * 0.06 * uGlass * (1.0 - c) * hold;
   body += mix(uAccent, vec3(1.0), 0.3) * vFx.z * (0.25 + 0.5 * sheen) * hold;
-  body += thru * 0.05 * uGlass * (1.0 - c) * hold;
   body += mix(back, vec3(1.0, 0.97, 0.92), 0.35) * vFx.y * uFlare * (0.35 + 1.0 * c * c);
   body += uAccent * uChordL * 0.35 * exp(-pow((vUv.y - 0.5) * 3.0, 2.0)) * c;
   vec3 col = body + refl * (0.25 + 0.75 * fres) * hold;
-  // The polished edge.
-  float d = min(min(vUv.x, 1.0 - vUv.x) * vSize.x, min(vUv.y, 1.0 - vUv.y) * vSize.y);
-  float edge = 1.0 - smoothstep(0.035, 0.035 + fwidth(d) * 1.5, d);
-  float bev = (1.0 - smoothstep(0.0, 0.02 + fwidth(d) * 1.5, abs(d - 0.22))) * 0.22;
-  col += back * bev * uGlass * hold * 0.5;
-  col += mix(uAccent, vec3(1.0), 0.3) * edge * (0.16 + 1.6 * uSnare + 0.7 * uTension + 0.5 * uGhost + 0.25 * uKick) * (0.5 + 0.5 * hold);
-  // Frozen: the colour drains and a lattice of frost shows.
+  // Its rim only glows: on the snare, and as the build tightens.
+  col += mix(uAccent, vec3(1.0), 0.3) * rim * (0.08 + 1.1 * uSnare + 0.5 * uTension + 0.5 * uGhost + 0.2 * uKick) * (0.5 + 0.5 * hold);
+  // Frozen: the colour drains and the glass clouds over.
   if (uFreeze > 0.0) {
-    float l1 = (vUv.x * vSize.x + vUv.y * vSize.y * 0.6) * 1.3, l2 = (vUv.x * vSize.x - vUv.y * vSize.y * 0.6) * 1.3;
-    float lat = (1.0 - smoothstep(0.0, fwidth(l1) * 1.5 + 0.02, abs(fract(l1) - 0.5))) + (1.0 - smoothstep(0.0, fwidth(l2) * 1.5 + 0.02, abs(fract(l2) - 0.5)));
-    col = mix(col, vec3(dot(col, vec3(0.4))) * vec3(0.78, 0.92, 1.12) * 1.3 + vec3(0.5, 0.65, 0.8) * lat * 0.10, uFreeze);
+    float m = 0.5 + 0.5 * sin(p.x * 2.3 + vRnd.x * 9.0) * sin(p.y * 1.7 + vRnd.y * 9.0);
+    col = mix(col, vec3(dot(col, vec3(0.4))) * vec3(0.78, 0.92, 1.12) * 1.3 + vec3(0.5, 0.65, 0.8) * (0.04 + 0.10 * m), uFreeze);
   }
-  col *= 1.0 - 0.5 * uGhost * (1.0 - edge);
+  col *= 1.0 - 0.5 * uGhost * (1.0 - rim);
   // The wash: each pane melts from its head down, in its own time.
   float vis = 1.0 - smoothstep(vRnd.y * 0.7, vRnd.y * 0.7 + 0.3, uDissolve);
   float melt = smoothstep(vUv.y - 0.25, vUv.y, vis * 1.5 - 0.25);
-  float a = (0.20 + 0.55 * fres) * vFx.x * melt;
+  float k = vFx.x * melt * shape;
+  float a = (0.16 + 0.5 * fres) * k;
   float f = 1.0 - exp(-length(vW - cameraPosition) * uFog);
   float mg = mirrorGain(vW);
-  gl_FragColor = vec4(mix(col, air(-v) * a, f) * vFx.x * melt * mg, a * mg);
+  gl_FragColor = vec4(mix(col * k, air(-v) * a, f) * mg, a * mg);
 }`;
 
 // ---- the water ----
 const FLOOR_V = `varying vec3 vW; void main(){ vW = vec3(position.x, 0.0, -position.y); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`;
 const FLOOR_F = COMMON + `
-uniform float uDrop, uDropR, uSub, uDrone, uVoice, uStrike, uHorn, uCalm, uInlay, uPulse, uPulseD;
+uniform float uDrop, uDropR, uSub, uDrone, uVoice, uStrike, uHorn, uCalm, uInlay, uPulse, uPulseD, uColLevel;
 uniform vec4 uRings[4];
 varying vec3 vW;
 void main(){
@@ -270,52 +262,52 @@ void main(){
   float r = length(vW.xz), aa = length(fwidth(vW.xz));
   // The swell: two sets of long ripples, faded out before they can shimmer
   // into noise far off.
-  float a1 = vW.z * 1.9 + uTime * 0.9 + sin(vW.x * 0.31 + uTime * 0.27) * 1.6;
+  float a1 = vW.z * 1.0 + uTime * 0.9 + sin(vW.x * 0.31 + uTime * 0.27) * 1.6;
   float a2 = vW.z * 0.63 - uTime * 0.5 + sin(vW.x * 0.12 - uTime * 0.19) * 2.2;
   float k1 = clamp(1.0 - fwidth(a1) * 0.7, 0.0, 1.0), k2 = clamp(1.0 - fwidth(a2) * 0.7, 0.0, 1.0);
   float rip = (0.5 + 0.5 * sin(a1)) * k1 * 0.6 + (0.5 + 0.5 * sin(a2)) * k2 * 0.4 + 0.5 * (1.0 - 0.6 * k1 - 0.4 * k2);
   rip = mix(rip, 0.5, uCalm);
-  float R = (0.70 + 0.28 * fres) * (0.84 + 0.16 * rip);
+  float R = (0.70 + 0.28 * fres) * (0.93 + 0.07 * rip);
   vec3 col = vec3(0.0015, 0.0017, 0.002) + uBg * 0.06;
   // The sun's road across the water, broken by the swell.
   float dx = vW.x - cameraPosition.x, ahead = cameraPosition.z - vW.z;
-  float wd = 0.5 + max(ahead, 0.0) * 0.028;
-  float sp = pow(rip, 3.0) * (0.55 + 0.45 * sin(vW.x * 2.3 + sin(vW.z * 0.8 + uTime) * 2.0) * k1);
+  float wd = 1.2 + max(ahead, 0.0) * 0.045;
+  float sp = pow(rip, 3.0) * (0.55 + 0.45 * sin(vW.x * 1.1 + sin(vW.z * 0.5 + uTime) * 2.0) * k1);
   float road = exp(-dx * dx / (wd * wd)) * smoothstep(2.0, 40.0, ahead) * (0.35 + 1.3 * sp);
   col += mix(uPrimary, vec3(1.0, 0.95, 0.88), 0.25) * road * 0.55 * uSun;
-  // Under the surface, the pavilion's plan: inlaid rings and spokes.
+  // Light spilt on the water: pools under the columns and the glass,
+  // their colour drifting, and a thin mist lying over all of it.
   float rr = r / uExpand;
-  float dr = abs(fract(rr / 6.5) - 0.5) * 6.5;
-  float ringL = 1.0 - smoothstep(0.03, 0.03 + aa * 1.5, dr);
-  float th = atan(vW.x, -vW.z) * 40.0 / 6.2832;
-  float da = abs(fract(th) - 0.5) * (6.2832 / 40.0) * r;
-  float spoke = (1.0 - smoothstep(0.02, 0.02 + aa * 1.5, da)) * smoothstep(RIN, RIN + 2.0, rr);
-  float plan = max(ringL, spoke) * smoothstep(84.0, 40.0, rr) * clamp(1.0 - aa * 0.8, 0.0, 1.0);
   float wp = a01of(vW.xz) - uWaveP;
-  col += uAccent * plan * uInlay * (0.022 + 0.06 * uKick + 0.12 * exp(-wp * wp / 0.012) * uKick + 0.05 * uTension);
+  float drift = 0.5 + 0.5 * sin(vW.x * 0.045 + uTime * 0.17 + sin(vW.z * 0.05 - uTime * 0.11) * 1.8);
+  vec3 tint = mix(uPrimary, uAccent, drift);
+  float g0 = rr - R0, g1 = rr - 19.0;
+  float pool = exp(-g0 * g0 / 70.0) * 0.6 + exp(-g1 * g1 / 45.0) * 0.5 + exp(-rr * rr / 160.0) * 0.35;
+  col += tint * pool * uInlay * uColLevel * (0.045 + 0.05 * uKick + 0.12 * exp(-wp * wp / 0.03) * uKick + 0.07 * uTension);
+  col += tint * 0.016 * uInlay * (0.5 + 0.5 * sin(vW.z * 0.03 + uTime * 0.07 + vW.x * 0.02)) * smoothstep(130.0, 20.0, rr);
   // The return: a wall of water-light leaving the centre, ripples behind it.
-  float dd = r - uDropR, dw = 1.4 + uDropR * 0.035;
-  float shock = exp(-dd * dd / (dw * dw)) + 0.22 * (0.5 + 0.5 * sin(dd * 0.9)) * smoothstep(-40.0, 0.0, dd) * step(dd, 0.0) * clamp(1.0 - aa * 0.9, 0.0, 1.0);
+  float dd = r - uDropR, dw = 2.6 + uDropR * 0.05;
+  float shock = exp(-dd * dd / (dw * dw)) + 0.22 * (0.5 + 0.5 * sin(dd * 0.55)) * smoothstep(-40.0, 0.0, dd) * step(dd, 0.0) * clamp(1.0 - aa * 0.9, 0.0, 1.0);
   col += mix(uPrimary, uAccent, 0.3) * shock * uDrop * 2.2;
   // Rings: the log drum's, the visiting drum's.
   for (int i = 0; i < 4; i++) {
     float q = length(vW.xz - uRings[i].xy) - uRings[i].z;
-    float w = 0.35 + uRings[i].z * 0.02 + aa;
+    float w = 1.3 + uRings[i].z * 0.04 + aa;
     col += uAccent * exp(-q * q / (w * w)) * uRings[i].w * 1.5;
   }
   // A throw crosses the water too.
   float pq = r - uPulseD * 90.0;
-  col += uAccent * exp(-pq * pq / 3.0) * uPulse * 0.35 * smoothstep(100.0, 30.0, r);
+  col += uAccent * exp(-pq * pq / 14.0) * uPulse * 0.35 * smoothstep(100.0, 30.0, r);
   // Voices walk outward from the middle; the drone and the sub lie under it.
   float vk = clamp(1.0 - aa * 1.4, 0.0, 1.0);
-  col += uPrimary * uVoice * 0.16 * exp(-r * 0.045) * (0.5 + 0.5 * sin(r * 1.4 - uTime * 2.6)) * vk;
-  col += uAccent * abs(uStrike) * 0.5 * exp(-r * 0.04) * (0.5 + 0.5 * sin(r * 2.6)) * vk;
+  col += uPrimary * uVoice * 0.16 * exp(-r * 0.045) * (0.5 + 0.5 * sin(r * 0.8 - uTime * 2.2)) * vk;
+  col += uAccent * abs(uStrike) * 0.5 * exp(-r * 0.04) * (0.5 + 0.5 * sin(r * 1.1)) * vk;
   col += uPrimary * exp(-r * r / 520.0) * (0.13 * uDrone * (0.8 + 0.2 * sin(uTime * 0.7)) + 0.05 * uSub);
   float hq = r - 8.0;
   col += uAccent * uHorn * 0.10 * exp(-hq * hq / 9.0);
   col *= 1.0 - 0.4 * uGhost;
   float a = 1.0 - R;
-  float f = 1.0 - exp(-dist * uFog);
+  float f = 1.0 - exp(-dist * uFog * 1.5);
   gl_FragColor = vec4(mix(col, air(-v), f), mix(a, 1.0, f));
 }`;
 
@@ -331,43 +323,43 @@ void main(){
   vec3 v = normalize(cameraPosition - vW);
   vec3 col = vec3(0.006, 0.0065, 0.008) + uBg * 0.25;
   col += air(reflect(-v, vec3(0.0, -1.0, 0.0))) * pow(1.0 - abs(v.y), 3.0) * 0.5;
-  // Coffers: a rib to every column, and rings between.
+  // The underside holds a soft wash of the room's light; the kick's wave
+  // crosses it.
   float cells = th * 40.0 / 6.2832;
-  float da = abs(fract(cells) - 0.5) * (6.2832 / 40.0) * r;
-  float rib = 1.0 - smoothstep(0.04, 0.04 + aa * 1.5, da);
-  float dr = abs(fract(r / 2.5) - 0.5) * 2.5;
-  float ringL = 1.0 - smoothstep(0.03, 0.03 + aa * 1.5, dr);
   float wp = a01of(vW.xz) - uWaveP;
-  float wave = exp(-wp * wp / 0.012);
-  col += uAccent * max(rib, ringL) * (0.012 + 0.07 * uKick * wave + 0.04 * uTension) * uCanopy * clamp(1.0 - aa * 1.2, 0.0, 1.0);
+  float wave = exp(-wp * wp / 0.02);
+  float mid = r - 21.0;
+  vec3 tint = mix(uPrimary, uAccent, 0.5 + 0.5 * sin(th * 2.0 + uTime * 0.19 + r * 0.1));
+  col += tint * exp(-mid * mid / 90.0) * (0.02 + 0.12 * uKick * wave + 0.06 * uTension) * uCanopy;
   // The downlight over each column head.
   float hd = r - R0;
-  col += uPrimary * exp(-hd * hd / 2.2) * pow(0.5 + 0.5 * cos(cells * 6.2832 + PI), 6.0) * 0.16 * uColLevel;
+  col += uPrimary * exp(-hd * hd / 7.0) * 0.12 * uColLevel;
   // Bands of light that glide outward across the roof on a chord.
   float bands = 0.0;
   for (int i = 0; i < 3; i++) {
     float ph = fract(uBand + float(i) / 3.0);
     float rb = mix(RIN, ROUT, ph), q = r - rb;
-    bands += exp(-q * q / 0.28) * sin(PI * ph);
+    bands += exp(-q * q / 2.4) * sin(PI * ph);
   }
-  col += mix(uPrimary, uAccent, 0.25) * bands * uBandI * 1.5;
+  col += mix(uPrimary, uAccent, 0.25) * bands * uBandI * 0.7;
   // Arc lights that sweep the ceiling.
-  float ar = pow(0.5 + 0.5 * cos(th - uArc), 40.0) + pow(0.5 + 0.5 * cos(th + uArc * 0.7 + 2.0), 40.0);
-  col += uAccent * ar * uArcI * (0.6 + 0.4 * sin(r * 2.0)) * 0.9;
+  float ar = pow(0.5 + 0.5 * cos(th - uArc), 16.0) + pow(0.5 + 0.5 * cos(th + uArc * 0.7 + 2.0), 16.0);
+  col += uAccent * ar * uArcI * 0.7 * exp(-mid * mid / 60.0);
   // The rims of the oculus and the eave.
-  float rim = 1.0 - smoothstep(0.07, 0.07 + aa * 1.5, min(r - RIN, ROUT - r));
+  float rd = min(r - RIN, ROUT - r);
+  float rim = exp(-rd * rd / 1.6) * 0.4;
   col += mix(uAccent, uPrimary, 0.5) * rim * (0.35 + 1.2 * uKick * wave + 1.0 * uSnare + 0.8 * uRunaway) * uCanopy;
   col *= 1.0 - 0.5 * uGhost;
   gl_FragColor = vec4(fogged(col, vW, 1.0) * mirrorGain(vW), 1.0);
 }`;
 const FAS_V = COMMON + `varying vec3 vW; varying vec2 vUv;
-void main(){ vW = vec3(position.x * ROUT * uExpand, (COLH * uSH + uLiftC + (position.y + 0.5) * 1.1) * uMirror, position.z * ROUT * uExpand); vUv = uv; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`;
+void main(){ vW = vec3(position.x * ROUT * uExpand, (COLH * uSH + uLiftC + (position.y + 0.5) * 2.4) * uMirror, position.z * ROUT * uExpand); vUv = uv; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`;
 const FAS_F = COMMON + `
 uniform float uCanopy, uBandI, uRunaway;
 varying vec3 vW; varying vec2 vUv;
 void main(){
   float d = abs(vUv.y - 0.5);
-  float line = 1.0 - smoothstep(0.10, 0.10 + fwidth(vUv.y) * 1.5, d);
+  float line = exp(-d * d * 26.0) * 0.7;
   float wp = a01of(vW.xz) - uWaveP;
   float wave = exp(-wp * wp / 0.012);
   vec3 col = vec3(0.008, 0.009, 0.011) + uBg * 0.3;
@@ -393,7 +385,7 @@ void main(){
   vec3 mid = o + dir * u * uBeamLen;
   vec3 o2 = o, m2 = mid; o2.y *= uMirror; m2.y *= uMirror; dir.y *= uMirror;
   vec3 sd = normalize(cross(dir, cameraPosition - o2));
-  vec3 w = m2 + sd * position.x * (0.7 + u * 7.0);
+  vec3 w = m2 + sd * position.x * (1.6 + u * 9.0);
   vUv = vec2(position.x * 2.0, u);
   float wp = abs(ang) / PI - uWaveP;
   vB = vec3(iA.z, exp(-length(w - cameraPosition) * uFog * 0.4) * (uMirror < 0.0 ? 0.45 : 1.0), exp(-wp * wp / 0.02));
@@ -403,7 +395,7 @@ const BEAM_F = COMMON + `
 uniform float uBeam;
 varying vec2 vUv; varying vec3 vB;
 void main(){
-  float a = exp(-vUv.x * vUv.x * 5.5) * smoothstep(0.0, 0.03, vUv.y) * pow(1.0 - vUv.y, 1.7);
+  float a = exp(-vUv.x * vUv.x * 4.5) * (1.0 - vUv.x * vUv.x) * smoothstep(0.0, 0.08, vUv.y) * pow(1.0 - vUv.y, 1.7);
   vec3 col = mix(uPrimary, uAccent, step(0.5, vB.x)) * a * vB.y * uBeam * (0.7 + 0.8 * uKick * vB.z);
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -434,7 +426,7 @@ void main(){ vP = position.xy; vec3 w = vec3(position.x * uHR, COLH * uSH + uLif
 const HALO_F = COMMON + `uniform vec3 uColor; uniform float uHorn, uSiren, uSirenA; varying vec2 vP;
 void main(){
   float r = length(vP), th = atan(vP.x, vP.y), q = r - 1.0;
-  float ring = exp(-q * q / 0.0009) * 2.2 + exp(-q * q / 0.02) * 0.25;
+  float ring = exp(-q * q / 0.007) * 1.5 + exp(-q * q / 0.05) * 0.3;
   float breathe = 0.7 + 0.3 * sin(uTime * 1.7 + th * 3.0);
   float hot = pow(0.5 + 0.5 * cos(th - uSirenA), 24.0);
   gl_FragColor = vec4(uColor * ring * (uHorn * breathe + uSiren * (0.25 + 3.0 * hot)), 1.0);
@@ -498,9 +490,9 @@ function create() {
 
     // ---- three rings of columns, and the same again in the water ----
     const n0 = even(40 * f), n1 = even(56 * f), n2 = even(72 * f), nc = n0 + n1 + n2;
-    const box = keep(new THREE.BoxGeometry(1, 1, 1, 1, 10, 1));
-    const cg = keep(new THREE.InstancedBufferGeometry());
-    cg.index = box.index; cg.setAttribute('position', box.attributes.position); cg.setAttribute('normal', box.attributes.normal);
+        const cg = keep(new THREE.InstancedBufferGeometry());
+    const tubeG = keep(new THREE.PlaneGeometry(1, 1, 1, 10));
+    cg.index = tubeG.index; cg.setAttribute('position', tubeG.attributes.position);
     const cA = new Float32Array(nc * 4), cR = new Float32Array(nc * 4);
     for (let i = 0; i < nc; i++) {
       const ring = i < n0 ? 0 : i < n0 + n1 ? 1 : 2, j = ring === 0 ? i : ring === 1 ? i - n0 : i - n0 - n1, n = ring === 0 ? n0 : ring === 1 ? n1 : n2;
@@ -516,8 +508,8 @@ function create() {
       uThin: { value: 0 }, uCasc: { value: 0 }, uChordC: { value: 0 }, uBass: { value: 0 }, uBassY: { value: 8 }, uLean: { value: 0 }, uSweep: { value: 0 }, uSweepY: { value: 0 }, uFill: { value: 1.3 }, uMech: { value: 0 }, uChordPick: { value: 0 },
     };
     for (let m = 0; m < 2; m++) {
-      const mesh = new THREE.Mesh(cg, keep(new THREE.ShaderMaterial({ vertexShader: COL_V, fragmentShader: COL_F, uniforms: U(colU, m), side: m ? THREE.DoubleSide : THREE.FrontSide })));
-      mesh.frustumCulled = false; mesh.renderOrder = m ? -6 : 1; group.add(mesh);
+      const mesh = new THREE.Mesh(cg, keep(new THREE.ShaderMaterial({ vertexShader: COL_V, fragmentShader: COL_F, uniforms: U(colU, m), side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })));
+      mesh.frustumCulled = false; mesh.renderOrder = m ? -6 : 2; group.add(mesh);
     }
 
     // ---- two tiers of louvers ----
@@ -535,8 +527,8 @@ function create() {
     lg.instanceCount = nlt;
     louU = {
       uFace: { value: 0 }, uPhi: { value: 0 }, uFanT: { value: 9 }, uYaw: { value: 0 }, uLWave: { value: 0 }, uSkip: { value: 0 }, uTilt: { value: 0 }, uSag: { value: 0 }, uCrack: { value: 0 }, uMicro: { value: 1 },
-      uSpread: { value: 0 }, uFloat: { value: 0.3 }, uLW: { value: 2 * Math.PI * RL / nl * 0.56 }, uLH: { value: 7.6 },
-      uGlass: { value: 1 }, uDissolve: { value: 0 }, uPrism: { value: 0 }, uHold: { value: 0 }, uFlare: { value: 0 }, uChordL: { value: 0 }, uFlute: { value: 1 },
+      uSpread: { value: 0 }, uFloat: { value: 0.3 }, uLW: { value: 2 * Math.PI * RL / nl * 0.74 }, uLH: { value: 7.6 },
+      uGlass: { value: 1 }, uDissolve: { value: 0 }, uPrism: { value: 0 }, uHold: { value: 0 }, uFlare: { value: 0 }, uChordL: { value: 0 },
     };
     for (let m = 0; m < 2; m++) {
       const mesh = new THREE.Mesh(lg, keep(new THREE.ShaderMaterial({ vertexShader: LOU_V, fragmentShader: LOU_F, uniforms: U(louU, m), side: THREE.DoubleSide, transparent: true, premultipliedAlpha: true, depthWrite: false })));
@@ -578,7 +570,7 @@ function create() {
       const m = new THREE.Mesh(ribG, keep(new THREE.ShaderMaterial({ vertexShader: RIB_V, fragmentShader: RIB_F, uniforms: U({ uLevel: { value: 0 }, uY: { value: y }, uAmp: { value: amp }, uWide: { value: wide }, uPhase: { value: phase }, uR: { value: r }, uColor: { value: new THREE.Color() } }), ...add, side: THREE.DoubleSide })));
       m.frustumCulled = false; m.renderOrder = 7; m.visible = false; group.add(m); ribs.push(m);
     };
-    rib(9.5, 1.5, 0.5, 0, 12);       // melodica
+    rib(9.5, 1.5, 1.8, 0, 12);       // melodica
     rib(31, 3.2, 9, 2.1, 30);        // sigh: a veil above the roof
     halo = new THREE.Mesh(keep(new THREE.RingGeometry(0.55, 1.45, 96, 1)), keep(new THREE.ShaderMaterial({ vertexShader: HALO_V, fragmentShader: HALO_F, uniforms: U({ uHR: { value: 7 }, uHorn: { value: 0 }, uColor: { value: new THREE.Color() } }), ...add, side: THREE.DoubleSide })));
     halo.frustumCulled = false; halo.renderOrder = 7; halo.visible = false; group.add(halo);
@@ -706,10 +698,9 @@ function create() {
     louU.uDissolve.value = Math.max(wash, quiet);
     louU.uPrism.value = tw === 'prism' ? 1 : 0;
     louU.uChordL.value = N.chordBloom * live * (1 - breath);
-    louU.uFlute.value = mech || sparse ? 0 : 1;
 
     // ---- the air, the sun ----
-    const fog = 0.0022 + 0.0066 * (sig.fog === undefined ? 0.5 : sig.fog);
+    const fog = 0.0034 + 0.0080 * (sig.fog === undefined ? 0.5 : sig.fog);
     G.uFog.value = fog * (1 + 0.6 * X.recede + 0.5 * wash + 0.3 * F.preDropBreath - 0.25 * imp + 0.1 * Math.sin(fs.t * 0.4) * still);
     G.uSun.value = (0.55 + 0.22 * fs.dyn + 0.45 * ten + 0.8 * imp + 0.3 * peak + 0.3 * X.swell + 0.2 * bd + 0.2 * L.strip.chamber) * (1 - 0.5 * F.preDropBreath) * (1 - 0.72 * quiet) * (1 - 0.25 * still);
     skyU.uStrata.value = (tw === 'tilt' ? 0.14 : 0.05) + 0.05 * wash;

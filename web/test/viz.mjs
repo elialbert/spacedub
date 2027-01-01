@@ -97,11 +97,14 @@ const load = async (extra = '') => {
   await cdp('Page.navigate', { url: base + extra });
   await until(`typeof st !== 'undefined' && (st.strips || []).length > 0 && window.spacedubViz`, 25000, 'the page and its engine');
 };
+// Drawn in software, so at the lowest tier: the clock is read off the
+// frames, and a frame that takes seconds says nothing about the clock.
+const TIER = '?viztier=0';
 const V = 'window.spacedubViz', E = V + '.engine';
 const state = () => js(`const e = ${E}; if (!e) return null; const f = e.fs; return { webgl: e.webgl, world: e.world, tier: e.tier, ms: e.frameMs, ready: e.ready, valid: f.valid, playing: f.playing, barF: f.barF, bars: f.bars, bpm: f.bpm, standby: f.standby, bar: (st.band || {}).bar, on: (st.band || {}).playing, info: e.info(), tracks: ${V}.tracks.length };`);
 
 try {
-  const wasm = await (async () => { await cdp('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false }); await load(); return js(`return !!window.SD;`); })();
+  const wasm = await (async () => { await cdp('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false }); await load(TIER); return js(`return !!window.SD;`); })();
   console.log(`      ${wasm ? 'the browser engine' : 'the panel (SuperCollider)'} at ${base}`);
   check(errors.length === 0, 'the page loads without an error', errors.join(' | '));
 
@@ -178,7 +181,7 @@ try {
 
   // ---- a phone ----
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  await load();
+  await load(TIER);
   await js(`spacedubBoard(true); return true;`);
   await sleep(400);
   b = await where('bdVizOpen');
@@ -189,7 +192,7 @@ try {
   await until(`${E}.fs.valid`, 20000, 'its score');
   await sleep(2500);
   s = await state();
-  check(s.webgl && s.info.w * s.info.h <= 4.4e6, 'it opens there, within a phone\'s pixels', `${s.info.w}x${s.info.h}, ${s.tier}`);
+  check(s.webgl && s.info.w * s.info.h <= 2.3e6, 'it opens there, within the lowest tier\'s pixels', `${s.info.w}x${s.info.h}, ${s.tier}`);
   await shot('phone');
   await js(`${V}.close(); return true;`);
   if (process.env.NOSTART !== '1') await js(`if ((st.band || {}).playing) document.getElementById('show').click(); return true;`);

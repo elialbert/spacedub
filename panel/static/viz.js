@@ -205,7 +205,7 @@ async function open() {
     sel.value = pin; if (sel.value !== pin) { pin = 'auto'; sel.value = 'auto'; }
     sel.onchange = () => { pin = sel.value; try { localStorage.setItem('sd_viz_world', pin); } catch (e) {} worldKey = ''; choose(); sel.blur(); };
     const q = new URLSearchParams(location.search);
-    const e = await eng.createEngine(root, source, { forceFallback: q.get('vizfallback') === '1' });
+    const e = await eng.createEngine(root, source, { forceFallback: q.get('vizfallback') === '1', tier: q.has('viztier') ? +q.get('viztier') : undefined, maxTier: q.has('viztier') ? +q.get('viztier') : undefined });
     if (mine !== gen || !isOpen) { e.dispose(); return; }   // a late engine is nobody's: let go of it
     engine = e; worldKey = ''; scoreShown = null; scoreDirty = true;
     window.spacedubViz.engine = e;

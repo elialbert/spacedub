@@ -22,7 +22,9 @@ const COMMON = `
 #define Y0 ${Y0.toFixed(1)}
 #define TAU 6.2831853
 uniform float uTime, uRs, uVoid, uFog, uOrbT;
-uniform vec3 uBg, uPrimary, uAccent;
+uniform vec3 uBg, uPrimary, uAccent, uTint2;
+// The colour drifts: the primary, its neighbour in hue, and the accent.
+vec3 drift(float f){ f = clamp(f, 0.0, 1.0); return f < 0.5 ? mix(uPrimary, uTint2, f * 2.0) : mix(uTint2, mix(uTint2, uAccent, 0.6), f * 2.0 - 1.0); }
 float hash11(float n){ return fract(sin(n * 127.1 + 1.7) * 43758.5453); }
 float hash21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float hash31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -75,31 +77,33 @@ void main(){
 }`;
 const SHEET_F = COMMON + `
 uniform float uLat, uRings, uMers, uTaut, uApproach, uKick, uKickR, uEcho, uEchoR, uEchoGap, uPan, uShock, uShockR, uChord;
-uniform float uSiren, uSirenA, uPerc, uPercR, uDrone, uChop, uFreeze, uCrack, uFacet, uGhost, uTail, uVoice, uDiag;
+uniform float uSiren, uSirenA, uPerc, uPercR, uDrone, uChop, uFreeze, uCrack, uFacet, uGhost, uTail, uVoice, uDiag, uFlow, uBandW;
 varying vec3 vW; varying vec2 vP; varying float vR, vClear;
 // A line at every whole number of x, px wide, and gone before it can shimmer.
-float line(float x, float px){
-  float fw = fwidth(x), d = abs(fract(x - 0.5) - 0.5) / max(fw, 1e-5);
-  return (1.0 - smoothstep(px - 0.5, px + 0.9, d)) * smoothstep(0.55, 0.2, fw);
+float line(float x, float w){
+  float fw = fwidth(x), d = abs(fract(x - 0.5) - 0.5), sg = max(w, fw * 2.2);
+  return exp(-d * d / (sg * sg)) * min(1.0, 1.3 * w / sg) * smoothstep(0.7, 0.3, fw);
 }
 float ring(float r, float at, float w){ float d = (r - at) / w; return exp(-d * d); }
 void main(){
   float r = vR, th = vP.y * TAU;
   float dist = length(vW - cameraPosition);
-  float ringI = vP.x * uRings, merI = vP.y * uMers;
-  float lr = line(ringI, 0.55), lm = line(merI, 0.5);
-  // Facets: each cell cut corner to corner, the cuts alternating.
-  float dg = fract(ringI) + (mod(floor(ringI) + floor(merI), 2.0) < 0.5 ? fract(merI) : 1.0 - fract(merI));
-  float ld = line(dg, 0.45) * uDiag;
-  float cell = hash21(vec2(floor(ringI), floor(merI)));
+  // Broad soft contours that walk down into the well, and fainter
+  // streams along the fall line: a surface of light, not a wire.
+  float ringI = vP.x * uRings + uTime * uFlow, merI = vP.y * uMers;
+  float lr = line(ringI, uBandW), lm = line(merI, 0.13) * 0.55;
+  float cell = 0.5 + 0.5 * sin(floor(ringI) * 2.4 + th * 3.0 + uTime * 0.7);
+  float cf = 0.5 + 0.5 * sin(th * 2.0 + log(r) * 2.2 - uTime * 0.33 + 1.8 * sin(uTime * 0.11 + r * 0.09));
+  vec3 cA = drift(cf), cB = drift(cf * 0.6 + 0.4);
   // Eight bars out the lattice lets go from the outside in.
   float keep = smoothstep(1.0, 0.0, (r - mix(RMAX, 13.0, uApproach)) / 9.0);
   float rim = smoothstep(RMAX * 0.98, RMAX * 0.45, r) * smoothstep(RIN, RIN + 0.9, r);
   float deep = exp(-r / 6.0);
   float every = 1.0 - smoothstep(0.1, 0.6, abs(mod(floor(ringI + 0.5), 4.0)));
-  float gate = 1.0 - uChop * step(0.5, fract(floor(merI) * 0.5));
-  vec3 col = uPrimary * (lr * (0.10 + 0.22 * deep) + lm * (0.065 + 0.14 * deep) * (1.0 + 3.2 * uTaut * smoothstep(60.0, 4.0, r))) * uLat * gate;
-  col += mix(uPrimary, uAccent, 0.5) * ld * 0.03 * uLat * (0.6 + 0.8 * cell);
+  float gate = 1.0 - uChop * smoothstep(-0.2, 0.2, sin(merI * 3.14159));
+  vec3 col = cA * (lr * (0.10 + 0.24 * deep) + lm * (0.065 + 0.14 * deep) * (1.0 + 3.2 * uTaut * smoothstep(60.0, 4.0, r))) * uLat * gate;
+  float flow = 0.6 + 0.4 * sin(vP.x * 34.0 - uTime * 0.6 + 2.0 * sin(th * 3.0 + uTime * 0.17));
+  col += cB * (0.010 + 0.075 * deep + 0.028 * exp(-r / 18.0)) * flow * uLat;
   col += uAccent * lr * every * 0.16 * uChord * uLat * smoothstep(40.0, 6.0, r);
   // The kick: a ring of pressure walking out across the plate.
   col += uPrimary * (lr + 0.6 * lm + 0.04) * ring(r, uKickR, 2.2) * uKick * 0.55 * uLat;
@@ -110,11 +114,11 @@ void main(){
   col += uAccent * e * uEcho * side * (0.07 + 0.7 * lm + 0.5 * lr) * smoothstep(RMAX * 0.8, 20.0, r);
   // The return: the front of the wave, and the lattice lit behind it.
   float front = ring(r, uShockR, 2.0);
-  col += mix(uPrimary, uAccent, 0.55) * front * uShock * (0.25 + 1.6 * lr + 1.2 * lm);
+  col += mix(cA, uAccent, 0.5) * front * uShock * (0.28 + 1.3 * lr + 0.9 * lm);
   col += uPrimary * (lr + lm) * 0.12 * uShock * smoothstep(uShockR, uShockR - 26.0, r);
   // A fakeout: one fracture down a single meridian, and no wave.
   float cm = abs(merI - floor(uMers * 0.31) - 0.0);
-  col += uAccent * uCrack * (1.0 - smoothstep(0.0, 1.6, cm / max(fwidth(merI), 1e-5))) * smoothstep(30.0, 3.0, r) * 1.4;
+  col += uAccent * uCrack * exp(-cm * cm / 0.09) * smoothstep(30.0, 3.0, r) * 1.2;
   // The visitors that live on the plate.
   float sw = pow(max(0.0, cos(th - uSirenA)), 24.0);
   col += uAccent * uSiren * sw * (0.05 + 0.7 * lr + 0.25 * lm) * smoothstep(70.0, 5.0, r);
@@ -122,7 +126,7 @@ void main(){
   col += uPrimary * uDrone * (0.10 * exp(-r / 4.5) + 0.35 * lr * exp(-r / 9.0)) * (0.75 + 0.25 * sin(uTime * 0.9 - r * 0.8));
   col += vec3(1.0, 0.8, 0.55) * uVoice * lr * 0.25 * exp(-r / 12.0) * (0.5 + 0.5 * sin(ringI * TAU * 0.5 - uTime * 3.0));
   // Frost: the cells hold a light while the cloud is frozen.
-  col += mix(uAccent, vec3(1.0), 0.4) * uFreeze * step(0.78, cell) * (lr + lm + 0.05) * 0.35 * smoothstep(50.0, 6.0, r);
+  col += mix(uAccent, vec3(1.0), 0.4) * uFreeze * smoothstep(0.6, 0.95, cell) * (lr + lm + 0.05) * 0.35 * smoothstep(50.0, 6.0, r);
   col += uPrimary * uGhost * (lr + lm) * 0.10 * (1.0 - deep);
   col *= keep * rim * exp(-dist * uFog) * vClear * (1.0 - 0.97 * uVoid);
   gl_FragColor = vec4(col, 1.0);
@@ -163,11 +167,11 @@ void main(){
   vHot = step(0.93, aS.w) + uFreeze * step(0.6, aS.z);
   vA = uSand * exp(-dist * uFog * 0.9) * smoothstep(1.5, 6.0, dist) * (0.35 + 0.65 * aS.z) * (0.7 + 0.3 * tw + 1.6 * uHat * step(0.7, aS.w) * tw)
      * smoothstep(RMAX * 0.8, RMAX * 0.4, r) * clearOf(w) * (1.0 - 0.95 * uVoid);
-  gl_PointSize = clamp(uPx * (0.7 + 0.9 * aS.z + 0.8 * uFreeze * aS.w) * 34.0 / max(dist, 1.0), 1.1, uPx * 3.6);
+  gl_PointSize = clamp(uPx * (0.7 + 0.9 * aS.z + 0.8 * uFreeze * aS.w) * 44.0 / max(dist, 1.0), 2.2 * uPx, uPx * 5.0);
   gl_Position = projectionMatrix * mv;
 }`;
 const SAND_F = `precision highp float; uniform vec3 uPrimary, uAccent; varying float vA, vHot;
-void main(){ vec2 c = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.12, length(c)); gl_FragColor = vec4(mix(uAccent * 0.55 + uPrimary * 0.12, uAccent + 0.25, min(vHot, 1.0)) * a * vA, 1.0); }`;
+void main(){ vec2 c = gl_PointCoord - 0.5; float a = exp(-dot(c, c) * 14.0) * 0.6; gl_FragColor = vec4(mix(uAccent * 0.55 + uPrimary * 0.12, uAccent + 0.25, min(vHot, 1.0)) * a * vA, 1.0); }`;
 
 // The hole and its ring. Each pixel's ray is stepped through the field
 // (the bending of light round a mass that does not spin), and wherever
@@ -199,7 +203,7 @@ vec4 discAt(vec3 p, vec3 v){
   float n1 = dnoise(vec2(rn, A + om * (c1 - 0.5) * 65.0 + uSpin * 0.45), 24.0);
   float n2 = dnoise(vec2(rn + 7.3, A + om * (c2 - 0.5) * 65.0 + uSpin * 0.45), 24.0);
   float n = mix(n1, n2, abs(2.0 * c1 - 1.0));
-  float grooves = 0.55 + 0.45 * sin(r * 11.0 + n * 6.0);
+  float grooves = 0.62 + 0.38 * sin(r * 4.6 + n * 5.0);
   float edge = smoothstep(-0.05, 0.02, x) * smoothstep(1.0, 0.72, x);
   float hot = exp(-x * span * 2.2) * uHot;
   float body = pow(max(1.0 - x, 0.0), 1.7) * (0.25 + 0.95 * n * grooves) * (1.0 - 0.5 * uSmear) + 0.3 * uSmear * (1.0 - x);
@@ -209,8 +213,9 @@ vec4 discAt(vec3 p, vec3 v){
   // What comes toward the eye is brighter than what goes away.
   vec3 tang = normalize(vec3(-p.z, 0.0, p.x));
   float dop = 1.0 + 0.62 * dot(tang, -v); dop = dop * dop;
-  vec3 tint = mix(uPrimary, mix(uPrimary, vec3(1.0), 0.72), clamp(hot * 0.8, 0.0, 1.0));
-  tint = mix(tint, uAccent, clamp(uChord * smoothstep(0.25, 0.9, x) * 0.8 + uHat * 0.25 * step(0.8, n), 0.0, 1.0));
+  vec3 flowc = drift(0.5 + 0.5 * sin(ph * 2.0 + r * 0.55 - uTime * 0.4 + 1.5 * sin(uTime * 0.13 + ph)));
+  vec3 tint = mix(flowc, mix(uPrimary, vec3(1.0), 0.72), clamp(hot * 0.8, 0.0, 1.0));
+  tint = mix(tint, uAccent, clamp(uChord * smoothstep(0.25, 0.9, x) * 0.8 + uHat * 0.25 * smoothstep(0.65, 0.9, n), 0.0, 1.0));
   tint = mix(tint, tint * vec3(1.25, 0.6, 0.45), uBrake);
   return vec4(tint * em * dop * uDisc, clamp(em * 1.3, 0.0, 0.92));
 }
@@ -245,21 +250,22 @@ void main(){
     }
     p = pn; hP = hN;
   }
-  // The hairline: light that went once round before it left.
-  float hw = 0.03 + fw;
-  float hl = exp(-pow((b - 2.68) / hw, 2.0)) * (0.03 / hw + 0.35);
+  vec3 pc = ro + rd * tca;
+  float ang_ = atan(dot(pc, uCamU), dot(pc, uCamR));
+  // The photon ring: light that went once round before it left, as a soft band.
+  float hw = 0.13 + fw;
+  float hl = exp(-pow((b - 2.74) / hw, 2.0)) * 0.55;
   vec3 white = mix(uPrimary, vec3(1.0), 0.62);
   col += white * hl * uHair * 1.5;
-  col += uPrimary * out_ * uHair * 0.07 * exp(-(b - 2.6) * 1.5);
+  col += drift(0.5 + 0.5 * sin(ang_ * 2.0 + uTime * 0.3)) * out_ * (uHair * 0.10 * exp(-(b - 2.6) * 1.1) + (uHair + uDisc) * 0.022 * exp(-(b - 2.6) * 0.28) * smoothstep(RB, RB * 0.55, bw));
   // A fakeout: a crescent of the ring shows, and no more.
-  vec3 pc = ro + rd * tca;
-  float ang = atan(dot(pc, uCamU), dot(pc, uCamR));
+  float ang = ang_;
   float cres = pow(max(0.0, cos(ang - 0.5)), 3.0);
   col += mix(uAccent, vec3(1.0), 0.4) * uCrack * cres * out_ * (exp(-pow((b - 2.75) / (0.09 + fw), 2.0)) * 2.4 + 0.25 * exp(-(b - 2.6) * 2.2));
   // A voice: rings that walk out from the edge of the shadow.
   col += vec3(1.0, 0.8, 0.55) * uVoice * out_ * 0.16 * exp(-(b - 2.6) * 0.45) * pow(0.5 + 0.5 * sin(b * 9.0 - uTime * 4.0), 3.0);
   // A ghost throw: the ring's second image, out of register.
-  col += uPrimary * uGhost * out_ * exp(-pow((b - 3.5 - 0.15 * sin(ang * 3.0 + uTime)) / (0.05 + fw), 2.0)) * 0.9;
+  col += uPrimary * uGhost * out_ * exp(-pow((b - 3.6 - 0.15 * sin(ang * 3.0 + uTime)) / (0.16 + fw), 2.0)) * 0.6;
   float alpha = sh + out_ * (1.0 - trans) * 0.85;
   gl_FragColor = vec4(col * out_ * (1.0 - 0.75 * uVoid) + col * sh * (1.0 - uVoid), alpha);
 }`;
@@ -269,32 +275,38 @@ void main(){
 // to pass through them.
 const CAGE_V = `varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0); }`;
 const CAGE_F = COMMON + `
-uniform float uThetaE, uShockTh, uShockA, uCage, uStars, uApproach, uLit, uCageN, uChord, uKeep;
+uniform float uThetaE, uShockTh, uShockA, uCage, uStars, uApproach, uLit, uCageN, uChord, uKeep, uHaze;
 varying vec3 vW;
-float gl1(float x, float fw, float px){ float d = abs(fract(x - 0.5) - 0.5) / max(fw, 1e-5); return (1.0 - smoothstep(px - 0.5, px + 0.9, d)) * smoothstep(0.5, 0.15, fw); }
+float gl1(float x, float fw, float w){ float d = abs(fract(x - 0.5) - 0.5), sg = max(w, fw * 2.2); return exp(-d * d / (sg * sg)) * min(1.0, 1.3 * w / sg) * smoothstep(0.7, 0.3, fw); }
 void main(){
   vec3 rd = normalize(vW), hd = normalize(-cameraPosition);
   float c = dot(rd, hd); vec3 perp = rd - hd * c; float s = length(perp);
   float th = atan(s, c); vec3 e = perp / max(s, 1e-5);
   float sw = th - uShockTh, g = exp(-sw * sw / 0.006);
-  float beta = th - uThetaE * uThetaE / max(th, 0.004) + uShockA * 0.07 * g * sin(sw * 34.0);
+  float beta = th - uThetaE * uThetaE / max(th, 0.004) + uShockA * 0.07 * g * sin(sw * 13.0);
   vec3 q = hd * cos(beta) + e * sin(beta);
   float lon = atan(q.z, q.x) / TAU, lon2 = atan(-q.z, -q.x) / TAU, lat = asin(clamp(q.y, -1.0, 1.0)) / 3.14159;
   float fl = min(fwidth(lon), fwidth(lon2)) * uCageN * 2.0, fb = fwidth(lat) * uCageN;
   float a = lon * uCageN * 2.0, bq = lat * uCageN;
   float polar = smoothstep(0.5, 0.42, abs(lat));
-  float lines = gl1(a, fl, 0.45) * polar + gl1(bq, fb, 0.45) + 0.6 * gl1(a + bq, fl + fb, 0.4) * polar;
+  float lines = gl1(a, fl, 0.07) * polar + gl1(bq, fb, 0.07) + 0.5 * gl1(a + bq, fl + fb, 0.07) * polar;
   float near = exp(-th * 3.0);
   float far = 1.0 - uApproach * smoothstep(0.12, 0.7, th);
   vec3 col = uBg * (1.0 - 0.8 * uVoid);
-  col += uPrimary * lines * (uCage * (0.35 + 0.65 * near) + uLit * 0.5 * smoothstep(uShockTh, uShockTh - 0.5, th) * uShockA + uShockA * g * 0.5) * far;
+  // Haze: slow fields of colour in the far air.
+  float nf = 0.5 + 0.5 * sin(q.x * 2.3 + uTime * 0.07 + 1.5 * sin(q.y * 3.1 - uTime * 0.05 + q.z * 1.7));
+  float nf2 = 0.5 + 0.5 * sin(q.z * 3.4 - uTime * 0.09 + 1.3 * sin(q.x * 2.2 + uTime * 0.04));
+  vec3 air = drift(nf2);
+  col += air * (0.0035 * nf * nf + 0.012 * exp(-th * 2.6) * (0.6 + 0.4 * nf2)) * uHaze * (1.0 - uVoid);
+  col += air * lines * (uCage * (0.35 + 0.65 * near) + uLit * 0.3 * smoothstep(uShockTh, uShockTh - 0.5, th) * uShockA + uShockA * g * 0.5) * far;
   col += uAccent * lines * uChord * 0.02 * near;
   // Stars, in cells of the bent direction.
   vec3 sp = q * 42.0, id = floor(sp);
   float h = hash31(id);
   vec3 ctr = id + 0.5 + (vec3(hash31(id + 3.1), hash31(id + 7.7), hash31(id + 5.3)) - 0.5) * 0.5;
-  float fs_ = length(fwidth(sp)), size = max(0.055, fs_ * 0.75);
-  float st = (1.0 - smoothstep(size * 0.45, size, length(sp - ctr))) * step(1.0 - uStars, h) * min(1.0, 0.055 / size) * min(1.0, 0.055 / size);
+  float fs_ = length(fwidth(sp)), size = max(0.07, fs_ * 1.5);
+  vec3 dd = sp - ctr;
+  float st = exp(-dot(dd, dd) / (size * size) * 2.2) * step(1.0 - uStars, h) * min(1.0, 0.07 / size) * min(1.0, 0.07 / size);
   col += mix(uAccent, vec3(0.8, 0.85, 1.0), hash31(id + 1.3)) * st * (0.25 + 1.4 * hash31(id + 9.1)) * (1.0 - 0.8 * uVoid) * uKeep;
   col += uPrimary * 0.004 * exp(-th * 5.0) * (1.0 - uVoid);
   gl_FragColor = vec4(col, 1.0);
@@ -338,11 +350,10 @@ vec3 path(vec3 A, vec3 B, float s, float seed, float len){
   vec3 side = normalize(cross(ab, vec3(0.3, 1.0, 0.2))) * (iR.y < 0.5 ? -1.0 : 1.0);
   vec3 away = nl > 0.5 ? near / nl : side;
   m += normalize(away + side * 0.5 + vec3(0.0, 0.35, 0.0)) * env * max(0.0, 6.0 * uRs - nl) * 1.5;
-  float k = s * 9.0, i = floor(k), f = fract(k);
-  vec3 j = mix(h3(i + seed), h3(i + 1.0 + seed), f) - 0.5;
-  float k2 = s * 31.0, i2 = floor(k2), f2 = fract(k2);
-  j += (mix(h3(i2 + seed * 1.7), h3(i2 + 1.0 + seed * 1.7), f2) - 0.5) * 0.35;
-  return m + j * env * len * 0.2 * uJag;
+  // It writhes, in long curves.
+  vec3 j = sin(s * vec3(5.1, 6.7, 4.3) + h3(seed) * TAU + uTime * vec3(2.1, 1.7, 2.6)) * 0.5
+         + sin(s * vec3(11.0, 9.0, 12.0) + h3(seed + 3.0) * TAU - uTime * vec3(3.0, 2.4, 2.8)) * 0.2;
+  return m + j * env * len * 0.17 * uJag;
 }
 void main(){
   vec3 A = orbit(iA, uOrbT);
@@ -355,19 +366,19 @@ void main(){
   vec3 tang = normalize(P2 - P0 + 1e-5), toCam = cameraPosition - P; float dist = length(toCam);
   vec3 sd = normalize(cross(tang, toCam));
   float px = dist * uPxS;
-  float w = max(0.035 + 0.03 * hook, 1.3 * px) * 2.4;
+  float w = max(0.12 + 0.08 * hook, 2.4 * px) * 2.4;
   vec3 wp = P + sd * aST.y * w;
   vX = aST.y; vS = aST.x; vHook = hook;
-  vI = fire * smoothstep(0.2, 0.75, fire) * clearOf(P) * exp(-dist * uFog * 0.3) * min(1.0, (0.035 + 0.03 * hook) / (1.3 * px) + 0.5);
+  vI = fire * smoothstep(0.2, 0.75, fire) * clearOf(P) * exp(-dist * uFog * 0.3) * min(1.0, (0.12 + 0.08 * hook) / (2.4 * px) + 0.5);
   gl_Position = fire > 0.003 ? projectionMatrix * viewMatrix * vec4(wp, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 const ARC_F = `precision highp float; uniform vec3 uPrimary, uAccent; varying float vX, vI, vS, vHook;
 void main(){
   float x = vX * 2.4;
-  float core = exp(-x * x * 4.5), glow = exp(-abs(x) * 1.8) * 0.1 * (1.0 - abs(vX));
-  vec3 tint = mix(mix(uPrimary, vec3(1.0), 0.65), mix(uAccent, vec3(1.0), 0.35), vHook);
-  float ends = 0.55 + 0.45 * smoothstep(0.0, 0.08, vS) * smoothstep(1.0, 0.92, vS);
-  gl_FragColor = vec4(tint * (core * 2.8 + glow) * vI * ends * (1.0 + 0.8 * vHook), 1.0);
+  float core = exp(-x * x * 2.2) * (0.75 + 0.25 * sin(vS * 40.0 - vI * 3.0)), glow = exp(-abs(x) * 1.5) * 0.18 * (1.0 - abs(vX));
+  vec3 tint = mix(mix(uPrimary, vec3(1.0), 0.38), mix(uAccent, vec3(1.0), 0.25), vHook);
+  float ends = smoothstep(0.0, 0.14, vS) * smoothstep(1.0, 0.86, vS);
+  gl_FragColor = vec4(tint * (core * 1.15 + glow) * vI * ends * (1.0 + 0.6 * vHook), 1.0);
 }`;
 
 // A visitor in orbit: a comet, its tail laid back along its own path.
@@ -383,7 +394,7 @@ void main(){
   P += normalize(P) * sin(s * 26.0 - uTime * 5.0) * uVib * smoothstep(0.0, 0.25, s);
   vec3 toCam = cameraPosition - P; float dist = length(toCam);
   vec3 sd = normalize(cross(tang, toCam));
-  float w = max(uWide * (0.25 + 0.75 * pow(1.0 - s, 0.6)) * (0.7 + 0.3 * sin(s * 9.0 + uTime)), 1.5 * dist * uPxS);
+  float w = max(uWide * (0.25 + 0.75 * pow(1.0 - s, 0.6)) * (0.7 + 0.3 * sin(s * 9.0 + uTime)), 2.6 * dist * uPxS);
   vec3 wp = P + sd * side * 2.0 * w;
   vUv = uv; vFade = clearOf(P) * exp(-dist * uFog * 0.3) * (1.0 - uVoid);
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
@@ -391,7 +402,7 @@ void main(){
 const RIB_F = `precision highp float; uniform vec3 uColor; uniform float uLevel, uSoft; varying vec2 vUv; varying float vFade;
 void main(){
   float x = abs(vUv.y - 0.5) * 2.0, s = vUv.x;
-  float a = mix(exp(-x * x * 14.0), (1.0 - x) * (1.0 - x) * 0.45, uSoft);
+  float a = mix(exp(-x * x * 6.0), (1.0 - x) * (1.0 - x) * 0.45, uSoft);
   float tail = pow(1.0 - s, 1.8) * smoothstep(0.0, 0.012, s);
   float head = exp(-s * s * 2600.0) * exp(-x * x * 5.0) * 4.0 * (1.0 - uSoft);
   gl_FragColor = vec4(uColor * (a * tail * 1.5 + head) * uLevel * vFade, 1.0);
@@ -424,7 +435,7 @@ function create() {
   const col = { bg: new THREE.Color(), pri: new THREE.Color(), acc: new THREE.Color(), bgT: new THREE.Color(), priT: new THREE.Color(), accT: new THREE.Color(), tmp: new THREE.Color() };
   const G = {
     uTime: { value: 0 }, uRs: { value: 1 }, uVoid: { value: 0 }, uFog: { value: 0.012 }, uOrbT: { value: 0 },
-    uBg: { value: new THREE.Color() }, uPrimary: { value: new THREE.Color() }, uAccent: { value: new THREE.Color() },
+    uBg: { value: new THREE.Color() }, uPrimary: { value: new THREE.Color() }, uAccent: { value: new THREE.Color() }, uTint2: { value: new THREE.Color() },
     // the sheet's shape, shared by the lattice and the sand
     uDepth: { value: 1 }, uPull: { value: 0 }, uShock: { value: 0 }, uShockR: { value: 999 }, uLean: { value: 0 },
     uWob: { value: 0 }, uWobM: { value: 3 }, uWobPh: { value: 0 }, uSpring: { value: 0 }, uKick: { value: 0 }, uRimLift: { value: 0 }, uFacet: { value: 0 }, uWash: { value: 0 },
@@ -449,7 +460,7 @@ function create() {
     // ---- the cage and the stars, lensed ----
     cage = new THREE.Mesh(keep(new THREE.IcosahedronGeometry(900, 2)), keep(new THREE.ShaderMaterial({
       vertexShader: CAGE_V, fragmentShader: CAGE_F, side: THREE.BackSide, depthWrite: false, depthTest: false,
-      uniforms: U({ uThetaE: { value: 0.1 }, uShockTh: { value: 9 }, uShockA: { value: 0 }, uCage: { value: 0.02 }, uStars: { value: 0.1 }, uApproach: { value: 0 }, uLit: { value: 0 }, uCageN: { value: 18 }, uKeep: { value: 1 } }),
+      uniforms: U({ uThetaE: { value: 0.1 }, uShockTh: { value: 9 }, uShockA: { value: 0 }, uCage: { value: 0.02 }, uStars: { value: 0.1 }, uApproach: { value: 0 }, uLit: { value: 0 }, uCageN: { value: 18 }, uKeep: { value: 1 }, uHaze: { value: 1 } }),
     })));
     cage.frustumCulled = false; cage.renderOrder = -5; group.add(cage);
     CU = cage.material.uniforms;
@@ -470,7 +481,7 @@ function create() {
     sheet = new THREE.Mesh(sg, keep(new THREE.ShaderMaterial({
       vertexShader: SHEET_V, fragmentShader: SHEET_F, side: THREE.DoubleSide, ...add,
       uniforms: U({ uLat: { value: 1 }, uRings: { value: 26 }, uMers: { value: 48 }, uTaut: { value: 0 }, uApproach: { value: 0 }, uKickR: { value: 0 }, uPan: { value: 0 },
-        uSiren: { value: 0 }, uSirenA: { value: 0 }, uPerc: { value: 0 }, uPercR: { value: 0 }, uDrone: { value: 0 }, uChop: { value: 0 }, uCrack: { value: 0 }, uTail: { value: 0 }, uVoice: { value: 0 }, uDiag: { value: 0 } }),
+        uSiren: { value: 0 }, uSirenA: { value: 0 }, uPerc: { value: 0 }, uPercR: { value: 0 }, uDrone: { value: 0 }, uChop: { value: 0 }, uCrack: { value: 0 }, uTail: { value: 0 }, uVoice: { value: 0 }, uDiag: { value: 0 }, uFlow: { value: 0.2 }, uBandW: { value: 0.16 } }),
     })));
     sheet.frustumCulled = false; sheet.renderOrder = 1; group.add(sheet);
     SU = sheet.material.uniforms;
@@ -555,7 +566,7 @@ function create() {
         uniforms: U({ uQ: { value: new THREE.Vector4(r, ph, inc, nodeA) }, uLevel: { value: 0 }, uTrail: { value: trail }, uWide: { value: wide }, uVib: { value: vib }, uSoft: { value: soft }, uColor: { value: new THREE.Color() } }) })));
       m.frustumCulled = false; m.renderOrder = 8; m.visible = false; group.add(m); ribs.push(m);
     };
-    rib(8.5, 1.0, 0.5, 0.3, 9, 0.26, 0.22, 0);      // melodica: a bright comet, its tail a sung line
+    rib(8.5, 1.0, 0.5, 0.3, 9, 0.42, 0.22, 0);      // melodica: a bright comet, its tail a sung line
     rib(17, 3.3, -0.22, 2.0, 26, 1.7, 0, 1);        // sigh: a pale veil, far out and slow
     rib(5.6, 5.0, 1.25, 1.1, 4.2, 0.24, 0.08, 0);   // the voice: warm, close in, over the poles
     jet = new THREE.Mesh(keep(new THREE.PlaneGeometry(8, 32)), keep(new THREE.ShaderMaterial({ vertexShader: JET_V, fragmentShader: JET_F, side: THREE.DoubleSide, ...add,
@@ -585,6 +596,8 @@ function create() {
     G.uBg.value.copy(col.bg);
     G.uPrimary.value.copy(col.pri).offsetHSL(hue, 0, 0.03 * F.major);
     G.uAccent.value.copy(col.acc).offsetHSL(hue * 0.6, 0, 0);
+    // The neighbour in hue swings slowly from one side of the primary to the other.
+    G.uTint2.value.copy(G.uPrimary.value).offsetHSL(0.14 * Math.sin(fs.t * 0.09) + 0.05 * Math.sin(fs.t * 0.23 + 1.3), 0.05, 0.02);
 
     const sparse = tw === 'sparse', arcy = tw === 'arcs', wobbly = tw === 'wobble', split = tw === 'split';
     const scale = sig.scale || 1, space = scale > 1.2, pace = sig.pace || 1;
@@ -645,11 +658,14 @@ function create() {
     G.uSpring.value = red ? X.springStrike * 0.4 : X.springRing * 1.4;
     G.uKick.value = kick;
     G.uRimLift.value = X.sweep + 0.35 * washed;
-    G.uFacet.value = arcy ? 1 : 0;
+    G.uFacet.value = 0;
     G.uWash.value = washed;
-    SU.uLat.value = 1.5 * (0.4 + 0.6 * fs.dyn + 0.5 * F.peak + 0.5 * F.dropImpact + 1.2 * ten) * (1 - 0.78 * inb) * (1 - 0.6 * breath) * (1 - 0.75 * washed) * (1 - 0.45 * sb) * (sparse ? 0.6 : 1) * (1 + 0.5 * X.runaway);
-    SU.uRings.value = sparse ? 14 : 26; SU.uMers.value = sparse ? 24 : arcy ? 24 : 48;
-    SU.uDiag.value = arcy ? 1 : space ? 0.35 : 0;
+    SU.uLat.value = (arcy ? 1.8 : 1.5) * (0.4 + 0.6 * fs.dyn + 0.5 * F.peak + 0.5 * F.dropImpact + 1.2 * ten) * (1 - 0.78 * inb) * (1 - 0.6 * breath) * (1 - 0.75 * washed) * (1 - 0.45 * sb) * (sparse ? 0.6 : 1) * (1 + 0.5 * X.runaway);
+    // Grime is sharper by being tighter, brighter and quicker, never by corners.
+    SU.uRings.value = sparse ? 9 : arcy ? 24 : 15; SU.uMers.value = sparse ? 12 : arcy ? 32 : 24;
+    SU.uBandW.value = arcy ? 0.1 : sparse ? 0.2 : 0.16;
+    SU.uFlow.value = (arcy ? 0.9 : sparse ? 0.12 : 0.3) * (1 + 1.5 * ten);
+    SU.uDiag.value = 0;
     SU.uTaut.value = ten; SU.uApproach.value = F.breakdownApproach;
     SU.uKickR.value = kick > 0.02 ? 2.5 + Math.min(16, -1.1 * Math.log(Math.min(1, N.kickImpact + 1e-4))) * sps * 34 : -99;
     SU.uPan.value = X.echoPan; SU.uTail.value = space ? 1 : 0.2 + 0.8 * X.runaway;
@@ -675,7 +691,8 @@ function create() {
     const D0 = (portrait ? 40 : 26) * (sparse ? 1.22 : 1) * (space ? 1.12 : 1);
     CU.uCage.value = ((space ? 0.1 : sparse ? 0.02 : 0.05) + 0.04 * F.peak + 0.02 * chord + 0.03 * X.ghostThrow + 0.05 * ten) * (1 - 0.6 * inb) * (1 - breath) * (1 - quiet) * (1 - 0.6 * washed);
     CU.uLit.value = 1;
-    CU.uCageN.value = space ? 24 : arcy ? 12 : 18;
+    CU.uCageN.value = space ? 14 : 10;
+    CU.uHaze.value = (space ? 1.8 : sparse ? 0.6 : 1) * (0.5 + 0.5 * fs.dyn + 0.6 * F.peak + 0.8 * F.dropImpact + 0.8 * washed) * (1 - 0.6 * breath) * (1 - 0.4 * inb);
     CU.uStars.value = (space ? 0.2 : sparse ? 0.035 : 0.09) * (0.6 + 0.4 * Math.min(third, 1));
     CU.uKeep.value = 1 - 0.5 * breath;
     CU.uApproach.value = F.breakdownApproach;
@@ -684,14 +701,14 @@ function create() {
     // ---- the bodies, and the arcs ----
     OU.uNode.value = (0.35 + 0.4 * fs.dyn + 0.5 * chord + 0.5 * F.peak) * (1 - 0.6 * inb) * (1 - 0.8 * breath) * (1 - 0.6 * washed) * (sparse ? 0.5 : 1);
     OU.uTwin.value = split ? 1 : 0;
-    arcHold = Math.max(snare, arcHold * Math.exp(-dt * fs.speed / 0.1));
+    arcHold = Math.max(snare, arcHold * Math.exp(-dt * fs.speed / 0.22));
     hookHold = Math.max(N.chordBloom * live, hookHold * Math.exp(-dt * fs.speed / 0.3));
     const metal = D.metal * N.chordBloom * live;
-    AU.uArc.value = Math.min(1.4, arcHold * (arcy ? 1.3 : 0.9) + metal + 0.6 * X.runaway + (arcy ? 0.35 * hat : 0) + fake * 3 * F.dropImpact + 0.8 * X.springStrike + X.brakeSnap * 0.6 + 0.6 * shockA * (ageS < 0.4 ? 1 : 0)) * (1 - quiet) * (1 - breath * (1 - fake));
-    AU.uArcSeed.value = Math.floor(fs.stepF * (arcy ? 2 : 1)) % 4096 + 0.5;
+    AU.uArc.value = Math.min(1.4, arcHold * (arcy ? 1.4 : 0.9) + metal + 0.6 * X.runaway + (arcy ? 0.35 * hat : 0) + fake * 3 * F.dropImpact + 0.8 * X.springStrike + X.brakeSnap * 0.6 + 0.6 * shockA * (ageS < 0.4 ? 1 : 0)) * (1 - quiet) * (1 - breath * (1 - fake));
+    AU.uArcSeed.value = Math.floor(fs.stepF / (arcy ? 2 : 4)) % 4096 + 0.5;
     AU.uArcDens.value = Math.min(1, (arcy ? 0.42 : sparse ? 0.1 : 0.22) + 0.12 * F.peak + 0.3 * X.runaway + 0.2 * metal) * (fake ? 0.15 : 1);
     AU.uHook.value = split ? Math.min(1.3, hookHold * 1.4) * (1 - quiet) * (1 - breath) : 0;
-    AU.uJag.value = arcy ? 1.35 : split ? 0.8 : 1;
+    AU.uJag.value = split ? 0.8 : 1;
     arcs.visible = AU.uArc.value > 0.003 || AU.uHook.value > 0.003;
 
     // ---- the visitors ----
