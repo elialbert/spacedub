@@ -96,8 +96,11 @@ void main(){
   float fres = pow(1.0 - max(dot(n, v), 0.0), 4.0);
   col += uPrimary * fres * inner * 0.05 * uDoorGlow * fall;
   // The edges: the architecture's own thin light.
+  // The rounded corners catch the light as soft strips, not drawn lines.
+  float corner = smoothstep(0.80, 0.93, min(e.x, e.z));
   float ew = fwidth(edge) * 1.5 + 0.004;
-  float line = smoothstep(1.0 - ew * 2.0, 1.0 - ew * 0.5, edge) * smoothstep(420.0, 120.0, dist);
+  float line = (0.5 * smoothstep(1.0 - ew * 2.0, 1.0 - ew * 0.5, edge) + 0.55 * corner * corner) * smoothstep(420.0, 120.0, dist);
+  base *= 1.0 - 0.35 * smoothstep(0.55, 0.8, min(e.x, e.z)) * (1.0 - corner);
   col += uAccent * line * (0.012 + 0.05 * step(0.7, vRnd.y) + 0.45 * uKick + 0.25 * uChord + 0.35 * uTension) * (0.4 + 0.6 * vRnd.x);
   // A slit of light down an inner face, where this monolith has one.
   float slit = inner * aaLine(vL.z - (vRnd.x - 0.5) * 0.6, 0.018) * step(0.5, vRnd.y);
@@ -288,6 +291,26 @@ void main(){
 const SCONCE_F = `precision highp float; uniform vec3 uColor; varying float vGlow; varying vec2 vUv;
 void main(){ gl_FragColor = vec4(uColor * vGlow * 3.0 * smoothstep(0.5, 0.2, abs(vUv.y - 0.5)), 1.0); }`;
 
+// A tower's blank: a square column with rounded corners, in rows up its
+// height so that the setbacks have somewhere to bend, and a cap.
+function column(rows, r, per) {
+  const ring = [], n = 4 * (per + 1), pos = [], nor = [], idx = [];
+  for (let c = 0; c < 4; c++) {
+    const cx = (c === 0 || c === 3 ? 1 : -1) * (0.5 - r), cz = (c < 2 ? 1 : -1) * (0.5 - r);
+    for (let k = 0; k <= per; k++) { const a = (c + k / per) * Math.PI / 2; ring.push([cx + r * Math.cos(a), cz + r * Math.sin(a), Math.cos(a), Math.sin(a)]); }
+  }
+  for (let j = 0; j <= rows; j++) for (let i = 0; i < n; i++) { pos.push(ring[i][0], j / rows - 0.5, ring[i][1]); nor.push(ring[i][2], 0, ring[i][3]); }
+  for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n, c = a + n, d = b + n; idx.push(a, c, b, b, c, d); }
+  const top = pos.length / 3;
+  pos.push(0, 0.5, 0); nor.push(0, 1, 0);
+  for (let i = 0; i < n; i++) { pos.push(ring[i][0], 0.5, ring[i][1]); nor.push(0, 1, 0); }
+  for (let i = 0; i < n; i++) idx.push(top, top + 1 + (i + 1) % n, top + 1 + i);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3));
+  g.setIndex(idx);
+  return g;
+}
 const rnd = (seed, i, k) => { const x = Math.sin(i * 127.1 + k * 311.7 + (seed % 9973) * 0.731) * 43758.5453; return x - Math.floor(x); };
 
 function create() {
@@ -314,7 +337,7 @@ function create() {
     // ---- the two ranks of monoliths ----
     const n = Math.max(56, Math.round(160 * budget / 2) * 2), per = n / 2, spacing = LEN / per;
     const box = keep(new THREE.BoxGeometry(1, 1, 1));
-    const tower = keep(new THREE.BoxGeometry(1, 1, 1, 1, 40, 1));
+    const tower = keep(column(40, 0.16, c.tier.budget > 0.5 ? 5 : 3));
     const g = keep(new THREE.InstancedBufferGeometry());
     g.index = tower.index; g.setAttribute('position', tower.attributes.position); g.setAttribute('normal', tower.attributes.normal);
     const iPos = new Float32Array(n * 3), iSize = new Float32Array(n * 3), iRnd = new Float32Array(n * 4);
@@ -331,6 +354,7 @@ function create() {
     g.instanceCount = n;
     mono = new THREE.Mesh(g, keep(new THREE.ShaderMaterial({
       vertexShader: MONO_V, fragmentShader: MONO_F,
+      side: THREE.DoubleSide,
       uniforms: U({ uOpen: { value: 0 }, uHeave: { value: 0 }, uTilt: { value: 0 }, uDissolve: { value: 0 }, uPart: { value: 0 }, uLift: { value: 0 }, uSpring: { value: 0 }, uHollow: { value: 0 }, uSlit: { value: 1 }, uRunaway: { value: 0 } }),
     })));
     mono.frustumCulled = false; group.add(mono);
@@ -375,15 +399,16 @@ function create() {
     shafts.frustumCulled = false; shafts.renderOrder = 5; group.add(shafts);
 
     // ---- trusses overhead ----
-    const rg = keep(new THREE.TorusGeometry(1, 0.011, 4, 96));
+    const rg = keep(new THREE.TorusGeometry(1, 0.011, 10, 128));
     const rm = keep(new THREE.ShaderMaterial({ vertexShader: RING_V, fragmentShader: RING_F, uniforms: U({ uRingGlow: { value: 0 } }) }));
     for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(rg, rm); m.frustumCulled = false; m.userData.slot = i * LEN / 9 + 17; m.userData.r = rnd(seed, i, 50); group.add(m); rings.push(m); }
 
     // ---- the gate the doorway stands in, and bridges between the ranks ----
     for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(box, rm); m.position.set(i ? 7.5 : -7.5, FLOOR + 40, -DOOR - 1); m.scale.set(3.2, 100, 5); m.frustumCulled = false; group.add(m); gate.push(m); }
     { const m = new THREE.Mesh(box, rm); m.position.set(0, FLOOR + 66, -DOOR - 1); m.scale.set(22, 5, 5); m.frustumCulled = false; group.add(m); gate.push(m); }
-    const nb = Math.max(4, Math.round(9 * budget));
-    for (let i = 0; i < nb; i++) { const m = new THREE.Mesh(box, rm); m.frustumCulled = false; m.userData.slot = (i + rnd(seed, i, 81) * 0.6) * LEN / nb; m.userData.y = FLOOR + 22 + rnd(seed, i, 82) * 52; m.userData.t = 0.5 + rnd(seed, i, 83) * 1.4; group.add(m); bridges.push(m); }
+    const arch = keep(new THREE.TorusGeometry(1, 0.03, 10, 64, Math.PI));
+    const nb = Math.max(4, Math.round(10 * budget));
+    for (let i = 0; i < nb; i++) { const m = new THREE.Mesh(i % 3 === 2 ? box : arch, rm); m.userData.arch = i % 3 !== 2; m.frustumCulled = false; m.userData.slot = (i + rnd(seed, i, 81) * 0.6) * LEN / nb; m.userData.y = FLOOR + 22 + rnd(seed, i, 82) * 52; m.userData.t = 0.5 + rnd(seed, i, 83) * 1.4; group.add(m); bridges.push(m); }
 
     // ---- dust ----
     const nd = Math.max(300, Math.round(1200 * budget));
@@ -518,7 +543,8 @@ function create() {
     for (let i = 0; i < bridges.length; i++) {
       const m = bridges[i], z = NEAR - ((m.userData.slot + travel) % LEN + LEN) % LEN;
       m.position.set(0, m.userData.y + 2.5 * X.sweep, z);
-      m.scale.set(2 * G.uHalf.value + 14, m.userData.t, m.userData.t * 1.6);
+      if (m.userData.arch) { const R = G.uHalf.value + 3; m.scale.set(R, R * (0.35 + 0.5 * m.userData.t), R * 0.6); m.position.y = m.userData.y - 6; }
+      else m.scale.set(2 * G.uHalf.value + 14, m.userData.t, m.userData.t * 1.6);
     }
     gate[0].visible = gate[1].visible = gate[2].visible = quiet < 0.98;
     dust.material.uniforms.uDust.value = 0.35 + 0.35 * F.washDissolve + 0.4 * quiet + 0.3 * X.cloudFreeze;

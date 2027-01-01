@@ -16,9 +16,9 @@ import { worldById } from './presets.js';
 // drawn in all (a 4K half-float target alone is 63 MiB), the bloom's
 // steps, and the share of a world's instances.
 const TIERS = [
-  { name: 'LOW', dpr: 1, pixels: 0.9e6, bloom: 2, budget: 0.35, steps: 24 },
-  { name: 'MED', dpr: 1.5, pixels: 1.6e6, bloom: 3, budget: 0.55, steps: 36 },
-  { name: 'HIGH', dpr: 2, pixels: 2.6e6, bloom: 4, budget: 1, steps: 56 },
+  { name: 'LOW', dpr: 1.5, pixels: 1.2e6, bloom: 2, budget: 0.35, steps: 24 },
+  { name: 'MED', dpr: 2, pixels: 2.4e6, bloom: 3, budget: 0.6, steps: 36 },
+  { name: 'HIGH', dpr: 2, pixels: 3.7e6, bloom: 4, budget: 1, steps: 56 },
 ];
 
 export async function createEngine(root, source, opts) {

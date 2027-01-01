@@ -93,6 +93,14 @@ viz = sorted(str(p.relative_to(dist)) for p in (dist / "viz").rglob("*.js"))
 sw = sw.replace("'VIZ_FILES'", ", ".join(repr(f) for f in viz))
 if (dist / "vendor/mespeak/mespeak.js").exists():
     sw = sw.replace("'apple-touch-icon.png']", "'apple-touch-icon.png',\n  'vendor/mespeak/mespeak.js', 'vendor/mespeak/mespeak_config.json', 'vendor/mespeak/voices/en/en.json']")
+# SPACEDUB_NO_OFFLINE=1: a build for trying things on a phone. Its service
+# worker throws the copy away and steps aside, so a reload is the new build.
+import os
+if os.environ.get("SPACEDUB_NO_OFFLINE") == "1":
+    sw = "// " + stamp + """: no offline copy in this build.
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))).then(() => self.registration.unregister()).then(() => self.clients.matchAll()).then(cs => cs.forEach(c => c.navigate(c.url)))));
+"""
 (dist / "sw.js").write_text(sw)
 print(f"bundle: {len(bundle['presets'])} presets, commit {commit}")
 PY
