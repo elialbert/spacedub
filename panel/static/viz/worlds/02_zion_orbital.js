@@ -18,7 +18,7 @@ const COMMON = `
 #define NEAR ${NEAR}.0
 #define FLOOR ${FLOOR}.0
 #define DOOR ${DOOR}.0
-uniform float uTravel, uHalf, uTime, uFog, uDoorGlow, uVoid, uGhost;
+uniform float uTravel, uHalf, uTime, uFog, uDoorGlow, uVoid, uGhost, uMist;
 uniform vec3 uBg, uPrimary, uAccent;
 float zOf(float slot){ return NEAR - mod(slot + uTravel, LEN); }
 float hash1(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -122,7 +122,11 @@ void main(){
   float sheet = exp(-pow((vW.y - (FLOOR + 7.0)) / 1.3, 2.0)) * smoothstep(uDropD, uDropD - 40.0, DOOR - depth) * uDrop;
   col += uPrimary * sheet * (4.0 * inner + 0.6);
   col *= 1.0 - 0.75 * uGhost * smoothstep(90.0, 10.0, dist);
-  gl_FragColor = vec4(fogged(col, vW, 1.0), 1.0);
+  // No line where a tower meets the floor: its foot goes into a low
+  // mist that is the floor's own colour there.
+  float mist = smoothstep(FLOOR + 16.0, FLOOR + 0.5, vW.y) * uMist;
+  vec3 ground = vec3(0.004, 0.0045, 0.0055) + uBg * 0.12;
+  gl_FragColor = vec4(fogged(mix(col, ground, mist), vW, 1.0), 1.0);
 }`;
 
 const FLOOR_V = COMMON + `varying vec3 vW; void main(){ vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`;
@@ -145,7 +149,7 @@ void main(){
   col += uPrimary * streak * ripple * uDoorGlow * (0.55 + 1.2 * uVoice);
   // The slits of the two ranks, lying along the floor's edges.
   float rank = exp(-pow((abs(vW.x) - uHalf) / 2.2, 2.0));
-  col += uPrimary * rank * 0.022 * (1.0 - uVoid) * (0.7 + 0.3 * sin(vW.z * 0.48 - uTravel * 0.48));
+  col += uPrimary * rank * 0.0 * (1.0 - uVoid) * (0.7 + 0.3 * sin(vW.z * 0.48 - uTravel * 0.48));
   // Rings: the drum that visits, and the sub's own slow swell.
   float r = length(vW.xz - vec2(0.0, -46.0));
   col += uAccent * exp(-pow((r - uRingR) / 1.1, 2.0)) * uRing * 0.9;
@@ -326,7 +330,7 @@ function create() {
   const col = { bg: new THREE.Color(), pri: new THREE.Color(), acc: new THREE.Color(), bgT: new THREE.Color(), priT: new THREE.Color(), accT: new THREE.Color(), tmp: new THREE.Color(), tmp2: new THREE.Color() };
   // One set of numbers for every shader in the world.
   const G = {
-    uTravel: { value: 0 }, uHalf: { value: 10 }, uTime: { value: 0 }, uFog: { value: 0.008 }, uDoorGlow: { value: 1 }, uVoid: { value: 0 }, uGhost: { value: 0 },
+    uTravel: { value: 0 }, uHalf: { value: 10 }, uTime: { value: 0 }, uMist: { value: 1 }, uFog: { value: 0.008 }, uDoorGlow: { value: 1 }, uVoid: { value: 0 }, uGhost: { value: 0 },
     uBg: { value: new THREE.Color() }, uPrimary: { value: new THREE.Color() }, uAccent: { value: new THREE.Color() },
     uKick: { value: 0 }, uPulse: { value: 0 }, uPulseD: { value: -999 }, uEchoGap: { value: 30 }, uPan: { value: 0 },
     uDrop: { value: 0 }, uDropD: { value: 0 }, uChord: { value: 0 }, uTension: { value: 0 }, uBreath: { value: 0 },
@@ -548,6 +552,7 @@ function create() {
     // ---- the floor ----
     const fl = floor.material.uniforms;
     fl.uFloor.value = 1 - 0.92 * F.inBreakdown * (1 - F.buildTension * 0.5) - 0.6 * X.sweep * (1 - F.inBreakdown);
+    G.uMist.value = fl.uFloor.value;
     fl.uDrone.value = V.drone; fl.uVoice.value = Math.max(X.micPresence, X.newsPresence); fl.uSub.value = L.subRms;
     const beatAge = fs.beatPhase * 4 * sps;
     fl.uRing.value = V.perc * Math.exp(-beatAge * 2.5); fl.uRingR.value = 3 + beatAge * 26;
