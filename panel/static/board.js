@@ -1432,7 +1432,7 @@ html.bd-open { overflow: hidden; }
   font: 10px/1.15 "Helvetica Neue", Arial, sans-serif; color: #d9d3c1; }
 #board.open { display: block; }
 #board * { box-sizing: border-box; }
-.bd-stage { position: absolute; left: 0; top: 0; height: 1080px; transform-origin: 0 0; padding: 10px 10px 6px; display: grid; grid-template-rows: 172px minmax(0, 1fr) 382px 12px; gap: 8px;
+.bd-stage { position: absolute; left: 0; top: 0; height: 1080px; transform-origin: 0 0; padding: 10px 10px 6px; display: grid; grid-template-rows: 198px minmax(0, 1fr) 382px 12px; gap: 8px;
   background: repeating-linear-gradient(90deg, #0000 0 2px, #ffffff05 2px 3px), linear-gradient(#2b2d2c, #1c1e1d 40%, #161817);
   border-radius: 6px; box-shadow: inset 0 0 0 2px #050505, inset 0 2px 0 3px #ffffff12; }
 .bd-plate { position: relative; border-radius: 4px; background: linear-gradient(#262928, #1d201f); box-shadow: inset 0 1px 0 #ffffff17, inset 0 -1px 0 #000a, 0 0 0 1px #0b0c0c; }
