@@ -26,7 +26,7 @@ e.fs.standby = q.get('stop') === '1' ? 1 : 0;
 e.setScore(FIXTURE);
 e.setWorld(q.get('world') || sig.world, sig);
 window.viz = e;
-if (q.has('soft')) setInterval(() => { const r = e.post; if (r) r.uniforms.uSoft.value = +q.get('soft'); }, 50);
+if (q.has('soft')) e.setSoft(+q.get('soft'));
 if (q.get('ui') === '0') document.getElementById('ui').style.display = 'none';
 const scrub = document.getElementById('scrub'), at = document.getElementById('at'), pp = document.getElementById('pp');
 scrub.value = bar;

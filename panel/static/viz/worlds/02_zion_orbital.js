@@ -20,12 +20,16 @@ const COMMON = `
 #define DOOR ${DOOR}.0
 uniform float uTravel, uHalf, uTime, uFog, uDoorGlow, uVoid, uGhost, uMist;
 uniform vec3 uBg, uPrimary, uAccent;
+// How far a fragment is toward a silhouette: there it takes the air's
+// colour, so one tower does not end on another with an edge.
+float gEdge = 0.0;
 float zOf(float slot){ return NEAR - mod(slot + uTravel, LEN); }
 float hash1(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 // The air: the room's colour, warmer toward the doorway.
 vec3 fogged(vec3 col, vec3 w, float amount){
   vec3 v = w - cameraPosition; float dist = length(v);
   float f = 1.0 - exp(-dist * uFog * amount);
+  f = max(f, gEdge);
   f = max(f, smoothstep(FLOOR - 8.0, FLOOR - 70.0, w.y) * 0.9);
   float toDoor = pow(max(dot(v / dist, normalize(vec3(0.0, 2.0, -DOOR) - cameraPosition)), 0.0), 6.0);
   float drift = 0.5 + 0.5 * sin(w.z * 0.013 + uTime * 0.21 + sin(w.y * 0.03 + uTime * 0.13) * 1.5);
@@ -124,6 +128,7 @@ void main(){
   col *= 1.0 - 0.75 * uGhost * smoothstep(90.0, 10.0, dist);
   // No line where a tower meets the floor: its foot goes into a low
   // mist that is the floor's own colour there.
+  gEdge = smoothstep(0.45, 0.97, rimV) * 0.92;
   float mist = smoothstep(FLOOR + 16.0, FLOOR + 0.5, vW.y) * uMist;
   vec3 ground = vec3(0.004, 0.0045, 0.0055) + uBg * 0.12;
   gl_FragColor = vec4(fogged(mix(col, ground, mist), vW, 1.0), 1.0);
@@ -181,7 +186,7 @@ void main(){
 const SHAFT_V = COMMON + `
 attribute vec4 iA; attribute vec4 iB;
 uniform float uConverge;
-varying vec2 vUv; varying float vMix, vFade, vRnd;
+varying vec2 vUv; varying float vMix, vRnd; varying vec3 vP;
 void main(){
   float z = zOf(iA.y);
   vec3 o = vec3(iA.x * (uHalf + 4.0), iA.z, z);
@@ -193,15 +198,17 @@ void main(){
   float u = position.y + 0.5;
   vec3 w = o + dir * u * iB.x * (1.0 + 1.6 * uConverge) + sd * position.x * iB.y * (1.0 + u * 1.8);
   vUv = vec2(position.x * 2.0, u); vMix = iB.w; vRnd = iB.z;
-  float dist = length(w - cameraPosition);
-  vFade = exp(-dist * uFog * 0.5) * smoothstep(3.0, 26.0, dist);
+  vP = w;
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;
 const SHAFT_F = COMMON + `
 uniform float uShaft, uChop, uBreath;
-varying vec2 vUv; varying float vMix, vFade, vRnd;
+varying vec2 vUv; varying float vMix, vRnd; varying vec3 vP;
 void main(){
-  float a = exp(-vUv.x * vUv.x * 2.2) * smoothstep(0.0, 0.3, vUv.y) * pow(1.0 - vUv.y, 1.5) * 0.32;
+  float dist = length(vP - cameraPosition);
+  float vFade = exp(-dist * uFog * 0.5) * smoothstep(30.0, 110.0, dist);
+  float across = max(0.0, (exp(-vUv.x * vUv.x * 4.0) - 0.0183) / 0.9817);
+  float a = across * smoothstep(0.0, 0.3, vUv.y) * smoothstep(1.0, 0.45, vUv.y) * 0.3;
   a *= 0.8 + 0.2 * sin(vUv.y * 24.0 + uTime * 0.6 + vRnd * 40.0);
   float gate = 1.0 - uChop * step(0.5, fract(vRnd * 7.0 + 0.25));
   vec3 col = mix(uPrimary, uAccent, 0.5 + 0.5 * sin(vMix * 6.283 + uTime * 0.3)) * a * vFade * uShaft * gate * (1.0 - 0.6 * uBreath) * (1.0 - uVoid);
@@ -246,6 +253,7 @@ void main(){
   vec3 toDoor = normalize(vec3(0.0, 4.0, -DOOR) - vW);
   col += uPrimary * max(dot(n, toDoor), 0.0) * uDoorGlow * 0.5 / (1.0 + pow(max(0.0, DOOR - depth) * 0.02, 2.0));
   float fr0 = 1.0 - abs(dot(n, v));
+  gEdge = smoothstep(0.45, 0.97, fr0) * 0.92;
   float fres = fr0 * (1.0 - fr0) * 2.0;
   float pulse = (exp(-pd * pd / 90.0) + 0.6 * exp(-(pd + uEchoGap) * (pd + uEchoGap) / 90.0)) * uPulse;
   col += mix(uAccent, uPrimary, 0.5 + 0.5 * sin(vW.z * 0.02 + uTime * 0.3)) * (fres * (0.16 + 0.3 * uKick + 0.4 * uTension) + uRingGlow * 0.5 + pulse * 1.6);

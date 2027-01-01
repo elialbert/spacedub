@@ -116,8 +116,8 @@ function metersOn(on) {
 
 // ---- the layer ----
 let isOpen = false, gen = 0, root = null, engine = null, lib = null, bar = null, hideT = 0, wake = null, poll = 0, focusWas = null, worldKey = '';
-let pin = 'auto', lookPin = 'auto', softPin = 0.65;
-try { pin = localStorage.getItem('sd_viz_world') || 'auto'; lookPin = localStorage.getItem('sd_viz_look') || 'auto'; const sv = localStorage.getItem('sd_viz_soft'); if (sv !== null && isFinite(+sv)) softPin = +sv; } catch (e) {}
+let pin = 'auto', lookPin = 'auto', softPin = 0.5;
+try { pin = localStorage.getItem('sd_viz_world') || 'auto'; lookPin = localStorage.getItem('sd_viz_look') || 'auto'; const sv = localStorage.getItem('sd_viz_soft2'); if (sv !== null && isFinite(+sv)) softPin = +sv; } catch (e) {}
 
 const CSS = `
 #vizRoot { position: fixed; inset: 0; z-index: 50; background: #030505; touch-action: none; overflow: hidden; }
@@ -197,7 +197,7 @@ async function open() {
   full.onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen().catch(() => {}); };
   const lsel = el('select'); lsel.id = 'vizLook'; lsel.setAttribute('aria-label', 'Look');
   const soft = el('input'); soft.id = 'vizSoft'; soft.type = 'range'; soft.min = '0'; soft.max = '1'; soft.step = '0.05'; soft.value = String(softPin); soft.setAttribute('aria-label', 'Softness'); soft.title = 'Softness';
-  soft.oninput = () => { softPin = +soft.value; try { localStorage.setItem('sd_viz_soft', String(softPin)); } catch (x) {} if (engine) engine.setSoft(softPin); wakeBar(); };
+  soft.oninput = () => { softPin = +soft.value; try { localStorage.setItem('sd_viz_soft2', String(softPin)); } catch (x) {} if (engine) engine.setSoft(softPin); wakeBar(); };
   bar.appendChild(back); bar.appendChild(sel); bar.appendChild(lsel); bar.appendChild(soft); bar.appendChild(el('span', 'sp')); bar.appendChild(play);
   if (root.requestFullscreen) bar.appendChild(full);
   root.appendChild(bar);

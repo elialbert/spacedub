@@ -81,9 +81,11 @@ float peak(vec3 c){ return max(c.r, max(c.g, c.b)); }
 // so the picture is not simply out of focus.
 vec3 base(vec2 uv){
   vec3 s = texture2D(tScene, uv).rgb, b1 = texture2D(tSoft1, uv).rgb, b2 = texture2D(tSoft2, uv).rgb, b3 = texture2D(tSoft3, uv).rgb, b4 = texture2D(tSoft4, uv).rgb;
-  float n = 0.10 + peak(b4) * 0.55;
+  float n = 0.08 + peak(b4) * 0.55;
   float steep = max(max(peak(abs(s - b2)), peak(abs(b1 - b3)) * 1.3), peak(abs(b2 - b4)) * 1.5) / n;
-  float k = smoothstep(0.08, 0.50, steep) * uSoft;
+  // The softness dial moves the bar, not only the amount: at its top a
+  // faint edge is an edge too.
+  float k = smoothstep(mix(0.30, 0.012, uSoft), mix(1.0, 0.10, uSoft), steep) * smoothstep(0.0, 0.08, uSoft);
   return mix(s, mix(b3, b4, 0.5), k);
 }
 vec3 look(int k, vec2 uv, vec2 p){
@@ -197,7 +199,7 @@ export function createPost(renderer, samples) {
     uBloom: { value: 0.9 }, uExposure: { value: 1 }, uCA: { value: 0 }, uSag: { value: 0 }, uVignette: { value: 0.35 },
     uGrain: { value: 0.3 }, uTime: { value: 0 }, uWarm: { value: 0 }, uSlice: { value: 0 },
     uDrift: { value: 0.7 }, uFlow: { value: 0 }, uTintA: { value: new THREE.Color(1, 1, 1) }, uTintB: { value: new THREE.Color(1, 1, 1) },
-    uSoft: { value: 0.65 }, uLookA: { value: 0 }, uLookB: { value: 0 }, uLookMix: { value: 0 },
+    uSoft: { value: 0.5 }, uLookA: { value: 0 }, uLookB: { value: 0 }, uLookMix: { value: 0 },
   };
   const mOut = mat(OUT, U);
   const quad = new THREE.Mesh(tri, mDown);
