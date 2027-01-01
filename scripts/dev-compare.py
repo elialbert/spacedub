@@ -49,7 +49,11 @@ dp.send("/sd/band", "play")
 cap.wait()
 dp.send("/sd/band", "stop")
 rs = f"{S}/{name}_rs.wav"
-args = [ROOT + "/scripts/cli.sh", "render", "--out", rs, "--seconds", str(SECS - 5), "--unix", str(unix), "--tz", "-21600", "--preset", preset, "--bar", "11.99", "--no-conductor", "--root", ROOT]
+args = [ROOT + "/scripts/cli.sh", "render", "--out", rs, "--seconds", str(SECS - 5), "--unix", str(unix), "--tz", "-21600", "--preset", preset, "--bar", "11.99", "--root", ROOT]
+# (The conductor is off unless `cond_auto=1` is among the dials given: then
+# both play the script of that moment.)
+if float(base["cond_auto"]) < 0.5:
+    args.append("--no-conductor")
 for k, v in base.items():
     args += ["--set", f"{k}={v}"]
 subprocess.run(args, check=True, stdout=subprocess.DEVNULL)

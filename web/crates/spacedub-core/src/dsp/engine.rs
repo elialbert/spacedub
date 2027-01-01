@@ -560,6 +560,19 @@ impl Engine {
                     }
                 }
             }
+            // (And the pad's sides breathe, `x_move_side`: what differs
+            // between the two sides of the organ's strip, which the pad
+            // plays on, is 0.6 to 1.4 times itself, once round in 19 s.)
+            if i == 8 && moving > 1e-5 {
+                let k = 0.4 * moving * clipf(self.ctl[ctl::SP_SIDE], 0.0, 1.0) * (self.orbit_t / 19.0 * std::f64::consts::TAU).sin() as f32;
+                if k != 0.0 {
+                    for n in 0..SUB {
+                        let s = (self.in_bus[i][0][n] - self.in_bus[i][1][n]) * 0.5 * k;
+                        self.in_bus[i][0][n] += s;
+                        self.in_bus[i][1][n] -= s;
+                    }
+                }
+            }
             let c = &self.ctl[ctl::strip(i, 0)..ctl::strip(i + 1, 0)];
             let was = desk;
             self.strips[i].process(&self.in_bus[i], self.live[i], c, &mut desk, &mut sends, sr);
@@ -593,7 +606,12 @@ impl Engine {
             }
             fx_live[j] = any(&fx_in[j]);
         }
-        self.echo.process(&fx_in[0], &self.ctl, &mut self.in_bus[S_ECHO], &mut self.rng);
+        {
+            let (a, b) = fx_in.split_at_mut(2);
+            if self.echo.process(&a[0], &self.ctl, &mut self.in_bus[S_ECHO], &mut b[0], &mut self.rng) {
+                fx_live[2] = true;
+            }
+        }
         self.spring.process(&fx_in[1], fx_live[1], &self.ctl, &mut self.in_bus[S_SPRING], &mut self.rng);
         self.chamber.process(&fx_in[2], fx_live[2], &self.ctl, &mut self.in_bus[S_CHAMBER]);
         // The cloud hears everything sent to the chamber (both source sends

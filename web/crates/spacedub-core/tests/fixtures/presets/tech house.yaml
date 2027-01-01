@@ -13,6 +13,8 @@
 # A/B of 2026-12-31, late: x_spread 0.5 (q197), x_mic_inst 0.5 (q180: shorter or rarer; it was 1.0).
 # A/B of 2026-12-31 (q199 to q204): the hollow square at Rough 50% (x_lead_synth 0.3, x_lead_rough 0.5).
 # A/B of 2026-12-31 (q209 to q215): the voice on the four figures from Brazil (x_mic_brazil 1).
+# Eli, 2026-12-31 (q223, on headphones): the machine's clap on the backbeat, not the hands: x_clap_machine 1.
+# Eli, 2026-12-31 (q223: 'b but also would be cool to wander between tracks'): x_clap_wander 0.3, so three tracks in ten have another clap than the machine's (of those, 45% half hands, 45% the snare, 10% hands).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -240,6 +242,8 @@ x_causal: 1.0
 x_chord_fm: 0.78
 x_clap: 1.0
 x_clap_ease: 0.7
+x_clap_machine: 1.0
+x_clap_wander: 0.3
 x_cloud: 0.0
 x_cloud_pitch: 0.5
 x_congas: 0.65

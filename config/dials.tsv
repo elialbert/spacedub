@@ -219,6 +219,8 @@ x_machine_perc	0	1	0	riddim
 x_break_set	0	1	0	riddim,snap
 x_break_clap	0	1	1	-
 x_clap_machine	0	1	0	-
+x_clap_quiet	0	1	0	-
+x_clap_wander	0	1	0	-
 x_break_clap_snare	0	1	0	snap
 x_808	0	1	0	-
 x_bass_alt	0	1	0	snap
@@ -294,7 +296,9 @@ x_mic_choir	0	1	0	riddim
 x_lead_weird	0	1	0	snap
 x_lead_style	0	1	0	riddim,snap
 echo.pingpong	0	1	0	-
+echo.pingpong_cross	0	1	1	-
 x_stereo_move	0	1	0	-
+x_move_side	0	1	1	-
 x_stereo_story	0	1	0	-
 x_spectral_pan	0	1	0	-
 x_space_chop	0	1	0	-
@@ -302,6 +306,7 @@ x_resonator	0	1	0	-
 x_glitch_catch	0	1	0	-
 x_fx_listen	0	1	0	-
 x_tape_age	0	1	0	-
+x_tape_ghost	0	1	1	-
 x_spotlight	0	1	0	-
 x_relay	0	1	0	-
 x_volume_story	0	1	0	-

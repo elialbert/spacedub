@@ -47,8 +47,11 @@ fn take(preset: &str, sets: &[(&str, f64)], conductor: bool, bar: f64, secs: f64
 #[test]
 fn each_new_machine_at_full_leaves_the_sub_alone() {
     let rest = take("techno", &[], false, 40.0, 12.0, 48000.0);
-    let cases: [&[(&str, f64)]; 11] = [
+    let cases: [&[(&str, f64)]; 12] = [
         &[("echo.pingpong", 1.0)],
+        // (The first repeat on the other side and the pad's sides need
+        // something off the middle.)
+        &[("echo.pingpong", 1.0), ("x_spread", 1.0), ("x_stereo_move", 1.0), ("x_pad", 1.0)],
         &[("x_stereo_move", 1.0)],
         &[("x_spectral_pan", 1.0)],
         &[("x_space_chop", 1.0)],

@@ -2998,6 +2998,14 @@ impl Controller {
             0
         }
     }
+    /// Whether a throw into the echo lands half a bar after step `n`: the
+    /// tape's backwards ghost (`x_tape_ghost`) starts here.
+    pub fn ghost_at(&self, n: i64) -> bool {
+        self.auto()
+            && self.cond.script.iter().any(|g| {
+                g.typ == GType::Throw && g.name != "feed" && g.name != "brake feed" && g.key.as_deref().map(|k| k.ends_with("throw_echo")).unwrap_or(false) && g.from + 1 == n + 8
+            })
+    }
     /// And the names of this pass's moves in play, for "Now playing".
     pub fn story2_at(&self, n: i64) -> Vec<String> {
         if !self.auto() {

@@ -13,6 +13,7 @@
 # Now and then (Eli, 2026-12-31, of which other genres: 'try a bunch'): x_some_clap 0.25, x_some_shaker 0.3, x_some_clave 0.12, the share of tracks that have each where the preset has none. Not heard.
 # Spread (Eli, 2026-12-31: 50% on the four presets he was asked, then 'add spread to the other presets yes'): x_spread 0.5. Not heard on this preset.
 # Eli, 2026-12-31: 'realistic claps in general should be used very sparingly': x_some_clap 0.05 (one track in twenty), and that one the machine's clap (x_clap_machine 1 where the preset had no clap of its own).
+# Eli, 2026-12-31 (q225, on headphones): the machine's clap on the backbeat, not the hands: x_clap_machine 1.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -242,6 +243,7 @@ x_chorus: 0.3
 x_chorus_kind: 0.0
 x_clap: 0.8
 x_clap_ease: 0.7
+x_clap_machine: 1.0
 x_cloud: 0.25
 x_cloud_pitch: 0.5
 x_congas: 0.35

@@ -11,6 +11,8 @@
 # A/B of 2026-12-31 (q209 to q215): the voice as its lead (x_mic_inst 0.5); 'the drums could go harder in grime actually. more machine': x_kit 1.0 (was 0.92).
 # A/B of 2026-12-31 (q216 to q219, harder drums): drum bus 85 / 65 / 60 (squash, drive, snap), x_kick_punch 0.6, x_gate 0.25, x_machine_perc 0.2 ('how bout 20%').
 # Spread (Eli, 2026-12-31: 50% on the four presets he was asked, then 'add spread to the other presets yes'): x_spread 0.5. Not heard on this preset.
+# Eli, 2026-12-31 (q228): the two hits at the end of the phrase are the machine's claps ('could wander to C', the machine snare): x_clap_machine 1.
+# Eli, 2026-12-31 (q228: 'could wander to C'): x_clap_wander 0.3, so on three tracks in ten the snare plays the two hits at the end of the phrase.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -241,6 +243,8 @@ x_break_squash: 0.3
 x_build_filter: 0.5
 x_causal: 1.0
 x_chord_fm: 0.3
+x_clap_machine: 1.0
+x_clap_wander: 0.3
 x_cloud: 0.0
 x_cloud_pitch: 0.5
 x_console: 0.45

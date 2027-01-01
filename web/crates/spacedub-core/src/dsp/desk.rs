@@ -401,6 +401,19 @@ pub struct Echo {
     age_lp: Biquad,
     snag_id: f32,
     snag: Env,
+    // The first repeat on the other side (`echo.pingpong_cross`): how
+    // loud each side of the send is.
+    cross_l: Amplitude,
+    cross_r: Amplitude,
+    cross_live: bool,
+    // The backwards ghost (`x_tape_ghost`): what the loop has played, and
+    // how far into a ghost we are, in samples (under 0: none).
+    ghost: Delay,
+    ghost_id: f32,
+    ghost_at: f32,
+    ghost_len: f32,
+    ghost_lvl: Lag,
+    ghost_r: Ramp,
     sr: f32,
 }
 
@@ -463,10 +476,21 @@ impl Echo {
             age_lp: Biquad::default(),
             snag_id: 0.0,
             snag: Env::default(),
+            cross_l: Amplitude::new(0.005, 0.05, sr),
+            cross_r: Amplitude::new(0.005, 0.05, sr),
+            cross_live: false,
+            ghost: Delay::new(4.3, sr),
+            ghost_id: 0.0,
+            ghost_at: -1.0,
+            ghost_len: 0.0,
+            ghost_lvl: Lag::new(0.1, kr),
+            ghost_r: Ramp::default(),
             sr,
         }
     }
-    pub fn process(&mut self, input: &Stereo, c: &[f32], out: &mut Stereo, rng: &mut Xo) {
+    /// `chamber` is the chamber's send: the backwards ghost goes there.
+    /// True when a ghost was put on it.
+    pub fn process(&mut self, input: &Stereo, c: &[f32], out: &mut Stereo, chamber: &mut Stereo, rng: &mut Xo) -> bool {
         let sr = self.sr;
         let kr = krate(sr);
         let cdur = SUB as f32 / sr;
@@ -510,10 +534,43 @@ impl Echo {
             self.pp_live = false;
             self.pp_r.snap(0.0);
         }
+        // The first repeat on the other side (`echo.pingpong_cross`, from
+        // 0.3 of the ping-pong up and all of it at 0.6): what of the send
+        // is on the left goes to the second head, the one on the right,
+        // so a hit on the left is answered from the right first. How far
+        // left the send is, is read from how loud its two sides are.
+        let thr = clipf((pp - 0.3) / 0.3, 0.0, 1.0) * clipf(c[ctl::EC_CROSS], 0.0, 1.0);
+        let crossing = ponging && thr > 1e-4;
+        if crossing && !self.cross_live {
+            self.cross_l.y = 0.0;
+            self.cross_r.y = 0.0;
+        }
+        self.cross_live = crossing;
         // (The tape's age: the right side up to a fifth duller.)
         let old = self.age_lag.next(clipf(c[ctl::TP_AGE], 0.0, 1.0));
         if old > 1e-4 {
             self.age_lp.target(lpf(clipf(c[ctl::E_HI], 300.0, 12000.0) * 0.8, sr));
+        }
+        // The backwards ghost (`x_tape_ghost`, a part of the tape's age):
+        // the last half bar the loop played, read backwards into the
+        // chamber, 12 dB down at full. The sequencer starts one half a
+        // bar before a throw into the echo.
+        let ghost_lvl = self.ghost_lvl.next(0.25 * clipf(c[ctl::TP_AGE], 0.0, 1.0) * clipf(c[ctl::TP_GHOST], 0.0, 1.0));
+        let keeping = ghost_lvl > 1e-5;
+        if c[ctl::TP_GHOST_ID] != self.ghost_id {
+            self.ghost_id = c[ctl::TP_GHOST_ID];
+            if keeping {
+                self.ghost_at = 0.0;
+                self.ghost_len = clipf(c[ctl::TP_GHOST_LEN], 0.1, 2.1) * sr;
+                self.ghost_r.snap(0.0);
+            }
+        }
+        let ghosting = self.ghost_at >= 0.0;
+        if ghosting {
+            // In over 30 ms and out over 30.
+            let edge = 0.03 * sr;
+            let mid = self.ghost_at + (SUB as f32 * 0.5);
+            self.ghost_r.target(ghost_lvl * clipf(mid / edge, 0.0, 1.0).min(clipf((self.ghost_len - mid) / edge, 0.0, 1.0)));
         }
         let wow = c[ctl::E_WOW];
         let md = 1.0 + (self.wow1.step2(0.6, kr, rng) * 0.004 * wow) + (self.wow_sin.next(0.9, 1.0 / kr) * 0.0015 * wow) + (self.flut.step2(11.0, kr, rng) * 0.0008 * c[ctl::E_FLUTTER]);
@@ -571,9 +628,15 @@ impl Echo {
         for i in 0..SUB {
             // 12 dB of gain into the soft clip: the sends hit the machine
             // hard.
-            let x = (self.in_hp.next((input[0][i] + input[1][i]) * 0.5) * 4.0).tanh();
+            let mut x = (self.in_hp.next((input[0][i] + input[1][i]) * 0.5) * 4.0).tanh();
             let g = self.g_r.next();
             let ppv = if ponging { self.pp_r.next() } else { 0.0 };
+            let mut over = 0.0;
+            if crossing {
+                let (el, er) = (self.cross_l.next(input[0][i]), self.cross_r.next(input[1][i]));
+                over = x * thr * clipf(1.6 * (el - er) / (el + er + 1e-5), 0.0, 1.0);
+                x -= over;
+            }
             if ponging {
                 let lp = self.loop_prev[i];
                 self.delay.write(x + (lp + (self.loop_prev_r[i] - lp) * ppv) * g);
@@ -622,8 +685,16 @@ impl Echo {
                 r = r * (1.0 - h * 0.6) + y2 * h;
                 l += 0.25 * y2 * h;
             }
+            if keeping || ghosting {
+                self.ghost.write(y);
+            }
+            if ghosting {
+                let gh = self.ghost.tap_c(2.0 * (self.ghost_at + i as f32)) * self.ghost_r.next();
+                chamber[0][i] += gh;
+                chamber[1][i] += gh;
+            }
             if ponging {
-                self.delay_r.write(loop_now[i]);
+                self.delay_r.write(loop_now[i] + over);
                 let mut yr = self.delay_r.tap_c(self.dr_r.next());
                 yr = self.lp_r.next(self.hp_r.next(yr));
                 yr = sanitize((self.dc_r.next(yr) * drive).tanh() / drive);
@@ -645,6 +716,13 @@ impl Echo {
         }
         self.loop_prev = loop_now;
         self.loop_prev_r = loop_now_r;
+        if ghosting {
+            self.ghost_at += SUB as f32;
+            if self.ghost_at >= self.ghost_len {
+                self.ghost_at = -1.0;
+            }
+        }
+        ghosting
     }
 }
 

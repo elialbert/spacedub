@@ -10,8 +10,10 @@ section here has been heard and answered, it moves to
 Your spec, `MORE_CREATIVE_SOUNDS.md`, is built: twenty-four dials, all at
 0 on every preset you had. Three ways to hear it:
 
-1. **`/ab`, q229 on**: fifty questions (weird leads, your voice, the
-   vocoder, space, the story, the playgrounds).
+1. **`/ab`, q229 on**: fifty-six questions (weird leads, your voice,
+   the vocoder, space, the story, the playgrounds; the last six are the
+   three parts built after the rest: the first repeat on the other side,
+   the backwards ghost, the pad's sides).
 2. **Eight presets under "Playgrounds"** in the list, each a preset you
    know with several of the new things up: `eski grime v2`, `zion choir`,
    `iron tunnel`, `acid throat`, `berlin ghost`, `gnawa sub`, `glitch box`,

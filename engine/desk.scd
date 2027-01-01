@@ -70,7 +70,7 @@
 	// tunnel (a pair of damped combs) across the echo's and the chamber's
 	// returns. See "Contemporary dub" in spec.md.
 	var cloud, cloudBuf, cloudAwake = false, cloudShifted = false, tunnels, ring, freezeSet, rumble;
-	var specPans, chops, resonator, glitch, glitchBuf, listenA, listenB, vocodeInst, chopNow = 1, widthNow = 1, tonesNow = [];
+	var specPans, chops, resonator, glitch, glitchBuf, listenA, listenB, vocodeInst, chopNow = 1, widthNow = 1, tonesNow = [], moveNow = 0, sideNow = 1;
 	// New ground, batch 2: the chorus on the chord strips.
 	var choruses;
 	// New ground, batch 4: the gated room on the snare's strip, and its
@@ -236,7 +236,7 @@
 	SynthDef(\sdStrip, { |in = 0, out = 0, busE = 0, busS = 0, busC = 0,
 			fader = 1, mute = 0, hpf = 20, pre = 0, throwLvl = 1,
 			sendE = 0, sendS = 0, sendC = 0, throwE = 0, throwS = 0, throwC = 0,
-			ride = 1, t_duck = 0, duckAmt = 0, shelf = 0, phaser = 0, phRate = 0.18, phFb = 0, lvBus = 0, bal = 0, orbit = 0, orbSecs = 20|
+			ride = 1, t_duck = 0, duckAmt = 0, shelf = 0, phaser = 0, phRate = 0.18, phFb = 0, lvBus = 0, bal = 0, orbit = 0, orbSecs = 20, side = 0|
 		// (`orbit`, `x_stereo_move`: the strip drifts round its place, this
 		// far either way, once in `orbSecs`.)
 		var sig, filt, post, src, useHpf, preL, toDesk, lvTr,
@@ -246,6 +246,10 @@
 		// side by `bal`, at equal power; in the middle, 0, each side is as
 		// it came. Its sends go where it goes.
 		sig = sig * (2.sqrt * [balNow.cos, balNow.sin]);
+		// (`side`, `x_move_side`: what differs between the two sides is
+		// more and less by this much, once round in 19 s. The organ's
+		// strip, which the pad plays on. At 0 nothing is added.)
+		sig = sig + ([1, -1] * (sig[0] - sig[1]) * 0.5 * Lag.kr(side.clip(0, 0.4), 0.2) * SinOsc.kr(1 / 19));
 		// Down in 5 ms, held for 50, back over a fifth of a second.
 		sig = sig * (1 - (EnvGen.kr(Env([0, 1, 1, 0], [0.005, 0.05, 0.2], [\lin, \lin, \sine]), t_duck) * duckAmt.clip(0, 0.68)));
 		sig = BLowShelf.ar(sig, 80, 1, Lag.kr(shelf.clip(0, 6), 0.1));
@@ -331,11 +335,11 @@
 	SynthDef(\sdEcho, { |inBus = 0, fbBus = 0, out = 0, time = 0.31, fb = 0.55,
 			runaway = 0, runFb = 1.5, loHz = 220, hiHz = 2800, drive = 2,
 			wow = 0.3, flutter = 0.3, inHpf = 180, smear = 0.4, width = 0.5, head2 = 0, ratio2 = 1.3333, shift = 0,
-			pingpong = 0, age = 0, t_snag = 0, snagAmt = 0|
-		var in, loop, g, t, mod, d, wide, d2, h2, mix, pp, dR, snag, old;
-		in = In.ar(inBus, 2) + InFeedback.ar(fbBus, 2);
+			pingpong = 0, age = 0, t_snag = 0, snagAmt = 0, cross = 1, ghostAmt = 1, t_ghost = 0, ghostLen = 1, ghostBus = 0|
+		var in, loop, g, t, mod, d, wide, d2, h2, mix, pp, dR, snag, old, sides, over, gh;
+		sides = In.ar(inBus, 2) + InFeedback.ar(fbBus, 2);
 		// 12 dB of gain into the soft clip: the sends hit the machine hard.
-		in = (HPF.ar((in[0] + in[1]) * 0.5, inHpf.clip(20, 2000)) * 4).tanh;
+		in = (HPF.ar((sides[0] + sides[1]) * 0.5, inHpf.clip(20, 2000)) * 4).tanh;
 		loop = LocalIn.ar(2);
 		// Ping-pong (`echo.pingpong`): a second head that hears the first
 		// and is on the right, and the loop closed through it, so a repeat
@@ -344,6 +348,15 @@
 		// the single head's, as it was.
 		pp = Lag.kr(pingpong.clip(0, 1), 0.1);
 		loop = loop[0] + ((loop[1] - loop[0]) * pp);
+		// The first repeat on the other side (`echo.pingpong_cross`, from
+		// 0.3 of the ping-pong up and all of it at 0.6): what of the send
+		// is on the left goes to the second head, the one on the right,
+		// so a hit on the left is answered from the right first. How far
+		// left the send is, is read from how loud its two sides are.
+		sides = Amplitude.ar(sides, 0.005, 0.05);
+		over = in * ((pp - 0.3) / 0.3).clip(0, 1) * cross.clip(0, 1)
+			* (1.6 * (sides[0] - sides[1]) / (sides[0] + sides[1] + 0.00001)).clip(0, 1);
+		in = in - over;
 		g = Lag.kr(fb.clip(0, 1.3).max(runaway.clip(0, 1) * runFb.clip(0, 2)), 0.08);
 		t = Lag2.kr(time.clip(0.03, 2), smear.clip(0.01, 3));
 		// (A snag of the tape, `x_tape_age`: the head falls behind by
@@ -385,11 +398,20 @@
 		d = LeakDC.ar(d, 0.999);
 		drive = drive.clip(1, 16);
 		d = (d * drive).tanh / drive;
-		dR = DelayC.ar(d, 2.6, (t * mod).clip(0.005, 2.5));
+		dR = DelayC.ar(d + over, 2.6, (t * mod).clip(0.005, 2.5));
 		dR = LPF.ar(HPF.ar(dR, loHz.clip(20, 2000)), (hiHz.clip(300, 12000) * 0.88));
 		dR = Sanitize.ar((LeakDC.ar(dR, 0.999) * drive).tanh / drive);
 		LocalOut.ar([d, dR]);
 		d = Sanitize.ar(d);
+		// The backwards ghost (`x_tape_ghost`, a part of the tape's age):
+		// the last `ghostLen` seconds the loop played, read backwards (a
+		// delay that grows two seconds a second) into the chamber, 12 dB
+		// down at full, in over 30 ms and out over 30. The sequencer
+		// starts one half a bar before a throw into the echo.
+		gh = DelayC.ar(d, 4.3, Sweep.ar(t_ghost, 2).clip(0, 4.25))
+			* EnvGen.kr(Env([0, 1, 1, 0], [0.03, (ghostLen.clip(0.1, 2.1) - 0.06), 0.03]), t_ghost)
+			* Lag.kr(0.25 * age.clip(0, 1) * ghostAmt.clip(0, 1), 0.1);
+		Out.ar(ghostBus, gh ! 2);
 		// The loop is mono, and its repeats sat dead centre on the bass
 		// and the snare. Two short allpasses, different on each side,
 		// spread them. The master makes everything below 100 Hz mono.
@@ -1137,7 +1159,7 @@
 			fxNames.do { |n, i|
 				fx[n] = Synth((echo: \sdEcho, spring: \sdSpring, chamber: \sdChamber)[n], [
 					\inBus, sendBus[i], \fbBus, fbBus[i], \out, inBus[n]
-				], fxGroup);
+				] ++ if(n == \echo) { [\ghostBus, fbBus[2]] } { [] }, fxGroup);
 			};
 			// After the effects: the cloud first, so that the tunnel on the
 			// chamber's return has it too. It reads both sends and feedback
@@ -1351,6 +1373,9 @@
 			// The sequencer's:
 			[\x_mic_collage, \x_mic_choir, \x_stereo_story, \x_space_chop, \x_world_rhythm, \x_mutate, \x_exotic_scale,
 				\x_wildcard, \x_mic_synth].do { |k| add.(k, 0, 1, 0, { }) };
+			// (In a function of its own: the one around it is as full of
+			// names as sclang lets a function be.)
+			{
 			// The desk's. Each synth pauses itself at 0 and is started
 			// again here.
 			add.('echo.pingpong', 0, 1, 0, { |v| fx[\echo].set(\pingpong, v) });
@@ -1361,7 +1386,19 @@
 			add.(\x_stereo_move, 0, 1, 0, { |v|
 				[\hat, 0.3, 13, \perc, 0.3, 17, \sigh, 0.4, 23, \stab, 0.3, 29, \drone, 0.7, 37].clump(3).do { |e|
 					strips[e[0]] !? { |st| st.set(\orbit, e[1] * v, \orbSecs, e[2]) } };
+				moveNow = v;
+				strips[\organ] !? { |st| st.set(\side, 0.4 * moveNow * sideNow) };
 			});
+			// Three parts of those dials with a switch of their own, each
+			// 1 at rest and nothing while its dial is at 0: the pad's sides
+			// breathing, the first repeat on the other side, the backwards
+			// ghost before a throw.
+			add.(\x_move_side, 0, 1, 1, { |v|
+				sideNow = v;
+				strips[\organ] !? { |st| st.set(\side, 0.4 * moveNow * sideNow) };
+			});
+			add.('echo.pingpong_cross', 0, 1, 1, { |v| fx[\echo].set(\cross, v) });
+			add.(\x_tape_ghost, 0, 1, 1, { |v| fx[\echo].set(\ghostAmt, v) });
 			add.(\x_spectral_pan, 0, 1, 0, { |v| specPans.do { |x| x.set(\mix, v); if(v > 0.0001) { x.run(true) } } });
 			add.(\x_resonator, 0, 1, 0, { |v| resonator.set(\mix, v); if(v > 0.0001) { resonator.run(true) } });
 			add.(\x_fx_listen, 0, 1, 0, { |v| [listenA, listenB].do { |x| x.set(\mix, v); if(v > 0.0001) { x.run(true) } } });
@@ -1393,6 +1430,10 @@
 			ctx[\tapeSnag] = { |secs, when = 0.05|
 				s.sendBundle(when.max(0.01), fx[\echo].setMsg(\snagAmt, secs, \t_snag, 1));
 			};
+			ctx[\tapeGhost] = { |secs, when = 0.05|
+				s.sendBundle(when.max(0.01), fx[\echo].setMsg(\ghostLen, secs, \t_ghost, 1));
+			};
+			}.value;
 			// The ring modulator on the echo's return, and its sine's pitch:
 			// fixed under a half, tuned to the key from a half. The synth
 			// pauses itself at 0 and is started again here.

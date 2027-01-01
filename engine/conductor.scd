@@ -2109,6 +2109,12 @@
 			ctx[\flipAt] = { |n|
 				if(isAuto.()) { (script.detect { |g| (g[\type] == \flip) and: { n >= g[\from] } and: { n < g[\to] } } !? { |g| g[\mode] }) ? 0 } { 0 };
 			};
+			// Whether a throw into the echo lands half a bar after step n:
+			// the tape's backwards ghost (`x_tape_ghost`) starts here.
+			ctx[\ghostAt] = { |n|
+				isAuto.() and: { script.any { |g| (g[\type] == \throw) and: { g[\name] != \feed } and: { g[\name] != 'brake feed' }
+					and: { g[\key].asString.endsWith("throw_echo") } and: { (g[\from] + 1) == (n + 8) } } };
+			};
 			ctx[\story2At] = { |n|
 				if(isAuto.()) {
 					script.select { |g| ([\ride, \flip].includes(g[\type]) or: { g[\name].asString.beginsWith("second act") } or: { g[\name].asString.beginsWith("third act") })

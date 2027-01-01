@@ -44,11 +44,18 @@
 	// which place of it is the sequencer's, new every thirty-two bars.)
 	// (The flip, `x_plot_twist`: with the drums at half the pace a hat off
 	// the beat and a snare or a clap off beat three are not played.)
-	var flipMode = 0, stepNow = 0;
+	var flipMode = 0, stepNow = 0, ghostUntil = 0;
 	var micSynthAt = [0, 0], argOf = { |args, key, else| var i = args.indexOf(key); if(i.notNil) { args[i + 1] } { else } };
 	var hush = false, note = { |voice, when, args|
 		if(hush.not and: { ((flipMode == 1) and: { ((voice == \hat) and: { (stepNow % 4) != 0 }) or: { [\snare, \clap].includes(voice) and: { stepNow != 8 } } }).not }) {
 			var xs = if(tracing) { 0 } { (ctx[\deskGet] !? { |g| g.(\x_mic_synth) }) ? 0 };
+			// (Quieter clap, `x_clap_quiet`: every clap down by up to 12 dB.
+			// Eli, 2026-12-31, of club 128's machine clap: "b but quieter".)
+			var cq = if(voice == \clap) { (ctx[\deskGet] !? { |g| g.(\x_clap_quiet) }) ? 0 } { 0 };
+			if(cq > 0) {
+				var i = args.indexOf(\amp);
+				if(i.notNil) { args = args.copy; args[i + 1] = args[i + 1] * (0.25 ** cq) };
+			};
 			if((xs > 0) and: { voice == \melodica } and: { (ctx[\micSynth] !? { |f| f.(micSynthAt[0], micSynthAt[1], argOf.(args, \freq, 440), argOf.(args, \dur, 0.5),
 					(argOf.(args, \amp, 0.4) * 2.5).min(1.3), argOf.(args, \pan, 0), when) }) ? false }) { } { band.note(voice, when, args) };
 			if((xs > 0.5) and: { voice == \organ } and: { argOf.(args, \attack, 0) >= 0.15 }) {
@@ -1099,9 +1106,18 @@
 		// (A clap that a track has now and then, `x_some_clap`, is the
 		// machine's whatever the dial: "realistic claps in general should be
 		// used very sparingly".)
-		var clapKit = [\machine, if(((get.(\x_clap) ? 0) <= 0) and: { hash.(seed, 0, 331) < (get.(\x_some_clap) ? 0) }) { 1 } { get.(\x_clap_machine) ? 0 }];
+		// The clap from track to track (`x_clap_wander`; Eli, 2026-12-31, of
+		// tech house's machine clap: "would be cool to wander between
+		// tracks", and of grime's: "could wander to C", the snare): the
+		// share of tracks whose clap is not the preset's. Of a hundred of
+		// those, 45 have it half hands and half machine, 45 have none (the
+		// snare plays) and 10 have the hands; and where a break has a clap
+		// written in, the snare has its place.
+		var cwOn = hash.(seed, 0, 347) < (get.(\x_clap_wander) ? 0), cwPick = hash.(seed, 0, 349);
+		var clapKit = [\machine, if(((get.(\x_clap) ? 0) <= 0) and: { hash.(seed, 0, 331) < (get.(\x_some_clap) ? 0) }) { 1 }
+			{ if(cwOn) { if(cwPick < 0.45) { 0.5 } { 0 } } { get.(\x_clap_machine) ? 0 } }];
 		var some = { |v, key, salt| if((v <= 0) and: { hash.(seed, 0, salt) < (get.(key) ? 0) }) { 0.5 } { v } };
-		var xPunch = get.(\x_kick_punch) ? 0, xClap = some.(get.(\x_clap) ? 0, \x_some_clap, 331), xShaker = some.(get.(\x_shaker) ? 0, \x_some_shaker, 337), xCongas = get.(\x_congas) ? 0;
+		var xPunch = get.(\x_kick_punch) ? 0, xClap = if(cwOn and: { cwPick >= 0.45 } and: { cwPick < 0.9 } and: { (get.(\x_clap) ? 0) > 0 }) { 0 } { some.(get.(\x_clap) ? 0, \x_some_clap, 331) }, xShaker = some.(get.(\x_shaker) ? 0, \x_some_shaker, 337), xCongas = get.(\x_congas) ? 0;
 		var xHC = get.(\x_house_chords) ? 0, xBusy = get.(\x_riff_busy) ? 0, xPiano = get.(\x_piano) ? 0;
 		// Supersaw and arpeggiator ("New ground", batch 3, in spec.md). Each
 		// at 0 leaves every note as it was.
@@ -1912,7 +1928,7 @@
 						// machine's by as much as the drums are a machine: "the hits
 						// currently sound a lot like an actual clap right".)
 						if(p[\snare].notNil and: { rollOn.not } and: { (get.(\x_break_clap) ? 1) > 0 }) {
-							if((get.(\x_break_clap_snare) ? 0) >= 0.5) {
+							if(((get.(\x_break_clap_snare) ? 0) >= 0.5) or: { cwOn }) {
 								note.(\snare, tb, [\amp, h[2] * trim * (1 - (0.2 * grit)) * (get.(\x_break_clap) ? 1), \tone, 0.85,
 									\decay, 0.13 / pr * (1 - (0.35 * grit)), \pitch, pr] ++ bTone ++ kit);
 							} {
@@ -2349,6 +2365,14 @@
 				var x = get.(\x_tape_age) ? 0;
 				if((x > 0) and: { hash.(seed, bar, 5901) < (x / 18) } and: { step == (hash.(seed, bar, 5902) * 16).floor.asInteger.min(15) }) {
 					ctx[\tapeSnag] !? { |f| f.(0.09 * (1 - (2 ** ((1.5 + (2.5 * hash.(seed, bar, 5903))).neg / 12))), t) };
+				};
+				// Its backwards ghost (`x_tape_ghost`): half a bar before a
+				// throw into the echo, on this share of them, and not while
+				// one is going.
+				if((x > 0) and: { (get.(\x_tape_ghost) ? 1) > 0 } and: { (n >= ghostUntil) or: { n <= (ghostUntil - 8) } }
+						and: { (ctx[\ghostAt] !? { |f| f.(n) }) ? false } and: { hash.(seed, n, 5905) < x }) {
+					ghostUntil = n + 8;
+					ctx[\tapeGhost] !? { |f| f.(8 * stepDur, t) };
 				};
 			}.value;
 		};
@@ -2830,6 +2854,7 @@
 			ctx[\deskAdd].(\x_break_clap, 0, 1, 1, { });
 			ctx[\deskAdd].(\x_clap_machine, 0, 1, 0, { });
 			ctx[\deskAdd].(\x_break_clap_snare, 0, 1, 0, { });
+			[\x_clap_quiet, \x_clap_wander].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			// The 808 and the second kind of bass layer: see playStep.
 			[\x_808, \x_bass_alt].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			// More bass: the wobble's figure and its FM answer, and the

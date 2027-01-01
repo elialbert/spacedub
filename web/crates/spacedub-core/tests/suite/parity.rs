@@ -640,6 +640,11 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 106, preset: "tech house", unix: 1798315200.0, bar: 16, bars: 32, sets: &[("x_melodica", 1.0), ("x_lead_style", 0.25), ("x_world_rhythm", 1.0), ("x_mutate", 0.5)] },
     Passage { n: 107, preset: "techno", unix: 1798322400.0, bar: 32, bars: 48, sets: &[("x_plot_twist", 1.0), ("x_spotlight", 1.0)] },
     Passage { n: 108, preset: "steppers", unix: 1798322400.0, bar: 32, bars: 48, sets: &[("x_plot_twist", 1.0), ("x_exotic_scale", 1.0), ("x_melodica", 1.0), ("x_lead_style", 0.85)] },
+    // The clap quieter, and not the preset's on a track (`x_clap_quiet`,
+    // `x_clap_wander`): two hours, so two draws, and a break's clap.
+    Passage { n: 109, preset: "tech house", unix: 1798315200.0, bar: 16, bars: 16, sets: &[("x_clap_quiet", 0.5), ("x_clap_wander", 1.0)] },
+    Passage { n: 110, preset: "tech house", unix: 1798322400.0, bar: 16, bars: 16, sets: &[("x_clap_quiet", 0.5), ("x_clap_wander", 1.0)] },
+    Passage { n: 111, preset: "grime", unix: 1798315200.0, bar: 16, bars: 16, sets: &[("x_clap_wander", 1.0)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

@@ -192,3 +192,38 @@
 {"choice": "B", "heard": {"a": 2.1, "b": 3.3, "c": 1.0}, "id": "q217", "listening": "", "switches": 3, "text": "", "time": "2026-12-31T14:33:27-06:00", "unix": 1798749207}
 {"choice": "B", "heard": {"a": 5.5, "b": 7.4, "c": 2.8}, "id": "q218", "listening": "", "switches": 5, "text": "", "time": "2026-12-31T14:33:43-06:00", "unix": 1798749223}
 {"choice": "B", "heard": {"a": 2.1, "b": 12.4, "c": 3.0}, "id": "q219", "listening": "", "switches": 3, "text": "how bout 20%", "time": "2026-12-31T14:34:01-06:00", "unix": 1798749241}
+{"choice": "B: machine clap", "heard": {"a": 6.1, "b": 10.7, "c": 23.0, "d": 3.7}, "id": "q223", "listening": "headphones", "switches": 8, "text": "b but also would be cool to wander between tracks", "time": "2026-12-31T19:44:02-06:00", "unix": 1798767842}
+{"choice": "B: machine clap", "heard": {"a": 3.7, "b": 13.2, "c": 1.1, "d": 3.6}, "id": "q224", "listening": "headphones", "switches": 4, "text": "can you make it b but quieter", "time": "2026-12-31T19:44:24-06:00", "unix": 1798767864}
+{"choice": "B: machine clap", "heard": {"a": 23.9, "b": 7.1, "c": 1.5, "d": 1.7}, "id": "q225", "listening": "headphones", "switches": 4, "text": "", "time": "2026-12-31T19:46:15-06:00", "unix": 1798767975}
+{"choice": "D: no clap, the snare", "heard": {"a": 3.0, "b": 1.3, "c": 0.9, "d": 10.2}, "id": "q226", "listening": "headphones", "switches": 3, "text": "", "time": "2026-12-31T19:46:31-06:00", "unix": 1798767991}
+{"choice": "B: machine clap", "heard": {"a": 3.6, "b": 3.3}, "id": "q227", "listening": "headphones", "switches": 1, "text": "", "time": "2026-12-31T19:46:38-06:00", "unix": 1798767998}
+{"choice": "B: machine claps", "heard": {"a": 8.5, "b": 12.6, "c": 6.6}, "id": "q228", "listening": "headphones", "switches": 3, "text": "could wander to C", "time": "2026-12-31T19:47:05-06:00", "unix": 1798768025}
+{"choice": "", "heard": {"a": 15.2, "b": 13.6, "c": 4.3, "d": 17.1}, "id": "q229", "listening": "headphones", "switches": 3, "text": "i like the three new ones a a lot more. D best. could wander", "time": "2026-12-31T19:47:56-06:00", "unix": 1798768076}
+{"choice": "", "heard": {"a": 25.7, "b": 10.2, "c": 6.3, "d": 3.1}, "id": "q230", "listening": "headphones", "switches": 6, "text": "these are all an improvement. B and C are cool", "time": "2026-12-31T19:48:41-06:00", "unix": 1798768121}
+{"choice": "", "heard": {"a": 6.6, "b": 7.1, "c": 7.4, "d": 9.6}, "id": "q231", "listening": "headphones", "switches": 1, "text": "B and C", "time": "2026-12-31T19:49:13-06:00", "unix": 1798768153}
+{"choice": "B", "heard": {"a": 6.8, "b": 8.0, "c": 4.3}, "id": "q232", "listening": "headphones", "switches": 4, "text": "", "time": "2026-12-31T19:49:33-06:00", "unix": 1798768173}
+{"choice": "", "heard": {"a": 22.9, "b": 6.2, "c": 7.1, "d": 24.4}, "id": "q233", "listening": "headphones", "switches": 8, "text": "A and D", "time": "2026-12-31T19:50:33-06:00", "unix": 1798768233}
+{"choice": "B", "heard": {"a": 7.4, "b": 65.9, "c": 19.8}, "id": "q234", "listening": "headphones", "switches": 5, "text": "", "time": "2026-12-31T19:52:07-06:00", "unix": 1798768327}
+{"choice": "", "heard": {"a": 5.2, "b": 10.0, "c": 20.4, "d": 7.4}, "id": "q235", "listening": "headphones", "switches": 5, "text": "b c d all better than a", "time": "2026-12-31T19:54:22-06:00", "unix": 1798768462}
+{"choice": "", "heard": {"a": 17.9, "b": 5.5, "c": 5.0, "d": 4.3}, "id": "q236", "listening": "headphones", "switches": 3, "text": "a b c work. not d. wander between.", "time": "2026-12-31T19:55:05-06:00", "unix": 1798768505}
+{"choice": "", "heard": {"a": 48.6, "b": 33.3, "c": 12.7}, "id": "q237", "listening": "headphones", "switches": 4, "text": "c is off. i think a and b work", "time": "2026-12-31T19:57:04-06:00", "unix": 1798768624}
+{"choice": "", "heard": {"a": 22.3, "b": 13.4, "c": 8.3, "d": 8.4}, "id": "q238", "listening": "headphones", "switches": 3, "text": "can wander between all", "time": "2026-12-31T19:57:57-06:00", "unix": 1798768677}
+{"choice": "B", "heard": {"a": 14.2, "b": 14.7, "c": 8.1}, "id": "q239", "listening": "headphones", "switches": 2, "text": "", "time": "2026-12-31T19:58:34-06:00", "unix": 1798768714}
+{"choice": "C", "heard": {"a": 4.5, "b": 53.6, "c": 15.4}, "id": "q240", "listening": "headphones", "switches": 3, "text": "", "time": "2026-12-31T20:00:08-06:00", "unix": 1798768808}
+{"choice": "C", "heard": {"a": 18.8, "b": 16.8, "c": 8.5}, "id": "q241", "listening": "headphones", "switches": 5, "text": "", "time": "2026-12-31T20:00:54-06:00", "unix": 1798768854}
+{"choice": "", "heard": {"a": 21.4, "b": 3.0, "c": 3.0, "d": 9.3}, "id": "q242", "listening": "headphones", "switches": 3, "text": "a b c are great", "time": "2026-12-31T20:01:30-06:00", "unix": 1798768890}
+{"choice": "B", "heard": {"a": 4.7, "b": 25.9, "c": 13.7}, "id": "q243", "listening": "headphones", "switches": 2, "text": "i wouldn\u2019t want this thru the whole track but b is nice", "time": "2026-12-31T20:02:15-06:00", "unix": 1798768935}
+{"choice": "B", "heard": {"a": 4.2, "b": 7.7}, "id": "q244", "listening": "headphones", "switches": 1, "text": "", "time": "2026-12-31T20:02:27-06:00", "unix": 1798768947}
+{"choice": "C", "heard": {"a": 19.9, "b": 8.1, "c": 7.5}, "id": "q245", "listening": "headphones", "switches": 0, "text": "", "time": "2026-12-31T20:03:05-06:00", "unix": 1798768985}
+{"choice": "D", "heard": {"a": 18.5, "b": 9.0, "c": 7.9, "d": 15.6}, "id": "q246", "listening": "headphones", "switches": 4, "text": "", "time": "2026-12-31T20:03:57-06:00", "unix": 1798769037}
+{"choice": "", "heard": {"a": 8.8, "b": 19.2, "c": 2.9}, "id": "q247", "listening": "headphones", "switches": 5, "text": "b is interesting. maybe at 25?", "time": "2026-12-31T20:04:28-06:00", "unix": 1798769068}
+{"choice": "", "heard": {"a": 28.2, "b": 13.9, "c": 4.9}, "id": "q248", "listening": "headphones", "switches": 5, "text": "25", "time": "2026-12-31T20:05:49-06:00", "unix": 1798769149}
+{"choice": "B", "heard": {"a": 5.9, "b": 16.1, "c": 2.8}, "id": "q249", "listening": "headphones", "switches": 4, "text": "", "time": "2026-12-31T20:06:14-06:00", "unix": 1798769174}
+{"choice": "A", "heard": {"a": 9.1, "b": 9.1, "c": 3.8}, "id": "q250", "listening": "headphones", "switches": 6, "text": "", "time": "2026-12-31T20:06:36-06:00", "unix": 1798769196}
+{"choice": "", "heard": {"a": 2.0, "b": 4.1}, "id": "q251", "listening": "headphones", "switches": 1, "text": "waneer", "time": "2026-12-31T20:06:42-06:00", "unix": 1798769202}
+{"choice": "", "heard": {"a": 7.9, "b": 10.2, "c": 16.7}, "id": "q252", "listening": "headphones", "switches": 2, "text": "wander 50->80 even within a track", "time": "2026-12-31T20:07:17-06:00", "unix": 1798769237}
+{"choice": "", "heard": {"a": 1.5, "b": 7.3}, "id": "q253", "listening": "headphones", "switches": 1, "text": "same answer as last", "time": "2026-12-31T20:07:35-06:00", "unix": 1798769255}
+{"choice": "B", "heard": {"a": 18.1, "b": 15.1, "c": 8.6}, "id": "q254", "listening": "headphones", "switches": 3, "text": "this is a sweet technique and we need a lot more of it", "time": "2026-12-31T20:08:17-06:00", "unix": 1798769297}
+{"choice": "B", "heard": {"a": 2.8, "b": 11.1, "c": 2.2}, "id": "q255", "listening": "headphones", "switches": 3, "text": "would like 25-50 range", "time": "2026-12-31T20:08:33-06:00", "unix": 1798769313}
+{"choice": "", "heard": {"a": 2.6, "b": 7.6, "c": 8.0}, "id": "q256", "listening": "headphones", "switches": 3, "text": "50", "time": "2026-12-31T20:08:52-06:00", "unix": 1798769332}
+{"choice": "B", "heard": {"a": 11.5, "b": 8.1}, "id": "q257", "listening": "headphones", "switches": 1, "text": "", "time": "2026-12-31T20:09:11-06:00", "unix": 1798769351}

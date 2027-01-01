@@ -739,8 +739,23 @@ all track" goes to the relay, a spotlight or the wildcard.
   `berlin ghost`, `gnawa sub`, `glitch box`, `alien drift`.
 
 Where the build is not the spec's letter:
-- Reverse-echo ghost tap (4D), the pad's side channel breathing (3B) and
-  the opposite-side first repeat (3A) are not built.
+- Three parts were left out the first time and built later the same
+  evening, each with a switch of its own that rests at 1 and does nothing
+  while its dial is at 0 (so a question can ask about it alone):
+  - `echo.pingpong_cross` (3A): with the ping-pong over 0.3, what of the
+    send is on the left goes to the second head, so its first repeat is
+    on the right. Which side the send is on is read from how loud its two
+    sides are, not strip by strip. With Spread at 0 it does nothing.
+  - `x_move_side` (3B): what differs between the two sides of the
+    organ's strip (the pad plays there; it has no strip of its own) is
+    0.6 to 1.4 times itself, once in 19 s, not 11 bars. It is small: the
+    two clips of q283 and q284 differ by 34 to 40 dB under the mix.
+  - `x_tape_ghost` (4D): half a bar before a scripted throw into the
+    echo (on Tape age's share of them), the last half bar the loop
+    played is read backwards into the chamber, 12 dB down. Only with the
+    conductor on; the dub hand's own throws get none.
+  Between the engines: the crossed repeat within 2.5 dB band by band,
+  the pad's sides within 0.6, the ghost within 0.3 (peak 1).
 - The sub-driven ripple (4D) lifts the chamber's return above 3.5 kHz by
   the bass's level; it does not move the tunnel or the phaser.
 - The glitch catch is across the whole desk over 180 Hz (so the kick's
@@ -760,3 +775,23 @@ Where the build is not the spec's letter:
 The batch for it is q229 on (fifty questions: weird leads, your voice,
 the vocoder, space, the story, and the eight playgrounds against their
 parents).
+
+## 2026-12-31, evening: the clap answers (q223 to q228, on headphones)
+
+- q223 tech house, q224 club 128, q225 deep house, q227 minimal: the
+  machine clap (B) on all four. Saved: `x_clap_machine` 1.
+- q226 ukg bounce: no clap, the snare (D). Saved: `x_clap` 0 (was 0.75).
+- q228 grime's two hits at the end of the phrase: the machine's claps
+  (B), "could wander to C" (the machine snare). Saved: `x_clap_machine` 1.
+- q224, "can you make it b but quieter": `x_clap_quiet` built (every clap
+  down by up to 12 dB, the drum under it untouched). q285 asks how much,
+  on club 128: 3, 6 or 9 dB. Nothing saved until he says.
+- q223, "would be cool to wander between tracks", and q228: `x_clap_wander`
+  built, the share of tracks whose clap is not the preset's (of a hundred
+  of those: 45 half hands and half machine, 45 the snare and no clap, 10
+  the hands; a clap written into a break is played by the snare). Saved
+  at 0.3 on tech house and grime. It cannot be asked as a clip: it is one
+  draw a track. The hands are in it at 3 tracks in a hundred, by his rule
+  of the afternoon ("very sparingly").
+- Both are in the sequencer of each engine and the notes agree
+  (`parity.rs`, passages 109 to 111).

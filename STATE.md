@@ -132,6 +132,22 @@ and what is not verified. Where the code is:
   through the lean's own machinery, so "This track:" names the guest.
 - `spacedub-cli render --visit-bars N` keeps a visitor N bars (a
   question's `"visit_bars"`).
+- Three parts with a switch of their own, each 1 at rest and nothing
+  while its dial is at 0: `echo.pingpong_cross` and `x_tape_ghost` in
+  `sdEcho` / `Echo` (the ghost is told when by the sequencer, which asks
+  the script with `ctx[\ghostAt]` / `ghost_at`), `x_move_side` on the
+  organ's strip (`side` in `sdStrip`; in `dsp/engine.rs` beside the
+  orbits).
+- `desk.scd`'s boot function is as full of names as sclang allows
+  ("Selector table too big"): a new setter there goes inside the
+  `{ }.value` block that holds the creative batch's, or one like it.
+- `scripts/dev-compare.py` leaves the conductor on when `cond_auto=1` is
+  among its dials.
+- `x_clap_quiet` (in the sequencers' `note`) and `x_clap_wander` (beside
+  `x_some_clap`, one draw a track): from his answers to q223 to q228.
+- `scripts/check-safety.py` records about 80 MB into `$TMPDIR`; /tmp has
+  a quota that old sessions' scratch has nearly filled, so give it
+  `TMPDIR=state/tmp` (and run it on an engine just restarted).
 
 ## Next
 

@@ -185,7 +185,18 @@ pub mod ctl {
     pub const TP_SNAG_AMT: usize = B + 94;
     /// `x_glitch_catch` over 0: the catcher keeps what it hears.
     pub const GL_ON: usize = B + 95;
-    pub const N: usize = B + 96;
+    /// The three parts of those dials that have a switch of their own
+    /// (each 1 at rest, and nothing while its dial is at 0): the first
+    /// repeat on the other side (`echo.pingpong_cross`), the backwards
+    /// ghost before a throw (`x_tape_ghost`), the pad's sides breathing
+    /// (`x_move_side`). And a ghost (a new number is one) with its length
+    /// in seconds.
+    pub const EC_CROSS: usize = B + 96;
+    pub const TP_GHOST: usize = B + 97;
+    pub const SP_SIDE: usize = B + 98;
+    pub const TP_GHOST_ID: usize = B + 99;
+    pub const TP_GHOST_LEN: usize = B + 100;
+    pub const N: usize = B + 101;
 
     /// What every control is before the desk has set it: the SynthDefs'
     /// own defaults.

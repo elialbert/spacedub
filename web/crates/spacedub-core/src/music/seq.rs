@@ -306,6 +306,8 @@ pub struct SeqState {
     /// The flip (`x_plot_twist`): how the drums are flipped, and the step.
     flip_mode: usize,
     step_now: i64,
+    /// The step the tape's backwards ghost runs to.
+    ghost_until: i64,
     /// How many steps in a row the bass has been out (cut, in the airlock,
     /// or with an empty bar), and whether its next note is a return.
     bass_quiet: i64,
@@ -850,6 +852,14 @@ impl Controller {
         // off the beat and a snare or a clap off beat three are not played.)
         if self.seq.flip_mode == 1 && ((v == voice::HAT && self.seq.step_now % 4 != 0) || ((v == voice::SNARE || v == voice::CLAP) && self.seq.step_now != 8)) {
             return;
+        }
+        // (Quieter clap, `x_clap_quiet`: every clap down by up to 12 dB.)
+        let mut p = p;
+        if v == voice::CLAP {
+            let cq = self.get("x_clap_quiet");
+            if cq > 0.0 {
+                p[np::AMP] *= 0.25f64.powf(cq) as f32;
+            }
         }
         if let Some(t) = self.seq.trace.as_mut() {
             t.push((v, when, p));
@@ -1483,9 +1493,22 @@ impl Controller {
         // drum machine's.
         // (A clap that a track has now and then, `x_some_clap`, is the
         // machine's whatever the dial.)
-        let x_clap_machine = if self.get("x_clap") <= 0.0 && hash(seed, 0.0, 331.0) < self.get("x_some_clap") { 1.0 } else { self.get("x_clap_machine") };
+        // The clap from track to track (`x_clap_wander`): the share of
+        // tracks whose clap is not the preset's. Of a hundred of those, 45
+        // have it half hands and half machine, 45 have none (the snare
+        // plays) and 10 have the hands; and where a break has a clap
+        // written in, the snare has its place.
+        let cw_on = hash(seed, 0.0, 347.0) < self.get("x_clap_wander");
+        let cw_pick = hash(seed, 0.0, 349.0);
+        let x_clap_machine = if self.get("x_clap") <= 0.0 && hash(seed, 0.0, 331.0) < self.get("x_some_clap") {
+            1.0
+        } else if cw_on {
+            if cw_pick < 0.45 { 0.5 } else { 0.0 }
+        } else {
+            self.get("x_clap_machine")
+        };
         let some = |v: f64, share: f64, salt: f64| if v <= 0.0 && hash(seed, 0.0, salt) < share { 0.5 } else { v };
-        let x_clap = some(self.get("x_clap"), self.get("x_some_clap"), 331.0);
+        let x_clap = if cw_on && cw_pick >= 0.45 && cw_pick < 0.9 && self.get("x_clap") > 0.0 { 0.0 } else { some(self.get("x_clap"), self.get("x_some_clap"), 331.0) };
         // Lighter clap (`x_clap_ease`): the backbeat's clap is quieter by up
         // to 6 dB, the one on two a further 30% under the one on four, its
         // tail a third shorter, and its two bands move up and down four
@@ -2629,7 +2652,7 @@ impl Controller {
                         continue;
                     }
                     // (`x_break_clap_snare`: the snare has the clap's place.)
-                    if self.get("x_break_clap_snare") >= 0.5 {
+                    if self.get("x_break_clap_snare") >= 0.5 || cw_on {
                         let mut p = note_args();
                         p[np::AMP] = (h[2] * trim * (1.0 - (0.2 * grit)) * x_bclap) as f32;
                         p[np::TONE] = 0.85;
@@ -3277,6 +3300,15 @@ impl Controller {
                     let id = self.tick_id();
                     self.ctl_at(c::TP_SNAG_AMT, 0.09 * (1.0 - 2f64.powf(-(1.5 + (2.5 * hash(seed, bar as f64, 5903.0))) / 12.0)), t);
                     self.ctl_at(c::TP_SNAG_ID, id, t);
+                }
+                // Its backwards ghost (`x_tape_ghost`): half a bar before
+                // a throw into the echo, on this share of them, and not
+                // while one is going.
+                if x > 0.0 && self.get("x_tape_ghost") > 0.0 && (n >= self.seq.ghost_until || n <= self.seq.ghost_until - 8) && self.ghost_at(n) && hash(seed, n as f64, 5905.0) < x {
+                    self.seq.ghost_until = n + 8;
+                    let id = self.tick_id();
+                    self.ctl_at(c::TP_GHOST_LEN, 8.0 * step_dur, t);
+                    self.ctl_at(c::TP_GHOST_ID, id, t);
                 }
             }
         }
