@@ -49,6 +49,18 @@
 	// (The flip, `x_plot_twist`: with the drums at half the pace a hat off
 	// the beat and a snare or a clap off beat three are not played.)
 	var flipMode = 0, stepNow = 0, ghostUntil = 0, sideOf = ();
+	// (Just intonation, `x_just`: the sigh's notes and the swarm's are
+	// moved off the piano's tuning toward the pure intervals over the
+	// riddim's root, by this share of the way: the major third 14 cents
+	// down, the minor third 16 up, the fifth 2 up. The drone's three
+	// notes are pure already. `held` and `bloomTo`: a relay's waiting
+	// part (`x_relay_wide`), and the step a choir's bloom is over by.)
+	var justRoot = 0, held = 0, bloomTo = 0, justHz = { |hz, x|
+		if(hz > 20) {
+			var pc = ((hz.cpsmidi.round - justRoot) % 12).asInteger;
+			hz * (2 ** ([0, 11.73, 3.91, 15.64, -13.69, -1.96, -9.78, 1.96, 13.69, -15.64, 17.6, -11.73][pc] * x / 1200));
+		} { hz };
+	};
 	var micSynthAt = [0, 0, 0], argOf = { |args, key, else| var i = args.indexOf(key); if(i.notNil) { args[i + 1] } { else } };
 	var hush = false, note = { |voice, when, args|
 		if(hush.not and: { ((flipMode == 1) and: { ((voice == \hat) and: { (stepNow % 4) != 0 }) or: { [\snare, \clap].includes(voice) and: { stepNow != 8 } } }).not }) {
@@ -56,6 +68,12 @@
 			// (Quieter clap, `x_clap_quiet`: every clap down by up to 12 dB.
 			// Eli, 2026-12-31, of club 128's machine clap: "b but quieter".)
 			var cq = if(voice == \clap) { (ctx[\deskGet] !? { |g| g.(\x_clap_quiet) }) ? 0 } { 0 };
+			var xj = if(tracing or: { [\sigh, \melodica].includes(voice).not }) { 0 } { (ctx[\deskGet] !? { |g| g.(\x_just) }) ? 0 };
+			if((xj > 0) and: { (voice == \sigh) or: { ((ctx[\deskGet] !? { |g| g.(\x_lead_weird) }) ? 0) > (5 / 6) } }) {
+				args = args.copy;
+				[\freq, \from].do { |k| var i = args.indexOf(k); if(i.notNil) { args[i + 1] = justHz.(args[i + 1], xj) } };
+				{ var i = args.indexOf(\freqs); if(i.notNil) { args[i + 1] = args[i + 1].collect { |f| justHz.(f, xj) } } }.value;
+			};
 			if(cq > 0) {
 				var i = args.indexOf(\amp);
 				if(i.notNil) { args = args.copy; args[i + 1] = args[i + 1] * (0.25 ** cq) };
@@ -1462,6 +1480,8 @@
 		// voices trading, the first is 0.35 of the way to the left at full
 		// and the second as far to the right.)
 		sideOf = ();
+		justRoot = riddim[\root];
+		held = (ctx[\holdAt] !? { |f| f.(n) }) ? 0;
 		{
 			var x = get.(\x_relay_sides) ? 1;
 			if(x > 0) {
@@ -2316,6 +2336,7 @@
 					var droop = if((xCol > 0) and: { long } and: { bar.odd } and: { step >= 10 } and: { hash.(seed, at, 443) < (0.2 * xCol) }) { 3 + (4 * hash.(seed, at, 444)) } { 0 };
 					ctx[\micNote].(aM, pM, 2 ** (semi / 12), dur, amp, tn, if(xCol > 0) { pan - (0.35 * wide * xCol) } { pan }, drv, swp, rootHz, t, 0, droop);
 					if((xChoir > 0) and: { long } and: { bar.odd } and: { step >= 8 } and: { hash.(seed, bar div: 2, 449) < xChoir }) {
+						bloomTo = n + 4;
 						ctx[\micNote].(aM, pM, 2 ** ((semi + 7) / 12), dur * 1.6, amp * 0.45, -0.5, -0.75, drv, swp, rootHz, t + 0.018, 0, 0, 1);
 						ctx[\micNote].(aM, pM, 2 ** ((semi + if(hash.(seed, at, 451) < 0.6) { -12 } { 3 }) / 12), dur * 1.6, amp * 0.35, -0.5, 0.75, drv, swp, rootHz,
 							t + 0.029, 0, 0, 1);
@@ -2359,7 +2380,13 @@
 					var names = (ctx[\story2At] !? { |f| f.(n) }) ? [];
 					if(names.any { |nm| nm == "skeleton" }) { w = 1 - (0.5 * x) } { if(names.any { |nm| nm == "shadows only" }) { w = 1 + (0.25 * x) } };
 				};
+				// (`x_stereo_blooms`: and a quarter wider for the four
+				// sixteenths of a choir's bloom, and through the wash
+				// that ends the riddim.)
+				if((x > 0) and: { w == 1 } and: { (get.(\x_stereo_blooms) ? 0) >= 0.5 }
+					and: { ((n < bloomTo) and: { n >= (bloomTo - 4) }) or: { (ctx[\washAt] !? { |f| f.(n) }) ? false } }) { w = 1 + (0.25 * x) };
 				ctx[\stereoWidth] !? { |f| f.(w, t) };
+				ctx[\vocodeHold] !? { |f| f.(held == 2, t) };
 			}.value;
 			// The space chopper (`x_space_chop`): the chamber's and the echo's
 			// returns are open on the sixteenths of a figure and down by up to
@@ -2486,7 +2513,8 @@
 		// (Where the arpeggio has a block, the sequence sits it out: the
 		// two are never heard at once. In a bar of triplets the arpeggio
 		// is out and the sequence has the bar, as it always had.)
-		if((xSeq > 0) and: { inLock.not } and: { (arpOn and: { inTriplet.not }).not }) {
+		// (And it waits where a relay has the other voice's turn.)
+		if((xSeq > 0) and: { inLock.not } and: { (arpOn and: { inTriplet.not }).not } and: { held != 1 }) {
 			var sec = bar div: 16, k = n - (sec * 256);
 			var len = [7, 9, 11, 13][(hash.(seed, sec, 191) * 4).floor.asInteger.min(3)];
 			var posC = k % len, h = hash.(seed, (sec * 16) + posC, 193);

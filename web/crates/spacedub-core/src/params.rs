@@ -323,6 +323,11 @@ impl Desk {
         d.dial("x_relay_sides", Func::None);
         d.dial("x_mutate_wide", Func::None);
         d.dial("x_scale_wide", Func::None);
+        d.dial("x_listen_ripple", Func::Ctl(ctl::FX_RIPPLE, Conv::Lin));
+        d.dial("x_glitch_spare", Func::Ctl(ctl::GL_SPARE, Conv::Lin));
+        d.dial("x_just", Func::None);
+        d.dial("x_stereo_blooms", Func::None);
+        d.dial("x_relay_wide", Func::Regen);
         for k in ["x_mic_collage", "x_mic_choir", "x_stereo_story", "x_space_chop", "x_world_rhythm", "x_mutate", "x_exotic_scale", "x_wildcard"] {
             d.dial(k, Func::None);
         }

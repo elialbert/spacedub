@@ -204,7 +204,15 @@ pub mod ctl {
     pub const VC_MUTE: usize = B + 101;
     pub const FX_THROWS: usize = B + 102;
     pub const FX_FLARE_ID: usize = B + 103;
-    pub const N: usize = B + 104;
+    /// The five the critique's fixes had left (2027-01-01; each 0 at rest):
+    /// `x_listen_ripple`, the bass's level on the tunnels and the chords'
+    /// phaser; `x_glitch_spare`, the catch leaves the kick and the bass;
+    /// and the vocoder waiting while a relay's other voice has its turn
+    /// (`x_relay_wide`; the sequencer's).
+    pub const FX_RIPPLE: usize = B + 104;
+    pub const GL_SPARE: usize = B + 105;
+    pub const VC_HOLD: usize = B + 106;
+    pub const N: usize = B + 107;
 
     /// What every control is before the desk has set it: the SynthDefs'
     /// own defaults.

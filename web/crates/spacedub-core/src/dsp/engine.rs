@@ -576,6 +576,8 @@ impl Engine {
         let taps = [heard(&self.in_bus[0], open[0]), heard(&self.in_bus[3], open[1]), heard(&self.in_bus[4], open[2]), heard(&self.in_bus[5], open[3]), heard(&self.in_bus[10], open[4])];
         let bussed = self.drum_bus.wanted(&self.ctl);
         let mut drums: Stereo = ZERO;
+        let mut ex: Stereo = ZERO;
+        let spare = self.ctl[ctl::GL_ON] > 1e-4 && self.ctl[ctl::GL_SPARE] > 1e-4;
         for i in 0..S_ECHO {
             // The spread (`x_spread`): the strip to its own place between
             // the speakers, at equal power. At 0 nothing is touched.
@@ -607,8 +609,20 @@ impl Engine {
             }
             let c = &self.ctl[ctl::strip(i, 0)..ctl::strip(i + 1, 0)];
             let was = desk;
+            // (The bass's ripple on the chords' phaser: the stab, the skank
+            // and the organ.)
+            self.strips[i].rip = if (6..=8).contains(&i) { self.listen.ripple } else { 0.0 };
             self.strips[i].process(&self.in_bus[i], self.live[i], c, &mut desk, &mut sends, sr);
             self.level_pk[i] = self.level_pk[i].max(added(&was, &desk));
+            // (What the three bass strips and the kick's put on the desk,
+            // for the glitch catch to spare.)
+            if i <= 3 && spare {
+                for ch in 0..2 {
+                    for k in 0..SUB {
+                        ex[ch][k] += desk[ch][k] - was[ch][k];
+                    }
+                }
+            }
             if bussed && DRUM_STRIPS.contains(&i) {
                 for ch in 0..2 {
                     for k in 0..SUB {
@@ -650,8 +664,8 @@ impl Engine {
         // and return feedback such as echo.send_chamber) and comes back on
         // the chamber's return; the tunnel is across echo and chamber.
         self.cloud.process(&fx_in[2], &self.ctl, &mut self.in_bus[S_CHAMBER]);
-        self.tunnels[0].process(&mut self.in_bus[S_ECHO], &self.ctl);
-        self.tunnels[1].process(&mut self.in_bus[S_CHAMBER], &self.ctl);
+        self.tunnels[0].process(&mut self.in_bus[S_ECHO], &self.ctl, self.listen.ripple);
+        self.tunnels[1].process(&mut self.in_bus[S_CHAMBER], &self.ctl, self.listen.ripple);
         // The ring modulator after the echo's tunnel: it has its ringing too.
         self.ring_mod.process(&mut self.in_bus[S_ECHO], &self.ctl);
         // On the returns after it: the listening effects, the three bands,
@@ -696,7 +710,7 @@ impl Engine {
         // ---- desk out, calibration tones, master ------------------------
         // The singing drums, straight to the desk; the glitch catch across it.
         self.resonator.process(&taps[3], &taps[2], &taps[4], &self.ctl, &mut desk, sr);
-        self.glitch.process(&mut desk, self.ctl[ctl::GL_ON] > 1e-4, &self.ctl, sr);
+        self.glitch.process(&mut desk, &ex, self.ctl[ctl::GL_ON] > 1e-4, &self.ctl, sr);
         self.desk_out.process(&mut desk, &self.ctl);
         let mut cal: Stereo = ZERO;
         let mut cal_freq = 0.0;

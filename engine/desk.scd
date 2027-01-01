@@ -70,7 +70,7 @@
 	// tunnel (a pair of damped combs) across the echo's and the chamber's
 	// returns. See "Contemporary dub" in spec.md.
 	var cloud, cloudBuf, cloudAwake = false, cloudShifted = false, tunnels, ring, freezeSet, rumble;
-	var gateOf, specPans, chops, resonator, glitch, glitchBuf, listenA, listenB, vocodeInst, chopNow = 1, widthNow = 1, tonesNow = [], moveNow = 0, sideNow = 1;
+	var gateOf, specPans, chops, resonator, glitch, glitchBuf, listenA, listenB, vocodeInst, chopNow = 1, widthNow = 1, tonesNow = [], moveNow = 0, sideNow = 1, holdNow = false;
 	// New ground, batch 2: the chorus on the chord strips.
 	var choruses;
 	// New ground, batch 4: the gated room on the snare's strip, and its
@@ -236,7 +236,7 @@
 	SynthDef(\sdStrip, { |in = 0, out = 0, busE = 0, busS = 0, busC = 0,
 			fader = 1, mute = 0, hpf = 20, pre = 0, throwLvl = 1,
 			sendE = 0, sendS = 0, sendC = 0, throwE = 0, throwS = 0, throwC = 0,
-			ride = 1, t_duck = 0, duckAmt = 0, shelf = 0, phaser = 0, phRate = 0.18, phFb = 0, lvBus = 0, bal = 0, orbit = 0, orbSecs = 20, side = 0, gateBus = 0|
+			ride = 1, t_duck = 0, duckAmt = 0, shelf = 0, phaser = 0, phRate = 0.18, phFb = 0, lvBus = 0, bal = 0, orbit = 0, orbSecs = 20, side = 0, gateBus = 0, exBus = 0, ex = 0, rip = 0|
 		// (`orbit`, `x_stereo_move`: the strip drifts round its place, this
 		// far either way, once in `orbSecs`.)
 		var sig, filt, post, src, useHpf, preL, toDesk, lvTr,
@@ -280,11 +280,15 @@
 		// the most (g = 0.7), against 3 without. At 0 the chain is switched
 		// past the filter and is exactly as it was.
 		{
+			// (`rip`, `x_listen_ripple`: the bass's level, which moves the
+			// notches up by as much as a third of their place. At 0 they
+			// are where they were.)
+			var ripK = 1 + (0.35 * rip.clip(0, 1));
 			var rate = phRate.clip(0.02, 4), lfo = SinOsc.ar(rate, [0, 0.5pi]);
-			var k = (pi * lfo.linexp(-1, 1, 350, 2600) / SampleRate.ir).tan, ap = sig;
+			var k = (pi * lfo.linexp(-1, 1, 350, 2600) * ripK / SampleRate.ir).tan, ap = sig;
 			var g = Lag.kr(phFb.clip(0, 0.7), 0.1), fbOn = g > 0.0005, r = g.max(0.000001) ** (1 / 6);
 			// The same sweep at control rate, for the loop's coefficients.
-			var kk = (pi * SinOsc.kr(rate, [0, 0.5pi]).linexp(-1, 1, 350, 2600) / SampleRate.ir).tan, res;
+			var kk = (pi * SinOsc.kr(rate, [0, 0.5pi]).linexp(-1, 1, 350, 2600) * ripK / SampleRate.ir).tan, res;
 			k = (k - 1) / (k + 1);
 			kk = (kk - 1) / (kk + 1);
 			6.do { ap = FOS.ar(ap, k, 1, k.neg) };
@@ -307,6 +311,9 @@
 		src = (sig * preL) + (post * (1 - preL));
 		toDesk = post * Lag.kr(ride.clip(0, 1), 0.06);
 		Out.ar(out, toDesk);
+		// (What the kick's and the three bass strips put on the desk, beside
+		// it, for the glitch catch to leave alone: `x_glitch_spare`.)
+		Out.ar(exBus, toDesk * ex);
 		// How open the strip is (its mute and the conductor's ride, not
 		// its fader), for the machines that listen to what comes into it:
 		// they hear nothing of a strip that is cut or faded out.
@@ -505,10 +512,12 @@
 	// and a half after its input is closed, as the rumble does, so that the
 	// combs are empty by then: paused full, they played what they held, in
 	// the old key, when the dial next came up.
-	SynthDef(\sdTunnel, { |bus = 0, mix = 0, tune = 0.35, rootHz = 49|
+	// (`rip`, `x_listen_ripple`: the bass's level, which opens the loop's
+	// low-pass as 15% more of `tune` would and leaves the tuning alone.)
+	SynthDef(\sdTunnel, { |bus = 0, mix = 0, tune = 0.35, rootHz = 49, rip = 0|
 		var in = In.ar(bus, 2), m = Lag.kr(mix.clip(0, 1), 0.1), t = tune.clip(0, 1);
 		var off = (m <= 0.0001) * (mix <= 0.0001);
-		var x = HPF.ar(HPF.ar(in, 160), 160), fb = (0.35 + (0.42 * m)).min(0.77), lpHz = 1800 + (1700 * t);
+		var x = HPF.ar(HPF.ar(in, 160), 160), fb = (0.35 + (0.42 * m)).min(0.77), lpHz = 1800 + (1700 * (t + (0.15 * rip.clip(0, 1))));
 		var fixed = 0.042 * ((14 / 42) ** (t * 2).min(1));
 		var hz = rootHz.clip(30, 80) * Select.kr(t > 0.75, [4, 8]);
 		var hzs = [hz, hz * Select.kr(t > 0.75, [1.013, 1.5])], times, loop, y, d;
@@ -884,8 +893,12 @@
 	// it again: nothing later than the catch is read). 1: left, right, left, and a low-pass that closes
 	// from 5 kHz to 700 Hz. 2: every other repeat backwards. 3: as it is.
 	// What is under 180 Hz is not touched.
-	SynthDef(\sdGlitch, { |bus = 0, buf = 0, t_catch = 0, len = 0.125, reps = 4, mode = 0|
-		var in = In.ar(bus, 2), hi = HPF.ar(HPF.ar(in, 180), 180), frames = BufFrames.kr(buf);
+	// (`spare`, `x_glitch_spare`: what the kick's strip and the three bass
+	// strips put on the desk is taken out of what is kept and of what is
+	// replaced, so the kick's click and the bass's harmonics play on
+	// through a catch. Their echoes are caught with the rest.)
+	SynthDef(\sdGlitch, { |bus = 0, buf = 0, t_catch = 0, len = 0.125, reps = 4, mode = 0, exBus = 0, spare = 0|
+		var in = In.ar(bus, 2), hi = HPF.ar(HPF.ar(in - (In.ar(exBus, 2) * Lag.kr(spare.clip(0, 1), 0.05)), 180), 180), frames = BufFrames.kr(buf);
 		var wr = Phasor.ar(0, 1, 0, frames);
 		var ln = Latch.kr(len, t_catch).clip(0.01, 0.6), n = Latch.kr(reps, t_catch).clip(1, 16), md = Latch.kr(mode, t_catch).round;
 		var env = EnvGen.ar(Env([0, 1, 1, 0], [0.004, ((ln * n) - 0.008).max(0.004), 0.004]), t_catch);
@@ -918,7 +931,7 @@
 	// `t_flare` as one starts, and it is held for `flareLen`, the echo's
 	// time, so that the first repeat of what was thrown is the one that
 	// turns to metal.)
-	SynthDef(\sdListenB, { |inSnare = 0, inBass = 0, echoBus = 0, chamberBus = 0, mix = 0, gSnare = 0, gBass = 0, throws = 0, t_flare = 0, flareLen = 0.3|
+	SynthDef(\sdListenB, { |inSnare = 0, inBass = 0, echoBus = 0, chamberBus = 0, mix = 0, gSnare = 0, gBass = 0, throws = 0, t_flare = 0, flareLen = 0.3, ripBus = 0, ripple = 0|
 		var m = Lag.kr(mix.clip(0, 1), 0.1), off = m <= 0.0001;
 		var sn = In.ar(inSnare, 2) * In.kr(gSnare), bs = In.ar(inBass, 2) * In.kr(gBass), e = In.ar(echoBus, 2), c = In.ar(chamberBus, 2);
 		var hit = Amplitude.kr((sn[0] + sn[1]) * 0.5, 0.001, 0.05) > 0.06;
@@ -932,6 +945,9 @@
 		PauseSelf.kr(off * (Sweep.kr(off) > 0.5));
 		ReplaceOut.ar(echoBus, e + ((wet - e) * flare));
 		ReplaceOut.ar(chamberBus, BHiShelf.ar(c, 3500, 1, (low * 14).clip(0, 1) * 4 * m));
+		// (`ripple`, `x_listen_ripple`: the same level for the tunnels and
+		// the chords' phaser to move by.)
+		Out.kr(ripBus, (low * 14).clip(0, 1) * m * ripple.clip(0, 1));
 	}).add;
 
 	// The vocoder as an instrument (`x_vocode_inst`, `x_vocode_src`;
@@ -950,7 +966,7 @@
 	// not to be heard itself, `x_vocode_mute`: its notes come here and
 	// not to its strip, and only open the bands.)
 	SynthDef(\sdVocodeInst, { |inMic = 0, inHat = 0, inSnare = 0, inPerc = 0, out = 0, mix = 0, src = 0, f0 = 0, f1 = 0, f2 = 0, f3 = 0,
-			t_step = 0, vowel = 0, stepDur = 0.12, gMic = 0, gHat = 0, gSnare = 0, gPerc = 0, inVoc = 0|
+			t_step = 0, vowel = 0, stepDur = 0.12, gMic = 0, gHat = 0, gSnare = 0, gPerc = 0, inVoc = 0, hold = 0|
 		var m = Lag.kr(mix.clip(0, 1), 0.1), off = m <= 0.0001;
 		var bands = Array.geom(18, 170, (7200 / 170) ** (1 / 17));
 		var mic = (In.ar(inMic, 2) * In.kr(gMic)) + In.ar(inVoc, 2), h = In.ar(inHat, 2) * In.kr(gHat), sn = In.ar(inSnare, 2) * In.kr(gSnare), pc = In.ar(inPerc, 2) * In.kr(gPerc);
@@ -973,7 +989,9 @@
 			BPF.ar(car, f * 0.8, 0.16) * Amplitude.ar(BPF.ar(mod, f, 0.16), 0.005, 0.06);
 		});
 		sig = LPF.ar(HPF.ar(HPF.ar(LeakDC.ar(sig, 0.9995), 180), 180), 4500);
-		sig = (sig * 24).tanh * 0.5 * m;
+		// (`hold`: it waits while a relay's other voice has its turn,
+		// `x_relay_wide`.)
+		sig = (sig * 24).tanh * 0.5 * m * (1 - Lag.kr(hold.clip(0, 1), 0.03));
 		PauseSelf.kr(off * (Sweep.kr(off) > 0.5));
 		Out.ar(out, sig ! 2);
 	}).add;
@@ -1152,6 +1170,10 @@
 			// and where the voice goes when only the vocoder is to hear it.
 			ctx[\gateBus] = Bus.control(s, stripNames.size);
 			ctx[\vocBus] = Bus.audio(s, 2);
+			// (Beside the desk: the kick and the bass for the glitch catch to
+			// spare, and the bass's level for the ripple.)
+			ctx[\exBus] = Bus.audio(s, 2);
+			ctx[\ripBus] = Bus.control(s, 1);
 			fbBus = fxNames.collect { Bus.audio(s, 2) };
 
 			// One synth plays every tape file from one trigger, so stems
@@ -1179,9 +1201,11 @@
 				strips[n] = Synth(\sdStrip, [
 					\in, inBus[n], \out, if(drumNames.includes(n)) { drumBus } { deskBus },
 					\busE, buses[0], \busS, buses[1], \busC, buses[2],
-					\lvBus, levelBus.index + i, \gateBus, ctx[\gateBus].index + i
+					\lvBus, levelBus.index + i, \gateBus, ctx[\gateBus].index + i,
+					\exBus, ctx[\exBus], \ex, if([\kick, \bass, \growl, \mid].includes(n)) { 1 } { 0 }
 				], if(isRet) { retGroup } { stripGroup });
 			};
+			[\stab, \skank, \organ].do { |n| strips[n] !? { |st| st.map(\rip, ctx[\ripBus]) } };
 			// The drum bus, after every source strip and before the effects.
 			drumSynth = Synth(\sdDrumBus, [\in, drumBus, \out, deskBus], stripGroup, \addToTail);
 			// In-place ahead of the kick strip so kick.mute and kick.hpf govern the rumble too.
@@ -1202,6 +1226,7 @@
 			// (e.g. echo.send_chamber), just as the chamber does.
 			cloud = Synth(\sdCloud, [\inBus, sendBus[2], \fbBus, fbBus[2], \out, inBus[\chamber], \buf, cloudBuf], fxGroup, \addToTail);
 			tunnels = [\echo, \chamber].collect { |n| Synth(\sdTunnel, [\bus, inBus[n]], fxGroup, \addToTail) };
+			tunnels.do { |t| t.map(\rip, ctx[\ripBus]) };
 			// The ring modulator after the echo's tunnel, so that it has the
 			// tunnel's ringing too.
 			ring = Synth(\sdRingMod, [\bus, inBus[\echo]], fxGroup, \addToTail);
@@ -1210,7 +1235,7 @@
 			// MORE_CREATIVE_SOUNDS.md. On the returns, after the ring
 			// modulator: the listening effects, the three bands, the chopper.
 			listenB = Synth(\sdListenB, [\inSnare, inBus[\snare], \inBass, inBus[\bass], \echoBus, inBus[\echo], \chamberBus, inBus[\chamber],
-				\gSnare, gateOf.(\snare), \gBass, gateOf.(\bass)], fxGroup, \addToTail);
+				\gSnare, gateOf.(\snare), \gBass, gateOf.(\bass), \ripBus, ctx[\ripBus]], fxGroup, \addToTail);
 			specPans = [\echo, \chamber].collect { |n| Synth(\sdSpecPan, [\bus, inBus[n]], fxGroup, \addToTail) };
 			chops = [\echo, \chamber].collect { |n| Synth(\sdChop, [\bus, inBus[n]], fxGroup, \addToTail) };
 			// Ahead of the effects: the drums into the spring's send.
@@ -1226,7 +1251,7 @@
 				\inVoc, ctx[\vocBus]], stripGroup, \addToHead);
 			// The glitch catch, across the desk's bus ahead of the way out.
 			glitchBuf = Buffer.alloc(s, (s.sampleRate * 2).asInteger, 2);
-			glitch = Synth(\sdGlitch, [\bus, deskBus, \buf, glitchBuf], deskOut, \addBefore);
+			glitch = Synth(\sdGlitch, [\bus, deskBus, \buf, glitchBuf, \exBus, ctx[\exBus]], deskOut, \addBefore);
 			glitch.run(false);
 
 			// ---- the parameter table -------------------------------------
@@ -1452,6 +1477,17 @@
 			add.(\x_mutate_wide, 0, 1, 1, { });
 			add.(\x_scale_wide, 0, 1, 1, { });
 			add.(\x_listen_throws, 0, 1, 0, { |v| listenB.set(\throws, v) });
+			// (The five the critique's fixes had left, 2027-01-01, each 0 at
+			// rest: the bass's level on the tunnels and the chords' phaser;
+			// the catch that leaves the kick and the bass; a relay of the
+			// acid line or the vocoder; just intonation on the sigh and the
+			// swarm; the stereo story on a choir's bloom and the wash.)
+			add.(\x_listen_ripple, 0, 1, 0, { |v| listenB.set(\ripple, v) });
+			add.(\x_glitch_spare, 0, 1, 0, { |v| glitch.set(\spare, v) });
+			[\x_just, \x_stereo_blooms].do { |k| add.(k, 0, 1, 0, { }) };
+			ctx[\vocodeHold] = { |on, when = 0.05|
+				if(on != holdNow) { holdNow = on; s.sendBundle(when.max(0.01), vocodeInst.setMsg(\hold, if(on) { 1 } { 0 })) };
+			};
 			ctx[\listenFlare] = { |when = 0.05|
 				s.sendBundle(when.max(0.01), listenB.setMsg(\flareLen, values['echo.time'] ? 0.31, \t_flare, 1));
 			};

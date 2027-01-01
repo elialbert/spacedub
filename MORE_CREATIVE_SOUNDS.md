@@ -1184,19 +1184,34 @@ engine), and the spring's share of the listening effects.
 - The wildcard draws no guest made of the drums where Beatless is at a
   half or more. `sdChop` pauses itself when open.
 
-**Left, and why**
+**Left at first, then built on 2027-01-01**
 
-- The relay with the vocoder or the acid line as a voice: neither is
-  something the script lets in and out; it would be a new kind of
-  gesture. The lead and the horn trade where there is no recording.
-- The bass's ripple on the tunnel and the phaser: it still lifts the
-  chamber above 3.5 kHz. The tunnel's one dial also chooses its tuning,
-  so a nudge to it changes the pitch it rings at.
-- Microtonal drift on the drone, the sigh and the swarm: the spec does
-  not say what is detuned by how much.
-- The stereo story on choir blooms and washes.
-- The glitch catch is still across the whole desk over 180 Hz, the
-  kick's click and the bass's harmonics with it: taking those out is a
-  second desk bus.
+The reasons given here for leaving five parts were that each was more
+work, and for the drift that the spec gave no amounts. Eli asked
+whether that was reason enough; it was not, and they are built, each
+with a dial that rests at 0 (`spec.md`, "The five the creative batch had
+left"):
+
+- `x_relay_wide`: a relay where there is no recording has the acid
+  sequence as its first voice where that is up, or else the vocoder as
+  an instrument, and the lead answers. The script says where the
+  sequence or the vocoder waits (a new gesture, `hold`).
+- `x_listen_ripple`: the bass's level brightens the tunnel's ringing
+  (its loop's low-pass, not its tuning) and moves the chords' phaser
+  up. The chamber's lift stays as it was.
+- `x_just`: the sigh's notes and the swarm's toward pure intervals over
+  the root (the major third 14 cents down, the minor third 16 up). The
+  drone's notes were pure already. The amounts are the agent's.
+- `x_stereo_blooms`: a quarter wider for a choir's bloom and through
+  the wash.
+- `x_glitch_spare`: the kick's strip and the three bass strips play on
+  through a catch. Their echoes are caught, and so is what the drum
+  bus adds to the kick.
+
+Not in these: the acid line and the vocoder have no side in a relay
+(the lead is to the right, they stay where they are), and a bloom's
+width is the four sixteenths after its shadows start, not their whole
+length.
+
 - The fakeout (q262) and `acid throat`'s lead (q274) are questions for
   him, in `docs/LISTENING.md`.

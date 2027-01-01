@@ -309,6 +309,14 @@ pub struct SeqState {
     /// A relay's sides (`x_relay_sides`): where the voice, the lead and
     /// the horn are put while the script has two of them trading.
     side_of: [Option<f64>; 3],
+    /// A relay's waiting part (`x_relay_wide`: 1 the acid line, 2 the
+    /// vocoder), and whether the vocoder has been told; the step a choir's
+    /// bloom is over by (`x_stereo_blooms`); the riddim's root, for
+    /// `x_just`.
+    held: usize,
+    hold_sent: bool,
+    bloom_to: i64,
+    just_root: f64,
     /// The step the tape's backwards ghost runs to.
     ghost_until: i64,
     /// How many steps in a row the bass has been out (cut, in the airlock,
@@ -880,6 +888,22 @@ impl Controller {
         // stretches in which the lead's notes are played by a loop of a
         // recording, where there is one, and not by the band; over a half
         // the pad's chords have a quiet layer of it. See seq.scd.)
+        // (Just intonation, `x_just`: the sigh's notes and the swarm's are
+        // moved toward the pure intervals over the riddim's root.)
+        if v == voice::SIGH || v == voice::MELODICA {
+            let xj = self.get("x_just");
+            if xj > 0.0 && (v == voice::SIGH || self.get("x_lead_weird") > (5.0 / 6.0)) {
+                let root = self.seq.just_root;
+                let at: &[usize] = if v == voice::SIGH { &[np::F0, np::F0 + 1, np::F0 + 2, np::F0 + 3] } else { &[np::FREQ, np::FROM] };
+                for &i in at {
+                    let hz = p[i] as f64;
+                    if hz > 20.0 {
+                        let pc = (prng::cpsmidi(hz).round() - root).rem_euclid(12.0) as usize;
+                        p[i] = (hz * 2f64.powf([0.0, 11.73, 3.91, 15.64, -13.69, -1.96, -9.78, 1.96, 13.69, -15.64, 17.6, -11.73][pc.min(11)] * xj / 1200.0)) as f32;
+                    }
+                }
+            }
+        }
         let xs = self.get("x_mic_synth");
         let (a, pos, turn) = self.seq.ms_at;
         let g = |x: f32, d: f64| if x.is_nan() { d } else { x as f64 };
@@ -1795,6 +1819,8 @@ impl Controller {
         // (The relay's sides: the first voice 0.35 of the way to the left
         // at full, the second as far to the right.)
         self.seq.side_of = [None; 3];
+        self.seq.held = self.hold_at(n);
+        self.seq.just_root = r.root as f64;
         let x_sides = self.get("x_relay_sides");
         if x_sides > 0.0 {
             for g in self.reveals_at(n) {
@@ -3220,6 +3246,7 @@ impl Controller {
                     let droop = if x_col > 0.0 && long && odd_bar && step >= 10 && hash(seed, at, 443.0) < (0.2 * x_col) { 3.0 + (4.0 * hash(seed, at, 444.0)) } else { 0.0 };
                     self.mic_note(a_m, p_m, tune(semi), dur, amp, tn, if x_col > 0.0 { pan - (0.35 * wide * x_col) } else { pan }, drv, swp, root_hz, t, 0.0, droop, 0.0);
                     if x_choir > 0.0 && long && odd_bar && step >= 8 && hash(seed, half, 449.0) < x_choir {
+                        self.seq.bloom_to = n + 4;
                         self.mic_note(a_m, p_m, tune(semi + 7.0), dur * 1.6, amp * 0.45, -0.5, -0.75, drv, swp, root_hz, t + 0.018, 0.0, 0.0, 1.0);
                         let other = if hash(seed, at, 451.0) < 0.6 { -12.0 } else { 3.0 };
                         self.mic_note(a_m, p_m, tune(semi + other), dur * 1.6, amp * 0.35, -0.5, 0.75, drv, swp, root_hz, t + 0.029, 0.0, 0.0, 1.0);
@@ -3278,6 +3305,17 @@ impl Controller {
                     } else if names.iter().any(|s| s == "shadows only") {
                         w = 1.0 + (0.25 * x);
                     }
+                }
+                // (`x_stereo_blooms`: and a quarter wider for the four
+                // sixteenths of a choir's bloom, and through the wash that
+                // ends the riddim.)
+                if x > 0.0 && w == 1.0 && self.get("x_stereo_blooms") >= 0.5 && ((n < self.seq.bloom_to && n >= self.seq.bloom_to - 4) || self.wash_at(n)) {
+                    w = 1.0 + (0.25 * x);
+                }
+                let hold = self.seq.held == 2;
+                if hold != self.seq.hold_sent {
+                    self.seq.hold_sent = hold;
+                    self.ctl_at(c::VC_HOLD, if hold { 1.0 } else { 0.0 }, t);
                 }
                 if (w - self.seq.width_now.unwrap_or(1.0)).abs() > 0.0001 {
                     self.seq.width_now = Some(w);
@@ -3444,7 +3482,8 @@ impl Controller {
         // (Where the arpeggio has a block, the sequence sits it out: the
         // two are never heard at once. In a bar of triplets the arpeggio
         // is out and the sequence has the bar, as it always had.)
-        if x_seq > 0.0 && !in_lock && !(arp_on && !in_triplet) {
+        // (And it waits where a relay has the other voice's turn.)
+        if x_seq > 0.0 && !in_lock && !(arp_on && !in_triplet) && self.seq.held != 1 {
             let sec = bar.div_euclid(16);
             let k = n - (sec * 256);
             let len: i64 = [7, 9, 11, 13][((hash(seed, sec as f64, 191.0) * 4.0).floor() as usize).min(3)];

@@ -205,6 +205,11 @@ const CASES: &[Case] = &[
     Case { n: 96, preset: "dubstep", unix: 1798329600.0, sets: &[("x_bass_unlock", 1.0), ("feel_restless", 1.0), ("feel_bass", 19.0)], station: None },
     Case { n: 97, preset: "dubstep", unix: 1798322400.0, sets: &[("x_bass_unlock", 1.0), ("feel_restless", 1.0), ("feel_bass", 20.0)], station: None },
     Case { n: 98, preset: "deep house", unix: 1798329600.0, sets: &[("x_bass_unlock", 1.0), ("feel_restless", 1.0), ("feel_bass", 14.0)], station: None },
+    // A wide relay (`x_relay_wide`, 2027-01-01): the acid line and the lead,
+    // and with no sequence the vocoder and the lead.
+    Case { n: 99, preset: "techno", unix: 1798315200.0, sets: &[("x_relay", 1.0), ("x_relay_wide", 1.0), ("x_seq", 0.8)], station: None },
+    Case { n: 100, preset: "techno", unix: 1798315200.0, sets: &[("x_relay", 1.0), ("x_relay_wide", 1.0), ("x_seq", 0.0), ("x_vocode_inst", 0.5)], station: None },
+    Case { n: 101, preset: "acid throat", unix: 1798329600.0, sets: &[("x_relay", 1.0), ("x_relay_wide", 1.0)], station: None },
 ];
 
 /// The repository's config with the presets as they were when the
@@ -683,6 +688,8 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 117, preset: "techno", unix: 1798315200.0, bar: 16, bars: 48, sets: &[("x_bass_unlock", 1.0), ("feel_restless", 1.0), ("x_bass_notes", 1.0), ("x_bass_turn", 1.0)] },
     Passage { n: 118, preset: "dub plate", unix: 1798315200.0, bar: 16, bars: 48, sets: &[("x_bass_notes", 1.0), ("x_bass_turn", 0.4), ("x_chords_more", 1.0)] },
     Passage { n: 119, preset: "dubstep", unix: 1798315200.0, bar: 16, bars: 48, sets: &[("x_bass_notes", 1.0), ("x_chords_more", 1.0), ("x_bass_unlock", 0.8), ("x_key", 1.0)] },
+    // The acid line waiting its turns in a wide relay.
+    Passage { n: 120, preset: "techno", unix: 1798315200.0, bar: 16, bars: 48, sets: &[("x_relay", 1.0), ("x_relay_wide", 1.0), ("x_seq", 0.8), ("x_melodica", 1.0)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

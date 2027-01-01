@@ -22,6 +22,9 @@ fn krate(sr: f32) -> f32 {
 /// One channel strip: the duck, the low shelf, the sweepable high-pass,
 /// the phaser, fader and mute, and three sends.
 pub struct Strip {
+    /// `x_listen_ripple`: the bass's level, which moves the phaser's
+    /// notches up by as much as a third (the chords' strips; 0 elsewhere).
+    pub rip: f32,
     duck: Env,
     duck_on: bool,
     shelf_lag: Lag,
@@ -86,6 +89,7 @@ impl Strip {
     pub fn new(sr: f32) -> Strip {
         let kr = krate(sr);
         Strip {
+            rip: 0.0,
             duck: Env::default(),
             duck_on: false,
             shelf_lag: Lag::new(0.1, kr),
@@ -244,12 +248,12 @@ impl Strip {
         if ph_on {
             let r = (g.max(0.000001) as f64).powf(1.0 / 6.0);
             for ch in 0..2 {
-                let hz = linexp(fast_sin(self.ph_lfo[ch]), -1.0, 1.0, 350.0, 2600.0);
+                let hz = linexp(fast_sin(self.ph_lfo[ch]), -1.0, 1.0, 350.0, 2600.0) * (1.0 + 0.35 * self.rip);
                 let k = (PI * hz as f64 / sr as f64).tan();
                 let k = (k - 1.0) / (k + 1.0);
                 if !self.ph_k[ch].init {
                     // Start from where the sweep was a block ago.
-                    let hz0 = linexp(fast_sin(lfo0[ch]), -1.0, 1.0, 350.0, 2600.0);
+                    let hz0 = linexp(fast_sin(lfo0[ch]), -1.0, 1.0, 350.0, 2600.0) * (1.0 + 0.35 * self.rip);
                     let k0 = (PI * hz0 as f64 / sr as f64).tan();
                     self.ph_k[ch].target((k0 - 1.0) / (k0 + 1.0));
                 }
@@ -779,12 +783,14 @@ impl Tunnel {
             sr,
         }
     }
-    pub fn process(&mut self, io: &mut Stereo, c: &[f32]) {
+    pub fn process(&mut self, io: &mut Stereo, c: &[f32], rip: f32) {
         let sr = self.sr;
         let want = clipf(c[ctl::TN_MIX], 0.0, 1.0);
         let m = self.mix_lag.next(want);
         let t = clipf(c[ctl::TN_TUNE], 0.0, 1.0);
-        let lp_hz = 1800.0 + (1700.0 * t);
+        // (`rip`, `x_listen_ripple`: the bass's level opens the loop's
+        // low-pass as 15% more of the tuning dial would.)
+        let lp_hz = 1800.0 + (1700.0 * (t + 0.15 * clipf(rip, 0.0, 1.0)));
         // The cavity: a fixed size, or tuned to the riddim's root.
         let fixed = 0.042 * (14.0f32 / 42.0).powf((t * 2.0).min(1.0));
         let hz = clipf(c[ctl::TN_ROOT], 30.0, 80.0) * if t > 0.75 { 8.0 } else { 4.0 };

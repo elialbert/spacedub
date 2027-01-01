@@ -913,3 +913,27 @@ under "Bass notes", 16 to 32 bars each:
 
 And q286 to q292 are the open questions of the critique's fixes (above).
 Nothing goes into a preset until he answers.
+
+## 2027-01-01: the chopper on more presets, and the five left over
+
+**q319 to q337, "chopped space, more presets".** He said of q254 "a
+sweet technique and we need a lot more of it" and of q255 "would like
+25-50 range", and asked for it in wander on more presets. Each question
+is a preset with the chopper at 0, 25% and 50%, wander off. A yes is
+`x_space_chop` 0.4 in that preset (the wander's range for it is 25 to
+50 already, on every preset that has the dial up). Twelve clips are
+without the conductor; on dub plate, steppers, dubstep, deep 140,
+halftime, jungle dub and digital dub the returns are empty until a
+throw, so those have the hands on and sixteen bars. Ambient dub is not
+asked: it is beatless and the chopper does not run.
+
+**q338 to q347, "The five left over".** `x_listen_ripple` (q338 iron
+tunnel, q339 techno), `x_glitch_spare` (q340 techno, q341 footwork, the
+clips of q259 and q260), `x_relay_wide` (q342 acid throat, the acid
+line; q343 techno, the vocoder), `x_just` (q344 the swarm at 0, 50 and
+100; q345 the sigh), `x_stereo_blooms` (q346 techno's wash, q347 a
+bloom on dub plate with the recordings). All five are at 0 everywhere
+until he answers. Guesses of the agent's in them: the ripple's amounts
+(15% of the tunnel's brightness, 35% of the phaser's place), the just
+intervals (five-limit, the minor seventh as 9/5), the bloom's four
+sixteenths.

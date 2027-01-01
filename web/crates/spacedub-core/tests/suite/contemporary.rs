@@ -87,7 +87,7 @@ fn tunnel_of_noise(mix: f32, tune: f32, root: f32) -> (Vec<f32>, Vec<f32>, Vec<f
             io[1][i] = v;
         }
         let d = io[0];
-        t.process(&mut io, &c);
+        t.process(&mut io, &c, 0.0);
         // After it has settled.
         if b > (2.0 * SR) as usize / SUB {
             dry.extend_from_slice(&d);

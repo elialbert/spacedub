@@ -46,6 +46,9 @@ pub enum GType {
     /// the mode).
     Ride,
     Flip,
+    /// A relay's part that always plays waits here (`x_relay_wide`; `val`
+    /// 1 the acid line, 2 the vocoder as an instrument).
+    Hold,
 }
 impl GType {
     pub fn name(self) -> &'static str {
@@ -75,6 +78,7 @@ impl GType {
             GType::Peak => "peak",
             GType::Ride => "ride",
             GType::Flip => "flip",
+            GType::Hold => "hold",
         }
     }
 }
@@ -1843,13 +1847,41 @@ impl Controller {
                 let (mut b, mut count, mut cool) = (16i64, 0, 16i64);
                 let a_v: &'static str = if has_mic && self.get("x_mic_inst") > 0.0 { "micinst" } else { "melodica" };
                 let b_v: &'static str = if a_v == "micinst" { lead_v } else { "horn" };
+                // (`x_relay_wide`: where no recording has the first voice,
+                // the acid line has it where that is up (1), or else the
+                // vocoder as an instrument (2), and the lead answers.
+                // Those two always play, so the script says where each
+                // waits.)
+                let part = if self.get("x_relay_wide") >= 0.5 && a_v != "micinst" {
+                    if self.get("x_seq") > 0.0 {
+                        1
+                    } else if self.get("x_vocode_inst") > 0.0 {
+                        2
+                    } else {
+                        0
+                    }
+                } else {
+                    0
+                };
                 while (b + 28) <= wash_start {
                     let z = [rr.next(), rr.next()];
                     if z[0] < (x_relay * 0.45) && count < 2 && b >= cool {
                         let (fa, fb) = (stp(b, 0), stp(b + 28, 0));
-                        out.retain(|g| !(g.typ == GType::Reveal && (g.voice == Some(a_v) || g.voice == Some(b_v)) && g.from < fb && g.to > fa));
-                        for (v, f, t) in [(a_v, 0, 8), (b_v, 8, 16), (a_v, 16, 18), (b_v, 18, 20), (a_v, 20, 22), (b_v, 22, 24), (a_v, 24, 28), (b_v, 24, 28)] {
-                            reveal(&mut out, v, z[1], b + f, b + t, Some(if v == a_v { -1.0 } else { 1.0 }));
+                        if part > 0 {
+                            out.retain(|g| !(g.typ == GType::Reveal && g.voice == Some(lead_v) && g.from < fb && g.to > fa));
+                            for (f, t) in [(8, 16), (18, 20), (22, 24)] {
+                                let mut g = gesture(GType::Hold, if part == 1 { "the acid line waits" } else { "the vocoder waits" }, stp(b + f, 0), stp(b + t, 0));
+                                g.val = part as f64;
+                                out.push(g);
+                            }
+                            for (f, t) in [(8, 16), (18, 20), (22, 24), (24, 28)] {
+                                reveal(&mut out, lead_v, z[1], b + f, b + t, Some(1.0));
+                            }
+                        } else {
+                            out.retain(|g| !(g.typ == GType::Reveal && (g.voice == Some(a_v) || g.voice == Some(b_v)) && g.from < fb && g.to > fa));
+                            for (v, f, t) in [(a_v, 0, 8), (b_v, 8, 16), (a_v, 16, 18), (b_v, 18, 20), (a_v, 20, 22), (b_v, 22, 24), (a_v, 24, 28), (b_v, 24, 28)] {
+                                reveal(&mut out, v, z[1], b + f, b + t, Some(if v == a_v { -1.0 } else { 1.0 }));
+                            }
                         }
                         count += 1;
                         cool = b + 48;
@@ -2766,6 +2798,12 @@ impl Controller {
         for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy", "x_breakdown", "x_break", "x_break_double", "x_break_kind", "x_break_chop", "x_rave", "x_mc_fast", "x_break_set", "x_mic_inst", "x_sit_out", "x_horn_alone", "x_spotlight", "x_relay", "x_volume_story", "x_plot_twist"] {
             key.push(round_to(self.get(k), 0.02));
         }
+        // (What a wide relay would pair: nought with `x_relay_wide` down.)
+        key.push(if self.get("x_relay_wide") >= 0.5 {
+            (if self.get("x_seq") > 0.0 { 1.0 } else { 0.0 }) + (if self.get("x_vocode_inst") > 0.0 { 2.0 } else { 0.0 })
+        } else {
+            0.0
+        });
         // The Story dials that write the script; and, where a pass reads
         // the script's targets, what makes a drop a target.
         for k in ["x_intro", "x_arc", "x_outro", "x_motif", "x_switch"] {
@@ -2995,6 +3033,19 @@ impl Controller {
 
     /// The reveals in the script at step n, for the sequencer, which plays
     /// the visitors' notes. None with the conductor off.
+    /// A relay's waiting part at a step (`x_relay_wide`): 1 the acid line,
+    /// 2 the vocoder as an instrument, 0 neither.
+    pub fn hold_at(&self, n: i64) -> usize {
+        if self.auto() {
+            self.cond.script.iter().find(|g| g.typ == GType::Hold && n >= g.from && n < g.to).map_or(0, |g| g.val as usize)
+        } else {
+            0
+        }
+    }
+    /// Whether the wash that ends the riddim has begun.
+    pub fn wash_at(&self, n: i64) -> bool {
+        self.auto() && self.cond.script.iter().any(|g| g.typ == GType::Wash && n >= g.from && n < g.to)
+    }
     /// Story 2.0: how the drums are flipped at a step (0 not, 1 at half
     /// the pace, 2 a hat between every two).
     pub fn flip_at(&self, n: i64) -> usize {
@@ -3025,7 +3076,7 @@ impl Controller {
             .cond
             .script
             .iter()
-            .filter(|g| (matches!(g.typ, GType::Ride | GType::Flip) || g.name.starts_with("second act") || g.name.starts_with("third act")) && n >= g.from && n < g.to)
+            .filter(|g| (matches!(g.typ, GType::Ride | GType::Flip | GType::Hold) || g.name.starts_with("second act") || g.name.starts_with("third act")) && n >= g.from && n < g.to)
             .map(|g| g.name.clone())
             .collect();
         v.sort();

@@ -154,11 +154,13 @@ pub struct Glitch {
     mode: usize,
     lp: [Biquad; 2],
     live: bool,
+    /// `x_glitch_spare`, over a twentieth of a second.
+    sp: Lag,
 }
 impl Glitch {
     pub fn new(sr: f32) -> Glitch {
         let n = (sr * 2.0) as usize;
-        Glitch { buf: [vec![0.0; n], vec![0.0; n]], wr: 0, hp: [[Biquad::default(); 2]; 2], id: 0.0, on: false, start: 0.0, el: 0, len: 0.0, reps: 1, mode: 0, lp: [Biquad::default(); 2], live: false }
+        Glitch { buf: [vec![0.0; n], vec![0.0; n]], wr: 0, hp: [[Biquad::default(); 2]; 2], id: 0.0, on: false, start: 0.0, el: 0, len: 0.0, reps: 1, mode: 0, lp: [Biquad::default(); 2], live: false, sp: Lag::new(0.05, sr / SUB as f32) }
     }
     fn read(&self, ch: usize, at: f64) -> f32 {
         let n = self.buf[ch].len() as f64;
@@ -169,7 +171,11 @@ impl Glitch {
         let b = self.buf[ch][(i + 1) % self.buf[ch].len()];
         a + (b - a) * f
     }
-    pub fn process(&mut self, io: &mut Stereo, wanted: bool, c: &[f32], sr: f32) {
+    /// (`ex`: what the kick's strip and the three bass strips put on the
+    /// desk, which `x_glitch_spare` takes out of what is kept and of what
+    /// is replaced, so that they play on through a catch.)
+    pub fn process(&mut self, io: &mut Stereo, ex: &Stereo, wanted: bool, c: &[f32], sr: f32) {
+        let sp = self.sp.next(clipf(c[ctl::GL_SPARE], 0.0, 1.0));
         if !wanted {
             if self.live {
                 self.live = false;
@@ -206,7 +212,7 @@ impl Glitch {
             self.lp[1].target(lpf(cut, sr));
         }
         for i in 0..SUB {
-            let hi = [two(&mut self.hp[0], io[0][i]), two(&mut self.hp[1], io[1][i])];
+            let hi = [two(&mut self.hp[0], io[0][i] - ex[0][i] * sp), two(&mut self.hp[1], io[1][i] - ex[1][i] * sp)];
             if self.on {
                 let el = self.el as f64;
                 let k = ((el / ln).floor() as usize).min(self.reps - 1);
@@ -257,6 +263,9 @@ pub struct Listen {
     shelf: [Biquad; 2],
     live: bool,
     m: f32,
+    /// `x_listen_ripple`: the bass's level, for the tunnels and the chords'
+    /// phaser a block later.
+    pub ripple: f32,
 }
 impl Listen {
     pub fn new(sr: f32) -> Listen {
@@ -267,6 +276,7 @@ impl Listen {
         self.m = self.lag.next(clipf(c[ctl::FX_LISTEN], 0.0, 1.0));
         if self.m <= 1e-4 {
             self.live = false;
+            self.ripple = 0.0;
             self.flare_id = c[ctl::FX_FLARE_ID];
             return;
         }
@@ -311,6 +321,7 @@ impl Listen {
         let f0 = if self.flare.done { 0.0 } else { self.flare.next(kr) * self.m };
         let low = self.bs.next((bass[0][0] + bass[1][0]) * 0.5);
         let sh = bhishelf(3500.0, 1.0, clipf(low * 14.0, 0.0, 1.0) * 4.0 * self.m, sr);
+        self.ripple = clipf(low * 14.0, 0.0, 1.0) * self.m * clipf(c[ctl::FX_RIPPLE], 0.0, 1.0);
         for k in 0..SUB {
             let s = self.osc.next(420.0, 1.0 / sr) * 1.4;
             for ch in 0..2 {
@@ -337,6 +348,7 @@ impl Listen {
 #[derive(Clone)]
 pub struct VocodeInst {
     lag: Lag,
+    hold: Lag,
     ana: [Biquad; 18],
     syn: [Biquad; 18],
     amp: [Amplitude; 18],
@@ -362,6 +374,7 @@ impl VocodeInst {
         let kr = sr / SUB as f32;
         VocodeInst {
             lag: Lag::new(0.1, kr),
+            hold: Lag::new(0.03, kr),
             ana: [Biquad::default(); 18],
             syn: [Biquad::default(); 18],
             amp: [Amplitude::default(); 18],
@@ -391,6 +404,8 @@ impl VocodeInst {
             return false;
         }
         let isr = 1.0 / sr;
+        // (It waits while a relay's other voice has its turn.)
+        let hold = 1.0 - self.hold.next(clipf(c[ctl::VC_HOLD], 0.0, 1.0));
         if !self.live {
             self.live = true;
             let ratio = (7200.0f32 / 170.0).powf(1.0 / 17.0);
@@ -461,7 +476,7 @@ impl VocodeInst {
                 s += self.syn[b].next(car) * self.amp[b].next(self.ana[b].next(md));
             }
             let s = self.lp.next(two(&mut self.hp, self.dc.next(s)));
-            let s = (s * 24.0).tanh() * 0.5 * m;
+            let s = (s * 24.0).tanh() * 0.5 * m * hold;
             out[0][k] += s;
             out[1][k] += s;
         }

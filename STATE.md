@@ -196,10 +196,51 @@ Things to know from the night:
 - **sclang: every `var` before the first statement of its block.** Four
   edits of the night failed to load for that; the dev engine says where.
 
+## Built on 2027-01-01: the five the critique's fixes had left
+
+Eli asked whether the reasons for leaving five parts of
+`MORE_CREATIVE_SOUNDS.md` unbuilt were good ones. They were not (more
+work, and for one a spec without amounts), so they are built, in both
+engines, each with a dial at 0 on every preset: `x_listen_ripple`,
+`x_glitch_spare`, `x_relay_wide`, `x_just`, `x_stereo_blooms`
+(`spec.md`, "The five the creative batch had left"; section 14 of the
+document). Not heard. The live engine was off (`state/off`).
+
+- The script has a new gesture type, `hold` (`GType::Hold`; "the acid
+  line waits", "the vocoder waits"), read by the sequencers through
+  `holdAt` / `hold_at`; and `washAt` / `wash_at` say whether the wash
+  has begun.
+- The desk has two more buses beside it: `ctx[\exBus]` (what the kick's
+  and the bass strips put on the desk; `ex` in `engine.rs`) and
+  `ctx[\ripBus]` (the bass's level from `sdListenB`; `Listen::ripple`).
+- Checked: the 223 fixtures posted dry from a fresh dev engine are as
+  they were; parity cases 99 to 101 and passage 120; `leftovers.rs`;
+  the quick tier (225 passed); `check-safety.py` on the dev engine; the
+  web smoke test. The ripple moves the chords' strip the same way in
+  both engines (a phaser's sweep is not in step between them, so no
+  closer than that). The spared kick is measured in the browser engine
+  only (12 dB less of it in a catch on techno, where the drum bus's
+  part of the kick is still caught): SuperCollider's takes differ from
+  one to the next by more than the catch does.
+- **`scripts/dev-compare.py` renders at the moment it is run**, so two
+  runs a few minutes apart may be different tracks: compare runs made
+  back to back, and never one run's file with another's by subtraction
+  on the SuperCollider side.
+- **The A/B clips' riddims are not the tests'** (`feel_gap`, `x_between`
+  differ): techno at 1798315200 is 162 bars on `/ab` and 192 in the
+  tests. `scripts/cli.sh dump` with the clip's own sets says where a
+  wash or a relay is.
+- Also queued: q319 to q337, the space chopper on nineteen more presets
+  (he liked it on q254 and asked for it in wander on more). On eight dub
+  presets it is heard only with the hands on, and `ambient dub` has
+  none (beatless).
+
 ## Next
 
-First: his answers to q286 to q318 (the bass's notes, and the choices
-left by the critique's fixes), into the presets by what he says.
+First: his answers to q286 to q347 (the bass's notes, the choices left
+by the critique's fixes, the chopper preset by preset, the five), into
+the presets by what he says. A "yes" to the chopper on a preset is
+`x_space_chop` 0.4 there: the wander keeps it between 25 and 50.
 
 Then the A/B session prepared at the top of `ab/THESES.md` ("Next
 session: start here"): more dials wandering, less of the crunch and the

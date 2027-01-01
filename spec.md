@@ -3688,6 +3688,22 @@ The plan's label says ", its end on another note" and ", a turnaround
 bar" on the blocks that have them. Tests: `tests/suite/bassline.rs`;
 `parity.rs` cases 84 to 93 and passages 117 to 119.
 
+### The five the creative batch had left (2027-01-01)
+
+`MORE_CREATIVE_SOUNDS.md`, section 14, listed five parts as left. Each
+is built, with a dial that rests at 0, where everything is as it was.
+
+| Dial | What it does |
+|---|---|
+| `x_listen_ripple` | With `x_fx_listen` up, the bass's level (the one that lifts the chamber's top) also goes to the two tunnels and to the phaser on the stab's, the skank's and the organ's strips. The tunnel's loop low-pass opens as 15% more of `x_tunnel_tune` would (up to 255 Hz), and its tuning does not move. The phaser's sweep is up to 35% higher. Heard only where `x_tunnel` or `x_phase_chords` is up. The level is read a control block late in both engines. |
+| `x_glitch_spare` | What the kick's strip and the three bass strips (`bass`, `growl`, `mid`) put on the desk is kept beside it and taken out of what the glitch catch records and of what it replaces, so they play on through a catch. Their echoes and the drum bus's part of the kick are caught with the rest. |
+| `x_relay_wide` | A relay where no recording has the first voice: the acid sequence has it where `x_seq` is up, else the vocoder as an instrument where `x_vocode_inst` is up, and the lead answers (else the lead and the horn, as before). Those two play all the time, so the script has a gesture of a new type, `hold` ("the acid line waits", "the vocoder waits"), over the bars where the other has its turn: bars 8 to 16, 18 to 20 and 22 to 24 of the relay's 28. The sequencer leaves the sequence out there (`holdAt`, `hold_at`); the vocoder's synth has a `hold` that closes it in 30 ms. "Now playing" names the hold. |
+| `x_just` | The sigh's notes and the swarm lead's (`x_lead_weird` over five sixths) are moved off equal temperament toward five-limit just intervals over the riddim's root, by the dial's share of these cents: 0, +11.7, +3.9, +15.6, -13.7, -2.0, -9.8, +2.0, +13.7, -15.6, +17.6, -11.7. Done where a note is sent (`note` in the sequencers), so nothing written changes. The drone's three notes were pure already (3/2, 9/8 or 16/15). |
+| `x_stereo_blooms` | With `x_stereo_story` up, the width over 220 Hz is also 1.25 for the four sixteenths after a choir's shadows are sent (`x_mic_choir`), and through the wash that ends a riddim (`washAt`, `wash_at`). |
+
+Tests: `tests/suite/leftovers.rs`; `parity.rs` cases 99 to 101 and
+passage 120 (the relay's script and the sequence waiting).
+
 ## 7. The riddim
 
 A riddim is the unit of composition. It is generated whole from a single seed

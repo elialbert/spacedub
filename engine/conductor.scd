@@ -1186,12 +1186,27 @@
 			if(xRelay > 0) {
 				var rr = rngMake.((sSeed * 89.0) + 5303), b = 16, count = 0, cool = 16;
 				var aV = if(hasMic and: { (get.(\x_mic_inst) ? 0) > 0 }) { \micinst } { \melodica }, bV = if(aV == \micinst) { leadV } { \horn };
+				// (`x_relay_wide`: where no recording has the first voice,
+				// the acid line has it where that is up (1), or else the
+				// vocoder as an instrument (2), and the lead answers. Those
+				// two always play, so the script says where each waits.)
+				var part = if(((get.(\x_relay_wide) ? 0) >= 0.5) and: { aV != \micinst }) {
+					if((get.(\x_seq) ? 0) > 0) { 1 } { if((get.(\x_vocode_inst) ? 0) > 0) { 2 } { 0 } } } { 0 };
 				while { (b + 28) <= washStart } {
 					var z = 2.collect { rr.value };
 					if((z[0] < (xRelay * 0.45)) and: { count < 2 } and: { b >= cool }) {
-						out = out.reject { |g| (g[\type] == \reveal) and: { [aV, bV].includes(g[\voice]) } and: { g[\from] < stp.(b + 28, 0) } and: { g[\to] > stp.(b, 0) } }.asList;
-						[[aV, 0, 8], [bV, 8, 16], [aV, 16, 18], [bV, 18, 20], [aV, 20, 22], [bV, 22, 24], [aV, 24, 28], [bV, 24, 28]].do { |e|
-							reveal.(e[0], z[1], b + e[1], b + e[2], if(e[0] == aV) { -1.0 } { 1.0 }) };
+						if(part > 0) {
+							out = out.reject { |g| (g[\type] == \reveal) and: { g[\voice] == leadV } and: { g[\from] < stp.(b + 28, 0) } and: { g[\to] > stp.(b, 0) } }.asList;
+							[[8, 16], [18, 20], [22, 24]].do { |e|
+								out.add((type: \hold, name: if(part == 1) { 'the acid line waits' } { 'the vocoder waits' }, mode: part,
+									from: stp.(b + e[0], 0), to: stp.(b + e[1], 0)));
+							};
+							[[8, 16], [18, 20], [22, 24], [24, 28]].do { |e| reveal.(leadV, z[1], b + e[0], b + e[1], 1.0) };
+						} {
+							out = out.reject { |g| (g[\type] == \reveal) and: { [aV, bV].includes(g[\voice]) } and: { g[\from] < stp.(b + 28, 0) } and: { g[\to] > stp.(b, 0) } }.asList;
+							[[aV, 0, 8], [bV, 8, 16], [aV, 16, 18], [bV, 18, 20], [aV, 20, 22], [bV, 22, 24], [aV, 24, 28], [bV, 24, 28]].do { |e|
+								reveal.(e[0], z[1], b + e[1], b + e[2], if(e[0] == aV) { -1.0 } { 1.0 }) };
+						};
 						count = count + 1;
 						cool = b + 48;
 					};
@@ -1892,7 +1907,9 @@
 			(get.(\feel_sparse) ? 0).round(0.05), riddim[\feel]]
 			++ [\x_bass_throw, \x_kick_throw, \x_strip_sweep, \x_recede, \x_causal, \x_news_drops,
 				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch, \x_mc, \x_mic_more, \x_tight_drops, \x_triplets, \x_house_chords, \x_riff_busy, \x_breakdown,
-				\x_break, \x_break_double, \x_break_kind, \x_break_chop, \x_rave, \x_mc_fast, \x_break_set, \x_mic_inst, \x_sit_out, \x_horn_alone, \x_spotlight, \x_relay, \x_volume_story, \x_plot_twist].collect { |k| (get.(k) ? 0).round(0.02) };
+				\x_break, \x_break_double, \x_break_kind, \x_break_chop, \x_rave, \x_mc_fast, \x_break_set, \x_mic_inst, \x_sit_out, \x_horn_alone, \x_spotlight, \x_relay, \x_volume_story, \x_plot_twist].collect { |k| (get.(k) ? 0).round(0.02) }
+			// (What a wide relay would pair: nought with `x_relay_wide` down.)
+			++ [if((get.(\x_relay_wide) ? 0) >= 0.5) { (if((get.(\x_seq) ? 0) > 0) { 1 } { 0 }) + (if((get.(\x_vocode_inst) ? 0) > 0) { 2 } { 0 }) } { 0 }];
 		// The Story dials that write the script; and, where a pass reads
 		// the script's targets, what makes a drop a target.
 		var reads = ((get.(\x_arc) ? 0) > 0) or: { (get.(\x_switch) ? 0) > 0 };
@@ -2124,9 +2141,18 @@
 				isAuto.() and: { script.any { |g| (g[\type] == \throw) and: { g[\name] != \feed } and: { g[\name] != 'brake feed' }
 					and: { g[\key].asString.endsWith("throw_echo") } and: { (g[\from] + 1) == (n + ahead) } } };
 			};
+			// (A relay's waiting part, `x_relay_wide`: 1 the acid line, 2 the
+			// vocoder as an instrument, 0 neither.)
+			ctx[\holdAt] = { |n|
+				if(isAuto.()) { (script.detect { |g| (g[\type] == \hold) and: { n >= g[\from] } and: { n < g[\to] } } !? { |g| g[\mode] }) ? 0 } { 0 };
+			};
+			// (Whether the wash that ends the riddim has begun.)
+			ctx[\washAt] = { |n|
+				isAuto.() and: { script.any { |g| (g[\type] == \wash) and: { n >= g[\from] } and: { n < g[\to] } } };
+			};
 			ctx[\story2At] = { |n|
 				if(isAuto.()) {
-					script.select { |g| ([\ride, \flip].includes(g[\type]) or: { g[\name].asString.beginsWith("second act") } or: { g[\name].asString.beginsWith("third act") })
+					script.select { |g| ([\ride, \flip, \hold].includes(g[\type]) or: { g[\name].asString.beginsWith("second act") } or: { g[\name].asString.beginsWith("third act") })
 						and: { n >= g[\from] } and: { n < g[\to] } }.collect { |g| g[\name].asString }.asSet.asArray.sort;
 				} { [] };
 			};
@@ -2235,7 +2261,7 @@
 			ctx[\deskAdd].(\x_strip_sweep, 0, 1, 0, regen);
 			ctx[\deskAdd].(\x_recede, 0, 1, 0, regen);
 			ctx[\deskAdd].(\x_sit_out, 0, 1, 0, regen);
-			[\x_spotlight, \x_relay, \x_volume_story, \x_plot_twist].do { |k| ctx[\deskAdd].(k, 0, 1, 0, regen) };
+			[\x_spotlight, \x_relay, \x_volume_story, \x_plot_twist, \x_relay_wide].do { |k| ctx[\deskAdd].(k, 0, 1, 0, regen) };
 			ctx[\deskAdd].(\x_causal, 0, 1, 0, regen);
 			ctx[\deskAdd].(\x_news_drops, 0, 1, 0, regen);
 			ctx[\deskAdd].(\x_fx_colour, 0, 1, 0, { });

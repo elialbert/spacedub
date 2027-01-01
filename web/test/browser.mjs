@@ -231,7 +231,7 @@ try {
   const sy = await js(`return document.getElementById('dStory').children.length
     + ':' + ['x_once', 'x_switch', 'x_drop_trip', 'x_intro', 'x_arc', 'x_saved', 'x_outro', 'x_motif', 'x_key', 'x_key_move', 'x_brake_key', 'x_hold_key', 'x_echo_bass', 'x_half_drop', 'x_major'].filter(k => SD.st.spec[k]).length;`);
   // (Seventeen since the creative batch: the fakeout's, the stereo story and the glitch catch are in it.)
-  check(sy === '17:15', 'the Story group has its seventeen dials, and Major keys is there', sy);
+  check(sy === '19:15', 'the Story group has its nineteen dials, and Major keys is there', sy);
   // New ground, batches 7 and 8: the ring modulator, Beatless, slowing into
   // the wash and the tempo lift are dials on the page and knobs on the
   // board, and `ambient dub` is listed.
