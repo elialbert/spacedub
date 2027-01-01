@@ -1148,7 +1148,15 @@ on `dubstep` the older character strip (`growl`) is nearly silent
 cheesy was the body and the reese. If he picks one, it goes into both
 presets and the question of the wobble's score under it is next.
 
-**Asked for and not built**: bass styles
-changing within a track (q314); passing notes between chords that
-share a note (q310); the chopper's amount moving more inside a track
-(q319).
+**Styles inside a track and the join, built 2027-01-01 (q357 to
+q359 ask).** `x_bass_within`: on a share of tracks every chapter
+draws another of the preset's styles, chapters of 32 to 48 bars
+(q314; asked on tech house and techno, each with the change eight
+bars into the clip). `x_bass_join`: a short note into the new bar
+where the bass ends a bar on the note the next starts on (q310). His
+words could also mean only where the chord changes, which is one bar
+line in 45, or something about the chords and not the bass: q359
+asks which. Both at 0 on every preset until he answers.
+
+**Asked for and not built**: the chopper changing more inside a
+track (q319), which waits on q356.

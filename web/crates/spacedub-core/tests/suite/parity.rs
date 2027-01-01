@@ -210,6 +210,10 @@ const CASES: &[Case] = &[
     Case { n: 99, preset: "techno", unix: 1798315200.0, sets: &[("x_relay", 1.0), ("x_relay_wide", 1.0), ("x_seq", 0.8)], station: None },
     Case { n: 100, preset: "techno", unix: 1798315200.0, sets: &[("x_relay", 1.0), ("x_relay_wide", 1.0), ("x_seq", 0.0), ("x_vocode_inst", 0.5)], station: None },
     Case { n: 101, preset: "acid throat", unix: 1798329600.0, sets: &[("x_relay", 1.0), ("x_relay_wide", 1.0)], station: None },
+    // Styles inside a track and the join across a bar line.
+    Case { n: 102, preset: "tech house", unix: 1798315200.0, sets: &[("x_bass_within", 1.0), ("x_bass_join", 1.0)], station: None },
+    Case { n: 103, preset: "dub plate", unix: 1798401600.0, sets: &[("x_bass_within", 0.5), ("x_bass_join", 0.5), ("x_chords_more", 1.0)], station: None },
+    Case { n: 104, preset: "techno", unix: 1798322400.0, sets: &[("x_bass_within", 1.0), ("x_bass_join", 1.0), ("x_bass_notes", 0.0)], station: None },
 ];
 
 /// The repository's config with the presets as they were when the
@@ -692,6 +696,9 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 120, preset: "techno", unix: 1798315200.0, bar: 16, bars: 48, sets: &[("x_relay", 1.0), ("x_relay_wide", 1.0), ("x_seq", 0.8), ("x_melodica", 1.0)] },
     // Dirt: a gesture, a pair of vowels and a rate on every reese note.
     Passage { n: 121, preset: "dubstep", unix: 1798315200.0, bar: 24, bars: 16, sets: &[("x_bass_dirt", 0.7)] },
+    // Styles inside a track, and the join, as the notes are played.
+    Passage { n: 122, preset: "tech house", unix: 1798315200.0, bar: 24, bars: 56, sets: &[("x_bass_within", 1.0), ("x_bass_join", 1.0)] },
+    Passage { n: 123, preset: "dub plate", unix: 1798401600.0, bar: 76, bars: 24, sets: &[("x_chords_more", 1.0), ("x_bass_join", 1.0)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

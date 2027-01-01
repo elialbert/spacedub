@@ -3685,6 +3685,8 @@ moves what another chose or the riddim's length, tempo, key or drums.
 | `x_chords_more` (More chords) | The share of riddims with three or four chords over four bars where Melodic had given one or two (with Melodic low, as on techno, nine riddims in ten are one chord). Four progressions a mode, none with a diminished chord: the minors to the sixth and seventh or the fourth and fifth, the dorian to its major fourth and flat seventh, the phrygian to its flat second, the majors to the fourth and fifth. The bass, the chords and the leads follow. |
 | `feel_bass_b`, `feel_bass_c` | Two more bass styles on `feel_bass`'s scale, 0 not in the draw. A riddim draws among the preset's style, which counts twice, and those that are up, before anything is written from the style. The plan's labels name the style ("Now playing"); the Bass buttons stay the preset's. |
 | `feel_bass_d` | A third such style, as the two above (2027-01-01, q313: "all! wander!" of three). |
+| `x_bass_within` (Styles inside a track) | 2027-01-01, q314, of tech house's three styles: "wander between and also within". The share of the tracks with styles to draw from (`feel_bass_b`, `c`, `d`) on which the style changes as the track goes. On such a track the first chapter is the style the track drew, every chapter after it draws another of the preset's styles than the one before (the preset's own counts twice), and a chapter is four to six blocks of eight bars where it was six to twelve, so a track has three or four. The riddim's length, tempo, key and drums do not move; the plan's own changes (who sits out, how hard) fall where the new chapters put them. What the sequencer does by the track's style (the wobble's shape under `feel_bass` 16, deep space's harmonics under 20) goes by the style the track drew, not the chapter's. At 0 on every preset. |
+| `x_bass_join` (Joined across the bar line) | 2027-01-01, q310: "maybe passing notes when the end of one is the same as the start of the next?". Read as: where a bar's last note is the note the next bar starts on (on its one, not slid into), the share of such places that get an approach note on the last sixteenth, a semitone from the note (a tone under it on the dub and dubstep styles, three times in ten), with all of More notes' rules for making room and for what a locked style allows. It is part of the same pass and needs nothing of More notes up. Such a place is six bar lines in a hundred, and one in 45 of those where the chord changes. The reading is the agent's: q359 asks. At 0 on every preset. |
 | `x_bass_free` (Free bass) | From track to track. A riddim takes a place between the preset's bass and a free one (Restless 100%, Melodic 100%, Subject 0), as far along as the dial times the riddim's own number: at 100% the day's tracks are spread evenly from the preset's bass to the free one. (2027-01-01, q293: "c is cool but this should all also wander between tracks".) |
 | Wander (`x_wander`) on these | With Wander up, Unlock and More notes are ceilings: a riddim has each anywhere from nothing to where the dial is ("wander to 40 max"), and one riddim in three has no turnaround bar. At 0 every riddim has the dials as they stand. |
 
@@ -3699,7 +3701,8 @@ notes" or "no extra bass notes". Test:
 
 The plan's label says ", its end on another note" and ", a turnaround
 bar" on the blocks that have them. Tests: `tests/suite/bassline.rs`;
-`parity.rs` cases 84 to 93 and passages 117 to 119.
+`parity.rs` cases 84 to 93 and 102 to 104, passages 117 to 119, 122
+and 123.
 
 ### The five the creative batch had left (2027-01-01)
 

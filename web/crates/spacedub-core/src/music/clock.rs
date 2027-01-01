@@ -139,6 +139,8 @@ impl Controller {
             bass_b: round1(self.get("feel_bass_b")),
             bass_c: round1(self.get("feel_bass_c")),
             bass_d: round1(self.get("feel_bass_d")),
+            within: round_to(self.get("x_bass_within"), 0.05),
+            join: round_to(self.get("x_bass_join"), 0.05),
             // (The bass from track to track: lean.rs, `bass_wander`.)
             free: round_to(self.get("x_bass_free"), 0.05),
             wander: round_to(self.get("x_wander"), 0.05),

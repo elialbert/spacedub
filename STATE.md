@@ -8,35 +8,36 @@ Eli has heard and what to ask him is in
 ## Handoff (2027-01-01, midday)
 
 `main` is clean and pushed (`VISUALIZER_SPEC.md` is untracked and not
-an agent's of these sessions: Eli said to ignore it). Nine questions
-wait on the A/B page: q348 (the fakeout), q349 to q351 (dubstep's
-bass), q352 to q355 (Free bass and the turnaround on presets that
-got them without his ear) and q356 (what the chopper changing mid
-track means: `ab/THESES.md`, "Asked of the extensions"). The dev engine is stopped; the live engine is off (`state/off`,
-his doing) and loads all of this when he starts it. Tests: 231 pass,
-parity and safety in them, and the extended bass limits.
+an agent's of these sessions: Eli said to ignore it). Twelve questions
+wait on the A/B page, q348 to q359: `ab/THESES.md` has what each
+asks, under the headings dated 2027-01-01. The dev engine is stopped;
+the live engine is off (`state/off`, his doing) and loads all of this
+when he starts it. Tests: 233 pass, parity and safety in them, and
+the extended bass limits.
 
-Built this session, both engines, neither heard:
+Built this session, both engines, none heard, every dial at 0 on
+every preset until he answers:
 
-- **The fakeout** (q291): the whole band is down for the bar, the bass
-  with it, from a step before the drop (a ride of shape 4), so nothing
-  plays on the one. `ab/THESES.md` has why q291's clips sounded alike.
-- **Dirt** (`x_bass_dirt`, q311; `spec.md`, "Dirt"): the reese layer's
-  notes as a driven voice that speaks, a gesture a note. At 0 on every
-  preset until he answers q349 to q351; then it goes into `dubstep`
-  and `dubstep wobble` at what he picks (and the fixtures after:
-  `scripts/post-fixtures.py stale`).
+- **The fakeout** (q291; q348 asks): the whole band is down for the
+  bar, the bass with it, from a step before the drop (a ride of shape
+  4), so nothing plays on the one. This one is not behind a dial: it
+  is what the fakeout is now, on the presets that have plot twists.
+- **Dirt** (`x_bass_dirt`, q311; `spec.md`, "Dirt"; q349 to q351):
+  the reese layer's notes as a driven voice that speaks, a gesture a
+  note.
+- **Styles inside a track** (`x_bass_within`, q314; q357, q358) and
+  **the join** (`x_bass_join`, q310; q359): `spec.md`, the table in
+  "More variety in the bass's notes".
+- Questions on what was extended without his ear (q352 to q355) and
+  on what the chopper changing mid track means (q356).
 
-**Next**, in the order he would feel it:
-
-1. Read his answers (`scripts/ab.py wait`) and act on them.
-2. Bass styles changing **within** a track (q314, tech house) and
-   passing notes across a chord change where the bass repeats a note
-   (q310, dub plate). Both write the riddim, so each is a new member
-   of the feel (as `x_chords_more` is: `clock.rs`, `controller.rs`,
-   `riddim.rs`, and `clock.scd`, `desk.scd`, `riddim.scd`), and the
-   feel is in every dump: build both, then post all the fixtures once.
-3. The chopper inside a track waits on q356.
+**Next:** read his answers (`scripts/ab.py wait`) and put what he
+picks into the presets: Dirt into `dubstep` and `dubstep wobble`;
+Styles inside a track into the presets with a `feel_bass_b` (a yes
+on two genres goes to the rest of the family); the join where More chords
+is up. Then `scripts/post-fixtures.py stale`, the tests, and the
+chopper if q356 says so. After that, the A/B session prepared at the
+top of `ab/THESES.md`.
 
 **Learned today, and easy to trip on:**
 
@@ -411,10 +412,8 @@ what went into which preset, what was extended to the families and
 the agent's guesses). 37 presets changed, none heard. q348 to q351
 wait for him (the handoff at the top).
 
-From those answers, not built: bass styles changing within a track
-(q314); passing notes between chords that share a note (q310); the
-chopper moving more inside a track (q319). Then questions on what
-was extended without his ear. A "yes" to the chopper on a preset is
+What those answers asked for is built and waits on q348 to q359
+(the handoff at the top). A "yes" to the chopper on a preset is
 `x_space_chop` 0.4 there: the wander keeps it between 25 and 50.
 
 Then the A/B session prepared at the top of `ab/THESES.md` ("Next

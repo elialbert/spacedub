@@ -29,12 +29,14 @@ fn low_of(r: &Riddim) -> f64 {
 /// tempo, key, mode, skeleton and drum patterns are what they were.
 #[test]
 fn the_timetable_and_the_drums_do_not_move() {
-    let ups: [Feel; 5] = [
+    let ups: [Feel; 7] = [
         Feel { unlock: 1.0, ..feel(6.0) },
         Feel { notes: 1.0, ..feel(6.0) },
         Feel { turn: 1.0, ..feel(6.0) },
         Feel { chords: 1.0, ..feel(6.0) },
         Feel { bass_b: 11.0, bass_c: 3.0, ..feel(6.0) },
+        Feel { bass_b: 11.0, bass_c: 3.0, within: 1.0, ..feel(6.0) },
+        Feel { join: 1.0, chords: 1.0, ..feel(6.0) },
     ];
     for i in 0..SEEDS {
         let a = write(i, &feel(6.0));
@@ -181,6 +183,84 @@ fn a_track_draws_its_bass_style() {
     assert!((250..=350).contains(&n[0]) && (110..=190).contains(&n[1]) && (110..=190).contains(&n[2]), "{:?}", n);
     // (With neither up, nothing is drawn.)
     assert!((0..100).all(|i| write(i, &feel(6.0)).bass_drawn.is_none()));
+}
+
+/// Styles inside a track (`x_bass_within`): at full every track with
+/// styles to draw from starts on the style it drew and changes style at
+/// every chapter, to another of the preset's and never to one that is
+/// not; chapters are four to six blocks; at a half about half the
+/// tracks change; and with no second style up, or at 0, none does.
+#[test]
+fn styles_change_inside_a_track() {
+    let f = Feel { bass_b: 12.0, bass_c: 13.0, ..feel(11.0) };
+    let (mut changed_full, mut changed_half) = (0, 0);
+    for i in 0..300 {
+        let one = write(i, &f);
+        let r = write(i, &Feel { within: 1.0, ..f });
+        assert_eq!(r.plan[0].style, one.plan[0].style, "seed {}: the first chapter is the style the track drew", i);
+        assert!(r.plan.iter().all(|b| [11, 12, 13].contains(&b.style)), "seed {}: a style that is not the preset's", i);
+        let mut runs: Vec<(i32, usize)> = vec![];
+        for b in &r.plan {
+            match runs.last_mut() {
+                Some(l) if l.0 == b.style => l.1 += 1,
+                _ => runs.push((b.style, 1)),
+            }
+        }
+        // (The last chapter is as long as the track lets it be.)
+        for (k, run) in runs.iter().enumerate() {
+            assert!(run.1 <= 6 && (k == runs.len() - 1 || run.1 >= 4), "seed {}: chapters {:?}", i, runs);
+        }
+        if r.plan.len() > 6 {
+            assert!(runs.len() >= 2, "seed {}: {} blocks and one style", i, r.plan.len());
+        }
+        changed_full += (runs.len() >= 2) as usize;
+        let h = write(i, &Feel { within: 0.5, ..f });
+        changed_half += h.plan.iter().any(|b| b.style != h.plan[0].style) as usize;
+        let none = write(i, &Feel { within: 1.0, ..feel(11.0) });
+        assert!(none.plan.iter().all(|b| b.style == 11), "seed {}: nothing to draw from, and it changed", i);
+    }
+    println!("of 300 tracks: the style changes on {} at full and on {} at a half", changed_full, changed_half);
+    assert!(changed_full >= 270 && (110..=190).contains(&changed_half));
+}
+
+/// The join (`x_bass_join`): all it adds is a short note on the last
+/// sixteenth of a bar whose last note is the next bar's first, a
+/// semitone or a tone from that note; the notes that were there keep
+/// their place and pitch; and at 0 nothing is added.
+#[test]
+fn the_join_leads_into_a_repeated_note() {
+    let (mut added, mut tracks) = (0, 0);
+    for style in [0.0, 1.0, 4.0, 6.0, 11.0] {
+        for i in 0..80 {
+            let f = Feel { chords: 1.0, ..feel(style) };
+            let a = write(i, &f);
+            let b = write(i, &Feel { join: 1.0, ..f });
+            assert_eq!(a.bass_phrases.len(), b.bass_phrases.len());
+            let mut here = 0;
+            for (pa, pb) in a.bass_phrases.iter().zip(b.bass_phrases.iter()) {
+                assert_eq!(pa.len(), pb.len());
+                for (bi, (ba, bb)) in pa.iter().zip(pb.iter()).enumerate() {
+                    let new: Vec<_> = bb.iter().filter(|e| !ba.iter().any(|x| x[0] == e[0])).collect();
+                    assert!(bb.len() >= ba.len() && new.len() <= 1, "style {} seed {}: {:?} from {:?}", style, i, bb, ba);
+                    for x in ba {
+                        assert!(bb.iter().any(|e| e[0] == x[0] && e[1] == x[1]), "style {} seed {}: a note moved, {:?} from {:?}", style, i, bb, ba);
+                    }
+                    for e in new {
+                        let next = pa[(bi + 1) % pa.len()].first().unwrap();
+                        let last = ba.last().unwrap();
+                        assert!(e[0] == 15.0 && e[2] <= 1.0, "style {} seed {}: {:?}", style, i, e);
+                        assert!(last[1] == next[1] && next[0] == 0.0, "style {} seed {}: no repeat here, {:?} then {:?}", style, i, last, next);
+                        assert!((1.0..=2.0).contains(&(e[1] - next[1]).abs()), "style {} seed {}: {:?} into {:?}", style, i, e, next);
+                        here += 1;
+                    }
+                }
+            }
+            added += here;
+            tracks += (here > 0) as usize;
+        }
+    }
+    println!("of 400 tracks: {} have a joining note, {} in all", tracks, added);
+    assert!(tracks >= 60);
 }
 
 /// More chords: three or four chords over four bars, none of them

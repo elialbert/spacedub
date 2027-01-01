@@ -40,8 +40,11 @@ q352 to q356 ask about what I extended to other presets without
 your ear (Free bass, the turnaround), and what you meant by the
 chopper changing mid track.
 
-Not built yet: styles changing inside a track, passing notes across
-a chord change.
+q357 to q359: bass styles changing inside a track (tech house,
+techno), and a note that joins two bars where the bass repeats
+itself (dub plate), which is my reading of your "passing notes when
+the end of one is the same as the start of the next". Both are dials
+at 0 (Dials, Bass) until you say.
 
 ## 2027-01-01: the bell, and a sweep for bugs
 

@@ -163,6 +163,8 @@ feel_bass_b	0	20	0	riddim,snap
 feel_bass_c	0	20	0	riddim,snap
 feel_bass_d	0	20	0	riddim,snap
 x_bass_free	0	1	0	riddim
+x_bass_within	0	1	0	riddim
+x_bass_join	0	1	0	riddim
 x_house_bpm	0	1	0	time,snap
 x_tempo_pin	0	180	0	time,snap
 x_major	0	1	0	riddim

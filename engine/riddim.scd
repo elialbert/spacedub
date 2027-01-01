@@ -113,6 +113,7 @@
 		var xPhryg, xOff, xFour, xPoly, xFourFloor, xFast, xDancehall, xShort, xSubj, xHouseBpm, offbeat, pin, xMajor, hm, xSteppers, xAB;
 		// BASSLINE_VARIETY.md: each 0 is the riddim as it was.
 		var xUnlock, xNotes, xKind, xTurn, xChords, presetBass;
+		var xJoin = (feel[\join] ? 0).clip(0, 1), bassPool, within = false, rw;
 		// The bass style's own random numbers.
 		var rb = rngMake.(ctx[\seedMix].(seed, 7270)), q = 8.collect { rb.value };
 
@@ -275,7 +276,22 @@
 		{
 			var pool = [asked, asked] ++ [(feel[\bassB] ? 0).round.asInteger.clip(0, 20), (feel[\bassC] ? 0).round.asInteger.clip(0, 20), (feel[\bassD] ? 0).round.asInteger.clip(0, 20)].select { |x| x > 0 };
 			if(pool.size > 2) { asked = pool[(rngMake.(ctx[\seedMix].(seed, 9950)).value * pool.size).floor.asInteger.min(pool.size - 1)] };
+			bassPool = pool;
 		}.value;
+		// Styles inside a track (`x_bass_within`; Eli, 2027-01-01, q314, of
+		// tech house's three: "love em. wander between and also within"):
+		// the dial is the share of the tracks that have styles to draw
+		// from (`feel_bass_b` and the others) in which the style changes
+		// as the track goes. On such a track every chapter after the first
+		// draws another of those styles than the one before it (the
+		// preset's counts twice, as it does for the track), and a chapter
+		// is four to six blocks of eight bars where it was six to twelve,
+		// so that a track has three or four. The first chapter is the
+		// style the track drew. Two generators of its own: nothing else
+		// of the riddim moves. At 0 every track keeps one style.
+		within = ((feel[\within] ? 0) > 0) and: { bassPool.size > 2 }
+			and: { rngMake.(ctx[\seedMix].(seed, 9951)).value < (feel[\within] ? 0).clip(0, 1) };
+		rw = rngMake.(ctx[\seedMix].(seed, 9952));
 		low = lowMidi - r[\root];  // how far below the root the sub allows
 		top = low + (19 - (7 * still)).round.asInteger;
 		// House bass styles (`house roll`, `organ house`, `deep sub`) rely on
@@ -986,8 +1002,21 @@
 					// (What is led to and passed between is the phrase's own
 					// notes, as they stand here, not one this pass has added.)
 					was = out[bi].collect { |e| e.copy };
-					if(doApp and: { nb.notEmpty } and: { nb[0][0] == 0 } and: { nb[0][4] == 0 }
-							and: { z[2] < (xNotes * 0.5 * if(r[\chordBars][bi % cycle] != r[\chordBars][(bi + 1) % cycle]) { 1.5 } { 1 }) }) {
+					// (Joined, `x_bass_join`; Eli, 2027-01-01, q310, of more
+					// chords on dub plate: "maybe passing notes when the end
+					// of one is the same as the start of the next?". Where
+					// the bass says the same note on both sides of a bar
+					// line, the sixteenth before the line leads into the
+					// new bar, as an approach does, in the dial's share of
+					// such places and whatever More notes and its kinds
+					// are. The reading is the agent's: the last note of a
+					// bar and the first of the next, whether or not the
+					// chord changes there (it is one bar line in 45 of
+					// those where it does). At 0 nothing.)
+					if((nb.notEmpty and: { nb[0][0] == 0 } and: { nb[0][4] == 0 }) and: {
+							var change = r[\chordBars][bi % cycle] != r[\chordBars][(bi + 1) % cycle];
+							((xJoin > 0) and: { was.notEmpty } and: { was.last[1] == nb[0][1] } and: { was.last[0] < 15 } and: { z[7] < xJoin })
+							or: { doApp and: { z[2] < (xNotes * 0.5 * if(change) { 1.5 } { 1 }) } } }) {
 						var s = near.(nb[0][1], z[5], true);
 						if(s.notNil) { put.(bi, 15, s, nb[0][3] * 0.7, 0.75) };
 					};
@@ -1063,7 +1092,7 @@
 			// What a block's phrase goes through on its way out.
 			var fin = { |pat, style, form|
 				var p = pat;
-				if(xNotes > 0) { p = more.(p, rn, style) };
+				if((xNotes > 0) or: { xJoin > 0 }) { p = more.(p, rn, style) };
 				if(xTurn > 0) {
 					var z = 2.collect { rt.value };
 					turnOn = ((form == 0) or: { form == 3 }) and: { z[0] < if(xTurn < 0.5) { xTurn * 2 } { xTurn } };
@@ -1083,10 +1112,15 @@
 					var was = style, q8, zOff = 0;
 					style = if(asked > 0) { asked } { choose.(u.()) };
 					if((asked == 0) and: { style == was }) { style = choose.(u.()) };
+					if(within and: { chapStyles.notEmpty }) {
+						var others = bassPool.select { |s| (s > 0) and: { s != was } };
+						if(others.notEmpty) { style = others[ix.(rw.value, others.size)] };
+					};
 					q8 = 8.collect { u.() };
 					grimeA = nil;
 					phrase = basePhrase.(style, q8);
 					left = 6 + ix.(u.(), 7);
+					if(within) { left = 4 + ((left - 6) div: 3) };
 					{
 						var z = 5.collect { rx.value };
 						form = if(z[0] < xPoly) { if(z[1] < 0.5) { 3 } { 5 } } { if(z[2] < xFour) { 4 } { 0 } };
@@ -1283,7 +1317,7 @@
 			r[\midPhrases] = mids.asArray;
 			// (Switch-up's phrases get the added notes too, or the bass
 			// would come back from a drop barer than it left.)
-			if(xNotes > 0) { switches = switches.collect { |sw, i| more.(sw, rn2, chapStyles[i] ? 1) } };
+			if((xNotes > 0) or: { xJoin > 0 }) { switches = switches.collect { |sw, i| more.(sw, rn2, chapStyles[i] ? 1) } };
 			r[\switches] = switches.asArray;
 			// (The style the track drew, where it is not the preset's.)
 			if(asked != presetBass) { r[\bassDrawn] = asked };

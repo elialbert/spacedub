@@ -63,6 +63,7 @@
 			notesKind: (get.(\x_bass_notes_kind) ? 0).round(0.05), turn: (get.(\x_bass_turn) ? 0).round(0.05),
 			chords: (get.(\x_chords_more) ? 0).round(0.05),
 			bassB: (get.(\feel_bass_b) ? 0).round, bassC: (get.(\feel_bass_c) ? 0).round, bassD: (get.(\feel_bass_d) ? 0).round,
+			within: (get.(\x_bass_within) ? 0).round(0.05), join: (get.(\x_bass_join) ? 0).round(0.05),
 			// (The bass from track to track: desk.scd, `bassWander`.)
 			free: (get.(\x_bass_free) ? 0).round(0.05), wander: (get.(\x_wander) ? 0).round(0.05),
 			// (A tempo pin of 60 BPM or more rides in House tempo's slot.)
@@ -138,7 +139,7 @@
 		// does not depend on where they stand, and is not dealt again.)
 		var key = (if(stKey.notNil) { [tint, stKey] } { [tint, feel[\slow], feel[\sparse], feel[\static], feel[\bass], feel[\restless],
 			feel[\phrygian], feel[\offbeat], feel[\phrase4], feel[\poly], feel[\fourFloor], feel[\fast], feel[\dancehall], feel[\short], feel[\subject], feel[\houseBpm], feel[\gap], feel[\major], feel[\steppers], feel[\ab],
-			feel[\unlock], feel[\notes], feel[\notesKind], feel[\turn], feel[\chords], feel[\bassB], feel[\bassC], feel[\free], feel[\wander], feel[\bassD]] }) ++ [ls];
+			feel[\unlock], feel[\notes], feel[\notesKind], feel[\turn], feel[\chords], feel[\bassB], feel[\bassC], feel[\free], feel[\wander], feel[\bassD], feel[\within], feel[\join]] }) ++ [ls];
 		// A dial being dragged crosses many steps, and dealing a day is
 		// some sixty riddims of work on the thread that plays the notes.
 		// So the old day plays on until the dial has rested a moment.
@@ -261,7 +262,7 @@
 			ctx[\deskAdd].(\x_grime_ab, 0, 1, 0, { });
 			// More variety in the bass's notes (riddim.scd;
 			// BASSLINE_VARIETY.md): each off at 0.
-			[\x_bass_unlock, \x_bass_notes, \x_bass_notes_kind, \x_bass_turn, \x_chords_more, \x_bass_free].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
+			[\x_bass_unlock, \x_bass_notes, \x_bass_notes_kind, \x_bass_turn, \x_chords_more, \x_bass_free, \x_bass_within, \x_bass_join].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			[\feel_bass_b, \feel_bass_c, \feel_bass_d].do { |k| ctx[\deskAdd].(k, 0, 20, 0, { }) };
 			// House tempo (riddim.scd): off at 0.
 			ctx[\deskAdd].(\x_house_bpm, 0, 1, 0, { });

@@ -1761,7 +1761,7 @@
 				fourFloor: \x_four_floor, fast: \x_fast, dancehall: \x_dancehall, short: \feel_short, subject: \x_subject, gap: \feel_gap,
 				houseBpm: \x_house_bpm, major: \x_major, steppers: \x_steppers, ab: \x_grime_ab,
 				unlock: \x_bass_unlock, notes: \x_bass_notes, notesKind: \x_bass_notes_kind, turn: \x_bass_turn, chords: \x_chords_more,
-				bassB: \feel_bass_b, bassC: \feel_bass_c, bassD: \feel_bass_d);
+				bassB: \feel_bass_b, bassC: \feel_bass_c, bassD: \feel_bass_d, within: \x_bass_within, join: \x_bass_join);
 			stRead = { |name|
 				var path = presetDir +/+ name ++ ".yaml", y, out;
 				if(name.notEmpty and: { File.exists(path) }) { y = path.parseYAMLFile };

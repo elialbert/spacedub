@@ -124,6 +124,11 @@ pub struct Feel {
     pub bass_c: f64,
     /// A fourth (`feel_bass_d`: Eli, q313, "all! wander!" of three).
     pub bass_d: f64,
+    /// Styles inside a track (`x_bass_within`): the share of tracks whose
+    /// chapters each draw a style. And a note to join a repeat across a
+    /// chord change (`x_bass_join`). Each 0 for the riddim as it was.
+    pub within: f64,
+    pub join: f64,
     /// The bass from track to track (`bass_wander` in lean.rs), which
     /// the generator itself does not read: Free bass (`x_bass_free`),
     /// and Wander (`x_wander`) for Unlock and More notes.
@@ -132,12 +137,12 @@ pub struct Feel {
 }
 impl Default for Feel {
     fn default() -> Feel {
-        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0, unlock: 0.0, notes: 0.0, notes_kind: 0.0, turn: 0.0, chords: 0.0, bass_b: 0.0, bass_c: 0.0, bass_d: 0.0, free: 0.0, wander: 0.0 }
+        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0, unlock: 0.0, notes: 0.0, notes_kind: 0.0, turn: 0.0, chords: 0.0, bass_b: 0.0, bass_c: 0.0, bass_d: 0.0, free: 0.0, wander: 0.0, within: 0.0, join: 0.0 }
     }
 }
 impl Feel {
-    pub fn key(&self) -> [f64; 29] {
-        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast, self.dancehall, self.short, self.subject, self.house_bpm, self.gap, self.major, self.steppers, self.ab, self.unlock, self.notes, self.notes_kind, self.turn, self.chords, self.bass_b, self.bass_c, self.free, self.wander, self.bass_d]
+    pub fn key(&self) -> [f64; 31] {
+        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast, self.dancehall, self.short, self.subject, self.house_bpm, self.gap, self.major, self.steppers, self.ab, self.unlock, self.notes, self.notes_kind, self.turn, self.chords, self.bass_b, self.bass_c, self.free, self.wander, self.bass_d, self.within, self.join]
     }
 }
 
@@ -630,7 +635,7 @@ fn sort_bar(bar: &mut [Ev]) {
 /// phrase as it is played. What it adds, how often, and what it leaves
 /// alone are said in `engine/riddim.scd`. Eight numbers a bar from `gen`.
 #[allow(clippy::too_many_arguments)]
-fn more_notes(pat: &Pattern, gen: &mut Rng, style: i32, x_notes: f64, x_kind: f64, floor_of: f64, ceil_of: f64, kick_steps: &[f64], chord_bars: &[usize], scale: &[i32; 7]) -> Pattern {
+fn more_notes(pat: &Pattern, gen: &mut Rng, style: i32, x_notes: f64, x_join: f64, x_kind: f64, floor_of: f64, ceil_of: f64, kick_steps: &[f64], chord_bars: &[usize], scale: &[i32; 7]) -> Pattern {
     let n = pat.len();
     let mut out: Pattern = pat.clone();
     if n == 0 {
@@ -718,7 +723,11 @@ fn more_notes(pat: &Pattern, gen: &mut Rng, style: i32, x_notes: f64, x_kind: f6
         let was: Bar = out[bi].clone();
         if let Some(t) = nb {
             let change = chord_bars[bi % cycle] != chord_bars[(bi + 1) % cycle];
-            if do_app && t[0] == 0.0 && t[4] == 0.0 && z[2] < (x_notes * 0.5 * if change { 1.5 } else { 1.0 }) {
+            // (Joined, `x_bass_join`: where the bass says the same note
+            // on both sides of a bar line, the new bar is led into,
+            // whatever the kinds are.)
+            let join = x_join > 0.0 && t[0] == 0.0 && t[4] == 0.0 && was.last().map(|e| e[1] == t[1] && e[0] < 15.0).unwrap_or(false) && z[7] < x_join;
+            if join || (do_app && t[0] == 0.0 && t[4] == 0.0 && z[2] < (x_notes * 0.5 * if change { 1.5 } else { 1.0 })) {
                 if let Some(s) = near(t[1], z[5], true) {
                     put(&mut out, kick_steps, style, bi, 15.0, s, t[3] * 0.7, 0.75);
                 }
@@ -1000,20 +1009,22 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     // A bass style drawn for the track (`feel_bass_b`, `feel_bass_c`;
     // BASSLINE_VARIETY.md, step 4): among the preset's style, which counts
     // twice, and the others that are up. From a generator of its own.
-    let asked = {
-        let mut pool = vec![preset_bass, preset_bass];
-        for v in [feel.bass_b, feel.bass_c, feel.bass_d] {
-            let s = (round1(v) as i32).clamp(0, 20);
-            if s > 0 {
-                pool.push(s);
-            }
+    let mut pool = vec![preset_bass, preset_bass];
+    for v in [feel.bass_b, feel.bass_c, feel.bass_d] {
+        let s = (round1(v) as i32).clamp(0, 20);
+        if s > 0 {
+            pool.push(s);
         }
-        if pool.len() > 2 {
-            pool[ix(Rng::new(seed_mix(seed, 9950.0)).next(), pool.len())]
-        } else {
-            preset_bass
-        }
-    };
+    }
+    let asked = if pool.len() > 2 { pool[ix(Rng::new(seed_mix(seed, 9950.0)).next(), pool.len())] } else { preset_bass };
+    // Styles inside a track (`x_bass_within`; Eli, q314: "wander between
+    // and also within"): in this share of the tracks that have styles to
+    // draw from, every chapter after the first draws another of them than
+    // the one before, and a chapter is four to six blocks long. From
+    // generators of its own. See `engine/riddim.scd`.
+    let within = feel.within > 0.0 && pool.len() > 2 && Rng::new(seed_mix(seed, 9951.0)).next() < clip(feel.within, 0.0, 1.0);
+    let mut rw = Rng::new(seed_mix(seed, 9952.0));
+    let x_join = clip(feel.join, 0.0, 1.0);
     let x_unlock = clip(feel.unlock, 0.0, 1.0);
     let x_notes = clip(feel.notes, 0.0, 1.0);
     let x_kind = clip(feel.notes_kind, 0.0, 1.0);
@@ -1246,6 +1257,12 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
             if asked == 0 && style == was {
                 style = choose(rp.next());
             }
+            if within && !chap_styles.is_empty() {
+                let others: Vec<i32> = pool.iter().copied().filter(|s| *s > 0 && *s != was).collect();
+                if !others.is_empty() {
+                    style = others[ix(rw.next(), others.len())];
+                }
+            }
             let mut q8 = [0.0; 8];
             for v in q8.iter_mut() {
                 *v = rp.next();
@@ -1253,6 +1270,9 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
             grime_a = None;
             phrase = g.base_phrase(style, &q8);
             left = 6 + ix(rp.next(), 7) as i32;
+            if within {
+                left = 4 + ((left - 6) / 3);
+            }
             let mut z = [0.0; 5];
             for v in z.iter_mut() {
                 *v = rx.next();
@@ -1808,8 +1828,8 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         // notes (`x_bass_notes`) and the turnaround bar (`x_bass_turn`).
         let mut fin = |pat: Pattern, turn_on: &mut bool| -> Pattern {
             let mut p = pat;
-            if x_notes > 0.0 {
-                p = more_notes(&p, &mut rn, style, x_notes, x_kind, floor_of, ceil_of, &kick_steps, &g.chord_bars, &scale);
+            if x_notes > 0.0 || x_join > 0.0 {
+                p = more_notes(&p, &mut rn, style, x_notes, x_join, x_kind, floor_of, ceil_of, &kick_steps, &g.chord_bars, &scale);
             }
             if x_turn > 0.0 {
                 let z = [rt.next(), rt.next()];
@@ -1876,8 +1896,8 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     }
 
     // (Switch-up's phrases get the added notes too.)
-    if x_notes > 0.0 {
-        switches = switches.iter().enumerate().map(|(i, sw)| more_notes(sw, &mut rn2, chap_styles.get(i).copied().unwrap_or(1), x_notes, x_kind, floor_of, ceil_of, &kick_steps, &g.chord_bars, &scale)).collect();
+    if x_notes > 0.0 || x_join > 0.0 {
+        switches = switches.iter().enumerate().map(|(i, sw)| more_notes(sw, &mut rn2, chap_styles.get(i).copied().unwrap_or(1), x_notes, x_join, x_kind, floor_of, ceil_of, &kick_steps, &g.chord_bars, &scale)).collect();
     }
     Riddim {
         bass_drawn: if asked != preset_bass { Some(asked) } else { None },
