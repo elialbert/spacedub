@@ -17,6 +17,6 @@ prof=$(mktemp -d)
 trap 'kill $srv 2>/dev/null; rm -rf "$prof"' EXIT
 sleep 0.6
 google-chrome --headless=new --disable-audio-output --mute-audio --no-first-run --no-default-browser-check \
-  --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist --hide-scrollbars \
+  --enable-logging=stderr --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist --hide-scrollbars \
   --user-data-dir="$prof" --window-size="$size" --virtual-time-budget="${VT:-6000}" \
   --screenshot="$out" "http://127.0.0.1:$port/viz/dev.html?ui=0&$query" 2>&1 | grep -iE "CONSOLE.*(error|warn)|Uncaught|THREE\." | head -20 || true
