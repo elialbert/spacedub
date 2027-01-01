@@ -5,25 +5,24 @@ section here has been heard and answered, it moves to
 [`LISTENING_ARCHIVE.md`](LISTENING_ARCHIVE.md), which has everything up to
 2026-12-30.
 
-## 2027-01-01, evening: the mixes, with more echo
+## 2027-01-01, evening: the tease is on, the echo stays
 
-You asked for more echo over the transitions. Every mix now turns the
-echo up as the track leaves, throws the last beat's snare and hat into
-it (and the last beat of every fourth bar), and lets it down under the
-next track. It is at 60% in the 34 presets that mix; the dial is
-**Mix, more echo** in Form. The engine was off when it went in, and
-loads it when you switch it on.
+From your answers to q397 to q402: the echo over a mix stays at 60%,
+and **Mix, tease** is at 100% in the 34 presets that mix. Over the
+last four bars of a drum bridge you hear the next track's first hook
+(melodica, horn or sigh), in its key. You heard it as clips on jazz
+house, deep house, techno and ukg bounce; the other thirty are
+extended from those. The engine loads it at its next start.
 
-- Is 60% enough to cover the join, or too much anywhere? The
-  questions on `/ab` have 0, 60 and 100% side by side.
-- **Hold** on a mixed track now loops the track by itself, with its
-  own ending, and not its way in and out.
-- New and off everywhere: **Mix, tease**. Over the last four bars of a
-  drum bridge you hear the next track's first hook (melodica, horn or
-  sigh), in its key. The `/ab` questions ask whether you want it and
-  how loud. Presets with no such voice (tech house) have nothing to
-  tease.
+- In the room, over a set or two: is the tease too loud anywhere, or
+  does it clash on a preset? (Tech house and acid warehouse have no
+  such voice, so nothing is teased there.)
+- **Hold** on a mixed track loops the track by itself, with its own
+  ending, and not its way in and out.
 - The board's top row is taller. Does the first screen still cut off?
+- Still never asked: the stop and jump on a big tempo change, 8 bars
+  a side, sets of 4 to 7 tracks, and whether dancehall, the hip hop
+  presets and `gnawa sub` want the mix.
 
 ## 2027-01-01: the bass from track to track (after q286 to q347)
 

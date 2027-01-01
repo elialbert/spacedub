@@ -5,6 +5,21 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
+## Handoff (2027-01-01, later): his answers to q397 to q402
+
+He answered all six. **More echo stays at 60%** (B on both). **The
+tease is on at 100%** (`x_mix_tease: 1.0`) in the 34 presets that mix:
+he chose 100% on jazz house, deep house, techno and ukg bounce, and
+the other thirty are extended from those. Presets only; no code
+changed. `ab/THESES.md`, T16, has the result and how thin it is (he
+skipped 50% on three of the four). The live engine loads the presets
+at its next start.
+
+**Next:** his ear on the tease in the room (`docs/LISTENING.md`), and
+the things never asked: the stop and jump, 8 bars a side, sets of 4
+to 7, and whether dancehall, the hip hop presets and `gnawa sub` want
+the mix. Nothing is queued on `/ab`.
+
 ## Handoff (2027-01-01, evening): the mix's gaps, more echo, the LCD
 
 Three things done, all in both engines (spec.md, "Mix between tracks"):
@@ -22,18 +37,12 @@ Three things done, all in both engines (spec.md, "Mix between tracks"):
   was read against it, not measured.
 - **The tease** (`x_mix_tease`): the next track's first hook (a
   melodica, a horn or a sigh of its script) over the last four bars of
-  a drum bridge. Off in every preset: he has not heard it. Presets
+  a drum bridge. Presets
   with no such visitor (`tech house`, `acid warehouse`) have nothing
   to tease. Parity case 110, 111 and passage 130.
 
 And the board's top row is 26 px taller (198 of 1080), for the first
 screen's last lines. Not looked at in a browser by an agent.
-
-**Next:** his answers to the questions queued on `/ab` (how much echo;
-the tease, yes or no and how loud), then the presets. Still open for
-his ear, from before: the stop and jump, 8 bars a side, sets of 4 to
-7, and whether dancehall, the hip hop presets and `gnawa sub` want the
-mix.
 
 **Not done, and named in spec.md:** the next track's drums, bass or
 chords before the line. `play_step_in` cannot be called for a second
