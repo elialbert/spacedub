@@ -190,6 +190,8 @@ pub struct Controller {
     sent_now: Option<String>,
     sent_engine: String,
     sent_tape: String,
+    /// The visualizer's clock and revision (`viz.rs`).
+    pub viz: crate::viz::VizState,
 }
 
 pub const ST_SKIP: [&str; 4] = ["band_hand", "cond_auto", "tape_bpm", "echo.time"];
@@ -309,6 +311,7 @@ impl Controller {
             sent_now: None,
             sent_engine: String::new(),
             sent_tape: String::new(),
+            viz: crate::viz::VizState::new(cfg.seed),
         };
         // The preset that was loaded when the machine last ran is the saved
         // tuning, where it is still there.
@@ -368,6 +371,7 @@ impl Controller {
         self.frame = frame;
         self.wall = wall;
         self.mono = mono;
+        self.viz_begin();
         self.seq_begin();
         if self.station.on {
             self.station_now();
@@ -1410,6 +1414,7 @@ impl Controller {
             self.persist("desk_last", Some(&text));
         }
         self.flush_desk();
+        self.viz_clock();
     }
 
     /// What was scheduled and has come due. Each runs a tick early at the
@@ -1638,6 +1643,8 @@ impl Controller {
             "cal_bal" => self.cal_bal(num(1)),
             "cal_stop" => self.cal_stop(),
             "clock" => self.seq.offset = num(1),
+            // The visualizer asks for the score (VISUALIZER_SPEC.md, 11).
+            "viz_get" => self.viz_get(),
             _ => {}
         }
         self.send_preset();
@@ -1645,6 +1652,7 @@ impl Controller {
         self.send_engine();
         self.send_tape();
         self.flush_desk();
+        self.viz_clock();
     }
 
 }

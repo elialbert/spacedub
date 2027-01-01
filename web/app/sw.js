@@ -8,7 +8,9 @@
 const CACHE = 'spacedub-BUILD';
 // (Not 'index.html': the site answers it with a redirect to './', and a
 // redirected answer kept here cannot be given to a page being opened.)
+// (The build puts the visualizer's modules where VIZ FILES is.)
 const FILES = ['./', 'bridge.js', 'worklet.js', 'controller.worker.js', 'wav.js', 'recorder.js', 'outside.js', 'board.js', 'dials.js',
+  'viz.js', 'vendor/three.module.min.js', 'vendor/three.core.min.js', 'VIZ_FILES',
   'spacedub.wasm', 'bundle.json', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

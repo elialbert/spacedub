@@ -1,6 +1,6 @@
 # Spacedub Visualizer — Predictive WebGL Choreography Spec
 
-Written 2027-01-01. Status: **Specification (unbuilt)**.
+Written 2027-01-01. Status: **a proof of concept is built** (branch `visualizer`): the telemetry of both engines, the director, the optics, the button and the layer, and world 02. Section 11 says what was built; `STATE.md` says what was not.
 
 > **Before building, read [the implementation review](#10-pre-build-review).**
 > It flags where the proposed contract differs from the engines, and gives

@@ -26,6 +26,7 @@ mod story;
 mod swap;
 mod leftovers;
 mod timing;
+mod viz;
 mod vocoder;
 mod wander;
 

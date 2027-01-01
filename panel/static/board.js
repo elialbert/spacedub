@@ -519,7 +519,11 @@ function frame() {
   // The top: name, buttons, two screens, meters.
   const top = el('div', 'bd-top');
   const brand = el('div', 'bd-plate bd-brand');
-  brand.innerHTML = '<div class="bd-logo">SPACEDUB</div><div class="bd-sub">DUB MACHINE &middot; MODEL 1</div>';
+  brand.innerHTML = '<div class="bd-brow"><div class="bd-logo">SPACEDUB</div></div><div class="bd-sub">DUB MACHINE &middot; MODEL 1</div>';
+  // The visualizer (viz.js), from the very top of the board.
+  const viz = el('button', 'bd-viz', 'VIZ'); viz.id = 'bdVizOpen'; viz.type = 'button'; viz.title = 'The visualizer (V)';
+  viz.onclick = () => { if (window.spacedubViz) window.spacedubViz.open(); };
+  brand.firstChild.appendChild(viz);
   S.engine = el('div', 'bd-eng'); S.engine.appendChild(el('i', 'bd-led')); S.engineTxt = el('span'); S.engine.appendChild(S.engineTxt);
   // The engine's lamp is the page's power button (Listen tab), where the page has one.
   S.engine.onclick = () => { if (S.engine.classList.contains('can')) press('power')(); };
@@ -1443,6 +1447,12 @@ html.bd-open { overflow: hidden; }
 .bd-top { display: grid; grid-template-columns: 176px 316px minmax(0, 1.5fr) minmax(0, 1fr) 624px; gap: 8px; min-height: 0; }
 .bd-brand { padding: 16px 13px 8px; display: flex; flex-direction: column; gap: 5px; }
 .bd-logo { font: 800 22px/1 "Helvetica Neue", Arial, sans-serif; letter-spacing: .14em; color: #e9e2cd; text-shadow: 0 -1px 0 #000, 0 1px 0 #ffffff22; }
+.bd-brow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bd-viz { font: 700 9px/1 "Helvetica Neue", Arial, sans-serif; letter-spacing: .16em; color: #a9a392; cursor: pointer; padding: 5px 9px; border: 0; border-radius: 99px; background: #131514; box-shadow: inset 0 0 0 1px #000, 0 1px 0 #ffffff14; }
+.bd-viz:hover { color: #46c08a; box-shadow: inset 0 0 0 1px #2f7a5a, 0 1px 0 #ffffff14; }
+.phone .bd-brow { margin-right: auto; gap: 10px; }
+.phone .bd-brow .bd-logo { margin-right: 0; }
+.phone .bd-viz { min-height: 34px; padding: 6px 11px; font-size: 10px; flex: none; }
 .bd-sub { font-size: 8.5px; letter-spacing: .22em; color: #f0a63a; }
 .bd-eng { display: flex; align-items: center; gap: 7px; margin-top: auto; font-size: 9.5px; letter-spacing: .14em; color: #a9a392; }
 .bd-back { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 9px; font-weight: 600; letter-spacing: .12em; color: #a9a392; cursor: pointer; padding: 6px 8px; border-radius: 3px; background: #131514; box-shadow: inset 0 0 0 1px #000, 0 1px 0 #ffffff14; text-align: center; white-space: pre; }

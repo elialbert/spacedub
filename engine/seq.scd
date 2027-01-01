@@ -21,6 +21,10 @@
 	var lookahead = 0.15, noteNames = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 	var hooks = List.new, json, sendRiddim, sentKey = nil, drift, blockAt, character, persons, personKeys, lastMid = nil;
 	var sentNow = nil;
+	// The visualizer's clock (VISUALIZER_SPEC.md, section 11; made in
+	// `begin`): one small message to the panel wherever the band is
+	// reported.
+	var vizClock = nil;
 	// Key change (`x_key`; the conductor's `keyAt` says which key a bar is
 	// in): see `playStep`.
 	var keyed = nil, tunedKey = 0, keyAtBar, playStepIn;
@@ -2880,6 +2884,8 @@
 				nextStep = nextStep + 1;
 				stepTime = riddimStart + timeOf.(nextStep);
 			};
+			// (The visualizer hears of a new riddim at once.)
+			if(fresh) { vizClock.() };
 		};
 	};
 
@@ -2906,6 +2912,7 @@
 				r[\name].asString ++ if(r[\plan].notNil) { ", " ++ blockAt.(r, bar.max(0))[\label] } { "" },
 				r[\seed].asInteger.asString,
 				if(ctx[\clock].held) { 1 } { 0 }, offset.asFloat);
+			vizClock.();
 		};
 	};
 
@@ -3164,6 +3171,132 @@
 					if(running and: { riddim.notNil }) { hooks.do { |h| h.(riddim, \remap, 0) } };
 				});
 			};
+			// The visualizer (VISUALIZER_SPEC.md, section 11). Two things.
+			//   The clock, `/sd/viz/clock session revision playing seconds`,
+			// goes to the panel wherever the band is reported. The session
+			// is a number for this run of the engine, made of the time of
+			// day and never of a random generator (the language's is the
+			// visitors'). The seconds are into the riddim as heard: the
+			// real clock's now, less the riddim's start, less the `latency`
+			// every note is sent ahead by. Never the time of day: that does
+			// not fit the number an OSC message carries.
+			//   The revision goes up when a score would say something else:
+			// another riddim or start, a riddim written again, the script
+			// made again, a build asked for by hand taken or forgotten, the
+			// map of time made again, or a dial that moves a build. That is
+			// a comparison of small lists here and nothing more.
+			//   The score is made only when asked for (`/sd/viz/get`), and
+			// sent in parts of 3000 characters at most: `/sd/viz/start
+			// session revision parts`, `/sd/viz/part session revision index
+			// text`, `/sd/viz/end session revision`. It is written field by
+			// field from a list: numbers, true and false, and the engine's
+			// own words for a mode, a skeleton, a gesture's type and a
+			// strip. With nothing asking, nothing of it is run.
+			{
+				var sess = ((((Date.getDate.rawSeconds * 1000).floor * 997) + (Main.elapsedTime * 1000000).floor) % 2147483646).asInteger + 1;
+				var rev = 0, lastKey = nil, lastWarp = nil;
+				var num, word, flag, list, bars, score, sendScore;
+				vizClock = {
+					if(riddim.notNil) {
+						var key = [riddim[\seed], riddim[\feel], riddim[\bars], riddimStart, ctx[\vizCondKey] !? { |f| f.value }];
+						if((key != lastKey) or: { warp !== lastWarp }) { lastKey = key; lastWarp = warp; rev = rev + 1 };
+						panelAddr.sendMsg('/sd/viz/clock', sess, rev, if(running) { 1 } { 0 },
+							((wall0 + (Main.elapsedTime - logical0) + offset) - riddimStart - latency).asFloat);
+					};
+				};
+				// A number: a whole one as it is, another to `places` places
+				// with no noughts after it, and never in powers of ten.
+				num = { |x, places = 3|
+					if(x.isNumber.not) { "null" } {
+						if(x.isInteger) { x.asString } {
+							if(x.isNaN or: { x.abs == inf }) { "null" } {
+								// (Halves go up, as the browser engine's do: the
+								// same sum on the same number.)
+								var scale = 10 ** places, y = ((x * scale) + 0.5).floor, a = y.abs, whole = (a / scale).floor;
+								var digits = (a - (whole * scale)).asInteger.asString.padLeft(places, "0");
+								while { digits.notEmpty and: { digits.last == $0 } } { digits = digits.drop(-1) };
+								(if(y < 0) { "-" } { "" }) ++ (if(whole < 2147483647) { whole.asInteger.asString } { whole.asString.split($.)[0] })
+									++ if(digits.isEmpty) { "" } { "." ++ digits };
+							};
+						};
+					};
+				};
+				// One of the engine's own words: its letters and nothing else.
+				word = { |x| "\"" ++ x.asString.select { |c| c.isAlpha and: { c.ascii < 128 } } ++ "\"" };
+				flag = { |x| if(x == true) { "true" } { "false" } };
+				list = { |xs, f| "[" ++ (xs ? []).asArray.collect { |x| f.(x) }.join(",") ++ "]" };
+				// A pattern: bars of events, each its first `n` numbers.
+				bars = { |pat, n| list.(pat, { |bar| list.(bar, { |e| list.(e.asArray.keep(n), { |x| num.(x) }) }) }) };
+				score = {
+					var r = riddim, w = warp, p = r[\patterns] ? (), plan = r[\plan] ? [];
+					var cv = (ctx[\vizCond] !? { |f| f.(r) }) ? (builds: [], gestures: [], keys: []);
+					var offNames = [\bass, \kick, \snare, \hat, \stab, \skank, \organ];
+					var blocks = List.new, gs;
+					plan.do { |b, k|
+						var from = k * 8, to = if(k == (plan.size - 1)) { r[\bars] } { ((k + 1) * 8).min(r[\bars]) }, mask = 0;
+						(b[\off] ? []).do { |v| var i = offNames.indexOf(v); if(i.notNil) { mask = mask.bitOr(1.leftShift(i)) } };
+						if(from < r[\bars]) {
+							blocks.add("[" ++ [num.(from), num.(to - from), num.(b[\chap] ? 0), num.(b[\bass] ? 0), num.(b[\dyn] ? 1), num.(mask)].join(",") ++ "]");
+						};
+					};
+					// The script, by where it begins, where it ends, its type
+					// and its voice; and then by the line itself, so that the
+					// order is one order.
+					gs = cv[\gestures].collect { |g|
+						var t = word.(g[\t]), v = if(g[\v].notNil) { word.(g[\v]) } { "" };
+						[g[\f], g[\e], t, v, "{\"t\":" ++ t ++ ",\"f\":" ++ num.(g[\f]) ++ ",\"e\":" ++ num.(g[\e])
+							++ if(g[\v].notNil) { ",\"v\":" ++ v } { "" }
+							++ if(g[\bf].notNil) { ",\"bf\":" ++ num.(g[\bf]) } { "" }
+							++ if(g[\fl].notNil) { ",\"fl\":" ++ num.(g[\fl]) } { "" }
+							++ if(g[\d].notNil) { ",\"d\":" ++ num.(g[\d]) } { "" }
+							++ if(g[\m].notNil) { ",\"m\":" ++ num.(g[\m]) } { "" }
+							++ if(g[\k].notNil) { ",\"k\":" ++ num.(g[\k]) } { "" }
+							++ if(g[\n].notNil) { ",\"n\":" ++ num.(g[\n]) } { "" } ++ "}"];
+					}.sort { |a, b|
+						if(a[0] != b[0]) { a[0] < b[0] } {
+							if(a[1] != b[1]) { a[1] < b[1] } {
+								if(a[2] != b[2]) { a[2] < b[2] } {
+									if(a[3] != b[3]) { a[3] < b[3] } { a[4] <= b[4] };
+								};
+							};
+						};
+					};
+					"{\"v\":1,\"s\":" ++ sess ++ ",\"rev\":" ++ rev
+					++ ",\"seed\":" ++ num.(r[\seed]) ++ ",\"bpm\":" ++ num.(r[\bpm]) ++ ",\"bars\":" ++ num.(r[\bars])
+					++ ",\"airlock\":" ++ num.(r[\airlock] ? 0) ++ ",\"root\":" ++ num.(r[\root])
+					++ ",\"mode\":" ++ (if(r[\mode].isNil) { "null" } { word.(r[\mode]) }) ++ ",\"skeleton\":" ++ word.(r[\skeleton]) ++ ",\"swing\":" ++ num.(r[\swing] ? 0)
+					++ ",\"hand\":" ++ flag.(r[\plan].isNil and: { r[\seed] == 0 })
+					++ ",\"chords\":" ++ list.(r[\chords], { |c| list.(c, { |x| num.(x) }) })
+					++ ",\"chord_bars\":" ++ list.(r[\chordBars], { |x| num.(x) })
+					++ ",\"keys\":" ++ list.(cv[\keys], { |k| "[" ++ num.(k[0]) ++ "," ++ num.(k[1]) ++ "]" })
+					++ ",\"warp\":" ++ list.(if(w.isNil) { [] } { w[0] }, { |pt| "[" ++ num.(pt[0]) ++ "," ++ num.(pt[1], 6) ++ "]" })
+					++ ",\"blocks\":[" ++ blocks.join(",") ++ "]"
+					++ ",\"pat\":{\"bass\":" ++ list.(r[\bassPhrases] ? [p[\bass] ? []], { |ph| bars.(ph, 5) })
+					++ ",\"kick\":" ++ bars.(p[\kick], 2) ++ ",\"snare\":" ++ bars.(p[\snare], 3) ++ ",\"hat\":" ++ bars.(p[\hat], 3)
+					++ ",\"stab\":" ++ bars.(p[\stab], 3) ++ ",\"skank\":" ++ bars.(p[\skank], 3) ++ ",\"organ\":" ++ bars.(p[\organ], 3) ++ "}"
+					++ ",\"builds\":" ++ list.(cv[\builds], { |b|
+						"{\"f\":" ++ num.(b[\f]) ++ ",\"bf\":" ++ num.(b[\bf]) ++ ",\"to\":" ++ num.(b[\to]) ++ ",\"pe\":" ++ num.(b[\pe])
+						++ ",\"gap\":" ++ num.(b[\gap]) ++ ",\"fl\":" ++ num.(b[\fl] ? 0) ++ ",\"main\":" ++ flag.(b[\main]) ++ ",\"small\":" ++ flag.(b[\small])
+						++ ",\"manual\":" ++ flag.(b[\manual]) ++ ",\"intro\":" ++ flag.(b[\intro]) ++ ",\"half\":" ++ flag.(b[\half])
+						++ ",\"fake\":" ++ num.(b[\fake]) ++ "}" })
+					++ ",\"gestures\":[" ++ gs.collect { |g| g[4] }.join(",") ++ "]}";
+				};
+				sendScore = {
+					if(riddim.notNil) {
+						var text, parts, n;
+						// (The script and the revision as they stand now: what
+						// the next step or the next report would have done.)
+						if(running) { ctx[\condEnsure] !? { |f| f.(riddim, riddimStart) }; vizClock.() } { sendBand.() };
+						text = score.();
+						n = rev;
+						parts = (text.size / 3000).ceil.asInteger.max(1);
+						panelAddr.sendMsg('/sd/viz/start', sess, n, parts);
+						parts.do { |i| panelAddr.sendMsg('/sd/viz/part', sess, n, i, text.copyRange(i * 3000, ((i + 1) * 3000) - 1)) };
+						panelAddr.sendMsg('/sd/viz/end', sess, n);
+					};
+				};
+				ctx[\onDesk].('/sd/viz/get', { sendScore.() });
+			}.value;
 			SystemClock.sched(0, { tick.(); 0.03 });
 			SystemClock.sched(0, { sendBand.(); 0.5 });
 			ctx[\onDesk].('/sd/desk/hello', { sendRiddim.() });

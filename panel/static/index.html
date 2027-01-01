@@ -514,6 +514,7 @@ function connect() {
     else if (m.t === 'preset') { st.preset = m.preset; st.presets = m.presets; renderPresets(); renderStation(); }
     else if (m.t === 'station') { st.station = m.station; renderStation(); }
     else if (m.t === 'meter') meters(m.v);
+    else if (m.t === 'viz_clock') { st.viz_clock = m; if (window.spacedubVizClock) window.spacedubVizClock(m); }
   };
   ws.onclose = () => { st = {}; eng = {}; render(); renderPower(); renderOutside(); setTimeout(connect, 1500); };
 }
@@ -724,6 +725,9 @@ $('audio').addEventListener('ended', audioAgain);
 // made, so the time the browser spends filling its buffer before it
 // plays, at the start and whenever it stalls, is how far behind it stays.
 let lag = 6000, lagFrom = 0, lagKnown = false;
+// For the visualizer (viz.js): how far behind the ear is, in ms. Nothing
+// where the sound is not this page's stream.
+window.spacedubLag = () => wantAudio && audioState === 'playing' ? lag : 0;
 ['playing', 'timeupdate'].forEach(ev => $('audio').addEventListener(ev, () => {
   if (wantAudio && lagFrom) {
     const was = lagKnown;
@@ -1681,5 +1685,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) send(
 </script>
 <script src="dials.js"></script>
 <script src="board.js"></script>
+<script src="viz.js"></script>
 </body>
 </html>

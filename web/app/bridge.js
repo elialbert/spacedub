@@ -125,13 +125,65 @@ window.SD = (() => {
         case 'persist': persist(m.k, m.v); break;
         case 'saved': emit(m); break;
         case 'changes': emit(m); fire('changes', m); break;
+        case 'viz_clock': onVizClock(m); break;
+        case 'viz_score': fire('viz_score', m.score); break;
       }
     }
   }
   function fromNode(m) {
     if (m.t === 'meter') { emit(m); fire('meter', m.v); }
     else if (m.t === 'ring') finishMark(m);
+    else if (m.t === 'viz_frame') vizOff = m.engine - m.context;
   }
+
+  // ---- the visualizer's clock (VISUALIZER_SPEC.md, section 11) -------------
+  // The controller says, about four times a second, how many seconds into
+  // the riddim the engine's output was at one of the engine's frames. The
+  // engine says which of the context's frames its own are. vizNow() puts
+  // the two together with where the context says its output is now.
+  let vizClock = null, vizAt = 0, vizOff = null, ctSeen = -1, ctAt = 0;
+  function onVizClock(m) {
+    // (With the sound suspended and the band playing the engine stands
+    // still and says the same again: the first saying is kept, so that
+    // the picture can go on from it without starting over each time.)
+    const c = vizClock;
+    if (!(c && c.frame === m.frame && c.rel === m.rel && c.rev === m.rev && c.playing === m.playing && c.s === m.s)) {
+      vizClock = m;
+      vizAt = performance.now();
+    }
+    fire('viz_clock', m);
+  }
+  // What is at the output now: {rel, playing, rev, s}, or null before the
+  // first clock. It starts no sound.
+  function vizNow() {
+    const c = vizClock;
+    if (!c) return null;
+    const now = performance.now();
+    let rel = c.rel;
+    if (ctx && ctx.state === 'running' && vizOff !== null) {
+      // The context's time at the output. Its own answer where it has
+      // one (that has the latency in it already); otherwise its clock
+      // less the latency it reports, carried between the clock's steps.
+      let t = null;
+      if (ctx.getOutputTimestamp) {
+        const ts = ctx.getOutputTimestamp();
+        if (ts && ts.performanceTime > 0 && ts.contextTime > 0) t = ts.contextTime + (now - ts.performanceTime) / 1000;
+      }
+      if (t === null) {
+        const ct = ctx.currentTime;
+        if (ct !== ctSeen) { ctSeen = ct; ctAt = now; }
+        t = ct + Math.min(0.1, (now - ctAt) / 1000) - (ctx.outputLatency || ctx.baseLatency || 0);
+      }
+      rel += (t * ctx.sampleRate + vizOff - c.frame) / ctx.sampleRate;
+    } else if (c.playing) {
+      // No sound is going out (suspended, or not yet started): the
+      // picture goes on by the page's clock from when the sample came.
+      rel += (now - vizAt) / 1000;
+    }
+    return { rel, playing: c.playing, rev: c.rev, s: c.s };
+  }
+  // Ask for the score: it comes back as SD.on('viz_score', score).
+  const vizGet = () => cmd('viz_get');
 
   const cmd = (...a) => worker && worker.postMessage({ t: 'cmd', line: a.join('\t') });
 
@@ -418,5 +470,6 @@ window.SD = (() => {
     setLatency(v) { LS.set('sd_latency', v); },
     context: () => ctx, analyser, cmd, setClips, loadTape, marks, exportPreset, importPreset, idb, LS, download,
     bundle: () => bundle,
+    vizGet, vizNow,
   };
 })();

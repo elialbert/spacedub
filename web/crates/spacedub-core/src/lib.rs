@@ -17,3 +17,4 @@ pub mod controller;
 pub mod machine;
 pub mod wav;
 pub mod analysis;
+pub mod viz;

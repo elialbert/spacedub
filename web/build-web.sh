@@ -25,7 +25,14 @@ cp "$here"/app/*.html "$here"/app/*.js "$here"/app/manifest.json "$dist/"
 cp "$here/target/wasm32-unknown-unknown/release/spacedub_wasm.wasm" "$dist/spacedub.wasm"
 # The board (the desk on one desktop screen) and the dials are one file
 # each for both pages, and /board is the page with the board up.
-cp "$root/panel/static/board.js" "$root/panel/static/dials.js" "$dist/"
+cp "$root/panel/static/board.js" "$root/panel/static/dials.js" "$root/panel/static/viz.js" "$dist/"
+# The visualizer: its modules, and Three.js as it is kept in the repository
+# (scripts/fetch-three.sh says how it got there).
+mkdir -p "$dist/viz/worlds" "$dist/vendor"
+cp "$root"/panel/static/viz/*.js "$dist/viz/"
+rm -f "$dist/viz/fixture.js"
+cp "$root"/panel/static/viz/worlds/*.js "$dist/viz/worlds/"
+cp "$root"/panel/static/vendor/three.* "$dist/vendor/"
 cp "$here/app/index.html" "$dist/board.html"
 cp "$root"/panel/static/icon-192.png "$root"/panel/static/icon-512.png "$root"/panel/static/apple-touch-icon.png "$dist/"
 
@@ -81,6 +88,9 @@ bundle = {
 }
 (dist / "bundle.json").write_text(json.dumps(bundle))
 sw = (dist / "sw.js").read_text().replace("spacedub-BUILD", "spacedub-" + stamp)
+# Every module of the visualizer is kept for the page with the network down.
+viz = sorted(str(p.relative_to(dist)) for p in (dist / "viz").rglob("*.js"))
+sw = sw.replace("'VIZ_FILES'", ", ".join(repr(f) for f in viz))
 if (dist / "vendor/mespeak/mespeak.js").exists():
     sw = sw.replace("'apple-touch-icon.png']", "'apple-touch-icon.png',\n  'vendor/mespeak/mespeak.js', 'vendor/mespeak/mespeak_config.json', 'vendor/mespeak/voices/en/en.json']")
 (dist / "sw.js").write_text(sw)

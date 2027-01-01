@@ -199,6 +199,26 @@ pub struct BuildInfo {
     pub small: bool,
 }
 
+/// A target as the visualizer's score has it: see `viz_builds`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct VizBuild {
+    pub from: i64,
+    pub build_from: i64,
+    pub to: i64,
+    pub peak_to: i64,
+    /// The breath: 0, 2, 4 or 8 steps before `to`.
+    pub gap: i64,
+    pub flavor: usize,
+    pub main: bool,
+    pub small: bool,
+    pub manual: bool,
+    pub intro: bool,
+    /// Its peak is one that drew half-time (`x_half_drop`).
+    pub half: bool,
+    /// The steps the band stays out after `to` (a fakeout), or 0.
+    pub fake: i64,
+}
+
 /// Where a bar stands in the track's story (the Story dials): see
 /// `story_at`.
 #[derive(Clone, Debug, Default)]
@@ -2367,6 +2387,59 @@ impl Controller {
         st.intro = self.cond.script.iter().any(|g| g.typ == GType::Mute && g.name == "intro" && n >= g.from && n < g.to);
         st.outro = self.cond.script.iter().any(|g| g.typ == GType::Mute && g.name == "outro" && n >= g.from && n < g.to);
         st
+    }
+
+    /// The visualizer's score (VISUALIZER_SPEC.md, section 11; `viz.rs`):
+    /// every target of the script in play, with the builds asked for by
+    /// hand, as `build_info` resolves the last step before its return.
+    /// Nothing is changed here, and no number is drawn. A target whose
+    /// last step another target has (`build_info` takes the first that
+    /// holds a step) or that ends after the track's life is left out:
+    /// the engine plays no build of its own there.
+    pub fn viz_builds(&self, r: &Riddim) -> Vec<VizBuild> {
+        let ts = self.targets(&self.cond.script, r, true);
+        let life = life_end(r);
+        let main_to = main_of(&ts, life, self.get("x_arc") >= 0.5);
+        let x_hf = if self.auto() { self.get("x_half_drop") } else { 0.0 };
+        let mut out: Vec<VizBuild> = Vec::new();
+        for c in &ts {
+            let bi = self.build_info(r, c.to - 1);
+            if !bi.active || bi.since_drop != -1 || bi.manual != c.manual {
+                continue;
+            }
+            // (Half-time, as `story_of` draws it for this target.)
+            let main = c.manual || main_to == Some(c.to);
+            let hb = prng::first((r.script_seed() * 71.0) + 4817.0 + (c.to as f64 * 7919.0));
+            let odds = if main { (2.0 * x_hf).min(1.0) } else { ((2.0 * x_hf) - 1.0).max(0.0) };
+            let half = x_hf > 0.0 && !c.intro && c.to < life && ((hb * 53.3) % 1.0) < odds;
+            // (The fakeout: the whole band's ride from a step before the
+            // return.)
+            let fake = if self.auto() { self.cond.script.iter().find(|g| g.typ == GType::Ride && g.name == "fakeout drop" && g.from == c.to - 1).map_or(0, |g| (g.to - c.to).max(0)) } else { 0 };
+            out.push(VizBuild { from: c.from, build_from: c.build_from, to: c.to, peak_to: c.peak_to.max(c.to), gap: bi.gap_steps, flavor: c.flavor, main: bi.main, small: bi.small, manual: c.manual, intro: c.intro, half, fake });
+        }
+        out.sort_by_key(|b| (b.from, b.to, b.manual));
+        out
+    }
+
+    /// The same score's changes of key: the step of the bar each falls
+    /// on and the key from there, in semitones from the riddim's own, as
+    /// `key_at` gives the sequencer every bar.
+    pub fn viz_keys(&self, r: &Riddim) -> Vec<(i64, i32)> {
+        if (self.get("x_key") <= 0.0 && self.get("x_brake_key") <= 0.0) || !self.auto() {
+            return vec![];
+        }
+        let ts = self.targets(&self.cond.script, r, true);
+        let brakes = Self::brakes_of(&self.cond.script);
+        let mut out = Vec::new();
+        let mut was = 0;
+        for b in 0..r.bars {
+            let k = self.key_of(&ts, r, b, &brakes);
+            if k != was {
+                out.push((b * 16, k));
+                was = k;
+            }
+        }
+        out
     }
 
     /// Asked once a step by the sequencer: a build asked for by hand is

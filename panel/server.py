@@ -60,6 +60,16 @@ band: dict = {}    # what the band is playing: see on_band
 cond: dict = {}    # what the conductor is doing: see on_cond
 now_doing: dict = {}    # what the bar in play is doing, in the engine's words: see on_now
 riddim: dict = {}  # the full record of the riddim in play
+# The visualizer (VISUALIZER_SPEC.md, section 11): the engine's clock as it
+# last came, the score last put together whole, the scores on their way in
+# parts, and the one question to the engine that everybody asking waits on.
+viz_clock: dict = {}
+viz_seen = 0.0
+viz_score: dict = {}
+viz_parts: dict = {}
+viz_came = asyncio.Event()
+viz_asking: asyncio.Future | None = None
+VIZ_MAX_PARTS, VIZ_MAX_BYTES, VIZ_WAIT = 64, 192 * 1024, 1.5
 MARKS = ROOT / "marks" / "marks.jsonl"
 engine_seen = 0.0
 watch = {"others": [], "yielding": False, "system_volume": None, "system_muted": None}
@@ -342,6 +352,7 @@ def snapshot() -> dict:
         "band": band,
         "now": now_doing.get("now", ""),
         "cond": cond,
+        "viz_clock": viz_clock or None,
         "outside": {
             "mic": len(mic_files), "mic_list": outside.recording_list(),
             "news": len(outside.news_files), "lean": outside.lean,
@@ -475,6 +486,143 @@ def on_riddim(_addr: str, *args) -> None:
         riddim.update(json.loads(args[0]))
     except (ValueError, IndexError) as e:
         log.warning("riddim record: %s", e)
+
+
+def on_viz_clock(_addr: str, *args) -> None:
+    """Where the engine is in the riddim, as heard: session, revision,
+    playing, seconds. It goes to the pages every time it comes (the
+    seconds are new each time)."""
+    global viz_seen
+    try:
+        new = {"s": int(args[0]), "rev": int(args[1]), "playing": int(args[2]), "rel": round(float(args[3]), 3)}
+    except (ValueError, TypeError, IndexError):
+        return
+    viz_clock.clear()
+    viz_clock.update(new)
+    viz_seen = time.monotonic()
+    # (A score of another session or revision is of no more use.)
+    if viz_score and (viz_score.get("s"), viz_score.get("rev")) != (new["s"], new["rev"]):
+        viz_score.clear()
+    if sockets:
+        asyncio.ensure_future(broadcast({"t": "viz_clock", **new}))
+
+
+def on_viz_start(_addr: str, *args) -> None:
+    """A score is coming in parts. One at a time for a session and a
+    revision, and no more than two in all."""
+    try:
+        key, n = (int(args[0]), int(args[1])), int(args[2])
+    except (ValueError, TypeError, IndexError):
+        return
+    viz_parts.pop(key, None)
+    if not 1 <= n <= VIZ_MAX_PARTS:
+        return
+    while len(viz_parts) >= 2:
+        viz_parts.pop(next(iter(viz_parts)))
+    viz_parts[key] = {"n": n, "got": {}, "bytes": 0}
+
+
+def on_viz_part(_addr: str, *args) -> None:
+    """One part, in whatever order; the same one twice is one."""
+    try:
+        key, i, text = (int(args[0]), int(args[1])), int(args[2]), args[3]
+    except (ValueError, TypeError, IndexError):
+        return
+    a = viz_parts.get(key)
+    if a is None or not isinstance(text, str) or not 0 <= i < a["n"] or i in a["got"]:
+        return
+    a["bytes"] += len(text.encode("utf-8", "replace"))
+    if a["bytes"] > VIZ_MAX_BYTES:
+        viz_parts.pop(key, None)
+        return
+    a["got"][i] = text
+
+
+def on_viz_end(_addr: str, *args) -> None:
+    """The last of it. Kept only if every part came, it reads as JSON and
+    says of itself what the parts said: anything else is dropped, and the
+    score before it stays."""
+    try:
+        key = (int(args[0]), int(args[1]))
+    except (ValueError, TypeError, IndexError):
+        return
+    a = viz_parts.pop(key, None)
+    if a is None or len(a["got"]) != a["n"]:
+        return
+    try:
+        new = json.loads("".join(a["got"][i] for i in range(a["n"])))
+        if not isinstance(new, dict) or (new.get("s"), new.get("rev")) != key:
+            raise ValueError("not this score")
+    except ValueError as e:
+        log.warning("viz score: %s", type(e).__name__)
+        return
+    viz_score.clear()
+    viz_score.update(new)
+    viz_came.set()
+
+
+def viz_current() -> dict | None:
+    """The score, where it is the one the clock is on."""
+    if viz_score and viz_clock and (viz_score.get("s"), viz_score.get("rev")) == (viz_clock["s"], viz_clock["rev"]):
+        return viz_score
+    return None
+
+
+async def viz_ask() -> None:
+    """Ask the engine for its score and wait for the one the clock is on,
+    a second and a half at most. (The engine sends its clock first.)"""
+    end = time.monotonic() + VIZ_WAIT
+    viz_came.clear()
+    engine.send_message("/sd/viz/get", [])
+    while viz_current() is None and (left := end - time.monotonic()) > 0:
+        try:
+            await asyncio.wait_for(viz_came.wait(), left)
+        except asyncio.TimeoutError:
+            break
+        viz_came.clear()
+
+
+async def get_viz_score(_request: web.Request) -> web.Response:
+    """The score for the visualizer: the copy here where it is the clock's,
+    and otherwise the engine is asked, once for everybody asking at the
+    same moment. `{"score": null}` where there is none to be had."""
+    global viz_asking
+    # (An engine that has not been heard from for a while is not asked:
+    # every page would wait out the second and a half.)
+    if viz_current() is None and time.monotonic() - max(engine_seen, viz_seen) < 3:
+        if viz_asking is None or viz_asking.done():
+            viz_asking = asyncio.ensure_future(viz_ask())
+        await asyncio.shield(viz_asking)
+    return web.json_response({"score": viz_current()}, headers={"Cache-Control": "no-store"})
+
+
+def static_under(folder: str, rel: str, suffixes: tuple[str, ...] | None = None) -> Path:
+    """A file of the page's under one folder of `static`, or a 404:
+    nothing outside that folder by any spelling, and nothing that is not
+    there (the visualizer's files may not be)."""
+    base = (STATIC / folder).resolve()
+    try:
+        path = (base / rel).resolve()
+    except (OSError, ValueError):
+        raise web.HTTPNotFound()
+    if base not in path.parents or not path.is_file() or (suffixes and path.suffix not in suffixes):
+        raise web.HTTPNotFound()
+    return path
+
+
+async def get_viz_js(_request: web.Request) -> web.Response:
+    path = STATIC / "viz.js"
+    if not path.is_file():
+        raise web.HTTPNotFound()
+    return web.FileResponse(path, headers={"Cache-Control": "no-cache"})
+
+
+async def get_viz_file(request: web.Request) -> web.Response:
+    return web.FileResponse(static_under("viz", request.match_info["path"], (".js",)), headers={"Cache-Control": "no-cache"})
+
+
+async def get_vendor_file(request: web.Request) -> web.Response:
+    return web.FileResponse(static_under("vendor", request.match_info["name"]), headers={"Cache-Control": "max-age=86400"})
 
 
 def git_commit() -> str:
@@ -1004,6 +1152,10 @@ async def main() -> None:
     disp.map("/sd/preset", on_preset)
     disp.map("/sd/station", on_station)
     disp.map("/sd/preset/changes", on_changes)
+    disp.map("/sd/viz/clock", on_viz_clock)
+    disp.map("/sd/viz/start", on_viz_start)
+    disp.map("/sd/viz/part", on_viz_part)
+    disp.map("/sd/viz/end", on_viz_end)
     osc = AsyncIOOSCUDPServer(
         ("127.0.0.1", int(system["panel_osc_port"])), disp, asyncio.get_running_loop()
     )
@@ -1019,6 +1171,10 @@ async def main() -> None:
     for name in ("board.js", "dials.js", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png"):
         app.router.add_get("/" + name, lambda _r, n=name: web.FileResponse(
             STATIC / n, headers={"Cache-Control": "no-cache"}))
+    app.router.add_get("/viz.js", get_viz_js)
+    app.router.add_get("/viz/{path:.+}", get_viz_file)
+    app.router.add_get("/vendor/{name:.+}", get_vendor_file)
+    app.router.add_get("/api/viz-score", get_viz_score)
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/api/calibration", get_calibration)
     app.router.add_post("/api/calibration", post_calibration)

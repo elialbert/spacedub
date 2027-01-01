@@ -165,6 +165,24 @@ fn dump(args: &Args) {
     }
 }
 
+/// The visualizer's score (VISUALIZER_SPEC.md, section 11) of the riddim
+/// playing at `--unix`, as the browser engine would answer `viz_get`
+/// with the band playing: one line of JSON. `--bar N` moves the clock to
+/// that bar of the riddim first (the score is of the whole riddim, so it
+/// says the same). `s` and `rev` are this run's own.
+fn viz_score(args: &Args) {
+    let mut c = controller(args, 48000.0);
+    c.begin(0.0, args.num("unix", 0.0), 0.0);
+    // As the engine does every half second: this deals the day.
+    c.send_band();
+    // The dials have rested: a changed day is dealt again.
+    c.mono = 5.0;
+    if let Some(bar) = args.one("bar").and_then(|b| b.parse::<f64>().ok()) {
+        c.goto_bar(bar.max(0.0));
+    }
+    say!("{}", c.viz_score_at_clock());
+}
+
 /// The same configuration, for a machine that makes sound.
 fn machine(args: &Args) -> Machine {
     let sr = args.num("sr", 48000.0);
@@ -549,6 +567,7 @@ fn main() {
         "perf" => perf(&args),
         "voices" => voices(&args),
         "dump" => dump(&args),
+        "viz-score" => viz_score(&args),
         "render" => render(&args),
         "bands" => bands(&args),
         "diff" => diff(&args),
@@ -563,6 +582,7 @@ fn main() {
             eprintln!("  spacedub-cli diff A.wav B.wav");
             eprintln!("  spacedub-cli voices CASES --out FOLDER [--sr RATE]");
             eprintln!("  spacedub-cli perf --unix T --tz OFFSET [--preset NAME] [--set key=value]... [--bar B] [--bars N] [--voice NAME]... [--count [--by BARS]]");
+            eprintln!("  spacedub-cli viz-score --unix T --tz OFFSET [--preset NAME] [--set key=value]... [--bar B]");
             eprintln!("  spacedub-cli dials");
             eprintln!("  spacedub-cli lost --unix T --tz OFFSET [--preset NAME] [--set key=value]...");
             std::process::exit(2);

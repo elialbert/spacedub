@@ -1,0 +1,339 @@
+// The visualizer's director: the score and a moment in, one frame's state
+// out. It draws nothing and knows nothing of WebGL.
+//
+// The score (VISUALIZER_SPEC.md, section 11) says everything the track
+// will do. Every structural number here is a pure function of the step
+// the listener is at, so scrubbing to a step, joining there and playing
+// through it give the same frame (section 10.3). Only three things are
+// integrated from frame to frame, and all three are decoration: the
+// drift's own time `t`, the smoothed meters, and the standby breath.
+//
+// Nothing is allocated in frame().
+
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const c01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const smooth = x => { x = c01(x); return x * x * (3 - 2 * x); };
+// 0 outside [a - up, b + down), 1 inside [a, b), straight ramps between.
+const gate = (s, a, b, up, down) => s < a ? (up > 0 ? c01(1 - (a - s) / up) : 0) : s < b ? 1 : (down > 0 ? c01(1 - (s - b) / down) : 0);
+
+const VISITORS = ['melodica', 'horn', 'perc', 'sigh', 'siren', 'drone', 'voice'];
+const STRIPS = ['bass', 'kick', 'snare', 'hat', 'stab', 'skank', 'organ', 'echo', 'spring', 'chamber', 'mic', 'news'];
+const OFF = { bass: 1, kick: 2, snare: 4, hat: 8, stab: 16, skank: 32, organ: 64 };
+const num = (v, z) => typeof v === 'number' && isFinite(v) ? v : z;
+const lv = x => c01((20 * Math.log10(Math.max(x || 0, 1e-6)) + 54) / 54);
+const follow = (was, x, k, fall) => x > was ? was + (x - was) * k : was + (x - was) * fall;
+const pos = x => x - Math.floor(x);
+
+export function createDirector() {
+  const fs = {
+    valid: false, playing: false, standby: 1, t: 0, dt: 0, speed: 1,
+    rel: 0, stepF: 0, barF: 0, stepPhase: 0, beatPhase: 0, barPhase: 0, phrase4Phase: 0, phrase8Phase: 0,
+    bpm: 120, bpmLive: 120, stepSec: 0.125, bars: 0, seed: 1,
+    trackProgress: 0, thirdF: 0, dyn: 0.8, off: 0, pending: 0,
+    future: {
+      breakdownApproach: 0, inBreakdown: 0, breakdownFlavor: 0, buildTension: 0, preDropBreath: 0,
+      dropImpact: 0, dropAge: 1e9, peak: 0, half: 0, fakeHold: 0, flip: 0, small: 0,
+      washDissolve: 0, airlockVoid: 0, arrive: 0, hollow: 0,
+      harmonicHue: 0, keySemi: 0, chordTurn: 0, chordApproach: 0, chordIndex: 0, tension: 0, major: 0,
+      visitors: { melodica: 0, horn: 0, perc: 0, sigh: 0, siren: 0, drone: 0, voice: 0 },
+    },
+    fx: {
+      echoThrow: 0, echoPan: 0, echoAge: 1e9, ghostThrow: 0, springStrike: 0, springRing: 0, runaway: 0,
+      tapeBrake: 0, brakeSnap: 0, cloudFreeze: 0, sweep: 0, recede: 0, spaceChop: 0, glitchCatch: 0,
+      micPresence: 0, newsPresence: 0, smear: 0, swell: 0,
+    },
+    notes: {
+      kickImpact: 0, kickAnticipate: 0, snareCrack: 0, hatShimmer: 0,
+      bassPitch: 0.5, bassHold: 0, bassSlideLean: 0, chordBloom: 0,
+    },
+    live: {
+      fresh: 0, subRms: 0, peak: 0, limiterGr: 0, density: 0.5, wetness: 0.5, tension: 0.5,
+      strip: { bass: 0, kick: 0, snare: 0, hat: 0, stab: 0, skank: 0, organ: 0, echo: 0, spring: 0, chamber: 0, mic: 0, news: 0 },
+    },
+    dna: { crunch: 0.5, deep: 0.65, synth: 0.3, sparse: 0.65, metal: 0, acid: 0, reese: 0, chop: 0, cloud: 0, tunnel: 0, ring: 0, pingpong: 0, drift: 0 },
+  };
+  let score = null, stepBase = 0.125, knots = null, airF = 0, airE = 0, lifeE = 0;
+  const hueOf = k => ((((score.root + k) * 7) % 12 + 12) % 12 / 11 - 0.5) * 56;
+  const on = n => (fs.off & OFF[n]) ? 0 : 1;
+  let stripIx = null, stripNames = null, lastMeters = null, meterAt = 0;
+  const heard = { kick: 1, snare: 1, hat: 1, bass: 1 };
+
+  function setScore(s) {
+    score = s && s.v === 1 && s.bpm > 0 && s.bars > 0 ? s : null;
+    fs.valid = !!score;
+    if (!score) return;
+    stepBase = 15 / score.bpm;
+    // The engine's own map. Anything that is not strictly increasing in
+    // both is left out, and the base tempo used.
+    knots = null;
+    const w = score.warp || [];
+    if (w.length >= 2) {
+      let ok = true;
+      for (let i = 1; i < w.length; i++) if (!(w[i][0] > w[i - 1][0] && w[i][1] > w[i - 1][1])) ok = false;
+      if (ok) knots = w;
+    }
+    lifeE = (score.bars - (score.airlock || 0)) * 16;
+    airF = lifeE; airE = score.bars * 16;
+    fs.bars = score.bars; fs.bpm = score.bpm; fs.seed = score.seed || 1;
+  }
+
+  // Seconds into the track to steps, by the engine's arithmetic: straight
+  // lines between the knots, the base tempo outside them. At a knot the
+  // interval that follows it.
+  function stepAt(rel) {
+    if (!knots) { fs.stepSec = stepBase; return rel / stepBase; }
+    const last = knots[knots.length - 1];
+    if (rel >= last[1]) { fs.stepSec = stepBase; return last[0] + (rel - last[1]) / stepBase; }
+    if (rel <= knots[0][1]) { fs.stepSec = stepBase; return knots[0][0] + (rel - knots[0][1]) / stepBase; }
+    let lo = 0, hi = knots.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (knots[mid][1] > rel) hi = mid; else lo = mid; }
+    const a = knots[lo], b = knots[hi], sps = (b[1] - a[1]) / (b[0] - a[0]);
+    fs.stepSec = sps;
+    return a[0] + (rel - a[1]) / sps;
+  }
+
+  // One voice's loop at a step: how hard the last hit still rings, and
+  // how near the next is. Looks at this bar and the one before.
+  let hitNext = 99;
+  function hit(pat, s, decay, col) {
+    hitNext = 99;
+    if (!pat || !pat.length || s < 0) return 0;
+    const bar = Math.floor(s / 16);
+    let env = 0;
+    for (let k = -1; k <= 1; k++) {
+      const b = bar + k;
+      if (b < 0) continue;
+      const evs = pat[b % pat.length];
+      if (!evs) continue;
+      for (let i = 0; i < evs.length; i++) {
+        const age = s - (b * 16 + evs[i][0]);
+        if (age >= 0) { const v = (evs[i][col] === undefined ? 1 : evs[i][col]) * Math.exp(-age / decay); if (v > env) env = v; }
+        else if (-age < hitNext) hitNext = -age;
+      }
+    }
+    return env;
+  }
+
+  function live(inp, dt) {
+    const L = fs.live, d = inp && inp.desk || {}, c = inp && inp.cond || {};
+    L.density = num(c.density, 0.5); L.wetness = num(c.wetness, 0.5); L.tension = num(c.tension, 0.5);
+    const D = fs.dna;
+    D.crunch = num(d.feel_crunch, 0.5); D.deep = num(d.feel_deep, 0.65); D.synth = num(d.feel_synth, 0.3);
+    D.sparse = num(d.feel_sparse, 0.65); D.acid = num(d.x_squelch, 0); D.reese = num(d.x_reese_move, 0);
+    D.chop = num(d.x_space_chop, 0); D.cloud = num(d.x_cloud, 0); D.tunnel = num(d.x_tunnel, 0);
+    D.ring = num(d.x_ring, 0); D.metal = num(d.x_resonator, 0); D.pingpong = num(d['echo.pingpong'], 0);
+    D.drift = num(d.x_drift, 0);
+    // The meters: ten a second at best, so they only ever breathe. Element
+    // 3 is the limiter's gain, and unity is no reduction (board.js).
+    const v = inp && inp.meters, names = inp && inp.strips;
+    if (names !== stripNames) {
+      stripNames = names; stripIx = {};
+      if (names) for (const n of STRIPS) stripIx[n] = names.indexOf(n);
+    }
+    if (v && v !== lastMeters) { lastMeters = v; meterAt = 0; } else meterAt += dt;
+    const fresh = v && meterAt < 0.6 ? 1 : 0;
+    L.fresh = fresh;
+    const k = 1 - Math.exp(-dt * 12), fall = 1 - Math.exp(-dt * 3);
+    L.peak = follow(L.peak, fresh ? lv(v[0]) : 0, k, fall);
+    L.subRms = follow(L.subRms, fresh ? lv(v[2]) : 0, k, fall);
+    L.limiterGr = follow(L.limiterGr, fresh ? c01(Math.max(0, -20 * Math.log10(Math.max(v[3] || 1, 1e-4))) / 8) : 0, k, fall);
+    for (const n of STRIPS) {
+      const i = stripIx ? stripIx[n] : -1;
+      L.strip[n] = follow(L.strip[n], fresh && i >= 0 && 6 + i < v.length ? lv(v[6 + i]) : 0, k, fall);
+    }
+    // Scheduled or heard: a voice whose strip has said nothing for a
+    // while (a mute, a cut, a hand on the fader) loses its accents. With
+    // no meters, the score is believed.
+    for (const n in heard) {
+      if (!fresh || !stripIx || stripIx[n] < 0) { heard[n] = 1; continue; }
+      const up = L.strip[n] > 0.12;
+      heard[n] += ((up ? 1 : 0) - heard[n]) * (1 - Math.exp(-dt / (up ? 0.05 : 1.2)));
+    }
+  }
+
+  // rel: seconds into the track as heard now (null: no clock yet).
+  // dt: real seconds since the last frame, for decoration only.
+  function frame(rel, playing, dt, inp) {
+    dt = clamp(dt || 0, 0, 0.05);
+    const F = fs.future, X = fs.fx, N = fs.notes;
+    live(inp, dt);
+    const running = !!(score && playing && rel !== null && isFinite(rel));
+    fs.playing = running;
+    fs.standby += ((running ? 0 : 1) - fs.standby) * (1 - Math.exp(-dt / 0.9));
+    if (!score || rel === null || !isFinite(rel)) {
+      fs.dt = dt; fs.speed = 0.15; fs.t += dt * 0.15;
+      return fs;
+    }
+    fs.rel = rel;
+    // A start that is still to come stays pending: nothing fires at step 0
+    // until the track is there.
+    fs.pending = rel < 0 ? 1 : 0;
+    const s = stepAt(rel);
+    fs.stepF = s; fs.barF = s / 16; fs.bpmLive = 15 / fs.stepSec;
+    fs.stepPhase = pos(s); fs.beatPhase = pos(s / 4); fs.barPhase = pos(s / 16);
+    fs.phrase4Phase = pos(s / 64); fs.phrase8Phase = pos(s / 128);
+    fs.trackProgress = c01(s / Math.max(16, lifeE));
+    const ver = inp && inp.desk && typeof inp.desk.x_versions === 'number' ? inp.desk.x_versions : 0;
+    fs.thirdF = clamp(fs.trackProgress * 3 - 0.5, 0, 2) * (0.45 + 0.55 * ver);
+    const bar = Math.max(0, Math.floor(s / 16));
+
+    // ---- the plan's block ----
+    let blk = null;
+    const blocks = score.blocks || [];
+    for (let i = 0; i < blocks.length; i++) if (bar >= blocks[i][0] && bar < blocks[i][0] + blocks[i][1]) { blk = blocks[i]; break; }
+    if (!blk && blocks.length) blk = blocks[blocks.length - 1];
+    fs.dyn = blk ? blk[4] : 0.8; fs.off = blk ? blk[5] : 0;
+
+    // ---- the builds the conductor resolved ----
+    let cut = 0, app = 0, inb = 0, ten = 0, breath = 0, imp = 0, age = 1e9, peak = 0, half = 0, fake = 0, flav = 0, small = 0;
+    const builds = score.builds || [];
+    for (let i = 0; i < builds.length; i++) {
+      const b = builds[i], ret = b.to + (b.fake || 0), gap = b.gap || 0;
+      const w = b.main ? 1 : b.small ? 0.45 : 0.75;
+      if (s < b.f) {
+        if (b.f > 0 && b.f - s < 128) app = Math.max(app, smooth(1 - (b.f - s) / 128) * w);
+      } else if (s < ret) {
+        inb = Math.max(inb, smooth((s - b.f) / 16)); cut = inb; flav = b.fl || 0; small = b.small ? 1 : 0;
+        if (s >= b.bf && b.to > b.bf) ten = Math.max(ten, Math.pow(c01((Math.min(s, b.to) - b.bf) / (b.to - b.bf)), 2.1) * (b.small ? 0.5 : 1));
+        if (gap > 0 && s >= b.to - gap && s < b.to) breath = Math.max(breath, c01((s - (b.to - gap)) / Math.min(2, gap)));
+        if (s >= b.to) {
+          // A fakeout: a crack of the return at the nominal downbeat, and
+          // the space held in reserve for the real one.
+          fake = 1; breath = Math.max(breath, 0.8); ten = Math.max(ten, 0.9);
+          imp = Math.max(imp, Math.exp(-(s - b.to) * 0.5) * 0.22);
+        }
+      } else {
+        const a = s - ret;
+        if (a < age) age = a;
+        if (a < 96) imp = Math.max(imp, Math.exp(-a * 0.22) * w);
+        inb = Math.max(inb, c01(1 - a / 4));
+        if (s < b.pe) { peak = Math.max(peak, w * (1 - 0.5 * a / Math.max(16, b.pe - ret))); if (b.half) half = 1; }
+        else peak = Math.max(peak, w * 0.5 * c01(1 - (s - b.pe) / 32));
+      }
+    }
+    F.breakdownApproach = app; F.inBreakdown = inb; F.buildTension = ten; F.preDropBreath = breath;
+    F.dropImpact = imp; F.dropAge = age; F.peak = peak; F.half = half; F.fakeHold = fake; F.breakdownFlavor = flav; F.small = small;
+
+    // ---- the script ----
+    let thr = 0, thrAge = 1e9, gho = 0, strike = 0, ring = 0, run = 0, brake = 0, snap = 0, frz = 0, swp = 0, rec = 0;
+    let glitch = 0, mic = 0, news = 0, smear = 0, swell = 0, wash = 0, air = -1, flip = 0, arrive = 0, hollow = 0;
+    const V = F.visitors;
+    for (let i = 0; i < VISITORS.length; i++) V[VISITORS[i]] = 0;
+    const gs = score.gestures || [];
+    for (let i = 0; i < gs.length; i++) {
+      const g = gs[i], f = g.f, e = g.e > g.f ? g.e : g.f + 1;
+      if (s < f - 288 || s > e + 96) continue;
+      const p = c01((s - f) / (e - f));
+      switch (g.t) {
+        case 'throw': if (s >= f) { const a = s - f, v = s < e ? 1 : Math.exp(-(s - e) / 10); if (v > thr) thr = v; if (a < thrAge) thrAge = a; } break;
+        case 'ghost': if (s >= f) gho = Math.max(gho, s < e ? 1 : Math.exp(-(s - e) / 6)); break;
+        case 'strike': if (s >= f) { const ts = (s - f) * fs.stepSec; if (ts < 4) { const en = Math.exp(-ts * 3.5); if (en > strike) { strike = en; ring = Math.sin(ts * 42) * en; } } } break;
+        case 'runaway': if (s >= f) run = Math.max(run, s < e ? 0.25 + 0.75 * p : Math.exp(-(s - e) / 12)); break;
+        case 'brake': if (s >= f && s < e) brake = Math.max(brake, p * p); else if (s >= e) snap = Math.max(snap, Math.exp(-(s - e) * 0.6)); break;
+        case 'freeze': frz = Math.max(frz, gate(s, f, e, 2, 8)); break;
+        case 'sweep': case 'stripsweep': if (s >= f && s < e) swp = Math.max(swp, Math.sin(Math.PI * p) * (g.t === 'sweep' ? 1 : 0.6)); break;
+        case 'recede': rec = Math.max(rec, gate(s, f, e, 16, 16) * (g.d ? clamp(Math.abs(g.d), 0.3, 1) : 1)); break;
+        case 'auxcatch': case 'catchcut': glitch = Math.max(glitch, gate(s, f, e, 0, 2)); break;
+        case 'mic': mic = Math.max(mic, gate(s, f, e, 8, 16)); break;
+        case 'news': news = Math.max(news, gate(s, f, e, 8, 16)); break;
+        case 'smear': smear = Math.max(smear, gate(s, f, e, 4, 8)); break;
+        case 'swell': if (s >= f) swell = Math.max(swell, s < e ? p : Math.exp(-(s - e) / 4)); break;
+        case 'wash': if (s < f) wash = Math.max(wash, 0.4 * smooth(1 - (f - s) / 256)); else wash = Math.max(wash, 0.4 + 0.6 * smooth(p)); break;
+        case 'airlock': if (s >= f) air = p; break;
+        case 'flip': flip = Math.max(flip, gate(s, f, e, 1, 4)); break;
+        case 'arrive': if (s >= f && s < e) arrive = Math.max(arrive, 1 - p); break;
+        case 'mute': if (s >= f && s < e) hollow += (g.n || 1); break;
+        case 'reveal':
+          if (g.v && V[g.v] !== undefined) {
+            const v = s < f ? 0.35 * smooth(1 - (f - s) / 32) : s < e ? 0.35 + 0.65 * smooth((s - f) / 16) : c01(1 - (s - e) / 16);
+            if (v > V[g.v]) V[g.v] = v;
+          }
+          break;
+      }
+    }
+    // The airlock, where the script names none: the riddim's own tail.
+    if (air < 0 && airE > airF && s >= airF) air = c01((s - airF) / (airE - airF));
+    F.airlockVoid = air < 0 ? 0 : smooth(air / 0.3) * (1 - 0.85 * smooth((air - 0.75) / 0.25));
+    if (air >= 0) wash = 1;
+    F.washDissolve = wash; F.flip = flip; F.arrive = arrive; F.hollow = c01(hollow / 7);
+
+    const d = inp && inp.desk || {};
+    if (d['cloud.freeze'] > 0.5 || d.cloud_freeze_now > 0.5) frz = 1;
+    if (d['echo.runaway'] > 0.5) run = Math.max(run, 0.8);
+    X.echoThrow = thr; X.echoAge = thrAge; X.ghostThrow = gho; X.springStrike = strike; X.springRing = ring; X.runaway = run;
+    X.tapeBrake = brake; X.brakeSnap = snap; X.cloudFreeze = frz; X.sweep = swp; X.recede = rec; X.glitchCatch = glitch;
+    X.micPresence = mic; X.newsPresence = news; X.smear = smear; X.swell = swell;
+    X.echoPan = fs.dna.pingpong > 0 ? Math.sin(s * Math.PI / 3) : 0;
+    // The chopped space gates on the sixteenth.
+    X.spaceChop = fs.dna.chop > 0 && running ? fs.dna.chop * (fs.stepPhase < 0.5 ? 1 : 0) : 0;
+
+    // ---- harmony: the key, and the chord's turn ----
+    let key = 0, nextKey = null, nextAt = 0;
+    const keys = score.keys || [];
+    for (let i = 0; i < keys.length; i++) {
+      if (keys[i][0] <= s) key = keys[i][1];
+      else { nextKey = keys[i][1]; nextAt = keys[i][0]; break; }
+    }
+    let hue = hueOf(key);
+    if (nextKey !== null && nextAt - s < 32) hue += (hueOf(nextKey) - hue) * smooth(1 - (nextAt - s) / 32);
+    F.harmonicHue = hue; F.keySemi = key;
+    F.major = score.mode === 'ionian' || score.mode === 'mixolydian' ? 1 : 0;
+    F.tension = score.mode === 'phrygian' ? 1 : score.mode === 'dorian' ? 0.35 : 0.5;
+    const cb = score.chord_bars || [];
+    if (cb.length) {
+      const ci = cb[bar % cb.length], prev = cb[(bar + cb.length - 1) % cb.length], next = cb[(bar + 1) % cb.length];
+      F.chordIndex = ci;
+      const into = s - bar * 16;
+      F.chordTurn = ci !== prev && bar > 0 ? Math.exp(-into / 10) : 0;
+      F.chordApproach = next !== ci ? smooth((into - 12) / 4) : 0;
+    }
+
+    // ---- the notes, as a forecast ----
+    const P = score.pat || {}, quiet = 1 - Math.max(cut * 0.85, F.airlockVoid, fs.pending);
+    const kick = hit(P.kick, s, 1.1, 1) * on('kick') * quiet * heard.kick;
+    N.kickAnticipate = hitNext < 0.6 ? smooth(1 - hitNext / 0.6) * on('kick') * quiet * heard.kick : 0;
+    N.kickImpact = kick;
+    N.snareCrack = hit(P.snare, s, 0.7, 1) * on('snare') * quiet * heard.snare;
+    N.hatShimmer = hit(P.hat, s, 0.35, 1) * on('hat') * quiet * heard.hat;
+    N.chordBloom = Math.max(hit(P.stab, s, 2.4, 1) * on('stab'), hit(P.skank, s, 1.2, 1) * on('skank'), hit(P.organ, s, 1.6, 1) * on('organ') * 0.8) * quiet;
+    // The bass: the note sounding, and a lean toward one it will slide to.
+    let hold = 0, pitch = N.bassPitch, lean = 0;
+    const ph = P.bass && P.bass.length ? P.bass[blk ? Math.min(blk[3], P.bass.length - 1) : 0] : null;
+    if (ph && ph.length && on('bass') && s >= 0) {
+      let cur = null, curAt = 0, nxt = null, nxtAt = 0;
+      for (let k = -1; k <= 1; k++) {
+        const b = bar + k;
+        if (b < 0) continue;
+        const evs = ph[b % ph.length];
+        if (!evs) continue;
+        for (let i = 0; i < evs.length; i++) {
+          const at = b * 16 + evs[i][0];
+          if (at <= s) { if (!cur || at > curAt) { cur = evs[i]; curAt = at; } }
+          else if (!nxt || at < nxtAt) { nxt = evs[i]; nxtAt = at; }
+        }
+      }
+      if (cur) {
+        const a = s - curAt, dur = cur[2] || 1;
+        hold = (cur[3] === undefined ? 1 : cur[3]) * (a < dur ? 1 : Math.exp(-(a - dur) / 1.5)) * quiet * heard.bass;
+        pitch = c01(((cur[1] + key) % 24 + 24) % 24 / 19);
+        if (nxt && nxt[4]) {
+          // No sooner than the lookahead allows; late, it is only shorter.
+          const secs = (nxtAt - s) * fs.stepSec;
+          if (secs < 0.12) lean = Math.sign(nxt[1] - cur[1]) * (1 - secs / 0.12);
+        }
+      }
+    }
+    N.bassHold = hold; N.bassPitch += (pitch - N.bassPitch) * (1 - Math.exp(-dt * 18)); N.bassSlideLean = lean;
+
+    // ---- decoration's own time ----
+    // Slower at a slow tempo, nearly stopped under the tape brake, in the
+    // breath and while the cloud is frozen; and a breath in standby.
+    const tempo = clamp(fs.bpmLive / 120, 0.4, 1.5);
+    const sp = tempo * (1 - 0.92 * brake) * (1 - 0.9 * breath) * (1 - 0.85 * frz) * (half ? 0.55 : 1);
+    fs.speed = sp * (1 - fs.standby) + 0.15 * fs.standby;
+    fs.dt = dt; fs.t += dt * fs.speed;
+    return fs;
+  }
+
+  return { fs, setScore, frame, stepAt, score: () => score };
+}

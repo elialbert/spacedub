@@ -18,6 +18,7 @@ class SpacedubProcessor extends AudioWorkletProcessor {
     this.buf = null;
     this.count = 0;
     this.ctl = null;
+    this.vizOff = NaN;
     this.view();
     this.port.onmessage = e => this.fromPage(e.data);
   }
@@ -90,7 +91,19 @@ class SpacedubProcessor extends AudioWorkletProcessor {
     // Tell the controller where the engine is, about fifty times a second.
     // That is also the controller's tick: a timer in a page that is not
     // in front is slowed down, and messages are not.
-    if ((++this.count & 7) === 0 && this.ctl) this.ctl.postMessage(this.x.sd_engine_frame(this.e));
+    if ((++this.count & 7) === 0) {
+      const frame = this.x.sd_engine_frame(this.e);
+      if (this.ctl) this.ctl.postMessage(frame);
+      // For the visualizer's playhead (VISUALIZER_SPEC.md, 11.2): which
+      // of the context's frames the engine's frame is. The engine has
+      // just made this block, so its count is the frame after it. Said
+      // once, and again only if the two ever part.
+      const off = frame - (currentFrame + n);
+      if (off !== this.vizOff) {
+        this.vizOff = off;
+        this.port.postMessage({ t: 'viz_frame', engine: frame, context: currentFrame + n });
+      }
+    }
     const mp = this.x.sd_engine_meter(this.e);
     if (mp) {
       const q = mp >> 2, f = this.f32;

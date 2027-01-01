@@ -18,7 +18,7 @@ use std::rc::Rc;
 
 const LOOKAHEAD: f64 = 0.15;
 /// Every note is sent this far ahead of its step.
-const LATENCY: f64 = 0.05;
+pub(crate) const LATENCY: f64 = 0.05;
 /// A step this far past can still sound on time (a note needs 10 ms).
 const LATE: f64 = LATENCY - 0.01;
 /// The clicks' and taps' levels: set by measurement so that each peaks 12
@@ -4029,6 +4029,8 @@ impl Controller {
             jnum(round_to(self.seq.offset, 0.01))
         );
         self.push_band(m);
+        // (The visualizer's revision: has what a score would say changed?)
+        self.viz_check();
     }
 
     pub fn seq_begin(&mut self) {
@@ -4181,6 +4183,25 @@ impl Controller {
         }
         self.lean_clear();
         self.seq.trace.take().unwrap_or_default()
+    }
+
+    /// The visualizer's score for the riddim at the clock's moment, as it
+    /// would be with the band playing (this riddim's lean on the desk, as
+    /// `perf` and `dump` have it), for `spacedub-cli viz-score` and the
+    /// tests. Nothing is sent.
+    pub fn viz_score_at_clock(&mut self) -> String {
+        let pick = self.schedule(self.seq_now());
+        self.riddim_dials(&pick, true, false);
+        self.seq.base_dur = 60.0 / pick.riddim.bpm / 4.0;
+        self.seq.step_dur = self.seq.base_dur;
+        self.seq.riddim_start = pick.start;
+        self.seq.riddim = Some(pick.riddim.clone());
+        self.cond_ensure(&pick.riddim);
+        self.seq_warp();
+        self.viz_check();
+        let s = self.viz_score_json().unwrap_or_else(|| "null".into());
+        self.lean_clear();
+        s
     }
 
     /// The clock moved to a bar of the riddim (for renders and tests).

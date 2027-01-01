@@ -2414,6 +2414,86 @@
 				set.('cloud.shift', 0);
 				set.(\cloud_freeze_now, 0);
 			};
+			// The visualizer's half of the conductor (VISUALIZER_SPEC.md,
+			// section 11). Nothing here is run until a score is asked for
+			// (`/sd/viz/get`, in seq.scd), but `vizCondKey`, which is what
+			// the sequencer compares twice a second to know that a score
+			// would say something else: the script's key, the builds asked
+			// for by hand, and the dials that move a build, the story's
+			// half-time or the key without writing the script again.
+			// `vizCond` answers the builds, the gestures and the key changes
+			// of the riddim in play, as data: it asks `buildAt` nothing (that
+			// is for one step), forgets nothing, and makes the same choices
+			// out of each target's one number. A gesture goes out as its
+			// type, its two ends and the few things listed there; a `mic` or
+			// a `news` as its type and its ends and nothing else. No name,
+			// key, label or text of a gesture is read into it. This repo is
+			// public: recordings and headlines are not.
+			{
+				var typeOk = IdentitySet[\arrive, \mute, \throw, \strike, \runaway, \smear, \sweep, \stripsweep, \swell, \recede, \ghost,
+					\brake, \freeze, \auxcatch, \catchcut, \reveal, \mic, \news, \wash, \airlock, \breakdown, \peak, \ride, \flip, \hold];
+				var voiceOk = IdentitySet.newFrom(voices ++ [\mic, \news, \micinst]);
+				var buildKeys = [\x_snare_build, \x_build_filter, \x_pitch_riser, \x_drop_gap, \x_drop_impact];
+				var dialKeys = [\cond_auto, \x_dub_build, \x_once, \x_arc, \x_half_drop, \x_key, \x_brake_key, \x_hold_key, \x_key_move] ++ buildKeys;
+				ctx[\vizCondKey] = { [scriptKey, manualBuilds.collect { |m| m[\from] }, dialKeys.collect { |k| get.(k) ? 0 }] };
+				ctx[\vizCond] = { |riddim|
+					var auto = isAuto.(), sc = if(auto) { script ? [] } { [] }, life = lifeEnd.(riddim);
+					var xd = get.(\x_dub_build) ? 0, xHf = if(auto) { get.(\x_half_drop) ? 0 } { 0 };
+					var cands = candsOf.(riddim, bdList, if(xd >= 0.5) { subList } { secList }, true).asArray;
+					var mainTo = mainOf.(cands, life, (get.(\x_arc) ? 0) >= 0.5), keys = List.new, was = 0;
+					// Each target as `buildAt` has the last step before its
+					// return: the breath, the main drop and the small build
+					// are its own. A target whose last step another has (the
+					// first that holds a step is the one played), or that
+					// ends in the wash, plays no build and is left out.
+					var builds = cands.collect { |c|
+						var bi = buildAt.(riddim, c[\to] - 1);
+						if(bi[\active].not or: { bi[\sinceDrop] != -1 } or: { bi[\manual] != c[\manual] }) { nil } {
+							// (Half-time, as `storyOf` draws it for this target.)
+							var main = c[\manual] or: { mainTo == c[\to] };
+							var hb = rngMake.(((riddim[\scriptSeed] ? riddim[\seed]) * 71.0) + 4817 + (c[\to] * 7919.0)).value;
+							var odds = if(main) { (2 * xHf).min(1) } { ((2 * xHf) - 1).max(0) };
+							// (The fakeout: the whole band's ride from a step
+							// before the return.)
+							var fk = sc.detect { |g| (g[\type] == \ride) and: { g[\name] == 'fakeout drop' } and: { g[\from] == (c[\to] - 1) } };
+							(f: c[\from], bf: c[\buildFrom], to: c[\to], pe: c[\peakTo].max(c[\to]), gap: bi[\gapSteps],
+								fl: c[\flavor], main: bi[\main], small: bi[\small], manual: c[\manual], intro: c[\intro],
+								half: ((xHf > 0) and: { c[\intro].not } and: { c[\to] < life } and: { ((hb * 53.3) % 1) < odds }),
+								fake: if(fk.isNil) { 0 } { (fk[\to] - c[\to]).max(0) });
+						};
+					}.reject { |b| b.isNil }.sort { |a, b|
+						if(a[\f] != b[\f]) { a[\f] < b[\f] } { if(a[\to] != b[\to]) { a[\to] < b[\to] } { a[\manual].not or: { b[\manual] } } };
+					};
+					var gestures = List.new;
+					sc.do { |g|
+						var t = g[\type];
+						if(typeOk.includes(t)) {
+							var e = (t: t, f: g[\from], e: g[\to]);
+							if((t != \mic) and: { t != \news }) {
+								var vs = g[\voices], v = g[\voice] ? (if(vs.isKindOf(SequenceableCollection) and: { vs.size == 1 }) { vs[0] } { nil });
+								if(v.notNil and: { voiceOk.includes(v) }) { e[\v] = v };
+								switch(t,
+									\breakdown, { e[\bf] = g[\buildFrom] ? g[\from]; e[\fl] = g[\flavor] ? 0 },
+									\brake, { e[\d] = g[\bend] ? 1 },
+									\recede, { e[\d] = g[\depth] ? 0 },
+									\flip, { e[\m] = (g[\mode] ? 0).asInteger },
+									\hold, { e[\m] = (g[\mode] ? 0).asInteger },
+									\ride, { if(g[\name] == 'fakeout drop') { e[\k] = 1 } },
+									\mute, { e[\n] = (vs ? []).size });
+							};
+							gestures.add(e);
+						};
+					};
+					if(auto and: { ((get.(\x_key) ? 0) > 0) or: { (get.(\x_brake_key) ? 0) > 0 } } and: { script.notNil }) {
+						var ts = candsOf.(riddim, bdList, if(xd >= 0.5) { subList } { secList }, true);
+						riddim[\bars].do { |b|
+							var k = keyOf.(ts, riddim, b, brakeList);
+							if(k != was) { keys.add([b * 16, k]); was = k };
+						};
+					};
+					(builds: builds, gestures: gestures.asArray, keys: keys.asArray);
+				};
+			}.value;
 			ctx[\onDesk].('/sd/cond/giveback', {
 				overrides = IdentitySet.new;
 				applied = IdentityDictionary.new;

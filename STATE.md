@@ -5,6 +5,38 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
+## The visualizer (branch `visualizer`, 2027-01-01): a proof of concept on both engines
+
+This branch is not `main`: Eli asked for a worktree
+(`~/Projects/spacedub-visualizer`) and a branch. `VISUALIZER_SPEC.md` is
+his spec; its section 11 is the contract as built, and wins over
+section 2.
+
+- **Built**: both engines make a score on demand and a small clock
+  (`engine/seq.scd` and `conductor.scd`, `viz.rs` and
+  `viz_builds`/`viz_keys` in the Rust conductor; `panel/server.py` has
+  `/api/viz-score`; `SD.vizNow()` in `bridge.js`). `panel/static/viz.js`
+  is the VIZ button (the board's top, the classic header, key V, `?viz`)
+  and the layer; `panel/static/viz/` is the director, the engine, the
+  optics, the 67 signatures and one world, Zion Orbital. The other nine
+  worlds are played by Zion in their presets' own colours.
+- **Checked**: `scripts/test.sh` (234 pass), `web/test/browser.mjs`,
+  and `web/test/viz.mjs` against the browser engine and against the dev
+  panel (`VIZ_URL=http://127.0.0.1:8470/ NOSTART=1`, with the dev band
+  playing). `scripts/check-viz-score.py`: the two engines' scores are
+  the same on six cases. `panel/static/viz/dev.html` is a harness with
+  a fixture score and a scrub bar (`?bar=31.8&preset=space echo`).
+- **Not done**: Eli has not seen it move. Nine worlds. The station's
+  switch of worlds waiting for the airlock. Reduced motion is honoured
+  but not looked at. The phone stream's delay is applied but was never
+  run with a real stream. Real frame times on a phone: every picture so
+  far was drawn in software at 50 to 100 ms a frame.
+- **The dev engine is one for all worktrees** (`dev-engine.sh` finds any
+  of them): the session on `main` stopped this one's twice. Look at
+  whose it is before `stop`.
+- The live panel has none of this until the branch is merged and the
+  panel restarted (new routes in `server.py`).
+
 ## Handoff (2027-01-01, 10:30)
 
 `main` is clean and pushed (`VISUALIZER_SPEC.md` is untracked and not
