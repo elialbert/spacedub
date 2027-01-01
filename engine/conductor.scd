@@ -287,6 +287,15 @@
 					// Normally kept away a bar or two past the phrase; with
 					// crisp bass returns it lands squarely on a 4- or 8-bar downbeat.
 					if(type == \subout) { from = bar0; len = pick.(if(xTight) { [4, 4, 4, 8, 8] } { [5, 6, 6, 9, 10] }) };
+					// On the phrase: where the returns are crisp or the break
+					// plays (the dance presets), a drop of four bars or more
+					// that takes the bass or the drums away comes back on an
+					// eight-bar line, which is where the plan's blocks change.
+					// From a line it is eight bars long; from the middle of a
+					// block four, or twelve where nine or ten were drawn.
+					if((xTight or: { xBreak > 0 }) and: { len >= 4 } and: { [\bassdrop, \bassroom, \drumsonly, \subout].includes(type) }) {
+						len = if((from % 8) == 0) { 8 } { if(len >= 9) { 12 } { 4 } };
+					};
 					who = switch(type,
 						\bassdrop, { basses },
 						\subout, { [\bass] },
@@ -1311,7 +1320,7 @@
 		var any = raw.any { |x| x > 0 }, life = lifeEnd.(riddim), cands = List.new;
 		if(withManual) {
 			manualBuilds.do { |m|
-				cands.add((from: m[\from], to: m[\to], buildFrom: m[\from], peakTo: (m[\to] + 128).min(life), isFloor: true,
+				cands.add((from: m[\from], to: m[\to], buildFrom: m[\to] - 64, peakTo: (m[\to] + 128).min(life), isFloor: true,
 					manual: true, demo: m[\demo], voices: floorVoices, flavor: 0, intro: false));
 			};
 		};
@@ -2507,17 +2516,21 @@
 			// bass comes back from on the echo's rhythm. And half-time drops
 			// (batch 8). All read at every step from the script as it stands.
 			[\x_brake_key, \x_hold_key, \x_echo_bass, \x_half_drop].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
-			// "Build & drop now": four bars of breakdown and build from the
-			// next bar line, the breath, the drop, and eight bars of peak.
+			// "Build & drop now": a breakdown from the next bar line, four
+			// bars of build, the breath, the drop on a four-bar line, and
+			// eight bars of peak.
 			// With every build dial at rest it plays a build of its own
 			// (see `buildAt`). Not where one is already going, nor into the
 			// wash. Not saved.
 			ctx[\deskAdd].(\build_now, 0, 1, 0, { |x|
 				if((x > 0.5) and: { seq.running }) {
 					var r = seq.riddim, from = ((seq.nextStep + 1) / 16).ceil.asInteger * 16;
-					if(r.notNil and: { (from + 64) <= lifeEnd.(r) } and: { manualBuilds.every { |m| from >= (m[\to] + 128) } }) {
+					// The drop is on a four-bar line: the first that leaves the
+					// build its four bars, so the floor is out for four to seven.
+					var to = ((from + 64) / 64).ceil.asInteger * 64;
+					if(r.notNil and: { to <= lifeEnd.(r) } and: { manualBuilds.every { |m| from >= (m[\to] + 128) } }) {
 						var demo = [\x_snare_build, \x_build_filter, \x_pitch_riser, \x_riser, \x_drop_gap].every { |k| (get.(k) ? 0) <= 0 };
-						manualBuilds = manualBuilds.add((from: from, to: from + 64, demo: demo));
+						manualBuilds = manualBuilds.add((from: from, to: to, demo: demo));
 					};
 				};
 			}, false);

@@ -670,6 +670,8 @@ impl Controller {
         // (The MC's fast cadence by itself, `x_mc_fast`: from half way the
         // lines come as close together as under the dembow.)
         let x_dh = self.get("x_dancehall") > 0.5 || self.get("x_mc_fast") >= 0.5;
+        // Drops on the phrase: see the arrangement, below.
+        let x_phrase = x_tight || self.get("x_break") > 0.0;
         let mut bar0: i64 = 0;
         let mut cap = usize::MAX;
 
@@ -777,6 +779,16 @@ impl Controller {
                     if typ == "subout" {
                         from = bar0;
                         len = if x_tight { pick(&mut rnd, &[4, 4, 4, 8, 8]) } else { pick(&mut rnd, &[5, 6, 6, 9, 10]) };
+                    }
+                    // On the phrase: where the returns are crisp or the
+                    // break plays (the dance presets), a drop of four bars
+                    // or more that takes the bass or the drums away comes
+                    // back on an eight-bar line, which is where the plan's
+                    // blocks change. From a line it is eight bars long;
+                    // from the middle of a block four, or twelve where
+                    // nine or ten were drawn. No number is drawn for it.
+                    if x_phrase && len >= 4 && ["bassdrop", "bassroom", "drumsonly", "subout"].contains(&typ) {
+                        len = if from.rem_euclid(8) == 0 { 8 } else if len >= 9 { 12 } else { 4 };
                     }
                     let who: Vec<&'static str> = match typ {
                         "bassdrop" => BASSES.to_vec(),
@@ -2216,7 +2228,7 @@ impl Controller {
         let mut cands: Vec<Target> = Vec::new();
         if with_manual {
             for m in &self.cond.manual_builds {
-                cands.push(Target { from: m.from, to: m.to, build_from: m.from, peak_to: (m.to + 128).min(life), is_floor: true, manual: true, demo: m.demo, voices: FLOOR.to_vec(), flavor: 0, intro: false, mix: false });
+                cands.push(Target { from: m.from, to: m.to, build_from: m.to - 64, peak_to: (m.to + 128).min(life), is_floor: true, manual: true, demo: m.demo, voices: FLOOR.to_vec(), flavor: 0, intro: false, mix: false });
             }
         }
         if self.auto() {
@@ -2479,17 +2491,21 @@ impl Controller {
         self.build_info(r, n)
     }
 
-    /// "Build & drop now": four bars of breakdown and build from the next
-    /// bar line, the breath, the drop, and eight bars of peak. With every
+    /// "Build & drop now": a breakdown from the next bar line, four bars
+    /// of build, the breath, the drop on a four-bar line, and eight bars
+    /// of peak. With every
     /// build dial at rest it plays a build of its own (see `build_info`).
     /// Not where one is already going, nor into the wash.
     pub fn cond_build_now(&mut self, x: f64) {
         if x > 0.5 && self.seq.running {
             let Some(r) = self.seq.riddim.clone() else { return };
             let from = ((self.seq.next_step + 1) as f64 / 16.0).ceil() as i64 * 16;
-            if (from + 64) <= life_end(&r) && self.cond.manual_builds.iter().all(|m| from >= (m.to + 128)) {
+            // The drop is on a four-bar line: the first that leaves the
+            // build its four bars, so the floor is out for four to seven.
+            let to = ((from + 64) as f64 / 64.0).ceil() as i64 * 64;
+            if to <= life_end(&r) && self.cond.manual_builds.iter().all(|m| from >= (m.to + 128)) {
                 let demo = ["x_snare_build", "x_build_filter", "x_pitch_riser", "x_riser", "x_drop_gap"].iter().all(|k| self.get(k) <= 0.0);
-                self.cond.manual_builds.push(ManualBuild { from, to: from + 64, demo });
+                self.cond.manual_builds.push(ManualBuild { from, to, demo });
             }
         }
     }

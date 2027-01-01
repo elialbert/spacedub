@@ -360,7 +360,11 @@ fn the_outro_and_the_signature_move() {
             let at = format!("{}, seed {}", preset, r.seed);
             if let Some(o) = sc.iter().find(|g| g.name == "outro") {
                 assert!(o.to == ws * 16 && [8, 16].contains(&((o.to - o.from) / 16)), "{}: an outro {}-{}", at, o.from, o.to);
-                assert!(sc.iter().all(|g| !(g.typ == GType::Mute && !g.name.starts_with("outro") && g.to > o.from)), "{}: a drop over the outro", at);
+                // (The two bars a sub's return has alone may be the outro's first
+                // two, now that under the break a sub comes back on an
+                // eight-bar line: they cut what that outro has cut already.)
+                let own = |g: &Gesture| g.name.starts_with("outro") || (g.name == "clearsub" && g.from == o.from && o.voices.contains(&"growl") && o.voices.contains(&"mid"));
+                assert!(sc.iter().all(|g| !(g.typ == GType::Mute && !own(g) && g.to > o.from)), "{}: a drop over the outro {}-{}: {:?}", at, o.from, o.to, sc.iter().filter(|g| g.typ == GType::Mute && g.to > o.from).map(|g| (g.name.clone(), g.from, g.to)).collect::<Vec<_>>());
             } else {
                 assert!(total < 64 || sc.iter().any(|g| g.typ == GType::Peak && g.to > (ws - 8) * 16), "{}: no outro", at);
             }

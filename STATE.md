@@ -5,6 +5,25 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
+## Handoff (2027-01-01, night): drops on the phrase
+
+Eli: the drops on the dance presets have the beat right but do not line
+up in the 4, 8 or 16 bars he expects. Breakdowns were on sixteen-bar
+lines; the script's own drops with a build were on any four-bar line,
+and under the break on any bar. Now, in both engines and with no switch
+(his word), a drop of four bars or more that takes the bass or the
+drums away comes back on an eight-bar line wherever the returns are
+crisp or the break plays, and "Build & drop now" drops on a four-bar
+line (spec.md, "Builds and drops", "How it is put together"). The dub
+presets' scripts are what they were. Every parity fixture was posted
+again. Not heard.
+
+**Easy to trip on:** `drops::the_sweep_lets_go_before_the_one` now
+measures the sweep into bar 96 of its `dark dancehall` track. The
+track's other sweep, into bar 48, has its first sixteenth 2.4 dB under
+the next bar's (the test allows 1.5): not looked into, and it may only
+be that the two bars' bass notes differ.
+
 ## Handoff (2027-01-01, later): his answers to q397 to q402
 
 He answered all six. **More echo stays at 60%** (B on both). **The

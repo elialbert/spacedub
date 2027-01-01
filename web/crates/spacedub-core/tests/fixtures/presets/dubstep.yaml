@@ -19,7 +19,8 @@
 # 2027-01-01, his answers of the morning (q303, q315, q318): More notes to 15 under Wander, the turnaround every fourth bar, sub roller, slides and deep space as styles a track may draw. (He also said the bass here needs an overhaul: q311.)
 # Dirt 60% (2027-01-01, Eli on q349 to q351: 'all cool!' of 50 and 100, 60 on dubstep wobble, 'in between' as saved and 100): the reese layer's notes are the driven voice that speaks, a gesture a note. At 0 the reese is as it was.
 # Mix between tracks at 100% (2027-01-01, Eli on tech house, q360: the drum bridge "is great", the echo over the beat "is great", build and drop "can work occasionally", the wash "works sometimes"; "my answer is same for all of them"): inside a set of 4 to 7 tracks the band does not stop, and the set's last track washes out. Heard on tech house only, as clips.
-# More echo over the mixes at 60% (2027-01-01, Eli, with the mixes playing: "some of the new transition styles could still use a bit of an increase in echo just to help cover up the transition ... or maybe, most of them"): on every way out the echo climbs to 0.76, the last beat of every fourth bar is thrown into it, and it is let down under the next track. The amount is the agent's. Not heard.
+# More echo over the mixes at 60% (2027-01-01, Eli, with the mixes playing: "some of the new transition styles could still use a bit of an increase in echo just to help cover up the transition ... or maybe, most of them"): on every way out the echo climbs to 0.76, the last beat of every fourth bar is thrown into it, and it is let down under the next track. He chose 60% over none and 100% on tech house (q397, q398).
+# 2027-01-01: the tease at 100% (q399 to q402, C each time).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -311,6 +312,7 @@ x_mic_vary: 0.65
 x_micro: 0.0
 x_mix: 1.0
 x_mix_echo: 0.6
+x_mix_tease: 1.0
 x_mono_bass: 1.0
 x_motif: 0.3
 x_news_carrier: 0.0

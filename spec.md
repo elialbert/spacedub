@@ -989,7 +989,7 @@ the dub presets", below). Every dial rests at
 | Drop impact | `x_drop_impact` | 0 to 1. On the drop: a downward sweep with a splash of cymbal on its front (a bar long, a bar and a half over 50%), and from 15% a heavier kick: the one kick on the drop is up to 45% longer, falls from up to 25% higher and has a thump in it (180 to 65 Hz in 90 ms). It is the same drum on the same note, ahead of the same clipper, so its peak and its lowest note are what they always are. Over 25% the congas and the sixteenths of the driving hats are held back through the breakdown, and come in on the drop. And the first bass note after the drop is up to half as loud again (the body, the character and the layer), its body deeper with more of its harmonics on the front, and from 50% an octave down where the sub is allowed the note (Eli, hearing it: "extra attack extra deep and loud"). Where the bass's phrase has no note on the downbeat of the bar the drop lands in (a house roll plays between the kicks), the drop is given one: the phrase's lowest note, two and a half steps long, in place of what the phrase had before its third step, and that is the note made heavier. (Eli's mark of 2026-12-28, `tech house`, tagged "thin": the first bass note after the drop at bar 48 was a tenth of a second long and a sixteenth late. With the note on the downbeat, 35 to 100 Hz in the drop's first beat with the kick's fader down is 7.9 dB up, `tests/drops.rs`.) In the peak the vocal chops come more often (by 20% of the dial), over 50% nothing is played under 104% of its weight, and over 30% the spring is not struck on a drop that has this crash. |
 | Crash bell | `x_crash_bell` | 0 to 1, resting at 1. The share of drops whose crash has the cymbal's four ringing tones under its noise (`sdCrashO`, `CrashO`: 1.4 to 5.3 kHz, which is heard as a bell). One draw a drop (the sequencer's `hash` of the bar, salt 977, times 29.3); where it is not taken the sweep is sent with `bell 0` and only the layer is left out: the crash's noise, the heavier kick and the bass note are on every drop as before. Every drop at 1, as it was. Eli, 2027-01-01: "the bell sound at the peak of drops in eg house genres is too common". 0.25 in the 61 presets that have a drop impact (not `biokinetics`). |
 | Dub hand on the builds | `x_dub_build` | 0 to 1. The same builds, played the dub way. The breath keeps its echo: the returns are pulled down by so much less (not at all at full), and from 50% the echo is not emptied before the drop, so the band is cut and its tail hangs in the silence. On a share of the builds equal to the dial, the last beat before the breath is thrown into the echo (the snare, the stab and the skank; three times in ten the snare into the spring as well): "Now playing" says "throw into the breath". The crash on the drop is taken down by the dial, to nothing at full, and from 50% the spring is struck on a drop as the script has it, whatever Drop impact says. The roll climbs in pitch by so much less (not at all at full), and from 50% it never ends in thirty-second notes and ends in triplets six times in ten. And from 50% the sub's own return (`subout` of four bars or more, which leaves the kick and the bass's character in) is a drop a build leads out of, like the three that took the bass or the drums away. It does nothing alone: it needs one of the five dials above it. |
-| Build & drop now | `build_now` | A button (the conductor's group on the Dials tab, and beside Strike on the Dub pads). Four bars of breakdown and build from the next bar line, the breath, the drop and eight bars of peak, played with the dials as they stand. With the snare build, the filter build, the breath and the riser all at 0 it plays a build of its own (snare build and filter build at 60%, the breath at 50%, drop impact at 60%), so that it does something on any preset. It needs the band playing, does not start over one that is going, and does not go into the wash. With the conductor off only the notes of it are played (the roll, the riser, the crash): the cuts and the rides are the conductor's. Not saved. |
+| Build & drop now | `build_now` | A button (the conductor's group on the Dials tab, and beside Strike on the Dub pads). The floor goes at the next bar line, the build is the last four bars before the drop, and the drop is on a four-bar line of the track: the first that leaves the build its four bars, so the floor is out for four to seven bars (it was always four, and the drop fell in whatever bar that made it). Then the breath, the drop and eight bars of peak, played with the dials as they stand. With the snare build, the filter build, the breath and the riser all at 0 it plays a build of its own (snare build and filter build at 60%, the breath at 50%, drop impact at 60%), so that it does something on any preset. It needs the band playing, does not start over one that is going, and does not go into the wash. With the conductor off only the notes of it are played (the roll, the riser, the crash): the cuts and the rides are the conductor's. Not saved. |
 
 How it is put together:
 
@@ -1009,6 +1009,25 @@ How it is put together:
   kick and the bass in (`chordsout`, `subout`, `drumsbass`) never is.
   (Later batches added two: the sub's own return, `subout`, from half the
   dub hand without crisp returns, and the intro.)
+- **On a dance preset a drop comes back on an eight-bar line** (Eli,
+  2027-01-01: "the _beat_ is right but sometimes it feels like they don't
+  line up inside the 4 or 8 or 16 bars i would expect"). The plan's blocks
+  are eight bars: the bass's phrase, who sits out and the dynamics change
+  there. Breakdowns always came back on a sixteen-bar line, but the
+  script's own drops began wherever the conductor stood on its walk of
+  four bars at a time, so half of those with a build came back at the
+  fifth bar of a block, and under the break a sub that had been out 5, 6,
+  9 or 10 bars came back on any bar, with the roll and the crash. Now,
+  where the returns are crisp (`x_tight_drops`, Four on the floor,
+  Dancehall) or the break plays (`x_break`), a `bassdrop`, `bassroom`,
+  `drumsonly` or `subout` of four bars or more is eight bars long from a
+  line, and from the middle of a block four (twelve where nine or ten
+  were drawn). No switch, at his word, and no number drawn for it. Drops
+  of two bars, and those that leave the kick and the bass in
+  (`chordsout`, `drumsbass`), are where they were; so is every drop of
+  the dub presets. Over 60 tracks each of `tech house`, `techno`,
+  `dubstep`, `grime`, `liquid` and `techstep`: every one of 1,209 drops
+  with a build on an eight-bar line, half of them on a sixteen.
 - **Breakdowns are a pass of their own at the end of the script**, with a
   generator of their own (three numbers for every sixteen-bar line and two
   more), so at 0 nothing is drawn. A breakdown has the script to itself

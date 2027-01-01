@@ -5,6 +5,20 @@ section here has been heard and answered, it moves to
 [`LISTENING_ARCHIVE.md`](LISTENING_ARCHIVE.md), which has everything up to
 2026-12-30.
 
+## 2027-01-01, night: drops on the phrase
+
+You said the drops on the dance presets have the beat right but do not
+sit in the 4, 8 or 16 bars you expect. The big breakdowns were on
+sixteen-bar lines; the smaller drops with a build were not. Now a drop
+that takes the bass or the drums away comes back on an eight-bar line
+on every dance preset, and **Build & drop now** drops on a four-bar
+line (the floor is out four to seven bars, by where you press). The
+dub presets are as they were. The engine loads it at its next start.
+
+- Do the drops land where you expect now? Say which preset if one
+  still does not.
+- Should they be stricter: sixteen-bar lines only?
+
 ## 2027-01-01, evening: the tease is on, the echo stays
 
 From your answers to q397 to q402: the echo over a mix stays at 60%,
