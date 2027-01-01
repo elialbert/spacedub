@@ -171,8 +171,10 @@ function choose() {
     const a = P.signatureOf(stn.day, inputs.desk, seed), b = P.signatureOf(stn.night, inputs.desk, seed), mix = Math.max(0, Math.min(1, +stn.mix || 0));
     sig = a.world === b.world ? P.mixSignatures(a, b, Math.round(mix * 50) / 50) : mix < 0.5 ? a : b;
   }
-  const id = pin !== 'auto' ? pin : sig.world;
-  const key = id + '|' + sig.bg + sig.primary + sig.accent + '|' + (sig.mix || 0) + '|' + sig.twist;
+  // (Auto is Flow for every preset: the preset's genre, which is the world
+  // it used to have, leans Flow's moods and scenes.)
+  const id = pin !== 'auto' ? pin : 'flow';
+  const key = id + '|' + sig.world + '|' + sig.bg + sig.primary + sig.accent + '|' + (sig.mix || 0) + '|' + sig.twist;
   if (key === worldKey) return;
   worldKey = key;
   engine.setWorld(id, sig);
@@ -227,7 +229,10 @@ async function open() {
   const detail = dial('vizDetail', 'detail', 0, 1.5, () => detailPin, v => { detailPin = v; try { localStorage.setItem('sd_viz_detail', String(v)); } catch (x) {} if (engine) engine.setDetail(v); });
   const pinB = el('button', '', 'PIN'); pinB.id = 'vizPin'; pinB.title = 'Hold this composition'; pinB.setAttribute('aria-pressed', 'false');
   pinB.onclick = () => { compPin = !compPin; pinB.setAttribute('aria-pressed', String(compPin)); if (engine) engine.setPin(compPin); wakeBar(); };
-  bar.appendChild(back); bar.appendChild(sel); bar.appendChild(lsel); bar.appendChild(softL); bar.appendChild(motion); bar.appendChild(detail); bar.appendChild(pinB); const ms = el('span', 'ms'); ms.id = 'vizMs'; ms.title = 'The quality tier, and a frame\'s milliseconds (16.7 is sixty a second)';
+  // SHIFT: another mood and another scene, glided to from here.
+  const shiftB = el('button', '', 'SHIFT'); shiftB.id = 'vizShift'; shiftB.title = 'Another mood and another scene';
+  shiftB.onclick = () => { if (engine && engine.shift) engine.shift(); wakeBar(); };
+  bar.appendChild(back); bar.appendChild(sel); bar.appendChild(lsel); bar.appendChild(softL); bar.appendChild(motion); bar.appendChild(detail); bar.appendChild(pinB); bar.appendChild(shiftB); const ms = el('span', 'ms'); ms.id = 'vizMs'; ms.title = 'The quality tier, and a frame\'s milliseconds (16.7 is sixty a second)';
   bar.appendChild(el('span', 'sp')); bar.appendChild(ms); bar.appendChild(play);
   if (root.requestFullscreen) bar.appendChild(full);
   root.appendChild(bar);
@@ -248,7 +253,7 @@ async function open() {
     const [eng, presets] = await Promise.all([import('./viz/engine.js'), import('./viz/presets.js')]);
     if (mine !== gen || !isOpen) return;                    // shut while it loaded
     lib = { presets };
-    sel.appendChild(new Option('Auto', 'auto'));
+    sel.appendChild(new Option('Auto (Flow, by the genre)', 'auto'));
     for (const w of presets.WORLDS) sel.appendChild(new Option(w.name, w.id));
     sel.value = pin; if (sel.value !== pin) { pin = 'auto'; sel.value = 'auto'; }
     sel.onchange = () => { pin = sel.value; try { localStorage.setItem('sd_viz_world', pin); } catch (e) {} worldKey = ''; choose(); sel.blur(); };

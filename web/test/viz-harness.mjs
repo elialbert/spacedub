@@ -113,6 +113,7 @@ if (process.env.STILLS) {
     await frames(+(process.env.FRAMES || 95));
     await js(`await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return true;`);
     await shot(name);
+    if (process.env.SAY) { const s = await stats(); console.log(`${name}: ${s.world} ${s.flowScene} form ${s.form === null ? '-' : s.form.toFixed(2)} "${s.mood}" bar ${(await js('return window.viz.fs.barF;')).toFixed(1)}`); }
     if (errors.length) console.log(name + ': ' + errors.slice(0, 3).join(' | '));
   }
   ws.close(); chrome.kill(); server.close();
@@ -241,6 +242,30 @@ try {
     check(errors.length === 0 && l.mean > 20, `Flow at the ${name}`, `mean ${l.mean.toFixed(1)}, brightest ${l.max.toFixed(0)}` + (errors.length ? ' | ' + errors[0] : ''));
     await shot('flow-' + name);
   }
+  // ---- Flow's scenes: each compiles and is a picture, and at form 0 they are all the field ----
+  const fields = [];
+  for (const id of ['lens', 'mirage', 'canopy', 'bloom', 'veils', 'glass', 'nave', 'zion', 'ferro']) {
+    await open(`world=flow_${id}&preset=dubstep&bar=36.3&tier=1&form=1`);
+    await frames(95);
+    s = await stats(); l = await lit();
+    check(errors.length === 0 && s.flowScene === id && l.mean > 20 && l.max < 252, `the scene "${id}" compiles and is a picture`, `mean ${l.mean.toFixed(1)}, brightest ${l.max.toFixed(0)}` + (errors.length ? ' | ' + errors[0] : ''));
+    await shot('flow-' + id);
+    await open(`world=flow_${id}&preset=dubstep&bar=20&tier=1&form=0`);
+    await frames(95);
+    fields.push((await lit()).mean);
+  }
+  check(Math.max(...fields) - Math.min(...fields) < 0.5, 'with no form every scene is the same field (so one is changed for another there, unseen)', fields.map(x => x.toFixed(1)).join(' '));
+  // The journey: played through the breakdown, another scene is in view
+  // after it, with no error and no world loaded.
+  await open('world=flow&preset=dubstep&bar=22&tier=1&play=1&hz=60');
+  await frames(30);
+  const sc0 = (await stats()).flowScene;
+  await frames(1300);
+  s = await stats(); l = await lit();
+  check(errors.length === 0 && s.world === 'flow' && s.flowScene !== sc0 && l.mean > 15, 'the journey changes its scene at the breakdown, in the same world', `${sc0} then ${s.flowScene}` + (errors.length ? ' | ' + errors[0] : ''));
+  await open('world=flow&preset=dubstep&bar=36.3&tier=1&form=1&move=veils');
+  await frames(95);
+  check((await stats()).flowScene === 'veils', 'and the harness can hold it on one scene (?move=)');
   await size(390, 844, 2, true);
   await open('world=flow&preset=dubstep&bar=36.3&tier=1&form=1');
   await frames(95);

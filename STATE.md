@@ -5,7 +5,7 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
-## The visualizer: handoff (branch `visualizer`, 2027-01-01, night)
+## The visualizer: handoff (branch `visualizer`, 2027-01-01, late)
 
 This branch is not `main`: Eli asked for a worktree
 (`~/Projects/spacedub-visualizer`) and a branch. Three papers of his
@@ -13,83 +13,112 @@ steer it, newest first:
 [`VISUALIZER_CREATIVE_DIRECTION.md`](VISUALIZER_CREATIVE_DIRECTION.md)
 ("as you build, build toward this": colour as the subject, a field that
 grows forms and lets them go, seven movements, five-tone moods),
-[`CRITIQUE_2.md`](CRITIQUE_2.md) (the tide's ledge, the jump on a return,
-catching the slow frame) and `VISUALIZER_SPEC.md` (section 11, the score
-and the clock, still the contract; section 13 is what this session did).
+[`CRITIQUE_2.md`](CRITIQUE_2.md) and `VISUALIZER_SPEC.md` (section 11,
+the score and the clock, still the contract; section 13 is Flow).
 
-**His words this session**: "if performance was buttery smooth we could do
-a lot. so that has to be the first invariant. we could make everything
-else simpler but we absolutely can't sacrifice 60fps"; of the tide, "the
-overall composition is not aesthetically pleasing", the flecks read as
-confetti ("on low quality it looks bad, higher quality was reasonable"),
-and the shape behind its hole "has a lot of really clear pixel angle line
-changes, they look bad even with the softness turned all the way up"
-(`~/Downloads/vizlines2.png`). Asked which way to rebuild, he chose a big
-hole with flowing light.
+**His words**: "we absolutely can't sacrifice 60fps" (the first rule).
+Of Flow's first slice, the field and the lens (2027-01-01): "really
+good. keep going in that direction. implement new scenes. bring old
+already done scenes into this tech and style"; and for the lens, "the
+center shape changing gradually, moving gradually, maybe even bringing
+in some more music based motion to the foreground similar to the tide
+scene".
 
-**What was built: "Flow (field and lens)"** in the world selector
-(`viz/worlds/11_flow.js`; its first lines say what each voice does). No
-preset chooses it: he picks it once and the page remembers. **Next is his
-word on it in motion**, laptop and phone, by the direction's four
-questions (pleasing in the first second, alive with the music, changed in
-five minutes, would he leave it on). Every picture of mine is a still.
+**What was built on that: Flow is nine scenes over one field, and it is
+every preset's world** (`viz/worlds/11_flow.js`: the field, the moods,
+the journey; `viz/worlds/flow_scenes.js`: the scenes, each with what
+the music does to it in its first lines). **Next is his word on them in
+motion**: every picture of mine is a still, and six of the nine scenes
+he has never seen.
 
-- One shader, no ray stepped, no outline found, no canvas kept. The lens
-  is one smooth bent path and three Newton steps to the disc's plane, the
-  same cost everywhere. The broad colour is sums of sines (the tide's
-  angular room was a small texture magnified); the one texture is dust.
-- `form` 0 to 1: the field alone (the direction's Chromatic Tide) to the
-  lens (its Orbital Lens). The aperture bends the field, so it grows out
-  of it. A build gathers it, the return throws it open, breakdown and
-  wash let it go, and each sixteen-bar phrase is dealt one or the other.
-- Five tones in OKLab, mixed with the chroma kept; twelve moods, dealt
-  by the track's seed and glided to. Nothing is black, the shadow too.
-- Every pose is followed by the time that passed (the lens, the eye, the
-  balance, the light's turn the short way round): nothing jumps on a
-  return, which was the critique's second half. Attacks are by age.
-- The harness: `?world=flow`, `?form=0..1`, `?seed=N` (another mood and
-  arrangement), `?scale=`.
+- **One field, many scenes.** A scene is two pieces of shader laid into
+  the same field: a `warp` (how it bends the field) and a `form` (what
+  it lays on it), both nothing at `form` 0. So at `form` 0 every scene
+  is the same picture, and one is changed for another THERE: the form
+  sinks into the field, the shader is changed (it was compiled
+  beforehand, off the frame: `canvas.js`, `prepare` and `use`), another
+  grows out of the same colour. No cut, no cross-fade, never two drawn.
+- **The scenes**: Orbital Lens, Horizon Mirage, Caustic Canopy, Fluid
+  Bloom, Aurora Veils, Refractive Glass (the direction's movements; the
+  Chromatic Tide is the field itself), and the old worlds made again
+  this way: the Tape Cathedral as a nave of arches with its turning
+  window, Zion Orbital as two ranks in mist and the doorway, the
+  Ferrofluid as a drop of dark liquid with a crown of rounded peaks. The
+  Chromatic Pavilion's idea (a sun doubled in water, columns of light)
+  is in the Mirage, which has the columns for house presets; the Gravity
+  Well is the Lens.
+- **The lens, as he asked**: the aperture is out of round (two lobes
+  and three, slowly turning; the bass pulls it further, a build draws it
+  into a true circle, the return throws it open), it breathes, and it
+  wanders the frame. **The near fold** is the foreground: a swell across
+  the bottom with a lit lip, which the kick runs along as a hump out
+  from under the centre, the bass lifts and tilts, the snare parts on
+  its side, with dust riding it. The lens, the veils, Zion and the
+  ferrofluid have it.
+- **The journey** ("Flow (each scene in turn)", and what Auto gives):
+  another scene is dealt at a breakdown, a wash, a new track, a phrase
+  dealt as field, or after three phrases of one thing; never on the
+  phrase a return opened. A track begins as the field alone. PIN holds
+  it; SHIFT (new, in the bar) deals another mood and scene now.
+- **Genre is a lean, not a jail**: a preset's old world says its genre,
+  and that makes its genre's scenes three times as likely and its moods
+  three times in four (`LEAN` in `11_flow.js`). Sixteen moods now.
+- **The selector**: Auto (Flow by the genre), Flow, the nine scenes each
+  by itself, then the old worlds as "Old: ...". His stored choice
+  (`flow`) is still the journey.
+- The harness: `?world=flow_mirage` (a scene by itself), `?move=veils`
+  (the journey held on one), `?form=0..1`, `?seed=N`, `?genre=ID`.
+  `SAY=1` with `STILLS=` prints the scene, the form and the mood of each
+  picture.
 
-**The frame rate** (`viz/engine.js`, "the part drawn"): a direct world
-(Flow, the tide) is drawn into a part of its buffer, and the part changes
+**The frame rate** (`viz/engine.js`, "the part drawn"), as before: a
+direct world is drawn into a part of its buffer, and the part changes
 from frame to frame with nothing made, thrown away or compiled. Down at
 once when the GPU's clock says the world's pass used over half a frame,
-or, where there is no such clock (his phone, likely), when two frames
-close together come late; up slowly. Down to half of each side before a
-tier is given up. A screen that asks for 120 and cannot be given it is
-drawn every second frame: a steady sixty. The top bar shows the share
-("HIGH 80% ..."), `?vizstats` the lowest it went.
+or, where there is no such clock, when two frames close together come
+late; up slowly. A screen that asks for 120 and cannot be given it is
+drawn every second frame. The top bar shows the share.
 
-**Measured, on this desktop's RTX 2070 only** (`GPU=1 PERF=... node
-web/test/viz-harness.mjs`, its first lines of that mode say how; headless
-Chrome, 2231 by 1255): the world's pass is 2.5 to 3.9 ms for Flow and 5.4
-to 8.9 ms for the tide; Flow kept every pixel through a return, the tide
-was taken to 87% and once to 50%. **Nothing is measured on his Mac or
-phone**: the numbers to read out are the top bar's.
+**Measured, on this desktop's RTX 2070 only** (`GPU=1 PERF=...`,
+headless Chrome, 2231 by 1255, the world's pass): the nine scenes are
+2.7 to 4.2 ms, the lens 3.6 to 6.0 (it was 3.0 to 4.4 before the fold
+and the shape; the fold is only paid for in the part of the frame it
+reaches). Every one kept every pixel. **Nothing is measured on his Mac
+or phone**: the numbers to read out are the top bar's.
 
 **Not done, and why:**
 
-- The tide is as it was, ledge, crease and the shape behind its hole
-  included: he does not like its composition, so the hours went to its
-  replacement, which has none of those by construction. It is still in
-  the selector (and now governed for frame rate).
-- Of the direction: two movements of seven and the way between; no
-  genre territories (the mood is by the seed alone), no Journey or
-  Palette controls, no `Shift` button, the looks still off until chosen.
-  The preset's old two colours are not read by Flow.
-- Of the critique's trace of slow frames: only the governor and the one
-  clock it reads. No buffer of frames round a return.
-- A whole-frame GPU query reads about fifteen milliseconds whatever is
-  drawn (the wait is in it): the governor times the world's pass alone.
-- The governor's two paths without a GPU clock, and the every-second-frame
-  fallback, were never seen working: there is no such screen here.
+- **Nobody has seen the new scenes move.** By stills the lens, the
+  mirage, the glass, the veils and the nave look best; the bloom is
+  the least sure (it was flowers, then blobs; it is a lava lamp now),
+  and the ferrofluid's crown is quiet. His word decides which stay.
+- A phone held upright draws every scene, small and in the upper
+  middle; none was composed for it.
+- Of the direction: no Journey selector of Fields and Worlds, no
+  Palette selector (SHIFT only), the looks still off until chosen, the
+  station's day and night do not lean the mood, and the visitors are
+  the same two ribbons in every scene.
+- Of the critique's trace of slow frames: only the governor.
+- The governor's two paths without a GPU clock, and the
+  every-second-frame fallback, were never seen working: there is no
+  such screen here.
+- The tide and the old worlds are as they were, under "Old:".
 
 **Easy to trip on here:**
 
-- **The thin veins of light in Flow's field** are deliberate and kept
+- **A scene's integers are dealt when it comes and kept** (how many
+  lobes, how many peaks): a count that glided would tear at the angle's
+  seam.
+- **Anything that differs between scenes is scaled by `form`** (the
+  ring, the fold, how far the centre wanders): the harness checks that
+  all nine are one picture at `form` 0, and a scene that breaks it will
+  show as a jump at the change.
+- **A texture read inside a branch on place** has no derivative: the
+  fold reads its dust with `texture2DLodEXT`.
+- **The thin veins of light in the field** are deliberate and kept
   wide (he wants no thin lines): the softness dial widens them further.
-- **`web/test/viz.mjs` expects each preset's own world**, which is why
-  Flow is not yet every preset's.
+- **`engine.stats().scene` is the buffer's size**; the scene's name is
+  `flowScene`.
 
 **Built before this session, and still so:**
 

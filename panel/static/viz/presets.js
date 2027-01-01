@@ -6,7 +6,20 @@
 // with the preset's own colours, so every preset already looks like
 // itself (the engine falls back when the import fails).
 
-export const WORLDS = [
+// Flow (worlds/11_flow.js, VISUALIZER_CREATIVE_DIRECTION.md) is every
+// preset's world now: one field of colour and nine scenes that grow out of
+// it, the journey through them first and then each by itself. A preset's
+// old world (`world` in its signature) says its genre, which leans the
+// journey's moods and scenes. The worlds of solid things and the first
+// Wells are kept below them, to go back to.
+const FLOW = () => import('./worlds/11_flow.js');
+const one = (id, name) => ({ id: 'flow_' + id, name, genre: 'All', load: () => FLOW().then(m => ({ default: m.scene(id) })) });
+export const FLOW_WORLDS = [
+  { id: 'flow', name: 'Flow (each scene in turn)', genre: 'All', load: FLOW },
+  one('lens', 'Orbital Lens'), one('mirage', 'Horizon Mirage'), one('canopy', 'Caustic Canopy'), one('bloom', 'Fluid Bloom'), one('veils', 'Aurora Veils'),
+  one('glass', 'Refractive Glass'), one('nave', 'Tape Cathedral (the nave)'), one('zion', 'Zion Orbital (the doorway)'), one('ferro', 'Ferrofluid'),
+];
+const OLD = [
   { id: 'tape_cathedral', name: 'Tape Cathedral', genre: 'Roots dub', as: 'zion_orbital', load: () => import('./worlds/01_tape_cathedral.js') },
   { id: 'zion_orbital', name: 'Zion Orbital', genre: 'Deep dub and dub techno', load: () => import('./worlds/02_zion_orbital.js') },
   { id: 'abyssal_biolume', name: 'Abyssal Biolume', genre: 'Downtempo and ambient', as: 'zion_orbital', load: () => import('./worlds/03_abyssal_biolume.js') },
@@ -22,17 +35,15 @@ export const WORLDS = [
   // seen across a tide, with a near fold and each voice a shape. No preset
   // chooses it until Eli has seen it move.
   { id: 'gravity_tide', name: 'Gravity Well (tide)', genre: 'Dubstep and grime', as: 'gravity_well', load: () => import('./worlds/08c_gravity_tide.js') },
-  // VISUALIZER_CREATIVE_DIRECTION.md's first slice: a field of colour that
-  // grows an aperture (the Chromatic Tide and the Orbital Lens, and the
-  // way between). One cheap shader, every preset's world until he says.
-  { id: 'flow', name: 'Flow (field and lens)', genre: 'All', load: () => import('./worlds/11_flow.js') },
   { id: 'solar_sound_system', name: 'Solar Sound System', genre: 'Dancehall', as: 'zion_orbital', load: () => import('./worlds/09_solar_sound_system.js') },
   { id: 'anechoic_lab', name: 'Anechoic Lab', genre: 'Playgrounds', as: 'zion_orbital', load: () => import('./worlds/10_anechoic_lab.js') },
 ];
+OLD.forEach(w => { w.name = 'Old: ' + w.name; });
+export const WORLDS = FLOW_WORLDS.concat(OLD);
 // (The harness's test card is no world of the list: no preset and no
 // selector shows it.)
 const CARD = { id: 'test_card', name: 'Test card', load: () => import('./worlds/00_test_card.js') };
-export const worldById = id => id === 'test_card' ? CARD : WORLDS.find(w => w.id === id) || WORLDS[1];
+export const worldById = id => id === 'test_card' ? CARD : WORLDS.find(w => w.id === id) || OLD[1];
 // preset: [world, room, light, accent, { numbers }]
 //   fog 0..1 (how thick), pace (the glide against the tempo), scale (how
 //   big the place is), bloom, grain, and a `twist` a world may know.

@@ -14,7 +14,11 @@
      ?stop=1          the band stopped (standby)
      ?preset=NAME ?world=ID (test_card too) ?look=0..5 ?tier=0..2 (locked there)
      ?soft= ?motion= ?detail= (0..1, 0..1.5, 0..1.5) ?pin=1 ?gray=1
-     ?form=0..1       Flow held as a field (0) or a lens (1)
+     ?form=0..1       Flow held as a field (0) or a form (1)
+     ?move=ID         Flow's journey held on one scene (lens mirage canopy
+                      bloom veils glass nave zion ferro); world=flow_ID is
+                      that scene as a world of its own
+     ?genre=ID        the old world whose genre leans Flow (zion_orbital...)
      ?scale=0.5..1    a direct world drawn at that share of each side
      ?off=trail,bloom,raw,field,slice,msaa   one stage or several left out
      ?stats=1         what is drawn at what size, frame times, and the GPU's
@@ -64,6 +68,8 @@ e = await createEngine(document.getElementById('root'), source, {
 // A still begins as the band in full flight, not easing out of standby.
 e.fs.standby = q.get('stop') === '1' ? 1 : 0;
 e.setScore(q.has('seed') ? Object.assign({}, FIXTURE, { seed: +q.get('seed') }) : FIXTURE);
+if (q.has('move')) e.knobs.move = q.get('move');
+if (q.has('genre')) sig.world = q.get('genre');
 e.setWorld(q.get('world') || sig.world, sig);
 window.viz = e;
 if (q.has('soft')) e.setSoft(+q.get('soft'));

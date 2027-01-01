@@ -150,11 +150,16 @@ try {
   // ---- another preset: its world, its colours ----
   await js(`send({ cmd: 'preset_load', name: 'techno' }); return true;`);
   await until(`(st.preset || {}).name === 'techno'`, 10000, 'the preset');
-  await until(`${E}.world === 'ferrofluid_monolith' && ${E}.ready`, 15000, 'the world to follow the preset');
+  await until(`${E}.world === 'flow' && ${E}.ready`, 15000, 'Flow for the new preset');
   await until(`${E}.fs.valid && ${E}.fs.playing`, 20000, 'the new track');
   await sleep(2500);
   s = await state();
-  check(s.world === 'ferrofluid_monolith', 'a preset of another genre brings its own world', s.world);
+  const fl = await js(`return ${E}.stats();`);
+  check(s.world === 'flow' && fl.direct && !!fl.flowScene && !!fl.mood, 'every preset is Flow now: a scene and a mood are dealt for it', `${fl.flowScene}, ${fl.mood}`);
+  await js(`document.getElementById('vizShift').click(); return true;`);
+  await sleep(1500);
+  const fl2 = await js(`return ${E}.stats();`);
+  check(fl2.mood !== fl.mood || fl2.flowScene !== fl.flowScene || await js(`return ${E}.knobs.shift === 1;`), 'SHIFT asks for another mood and scene', `${fl2.flowScene}, ${fl2.mood}`);
   check(Math.abs(s.barF - s.bar) < 1.6, 'and the picture is on the new track', `bar ${s.barF.toFixed(2)} against ${s.bar}`);
   if (Math.abs(s.barF - s.bar) >= 1.6) console.log('      ' + JSON.stringify(await js(`const c = ${V}.now(), sc = ${E}.director.score(); return { now: c, shown: sc && { s: sc.s, rev: sc.rev, bpm: sc.bpm, bars: sc.bars }, band: st.band, tracks: ${V}.tracks.map(t => ({ rev: t.rev, score: !!t.score, bpm: t.score && t.score.bpm, off: t.off })) };`)));
   await shot('techno');
@@ -180,7 +185,12 @@ try {
   await js(`const m = document.getElementById('vizMotion'); m.value = '1'; m.oninput(); return true;`);
   await shot('tide');
   await js(`const sel = document.getElementById('vizWorld'); sel.value = 'auto'; sel.onchange(); return true;`);
-  await until(`${E}.world === 'ferrofluid_monolith' && ${E}.ready && !${E}.painted`, 15000, 'Auto to take it back');
+  await until(`${E}.world === 'flow' && ${E}.ready && ${E}.painted`, 15000, 'Auto to take it back');
+  await js(`const sel = document.getElementById('vizWorld'); sel.value = 'flow_mirage'; sel.onchange(); return true;`);
+  await until(`${E}.world === 'flow_mirage' && ${E}.ready`, 15000, 'one scene of Flow as a world of its own');
+  check((await js(`return ${E}.stats();`)).flowScene === 'mirage', 'a scene of Flow can be chosen by itself');
+  await js(`const sel = document.getElementById('vizWorld'); sel.value = 'auto'; sel.onchange(); return true;`);
+  await until(`${E}.world === 'flow' && ${E}.ready`, 15000, 'Auto again');
 
   // ---- shut ----
   await js(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return true;`);

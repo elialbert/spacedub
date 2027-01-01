@@ -1144,10 +1144,27 @@ wins. What to build toward is
 
 ### 13.2 Flow
 
-One world for the direction's first slice (`viz/worlds/11_flow.js`): the
-Chromatic Tide (a field of five tones) and the Orbital Lens (an aperture
-that bends that field, with ribbons going round it), and `form` between
-them, which the music moves. Twelve moods in OKLCH, dealt by the track's
-seed. Each voice's verb is in the file's first lines. Every pose is
-followed by the time that passed; every attack is read by its age.
+One field and nine scenes (`viz/worlds/11_flow.js`,
+`viz/worlds/flow_scenes.js`), and every preset's world (Auto).
 
+- **The field**: strata of five tones in OKLab, from one of sixteen
+  moods. The genre leans the choice (three in four), the track's seed
+  makes it, SHIFT deals another.
+- **A scene** is a `warp` of the field and a `form` laid on it, both
+  nothing at `form` 0, so every scene is the same picture there and one
+  is changed for another with no cut and no frame on which two are
+  drawn. Its shader is compiled before it is wanted, off the frame.
+- **The scenes**: Orbital Lens (the Gravity Well), Horizon Mirage (and
+  the Chromatic Pavilion's sun, water and columns), Caustic Canopy,
+  Fluid Bloom, Aurora Veils, Refractive Glass, the nave (the Tape
+  Cathedral), the doorway (Zion Orbital), the Ferrofluid.
+- **The journey**: `form` follows the music (a build gathers, the return
+  throws open, breakdown and wash let go); another scene is dealt at a
+  breakdown, a wash, a new track or a phrase dealt as field, never on
+  the phrase a return opened. The genre's scenes are three times as
+  likely. PIN holds.
+- **The near fold**: a foreground swell the kick runs along, the bass
+  lifts and the snare parts, for the scenes that have one.
+- Each voice's verb is in the files' first lines. Every pose is followed
+  by the time that passed; every attack is read by its age. Whatever
+  differs between scenes is scaled by `form`.

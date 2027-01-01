@@ -138,7 +138,7 @@ export async function createEngine(root, source, opts) {
       post.setDirect(direct); post.setPainted(painted); W = 0; resize();
     }
     grace = 45; missHeat = 0; applyScale();
-    if (painted) { paint = createCanvas(THREE, renderer, w.paint); acc = 0; warm = w.paint.rate ? 0 : Math.round((opts.roll !== undefined ? opts.roll : ROLL) / ROLL_STEP); }
+    if (painted) { paint = createCanvas(THREE, renderer, w.paint); if (w.attach) w.attach(paint); acc = 0; warm = w.paint.rate ? 0 : Math.round((opts.roll !== undefined ? opts.roll : ROLL) / ROLL_STEP); }
     else {
       scene.add(w.group);
       // Every program compiled now, on the black frame, and not at the
@@ -436,7 +436,7 @@ export async function createEngine(root, source, opts) {
       sortRing();
       const T = TIERS[tier];
       return {
-        tier: T.name, world: worldId, painted, direct, out: [W, H], scene: [SW, SH], drawn_at: [VW, VH], scale: direct ? rs : 1, scaleLow: rsLow, halfRate, gpuFrame: gpuN ? gpuFrame : null, field: paint ? [paint.width, paint.height] : null, fieldSteps: steps,
+        tier: T.name, world: worldId, flowScene: world && world.sceneId || '', mood: world && world.moodName || '', form: world && world.paint ? world.paint.view.uniforms.uForm && world.paint.view.uniforms.uForm.value : null, painted, direct, out: [W, H], scene: [SW, SH], drawn_at: [VW, VH], scale: direct ? rs : 1, scaleLow: rsLow, halfRate, gpuFrame: gpuN ? gpuFrame : null, field: paint ? [paint.width, paint.height] : null, fieldSteps: steps,
         samples: painted ? 0 : post ? post.samples : 0, holeSteps: painted ? 0 : T.steps, budget: T.budget, bloomLevels: T.bloom,
         looks: [LOOKS[lookA], LOOKS[lookB]], lookMix: lookMix, calls: renderer ? renderer.info.render.calls : 0,
         drawn, cadence, p50: pct(0.5), p95: pct(0.95), p99: pct(0.99), frames, missed, missedShare: frames ? missed / frames : 0, worstStreak, stalls,
@@ -461,6 +461,9 @@ export async function createEngine(root, source, opts) {
     setMotion(v) { knobs.motion = Math.max(0, Math.min(1.5, v)); },
     setDetail(v) { knobs.detail = Math.max(0, Math.min(1.5, v)); },
     setPin(on) { knobs.pin = !!on; },
+    // Another mood and another scene, now (a world that reads it glides there).
+    shift() { knobs.shift = (knobs.shift || 0) + 1; },
+    get scene() { return world && world.sceneName ? world.sceneName : ''; }, get mood() { return world && world.moodName ? world.moodName : ''; },
     info() { return renderer ? { programs: renderer.info.programs ? renderer.info.programs.length : 0, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls, w: W, h: H, sw: SW, sh: SH } : null; },
     setScore(s) { director.setScore(s); },
     looks: LOOKS, get look() { return lookMix > 0 ? lookB : lookA; },
