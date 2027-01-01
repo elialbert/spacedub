@@ -73,7 +73,8 @@ export function createDirector() {
     // seen old, so nothing is laid down for a past nobody saw). v: how
     // hard. step: where in the track. n, pan, src: a throw's repeat, its
     // side, and the step of the hit it repeats.
-    events: Array.from({ length: EV_MAX }, () => ({ live: false, id: 0, voice: 0, v: 0, step: 0, at: 0, age: 0, a0: 0, n: 0, pan: 0, src: 0, stamp: 0 })),
+    // sub: which chord instrument (0 stab, 1 skank, 2 organ).
+    events: Array.from({ length: EV_MAX }, () => ({ live: false, id: 0, voice: 0, v: 0, step: 0, at: 0, age: 0, a0: 0, n: 0, pan: 0, src: 0, sub: 0, stamp: 0 })),
     // 1 on a frame that does not follow the one before (a first frame, a
     // seek, another score): a world clears what it kept.
     jump: 0,
@@ -171,7 +172,7 @@ export function createDirector() {
     const e = E[free], at = relAt(os);
     e.live = true; e.id = id; e.voice = voice; e.step = os; e.at = at; e.age = rel - at; e.stamp = stamp;
     e.a0 = natural && at > prevRel ? 0 : e.age;
-    e.n = n; e.pan = pan; e.src = src;
+    e.n = n; e.pan = pan; e.src = src; e.sub = voice === CHORD ? (id >> 22) - 3 : 0;
     // How hard is the plan's, at the step it falls on; whether it is
     // heard is the strip's, now.
     const blk = blockAt(Math.max(0, Math.floor(os / 16)));

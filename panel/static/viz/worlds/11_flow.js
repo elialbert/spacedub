@@ -224,7 +224,7 @@ const TAU = Math.PI * 2;
 
 // Sixteen moods. Each: the deep ground, the wash, the counter wash, the
 // luminous heart, the coloured shadow, as OKLCH (lightness, chroma, hue).
-const MOODS = [
+export const MOODS = [
   ['Saffron and indigo', [0.25, 0.08, 275], [0.56, 0.13, 70], [0.44, 0.14, 280], [0.88, 0.13, 85], [0.19, 0.07, 300]],
   ['Velvet dusk', [0.24, 0.07, 320], [0.50, 0.15, 305], [0.55, 0.12, 25], [0.87, 0.10, 60], [0.18, 0.06, 260]],
   ['Biolume reef', [0.23, 0.06, 230], [0.53, 0.11, 195], [0.48, 0.15, 300], [0.89, 0.13, 170], [0.18, 0.07, 280]],
@@ -246,7 +246,7 @@ const MOODS = [
 // moods it leans to, and the scenes. Three times in four a track's mood
 // is one of its genre's; a scene of its genre's is three times as likely
 // as another. The genre is told by the world its preset used to have.
-const LEAN = {
+export const LEAN = {
   tape_cathedral: { moods: [0, 6, 10, 3, 9, 15], scenes: ['nave', 'veils', 'mirage', 'lens'] },
   zion_orbital: { moods: [9, 11, 3, 13, 5, 1], scenes: ['zion', 'veils', 'lens', 'canopy'] },
   abyssal_biolume: { moods: [2, 8, 5, 13, 1], scenes: ['canopy', 'veils', 'mirage'] },

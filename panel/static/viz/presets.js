@@ -39,7 +39,12 @@ const OLD = [
   { id: 'anechoic_lab', name: 'Anechoic Lab', genre: 'Playgrounds', as: 'zion_orbital', load: () => import('./worlds/10_anechoic_lab.js') },
 ];
 OLD.forEach(w => { w.name = 'Old: ' + w.name; });
-export const WORLDS = FLOW_WORLDS.concat(OLD);
+// The Optical Desk (worlds/12_optical_desk.js, VISUALIZER_OPTICAL_DESK_SPEC.md):
+// a plate painted from the track, and a desk of one transformation a
+// channel. Beside Flow in the selector; no preset chooses it until Eli has
+// seen it move.
+const DESK = { id: 'optical_desk', name: 'Optical Desk', genre: 'All', load: () => import('./worlds/12_optical_desk.js') };
+export const WORLDS = [FLOW_WORLDS[0], DESK].concat(FLOW_WORLDS.slice(1), OLD);
 // (The harness's test card is no world of the list: no preset and no
 // selector shows it.)
 const CARD = { id: 'test_card', name: 'Test card', load: () => import('./worlds/00_test_card.js') };

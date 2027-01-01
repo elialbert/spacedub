@@ -5,7 +5,120 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
-## The visualizer: handoff (branch `visualizer`, 2027-01-01, late)
+## The visualizer: the Optical Desk (branch `visualizer`, 2027-01-01, night)
+
+A new direction, his: "we're going to try a whole new direction now.
+build `VISUALIZER_OPTICAL_DESK_SPEC.md`. keep frame rate 60 as an
+invariant." It is built as the spec's prototype: **one new world,
+"Optical Desk", second in the selector beside Flow. No preset chooses
+it and Auto is still Flow. Next is his word on it in motion** (every
+picture of mine is a still from software WebGL).
+
+What it is (`viz/worlds/12_optical_desk.js`; its first lines have the
+whole table):
+
+- **The track plate.** When a riddim begins, two small draws paint a
+  picture of that track: its colour (OKLab, 1024 by 576) and its field
+  (512 by 288: which way its currents run, how near each place is,
+  where two washes meet). All of it from the score: the seed, root and
+  mode (the palette: one of Flow's sixteen moods, turned by the root,
+  its contrast set by the mode), the first chord's intervals (how the
+  waves bend each other and how many there are), the bass line's own
+  contour (the shape of the strata), the skeleton, tempo and genre
+  (which of four schools: stratified horizon, orbital basin, braided
+  currents, layered veils), and the feel dials. The plate closes on
+  itself, so the desk can look at any part of it.
+- **The wet return.** A canvas of 640 by 360 at its own sixty steps a
+  second (upright on a phone held upright). Only what has time in it is
+  laid there: the snare's bloom, an echo's repeats stepping inward, a
+  visitor's ink, a faint trace of the kick's crest. It is carried along
+  the plate's currents, cools toward the counter wash and fades; a
+  runaway keeps it and turns it, a freeze holds it frosted, the chamber
+  spreads it to mist.
+- **The desk.** One transformation a channel, none overlapping: bass a
+  slow bend along the currents, kick a ring from the plate's centre,
+  snare a curved shear on its side, hat catch-lights on the seams only,
+  stab a glaze across the relief, skank chroma along the seams left
+  then right, organ a warmth in the middle depths, spring a fine
+  ripple. With meters (a real desk) each is scaled by its strip; with
+  none the score is believed. `director.js` now says which chord
+  instrument played (`sub` on a CHORD event).
+- **A new track** is painted into a second plate and faded to over 1.8
+  seconds. **A new revision of the same track never repaints** (Build
+  Now, a bent tempo). PIN holds the plate; SHIFT paints another of the
+  same track.
+
+**The frame rate, measured on this desktop's RTX 2070 only** (`GPU=1
+PERF=...`, 2231 by 1255): the Desk's own pass is 0.96 ms where Flow's
+is 2.3; the wet's step 0.17 ms. Every pixel kept through the groove,
+the return and the runaway, 0 to 0.4 per cent of frames late. With a
+new track forced every second and a half (`SKIP=1`), 0.4 per cent late
+and never two in a row. Nothing is measured on his Mac or phone.
+
+**Where he sees it**: the same address as before,
+`tailscale serve` of this worktree's `web/dist` on port 8452, rebuilt
+with `SPACEDUB_NO_OFFLINE=1 web/build-web.sh` after the Desk went in.
+VIZ, then "Optical Desk" in the selector. His first word on it
+(2027-01-01, night): "cool!", and "i have thoughts": **those thoughts
+are the next thing, before anything else here.**
+
+**Checked**: `node web/test/viz-time.mjs` passes (with a new check
+that a chord says its instrument). By stills (software WebGL) all four
+schools paint, and the kick, throw, breath, return, fake, runaway and
+wash each draw with no shader error. **Not yet proved**: the Desk's new
+section of `node web/test/viz-harness.mjs` (quality down and up, a lost
+context, a revision not repainting, another track repainting, a
+picture from outside, a phone upright, four tracks four paintings) was
+written but its first run had not reached that section when this was
+handed over: the whole harness takes over twenty minutes in software.
+Run it and fix what it finds. In the same run "Flow at the return"
+failed on a console warning of software WebGL
+(`KHR_parallel_shader_compile extension not supported`), which is
+Flow's own scene change and not the Desk.
+
+**Where it departs from the spec, and why:**
+
+- The looks stay Clear until one is chosen (as Flow): two looks drawn
+  at a changeover is the dearest thing in the frame.
+- The part of the plate in view wanders round the plate's centre and
+  moves on with each third of the track; it does not drift without
+  end. So the kick's rings always have a centre in the frame.
+- A strip's hold is 0.7 s, not 0.25: the meters come ten a second, and
+  a shorter hold had every kick weak at its onset.
+- The wet is kept in the screen's space and read through the same bend
+  as the plate.
+- The "one crisp glowing seam" of the breath is a soft glow: the crisp
+  one was a thin line (he wants none).
+- `web/app/sw.js` needed no change: `build-web.sh` lists every world.
+
+**Not done, or not sure:**
+
+- Nobody has seen it move. The four checks the spec leaves to his eye
+  (track identity, channel honesty on the Board, five minutes of life,
+  60 on the Mac and phone) are his.
+- The live-meter path (faders) was only read, never watched: the
+  harness has no meters.
+- `engine.setPlate(texture)` (any picture as the plate, its field found
+  from it) is checked only to draw without an error.
+- A phone held upright shows a narrow part of the plate, magnified six
+  times: soft, by stills.
+
+**Easy to trip on here:**
+
+- **Everything in the plate's shader must close over the plate**:
+  whole numbers of waves along a chart that is periodic. The basin's
+  angle is blended to a periodic one toward the plate's edge for that.
+- **The bass contour is blurred nine times before it is painted**:
+  less, and the notes' steps were corners in the strata.
+- **The current is the relief turned a quarter**: the view reads the
+  slope for the stab's light out of the same two channels.
+- The harness holds time still, so a fade to a new plate never ends
+  there: play it (`?play=1`).
+
+The harness: `?world=optical_desk&seed=N&preset=...`. `SAY=1` with
+`STILLS=` prints the school and the mood of each picture.
+
+## The visualizer before it: Flow (2027-01-01, late)
 
 This branch is not `main`: Eli asked for a worktree
 (`~/Projects/spacedub-visualizer`) and a branch. Three papers of his

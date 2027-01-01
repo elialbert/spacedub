@@ -1168,3 +1168,21 @@ One field and nine scenes (`viz/worlds/11_flow.js`,
 - Each voice's verb is in the files' first lines. Every pose is followed
   by the time that passed; every attack is read by its age. Whatever
   differs between scenes is scaled by `form`.
+
+## 14. The Optical Desk (2027-01-01, night)
+
+A second way to make the picture, beside Flow and chosen by no preset:
+[`VISUALIZER_OPTICAL_DESK_SPEC.md`](VISUALIZER_OPTICAL_DESK_SPEC.md) is
+its brief, `viz/worlds/12_optical_desk.js` the build, and `STATE.md`
+says where the build departs from the brief. Section 13.1's rule holds.
+
+- **A plate for each track**, painted once from the score in two draws
+  (colour, and a field of current, nearness and seam), and again only
+  when the track itself changes (`seed`, `root`, `mode`, `skeleton`, the
+  number of chords), never for a revision.
+- **A wet return** (canvas.js, sixty steps a second) for what has time
+  in it: blooms, repeats, visitors' ink.
+- **A desk**: one transformation for each channel and bus, scaled by
+  its strip where there are meters.
+- The engine hands a world the score (`getScore` in `init`), and a CHORD
+  event says its instrument (`sub`: 0 stab, 1 skank, 2 organ).

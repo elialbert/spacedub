@@ -113,14 +113,14 @@ if (process.env.STILLS) {
     await frames(+(process.env.FRAMES || 95));
     await js(`await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return true;`);
     await shot(name);
-    if (process.env.SAY) { const s = await stats(); console.log(`${name}: ${s.world} ${s.flowScene} form ${s.form === null ? '-' : s.form.toFixed(2)} "${s.mood}" bar ${(await js('return window.viz.fs.barF;')).toFixed(1)}`); }
+    if (process.env.SAY) { const s = await stats(); console.log(`${name}: ${s.world} ${s.flowScene} form ${s.form == null ? '-' : s.form.toFixed(2)} "${s.mood}" bar ${(await js('return window.viz.fs.barF;')).toFixed(1)}`); }
     if (errors.length) console.log(name + ': ' + errors.slice(0, 3).join(' | '));
   }
   ws.close(); chrome.kill(); server.close();
   try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) {}
   process.exit(0);
 }
-// PERF="name|query;..." GPU=1 [SIZE=2560x1440] [SECS=6]: each run live for
+// PERF="name|query;..." GPU=1 [SIZE=2560x1440] [SECS=6] [SKIP=1]: each run live for
 // some seconds, and what the engine's own stopwatch says of it. The
 // numbers are this machine's GPU's and nobody else's: they say which of
 // two things costs more, and whether the governor holds.
@@ -133,7 +133,9 @@ if (process.env.PERF) {
     await open(query);
     await sleep(1500);
     await js(`window.viz.resetStats(); return true;`);
-    await sleep(1000 * +(process.env.SECS || 6));
+    // SKIP=1: another track every second and a half (the Desk paints a plate for each).
+    if (process.env.SKIP) for (let t = 0; t < +(process.env.SECS || 6); t += 1.5) { await sleep(1500); await js(`const sc = window.viz.director.score(); window.viz.setScore(Object.assign({}, sc, { seed: sc.seed + 7919, root: sc.root + 1 })); return true;`); }
+    else await sleep(1000 * +(process.env.SECS || 6));
     const s = await stats();
     console.log(`${name}: gpu ${s.gpuFrame === null ? 'no timer' : s.gpuFrame.toFixed(2) + ' ms'}  drawn ${s.drawn_at.join('x')} (${Math.round(100 * s.scale)}% a side, lowest ${Math.round(100 * s.scaleLow)}%)  p50 ${s.p50.toFixed(1)} p95 ${s.p95.toFixed(1)} p99 ${s.p99.toFixed(1)} against ${s.cadence.toFixed(1)}  late ${(100 * s.missedShare).toFixed(1)}% of ${s.frames}  worst run ${s.worstStreak}  cpu ${s.cpuMs.toFixed(2)}  groups ${JSON.stringify(s.gpuMs, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v)}` + (errors.length ? '  | ' + errors[0] : ''));
   }
@@ -272,6 +274,73 @@ try {
   s = await stats(); l = await lit();
   check(errors.length === 0 && l.mean > 20 && s.out[1] > s.out[0], 'Flow on a phone held upright', `${s.out.join('x')}, mean ${l.mean.toFixed(1)}`);
   await shot('flow-phone');
+  await size(960, 540);
+
+  // ---- the Optical Desk: a plate painted from the track, a wet return, one transformation a channel ----
+  const DESK = 'world=optical_desk&preset=dubstep';
+  await open(DESK + '&bar=18.55&tier=2&stats=1');
+  await frames(100);
+  s = await stats(); l = await lit();
+  check(errors.length === 0 && s.world === 'optical_desk' && s.direct, 'the Optical Desk loads and every shader compiles', errors.slice(0, 2).join(' | '));
+  check(s.field && s.field[0] === 640 && s.field[1] === 360 && s.fieldSteps >= 1, 'its wet return is 640 by 360, stepped at its own rate', s.field && s.field.join('x') + ', ' + s.fieldSteps + ' steps');
+  check(s.calls > 0 && s.calls <= 12 && s.looks[0] === 'Clear', 'a frame of it is at most twelve draws, and no look is laid on it until one is chosen', `${s.calls} draws`);
+  check(l.mean > 30 && l.mean < 150 && l.max < 252, 'the whole frame is colour, never black and nothing glaring', `mean ${l.mean.toFixed(1)}, brightest ${l.max.toFixed(0)} of 255`);
+  check(s.plateBakes === 1, 'the plate was painted once, before the first frame', `${s.plateBakes}`);
+  await shot('desk');
+  // The painting is the track's: Build Now (a new revision) leaves it, another track paints another.
+  const progs2 = await js(`return window.viz.info().programs;`);
+  await js(`const sc = window.viz.director.score(); window.viz.setScore(Object.assign({}, sc, { rev: sc.rev + 1, bpm: sc.bpm })); return true;`);
+  await frames((await stats()).drawn + 6);
+  check((await stats()).plateBakes === 1, 'a new revision of the same track does not repaint the plate');
+  await js(`const sc = window.viz.director.score(); window.viz.setScore(Object.assign({}, sc, { seed: 424242, root: 45, mode: 'dorian', skeleton: 'onedrop' })); return true;`);
+  await frames((await stats()).drawn + 6);
+  s = await stats();
+  check(s.plateBakes === 2 && errors.length === 0 && await js(`return window.viz.info().programs;`) === progs2, 'another track paints another plate, with no shader compiled', `${s.plateBakes} painted, ${s.flowScene}`);
+  // Quality, live: the plates repainted at their size, the wet kept.
+  await js(`window.viz.setTier(0); return true;`);
+  await sleep(600);
+  s = await stats(); l = await lit();
+  check(s.tier === 'LOW' && s.field[0] === 448 && s.field[1] === 252 && l.mean > 30, 'LOW: smaller plates and a smaller wet return, at once, and a picture', `${s.field.join('x')}, mean ${l.mean.toFixed(1)}`);
+  await js(`window.viz.setTier(2); return true;`);
+  await sleep(600);
+  s = await stats();
+  check(s.tier === 'HIGH' && s.field[0] === 640 && await js(`return window.viz.info().programs;`) === progs2 && errors.length === 0, 'HIGH again, with no shader compiled and no error', errors.slice(0, 2).join(' | '));
+  await js(`const gl = document.querySelector('canvas').getContext('webgl2'); window.__lose = gl.getExtension('WEBGL_lose_context'); window.__lose.loseContext(); return true;`);
+  await sleep(500);
+  errors.length = 0;
+  await js(`window.__lose.restoreContext(); return true;`);
+  await sleep(2500);
+  l = await lit();
+  check(l.mean > 30, 'after a lost context the plate is painted again', `mean ${l.mean.toFixed(1)}` + (errors.length ? ' | ' + errors[0] : ''));
+  // Any picture as the plate (the way in for a painting from outside).
+  errors.length = 0;
+  await js(`const T = await import('./three.js'); const d = new Uint8Array(64 * 64 * 4); for (let i = 0; i < 64 * 64; i++) { const x = i % 64, y = i >> 6; d[i * 4] = 128 + 100 * Math.sin(x / 7); d[i * 4 + 1] = 128 + 100 * Math.sin(y / 9); d[i * 4 + 2] = 90; d[i * 4 + 3] = 255; }
+    const t = new T.DataTexture(d, 64, 64); t.magFilter = T.LinearFilter; t.minFilter = T.LinearFilter; t.needsUpdate = true; window.viz.setPlate(t); return true;`);
+  await sleep(2500);
+  s = await stats(); l = await lit();
+  check(errors.length === 0 && s.flowScene === 'external' && l.mean > 20, 'a picture from outside can be its plate', `mean ${l.mean.toFixed(1)}` + (errors.length ? ' | ' + errors[0] : ''));
+  for (const [name, q] of [['kick', 'bar=17.03'], ['throw', 'bar=10.6'], ['breath', 'bar=31.9'], ['return', 'bar=32.12'], ['fake', 'bar=44.05'], ['real', 'bar=44.58'], ['wash', 'bar=66'], ['reduced', 'bar=17.03&reduced=1']]) {
+    await open(`${DESK}&tier=1&${q}`);
+    await frames(95);
+    l = await lit();
+    check(errors.length === 0 && l.mean > 18 && l.max < 253, `the Desk at the ${name}`, `mean ${l.mean.toFixed(1)}, brightest ${l.max.toFixed(0)}` + (errors.length ? ' | ' + errors[0] : ''));
+    await shot('desk-' + name);
+  }
+  // Four tracks of one preset: four paintings.
+  const plates = [];
+  for (const sd of [11, 2222, 333333, 44444444]) {
+    await open(`${DESK}&tier=1&bar=20&seed=${sd}&gray=1`);
+    await frames(95);
+    plates.push((await lit()).mean.toFixed(1) + ' ' + (await stats()).mood);
+    await shot('desk-track-' + sd);
+  }
+  check(errors.length === 0 && new Set(plates).size === 4, 'four tracks of one preset are four paintings', plates.join(', '));
+  await size(390, 844, 2, true);
+  await open(DESK + '&bar=18.55&tier=1&soft=0.9&motion=0.4&detail=1.4&pin=1');
+  await frames(95);
+  s = await stats(); l = await lit();
+  check(errors.length === 0 && l.mean > 25 && s.out[1] > s.out[0] && s.field[1] > s.field[0], 'the Desk on a phone held upright, its wet return upright too, with the dials moved and the plate pinned', `${s.out.join('x')}, wet ${s.field.join('x')}, mean ${l.mean.toFixed(1)}`);
+  await shot('desk-phone');
   await size(960, 540);
 
   // ---- the other two Wells still stand ----

@@ -141,5 +141,12 @@ const even = (hz, offset, from, to) => { const out = []; for (let i = Math.round
   check(k.length > 0 && k.every(e => e.v < 0.1) && sn.some(e => e.v > 0.5), 'a strip gone quiet on the desk takes its attacks with it');
 }
 
+// ---- the three chord instruments are told apart ----
+{
+  const f = fresh().frame(bar(16) + 0.45, true, 1 / 60, {});
+  const subs = new Set(f.events.filter(e => e.live && e.voice === CHORD && e.v > 0).map(e => e.sub));
+  check(subs.has(0) && subs.has(1) && subs.has(2) && f.events.every(e => !e.live || e.voice === CHORD || e.sub === 0), 'a chord says which instrument played it: the stab, the skank or the organ');
+}
+
 console.log(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

@@ -131,7 +131,7 @@ export async function createEngine(root, source, opts) {
     if (paint) { paint.dispose(); paint = null; }
     camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); camera.fov = 58; camera.near = 0.1; camera.far = 2000;
     const w = mod.create();
-    w.init({ THREE, scene, camera, renderer, tier: TIERS[tier], seed: director.fs.seed, signature: sig, reduced, aspect: W / H, knobs });
+    w.init({ THREE, scene, camera, renderer, tier: TIERS[tier], seed: director.fs.seed, signature: sig, reduced, aspect: W / H, knobs, getScore: () => director.score() });
     mod0 = mod;
     if (!!mod.painted !== painted || !!mod.direct !== direct) {
       painted = !!mod.painted; direct = !!mod.direct;
@@ -436,7 +436,7 @@ export async function createEngine(root, source, opts) {
       sortRing();
       const T = TIERS[tier];
       return {
-        tier: T.name, world: worldId, flowScene: world && world.sceneId || '', mood: world && world.moodName || '', form: world && world.paint ? world.paint.view.uniforms.uForm && world.paint.view.uniforms.uForm.value : null, painted, direct, out: [W, H], scene: [SW, SH], drawn_at: [VW, VH], scale: direct ? rs : 1, scaleLow: rsLow, halfRate, gpuFrame: gpuN ? gpuFrame : null, field: paint ? [paint.width, paint.height] : null, fieldSteps: steps,
+        tier: T.name, world: worldId, flowScene: world && world.sceneId || '', plateBakes: world && world.bakes || 0, mood: world && world.moodName || '', form: world && world.paint ? world.paint.view.uniforms.uForm && world.paint.view.uniforms.uForm.value : null, painted, direct, out: [W, H], scene: [SW, SH], drawn_at: [VW, VH], scale: direct ? rs : 1, scaleLow: rsLow, halfRate, gpuFrame: gpuN ? gpuFrame : null, field: paint ? [paint.width, paint.height] : null, fieldSteps: steps,
         samples: painted ? 0 : post ? post.samples : 0, holeSteps: painted ? 0 : T.steps, budget: T.budget, bloomLevels: T.bloom,
         looks: [LOOKS[lookA], LOOKS[lookB]], lookMix: lookMix, calls: renderer ? renderer.info.render.calls : 0,
         drawn, cadence, p50: pct(0.5), p95: pct(0.95), p99: pct(0.99), frames, missed, missedShare: frames ? missed / frames : 0, worstStreak, stalls,
@@ -463,6 +463,8 @@ export async function createEngine(root, source, opts) {
     setPin(on) { knobs.pin = !!on; },
     // Another mood and another scene, now (a world that reads it glides there).
     shift() { knobs.shift = (knobs.shift || 0) + 1; },
+    // Any picture as the plate of a world that has one (the Optical Desk).
+    setPlate(tex) { if (world && world.setPlateTexture) world.setPlateTexture(tex); },
     get scene() { return world && world.sceneName ? world.sceneName : ''; }, get mood() { return world && world.moodName ? world.moodName : ''; },
     info() { return renderer ? { programs: renderer.info.programs ? renderer.info.programs.length : 0, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls, w: W, h: H, sw: SW, sh: SH } : null; },
     setScore(s) { director.setScore(s); },

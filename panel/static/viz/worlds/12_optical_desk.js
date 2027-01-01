@@ -1,0 +1,840 @@
+// The Optical Desk: a dub mixing desk for light.
+// VISUALIZER_OPTICAL_DESK_SPEC.md is the brief. Three things:
+//
+//   THE TRACK PLATE (the dry tape). When a riddim begins, two small draws
+//   paint a picture of that track and nothing else: its colour (tPlate,
+//   OKLab) and its lie of the land (tField: which way its currents run,
+//   how near each place is, where two washes meet). Both come from the
+//   score: the seed, the root and mode, the chord's intervals, the bass
+//   line's own contour, the skeleton, the tempo and how busy it is.
+//
+//   THE WET RETURN (canvas.js, at its own sixty steps a second). Only
+//   what has time in it is laid there: the snare's bloom, an echo's
+//   repeats, a visitor's ink, a faint trace of the kick's crest. It is
+//   carried along the plate's own currents, cools, and fades.
+//
+//   THE DESK (the view). Every channel has one thing it does to the plate,
+//   and no two do the same kind of thing:
+//     bass     a slow bend of the whole plate along its currents
+//     kick     a ring pushed outward from the plate's centre
+//     snare    a short curved shear on its side, and a bloom into the wet
+//     hat      catch-lights, only where two washes meet
+//     stab     a glaze of light across the relief, from the chord's side
+//     skank    a lift of chroma along the seams, left then right
+//     organ    a warmth that breathes inside the middle depths
+//     echo     the wet itself: repeats stepping inward, and how long it stays
+//     spring   a fine ripple, like a struck tray of water
+//     chamber  the wet spreads to mist; a freeze holds it, frosted
+//     visitors each its own ink in the wet
+//   A channel that is out does nothing. With meters (a real desk) each is
+//   scaled by its own strip, so a fader pulled down takes its mark away.
+//
+// The frame rate is the first rule. The view is a handful of texture
+// reads and no loop longer than four; the plate is painted once a track;
+// nothing is stepped, nothing is allocated in update().
+import * as THREE from '../three.js';
+import { KICK, SNARE, HAT, CHORD, ECHO, tail } from '../director.js';
+import { MOODS, LEAN } from './11_flow.js';
+
+const ASP = 16 / 9, TAU = Math.PI * 2;
+const c01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const smooth = x => { x = c01(x); return x * x * (3 - 2 * x); };
+
+const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const LAB = `
+#define TAU 6.2831853
+#define PI 3.14159265
+#define ASP 1.7777778
+float sq(float x){ return x * x; }
+vec3 rgb(vec3 c){
+  vec3 lms = vec3(c.x + 0.3963377774 * c.y + 0.2158037573 * c.z, c.x - 0.1055613458 * c.y - 0.0638541728 * c.z, c.x - 0.0894841775 * c.y - 1.2914855480 * c.z);
+  lms = lms * lms * lms;
+  return max(vec3(4.0767416621 * lms.x - 3.3077115913 * lms.y + 0.2309699292 * lms.z, -1.2684380046 * lms.x + 2.6097574011 * lms.y - 0.3413193965 * lms.z, -0.0041960863 * lms.x - 0.7034186147 * lms.y + 1.7076147010 * lms.z), vec3(0.0));
+}
+vec3 lmix(vec3 a, vec3 b, float t){
+  vec3 c = mix(a, b, t);
+  float want = mix(length(a.yz), length(b.yz), t), got = length(c.yz);
+  c.yz *= mix(1.0, want / max(got, 0.03), 0.65 * step(0.0, want - got));
+  return c;
+}
+`;
+
+// ---- the plate: painted once a track ----
+// Every archetype is a chart (T along the currents, S across the strata)
+// that closes on itself over the plate, so the plate has no edge: the desk
+// may look at any part of it. uPass 0 writes the colour (OKLab, the heart's
+// share in alpha); 1 writes the field (the current, the nearness, the seam).
+const BAKE = `precision highp float; varying vec2 vUv;
+uniform sampler2D tPhrase;
+uniform vec3 uTone[5];
+uniform vec4 uHarm, uN, uPh, uBassK, uDna;
+uniform vec2 uFocal, uDirI, uPx;
+uniform float uArch, uAsym, uPass, uBal;
+${LAB}
+// The bass line, read smoothly and round its loop.
+float contour(float x){ return texture2D(tPhrase, vec2(x, 0.5)).r; }
+void plate(vec2 uv, out vec3 c, out float depth, out float seam, out float heart){
+  float S, T, fPool = 0.0, fGlow = 0.0, fTrough = 0.0, fNear = 0.0, fVeil = 0.0, cross = 0.0;
+  float sinu = uBassK.z, amp = 0.12 + 0.12 * uBassK.w;
+  if (uArch < 0.5) {
+    // The stratified horizon: wide washes, a deep lower basin, a veiled light above.
+    float x = uv.x + 0.05 * sin(TAU * uv.y + uPh.z);
+    S = uv.y + amp * (contour(x + uAsym) - 0.5) + (0.02 + 0.05 * sinu) * sin(TAU * (2.0 * uv.x + uv.y) + uPh.y);
+    T = uv.x + (0.04 + 0.08 * sinu) * sin(TAU * uv.y * 2.0 + uPh.w);
+    float hz = exp(-sq(sin(PI * (S - uFocal.y - 0.16)) / 0.2));
+    float bs = exp(-sq(sin(PI * (S - uFocal.y + 0.22)) / 0.34));
+    fGlow = 0.75 * hz; fPool = 0.55 * bs; fNear = 0.22 * hz - 0.28 * bs;
+  } else if (uArch < 1.5) {
+    // The orbital basin: a pool off centre, currents sweeping round it, a shadowed channel.
+    // (Round as far as the eye goes, and still closing on itself at the plate's edge.)
+    vec2 d = fract(uv - uFocal + 0.5) - 0.5, ad = abs(d);
+    vec2 over = max(ad - 0.3, vec2(0.0));
+    vec2 g = sign(d) * (ad - over * over / 0.4);
+    vec2 e1 = vec2(g.x * ASP, g.y), e2 = vec2(sin(TAU * d.x) * ASP, sin(TAU * d.y)) / TAU;
+    vec2 e = mix(e1, e2, smoothstep(0.28, 0.47, max(ad.x, ad.y)));
+    float R = length(e1);
+    float ang = atan(e.y, e.x) / TAU;
+    float sw = (0.6 + 1.2 * sinu) * (uAsym > 0.5 ? 1.0 : -1.0);
+    T = ang + sw * R;
+    S = 1.7 * R + amp * (contour(ang + 0.5 * sw * R) - 0.5) + 0.04 * sin(TAU * 2.0 * ang + uPh.y + 5.0 * R);
+    fPool = 0.9 * exp(-sq(R / 0.15)); fTrough = 0.8 * exp(-sq((R - 0.3) / 0.075));
+    fGlow = 0.55 * exp(-sq((R - 0.2) / 0.06)) * (0.55 + 0.45 * sin(TAU * ang + uPh.z));
+    fNear = -0.35 * exp(-sq(R / 0.18));
+  } else if (uArch < 2.5) {
+    // The braided currents: two families of bands folding across each other.
+    float a = dot(uv, uDirI), b = dot(uv, vec2(-uDirI.y, uDirI.x));
+    S = a + (0.09 + 0.1 * sinu) * sin(TAU * b + uPh.y + 1.2 * sin(TAU * a + uPh.z)) + amp * (contour(b + uAsym) - 0.5);
+    T = b + 0.12 * sin(TAU * a + uPh.w);
+    float w2 = sin(TAU * T + 1.4 * sin(TAU * S + uPh.x));
+    cross = 0.55 * w2; fGlow = 0.4 * smoothstep(0.3, 1.0, w2) * smoothstep(0.0, 1.0, sin(TAU * S + uPh.y));
+    fNear = 0.12 * w2;
+  } else {
+    // The layered veils: arcs of thin colour over one another, and curtains on the slant.
+    S = uv.y + 0.2 * sin(TAU * (uv.x + 0.12 * sin(TAU * uv.y + uPh.z)) + uPh.y) + amp * (contour(uv.x + uAsym) - 0.5);
+    T = uv.x + uv.y + 0.16 * sin(TAU * (uv.y + 0.1 * sin(TAU * uv.x)) + uPh.w);
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i);
+      fVeil += (0.5 - 0.1 * fi) * exp(-sq(sin(PI * (S - 0.31 * fi - uAsym + 0.13 * sin(TAU * T + 2.1 * fi + uPh.x))) / (0.16 + 0.05 * fi)));
+    }
+    fNear = 0.16 * (fVeil - 0.4); fGlow = 0.25 * smoothstep(0.5, 1.1, fVeil);
+  }
+  // The chord's intervals set how far one wave bends another.
+  float h1 = 0.5 + 0.7 * (uHarm.y - 1.0), h2 = 0.7 + 0.9 * (uHarm.z - 1.0), busy = 1.0 - uDna.w;
+  float s1 = sin(TAU * uN.x * S + uPh.x + h1 * sin(TAU * uN.y * T + uPh.y));
+  float s2 = sin(TAU * uN.y * T + uPh.z + h2 * sin(TAU * uN.x * S + uPh.w) + 0.6 * sin(TAU * (T + S) + uPh.x));
+  float s3 = sin(TAU * (uN.z * T - uN.x * S) + 1.2 * s1 + 1.7 * uPh.y);
+  float s4 = sin(TAU * uN.w * T + 2.0 * s2 + 2.3 * uPh.z) * sin(TAU * (uN.w + 1.0) * S + 2.0 * s1 + 1.3 * uPh.w);
+  float wd = 0.3;
+  float wash = smoothstep(-wd, wd, s1 + (0.2 + 0.25 * busy) * s3 + 0.12 * busy * s4 + cross + uBal);
+  float pool = smoothstep(0.1, 0.1 + 2.0 * wd, s2 * 0.75 + 0.3 * s1 * s3 - 0.12 * s4 + uDna.x);
+  pool = 1.0 - (1.0 - 0.8 * pool) * (1.0 - fPool);
+  float trough = smoothstep(0.25, 0.25 + 1.6 * wd, -s2 * 0.8 + 0.3 * s3);
+  trough = 1.0 - (1.0 - 0.8 * trough) * (1.0 - fTrough);
+  float glow = smoothstep(0.55, 1.0, 0.5 + 0.5 * s1 * s2 + 0.2 * s4);
+  glow = 1.0 - (1.0 - glow) * (1.0 - fGlow);
+  float sm = 1.0 - abs(2.0 * wash - 1.0);
+  c = lmix(uTone[2], uTone[1], wash);
+  c = lmix(c, uTone[0], pool * 0.82);
+  c = lmix(c, uTone[4], trough * 0.55);
+  c = lmix(c, mix(uTone[1], uTone[3], 0.5), 0.4 * min(1.0, fVeil));
+  c = lmix(c, uTone[3], glow * 0.32);
+  // Where two washes meet the pigment pools, and the hue splits a little.
+  float edge = smoothstep(0.35, 1.0, sm) * smoothstep(0.5, 0.0, wash);
+  c.x *= 1.0 - 0.16 * edge + 0.05 * s4;
+  c.yz *= 1.0 + 0.3 * edge + 0.12 * s3;
+  float ir = uDna.z * sm * sm * (wash - 0.5) * 2.2, ci = cos(ir), si = sin(ir);
+  c.yz = vec2(c.y * ci - c.z * si, c.y * si + c.z * ci);
+  // Marbled sediment.
+  float sed = sin(TAU * 3.0 * uN.w * T + 3.0 * s3 + 2.0 * s2) * sin(TAU * (2.0 * uN.w + 1.0) * S + 3.0 * s1);
+  c.x *= 1.0 + 0.07 * uDna.y * sed * (0.4 + sm);
+  float dz = 0.26 * s1 + 0.1 * s3 - 0.3 * pool + 0.18 * glow + 0.1 * wash - 0.12 * trough + fNear + 0.1;
+  depth = 0.5 + 0.5 * dz / (0.55 + abs(dz));
+  seam = max(smoothstep(0.25, 0.95, sm), 0.6 * (1.0 - abs(2.0 * pool - 1.0)));
+  heart = glow;
+}
+void main(){
+  vec3 c, c2; float dp, sm, ht, dx, dy, t1, t2;
+  plate(vUv, c, dp, sm, ht);
+  if (uPass < 0.5) { gl_FragColor = vec4(c.x, c.yz + 0.5, ht); return; }
+  plate(vUv + vec2(uPx.x, 0.0), c2, dx, t1, t2);
+  plate(vUv + vec2(0.0, uPx.y), c2, dy, t1, t2);
+  // The current runs along the contours of nearness.
+  vec2 g = vec2((dx - dp) / (uPx.x * ASP), (dy - dp) / uPx.y);
+  vec2 v = vec2(g.y, -g.x) * 0.3;
+  v /= max(1.0, length(v));
+  gl_FragColor = vec4(0.5 + 0.5 * v, dp, sm);
+}`;
+
+// A picture from outside (setPlateTexture): its colour into OKLab, then
+// its field found from that: the blurred lightness is the nearness, the
+// current runs along it, and the seams are where the lightness turns.
+const DERIVE = `precision highp float; varying vec2 vUv;
+uniform sampler2D tSrc; uniform vec2 uPx; uniform float uPass;
+vec3 lab(vec3 c){
+  vec3 lms = vec3(0.4122214708 * c.r + 0.5363325363 * c.g + 0.0514459929 * c.b, 0.2119034982 * c.r + 0.6806995451 * c.g + 0.1073969566 * c.b, 0.0883024619 * c.r + 0.2817188376 * c.g + 0.6299787005 * c.b);
+  lms = pow(max(lms, vec3(0.0)), vec3(1.0 / 3.0));
+  return vec3(0.2104542553 * lms.x + 0.7936177850 * lms.y - 0.0040720468 * lms.z, 1.9779984951 * lms.x - 2.4285922050 * lms.y + 0.4505937099 * lms.z, 0.0259040371 * lms.x + 0.7827717662 * lms.y - 0.8086757660 * lms.z);
+}
+float L(vec2 uv){ return texture2D(tSrc, uv).r; }
+float wide(vec2 uv, float r){ vec2 o = uPx * r; return 0.2 * (L(uv) + L(uv + vec2(o.x, 0.0)) + L(uv - vec2(o.x, 0.0)) + L(uv + vec2(0.0, o.y)) + L(uv - vec2(0.0, o.y))); }
+void main(){
+  if (uPass < 0.5) {
+    vec3 c = lab(pow(texture2D(tSrc, vUv).rgb, vec3(2.2)));
+    gl_FragColor = vec4(c.x, c.yz + 0.5, smoothstep(0.62, 0.9, c.x)); return;
+  }
+  float r = 5.0, e = wide(vUv, r);
+  vec2 g = vec2(wide(vUv + vec2(uPx.x * r, 0.0), r) - wide(vUv - vec2(uPx.x * r, 0.0), r), wide(vUv + vec2(0.0, uPx.y * r), r) - wide(vUv - vec2(0.0, uPx.y * r), r));
+  vec2 v = vec2(g.y, -g.x) * 6.0; v /= max(1.0, length(v));
+  vec2 f = vec2(L(vUv + vec2(uPx.x * 1.5, 0.0)) - L(vUv - vec2(uPx.x * 1.5, 0.0)), L(vUv + vec2(0.0, uPx.y * 1.5)) - L(vUv - vec2(0.0, uPx.y * 1.5)));
+  gl_FragColor = vec4(0.5 + 0.5 * v, smoothstep(0.15, 0.85, e), smoothstep(0.02, 0.16, length(f)));
+}`;
+
+// ---- the wet return: one step of it ----
+const ADVECT = `precision highp float; varying vec2 vUv;
+uniform sampler2D tPrev, tFieldA, tFieldB;
+uniform vec2 uTexel, uCentre;
+uniform float uDt, uFloor, uAsp, uMix, uZoom, uVel, uCurl, uKeep, uDiff, uCoolK, uClear, uT, uPercSeed;
+uniform vec4 uCrop, uDep[8], uRing[3];
+uniform vec3 uCool, uDepC[8], uVisC[6], uHeartC;
+uniform float uVis[6];
+${LAB}
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main(){
+  vec2 ext = vec2(uAsp, 1.0) / min(uAsp, 1.0);
+  vec2 sp = (vUv - 0.5) * ext, p = sp - uCentre;
+  float rp = max(length(p), 1e-4);
+  vec2 puv = uCrop.xy + (uCentre + p / uZoom) * uCrop.zw;
+  vec4 f = texture2D(tFieldA, puv);
+  if (uMix > 0.001) f = mix(f, texture2D(tFieldB, puv), uMix);
+  // Carried along the plate's own current; a runaway adds a slow turn.
+  vec2 vel = (f.rg * 2.0 - 1.0) * uVel + uCurl * vec2(-p.y, p.x) * exp(-rp * 1.2);
+  vec2 src = vUv - vel * uDt / ext;
+  vec4 c = texture2D(tPrev, src);
+  if (uDiff > 0.001) {
+    vec2 o = uTexel * 1.5;
+    c = mix(c, 0.25 * (texture2D(tPrev, src + vec2(o.x, 0.0)) + texture2D(tPrev, src - vec2(o.x, 0.0)) + texture2D(tPrev, src + vec2(0.0, o.y)) + texture2D(tPrev, src - vec2(0.0, o.y))), uDiff);
+  }
+  // (Nothing is carried in from beyond the frame.)
+  c *= smoothstep(-0.01, 0.05, src.x) * smoothstep(1.01, 0.95, src.x) * smoothstep(-0.01, 0.05, src.y) * smoothstep(1.01, 0.95, src.y) * 0.02 + 0.98;
+  c.rgb *= uKeep;
+  // Old pigment cools toward the counter wash, and what is too bright
+  // deepens and does not burn out.
+  float m = max(c.r, max(c.g, c.b));
+  c.rgb = mix(c.rgb, m * uCool, uCoolK);
+  c.rgb /= 1.0 + 0.07 * max(m - 0.7, 0.0);
+  vec3 add = vec3(0.0);
+  for (int i = 0; i < 8; i++) {
+    vec4 d = uDep[i];
+    if (d.w <= 0.0) continue;
+    vec2 a = sp - d.xy;
+    add += uDepC[i] * (d.w * exp(-dot(a, a) / (d.z * d.z)));
+  }
+  // The faint trace of the brightest crests: the kick's ring, the return's wave.
+  for (int i = 0; i < 3; i++) {
+    vec4 k = uRing[i];
+    if (k.y <= 0.0) continue;
+    add += uHeartC * (k.y * exp(-sq((rp - 0.03 - k.z * k.x) / (0.05 + k.w * k.x))));
+  }
+  // The visitors, each its own ink.
+  if (uVis[0] > 0.0) { float y0 = uCentre.y + 0.16 + 0.11 * sin(sp.x * 2.1 + uT * 0.5) + 0.045 * sin(sp.x * 5.3 - uT * 0.85); add += uVisC[0] * (uVis[0] * exp(-sq((sp.y - y0) / 0.04)) * (0.55 + 0.45 * sin(sp.x * 3.0 - uT * 1.15))); }
+  if (uVis[1] > 0.0) { vec2 a = (sp - vec2(-0.5 * ext.x, uCentre.y - 0.05 + 0.08 * sin(uT * 0.3))) * vec2(0.55, 1.3); add += uVisC[1] * (uVis[1] * exp(-dot(a, a) / 0.09)); }
+  if (uVis[2] > 0.0) { vec2 a = p - 0.33 * vec2(cos(uT * 1.1), sin(uT * 1.1)); add += uVisC[2] * (uVis[2] * exp(-dot(a, a) / 0.008)); }
+  if (uVis[3] > 0.0) { vec2 g = sp * 11.0, cell = floor(g); float h = hash(cell + uPercSeed); vec2 a = g - cell - 0.25 - 0.5 * vec2(hash(cell + 3.1 + uPercSeed), hash(cell + 7.7 + uPercSeed)); add += uVisC[3] * (uVis[3] * step(0.8, h) * f.a * exp(-dot(a, a) / 0.03)); }
+  if (uVis[4] > 0.0) add += uVisC[4] * (uVis[4] * exp(-sq((sp.y + 0.5 * ext.y) / 0.24)) * (0.6 + 0.4 * sin(sp.x * 1.7 + uT * 0.2)));
+  if (uVis[5] > 0.0) { float r = length(sp - uCentre - vec2(-0.28, 0.1)), r1 = fract(uT * 0.3) * 0.7, r2 = fract(uT * 0.3 + 0.5) * 0.7; add += uVisC[5] * (uVis[5] * ((1.0 - r1 / 0.7) * exp(-sq((r - r1) / 0.035)) + (1.0 - r2 / 0.7) * exp(-sq((r - r2) / 0.035)))); }
+  c.rgb = max(c.rgb + add - uFloor, vec3(0.0)) * (1.0 - uClear);
+  gl_FragColor = vec4(c.rgb, 1.0);
+}`;
+
+// ---- the desk ----
+const VIEW = `precision highp float; varying vec2 vUv;
+uniform sampler2D tCanvas, tPlateA, tPlateB, tFieldA, tFieldB, tGrain;
+uniform float uAspect, uMix, uZoom, uLod, uDetail, uGain, uDry, uWet, uSat, uRelief, uSweep, uBreath, uFake, uFrost, uHeart, uResid, uVel, uCurl, uStab, uGran, uDeepen, uOuter, uMove, uReese, uCrouch;
+uniform vec4 uCrop, uBass, uKick[3], uSnare[3], uHat[4], uWave;
+uniform vec3 uTone[5], uHeartC, uSkank, uOrgan, uSpring, uChop;
+uniform vec2 uCentre, uLight, uHue;
+${LAB}
+void main(){
+  vec2 ext = vec2(uAspect, 1.0) / min(uAspect, 1.0);
+  vec2 sp = (vUv - 0.5) * ext, p = sp - uCentre;
+  float rp = max(length(p), 1e-4);
+  vec2 pn = p / rp;
+  vec2 uv0 = uCrop.xy + (uCentre + p / uZoom) * uCrop.zw;
+  vec4 f0 = texture2D(tFieldA, uv0);
+  if (uMix > 0.001) f0 = mix(f0, texture2D(tFieldB, uv0), uMix);
+  vec2 fl = f0.rg * 2.0 - 1.0;
+  float near = 0.45 + 0.9 * f0.b;
+
+  // ---- kick: rings pushed outward from the plate's centre; the near relief heaves more ----
+  float push = -uCrouch * exp(-sq(rp / 0.3)), crest = 0.0;
+  for (int i = 0; i < 3; i++) {
+    vec4 k = uKick[i];
+    if (k.y <= 0.0) continue;
+    float g = exp(-sq((rp - 0.03 - k.z * k.x) / (0.06 + 0.12 * k.x))), a = k.y * exp(-k.x / 0.45);
+    push += g * a;
+    // (There on the frame it sounds: a soft light where it lands.)
+    crest += g * a * (0.35 + 0.65 * exp(-k.x / 0.12)) + 0.6 * a * exp(-k.x / 0.09) * exp(-sq(rp / 0.22));
+  }
+  if (uWave.y > 0.0) {
+    float g = exp(-sq((rp - 0.05 - 1.1 * uWave.x) / (0.1 + 0.16 * uWave.x))), a = uWave.y * exp(-uWave.x / 1.3);
+    push += 1.7 * g * a; crest += 0.8 * g * a + 0.5 * uWave.y * exp(-uWave.x / 0.12) * exp(-sq(rp / 0.3));
+  }
+  vec2 d = -pn * (push * 0.045 * near);
+  // ---- bass: the plate bends along its own currents ----
+  d += fl * ((uBass.x + uBass.w * sin(TAU * (uv0.x + uv0.y) + uReese)) * near) + vec2(uBass.z * f0.b, uBass.y * (0.4 + 0.6 * f0.b));
+  // ---- snare: a short shear along the current, on its side ----
+  float sheen = 0.0;
+  for (int i = 0; i < 3; i++) {
+    vec4 s = uSnare[i];
+    if (s.w == 0.0) continue;
+    vec2 a = sp - s.xy;
+    float g = exp(-dot(a, a) / 0.32);
+    d += fl * (s.w * (1.0 - exp(-s.z / 0.02)) * exp(-s.z / 0.28) * g * 0.05);
+    sheen += abs(s.w) * g * exp(-s.z / 0.1);
+  }
+  // ---- spring: a fine ripple across the tray ----
+  float rip = 0.0;
+  if (uSpring.x > 0.002) { rip = sin(rp * 46.0 - uSpring.y) * exp(-rp * 1.3); d += pn * (uSpring.x * 0.006 * rip); }
+  d.y -= 0.03 * uSweep * (1.0 - f0.b);
+  d *= uMove;
+
+  vec2 uv1 = uv0 + d * uCrop.zw;
+  vec4 pc = texture2DLodEXT(tPlateA, uv1, uLod), f1 = texture2D(tFieldA, uv1);
+  if (uMix > 0.001) { pc = mix(pc, texture2DLodEXT(tPlateB, uv1, uLod), uMix); f1 = mix(f1, texture2D(tFieldB, uv1), uMix); }
+  vec3 c = vec3(pc.x, pc.yz - 0.5);
+  float B = f1.b, seam = f1.a;
+  vec2 grd = vec2(0.5 - f1.g, f1.r - 0.5) * 2.0;
+  // The pigment's grain rides the plate.
+  vec4 gn = texture2D(tGrain, uv1 * vec2(ASP, 1.0) * 6.0);
+  float gran = uGran * (gn.g - 0.5);
+  c.x *= 1.0 + gran * (0.5 + 0.9 * seam);
+  c.yz *= 1.0 + 0.6 * gran * seam;
+
+  // ---- stab: a glaze across the relief from the chord's side ----
+  float shade = dot(grd, uLight);
+  c.x *= 1.0 + 0.1 * uRelief * shade;
+  float gz = uStab * smoothstep(-0.7, 0.9, 0.8 * dot(sp, uLight) + 0.5 * shade + 0.3) * max(0.0, 0.55 + 0.75 * shade);
+  c = lmix(c, mix(uTone[1], uTone[3], 0.55), min(0.8, 0.45 * gz));
+  // ---- skank: chroma lifts along the seams, one side then the other ----
+  float sk = uSkank.x * seam * smoothstep(-0.3, 0.3, sp.x * uSkank.y + 0.08);
+  c = lmix(c, mix(uTone[2], uTone[3], uSkank.z), 0.3 * sk);
+  c.yz *= 1.0 + 0.8 * sk;
+  // ---- organ: warmth breathing in the middle depths ----
+  float ob = uOrgan.x * smoothstep(0.2, 0.4, B) * smoothstep(0.8, 0.6, B) * (0.55 + 0.45 * sin(TAU * (2.0 * uv1.x + uv1.y) + uOrgan.y));
+  c = lmix(c, mix(uTone[1], uTone[2], uOrgan.z), 0.4 * ob);
+  c.x += 0.03 * ob;
+  // A held bass note deepens the ground; the sweep lifts it to air.
+  c.x *= 1.0 - 0.2 * uDeepen * (1.0 - B);
+  c.x += 0.1 * uSweep * (1.0 - B);
+  c.yz *= (1.0 - 0.25 * uSweep * (1.0 - B)) * uSat;
+  c.yz = vec2(c.y * uHue.x - c.z * uHue.y, c.y * uHue.y + c.z * uHue.x);
+  vec3 col = rgb(c) * (uDry * (1.0 - uOuter * smoothstep(0.1, 0.75, rp)));
+
+  // ---- light: the heart's colour, added ----
+  float glint = 0.0;
+  for (int i = 0; i < 4; i++) { vec4 h = uHat[i]; if (h.w > 0.0) { vec2 a = sp - h.xy; glint += h.w * exp(-h.z / 0.09) * exp(-dot(a, a) / 0.06); } }
+  float emit = 0.3 * crest * (0.4 + 0.6 * B) + 0.22 * sheen * (0.3 + seam)
+    + glint * seam * (0.08 + 2.0 * gn.r) * uDetail
+    + uSpring.x * 0.16 * (0.5 + 0.5 * rip) * seam
+    + uHeart * pc.a * 0.35
+    + uBreath * (0.22 * seam + 0.5 * pc.a) * exp(-sq(rp / 0.4)) * 0.55
+    + uFake * exp(-sq((sp.y - uCentre.y) / 0.1) - sq((sp.x - uCentre.x) / 0.4));
+  col += uHeartC * emit;
+
+  // ---- the wet return, carried the part of a step its canvas is behind ----
+  vec2 wv = fl * uVel + uCurl * vec2(-p.y, p.x) * exp(-rp * 1.2);
+  vec3 wet = texture2D(tCanvas, vUv + (0.6 * d - wv * uResid) / ext).rgb;
+  float cover = min(1.0, max(wet.r, max(wet.g, wet.b)));
+  wet += uHeartC * (uFrost * cover * (0.08 + 0.5 * gn.r));
+  // The chopped space: soft dark bands across the wet and the outer wash.
+  float chop = uChop.x * smoothstep(-0.25, 0.25, sin(sp.y * 9.0 + 2.5 * fl.x + uChop.y));
+  col = col * (1.0 - 0.35 * chop * smoothstep(0.05, 0.5, rp)) + wet * (uWet * (1.0 - 0.85 * chop));
+  gl_FragColor = vec4(max(col * uGain, vec3(0.0)), 1.0);
+}`;
+
+// The grain: soft dots (r), a fine noise (g) and a broad one (b), tiling.
+function grainTexture() {
+  const N = 256, CELL = 16, G = N / CELL, data = new Uint8Array(N * N * 4);
+  let s = 7;
+  const rnd = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const dots = new Float32Array(G * G * 4);
+  for (let i = 0; i < G * G; i++) { dots[i * 4] = rnd(); dots[i * 4 + 1] = rnd(); dots[i * 4 + 2] = rnd() < 0.45 ? 1.6 + 3.2 * rnd() * rnd() : 0; dots[i * 4 + 3] = 0.35 + 0.65 * rnd(); }
+  const lat = (n) => { const a = new Float32Array(n * n); for (let i = 0; i < n * n; i++) a[i] = rnd(); return a; };
+  const fine = lat(64), broad = lat(16);
+  const noise = (a, n, x, y) => {
+    const fx = x * n / N, fy = y * n / N, ix = Math.floor(fx), iy = Math.floor(fy);
+    let tx = fx - ix, ty = fy - iy; tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+    const at = (i, j) => a[((j + n) % n) * n + (i + n) % n];
+    return (at(ix, iy) * (1 - tx) + at(ix + 1, iy) * tx) * (1 - ty) + (at(ix, iy + 1) * (1 - tx) + at(ix + 1, iy + 1) * tx) * ty;
+  };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
+    let r = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const gx = cx + i, gy = cy + j, k = (((gy + G) % G) * G + (gx + G) % G) * 4, rad = dots[k + 2];
+      if (!rad) continue;
+      const dx = x - (gx + dots[k]) * CELL, dy = y - (gy + dots[k + 1]) * CELL, d2 = (dx * dx + dy * dy) / (rad * rad);
+      if (d2 < 1) r = Math.max(r, dots[k + 3] * (1 - d2) * (1 - d2));
+    }
+    const o = (y * N + x) * 4;
+    data[o] = Math.round(255 * r); data[o + 1] = Math.round(255 * (0.65 * noise(fine, 64, x, y) + 0.35 * noise(broad, 16, x, y))); data[o + 2] = Math.round(255 * noise(broad, 16, x, y)); data[o + 3] = 255;
+  }
+  const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// OKLab to linear light, into out[o..o+2].
+function labRgb(L, a, b, out, o) {
+  let l = L + 0.3963377774 * a + 0.2158037573 * b, m = L - 0.1055613458 * a - 0.0638541728 * b, s = L - 0.0894841775 * a - 1.2914855480 * b;
+  l = l * l * l; m = m * m * m; s = s * s * s;
+  out[o] = Math.max(0, 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s);
+  out[o + 1] = Math.max(0, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s);
+  out[o + 2] = Math.max(0, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s);
+}
+
+export const ARCHETYPES = ['Stratified horizon', 'Orbital basin', 'Braided currents', 'Layered veils'];
+// A visitor's own hue (OKLCH), mixed half with the plate's heart.
+const VIS_HUE = [[0.86, 0.15, 125], [0.8, 0.16, 55], [0.78, 0.17, 25], [0.9, 0.1, 95], [0.7, 0.09, 250], [0.82, 0.13, 70]];
+const DEPS = 8, FADE = 1.8;
+
+function create() {
+  const u = v => ({ value: v }), v4s = n => Array.from({ length: n }, () => new THREE.Vector4()), v3s = n => Array.from({ length: n }, () => new THREE.Vector3());
+  const crop = new THREE.Vector4(0.5, 0.5, 0.4, 0.7), centre = new THREE.Vector2(), heartC = new THREE.Vector3(1, 1, 1);
+  const shared = { tFieldA: u(null), tFieldB: u(null), uMix: u(0), uZoom: u(1), uCrop: u(crop), uCentre: u(centre), uVel: u(0), uCurl: u(0), uHeartC: u(heartC) };
+  const V = Object.assign({
+    tPlateA: u(null), tPlateB: u(null), tGrain: u(null), uLod: u(0), uDetail: u(1), uGain: u(1), uDry: u(1), uWet: u(1), uSat: u(1), uRelief: u(1), uSweep: u(0),
+    uBreath: u(0), uFake: u(0), uFrost: u(0), uHeart: u(0), uResid: u(0), uStab: u(0), uGran: u(0.1), uDeepen: u(0), uOuter: u(0), uMove: u(1), uReese: u(0), uCrouch: u(0),
+    uBass: u(new THREE.Vector4()), uKick: u(v4s(3)), uSnare: u(v4s(3)), uHat: u(v4s(4)), uWave: u(new THREE.Vector4()),
+    uTone: u(v3s(5)), uSkank: u(new THREE.Vector3()), uOrgan: u(new THREE.Vector3()), uSpring: u(new THREE.Vector3()), uChop: u(new THREE.Vector3()),
+    uLight: u(new THREE.Vector2(1, 0)), uHue: u(new THREE.Vector2(1, 0)),
+  }, shared);
+  const A = Object.assign({
+    uAsp: u(ASP), uKeep: u(0.98), uDiff: u(0), uCoolK: u(0), uClear: u(1), uT: u(0), uPercSeed: u(0),
+    uDep: u(v4s(DEPS)), uRing: u(v4s(3)), uCool: u(new THREE.Vector3(1, 1, 1)), uDepC: u(v3s(DEPS)), uVisC: u(v3s(6)), uVis: u([0, 0, 0, 0, 0, 0]),
+  }, shared);
+  const paint = { size: [640, 360], rate: 60, advect: { fragment: ADVECT, uniforms: A }, view: { fragment: VIEW, uniforms: V } };
+
+  // What the plate is painted from (one object, filled in place).
+  const B = {
+    tPhrase: u(null), uTone: u(v3s(5)), uHarm: u(new THREE.Vector4(1, 1.2, 1.5, 1.8)), uN: u(new THREE.Vector4(1, 1, 2, 5)), uPh: u(new THREE.Vector4()),
+    uBassK: u(new THREE.Vector4()), uDna: u(new THREE.Vector4()), uFocal: u(new THREE.Vector2(0.5, 0.47)), uDirI: u(new THREE.Vector2(1, 1)), uPx: u(new THREE.Vector2()),
+    uArch: u(0), uAsym: u(0), uPass: u(0), uBal: u(0),
+  };
+  const DV = { tSrc: u(null), uPx: u(new THREE.Vector2()), uPass: u(0) };
+
+  let ctx = null, renderer = null, sig = null, aspect = 1.6, canvas = null, low = false, half = false, seed = 1, first = true, reseed = true;
+  let grain = null, phrase = null, phraseData = null, mBake = null, mDerive = null, quad = null, qs = null, cam = null;
+  const plates = [null, null];
+  let cur = 0, mixT = 0, fading = false, baked = false, external = null, arch = 0, moodI = 0, lightSpread = 0, bakes = 0;
+  // The track whose plate is up.
+  const id = { seed: -1, root: -1, mode: '', skel: '', chords: -1, shift: -1, genre: '' };
+  const tones = new Float32Array(15), tonesT = new Float32Array(15), tmp = new Float32Array(3);
+  const pose = { gain: 1, dry: 1, wet: 1, sat: 1, relief: 1, sweep: 0, frost: 0, heart: 0, outer: 0, chop: 0, hold: 0, grav: 0, lean: 0, reese: 0, zoomA: 1, zoom: 1, stab: 0, skank: 0, skSide: 1, organ: 0, spring: 0, crouch: 0, cx: 0, cy: 0, hue: 0, vis0: 0, vis1: 0, vis2: 0, vis3: 0, vis4: 0, vis5: 0, diff: 0 };
+  const pres = { bass: 1, kick: 1, snare: 1, hat: 1, stab: 1, skank: 1, organ: 1, echo: 0.6, spring: 0, chamber: 0.3 };
+  const picks = { kick: [null, null, null], snare: [null, null, null], hat: [null, null, null, null] };
+  const slots = Array.from({ length: DEPS }, () => ({ id: -1, x: 0, y: 0, r: 0.1, amt: 0, cr: 0, cg: 0, cb: 0 }));
+  const vis = [0, 0, 0, 0, 0, 0], rings = [[0, 0], [0, 0], [0, 0]];
+  let flowT = 0, driftT = 0, lightAz = 0, snapNow = true, realNow = 0, focalX = 0.5, focalY = 0.47, driftA = 0;
+
+  const hh = (n, k) => { const x = Math.sin((seed % 9973) * 0.731 + n * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const fol = (k, to, tau) => { pose[k] = snapNow ? to : pose[k] + (to - pose[k]) * (1 - Math.exp(-realNow / tau)); return pose[k]; };
+
+  function target(w, h, float) {
+    const t = new THREE.WebGLRenderTarget(w, h, { type: float && half ? THREE.HalfFloatType : THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false, stencilBuffer: false, minFilter: float ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: !!float });
+    t.texture.wrapS = t.texture.wrapT = THREE.RepeatWrapping;
+    return t;
+  }
+  const plateSize = () => low ? [768, 432, 384, 216] : [1024, 576, 512, 288];
+  function makePlates() {
+    const [w, h, fw, fh] = plateSize();
+    for (let i = 0; i < 2; i++) {
+      if (plates[i]) { plates[i].color.dispose(); plates[i].field.dispose(); }
+      plates[i] = { color: target(w, h, true), field: target(fw, fh, false) };
+    }
+  }
+  function bind() {
+    const a = plates[cur], b = plates[1 - cur];
+    V.tPlateA.value = a.color.texture; V.tPlateB.value = b.color.texture;
+    shared.tFieldA.value = a.field.texture; shared.tFieldB.value = b.field.texture;
+    shared.uMix.value = fading ? smooth(mixT) : 0;
+  }
+  function draw(mat, rt) { quad.material = mat; renderer.setRenderTarget(rt); renderer.render(qs, cam); }
+  // Two small draws: the colour, and the field.
+  function bakeInto(i) {
+    const p = plates[i];
+    if (external) {
+      DV.tSrc.value = external; DV.uPass.value = 0; draw(mDerive, p.color);
+      DV.tSrc.value = p.color.texture; DV.uPx.value.set(1 / p.field.width, 1 / p.field.height); DV.uPass.value = 1; draw(mDerive, p.field);
+    } else {
+      B.uPx.value.set(2 / p.field.width, 2 / p.field.height);
+      B.uPass.value = 0; draw(mBake, p.color);
+      B.uPass.value = 1; draw(mBake, p.field);
+    }
+    renderer.setRenderTarget(null);
+    bakes++;
+  }
+
+  // ---- the track's fingerprint: its own material, into the plate's uniforms ----
+  const pitch = new Float32Array(32), sounding = new Float32Array(32), tmp32 = new Float32Array(32);
+  const blur = a => { for (let n = 0; n < 9; n++) { for (let i = 0; i < 32; i++) tmp32[i] = 0.25 * a[(i + 31) % 32] + 0.5 * a[i] + 0.25 * a[(i + 1) % 32]; a.set(tmp32); } };
+  const count = pat => { let n = 0, bars = 0; if (pat) for (const b of pat) { bars++; if (b) n += b.length; } return bars ? n / bars : 0; };
+  function fingerprint(score, fs, shift) {
+    const sc = score || {}, D = fs ? fs.dna : { deep: 0.65, crunch: 0.5, synth: 0.3, acid: 0, reese: 0, sparse: 0.65 };
+    const genre = sig && sig.world || '', P = sc.pat || {}, h = (n) => hh(n + shift * 31, 40);
+    // The bass line, as a contour round its loop: how high, and whether a note sounds.
+    const ph = P.bass && P.bass[0] && P.bass[0].length ? P.bass[0] : null;
+    let lo = 1e9, hi = -1e9, notes = 0, slides = 0, rest = 0.3;
+    if (ph) {
+      const total = ph.length * 16;
+      for (const bar of ph) for (const n of bar || []) { if (n[1] < lo) lo = n[1]; if (n[1] > hi) hi = n[1]; notes++; if (n[4]) slides++; }
+      let on = 0;
+      for (let i = 0; i < 32; i++) {
+        const st = (i + 0.5) / 32 * total;
+        let best = null, bestD = 1e9;
+        for (let b = 0; b < ph.length; b++) for (const n of ph[b] || []) { let d = st - (b * 16 + n[0]); if (d < 0) d += total; if (d < bestD) { bestD = d; best = n; } }
+        pitch[i] = best && hi > lo ? (best[1] - lo) / (hi - lo) : 0.5;
+        sounding[i] = best && bestD < (best[2] || 1) ? 1 : 0; on += sounding[i];
+      }
+      rest = 1 - on / 32;
+    } else { for (let i = 0; i < 32; i++) { pitch[i] = 0.5 + 0.3 * Math.sin(i / 32 * TAU + h(1) * TAU); sounding[i] = 1; } lo = 0; hi = 7; notes = 4; }
+    blur(pitch); blur(sounding);
+    const chords = sc.chords && sc.chords.length ? sc.chords : [[0, 3, 7, 10]], cb = sc.chord_bars && sc.chord_bars.length ? sc.chord_bars : [0];
+    for (let i = 0; i < 32; i++) {
+      const ch = chords[cb[Math.floor(i / 32 * cb.length)] % chords.length] || chords[0];
+      phraseData[i * 4] = Math.round(255 * c01(pitch[i])); phraseData[i * 4 + 1] = Math.round(255 * c01(sounding[i]));
+      phraseData[i * 4 + 2] = Math.round(255 * ((((ch[0] || 0) % 12) + 12) % 12) / 11); phraseData[i * 4 + 3] = 255;
+    }
+    phrase.needsUpdate = true;
+    const bars = ph ? ph.length : 1, dens = c01(notes / bars / 8), drums = c01((count(P.kick) + count(P.snare) + count(P.hat)) / 20);
+    const chordy = c01((count(P.stab) + count(P.skank) + count(P.organ)) / 8);
+    const sparse = c01(D.sparse), busy = c01(0.5 * (1 - sparse) + 0.45 * dens + 0.25 * drums);
+    B.uBassK.value.set(dens, rest, c01(notes ? slides / notes * 2.5 : 0), c01((hi - lo) / 12));
+    // The chord: its intervals as ratios, and as the counts of the waves.
+    const ch = chords[cb[0] % chords.length] || chords[0], iv = k => ch[k] === undefined ? [0, 4, 7, 11][k] : ch[k];
+    const ratio = k => Math.pow(2, ((iv(k) % 12) + 12) % 12 / 12);
+    B.uHarm.value.set(ratio(0), ratio(1), ratio(2), ratio(3));
+    B.uN.value.set(1 + (busy > 0.5 ? 1 : 0) + (busy > 0.72 && iv(1) % 2 === 0 ? 1 : 0), 1 + (Math.abs(iv(2)) % 2) + (dens > 0.6 ? 1 : 0), 2 + chords.length % 3, 4 + Math.abs(iv(3)) % 4);
+    B.uPh.value.set(TAU * ((ratio(1) * 7.31 + h(2)) % 1), TAU * ((ratio(2) * 5.17 + h(3)) % 1), TAU * ((ratio(3) * 3.71 + h(4)) % 1), TAU * (((sc.root || 0) / 12 + h(5)) % 1));
+    // The school it is painted in: the skeleton, the tempo and the genre lean, the seed decides.
+    const bpm = sc.bpm || 120, sk = sc.skeleton || '', major = sc.mode === 'ionian' || sc.mode === 'mixolydian';
+    const score4 = [
+      (sk === 'onedrop' ? 1.2 : 0) + (bpm < 100 ? 0.8 : 0) + 0.8 * sparse + (genre === 'abyssal_biolume' || genre === 'tape_cathedral' ? 0.5 : 0),
+      (sk === 'steppers' ? 0.7 : 0) + (genre === 'gravity_well' ? 1.2 : genre === 'ferrofluid_monolith' ? 0.5 : genre === 'zion_orbital' ? 0.4 : 0) + 0.5 * c01(D.deep) + 0.5 * c01(D.reese),
+      (sk === 'rockers' ? 1.2 : 0) + (bpm > 140 ? 1 : 0) + (genre === 'kinetic_wireframe_city' ? 1 : genre === 'hyperbolic_mycelium' ? 0.6 : 0) + 0.6 * drums,
+      chordy + (genre === 'chromatic_pavilion' ? 1 : genre === 'solar_sound_system' ? 0.4 : 0) + (major ? 0.3 : 0) + (chords.length > 2 ? 0.4 : 0),
+    ];
+    arch = 0; let best = -1;
+    for (let i = 0; i < 4; i++) { const v = score4[i] + 1.3 * h(10 + i); if (v > best) { best = v; arch = i; } }
+    B.uArch.value = arch;
+    focalX = 0.5 + (h(6) - 0.5) * 0.24; focalY = 0.47 + (h(7) - 0.5) * 0.14;
+    B.uFocal.value.set(focalX, focalY);
+    B.uDirI.value.set(1, h(8) < 0.5 ? 1 : -1);
+    B.uAsym.value = h(9); B.uBal.value = (h(14) - 0.5) * 0.7;
+    driftA = h(15) * TAU;
+    const fog = sig && sig.fog !== undefined ? sig.fog : 0.5, grainK = sig && sig.grain !== undefined ? sig.grain : 0.3;
+    B.uDna.value.set(-0.3 + 0.32 * c01(D.deep) + 0.2 * fog + 0.25 * rest, 0.4 + 0.8 * c01(D.crunch) + 0.6 * grainK, 0.25 + 0.5 * c01(Math.max(D.synth, D.acid, D.reese)), c01(sparse * 1.1 - 0.25 * dens));
+    V.uGran.value = 0.06 + 0.1 * c01(D.crunch) + 0.08 * grainK;
+    lightSpread = (iv(3) - iv(1)) / 12;
+    // The five tones: the genre leans the mood and the seed deals it; the
+    // root turns the hue by the circle of fifths; the mode sets the contrast.
+    const L = LEAN[genre] || null, r = h(20);
+    moodI = L && h(21) < 0.75 ? L.moods[Math.floor(r * L.moods.length) % L.moods.length] : Math.floor(r * MOODS.length) % MOODS.length;
+    const m = MOODS[moodI], turn = ((((sc.root || 0) * 7) % 12 + 12) % 12 / 11 - 0.5) * 36, mode = sc.mode || '';
+    for (let i = 0; i < 5; i++) {
+      let [L2, C, H] = m[i + 1];
+      H += turn; C *= i === 3 ? 1.15 : 1.5;
+      if (mode === 'phrygian') { if (i === 0 || i === 4) L2 -= 0.025; if (i === 3) C *= 1.18; }
+      else if (major) { if (i === 1 || i === 2) L2 += 0.04; if (i === 1) H += (80 - H) * 0.12; }
+      else if (mode === 'aeolian') { if (i !== 3) L2 -= 0.02; if (i === 1 || i === 2) H += (265 - H) * 0.08; }
+      const a = H * Math.PI / 180;
+      tonesT[i * 3] = L2; tonesT[i * 3 + 1] = C * Math.cos(a); tonesT[i * 3 + 2] = C * Math.sin(a);
+      B.uTone.value[i].set(tonesT[i * 3], tonesT[i * 3 + 1], tonesT[i * 3 + 2]);
+    }
+  }
+
+  // Is the track the one whose plate is up? (Never the revision: Build Now
+  // and a bent tempo leave the painting alone.)
+  function sameTrack(sc, shift) {
+    const g = sig && sig.world || '';
+    return sc.seed === id.seed && sc.root === id.root && sc.mode === id.mode && sc.skeleton === id.skel && (sc.chords ? sc.chords.length : 0) === id.chords && shift === id.shift && g === id.genre;
+  }
+  function paintTrack(sc, fs, shift, snap) {
+    id.seed = sc.seed; id.root = sc.root; id.mode = sc.mode; id.skel = sc.skeleton; id.chords = sc.chords ? sc.chords.length : 0; id.shift = shift; id.genre = sig && sig.world || '';
+    seed = sc.seed || 1; external = null;
+    fingerprint(sc, fs, shift);
+    if (snap || !baked) { bakeInto(cur); fading = false; mixT = 0; tones.set(tonesT); }
+    else { bakeInto(1 - cur); fading = true; mixT = 0; }
+    baked = true; bind();
+  }
+
+  function init(c) {
+    ctx = c; renderer = c.renderer; aspect = c.aspect || 1.6; seed = c.seed || 1; sig = c.signature || {};
+    const gl = renderer.getContext();
+    half = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+    low = !!(c.tier && c.tier.name === 'LOW');
+    grain = grainTexture(); V.tGrain.value = grain;
+    phraseData = new Uint8Array(32 * 4);
+    phrase = new THREE.DataTexture(phraseData, 32, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
+    phrase.wrapS = THREE.RepeatWrapping; phrase.minFilter = phrase.magFilter = THREE.LinearFilter;
+    B.tPhrase.value = phrase;
+    const mat = (frag, un) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms: un, depthTest: false, depthWrite: false });
+    mBake = mat(BAKE, B); mDerive = mat(DERIVE, DV);
+    const tri = new THREE.BufferGeometry();
+    tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+    tri.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2));
+    quad = new THREE.Mesh(tri, mBake); quad.frustumCulled = false;
+    qs = new THREE.Scene(); qs.add(quad);
+    cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    makePlates();
+    size();
+    // A plate now, on the black frame (and both painters compiled there):
+    // the track's own if the score is here already.
+    const sc = c.getScore && c.getScore();
+    DV.tSrc.value = grain; draw(mDerive, plates[1].field);
+    paintTrack(sc || { seed, root: 0, mode: '', skeleton: '', chords: [] }, null, c.knobs && c.knobs.shift || 0, true);
+    if (!sc) id.seed = -1;
+  }
+  function size() { const s = low ? [448, 252] : [640, 360]; paint.size = aspect < 1 ? [s[1], s[0]] : s; }
+  function attach(c) { canvas = c; }
+  function applySignature(s) { sig = s || {}; }
+  function resize(w, h) {
+    aspect = w / h; size();
+    if (canvas && (canvas.width !== paint.size[0] || canvas.height !== paint.size[1])) canvas.resize(paint.size[0], paint.size[1]);
+  }
+  // A change of quality as it stands: the plates are painted again at
+  // their new size (the same picture, from the same numbers), and the wet
+  // keeps what is on it.
+  function quality(T, cv) {
+    const was = low;
+    low = !!(T && T.name === 'LOW');
+    if (was === low) return;
+    size();
+    if (cv) cv.resize(paint.size[0], paint.size[1]);
+    const [w, h, fw, fh] = plateSize();
+    for (const p of plates) { p.color.setSize(w, h); p.field.setSize(fw, fh); }
+    fading = false; mixT = 0; bakeInto(cur); bind();
+  }
+  // A context that came back: nothing is in the plates. (A fade in flight
+  // ends on the new one.)
+  function lost() { if (fading) { cur = 1 - cur; fading = false; mixT = 0; tones.set(tonesT); } bakeInto(cur); bind(); reseed = true; }
+  // Approach B's way in: any picture as the plate, its field found from it.
+  function setPlateTexture(tex) {
+    if (!tex) { external = null; id.seed = -1; return; }
+    external = tex;
+    bakeInto(1 - cur); fading = true; mixT = 0; bind();
+  }
+
+  function pick(fs, voice, out, maxAge) {
+    for (let i = 0; i < out.length; i++) out[i] = null;
+    const E = fs.events;
+    for (let i = 0; i < E.length; i++) {
+      const e = E[i];
+      if (!e.live || e.voice !== voice || e.v < 0.02 || e.age > maxAge || e.age < 0) continue;
+      for (let j = 0; j < out.length; j++) if (!out[j] || e.age < out[j].age) { for (let k = out.length - 1; k > j; k--) out[k] = out[k - 1]; out[j] = e; break; }
+    }
+  }
+  // Something laid into the wet: kept until the canvas's next step takes it.
+  function deposit(key, x, y, r, amt, cr, cg, cb) {
+    if (!(amt > 1e-5)) return;
+    let s = null;
+    for (let i = 0; i < DEPS; i++) if (slots[i].amt > 0 && slots[i].id === key) { s = slots[i]; break; }
+    if (!s) for (let i = 0; i < DEPS; i++) if (slots[i].amt <= 0) { s = slots[i]; s.amt = 0; break; }
+    if (!s) return;
+    s.id = key; s.x = x; s.y = y; s.r = r; s.amt += amt; s.cr = cr; s.cg = cg; s.cb = cb;
+  }
+  // Where a backbeat lands: one side of the centre, then the other.
+  const side = step => Math.floor(step / 8) % 2 ? 1 : -1;
+  const hitX = (step, cx, ex) => cx + side(step) * (0.3 + 0.1 * hh(Math.floor(step / 16), 11)) * Math.min(1, ex / 1.4);
+  const hitY = (step, cy) => cy - 0.1 + 0.26 * hh(Math.floor(step / 8), 12);
+
+  function update(fs, dt, knobs, real) {
+    const F = fs.future, X = fs.fx, N = fs.notes, Vs = F.visitors, L = fs.live, D = fs.dna, red = !!ctx.reduced;
+    const K = knobs || { motion: 1, detail: 1, soft: 0.5, pin: false };
+    if (real === undefined) real = dt;
+    snapNow = first || !!fs.jump; realNow = real;
+    const live = 1 - fs.standby, motion = red ? 0 : K.motion, shift = K.shift || 0;
+    const ten = smooth(F.buildTension), breath = F.preDropBreath, washed = Math.max(0, (F.washDissolve - 0.4) / 0.6);
+    const ds = F.dropSecs, dw = ds < 60 ? F.dropW : 0, third = fs.thirdF;
+
+    // ---- the track: a new one is painted into the other plate and faded to ----
+    const sc = ctx.getScore ? ctx.getScore() : null;
+    if (sc && !external && !fading && !(K.pin && id.seed >= 0) && !sameTrack(sc, shift)) paintTrack(sc, fs, shift, first || id.seed < 0);
+    if (fading) {
+      mixT += real / FADE;
+      if (mixT >= 1) { cur = 1 - cur; fading = false; mixT = 0; bind(); }
+      else shared.uMix.value = smooth(mixT);
+    }
+    const kc = snapNow ? 1 : 1 - Math.exp(-real / 0.8);
+    for (let i = 0; i < 15; i++) tones[i] += (tonesT[i] - tones[i]) * kc;
+    for (let i = 0; i < 5; i++) V.uTone.value[i].set(tones[i * 3], tones[i * 3 + 1], tones[i * 3 + 2]);
+
+    // ---- the faders: with meters each channel is as loud as its strip; without, the score is believed ----
+    const fresh = L.fresh > 0.5;
+    for (const n in pres) {
+      const aux = n === 'echo' || n === 'spring' || n === 'chamber';
+      const to = fresh ? Math.min(1.35, L.strip[n] / 0.5) : aux ? (n === 'spring' ? 0 : n === 'echo' ? 0.6 : 0.3) : 1;
+      pres[n] = snapNow ? to : pres[n] + (to - pres[n]) * (1 - Math.exp(-real / (to > pres[n] ? 0.03 : 0.7)));
+    }
+
+    // ---- the colour's slow turn: the key, the chord, the thirds, each return ----
+    let returns = 0;
+    if (sc && sc.builds) for (let i = 0; i < sc.builds.length; i++) if (sc.builds[i].to + (sc.builds[i].fake || 0) <= fs.stepF) returns++;
+    const hue = fol('hue', (F.harmonicHue * 0.7 + (F.chordIndex % 3 - 1) * 4) * Math.PI / 180 + 0.09 * third + (returns % 2) * 0.2 + (K.pin ? 0 : 0.1 * Math.sin(TAU * fs.phrase8Phase)), 0.9);
+    const chh = Math.cos(hue), shh = Math.sin(hue);
+    V.uHue.value.set(chh, shh);
+    labRgb(tones[9], tones[10] * chh - tones[11] * shh, tones[10] * shh + tones[11] * chh, tmp, 0); heartC.set(tmp[0], tmp[1], tmp[2]);
+    {
+      const a = 1.5 * tones[10] + 0.6 * tones[4], b = 1.5 * tones[11] + 0.6 * tones[5];
+      labRgb(0.74, a * chh - b * shh, a * shh + b * chh, tmp, 0);
+    }
+    const hr = tmp[0], hg = tmp[1], hb = tmp[2];
+    labRgb(tones[6], tones[7] * chh - tones[8] * shh, tones[7] * shh + tones[8] * chh, tmp, 0);
+    const cr = tmp[0], cg = tmp[1], cb = tmp[2], cm = Math.max(cr, cg, cb, 1e-3);
+    A.uCool.value.set(cr / cm, cg / cm, cb / cm);
+    for (let i = 0; i < 6; i++) {
+      const [vl, vc, vh] = VIS_HUE[i], a = vh * Math.PI / 180 + hue;
+      labRgb(0.5 * (vl + tones[9]), 0.5 * (vc * Math.cos(a) + tones[10] * chh - tones[11] * shh), 0.5 * (vc * Math.sin(a) + tones[10] * shh + tones[11] * chh), tmp, 0);
+      A.uVisC.value[i].set(tmp[0], tmp[1], tmp[2]);
+    }
+
+    // ---- time, and the part of the plate in view ----
+    const run = fs.speed * motion;
+    flowT += real * run; A.uT.value = flowT;
+    if (!K.pin) driftT += real * fs.speed * (red ? 0.25 : Math.max(0.25, K.motion));
+    const ex = aspect / Math.min(aspect, 1), ey = 1 / Math.min(aspect, 1), portrait = aspect < 1;
+    const k = 0.72 / Math.max(ex / ASP, ey), kx = k / ASP, wx = portrait ? 0.35 : 1;
+    // (The plate's centre wanders the frame, and each third of the track
+    // takes it further along the track's own way.)
+    const far = 0.13 * third;
+    const cx = fol('cx', wx * (0.2 * Math.sin(driftT * 0.031 + driftA) + 0.08 * Math.sin(driftT * 0.083 + 2 * driftA) + far * Math.cos(driftA) + (K.pin ? 0 : 0.03 * Math.sin(TAU * fs.phrase8Phase))), 0.6);
+    const cy = fol('cy', 0.09 * Math.sin(driftT * 0.027 + 1.7 * driftA) + 0.04 * Math.cos(driftT * 0.071) + 0.6 * far * Math.sin(driftA), 0.6);
+    centre.set(cx, cy);
+    crop.set(focalX - cx * kx, focalY - cy * k, kx, k);
+    // The build draws in toward the basin; the return lets go over a fifth
+    // of a second, by two followers, so neither the place nor its pace jumps.
+    fol('zoomA', 1 + (red ? 0 : 0.18 * ten * Math.min(1, K.motion)), ten > 0.01 ? 0.25 : 0.06);
+    shared.uZoom.value = fol('zoom', pose.zoomA, 0.06);
+
+    // ---- bass: the bend ----
+    const bassK = pres.bass * live, hold = fol('hold', N.bassHold * bassK, N.bassHold * bassK > pose.hold ? 0.05 : 0.45);
+    V.uBass.value.set(0.022 * hold * K.motion, fol('grav', (N.bassPitch - 0.5) * 0.045 * bassK * K.motion, 0.12), fol('lean', 0.03 * N.bassSlideLean * bassK * K.motion, 0.1), fol('reese', 0.012 * Math.max(D.reese, 0.6 * D.acid) * hold * K.motion, 0.3));
+    V.uReese.value = TAU * fs.barF * 2;
+    V.uDeepen.value = hold;
+
+    // ---- kick, snare, hat: each by its age ----
+    pick(fs, KICK, picks.kick, 1.6); pick(fs, SNARE, picks.snare, 1.6); pick(fs, HAT, picks.hat, 0.5);
+    const kamp = pres.kick * live * (1 - 0.3 * F.half) * (red ? 0.6 : 0.4 + 0.6 * K.motion);
+    for (let i = 0; i < 3; i++) {
+      const e = picks.kick[i];
+      if (e) V.uKick.value[i].set(e.age, e.v * kamp, 0.95, 0); else V.uKick.value[i].set(0, 0, 0, 0);
+      if (i < 2) { rings[i][0] = e ? e.age : 0; rings[i][1] = e ? 0.5 * e.v * kamp * Math.exp(-e.age / 0.3) : 0; }
+    }
+    V.uCrouch.value = fol('crouch', 0.5 * N.kickAnticipate * pres.kick * live, 0.03);
+    V.uWave.value.set(ds < 6 ? ds : 0, ds >= 6 ? 0 : dw * (0.4 + 0.6 * Math.min(1, K.motion)), 0, 0);
+    rings[2][0] = ds < 6 ? ds : 0; rings[2][1] = ds < 6 ? 0.9 * dw * Math.exp(-ds / 0.8) : 0;
+    const snK = pres.snare * live;
+    for (let i = 0; i < 3; i++) {
+      const e = picks.snare[i];
+      if (e) V.uSnare.value[i].set(hitX(e.step, cx, ex), hitY(e.step, cy), e.age, e.v * snK * side(e.step)); else V.uSnare.value[i].set(0, 0, 0, 0);
+    }
+    for (let i = 0; i < 4; i++) {
+      const e = picks.hat[i];
+      if (e) V.uHat.value[i].set((hh(e.step, 14) - 0.5) * 1.5 * ex, (hh(e.step, 15) - 0.5) * 0.9 * ey, e.age, e.v * pres.hat * live); else V.uHat.value[i].set(0, 0, 0, 0);
+    }
+
+    // ---- the chords, each instrument its own; and what goes into the wet ----
+    let stab = 0, skank = 0, organ = 0, skS = pose.skSide, skAge = 9;
+    const echoK = live * (fresh ? Math.max(0.25, pres.echo) : 1), E = fs.events;
+    for (let i = 0; i < E.length; i++) {
+      const e = E[i];
+      if (!e.live || e.v < 0.01 || e.age < 0) continue;
+      if (e.voice === CHORD) {
+        if (e.sub === 0) stab += e.v * Math.exp(-e.age / 0.9);
+        else if (e.sub === 1) { skank += e.v * (1 - Math.exp(-e.age / 0.01)) * Math.exp(-e.age / 0.14); if (e.age < skAge) { skAge = e.age; skS = Math.floor(e.step / 4) % 2 ? 1 : -1; } }
+        else organ += e.v * Math.exp(-e.age / 0.7);
+      } else if (e.voice === SNARE) {
+        // The bloom, in the heart's colour: what its tail laid down since the last frame.
+        deposit(e.id, hitX(e.step, cx, ex), hitY(e.step, cy), 0.15, 3.0 * tail(e.v * snK, 0.1, e.a0, e.age), hr, hg, hb);
+      } else if (e.voice === ECHO) {
+        // A repeat: smaller, cooler, a step nearer the centre, on its side.
+        const q = 1 - Math.pow(0.7, e.n), x0 = hitX(e.src, cx, ex), y0 = hitY(e.src, cy), t = Math.min(1, 0.22 * e.n);
+        deposit(e.id, x0 + (cx - x0) * q + 0.1 * e.pan, y0 + (cy - y0) * q + 0.04 * e.n, 0.14 * Math.pow(0.86, e.n), 3.6 * tail(e.v * echoK, 0.12, e.a0, e.age), hr + (cr - hr) * t, hg + (cg - hg) * t, hb + (cb - hb) * t);
+      }
+    }
+    V.uStab.value = fol('stab', Math.min(1.3, stab * pres.stab * live + 0.3 * X.ghostThrow), 0.04);
+    pose.skSide = skS;
+    V.uSkank.value.set(Math.min(1.3, skank * pres.skank * live), skS, 0.5 + 0.3 * skS);
+    V.uOrgan.value.set(fol('organ', Math.min(1.2, organ * pres.organ * live), 0.12), flowT * 0.8, 0.5 + 0.4 * Math.sin(flowT * 0.23));
+    // The light turns with the chord, the short way round.
+    const lightT = hh(0, 13) * TAU + 1.9 * F.chordIndex + 1.5 * lightSpread + 0.02 * flowT;
+    if (snapNow) lightAz = lightT;
+    else { let d = (lightT - lightAz) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; lightAz += d * (1 - Math.exp(-real / 0.3)); }
+    V.uLight.value.set(Math.cos(lightAz), Math.sin(lightAz));
+
+    // ---- spring, and the master strip ----
+    const spr = Math.max(X.springStrike, fresh ? c01((L.strip.spring - 0.3) * 1.6) : 0) * live;
+    V.uSpring.value.set(fol('spring', spr, spr > pose.spring ? 0.01 : 0.25), flowT * 26 + fs.rel * 8, 0);
+    V.uSweep.value = fol('sweep', X.sweep, 0.12);
+    V.uFrost.value = fol('frost', X.cloudFreeze, 0.3);
+    V.uChop.value.set(fol('chop', X.spaceChop, 0.03), flowT * 0.7, 0);
+    V.uBreath.value = breath; V.uOuter.value = fol('outer', 0.55 * breath + 0.3 * F.fakeHold, 0.12);
+    V.uFake.value = F.fakeHold > 0 && F.fakeSecs < 4 ? 0.9 * (1 - Math.exp(-F.fakeSecs / 0.02)) * Math.exp(-F.fakeSecs / 0.35) : 0;
+    V.uHeart.value = fol('heart', 0.6 * ten + 0.25 * F.peak + 0.3 * dw * Math.exp(-ds / 1.5), 0.1);
+    V.uSat.value = fol('sat', (1 - 0.18 * F.inBreakdown * (1 - ten)) * (1 + 0.2 * ten) * (1 - 0.4 * washed) * (1 - 0.3 * F.airlockVoid), 0.4);
+    V.uRelief.value = fol('relief', (1 - 0.6 * F.inBreakdown * (1 - ten)) * (1 - 0.5 * washed) + 0.5 * ten, 0.4);
+    // The ghost throw mutes the dry and leaves the wet; the return opens the wet.
+    V.uDry.value = fol('dry', (1 - 0.35 * X.ghostThrow) * (1 - 0.05 * third) * (1 - 0.25 * washed), 0.08);
+    V.uWet.value = fol('wet', (0.85 + 0.2 * third + 0.5 * X.ghostThrow + 0.35 * dw * Math.exp(-ds / 4) + 0.3 * washed) * (fresh ? 0.5 + 0.6 * Math.min(1, pres.echo + pres.chamber) : 1), 0.1);
+    // Never to black: the breath dims the plate, the airlock leaves its colour.
+    V.uGain.value = fol('gain', (1 - 0.4 * F.arrive * F.arrive) * (1 - 0.25 * breath) * (1 - 0.55 * F.airlockVoid) * (0.55 + 0.45 * live) * (0.6 + 0.17 * fs.dyn), 0.1);
+    V.uLod.value = 3.2 * Math.max(0, K.soft - 0.4) + 1.2 * washed + 0.6 * F.inBreakdown * (1 - ten);
+    V.uDetail.value = Math.min(1.5, K.detail);
+    V.uMove.value = red ? 0 : 1;
+
+    // ---- the wet's physics: how fast it is carried, how long it stays, how far it spreads ----
+    const frz = X.cloudFreeze, runaway = X.runaway;
+    shared.uVel.value = 0.11 * run * (1 + 0.8 * ten + 0.3 * F.peak) * (1 - 0.95 * frz);
+    shared.uCurl.value = 0.5 * runaway * run * (1 - frz);
+    const stay = 1 / (1.0 + 0.5 * third + (fresh ? 1.6 * Math.min(1, pres.echo) : 0.8 * X.echoThrow));
+    const rate = (stay + (1 / 24.5 - stay) * c01(runaway)) * (1 - 0.6 * washed) * (1 - 0.97 * frz) * (1 - 0.7 * breath);
+    A.uKeep.value = Math.exp(-rate / paint.rate);
+    A.uDiff.value = fol('diff', c01(0.04 + 0.1 * K.soft + 0.35 * Math.min(1, pres.chamber) * (fresh ? 1 : 0.4) + 0.3 * D.cloud + 0.45 * washed + 0.35 * F.inBreakdown * (1 - ten)) * (1 - frz), 0.3);
+    A.uCoolK.value = (1 - Math.exp(-1 / 1.5 / paint.rate)) * (1 - frz);
+    A.uAsp.value = aspect;
+    vis[0] = fol('vis0', Vs.melodica * live, 0.25); vis[1] = fol('vis1', Vs.horn * live, 0.25); vis[2] = fol('vis2', Vs.siren * live, 0.25);
+    vis[3] = fol('vis3', Vs.perc * (0.3 + 0.7 * N.hatShimmer) * live, 0.05); vis[4] = fol('vis4', Math.min(1.3, Vs.sigh + Vs.drone + 0.5 * X.swell) * live, 0.4);
+    vis[5] = fol('vis5', Math.min(1.3, Vs.voice + X.micPresence + 0.8 * X.newsPresence) * live, 0.3);
+    A.uPercSeed.value = Math.floor(fs.stepF / 2) % 64;
+    if (fs.jump || first) reseed = true;
+    first = false;
+  }
+
+  const VIS_RATE = [0.8, 0.55, 1.6, 3.0, 0.3, 0.45];
+  // Before a step of the canvas: what waited goes into the first step
+  // after it; a visitor's ink and the crests' trace into every one.
+  function beforeStep(i, h) {
+    for (let j = 0; j < DEPS; j++) {
+      const s = slots[j];
+      if (i === 0 && s.amt > 0) { A.uDep.value[j].set(s.x, s.y, s.r, s.amt); A.uDepC.value[j].set(s.cr, s.cg, s.cb); s.amt = 0; s.id = -1; }
+      else A.uDep.value[j].w = 0;
+    }
+    for (let j = 0; j < 6; j++) A.uVis.value[j] = vis[j] > 0.003 ? vis[j] * VIS_RATE[j] * h : 0;
+    for (let j = 0; j < 3; j++) A.uRing.value[j].set(rings[j][0], rings[j][1] * h, j < 2 ? 0.95 : 1.1, j < 2 ? 0.1 : 0.16);
+    A.uClear.value = reseed ? 1 : 0; reseed = false;
+  }
+  function afterSteps(n, frac) { V.uResid.value = frac / paint.rate; }
+
+  return { paint, init, attach, applySignature, update, resize, quality, lost, beforeStep, afterSteps, setPlateTexture,
+    get moodName() { return MOODS[moodI][0]; }, get sceneName() { return external ? 'A picture from outside' : ARCHETYPES[arch]; }, get sceneId() { return external ? 'external' : ['horizon', 'basin', 'braid', 'veils'][arch]; }, get bakes() { return bakes; },
+    dispose() {
+      for (const p of plates) if (p) { p.color.dispose(); p.field.dispose(); }
+      if (grain) grain.dispose(); if (phrase) phrase.dispose(); if (mBake) mBake.dispose(); if (mDerive) mDerive.dispose(); if (quad) quad.geometry.dispose();
+    } };
+}
+
+// direct: drawn once, at the pixels it is shown at. steady: the glass does
+// not pump for it. looks: plain until one is chosen.
+export default { id: 'optical_desk', name: 'Optical Desk', genre: 'All', painted: true, direct: true, steady: true, looks: 'clear', create };
