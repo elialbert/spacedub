@@ -19,6 +19,7 @@
 # Now and then (Eli, 2026-12-31, of which other genres: 'try a bunch'): x_some_clap 0.25, x_some_shaker 0.3, x_some_clave 0.12, the share of tracks that have each where the preset has none. Not heard.
 # Eli, 2026-12-31: 'realistic claps in general should be used very sparingly': x_some_clap 0.05 (one track in twenty), and that one the machine's clap (x_clap_machine 1 where the preset had no clap of its own).
 # Eli, 2026-12-31 evening, on headphones (q234, q249): the lead is bowed metal in fog calls; stepped vowels 50%.
+# Extended from his answers (Eli, 2027-01-01: 'going by what i've already chosen, you can extend those choices for me', then 'yes do it'): Ping-pong 65% (q252, q253: Wander keeps it at 50 to 80); Glitch catch on (q259, q260); Spotlights on (q266 to q268); Movement 50% (q257); the collage at 50% (q239, q240; heard only with recordings); Wildcard 50% (half the tracks get one surprise he has said yes to). Each was 0 here. By the agent, from his yeses on two genres; not heard on this preset.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.4
@@ -65,6 +66,7 @@ echo.hi: 2700.0
 echo.hpf: 150.0
 echo.in_hpf: 180.0
 echo.lo: 200.0
+echo.pingpong: 0.65
 echo.pre: 0.0
 echo.run_fb: 1.65
 echo.send_chamber: -60.0
@@ -260,6 +262,7 @@ x_four_floor: 1.0
 x_freeze: 0.88
 x_fx_colour: 0.88
 x_ghosts: 0.18
+x_glitch_catch: 1.0
 x_horn: 0.0
 x_intro: 1.0
 x_kick_throw: 0.05
@@ -274,6 +277,7 @@ x_lead_weird: 0.25
 x_mc: 0.15
 x_melodica: 0.15
 x_melodica_mellow: 0.7
+x_mic_collage: 0.5
 x_mic_inst: 0.5
 x_mic_more: 0.35
 x_mic_vary: 0.75
@@ -312,8 +316,10 @@ x_some_clap: 0.05
 x_some_clave: 0.12
 x_some_shaker: 0.3
 x_space_duck: 9.0
+x_spotlight: 1.0
 x_spread: 0.5
 x_squelch: 0.0
+x_stereo_move: 0.5
 x_strip_sweep: 0.8
 x_stutter: 0.45
 x_subject: 0.65
@@ -330,3 +336,4 @@ x_voicing: 0.65
 x_wander: 1.0
 x_wander_move: 1.0
 x_warm_crunch: 0.35
+x_wildcard: 0.5

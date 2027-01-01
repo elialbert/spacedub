@@ -342,6 +342,8 @@ DUMP gesture news mc  96-120   0.79587382692186 0.53471033015973
 DUMP gesture throw stab to chamber stab.throw_chamber 105-108    
 DUMP gesture swell hat phaser swell x_phase_hat 160-192  0.54  
 DUMP gesture reveal melodica  256-384   0.088816434186332 -1.0
+DUMP gesture ride skeleton  256-384 [ snare, stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal voice  256-384   0.60743165975783 
 DUMP gesture throw snare to spring snare.throw_spring 257-260    
 DUMP gesture throw skank to echo skank.throw_echo 275-278    
 DUMP gesture news headline  352-400   0.87301755224961 
@@ -367,6 +369,7 @@ DUMP gesture reveal horn  608-640   0.088816434186332 1.0
 DUMP gesture news mc  608-644   0.68692351257751 0.48487562895048
 DUMP gesture throw growl to echo growl.throw_echo 632-635    
 DUMP gesture throw mc to echo news.throw_echo 634-648    
+DUMP gesture ride drums and lead  640-768 [ stab, skank, organ, bass, growl, mid ]   
 DUMP gesture reveal horn  640-704   0.088816434186332 1.0
 DUMP gesture reveal melodica  640-704   0.088816434186332 -1.0
 DUMP gesture swell second act: chopped space x_space_chop 640-1280  0.5  

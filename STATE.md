@@ -253,6 +253,21 @@ document). Not heard. The live engine was off (`state/off`).
   goes in the repo or through the site, which is public: he moves the
   files himself (Taildrop, or any way he likes).
 
+- **Six more choices extended and the wildcard on** ("yes do it"): 55
+  presets (`ab/THESES.md`, the last section, says what went where and
+  what in it is a guess). Not `e1`, `plain`, `bare`, `biokinetics`,
+  `random`, `deep night` or the playgrounds. Every fixture of those
+  presets was posted again; none has been heard.
+- **A fault the wildcard showed, fixed in both engines**: where the
+  conductor had borrowed a dial (a plot twist's second act raises the
+  chopped space, its third the singing drums) and the track's wander
+  was worked out again, the raised value was taken for where the hand
+  left the dial, and the dial stayed up and wandering for the rest of
+  the track and through a preset swap. `centre` in `music/lean.rs` and
+  `leanCentre` in `desk.scd` now read where the conductor will put it
+  back. It could happen on techno before today (plot twist and wander
+  were both on there). `swap::a_swap_leaves_the_desk...` found it.
+
 ## Next
 
 First: his answers to q286 to q347 (the bass's notes, the choices left

@@ -389,7 +389,9 @@ DUMP gesture stripsweep skank sweep skank.hpf 768-832  1715.8996686385
 DUMP gesture throw mic to spring mic.throw_spring 816-828    
 DUMP gesture mic recording  816-840   0.43875323302986 0.057311584268376
 DUMP gesture news mc  872-908   0.8958209324143 0.17222857064206
+DUMP gesture ride bass and voice  896-960 [ kick, snare, hat, perc, stab, skank, organ ]   
 DUMP gesture recede recede  896-1024 [ snare ]   
+DUMP gesture reveal voice  896-960   0.20927721132025 
 DUMP gesture throw mc to echo news.throw_echo 898-912    
 DUMP gesture throw skank to echo skank.throw_echo 899-902    
 DUMP gesture throw snare to echo snare.throw_echo 935-938    

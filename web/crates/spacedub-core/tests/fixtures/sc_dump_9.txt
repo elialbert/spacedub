@@ -358,6 +358,8 @@ DUMP gesture throw growl to echo growl.throw_echo 575-578
 DUMP gesture reveal horn  576-704   0.87159709393587 
 DUMP gesture reveal melodica  576-704   0.87159709393587 
 DUMP gesture sweep sweep into the return  576-640  1125.4645657025  
+DUMP gesture ride drums and lead  640-768 [ stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal melodica  640-768   0.77414827131394 
 DUMP gesture strike strike  640-641    
 DUMP gesture stripsweep snare sweep snare.hpf 704-768  2307.3835382873  
 DUMP gesture mic recording  712-736   0.11973898770275 0.92067539967628
@@ -378,8 +380,10 @@ DUMP gesture recede recede  1088-1216 [ skank, organ ]
 DUMP gesture sweep sweep into the return  1120-1152  728.28468720495  
 DUMP gesture set kick thinned kick.hpf 1151-1157    
 DUMP gesture throw kick to echo kick.throw_echo 1151-1154    
+DUMP gesture ride bass and voice  1152-1216 [ kick, snare, hat, perc, stab, skank, organ ]   
 DUMP gesture reveal horn  1152-1280   0.9054510858401 
 DUMP gesture reveal melodica  1152-1280   0.9054510858401 
+DUMP gesture reveal voice  1152-1216   0.099481348460299 
 DUMP gesture stripsweep stab sweep stab.hpf 1184-1216  1286.7300696379  
 DUMP gesture mute bassdrop  1280-1408 [ bass, growl, mid ]   
 DUMP gesture smear smear  1296-1312  0.66666666666667  
@@ -412,5 +416,7 @@ DUMP gesture airlock airlock  2048-2096
 DUMP lean feel_crunch 0.178
 DUMP lean bass_presence 0.456
 DUMP lean x_warm_crunch 0.532
-DUMP this track: cleaner, warmer grit, more bass presence
+DUMP lean echo.pingpong 0.628
+DUMP lean x_space_chop 0.4
+DUMP this track: cleaner, warmer grit, more bass presence, less ping-pong, chopped space
 DUMP end

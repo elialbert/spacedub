@@ -2000,7 +2000,15 @@
 			// What a hand has taken of the clock's seven on a riddim.
 			leanSkip = { |day, k| if(leanHandAt == [day, k]) { leanHand.asArray.select { |i| i < 7 }.sort } { [] } };
 			// Where the hand left a dial: its own value unless it leans.
-			leanCentre = { |key| leanMap[key] ? values[key] };
+			// (A dial the conductor has borrowed is where it will be put
+			// back, not where the gesture has it: a wildcard's plot twist
+			// had the chopped space up in its second act, the track's
+			// wander was worked out again, took that for the hand's and
+			// kept the chopper for the rest of the track. 2027-01-01.)
+			leanCentre = { |key|
+				leanMap[key] ? (if(((ctx[\condHeld] !? { |fn| fn.value }) ? []).includes(key)) {
+					(ctx[\condBase] !? { |fn| fn.(key) }) ? values[key] } { values[key] });
+			};
 			ctx[\deskCentre] = leanCentre;
 			// For the clock's key: the dial, and what a hand holds of the
 			// seven on which riddim.

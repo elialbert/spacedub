@@ -497,7 +497,7 @@ fn mid_hit(r: &Riddim, bar: i64) -> Option<i64> {
 }
 
 impl Controller {
-    fn auto(&self) -> bool {
+    pub(crate) fn auto(&self) -> bool {
         self.get("cond_auto") > 0.5
     }
 

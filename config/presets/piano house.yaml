@@ -12,6 +12,7 @@
 # Wander on (2026-12-31, Eli: "set the new dials so i can play em in the living room, on all the presets"): Wander 100% and Wander inside the track 100%. Each of the seven tone dials that is up in this preset takes a new place every track and may move inside it; a dial at 0 stays at 0. Both at 0 is the preset as it was. Not heard.
 # From the A/B page (2026-12-30, Eli's answers; ab/THESES.md has each): Crunchier 45% from 36, the middle of the 36 to 55 he chose (q076); no Warm grit.
 # Spread (Eli, 2026-12-31: 50% on the four presets he was asked, then 'add spread to the other presets yes'): x_spread 0.5. Not heard on this preset.
+# Extended from his answers (Eli, 2027-01-01: 'going by what i've already chosen, you can extend those choices for me', then 'yes do it'): Glitch catch on (q259, q260); Spotlights on (q266 to q268); Movement 50% (q257); the collage at 50% (q239, q240; heard only with recordings); Wildcard 50% (half the tracks get one surprise he has said yes to). Each was 0 here. By the agent, from his yeses on two genres; not heard on this preset.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -261,6 +262,7 @@ x_freeze: 0.0
 x_fx_colour: 0.5
 x_gate: 0.15
 x_ghosts: 0.3
+x_glitch_catch: 1.0
 x_horn: 0.0
 x_house_bpm: 1.0
 x_house_chords: 1.0
@@ -276,6 +278,7 @@ x_lift: 0.65
 x_mc: 0.35
 x_melodica: 0.0
 x_melodica_mellow: 0.7
+x_mic_collage: 0.5
 x_mic_more: 0.5
 x_mic_vary: 0.7
 x_micro: 0.15
@@ -316,8 +319,10 @@ x_sigh: 0.2
 x_siren: 0.0
 x_snare_build: 0.65
 x_space_duck: 6.0
+x_spotlight: 1.0
 x_spread: 0.5
 x_squelch: 0.0
+x_stereo_move: 0.5
 x_strip_sweep: 0.6
 x_stutter: 0.6
 x_subject: 0.75
@@ -334,3 +339,4 @@ x_vox: 0.52
 x_wander: 1.0
 x_wander_move: 1.0
 x_warm_crunch: 0.0
+x_wildcard: 0.5

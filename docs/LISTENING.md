@@ -45,6 +45,13 @@ could also have. Nothing is in a preset until you say.
   Two questions are left as a check, q319 (`dub plate`) and q320
   (`steppers`), where it changes most: it gates the echo of a throw.
   Say if a preset should lose it.
+- **Your choices, extended to 55 presets** (your "yes do it"):
+  ping-pong, glitch catches, spotlights, movement, the drums talking,
+  the collage, each where its family is, and the **wildcard at 50%**:
+  about half of all tracks now get one surprise, named in "Now
+  playing". None heard. Tell me a guest that is wrong ("no relay", "no
+  singing drums") or a preset that should be left out, and the
+  wildcard's share if a half is too often.
 - **q338 to q347, "The five left over"**: the five parts of
   `MORE_CREATIVE_SOUNDS.md` that had been left are built, each with a
   dial at 0. The bass rippling the tunnel and the phaser; a glitch

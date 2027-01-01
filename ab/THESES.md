@@ -956,7 +956,7 @@ were the singing drums on techno (q250), the double harmonic on psydub
 (q237), the evolving cell for a whole track (q243), one lead on
 footwork (q236) and a doubt about the throat (q274).
 
-**Offered, not done** (each a yes on two genres, so by the standing rule
+**Offered, and done at his word the same day ("yes do it")** (each a yes on two genres, so by the standing rule
 it may go to the rest of its family; none is outside techno, the
 playgrounds and the presets asked):
 
@@ -975,4 +975,27 @@ effects that listen, the choir. And the wildcard (`x_wildcard`, at 0 on
 every preset) would do most of what he is asking for with one dial: a
 share of tracks get one of eleven things he has said yes to, at the
 level he chose, named in "Now playing".
+
+What went where (55 presets; not `e1`, `plain`, `bare`, `biokinetics`,
+`random`, `deep night`, nor the eight playgrounds; only where the dial
+was at 0):
+
+- `echo.pingpong` 0.65: the roots dub, deep dub and techno lists (23).
+- `x_glitch_catch` 1: techno, house and garage, jungle, dubstep and
+  grime, psytrance (27; not a beatless preset).
+- `x_spotlight` 1: every preset with the conductor on (54).
+- `x_stereo_move` 0.5: every preset with Spread up (53).
+- `x_vocode_inst` 0.25 with `x_vocode_src` 0.5: acid warehouse, melodic
+  techno, electro.
+- `x_mic_collage` 0.5: all (54; heard only with recordings).
+- `x_wildcard` 0.5: all (56 with techno): half the tracks get one of
+  the eleven guests.
+
+Guesses of the agent's in that, to be undone if wrong: which lists are a
+"family" for each (dancehall and downtempo got no ping-pong or glitch
+catch); glitch catch at its full odds everywhere, as on techno and
+footwork; the wildcard at a half. The wildcard's guests include three
+things he has heard once or said no to on one preset (a relay, effects
+that listen, the singing drums he turned down on techno): a "not this
+one" from him takes a guest out of the list.
 

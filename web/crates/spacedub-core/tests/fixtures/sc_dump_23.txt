@@ -342,6 +342,8 @@ DUMP gesture throw stab to chamber stab.throw_chamber 105-108
 DUMP gesture swell hat phaser swell x_phase_hat 160-192  0.54  
 DUMP gesture reveal horn  256-320   0.067617237133727 
 DUMP gesture reveal melodica  256-320   0.067617237133727 
+DUMP gesture ride skeleton  256-384 [ snare, stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal voice  256-384   0.60743165975783 
 DUMP gesture ghost snare ghost  289-294    
 DUMP gesture throw snare to echo snare.throw_echo 289-292    
 DUMP gesture smear smear  368-384  0.66666666666667  
@@ -361,6 +363,8 @@ DUMP gesture runaway runaway  568-576
 DUMP gesture set kick thinned kick.hpf 575-581    
 DUMP gesture throw kick to chamber kick.throw_chamber 575-578    
 DUMP gesture strike strike  576-577    
+DUMP gesture ride drums and lead  640-768 [ stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal melodica  640-768   0.79130902271313 
 DUMP gesture swell chords phaser swell x_phase_chords 672-704  0.52  
 DUMP gesture recede recede  704-832 [ skank, organ ]   
 DUMP gesture set kick thinned kick.hpf 735-741    

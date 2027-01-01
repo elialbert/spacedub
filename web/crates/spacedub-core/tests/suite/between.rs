@@ -371,6 +371,9 @@ fn wander_gives_every_dial_of_its_list_that_is_up_a_place_for_the_track() {
                 let r = p.hi - p.lo;
                 let gate = w.gate.is_none_or(|g| s.c.centre_key(g) > 0.0005);
                 match leans.get(w.key) {
+                    // (A dial at the bottom that the wildcard has brought
+                    // in as this track's guest, at the guest's level.)
+                    Some((c, v)) if *c <= p.lo && spacedub_core::music::lean::WILD.iter().any(|g| g.1.iter().any(|d| d.0 == w.key && (d.1 - *v).abs() < 1e-9)) => {}
                     Some((c, v)) => {
                         assert!(gate && *c > p.lo, "{} {}: wanders from the bottom or behind a shut gate", preset, w.key);
                         assert!(*v >= c.min(p.lo + (0.08 * r)) - 1e-9 && *v >= c - (0.45 * r) - 0.002, "{} {}: {} from {}", preset, w.key, v, c);
@@ -381,8 +384,10 @@ fn wander_gives_every_dial_of_its_list_that_is_up_a_place_for_the_track() {
                 }
             }
             // Only the list: with Between at rest nothing else has moved.
-            // (And the pools' dials, where a track drew another choice.)
-            assert!(leans.keys().all(|k| WANDER.iter().any(|w| w.key == k.as_str()) || spacedub_core::music::lean::POOL.iter().any(|p| p.0 == k.as_str())), "{}: {:?}", preset, leans.keys());
+            // (And the pools' dials, where a track drew another choice, and
+            // the wildcard's guest, which the presets have had since
+            // 2027-01-01.)
+            assert!(leans.keys().all(|k| WANDER.iter().any(|w| w.key == k.as_str()) || spacedub_core::music::lean::POOL.iter().any(|p| p.0 == k.as_str()) || spacedub_core::music::lean::WILD.iter().any(|g| g.1.iter().any(|d| d.0 == k.as_str()))), "{}: {:?}", preset, leans.keys());
         }
         for (k, v) in &places {
             let (lo, hi) = (v.iter().cloned().fold(f64::MAX, f64::min), v.iter().cloned().fold(f64::MIN, f64::max));

@@ -352,6 +352,7 @@ DUMP gesture throw roll to echo snare.throw_echo 316-321
 DUMP gesture throw growl to spring growl.throw_spring 319-322    
 DUMP gesture set kick thinned kick.hpf 335-341    
 DUMP gesture throw kick to echo kick.throw_echo 335-338    
+DUMP gesture ride shadows only  384-448 [ bass, growl, mid, kick, snare, hat, stab, skank, organ, melodica, perc, sigh, siren, horn, drone ]   
 DUMP gesture ghost hat ghost  385-390    
 DUMP gesture throw hat to echo hat.throw_echo 385-388    
 DUMP gesture news mc  392-428   0.39906259505035 0.15052567522532
@@ -413,6 +414,8 @@ DUMP gesture set kick thinned kick.hpf 1103-1109
 DUMP gesture throw kick to chamber kick.throw_chamber 1103-1106    
 DUMP gesture mic recording  1112-1136   0.45521368200668 0.61964414437285
 DUMP gesture sweep sweep into the return  1120-1152  2538.5946830589  
+DUMP gesture ride drums and lead  1152-1216 [ stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal melodica  1152-1216   0.17900077913841 
 DUMP gesture recede recede  1152-1280 [ skank, organ ]   
 DUMP gesture strike strike  1152-1153    
 DUMP gesture swell echo phaser swell x_phase_echo 1184-1216  0.42  
@@ -476,7 +479,8 @@ DUMP gesture airlock airlock  2048-2096
 DUMP lean feel_crunch 0.644
 DUMP lean bass_presence 0.509
 DUMP lean x_warm_crunch 0.614
+DUMP lean echo.pingpong 0.699
 DUMP lean x_space_chop 0.382
 DUMP lean x_fx_listen 0.316
-DUMP this track: crunchier, warmer grit, more bass presence, space chopped softer, the effects listen less
+DUMP this track: crunchier, warmer grit, more bass presence, more ping-pong, space chopped softer, the effects listen less
 DUMP end

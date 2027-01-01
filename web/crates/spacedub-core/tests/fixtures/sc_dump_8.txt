@@ -363,6 +363,8 @@ DUMP gesture sweep sweep into the return  288-320  858.89577979034
 DUMP gesture throw roll to echo snare.throw_echo 316-321    
 DUMP gesture swell hat phaser swell x_phase_hat 320-384  0.57  
 DUMP gesture strike strike  320-321    
+DUMP gesture ride bass and voice  384-512 [ kick, snare, hat, perc, stab, skank, organ ]   
+DUMP gesture reveal voice  384-512   0.5891619443843 
 DUMP gesture strike strike  448-449    
 DUMP gesture throw feed snare.throw_echo 496-507    
 DUMP gesture runaway runaway  504-512    
@@ -468,7 +470,9 @@ DUMP gesture throw kick to chamber kick.throw_chamber 1751-1754
 DUMP gesture smear smear  1776-1792  1.3333333333333  
 DUMP gesture sweep sweep  1776-1792  1400.0  
 DUMP gesture throw signature: stab to spring stab.throw_spring 1786-1789    
+DUMP gesture ride drums and lead  1792-1856 [ stab, skank, organ, bass, growl, mid ]   
 DUMP gesture swell hat phaser swell x_phase_hat 1792-1856  0.55  
+DUMP gesture reveal melodica  1792-1856   0.44033008648098 
 DUMP gesture strike strike  1824-1825    
 DUMP gesture recede recede  1856-1984 [ snare ]   
 DUMP gesture stripsweep stab sweep stab.hpf 1856-1920  1862.9609128038  
@@ -558,5 +562,6 @@ DUMP gesture airlock airlock  2816-2864
 DUMP lean feel_crunch 0.276
 DUMP lean bass_presence 0.302
 DUMP lean x_warm_crunch 0.982
-DUMP this track: cleaner, warmer grit, a barer bass
+DUMP lean echo.pingpong 0.569
+DUMP this track: cleaner, warmer grit, a barer bass, less ping-pong
 DUMP end

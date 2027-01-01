@@ -11,6 +11,7 @@
 # A/B of 2026-12-31 (q209 to q215): as grime: x_mic_inst 0.5, x_kit 1.0.
 # A/B of 2026-12-31 (q216 to q219, harder drums): drum bus 85 / 65 / 60 (squash, drive, snap), x_kick_punch 0.6, x_gate 0.25, x_machine_perc 0.2 ('how bout 20%').
 # Spread (Eli, 2026-12-31: 50% on the four presets he was asked, then 'add spread to the other presets yes'): x_spread 0.5. Not heard on this preset.
+# Extended from his answers (Eli, 2027-01-01: 'going by what i've already chosen, you can extend those choices for me', then 'yes do it'): Glitch catch on (q259, q260); Spotlights on (q266 to q268); Movement 50% (q257); the collage at 50% (q239, q240; heard only with recordings); Wildcard 50% (half the tracks get one surprise he has said yes to). Each was 0 here. By the agent, from his yeses on two genres; not heard on this preset.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -259,6 +260,7 @@ x_freeze: 0.0
 x_fx_colour: 0.65
 x_gate: 0.25
 x_ghosts: 0.55
+x_glitch_catch: 1.0
 x_grime_ab: 1.0
 x_horn: 0.15
 x_house_chords: 0.35
@@ -274,6 +276,7 @@ x_mc: 0.5
 x_mc_fast: 0.5
 x_melodica: 0.05
 x_melodica_mellow: 0.7
+x_mic_collage: 0.5
 x_mic_inst: 0.5
 x_mic_more: 0.0
 x_mic_vary: 0.65
@@ -308,8 +311,10 @@ x_sigh: 0.1
 x_siren: 0.6
 x_snare_build: 0.2
 x_space_duck: 6.0
+x_spotlight: 1.0
 x_spread: 0.5
 x_square_art: 1.0
+x_stereo_move: 0.5
 x_strip_sweep: 0.65
 x_stutter: 0.45
 x_subject: 0.7
@@ -325,3 +330,4 @@ x_voicing: 0.133
 x_wander: 1.0
 x_wander_move: 1.0
 x_warm_crunch: 0.35
+x_wildcard: 0.5

@@ -347,6 +347,8 @@ DUMP gesture mute intro  0-256 [ bass, growl, mid, snare ]
 DUMP gesture mute intro layers  0-128 [ stab, skank, organ ]   
 DUMP gesture news mc  64-100   0.42587382692186 0.35549934504344
 DUMP gesture swell hat phaser swell x_phase_hat 160-192  0.54  
+DUMP gesture ride skeleton  256-384 [ snare, stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal voice  256-384   0.60743165975783 
 DUMP gesture throw snare to echo snare.throw_echo 299-302    
 DUMP gesture sweep sweep  352-384  1389.7803179532  
 DUMP gesture smear smear  368-384  0.66666666666667  
@@ -368,6 +370,8 @@ DUMP gesture peak drop peak  768-1024
 DUMP gesture throw skank to echo skank.throw_echo 835-838    
 DUMP gesture throw growl to echo growl.throw_echo 975-978    
 DUMP gesture stripsweep stab sweep stab.hpf 992-1024  2041.4162429296  
+DUMP gesture ride drums and lead  1024-1152 [ stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal horn  1024-1152   0.69205036977867 
 DUMP gesture throw mic to spring mic.throw_spring 1024-1036    
 DUMP gesture mic recording  1024-1048   0.22506873785754 0.29304512138155
 DUMP gesture reveal sigh  1024-1088   0.63632260897957 

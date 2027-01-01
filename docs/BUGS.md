@@ -837,3 +837,16 @@ What was a bug is below; what was left is at the end.
 - The glitch catch's rising repeats read past the slice into what was
   written during the catch.
 - The ping-pong faded the second echo head out with the first.
+
+## A borrowed dial taken for the hand's (2027-01-01)
+
+Found by `swap::a_swap_leaves_the_desk_where_the_new_preset_has_it` once
+the presets had the wildcard. The conductor raises a dial for a gesture
+(a plot twist's acts: the chopped space, the singing drums). If the
+track's lean was worked out again in that time (a hand on any dial it
+depends on, a preset loaded), `centre` read the dial where the gesture
+had it and not where it rests, so a dial at 0 was "up": the wander gave
+it a place, and it stayed there for the rest of the track. Both engines
+had it. Fixed in `centre` (`music/lean.rs`) and `leanCentre`
+(`engine/desk.scd`).
+

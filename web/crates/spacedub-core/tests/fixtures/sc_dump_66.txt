@@ -344,6 +344,7 @@ DUMP gesture set kick thinned kick.hpf 335-341
 DUMP gesture throw kick to echo kick.throw_echo 335-338    
 DUMP gesture ghost hat ghost  383-388    
 DUMP gesture throw hat to echo hat.throw_echo 383-386    
+DUMP gesture ride shadows only  384-448 [ bass, growl, mid, kick, snare, hat, stab, skank, organ, melodica, perc, sigh, siren, horn, drone ]   
 DUMP gesture news mc  392-428   0.39906259505035 0.15052567522532
 DUMP gesture set kick thinned kick.hpf 399-405    
 DUMP gesture throw kick to echo kick.throw_echo 399-402    
@@ -387,6 +388,8 @@ DUMP gesture throw snare to echo snare.throw_echo 977-980
 DUMP gesture mute clearsub  992-1024 [ growl, mid ]   
 DUMP gesture strike strike  992-993    
 DUMP gesture throw stab to echo stab.throw_echo 998-1001    
+DUMP gesture ride drums and lead  1024-1088 [ stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal melodica  1024-1088   0.20911689298652 
 DUMP gesture stripsweep snare sweep snare.hpf 1024-1088  2529.5815845193  
 DUMP gesture throw growl to echo growl.throw_echo 1055-1058    
 DUMP gesture set kick thinned kick.hpf 1087-1093    

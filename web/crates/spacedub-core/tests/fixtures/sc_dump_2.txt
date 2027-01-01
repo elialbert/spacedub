@@ -375,6 +375,7 @@ DUMP gesture swell tunnel swell x_tunnel 672-704  0.9
 DUMP gesture stripsweep skank sweep skank.hpf 704-768  996.29060313492  
 DUMP gesture throw growl to chamber growl.throw_chamber 767-770    
 DUMP gesture recede recede  768-896 [ stab, skank, organ ]   
+DUMP gesture ride shadows only  768-832 [ bass, growl, mid, kick, snare, hat, stab, skank, organ, melodica, perc, sigh, siren, horn, drone ]   
 DUMP gesture strike strike  768-769    
 DUMP gesture throw signature: snare to chamber snare.throw_chamber 823-826    
 DUMP gesture stripsweep snare sweep snare.hpf 832-896  795.09215547331  
@@ -398,6 +399,8 @@ DUMP gesture mute drumsonly  1248-1280 [ bass, growl, mid, stab, skank, organ ]
 DUMP gesture news headline  1248-1296   0.4685827779903 
 DUMP gesture throw feed snare.throw_echo 1264-1275    
 DUMP gesture runaway runaway into the return  1272-1280    
+DUMP gesture ride drums and lead  1280-1344 [ stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal melodica  1280-1344   0.45980531045227 
 DUMP gesture recede recede  1280-1408 [ stab, skank, organ, hat ]   
 DUMP gesture stripsweep stab sweep stab.hpf 1280-1344  1773.547359422  
 DUMP gesture throw stab to echo stab.throw_echo 1289-1292    
@@ -447,5 +450,6 @@ DUMP gesture airlock airlock  2048-2096
 DUMP lean feel_crunch 0.403
 DUMP lean bass_presence 0.262
 DUMP lean x_warm_crunch 0.539
-DUMP this track: cleaner, warmer grit, a barer bass
+DUMP lean echo.pingpong 0.769
+DUMP this track: cleaner, warmer grit, a barer bass, more ping-pong
 DUMP end

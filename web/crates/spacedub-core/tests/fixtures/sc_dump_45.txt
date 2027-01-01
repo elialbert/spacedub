@@ -349,6 +349,8 @@ DUMP gesture mute intro  0-256 [ bass, growl, mid, snare ]
 DUMP gesture mute intro layers  0-128 [ stab, skank, organ ]   
 DUMP gesture news mc  64-100   0.42587382692186 0.35549934504344
 DUMP gesture swell chords phaser swell x_phase_chords 160-192  0.54  
+DUMP gesture ride skeleton  256-384 [ snare, stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal voice  256-384   0.60743165975783 
 DUMP gesture throw snare to spring snare.throw_spring 267-270    
 DUMP gesture throw skank to echo skank.throw_echo 275-278    
 DUMP gesture news headline  352-400   0.87301755224961 
@@ -382,6 +384,8 @@ DUMP gesture throw kick to spring kick.throw_spring 703-706
 DUMP gesture recede recede  704-832 [ skank, organ ]   
 DUMP gesture strike strike  704-705    
 DUMP gesture throw growl to spring growl.throw_spring 753-756    
+DUMP gesture ride drums and lead  768-832 [ stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal horn  768-832   0.17739498111298 
 DUMP gesture set kick thinned kick.hpf 783-789    
 DUMP gesture throw kick to echo kick.throw_echo 783-786    
 DUMP gesture sweep sweep  800-832  1407.0239458229  
@@ -498,6 +502,7 @@ DUMP lean x_chord_fm 0.18
 DUMP lean bass_presence 0.593
 DUMP lean x_warm_crunch 0.323
 DUMP lean x_super 0.766
+DUMP lean echo.pingpong 0.591
 DUMP lean x_space_chop 0.479
-DUMP this track: crunchier, a harder crunch, less metal in the chords, more bass presence, less supersaw, space chopped harder
+DUMP this track: crunchier, a harder crunch, less metal in the chords, more bass presence, less supersaw, less ping-pong, space chopped harder
 DUMP end

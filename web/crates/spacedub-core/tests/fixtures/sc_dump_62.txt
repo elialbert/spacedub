@@ -322,6 +322,8 @@ DUMP gesture brake tape brake  2160-2176  1.4501411516453
 DUMP gesture runaway runaway into the return  2168-2176    
 DUMP gesture news mc  2176-2212   0.77021996992185 0.28816809751474
 DUMP gesture recede recede  2176-2240 [ skank, organ ]   
+DUMP gesture ride skeleton  2176-2304 [ snare, stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal voice  2176-2304   0.82440497764591 
 DUMP gesture mic recording  2228-2252   0.0013022916397556 0.86291974264333
 DUMP gesture reveal drone  2240-2368   0.44967603564713 
 DUMP gesture reveal horn  2240-2304   0.15019486711835 
@@ -345,7 +347,9 @@ DUMP gesture throw snare to chamber snare.throw_chamber 2439-2442
 DUMP gesture news mc  2448-2484   0.73186881036119 0.039344945009493
 DUMP gesture throw mc to echo news.throw_echo 2474-2488    
 DUMP gesture mic recording  2520-2544   0.25824655185372 0.81930453089033
+DUMP gesture ride bass and voice  2560-2624 [ kick, snare, hat, perc, stab, skank, organ ]   
 DUMP gesture recede recede  2560-2624 [ skank, organ ]   
+DUMP gesture reveal voice  2560-2624   0.37303532584246 
 DUMP gesture mic recording  2568-2592   0.88889523171303 0.86173001949756
 DUMP gesture stripsweep snare sweep snare.hpf 2592-2624  1927.4977084307  
 DUMP gesture throw growl to echo growl.throw_echo 2607-2610    

@@ -378,6 +378,7 @@ DUMP gesture recede recede  704-832 [ stab, skank, organ, hat ]
 DUMP gesture swell second head swell echo.head2 704-768  0.69  
 DUMP gesture strike strike  704-705    
 DUMP gesture throw growl to chamber growl.throw_chamber 735-738    
+DUMP gesture ride shadows only  768-832 [ bass, growl, mid, kick, snare, hat, stab, skank, organ, melodica, perc, sigh, siren, horn, drone ]   
 DUMP gesture mic recording  820-844   0.55002876396758 0.43846547903422
 DUMP gesture set kick thinned kick.hpf 831-837    
 DUMP gesture throw kick to echo kick.throw_echo 831-834    
@@ -453,5 +454,6 @@ DUMP lean x_squelch 0.088
 DUMP lean bass_presence 0.227
 DUMP lean x_break_grit 0.722
 DUMP lean x_warm_crunch 0.666
-DUMP this track: less squelch, crunchier, a harder crunch, a grittier break, a barer bass
+DUMP lean x_resonator 0.4
+DUMP this track: less squelch, crunchier, a harder crunch, a grittier break, a barer bass, singing drums
 DUMP end

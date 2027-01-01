@@ -361,6 +361,8 @@ DUMP gesture smear smear  368-384  1.3333333333333
 DUMP gesture brake tape brake  368-384  1.8012558430439  
 DUMP gesture throw snare to echo snare.throw_echo 375-378    
 DUMP gesture throw hat to echo hat.throw_echo 381-384    
+DUMP gesture ride skeleton  384-448 [ snare, stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal voice  384-448   0.0057489066411503 
 DUMP gesture ghost hat ghost  385-390    
 DUMP gesture throw hat to echo hat.throw_echo 385-388    
 DUMP gesture recede recede  448-576 [ hat ]   
@@ -400,7 +402,9 @@ DUMP gesture smear smear  848-864  1.3333333333333
 DUMP gesture set kick thinned kick.hpf 855-861    
 DUMP gesture throw kick to echo kick.throw_echo 855-858    
 DUMP gesture mic recording  888-912   0.95734177062164 0.84460967725357
+DUMP gesture ride drums and lead  896-960 [ stab, skank, organ, bass, growl, mid ]   
 DUMP gesture swell hat phaser swell x_phase_hat 896-960  0.61  
+DUMP gesture reveal melodica  896-960   0.41136991670885 
 DUMP gesture recede recede  896-1024 [ stab, skank, organ, hat ]   
 DUMP gesture set kick thinned kick.hpf 935-941    
 DUMP gesture throw kick to chamber kick.throw_chamber 935-938    
@@ -502,5 +506,6 @@ DUMP key bar 128 semis -2
 DUMP lean feel_crunch 0.469
 DUMP lean bass_presence 0.503
 DUMP lean x_warm_crunch 0.806
-DUMP this track: crunchier, a harder crunch, more bass presence
+DUMP lean echo.pingpong 0.591
+DUMP this track: crunchier, a harder crunch, more bass presence, less ping-pong
 DUMP end

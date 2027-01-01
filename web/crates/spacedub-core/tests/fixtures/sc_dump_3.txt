@@ -361,7 +361,9 @@ DUMP gesture swell second head swell echo.head2 448-512  0.45
 DUMP gesture stripsweep skank sweep skank.hpf 448-512  1795.2678413634  
 DUMP gesture throw feed skank.throw_echo 496-507    
 DUMP gesture runaway runaway into the return  504-512    
+DUMP gesture ride bass and voice  512-640 [ kick, snare, hat, perc, stab, skank, organ ]   
 DUMP gesture strike strike  512-513    
+DUMP gesture reveal voice  512-640   0.82772634403209 
 DUMP gesture smear smear  560-576  1.3333333333333  
 DUMP gesture throw snare to echo snare.throw_echo 567-570    
 DUMP gesture set kick thinned kick.hpf 631-637    
@@ -409,6 +411,7 @@ DUMP gesture sweep sweep into the return  1440-1472  1091.1706884542
 DUMP gesture throw snare to echo snare.throw_echo 1447-1450    
 DUMP gesture ghost hat ghost  1505-1510    
 DUMP gesture throw hat to echo hat.throw_echo 1505-1508    
+DUMP gesture ride shadows only  1536-1568 [ bass, growl, mid, kick, snare, hat, stab, skank, organ, melodica, perc, sigh, siren, horn, drone ]   
 DUMP gesture throw growl to echo growl.throw_echo 1557-1560    
 DUMP gesture mic recording  1560-1584   0.38728962437589 0.8574582486681
 DUMP gesture throw hat to echo hat.throw_echo 1569-1572    
@@ -447,5 +450,7 @@ DUMP gesture airlock airlock  2304-2352
 DUMP lean feel_crunch 0.556
 DUMP lean bass_presence 0.105
 DUMP lean x_warm_crunch 0.943
-DUMP this track: crunchier, warmer grit, a barer bass
+DUMP lean echo.pingpong 0.753
+DUMP lean x_space_chop 0.4
+DUMP this track: crunchier, warmer grit, a barer bass, more ping-pong, chopped space
 DUMP end

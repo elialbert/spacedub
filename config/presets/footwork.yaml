@@ -14,6 +14,7 @@
 # Eli, 2026-12-31: 'realistic claps in general should be used very sparingly': x_some_clap 0.05 (one track in twenty), and that one the machine's clap (x_clap_machine 1 where the preset had no clap of its own).
 # Eli, 2026-12-31 evening, on headphones (q236: 'a b c work. not d. wander between', q260): the lead is the eski zap or the subharmonium, in sparks or on an ostinato; glitch catch on.
 # The space chopper (Eli, 2027-01-01, of q254 'a sweet technique and we need a lot more of it' and q255 '25-50 range': 'extend those choices for me'): x_space_chop 0.4 (was 0), which Wander keeps between 25% and 50% a track. Extended by the agent from berlin chord and psydub; not heard on this preset.
+# Extended from his answers (Eli, 2027-01-01: 'going by what i've already chosen, you can extend those choices for me', then 'yes do it'): Spotlights on (q266 to q268); Movement 50% (q257); the collage at 50% (q239, q240; heard only with recordings); Wildcard 50% (half the tracks get one surprise he has said yes to). Each was 0 here. By the agent, from his yeses on two genres; not heard on this preset.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -276,6 +277,7 @@ x_lead_weird_b: 0.58
 x_mc: 0.45
 x_melodica: 0.2
 x_melodica_mellow: 0.7
+x_mic_collage: 0.5
 x_mic_inst: 0.5
 x_mic_more: 0.48
 x_mic_vary: 0.58
@@ -315,7 +317,9 @@ x_some_clave: 0.12
 x_some_shaker: 0.3
 x_space_chop: 0.4
 x_space_duck: 0.0
+x_spotlight: 1.0
 x_spread: 0.5
+x_stereo_move: 0.5
 x_strip_sweep: 0.6
 x_stutter: 0.0
 x_subject: 0.75
@@ -332,3 +336,4 @@ x_vox: 0.78
 x_wander: 1.0
 x_wander_move: 1.0
 x_warm_crunch: 0.35
+x_wildcard: 0.5

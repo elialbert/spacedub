@@ -447,9 +447,15 @@ impl Controller {
     }
 
     /// Where the hand left a dial: the dial's own value unless it leans.
+    /// (A dial the conductor has borrowed is where it will be put back,
+    /// not where the gesture has it: a wildcard's plot twist had the
+    /// chopped space up in its second act, the track's wander was worked
+    /// out again, took that for the hand's and kept the chopper for the
+    /// rest of the track. 2027-01-01.)
     pub fn centre(&self, id: usize) -> f64 {
         match self.lean.map.get(&id) {
             Some(c) => *c,
+            None if self.seq.running && self.auto() && self.cond.owned.contains(&id) && !self.cond.overrides.contains(&id) => self.cond.base.get(&id).copied().unwrap_or(self.desk.values[id]),
             None => self.desk.values[id],
         }
     }

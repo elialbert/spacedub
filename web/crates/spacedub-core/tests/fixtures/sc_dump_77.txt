@@ -366,7 +366,9 @@ DUMP gesture throw roll to echo snare.throw_echo 766-769
 DUMP gesture stripsweep skank sweep skank.hpf 768-832  1715.8996686385  
 DUMP gesture strike strike  768-769    
 DUMP gesture sweep sweep  864-896  1583.5579605555  
+DUMP gesture ride bass and voice  896-960 [ kick, snare, hat, perc, stab, skank, organ ]   
 DUMP gesture stripsweep organ sweep organ.hpf 896-960  1793.2269193091  
+DUMP gesture reveal voice  896-960   0.20927721132025 
 DUMP gesture throw mc to echo news.throw_echo 898-912    
 DUMP gesture ghost snare ghost  907-912    
 DUMP gesture throw snare to spring snare.throw_spring 907-910    
@@ -424,5 +426,6 @@ DUMP lean bass_presence 0.676
 DUMP lean x_kit 0.371
 DUMP lean x_gate 0.126
 DUMP lean x_warm_crunch 0.569
-DUMP this track: more machine in the drums, less squelch, cleaner, warmer grit, less metal in the chords, less gated room, more bass presence
+DUMP lean echo.pingpong 0.622
+DUMP this track: more machine in the drums, less squelch, cleaner, warmer grit, less metal in the chords, less gated room, more bass presence, less ping-pong
 DUMP end

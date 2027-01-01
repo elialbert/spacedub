@@ -13,6 +13,7 @@
 # Spread (Eli, 2026-12-31: 50% on the four presets he was asked, then 'add spread to the other presets yes'): x_spread 0.5. Not heard on this preset.
 # Eli, 2026-12-31: 'realistic claps in general should be used very sparingly': x_some_clap 0.05 (one track in twenty), and that one the machine's clap (x_clap_machine 1 where the preset had no clap of its own).
 # Eli, 2026-12-31 evening, on headphones (q237: 'c is off. i think a and b work'; q255: '25-50 range'; q283): one track in three is in Hijaz; the space chopped around 40% (it wanders 25 to 50); movement 50%, with the pad's sides breathing.
+# Extended from his answers (Eli, 2027-01-01: 'going by what i've already chosen, you can extend those choices for me', then 'yes do it'): Spotlights on (q266 to q268); the collage at 50% (q239, q240; heard only with recordings); Wildcard 50% (half the tracks get one surprise he has said yes to). Each was 0 here. By the agent, from his yeses on two genres; not heard on this preset.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -267,6 +268,7 @@ x_lead_voice: 0.95
 x_mc: 0.48
 x_melodica: 0.45
 x_melodica_mellow: 0.7
+x_mic_collage: 0.5
 x_mic_more: 0.55
 x_mic_stretch: 0.3
 x_mic_vary: 0.78
@@ -307,6 +309,7 @@ x_some_clave: 0.12
 x_some_shaker: 0.3
 x_space_chop: 0.4
 x_space_duck: 4.0
+x_spotlight: 1.0
 x_spread: 0.5
 x_squelch: 0.28
 x_stereo_move: 0.5
@@ -325,3 +328,4 @@ x_voicing: 0.9
 x_wander: 1.0
 x_wander_move: 1.0
 x_warm_crunch: 0.0
+x_wildcard: 0.5

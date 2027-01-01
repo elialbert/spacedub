@@ -13,6 +13,7 @@
 # Now and then (Eli, 2026-12-31, of which other genres: 'try a bunch'): x_some_clap 0.25, x_some_shaker 0.3, x_some_clave 0.12, the share of tracks that have each where the preset has none. Not heard.
 # Spread (Eli, 2026-12-31: 50% on the four presets he was asked, then 'add spread to the other presets yes'): x_spread 0.5. Not heard on this preset.
 # Eli, 2026-12-31: 'realistic claps in general should be used very sparingly': x_some_clap 0.05 (one track in twenty), and that one the machine's clap (x_clap_machine 1 where the preset had no clap of its own).
+# Extended from his answers (Eli, 2027-01-01: 'going by what i've already chosen, you can extend those choices for me', then 'yes do it'): Ping-pong 65% (q252, q253: Wander keeps it at 50 to 80); Glitch catch on (q259, q260); Spotlights on (q266 to q268); Movement 50% (q257); the drums talk through the vocoder at 25% (q247, q248); the collage at 50% (q239, q240; heard only with recordings); Wildcard 50% (half the tracks get one surprise he has said yes to). Each was 0 here. By the agent, from his yeses on two genres; not heard on this preset.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -59,6 +60,7 @@ echo.hi: 2900.0
 echo.hpf: 150.0
 echo.in_hpf: 180.0
 echo.lo: 200.0
+echo.pingpong: 0.65
 echo.pre: 0.0
 echo.run_fb: 1.6
 echo.send_chamber: -60.0
@@ -267,6 +269,7 @@ x_freeze: 0.5
 x_fx_colour: 0.85
 x_gate: 0.2
 x_ghosts: 0.068
+x_glitch_catch: 1.0
 x_horn: 0.0
 x_intro: 1.0
 x_kick_throw: 0.27
@@ -278,6 +281,7 @@ x_machine_perc: 0.7
 x_mc: 0.6
 x_melodica: 0.0
 x_melodica_mellow: 0.7
+x_mic_collage: 0.5
 x_mic_more: 0.45
 x_mic_vary: 0.7
 x_micro: 0.15
@@ -316,9 +320,11 @@ x_some_clap: 0.05
 x_some_clave: 0.12
 x_some_shaker: 0.3
 x_space_duck: 9.0
+x_spotlight: 1.0
 x_spread: 0.5
 x_square_art: 0.35
 x_squelch: 0.0
+x_stereo_move: 0.5
 x_strip_sweep: 0.72
 x_stutter: 0.55
 x_subject: 0.65
@@ -330,7 +336,10 @@ x_tunnel: 0.3
 x_tunnel_tune: 0.62
 x_varispeed: 0.682
 x_versions: 0.65
+x_vocode_inst: 0.25
+x_vocode_src: 0.5
 x_voicing: 0.68
 x_wander: 1.0
 x_wander_move: 1.0
 x_warm_crunch: 0.35
+x_wildcard: 0.5

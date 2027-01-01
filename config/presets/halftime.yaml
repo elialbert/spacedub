@@ -17,6 +17,7 @@
 # Eli, 2026-12-31: 'realistic claps in general should be used very sparingly': x_some_clap 0.05 (one track in twenty), and that one the machine's clap (x_clap_machine 1 where the preset had no clap of its own).
 # Eli, 2026-12-31 evening, on headphones (q245): his voice as the lead's synth, and three notes of it on the pad's chords.
 # The space chopper (Eli, 2027-01-01, of q254 'a sweet technique and we need a lot more of it' and q255 '25-50 range': 'extend those choices for me'): x_space_chop 0.4 (was 0), which Wander keeps between 25% and 50% a track. Extended by the agent from berlin chord and psydub; not heard on this preset.
+# Extended from his answers (Eli, 2027-01-01: 'going by what i've already chosen, you can extend those choices for me', then 'yes do it'): Glitch catch on (q259, q260); Spotlights on (q266 to q268); Movement 50% (q257); the collage at 50% (q239, q240; heard only with recordings); Wildcard 50% (half the tracks get one surprise he has said yes to). Each was 0 here. By the agent, from his yeses on two genres; not heard on this preset.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -262,6 +263,7 @@ x_fold: 0.25
 x_freeze: 0.0
 x_fx_colour: 0.95
 x_ghosts: 0.15
+x_glitch_catch: 1.0
 x_horn: 0.25
 x_intro: 0.9
 x_kick_throw: 0.2
@@ -272,6 +274,7 @@ x_lead_voice: 0.0
 x_mc: 0.0
 x_melodica: 0.2
 x_melodica_mellow: 0.7
+x_mic_collage: 0.5
 x_mic_inst: 0.3
 x_mic_more: 0.0
 x_mic_synth: 0.9
@@ -312,7 +315,9 @@ x_some_clave: 0.12
 x_some_shaker: 0.3
 x_space_chop: 0.4
 x_space_duck: 5.0
+x_spotlight: 1.0
 x_spread: 0.5
+x_stereo_move: 0.5
 x_strip_sweep: 0.2
 x_stutter: 0.0
 x_subject: 0.65
@@ -327,3 +332,4 @@ x_voicing: 0.5
 x_wander: 1.0
 x_wander_move: 1.0
 x_warm_crunch: 0.35
+x_wildcard: 0.5

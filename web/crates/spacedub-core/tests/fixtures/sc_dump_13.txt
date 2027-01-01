@@ -358,6 +358,8 @@ DUMP gesture stripsweep snare sweep snare.hpf 576-640  2478.7800205505
 DUMP gesture throw hat to echo hat.throw_echo 577-580    
 DUMP gesture smear smear  624-640  0.66666666666667  
 DUMP gesture recede recede  640-704 [ hat ]   
+DUMP gesture ride skeleton  640-704 [ snare, stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal voice  640-704   0.23918584559075 
 DUMP gesture ghost stab ghost  658-663    
 DUMP gesture throw stab to chamber stab.throw_chamber 658-661    
 DUMP gesture ghost snare ghost  699-704    

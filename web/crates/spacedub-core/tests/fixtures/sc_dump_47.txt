@@ -344,6 +344,8 @@ DUMP gesture set kick thinned kick.hpf 255-261
 DUMP gesture throw kick to spring kick.throw_spring 255-258    
 DUMP gesture reveal horn  256-320   0.067617237133727 
 DUMP gesture reveal melodica  256-320   0.067617237133727 
+DUMP gesture ride skeleton  256-384 [ snare, stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal voice  256-384   0.60743165975783 
 DUMP gesture set kick thinned kick.hpf 271-277    
 DUMP gesture throw kick to echo kick.throw_echo 271-274    
 DUMP gesture set kick thinned kick.hpf 351-357    
@@ -369,6 +371,8 @@ DUMP gesture news mc  608-644   0.68692351257751 0.48487562895048
 DUMP gesture set kick thinned kick.hpf 623-629    
 DUMP gesture throw kick to echo kick.throw_echo 623-626    
 DUMP gesture throw mc to echo news.throw_echo 634-648    
+DUMP gesture ride drums and lead  640-768 [ stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal melodica  640-768   0.79130902271313 
 DUMP gesture swell chords phaser swell x_phase_chords 672-704  0.52  
 DUMP gesture set kick thinned kick.hpf 687-693    
 DUMP gesture throw kick to echo kick.throw_echo 687-690    

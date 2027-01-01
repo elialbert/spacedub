@@ -789,7 +789,7 @@ PERF 25.63009 perc mode 2.0 freq 639.03861 decay 0.05669 amp 0.19109 pan -0.6
 PERF 25.76273 hat amp 0.3361 decay 0.02308 phaser 0.154 phHz 5209.27405 crunch 0.34827 deep 0.57274 organic 0.14504
 PERF 25.75994 hat amp 0.04934 decay 0.05 pan -0.38 crunch 0.34827 deep 0.57274 organic 1.0
 PERF 25.75221 organ amp 0.30167 dur 0.06471 freqs 195.99772/277.18263/493.8833 crunch 0.34827 deep 0.57274 organic 0.14504
-PERF 25.75221 melodica freq 659.25511 dur 0.73009 amp 0.34078 crunch 0.34827 deep 0.57274
+PERF 25.75221 melodica freq 659.25511 dur 0.73009 amp 0.34078 crunch 0.34827 deep 0.57274 pan -0.28125
 PERF 25.89558 bass freq 82.40689 from 82.40689 slide 0.03 dur 0.39823 amp 0.32525 deep 0.57269 attack 0.004 pres 0.543 tone 0.2689 shape 0.0689 rel -1.0 tail 0.0
 PERF 25.89558 growl freq 82.40689 from 82.40689 slide 0.03 dur 0.39823 tail 0.0 amp 0.16055 attack 0.004 pulseHz 7.53333 ghost 0.0 shape 0.1378 open 0.65113 res 0.18909 grit 0.0 pulse 0.0 pluck 0.92805 string 0.87733 inharm 0.0 tremor 0.0 swell 0.0 bloom 0.0
 PERF 25.90905 snare amp 0.04997 tone 0.15 crunch 0.34814 deep 0.57269
@@ -815,7 +815,7 @@ PERF 26.56083 snare amp 0.41389 tone 0.03093 crunch 0.34754 deep 0.57245
 PERF 26.5578 hat amp 0.21065 decay 0.02302 phaser 0.154 phHz 6904.34006 crunch 0.34754 deep 0.57245 organic 0.14427
 PERF 26.55502 hat amp 0.04006 decay 0.03 pan -0.38 crunch 0.34754 deep 0.57245 organic 1.0
 PERF 26.55023 perc mode 1.0 freq 987.7666 decay 0.02777 amp 0.13905 pan 0.5556
-PERF 26.56498 melodica freq 554.36526 dur 0.73009 amp 0.3925 crunch 0.34754 deep 0.57245
+PERF 26.56498 melodica freq 554.36526 dur 0.73009 amp 0.3925 crunch 0.34754 deep 0.57245 pan 0.24375
 PERF 26.7026 hat amp 0.02229 decay 0.03 pan -0.38 crunch 0.34743 deep 0.57241 organic 1.0
 PERF 26.82693 hat amp 0.30296 decay 0.02301 phaser 0.154 phHz 7501.30236 crunch 0.34731 deep 0.57236 organic 0.14401
 PERF 26.82414 hat amp 0.05225 decay 0.05 pan -0.38 crunch 0.34731 deep 0.57236 organic 1.0
@@ -835,7 +835,7 @@ PERF 27.34513 growl freq 69.29566 from 69.29566 slide 0.03 dur 0.26549 tail 0.0 
 PERF 27.35588 hat amp 0.33798 decay 0.02297 phaser 0.154 phHz 8634.97618 crunch 0.34685 deep 0.57216 organic 0.14348
 PERF 27.35309 hat amp 0.04964 decay 0.05 pan -0.38 crunch 0.34685 deep 0.57216 organic 1.0
 PERF 27.34513 organ amp 0.30167 dur 0.06471 freqs 195.99772/277.18263/493.8833 crunch 0.34685 deep 0.57216 organic 0.14348
-PERF 27.35514 melodica freq 493.8833 dur 0.19912 amp 0.34274 crunch 0.34685 deep 0.57216
+PERF 27.35514 melodica freq 493.8833 dur 0.19912 amp 0.34274 crunch 0.34685 deep 0.57216 pan -0.09375
 PERF 27.49917 hat amp 0.02683 decay 0.03 pan -0.38 crunch 0.34674 deep 0.57211 organic 1.0
 PERF 27.49005 perc mode 1.0 freq 987.7666 decay 0.02777 amp 0.13905 pan 0.5556
 PERF 27.4885 vox freq 220.0 dur 0.13274 amp 0.3583 vowel 0.0 pan 0.3 scoop 0.47056 crunch 0.34674 deep 0.57211
@@ -846,7 +846,7 @@ PERF 27.61922 hat amp 0.04241 decay 0.03 pan -0.38 crunch 0.34663 deep 0.57206 o
 PERF 27.61062 organ amp 0.02389 dur 0.84956 attack 1.27434 rel 1.06195 pan -0.45 freqs 195.99772/220.0/277.18263 crunch 0.34663 deep 0.57206 organic 0.14322
 PERF 27.61062 organ amp 0.01194 dur 0.84956 attack 1.27434 rel 1.06195 pan 0.45 freqs 391.99544/440.0/554.36526 crunch 0.34663 deep 0.57206 organic 0.14322
 PERF 27.61062 perc mode 2.0 freq 639.03861 decay 0.05669 amp 0.19109 pan -0.6
-PERF 27.62227 melodica freq 440.0 dur 0.9292 amp 0.29261 crunch 0.34663 deep 0.57206
+PERF 27.62227 melodica freq 440.0 dur 0.9292 amp 0.29261 crunch 0.34663 deep 0.57206 pan 0.31875
 PERF 27.7605 hat amp 0.02367 decay 0.03 pan -0.38 crunch 0.34652 deep 0.572 organic 1.0
 PERF 27.88483 hat amp 0.32141 decay 0.02294 phaser 0.154 phHz 9538.55686 crunch 0.34641 deep 0.57195 organic 0.14295
 PERF 27.88834 hat amp 0.04703 decay 0.05 pan -0.38 crunch 0.34641 deep 0.57195 organic 1.0
@@ -913,7 +913,7 @@ PERF 29.8889 hat amp 0.02257 decay 0.03 pan -0.38 crunch 0.3449 deep 0.57112 org
 PERF 30.00693 hat amp 0.30672 decay 0.0228 phaser 0.154 phHz 8634.97618 crunch 0.3448 deep 0.57106 organic 0.14078
 PERF 30.01044 hat amp 0.05284 decay 0.05 pan -0.38 crunch 0.3448 deep 0.57106 organic 1.0
 PERF 30.0 organ amp 0.30167 dur 0.06471 freqs 195.99772/277.18263/493.8833 crunch 0.3448 deep 0.57106 organic 0.14078
-PERF 30.0 melodica freq 659.25511 dur 0.73009 amp 0.34078 crunch 0.3448 deep 0.57106
+PERF 30.0 melodica freq 659.25511 dur 0.73009 amp 0.34078 crunch 0.3448 deep 0.57106 pan -0.28125
 PERF 30.14336 bass freq 82.40689 from 82.40689 slide 0.03 dur 0.39823 amp 0.32525 deep 0.571 attack 0.004 pres 0.543 tone 0.26889 shape 0.06889 rel -1.0 tail 0.0
 PERF 30.14336 growl freq 82.40689 from 82.40689 slide 0.03 dur 0.39823 tail 0.0 amp 0.16063 attack 0.004 pulseHz 7.53333 ghost 0.29616 shape 0.13778 open 0.65146 res 0.18896 grit 0.0 pulse 0.0 pluck 0.92889 string 0.87816 inharm 0.0 tremor 0.0 swell 0.0 bloom 0.0
 PERF 30.15301 hat amp 0.14931 decay 0.0152 phaser 0.154 phHz 8365.93803 crunch 0.34471 deep 0.571 organic 0.14064
@@ -937,7 +937,7 @@ PERF 30.80346 kick amp 0.4057 crunch 0.34427 deep 0.57071
 PERF 30.81133 snare amp 0.37716 tone 0.02712 crunch 0.34427 deep 0.57071
 PERF 30.802 hat amp 0.19229 decay 0.02275 phaser 0.154 phHz 6904.34006 crunch 0.34427 deep 0.57071 organic 0.13995
 PERF 30.80552 hat amp 0.04289 decay 0.03 pan -0.38 crunch 0.34427 deep 0.57071 organic 1.0
-PERF 30.81277 melodica freq 554.36526 dur 0.73009 amp 0.3925 crunch 0.34427 deep 0.57071
+PERF 30.81277 melodica freq 554.36526 dur 0.73009 amp 0.3925 crunch 0.34427 deep 0.57071 pan 0.24375
 PERF 30.9468 hat amp 0.02395 decay 0.03 pan -0.38 crunch 0.34419 deep 0.57065 organic 1.0
 PERF 30.93982 perc mode 2.0 freq 639.03861 decay 0.05669 amp 0.19109 pan -0.6
 PERF 31.07113 hat amp 0.32517 decay 0.02274 phaser 0.154 phHz 6313.56691 crunch 0.34411 deep 0.57058 organic 0.13967
@@ -961,7 +961,7 @@ PERF 31.60359 hat amp 0.05313 decay 0.05 pan -0.38 crunch 0.34379 deep 0.57034 o
 PERF 31.59292 organ amp 0.30167 dur 0.06471 freqs 195.99772/277.18263/493.8833 crunch 0.34379 deep 0.57034 organic 0.13911
 PERF 31.59459 perc mode 1.0 freq 2959.95538 decay 0.0518 amp 0.18498 pan 0.81541
 PERF 31.59292 perc mode 2.0 freq 639.03861 decay 0.05669 amp 0.19109 pan -0.6
-PERF 31.60293 melodica freq 493.8833 dur 0.19912 amp 0.34274 crunch 0.34379 deep 0.57034
+PERF 31.60293 melodica freq 493.8833 dur 0.19912 amp 0.34274 crunch 0.34379 deep 0.57034 pan -0.09375
 PERF 31.7464 snare amp 0.05567 tone 0.15 crunch 0.34371 deep 0.57027
 PERF 31.74337 hat amp 0.02883 decay 0.03 pan -0.38 crunch 0.34371 deep 0.57027 organic 1.0
 PERF 31.73628 vox freq 220.0 dur 0.13274 amp 0.3583 vowel 0.0 pan 0.3 scoop 0.47056 crunch 0.34371 deep 0.57027
@@ -971,7 +971,7 @@ PERF 31.8662 hat amp 0.20382 decay 0.02269 phaser 0.154 phHz 4715.80324 crunch 0
 PERF 31.86972 hat amp 0.03867 decay 0.03 pan -0.38 crunch 0.34364 deep 0.57021 organic 1.0
 PERF 31.85841 organ amp 0.02389 dur 0.84956 attack 1.27434 rel 1.06195 pan -0.45 freqs 195.99772/220.0/277.18263 crunch 0.34364 deep 0.57021 organic 0.13883
 PERF 31.85841 organ amp 0.01194 dur 0.84956 attack 1.27434 rel 1.06195 pan 0.45 freqs 391.99544/440.0/554.36526 crunch 0.34364 deep 0.57021 organic 0.13883
-PERF 31.87006 melodica freq 440.0 dur 0.9292 amp 0.29261 crunch 0.34364 deep 0.57021
+PERF 31.87006 melodica freq 440.0 dur 0.9292 amp 0.29261 crunch 0.34364 deep 0.57021 pan 0.31875
 PERF 32.011 hat amp 0.02534 decay 0.03 pan -0.38 crunch 0.34356 deep 0.57015 organic 1.0
 PERF 32.13533 hat amp 0.34362 decay 0.02268 phaser 0.154 phHz 4269.07856 crunch 0.34349 deep 0.57008 organic 0.13855
 PERF 32.13254 hat amp 0.05052 decay 0.05 pan -0.38 crunch 0.34349 deep 0.57008 organic 1.0

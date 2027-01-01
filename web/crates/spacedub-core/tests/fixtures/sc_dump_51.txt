@@ -364,6 +364,8 @@ DUMP gesture smear smear  624-640  1.3333333333333
 DUMP gesture ghost snare ghost  631-636    
 DUMP gesture throw snare to echo snare.throw_echo 631-634    
 DUMP gesture recede recede  640-704 [ hat ]   
+DUMP gesture ride skeleton  640-704 [ snare, stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal voice  640-704   0.23918584559075 
 DUMP gesture throw stab to echo stab.throw_echo 646-649    
 DUMP gesture set kick thinned kick.hpf 655-661    
 DUMP gesture throw kick to chamber kick.throw_chamber 655-658    
@@ -405,5 +407,6 @@ DUMP gesture airlock airlock  1536-1600
 DUMP lean feel_crunch 0.452
 DUMP lean bass_presence 0.534
 DUMP lean x_warm_crunch 0.888
-DUMP this track: cleaner, warmer grit, more bass presence
+DUMP lean echo.pingpong 0.504
+DUMP this track: cleaner, warmer grit, more bass presence, less ping-pong
 DUMP end

@@ -404,7 +404,9 @@ DUMP gesture ghost skank ghost  1203-1208
 DUMP gesture throw skank to chamber skank.throw_chamber 1203-1206    
 DUMP gesture news mc  1220-1256   0.68881080191993 0.5862194768089
 DUMP gesture throw mc to echo news.throw_echo 1246-1260    
+DUMP gesture ride bass and voice  1280-1344 [ kick, snare, hat, perc, stab, skank, organ ]   
 DUMP gesture strike strike  1280-1281    
+DUMP gesture reveal voice  1280-1344   0.092491954142457 
 DUMP gesture throw snare to echo snare.throw_echo 1303-1306    
 DUMP gesture mute chordsout  1344-1408 [ stab, skank, organ ]   
 DUMP gesture reveal drone  1344-1408   0.10867399075472 
@@ -461,5 +463,6 @@ DUMP lean x_squelch 0.164
 DUMP lean bass_presence 0.245
 DUMP lean x_super 0.749
 DUMP lean x_space_chop 0.297
-DUMP this track: less squelch, crunchier, a barer bass, more supersaw, space chopped softer, the Hijaz scale
+DUMP lean x_resonator 0.4
+DUMP this track: less squelch, crunchier, a barer bass, more supersaw, space chopped softer, singing drums, the Hijaz scale
 DUMP end

@@ -365,6 +365,8 @@ DUMP gesture smear smear  368-384  1.3333333333333
 DUMP gesture brake tape brake  368-384  1.8012558430439  
 DUMP gesture throw snare to echo snare.throw_echo 375-378    
 DUMP gesture throw hat to echo hat.throw_echo 383-386    
+DUMP gesture ride skeleton  384-448 [ snare, stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal voice  384-448   0.0057489066411503 
 DUMP gesture set kick thinned kick.hpf 447-453    
 DUMP gesture throw kick to echo kick.throw_echo 447-450    
 DUMP gesture recede recede  448-576 [ hat ]   
@@ -380,6 +382,8 @@ DUMP gesture runaway runaway into the return  632-640
 DUMP gesture swell chords phaser swell x_phase_chords 672-704  0.52  
 DUMP gesture set kick thinned kick.hpf 703-709    
 DUMP gesture throw kick to echo kick.throw_echo 703-706    
+DUMP gesture ride drums and lead  768-832 [ stab, skank, organ, bass, growl, mid ]   
+DUMP gesture reveal melodica  768-832   0.17739498111298 
 DUMP gesture throw growl to echo growl.throw_echo 783-786    
 DUMP gesture strike strike  800-801    
 DUMP gesture mute subout  832-960 [ bass ]   
