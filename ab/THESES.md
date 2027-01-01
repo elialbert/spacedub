@@ -1127,7 +1127,18 @@ with it, from one step before the drop (a ride of shape 4): the bar
 measures -45 dB below 120 Hz where the drop is -14, the one included,
 and the band lands a bar late.
 
-**Asked for and not built**: dubstep's bass overhauled (q311); bass styles
+**Dubstep's bass, built 2027-01-01 (q349 to q351 ask).** `x_bass_dirt`
+("Dirt", at 0 everywhere): the reese layer's notes become a driven
+voice through moving vowel filters, a different gesture on each note
+in a riff of four bars (`spec.md`, "Dirt"). Asked on `dubstep` at 50%,
+100% and 100% with the layer at full; on `dubstep wobble` at 60% and
+100%; and on another day's `dubstep` track at 100%. Found on the way:
+on `dubstep` the older character strip (`growl`) is nearly silent
+(30 dB off its fader moves the mix by -48 dB), so what he called
+cheesy was the body and the reese. If he picks one, it goes into both
+presets and the question of the wobble's score under it is next.
+
+**Asked for and not built**: bass styles
 changing within a track (q314); passing notes between chords that
 share a note (q310); the chopper's amount moving more inside a track
 (q319).

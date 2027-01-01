@@ -5,36 +5,36 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
-## Handoff (2027-01-01, 10:30)
+## Handoff (2027-01-01, midday)
 
 `main` is clean and pushed (`VISUALIZER_SPEC.md` is untracked and not
-this session's: Eli or another session wrote it at 10:06; ask before
-touching it). The A/B queue is empty and `state/ab-seen` is level.
-The dev engine is stopped; the live engine is off (`state/off`, his
-doing) and the panel was restarted at 09:30. Tests: 230 pass, parity
-and safety in them.
+an agent's of these sessions: Eli said to ignore it). Four questions
+wait on the A/B page: q348 (the fakeout) and q349 to q351 (dubstep's
+bass). The dev engine is stopped; the live engine is off (`state/off`,
+his doing) and loads all of this when he starts it. Tests: 231 pass,
+parity and safety in them, and the extended bass limits.
 
-**Start at "Next" below.** Its first list is what he asked for in
-q286 to q347 and was not built, in the order he would feel it:
+Built this session, both engines, neither heard:
 
-1. **The fakeout without the bass note at its front** (q291). His
-   words are in `ab/THESES.md` (search "q291"). The rebuild after q262
-   put the bass on the one; he wants the fakeout and no bass hit
-   there. The two clips of q291 sounded the same to him: render them
-   again (`scripts/ab.py render q291`) and `spacedub-cli diff` them
-   before changing anything, since a fakeout that does nothing is a
-   fault of its own.
-2. **Dubstep's bass** (q311): "cheesy regardless. the bass needs an
-   overhaul. more driven and dirty without being overdriven to
-   static. more complex." A build, then A/B on `dubstep` and
-   `dubstep wobble`.
-3. Bass styles changing **within** a track (q314, tech house);
+- **The fakeout** (q291): the whole band is down for the bar, the bass
+  with it, from a step before the drop (a ride of shape 4), so nothing
+  plays on the one. `ab/THESES.md` has why q291's clips sounded alike.
+- **Dirt** (`x_bass_dirt`, q311; `spec.md`, "Dirt"): the reese layer's
+  notes as a driven voice that speaks, a gesture a note. At 0 on every
+  preset until he answers q349 to q351; then it goes into `dubstep`
+  and `dubstep wobble` at what he picks (and the fixtures after:
+  `scripts/post-fixtures.py stale`).
+
+**Next**, in the order he would feel it:
+
+1. Read his answers (`scripts/ab.py wait`) and act on them.
+2. Bass styles changing **within** a track (q314, tech house);
    passing notes between chords that share a note (q310, dub plate);
    the chopper's amount moving more inside a track (q319).
-4. A/B questions on what was extended to 37 presets without his ear
-   (`ab/THESES.md`, last section, "Extended" and "Guesses"): the
-   largest changes first, which are Free bass at full on the roots
-   dub list and the turnaround every fourth bar.
+3. A/B questions on what was extended to 37 presets without his ear
+   (`ab/THESES.md`, "Extended" and "Guesses"): the largest changes
+   first, which are Free bass at full on the roots dub list and the
+   turnaround every fourth bar.
 
 **Learned today, and easy to trip on:**
 
@@ -47,6 +47,13 @@ q286 to q347 and was not built, in the order he would feel it:
   the feel a riddim is written with (`track_feel` in `lean.rs`,
   `leanFeel` in `desk.scd`), never through the desk: set on the desk
   it deals the whole day again at every track.
+- One note of a voice from both engines, compared, with no engine
+  running: `cd panel && uv run --frozen python ../scripts/dev-voices.py
+  ../scripts/voices/batch8.txt OUTDIR`. A new voice matched to 0.2 dB
+  the first time by writing it from SuperCollider's own UGens
+  (`bpf`, `lpf`, `LeakDc`, `Sine::next_pm`).
+- On `dubstep` the `growl` strip is nearly silent: its fader is no
+  way to change that preset's bass.
 - "DUMP this track:" is in the parity dumps, so the words a track
   says must be the same string in both engines.
 
@@ -395,20 +402,14 @@ sound at the peak of drops in eg house genres is too common".
 
 ## Next
 
-The A/B queue is empty: q286 to q347 are answered (2027-01-01,
-morning) and in the presets, with the bass's wander built for them
-(`x_bass_free`, Wander on Unlock, More notes and the turnaround,
-`feel_bass_d`; `spec.md`, "More variety in the bass's notes"; the
-last two sections of `ab/THESES.md` have every answer, what went into
-which preset, what was extended to the families and the agent's
-guesses). 37 presets changed, none heard. The live engine was off
-(`state/off`) and loads it at his next Start.
+q286 to q347 are answered (2027-01-01, morning) and in the presets,
+with the bass's wander built for them (`spec.md`, "More variety in the
+bass's notes"; the last sections of `ab/THESES.md` have every answer,
+what went into which preset, what was extended to the families and
+the agent's guesses). 37 presets changed, none heard. q348 to q351
+wait for him (the handoff at the top).
 
-First, from those answers, not built: the fakeout without the bass
-note at its front (q291: the rebuild went the wrong way, and the two
-clips sounded the same to him, which wants looking at); dubstep's
-bass overhauled, "more driven and dirty without being overdriven to
-static. more complex" (q311); bass styles changing within a track
+From those answers, not built: bass styles changing within a track
 (q314); passing notes between chords that share a note (q310); the
 chopper moving more inside a track (q319). Then questions on what
 was extended without his ear. A "yes" to the chopper on a preset is

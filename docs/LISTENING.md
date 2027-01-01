@@ -30,8 +30,13 @@ stayed locked or has none.
 The fakeout is rebuilt (q348 on the A/B page): the whole band waits
 the bar, the bass with it, and nothing plays on the one at its front.
 
-Not built yet: dubstep's bass overhaul, styles changing inside a
-track.
+**Dubstep's bass is rebuilt**, behind a new dial (Dials, Bass,
+"Dirt"; at 0 on every preset until you choose). q349 to q351 on the
+A/B page ask: the reese gives its place to a driven voice that speaks,
+with a different gesture on every note. Say whether it is dirty or
+static, and whether the gestures are a riff or a mess.
+
+Not built yet: styles changing inside a track.
 
 ## 2027-01-01: the bell, and a sweep for bugs
 

@@ -1684,6 +1684,9 @@ impl Controller {
         let wob_fm = wob_on && share(x_wob_fm, 8, 347.0);
         let wob_fig = ((hash_m(r.seed, 0.0, 349.0) * 3.0).floor() as usize).min(2);
         let sq_art = x_layer > 0.0 && x_kind == 3.0 && share(x_sq_art, 2, 353.0);
+        // Dirt (`x_bass_dirt`): the reese layer's notes are a driven voice
+        // that speaks (`engine/seq.scd` says what is drawn for a note).
+        let x_dirt = if x_layer > 0.0 && x_kind == 2.0 { self.get("x_bass_dirt") } else { 0.0 };
         // (Deep space, `feel_bass` 20: the answers have more of their
         // harmonics than the anchor.)
         let space_bass = r.feel.map(|f| f[3] == 20.0).unwrap_or(false);
@@ -2354,6 +2357,19 @@ impl Controller {
                 }
                 if sq_art {
                     p[np::SQ_ART] = if stab { 1.0 } else { 2.0 };
+                }
+                if x_dirt > 0.0 {
+                    let key = (if bar.rem_euclid(8) == 7 { 7 } else { bar.rem_euclid(4) } * 16) as f64 + e[0];
+                    let h = hash_m(r.seed, key, 367.0);
+                    let mut art = ((h * 6.0).floor() as usize).min(5);
+                    if e[2] < 2.0 {
+                        art = [0, 3, 4][art % 3];
+                    }
+                    let per = [4.0, 2.0, 8.0 / 3.0, 4.0 / 3.0][((((h * 377.3) % 1.0) * 4.0).floor() as usize).min(3)];
+                    p[np::D_AMT] = x_dirt as f32;
+                    p[np::D_ART] = art as f32;
+                    p[np::D_VOW] = ((((h * 61.7) % 1.0) * 4.0).floor() as usize).min(3) as f32;
+                    p[np::D_RATE] = (1.0 / (per * step_dur)) as f32;
                 }
                 self.note(voice::HOUSE_BASS, t, p);
             }

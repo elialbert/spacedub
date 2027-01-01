@@ -3717,6 +3717,53 @@ is built, with a dial that rests at 0, where everything is as it was.
 Tests: `tests/suite/leftovers.rs`; `parity.rs` cases 99 to 101 and
 passage 120 (the relay's script and the sequence waiting).
 
+### Dirt: the reese's place taken by a voice that speaks (2027-01-01)
+
+Eli, of `dubstep` (q311): "cheesy regardless. the bass needs an
+overhaul. more driven and dirty without being overdriven to static.
+more complex." Built in both engines behind one dial, `x_bass_dirt`
+(Dials, Bass, "Dirt"), at 0 on every preset: there the reese is as it
+was, sample for sample. Heard only in A/B clips (q349 to q351).
+
+With the bass layer a reese and the dial up, every note of the layer is
+another voice (`sdHouseBass` in `band.scd`, `HouseBass` in
+`dsp/band.rs`):
+
+- **Driven twice, and its top taken off.** Two sines, the note and its
+  octave, a hair apart on the two sides (0.4% each way), bent by a
+  third sine at the note. Driven to one side, through two formants and
+  a low-pass for the chest, driven again, then a low-pass at 5.2 kHz
+  (lower with Deeper) so that the drive is grit and not hiss. It takes a
+  fifth of Crunchier where the reese takes a half: held samples over
+  the drive are the static he did not want. The dial is how hard both
+  drives push and how far the sines are bent.
+- **It speaks.** The two formants move between two vowels as a mouth
+  opens, one pair of four for the note.
+- **More complex: a gesture a note.** How the mouth moves is one of
+  six: out and part of the way back (a "yoi"), a wobble in time (a
+  quarter, an eighth, or their triplets), held and slowly opening with
+  the octave below roughening it (a growl), opening, closing, and a
+  stutter at twice the wobble's rate. A note draws its gesture, vowels
+  and rate from where it is in four bars, so the four bars are a riff
+  that comes round, and the last bar of every eight draws its own. A
+  note under two sixteenths has one of the three gestures that need no
+  time. The reese's own movement and the wobble's score are not used
+  on such a note.
+
+Measured, one note of each gesture against the moving reese at the same
+arguments (`scripts/voices/batch8.txt`, both engines offline): the two
+engines within 0.2 dB in every band; the peak within 1 dB of the
+reese's; under 160 Hz never more than the reese (-29 to -38 dB against
+-29.2), so nothing more for the sub, and it goes through the layer's
+two high-passes at 85 Hz and its clip as the reese does; 1 to 2.5 kHz
+20 dB over the reese, and 6 kHz up under it. In 16 bars of `dubstep`
+the mix under 70 Hz is the same to 0.1 dB with the dial at full.
+
+Tests: `bass::dirt_is_on_every_reese_note_as_a_riff_and_moves_nothing_else`;
+`parity.rs` passage 121 (the notes from both engines); and Dirt at
+full with everything heavy on `dubstep` and `dubstep wobble` in
+`more_bass_stays_inside_the_limits` (extended; it passes).
+
 ## 7. The riddim
 
 A riddim is the unit of composition. It is generated whole from a single seed

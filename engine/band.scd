@@ -48,6 +48,12 @@
 	// The articulated square's level over the plain one's, a stab's and
 	// a held note's: its short front and closing filter peak lower.
 	var artLevel = [1, 1.4, 1.1];
+	// Dirt (`x_bass_dirt`): its vowels (the first and second formant
+	// with the mouth shut, and with it open), how much of the octave
+	// below roughens each of the six gestures, how far each gesture's
+	// level follows its mouth, and its level.
+	var dirtVowels = [[320, 800, 750, 1200], [450, 850, 300, 2300], [700, 1100, 520, 1850], [480, 1350, 850, 1600]];
+	var dirtRough = [0, 0, 1, 0.3, 0.3, 0], dirtPulse = [0.2, 0.5, 0, 0.3, 0.3, 0.7], dirtLevel = 0.36;
 	// The wobble's score (`x_wobble`; MORE_BASS.md): three figures of two
 	// bars, each with a second form for the last two bars of eight, the
 	// turnaround. A figure is nine gestures, each [the sixteenth it
@@ -526,6 +532,20 @@
 	// speaks them, two sines bent by two more (the note's octave bent by
 	// the note, and its twelfth by the octave), driven, and high-passed
 	// at 220 Hz after the drive.
+	// `dirt` (`x_bass_dirt`; Eli, 2027-01-01, of dubstep's bass: "more
+	// driven and dirty without being overdriven to static. more
+	// complex") puts another voice in the reese's place, one that
+	// speaks: two sines, the note and its octave, a hair apart on the
+	// two sides and bent by a third at the note, more as its mouth
+	// opens; driven to one side; through two formants that move with
+	// the mouth and a low-pass for its chest; driven again, with its
+	// top taken off at 5.2 kHz so that the drive is grit and not hiss.
+	// It takes a fifth of the crunch, for the same reason. `dart` is
+	// the note's gesture, which is how the mouth moves: 0 out and part
+	// of the way back, 1 a wobble at `drate` Hz, 2 held and slowly
+	// opening with the octave below roughening it (the growl), 3
+	// opening, 4 closing, 5 a stutter at twice `drate`. `dvow` is the
+	// pair of vowels it moves between. At 0 the reese is as it was.
 	// `art` (`x_square_art`) is the square articulated: 1 a stab, 2 a
 	// held note. It starts in 3 ms and ends in 25, its filter closes
 	// from sixteen times the note to five in 30 ms, a stab falls to
@@ -533,7 +553,7 @@
 	// of the crunch. At 0 the square is as it was.
 	SynthDef(\sdHouseBass, { |out = 0, freq = 98, from = 98, slide = 0.03, amp = 1, dur = 0.2, kind = 0,
 			attack = 0.004, deep = 0, crunch = 0, tail = 0, move = 0, shape = 0, rate = 2,
-			fig = 0, pos = 0, fm = 0, art = 0|
+			fig = 0, pos = 0, fm = 0, art = 0, dirt = 0, dart = 0, dvow = 0, drate = 2|
 		var hold = dur.max(0.04), dark = 1 - (deep * 0.4), loF = lowest * 2;
 		var f = (XLine.kr(from.max(loF), freq.max(loF), slide.max(0.001))
 			* (1 - (tail.clip(0, 1) * 0.06 * EnvGen.kr(Env([0, 0, 1], [hold * 0.55, (hold * 0.45) + 0.1], 2))))).max(loF);
@@ -584,10 +604,27 @@
 				* EnvGen.ar(Env([1, 0], [(hold + 0.12).clip(0.12, 0.45)], -4)))
 			+ (BPF.ar(WhiteNoise.ar, 1100, 0.5) * EnvGen.ar(Env.perc(0.0005, 0.012)) * 0.6)
 			+ (SinOsc.ar(lf * 3.01) * EnvGen.ar(Env.perc(0.0005, 0.03)) * 0.25);
-		var sig = Select.ar(kind.round.clip(0, 4), [(organ * 0.5) ! 2, (pluck * 0.9) ! 2, reese + (answer ! 2),
+		var dOn = (dirt > 0) * ((kind.round - 2).abs < 0.5), dd = dirt.clip(0, 1), dA = dart.round.clip(0, 5), dSm = { |x| x * x * (3 - (2 * x)) };
+		var dM = Select.kr(dA, [
+			dSm.((ph / 0.35).min(1)) * (1 - (0.6 * dSm.(((ph - 0.45) / 0.55).clip(0, 1)))),
+			0.5 - (0.5 * (2pi * drate * secs).cos),
+			0.45 + (0.2 * ph),
+			ph * ph,
+			(1 - ph) * (1 - ph),
+			dSm.(0.5 - (0.5 * (2pi * 2 * drate * secs).cos))]);
+		var dV = 4.collect { |j| Select.kr(dvow.round.clip(0, 3), dirtVowels.collect { |v| v[j] }) };
+		var dF1 = dV[0] * ((dV[2] / dV[0]) ** dM), dF2 = dV[1] * ((dV[3] / dV[1]) ** dM);
+		var dPm = SinOsc.ar(f) * (0.8 + (2.2 * dd)) * (0.3 + (0.7 * dM)) * (1 + (Select.kr(dA, dirtRough) * 0.6 * SinOsc.ar(f * 0.5)));
+		var dirty = [0.996, 1.004].collect { |k|
+			var car = SinOsc.ar(f * k, dPm) + (SinOsc.ar(f * k * 2, dPm * 0.6) * 0.5);
+			var t = (car * (1 + (3 * dd))).tanh, y = LeakDC.ar(t + (0.25 * t * t), 0.995);
+			var filt = (BPF.ar(y, dF1, 0.3) * 1.6) + (BPF.ar(y, dF2, 0.2) * 1.2) + (LPF.ar(y, 240 + (500 * dM)) * 0.6);
+			LPF.ar((filt * (1.5 + (3.5 * dd))).tanh, 5200 * dark);
+		} * (1 - (Select.kr(dA, dirtPulse) * (1 - dM))) * dirtLevel;
+		var sig = Select.ar(kind.round.clip(0, 4), [(organ * 0.5) ! 2, (pluck * 0.9) ! 2, ((reese + (answer ! 2)) * (1 - dOn)) + (dirty * dOn),
 			(square * squareLevel) ! 2, (logDrum * logLevel) ! 2]);
 		sig = HPF.ar(HPF.ar(sig, 85), 85);
-		sig = crunchFn.((sig * env * amp * 0.5).tanh, crunch * Select.kr(arted, [0.5, 0.15]), 4000);
+		sig = crunchFn.((sig * env * amp * 0.5).tanh, crunch * Select.kr(arted, [Select.kr(dOn, [0.5, 0.2]), 0.15]), 4000);
 		// (Turned over: two high-passes at 85 Hz put the layer's lowest
 		// octave half a turn ahead of the body's own harmonics there, and
 		// the sum was less than the body alone. BUGS.md, 51.)

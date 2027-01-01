@@ -451,6 +451,7 @@ impl Desk {
         }
         d.dial("x_break_pitch", Func::None);
         d.dial("x_reese_move", Func::None);
+        d.dial("x_bass_dirt", Func::None);
         // The pad and the rave stabs: see `play_step`.
         d.dial("x_pad", Func::None);
         d.dial("x_rave", Func::None);

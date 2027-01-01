@@ -382,6 +382,12 @@ pub mod np {
     pub const R_FM: usize = 18;
     /// The square articulated (`x_square_art`): 1 a stab, 2 a held note.
     pub const SQ_ART: usize = 13;
+    /// Dirt (`x_bass_dirt`): how much, the note's gesture, its vowels and
+    /// the gesture's rate in Hz.
+    pub const D_AMT: usize = 20;
+    pub const D_ART: usize = 21;
+    pub const D_VOW: usize = 22;
+    pub const D_RATE: usize = 23;
     pub const BRIGHT: usize = 13;
     pub const VOWEL: usize = 7;
     pub const SCOOP: usize = 8;
@@ -469,6 +475,10 @@ pub fn arg_slot(voice: &str, name: &str) -> Option<usize> {
         "fig" => np::R_FIG,
         "pos" => np::R_POS,
         "art" => np::SQ_ART,
+        "dirt" => np::D_AMT,
+        "dart" => np::D_ART,
+        "dvow" => np::D_VOW,
+        "drate" => np::D_RATE,
         "fmRatio" => if acid { np::ACID_FM_RATIO } else { np::FM_RATIO },
         "phaser" => np::PHASER,
         "phHz" => np::PH_HZ,

@@ -690,6 +690,8 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 119, preset: "dubstep", unix: 1798315200.0, bar: 16, bars: 48, sets: &[("x_bass_notes", 1.0), ("x_chords_more", 1.0), ("x_bass_unlock", 0.8), ("x_key", 1.0)] },
     // The acid line waiting its turns in a wide relay.
     Passage { n: 120, preset: "techno", unix: 1798315200.0, bar: 16, bars: 48, sets: &[("x_relay", 1.0), ("x_relay_wide", 1.0), ("x_seq", 0.8), ("x_melodica", 1.0)] },
+    // Dirt: a gesture, a pair of vowels and a rate on every reese note.
+    Passage { n: 121, preset: "dubstep", unix: 1798315200.0, bar: 24, bars: 16, sets: &[("x_bass_dirt", 0.7)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

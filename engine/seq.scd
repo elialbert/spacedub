@@ -1356,6 +1356,24 @@
 			[\move, xReese, \shape, 4, \rate, 1 / stepDur, \fig, (hashM.(riddim[\seed] ? 0, 0, 349) * 3).floor.asInteger.min(2),
 				\fm, if(wobFm) { 1 } { 0 }] } { reese };
 		var sqArt = (xLayer > 0) and: { xKind == 3 } and: { share.(xSqArt, 2, 353) };
+		// Dirt (`x_bass_dirt`): the reese layer's notes are a driven voice
+		// that speaks (band.scd), by as much as the dial. Each note draws
+		// a gesture of six, a pair of vowels of four and a rate for the
+		// gestures that wobble (a quarter, an eighth, or their triplets),
+		// from where it is in four bars: so the four bars are a riff and
+		// come round again, but for the last bar of every eight, which
+		// draws its own. A note under two sixteenths has one of the three
+		// gestures that need no time. At 0 every note is as it was.
+		var xDirt = if((xLayer > 0) and: { xKind == 2 }) { get.(\x_bass_dirt) ? 0 } { 0 };
+		var dirtArgs = { |e|
+			if(xDirt <= 0) { [] } {
+				var h = hashM.(riddim[\seed] ? 0, (if((bar % 8) == 7) { 7 } { bar % 4 } * 16) + e[0], 367);
+				var art = (h * 6).floor.asInteger.min(5);
+				if(e[2] < 2) { art = [0, 3, 4][art % 3] };
+				[\dirt, xDirt, \dart, art, \dvow, (((h * 61.7) % 1) * 4).floor.asInteger.min(3),
+					\drate, 1 / ([4, 2, 8 / 3, 4 / 3][(((h * 377.3) % 1) * 4).floor.asInteger.min(3)] * stepDur)];
+			};
+		};
 		// (Deep space, `feel_bass` 20: the answers have more of their
 		// harmonics than the anchor, so that their rhythm is heard on
 		// small speakers.)
@@ -1780,7 +1798,7 @@
 					note.(\houseBass, t, [\freq, hz * mult, \from, from * mult, \slide, slide,
 						\dur, if(stab) { (bodyDur * 0.62).max(0.05) } { bodyDur },
 						\amp, effLv * trim * effDyn * xLayer, \kind, xKind, \attack, attack.min(0.02), \tail, tail] ++ tone ++ wobArgs
-						++ if(wobOn) { [\pos, ((bar % 8) * 16) + e[0]] } { [] } ++ if(sqArt) { [\art, if(stab) { 1 } { 2 }] } { [] });
+						++ if(wobOn) { [\pos, ((bar % 8) * 16) + e[0]] } { [] } ++ if(sqArt) { [\art, if(stab) { 1 } { 2 }] } { [] } ++ dirtArgs.(e));
 				};
 				lastBass = hz;
 				slideNext = b2;
@@ -2994,6 +3012,7 @@
 			[\x_break, \x_break_double, \x_break_kind, \x_break_chop, \x_break_swing, \x_break_grit, \x_break_squash].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			ctx[\deskAdd].(\x_break_pitch, -12, 12, 0, { });
 			ctx[\deskAdd].(\x_reese_move, 0, 1, 0, { });
+			ctx[\deskAdd].(\x_bass_dirt, 0, 1, 0, { });
 			// The pad and the rave stabs: see playStep.
 			ctx[\deskAdd].(\x_pad, 0, 1, 0, { });
 			ctx[\deskAdd].(\x_rave, 0, 1, 0, { });
