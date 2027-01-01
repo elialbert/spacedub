@@ -15,6 +15,9 @@
      ?preset=NAME ?world=ID (test_card too) ?look=0..5 ?tier=0..2 (locked there)
      ?soft= ?motion= ?detail= (0..1, 0..1.5, 0..1.5) ?pin=1 ?gray=1
      ?spark=mix|motes|bokeh|petals|off   what the Optical Desk floats over itself
+     ?tone=1          a tune for the page to hear (there is no sound here): one tone
+                      stepping up and down five notes, a note every two steps, so that
+                      what goes by the heard pitch (fs.audio) can be seen
      ?form=0..1       Flow held as a field (0) or a form (1)
      ?move=ID         Flow's journey held on one scene (lens mirage canopy
                       bloom veils glass nave zion ferro); world=flow_ID is
@@ -65,7 +68,12 @@ const time = () => {
   return clock;
 };
 const preset = q.get('preset') || 'zion orbit', sig = signatureOf(preset, {}, FIXTURE.seed);
-const source = { now: () => ({ rel: relNow(), playing: q.get('stop') !== '1' }), inputs: () => ({ desk: { x_versions: num('versions', 1) }, cond: {}, meters: null, strips: null }) };
+// ?tone=1: what an analyser would give for one clear tone over a low floor.
+const TUNE = [12, 15, 17, 19, 22, 24, 22, 19, 17, 15, 12, 10];
+const tone = q.get('tone') !== '1' ? null : { fftSize: 2048, frequencyBinCount: 1024, context: { sampleRate: 48000 },
+  getByteFrequencyData(b) { const c = 220 * Math.pow(2, TUNE[Math.floor(Math.max(0, relNow()) / stepSec / 2) % TUNE.length] / 12) / (48000 / 2048); for (let i = 0; i < b.length; i++) b[i] = Math.max(24, Math.round(215 * Math.exp(-((i - c) * (i - c)) / 1.5))); } };
+const inp = { desk: { x_versions: num('versions', 1) }, cond: {}, meters: null, strips: null, analyser: tone };
+const source = { now: () => ({ rel: relNow(), playing: q.get('stop') !== '1' }), inputs: () => inp };
 e = await createEngine(document.getElementById('root'), source, {
   time, tier: q.has('tier') ? +q.get('tier') : undefined, lock: q.has('tier'), samples: off.includes('msaa') ? 0 : undefined, stats: q.get('stats') === '1',
   forceFallback: q.get('fallback') === '1', look: q.has('look') ? +q.get('look') : undefined, reducedMotion: q.get('reduced') === '1', roll: q.has('roll') ? +q.get('roll') : undefined, scale: q.has('scale') ? +q.get('scale') : undefined });

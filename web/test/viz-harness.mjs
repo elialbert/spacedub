@@ -343,6 +343,32 @@ try {
     check(errors.length === 0 && (want ? n > 3 : n === 0), `sparks, ${kind}`, `${n} in the air` + (errors.length ? ' | ' + errors[0] : ''));
     await shot('desk-sparks-' + kind);
   }
+  // The hats are rain: one just fallen is a ring in flight, and the fixture's four a bar keep two or three going.
+  await open(`${DESK}&tier=1&bar=17.17`);
+  await frames(95);
+  let ws1 = await js(`return window.viz.worldState();`);
+  check(errors.length === 0 && ws1.drops >= 2 && ws1.section === 2, 'a hat that has just fallen is a ring on the liquid', `${ws1.drops} rings in flight, section ${ws1.section}`);
+  // Pitch is a place: the bass's heavy body is somewhere else for another note, and its colour is turned.
+  const b0 = async q => (await open(`${DESK}&tier=1&${q}`), await frames(95), (await js(`return window.viz.worldState();`)).bodies[0]);
+  const lowNote = await b0('bar=16.2'), highNote = await b0('bar=16.62');
+  check(Math.hypot(highNote[0] - lowNote[0], highNote[1] - lowNote[1]) > 0.08 && Math.abs(highNote[2] - lowNote[2]) > 0.05, 'the bass\'s body goes to its note\'s place, and its colour turns with it', `(${lowNote.map(v => v.toFixed(2))}) on the root, (${highNote.map(v => v.toFixed(2))}) a fourth up`);
+  // The tune, heard: the lead's body is higher for a higher note.
+  const b2 = async q => (await open(`${DESK}&tier=1&tone=1&${q}`), await frames(95), (await js(`return window.viz.worldState();`)).bodies[2]);
+  const t1 = await b2('bar=18.05'), t2 = await b2('bar=18.68');
+  check(errors.length === 0 && t2[1] - t1[1] > 0.1, 'with a tune to hear, the lead\'s body rises as the tune does', `${t1[1].toFixed(2)} on the low note, ${t2[1].toFixed(2)} an octave up`);
+  // The sections: played through three of them, the view has been to three places, and no body has left the frame.
+  await size(480, 270);
+  await open(`${DESK}&tier=0&bar=14&play=1&hz=15&motion=1.5`);
+  const seen = new Set(); let out = 0, worst = 0;
+  for (let n = 0; n < 40; n++) {
+    await frames((await stats()).drawn + 12);
+    const w = await js(`return window.viz.worldState();`);
+    seen.add(w.section + ':' + w.pan.map(v => v.toFixed(1)).join(','));
+    for (const b of w.bodies) { const over = Math.max(Math.abs(b[0]) - w.half[0], Math.abs(b[1]) - w.half[1]); if (!(over < 0.4)) out++; if (over > worst) worst = over; }
+  }
+  const secs = new Set([...seen].map(x => x.split(':')[0]));
+  check(errors.length === 0 && secs.size >= 3 && out === 0, 'played through three sections of the track with the dial all the way up, every body stays by the frame', `sections ${[...secs].join(', ')}; the furthest out ${worst.toFixed(2)}` + (errors.length ? ' | ' + errors[0] : ''));
+  await size(960, 540);
   // Four tracks of one preset: four paintings.
   const plates = [];
   for (const sd of [11, 2222, 333333, 44444444]) {

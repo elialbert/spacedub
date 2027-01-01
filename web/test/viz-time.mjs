@@ -206,5 +206,48 @@ const even = (hz, offset, from, to) => { const out = []; for (let i = Math.round
   check(subOnly && flux > 0.9 && f.audio.pres > 0.8 && f.audio.sub < 0.1 && f.audio.centroid > 0.7 && f.audio.melFlux < 0.1, 'with one: five bands, how bright the middle is, and what came in new', `presence ${f.audio.pres.toFixed(2)}, brightness ${lowC.toFixed(2)} to ${f.audio.centroid.toFixed(2)}, flux ${flux.toFixed(2)}`);
 }
 
+// ---- pitch, and the track's sections ----
+{
+  const { BASS } = await import(pathToFileURL(path.join(viz, 'director.js')));
+  // The bass's notes are attacks too, each with its pitch, from the phrase its block plays.
+  let d = fresh(), f = null;
+  for (let t = bar(16); t < bar(16) + 0.6; t += 1 / 60) f = d.frame(t, true, 1 / 60, {});
+  const b16 = f.events.filter(e => e.live && e.voice === BASS && e.at >= bar(16) - 1e-6);
+  check(b16.length > 0 && b16[0].pitch === 0 && b16[0].dur === 6 && f.notes.bassSemi === 0 && f.notes.bassStep === 16 * 16, 'a bass note is an attack with its pitch and its length, from its block\'s own phrase', b16.length ? `pitch ${b16[0].pitch}, length ${b16[0].dur}` : 'none');
+  d = fresh();
+  for (let t = bar(8) + 0.5; t < bar(8) + 1.2; t += 1 / 60) f = d.frame(t, true, 1 / 60, {});
+  check(f.notes.bassSemi === 7 && f.events.some(e => e.live && e.voice === BASS && e.pitch === 7 && e.v > 0.5), 'and the note sounding says how high it is', `${f.notes.bassSemi}`);
+  // A chord's attack has the chord's root; after the key moves, both move with it.
+  f = fresh().frame(bar(19) + 0.2, true, 1 / 60, {});
+  const c19 = f.events.find(e => e.live && e.voice === CHORD && e.at >= bar(19) - 1e-6);
+  const g = fresh().frame(bar(55) + 0.2, true, 1 / 60, {});
+  check(f.future.chordRoot === 5 && f.future.chordSpan === 10 && c19 && c19.pitch === 5 && g.future.chordRoot === 10, 'a chord says its root, and a change of key moves it', `${f.future.chordRoot}, then ${g.future.chordRoot}`);
+  // The plan's block: which, and how far in.
+  f = fresh().frame(bar(34.5), true, 1 / 60, {});
+  check(f.block.i === 4 && f.block.n === 9 && f.block.bass === 1 && f.block.dyn === 1 && Math.abs(f.block.into - 2.5) < 1e-6, 'the block of the plan the listener is in, and how far into it', `block ${f.block.i}, ${f.block.into.toFixed(2)} bars in`);
+  // The echo's repeats go by the desk's own time where it says.
+  const throwAt = 10 * 16 + 4;
+  f = fresh().frame(bar(11), true, 1 / 60, {});
+  const r3 = f.events.filter(e => e.live && e.voice === 4).map(e => e.step - throwAt).sort((a, b) => a - b);
+  f = fresh().frame(bar(11), true, 1 / 60, { desk: { 'echo.time': 2 * 15 / 124, 'echo.fb': 0.8 } });
+  const r2 = f.events.filter(e => e.live && e.voice === 4).map(e => e.step - throwAt).sort((a, b) => a - b);
+  check(r3[1] === 3 && r2[1] === 2 && r2.length > r3.length, 'an echo\'s repeats are three steps apart, or as far as the desk\'s echo time says', `${r3.slice(0, 3)} and ${r2.slice(0, 3)}`);
+  // The tune's pitch, heard: one tone among a little noise, then another a fifth up.
+  const tone = hz => ({ fftSize: 2048, frequencyBinCount: 1024, context: { sampleRate: 48000 }, hz, getByteFrequencyData(b) { const w = 48000 / 2048, c = this.hz / w; for (let i = 0; i < b.length; i++) b[i] = Math.max(20, Math.round(220 * Math.exp(-((i - c) * (i - c)) / 1.5))); } });
+  const an = tone(440);
+  d = fresh();
+  for (let t = bar(16); t < bar(16) + 0.5; t += 1 / 60) f = d.frame(t, true, 1 / 60, { analyser: an });
+  const a4 = f.audio.semi, conf = f.audio.conf;
+  an.hz = 659.26;
+  let stepped = null, t = bar(16) + 0.5;
+  for (; t < bar(16) + 1; t += 1 / 60) { f = d.frame(t, true, 1 / 60, { analyser: an }); if (f.audio.noteAge === 0 && stepped === null) stepped = f.audio.noteStep; }
+  check(Math.abs(a4 - 12) < 0.35 && conf > 0.6 && stepped !== null && Math.abs(stepped - 7) < 0.5 && Math.abs(f.audio.semi - 19) < 0.35 && f.audio.pitch > 0.4, 'the pitch of a tone is heard to the semitone, and a new note says how far it stepped', `A at ${a4.toFixed(2)}, then a step of ${stepped === null ? 'none' : stepped.toFixed(2)} to ${f.audio.semi.toFixed(2)}`);
+  // Noise alone is no pitch.
+  const noise = { fftSize: 2048, frequencyBinCount: 1024, context: { sampleRate: 48000 }, getByteFrequencyData(b) { for (let i = 0; i < b.length; i++) b[i] = 120 + ((i * 37) % 11); } };
+  d = fresh();
+  for (let t = bar(16); t < bar(16) + 0.5; t += 1 / 60) f = d.frame(t, true, 1 / 60, { analyser: noise });
+  check(f.audio.has === 1 && f.audio.conf < 0.25, 'and a sound with no tone in it has no pitch', `${f.audio.conf.toFixed(2)}`);
+}
+
 console.log(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

@@ -4,6 +4,8 @@ Status: **Next-steps specification (2027-01-01)**, written directly from Eli's f
 
 > **Built, 2027-01-01 (its first slice):** `STATE.md` says what was built, what was measured, and where the build departs from this paper and why (the bodies are lenses and not drawn wax; the paint is carried by them and not along the plate's current; nothing follows pitch; several of section 6.1 C's knobs wait).
 
+> **Built, 2027-01-01, night (a third pass, from his word on the first slice in motion):** the hats are rain on the liquid, pitch is a place and a colour (the bass's and the chords' from the score, the tune's heard through the analyser), the track's sections move the view and the current, every hit shoves the bodies, and section 6.1 C's knobs are in but the panel's second tap (6.2). `STATE.md` has it.
+
 > **Hard invariant (unchanged):** **60 fps is non-negotiable** on MacBook Pro and phone (`< 1%` late frames, zero consecutive misses, zero raymarching, zero per-frame allocations, dynamic governed resolution via `engine.js`). No thin lines, no hard polygon corners, always rich 5-tone OKLab color (never dead black, never muddy gray soup, never whiteout).
 
 ---

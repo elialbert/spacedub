@@ -467,6 +467,7 @@ export async function createEngine(root, source, opts) {
     setPin(on) { knobs.pin = !!on; },
     setSpark(v) { knobs.spark = String(v || 'mix'); },
     sparks() { return world && world.sparks || 0; },
+    worldState() { return world && world.state || null; },
     // Another mood and another scene, now (a world that reads it glides there).
     shift() { knobs.shift = (knobs.shift || 0) + 1; },
     // Any picture as the plate of a world that has one (the Optical Desk).

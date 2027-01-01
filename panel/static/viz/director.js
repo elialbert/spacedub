@@ -22,8 +22,8 @@
 // What an exponential tail of height A and time constant tau lays down
 // between the ages a and b (seconds, 0 <= a <= b).
 export const tail = (A, tau, a, b) => A * tau * (Math.exp(-a / tau) - Math.exp(-b / tau));
-export const KICK = 0, SNARE = 1, HAT = 2, CHORD = 3, ECHO = 4;
-const EV_MAX = 64, EV_KEEP = 3;
+export const KICK = 0, SNARE = 1, HAT = 2, CHORD = 3, ECHO = 4, BASS = 5;
+const EV_MAX = 96, EV_KEEP = 3;
 // [the score's loop, the voice, its slot in an id, its weight, whose strip says it is heard]
 const SOURCES = [['kick', KICK, 0, 1, 'kick'], ['snare', SNARE, 1, 1, 'snare'], ['hat', HAT, 2, 1, 'hat'], ['stab', CHORD, 3, 1, ''], ['skank', CHORD, 4, 0.85, ''], ['organ', CHORD, 5, 0.7, '']];
 
@@ -56,6 +56,8 @@ export function createDirector() {
       dropImpact: 0, dropAge: 1e9, dropSecs: 1e9, dropW: 0, returnIn: 1e9, fakeSecs: 1e9, peak: 0, half: 0, fakeHold: 0, flip: 0, small: 0,
       washDissolve: 0, airlockVoid: 0, arrive: 0, hollow: 0,
       harmonicHue: 0, keySemi: 0, chordTurn: 0, chordApproach: 0, chordIndex: 0, tension: 0, major: 0,
+      // The chord of this bar: its root in semitones above the track's root (the key with it), and how wide it is.
+      chordRoot: 0, chordSpan: 7,
       visitors: { melodica: 0, horn: 0, perc: 0, sigh: 0, siren: 0, drone: 0, voice: 0 },
     },
     fx: {
@@ -66,7 +68,14 @@ export function createDirector() {
     notes: {
       kickImpact: 0, kickAnticipate: 0, snareCrack: 0, hatShimmer: 0,
       bassPitch: 0.5, bassHold: 0, bassSlideLean: 0, chordBloom: 0,
+      // The bass note sounding: semitones above the track's root (the key
+      // moved with it), and the step it began at (-1: none yet).
+      bassSemi: 0, bassStep: -1,
     },
+    // The plan's block the listener is in (eight bars of it, as a rule):
+    // which one, its chapter, which of the bass's phrases it plays, how
+    // loud, and how many bars into it.
+    block: { i: 0, n: 1, from: 0, len: 8, chap: 0, bass: 0, dyn: 0.8, into: 0 },
     live: {
       fresh: 0, subRms: 0, peak: 0, limiterGr: 0, density: 0.5, wetness: 0.5, tension: 0.5,
       // strip: how loud each strip is now (the meters, ten a second: they
@@ -82,7 +91,14 @@ export function createDirector() {
     // (`flux` of everything, `melFlux` of the middle and the presence,
     // `airFlux` of the top). With no analyser the same names are filled
     // from the score and the meters, and the fluxes are 0.
-    audio: { has: 0, sub: 0, low: 0, mid: 0, pres: 0, air: 0, centroid: 0.5, flux: 0, melFlux: 0, airFlux: 0 },
+    // The tune's pitch, heard: the strongest single tone from 230 Hz to
+    // 2.1 kHz. `note`: the note it is on, in semitones above the A under
+    // middle C (0 to 39), and `semi` the same followed smoothly;
+    // `pitch`: the same, 0..1, followed smoothly; `conf`: how far it
+    // stands out of the rest (0: nothing to go by, and always 0 with no
+    // analyser); `noteAge`: seconds since it last moved to another note;
+    // `noteStep`: how many semitones that move was, up or down.
+    audio: { has: 0, sub: 0, low: 0, mid: 0, pres: 0, air: 0, centroid: 0.5, flux: 0, melFlux: 0, airFlux: 0, semi: 12, note: 12, pitch: 0.3, conf: 0, noteAge: 9, noteStep: 0 },
     // The attacks of the last seconds. live: in use. at: the second of the
     // track it is heard at. age: seconds since, now. a0: its age a frame
     // ago (0 where it began inside this frame; its age where it is first
@@ -91,13 +107,14 @@ export function createDirector() {
     // side, and the step of the hit it repeats.
     // sub: which chord instrument (0 stab, 1 skank, 2 organ). dur: the
     // score's third number (a hat's decay, so how open it is; a chord's
-    // length in steps). p: how hard by the plan alone; v is p where the
+    // length in steps; a bass note's). pitch: semitones above the track's
+    // root, the key with it (a bass note's own; a chord's root; 0 for a drum). p: how hard by the plan alone; v is p where the
     // voice is heard, and follows the desk while the hit still rings.
-    events: Array.from({ length: EV_MAX }, () => ({ live: false, id: 0, voice: 0, v: 0, p: 0, step: 0, at: 0, age: 0, a0: 0, n: 0, pan: 0, src: 0, sub: 0, dur: 0, stamp: 0 })),
+    events: Array.from({ length: EV_MAX }, () => ({ live: false, id: 0, voice: 0, v: 0, p: 0, step: 0, at: 0, age: 0, a0: 0, n: 0, pan: 0, src: 0, sub: 0, dur: 0, pitch: 0, stamp: 0 })),
     // 1 on a frame that does not follow the one before (a first frame, a
     // seek, another score): a world clears what it kept.
     jump: 0,
-    dna: { crunch: 0.5, deep: 0.65, synth: 0.3, sparse: 0.65, metal: 0, acid: 0, reese: 0, chop: 0, cloud: 0, tunnel: 0, ring: 0, pingpong: 0, drift: 0 },
+    dna: { crunch: 0.5, deep: 0.65, synth: 0.3, sparse: 0.65, metal: 0, acid: 0, reese: 0, chop: 0, cloud: 0, tunnel: 0, ring: 0, pingpong: 0, drift: 0, chorus: 0, echoFb: 0.55, echoTime: 0 },
   };
   let score = null, stepBase = 0.125, knots = null, airF = 0, airE = 0, lifeE = 0;
   const hueOf = k => ((((score.root + k) * 7) % 12 + 12) % 12 / 11 - 0.5) * 56;
@@ -107,7 +124,9 @@ export function createDirector() {
   // Hits the plan had for a voice since its strip last said anything, and
   // for how long (see live()).
   const unheard = { kick: 0, snare: 0, hat: 0 }, unheardFor = { kick: 0, snare: 0, hat: 0 };
-  let bassQuiet = 0;
+  let bassQuiet = 0, keyNow = 0;
+  // The tune's pitch as it is being heard: the note taken, and one waiting to be believed.
+  let pCand = -1, pCandFor = 0, pNote = -1;
   let prevRel = null, fresh = true, stamp = 0;
   // The analyser's own numbers (made when one is first given).
   let bins = null, binsWas = null, anNode = null, anHeard = 0;
@@ -186,8 +205,8 @@ export function createDirector() {
   }
 
   // ---- the attacks ----
-  const heardOf = voice => voice === KICK ? heard.kick : voice === SNARE ? heard.snare : voice === HAT ? heard.hat : 1;
-  function note(id, voice, os, v, rel, natural, n, pan, src, dur) {
+  const heardOf = voice => voice === KICK ? heard.kick : voice === SNARE ? heard.snare : voice === HAT ? heard.hat : voice === BASS ? heard.bass : 1;
+  function note(id, voice, os, v, rel, natural, n, pan, src, dur, pitch) {
     const E = fs.events;
     let free = -1;
     for (let i = 0; i < EV_MAX; i++) {
@@ -201,15 +220,22 @@ export function createDirector() {
     const e = E[free], at = relAt(os);
     e.live = true; e.id = id; e.voice = voice; e.step = os; e.at = at; e.age = rel - at; e.stamp = stamp;
     e.a0 = natural && at > prevRel ? 0 : e.age;
-    e.n = n; e.pan = pan; e.src = src; e.sub = voice === CHORD ? (id >> 22) - 3 : 0; e.dur = dur || 0;
+    e.n = n; e.pan = pan; e.src = src; e.sub = voice === CHORD ? (id >> 22) - 3 : 0; e.dur = dur || 0; e.pitch = pitch || 0;
     // How hard is the plan's, at the step it falls on; whether it is
     // heard is the strip's, now.
     const blk = blockAt(Math.max(0, Math.floor(os / 16)));
-    const name = voice === CHORD ? (id >> 22 === 3 ? 'stab' : id >> 22 === 4 ? 'skank' : 'organ') : voice === KICK ? 'kick' : voice === SNARE ? 'snare' : voice === HAT ? 'hat' : '';
+    const name = voice === CHORD ? (id >> 22 === 3 ? 'stab' : id >> 22 === 4 ? 'skank' : 'organ') : voice === KICK ? 'kick' : voice === SNARE ? 'snare' : voice === HAT ? 'hat' : voice === BASS ? 'bass' : '';
     const off = name && blk && (blk[5] & OFF[name]) ? 0 : 1;
     e.p = v * off * (1 - Math.max(cutAt(os) * (voice === ECHO ? 0 : 0.85), airAt(os)));
     e.v = e.p * heardOf(voice);
     if (natural && e.p > 0.3 && unheard[name] !== undefined) { if (!unheard[name]) unheardFor[name] = 0; unheard[name]++; }
+  }
+  // The root of the chord a bar has (semitones above the track's root).
+  function rootAt(b) {
+    const cb = score.chord_bars, ch = score.chords;
+    if (!cb || !cb.length || !ch || !ch.length) return 0;
+    const c = ch[cb[((b % cb.length) + cb.length) % cb.length] % ch.length];
+    return c && c.length ? c[0] : 0;
   }
   function attacks(rel, s, natural) {
     stamp++;
@@ -225,22 +251,35 @@ export function createDirector() {
         for (let i = 0; i < evs.length; i++) {
           const os = b * 16 + evs[i][0];
           if (os > s || os <= sLo) continue;
-          note(src[2] * 4194304 + Math.round(os * 4), src[1], os, (evs[i][1] === undefined ? 1 : evs[i][1]) * src[3], rel, natural, 0, 0, os, evs[i][2]);
+          note(src[2] * 4194304 + Math.round(os * 4), src[1], os, (evs[i][1] === undefined ? 1 : evs[i][1]) * src[3], rel, natural, 0, 0, os, evs[i][2], src[1] === CHORD ? rootAt(b) + keyNow : 0);
         }
       }
     }
+    // The bass's notes, each with its pitch: the phrase is the block's own.
+    if (s >= 0 && P.bass && P.bass.length) for (let b = b0; b <= b1; b++) {
+      const blk = blockAt(b), ph = P.bass[blk ? Math.min(blk[3], P.bass.length - 1) : 0];
+      const evs = ph && ph.length ? ph[b % ph.length] : null;
+      if (!evs) continue;
+      for (let i = 0; i < evs.length; i++) {
+        const os = b * 16 + evs[i][0];
+        if (os > s || os <= sLo) continue;
+        note(7 * 4194304 + Math.round(os * 4), BASS, os, evs[i][3] === undefined ? 1 : evs[i][3], rel, natural, 0, 0, os, evs[i][2], evs[i][1] + keyNow);
+      }
+    }
     // A throw and its repeats. The engine does not say when each repeat
-    // sounds: a dotted eighth apart (three steps) and each 0.72 of the
-    // last is the echo's usual setting, and an approximation here.
+    // sounds: the desk's own echo time and feedback where it gives them
+    // (to the half step), and a dotted eighth apart (three steps), each
+    // 0.71 of the last, where it does not. An approximation either way.
+    const D = fs.dna, gap = D.echoTime > 0 ? clamp(Math.round(2 * D.echoTime / fs.stepSec) / 2, 1, 8) : 3, fb = clamp(0.3 + 0.75 * D.echoFb, 0.3, 0.93);
     const gs = score.gestures || [];
     for (let i = 0; i < gs.length; i++) {
       const g = gs[i];
       if (g.t !== 'throw' || g.f > s || g.f < sLo - 30) continue;
       for (let n = 0; n < 10; n++) {
-        const os = g.f + 3 * n;
+        const os = g.f + gap * n;
         if (os > s) break;
         if (os <= sLo) continue;
-        note(6 * 4194304 + Math.round(os * 4), ECHO, os, Math.pow(0.72, n), rel, natural, n, fs.dna.pingpong > 0 ? (n % 2 ? 1 : -1) : 0, g.f, 0);
+        note(6 * 4194304 + Math.round(os * 4), ECHO, os, Math.pow(fb, n), rel, natural, n, fs.dna.pingpong > 0 ? (n % 2 ? 1 : -1) : 0, g.f, 0);
       }
     }
     const E = fs.events;
@@ -278,6 +317,7 @@ export function createDirector() {
     D.chop = num(d.x_space_chop, 0); D.cloud = num(d.x_cloud, 0); D.tunnel = num(d.x_tunnel, 0);
     D.ring = num(d.x_ring, 0); D.metal = num(d.x_resonator, 0); D.pingpong = num(d['echo.pingpong'], 0);
     D.drift = num(d.x_drift, 0);
+    D.chorus = Math.max(num(d.x_chorus, 0), num(d.x_phaser, 0)); D.echoFb = num(d['echo.fb'], 0.55); D.echoTime = num(d['echo.time'], 0);
     // The meters: ten a second at best, so they only ever breathe. Element
     // 3 is the limiter's gain, and unity is no reduction (board.js).
     const v = inp && inp.meters, names = inp && inp.strips;
@@ -362,6 +402,27 @@ export function createDirector() {
         const fl = [fAll / 5, fMel / 2, fAir];
         for (let k = 0; k < 3; k++) { fluxTop[k] = Math.max(0.012, fl[k], fluxTop[k] * Math.exp(-dt / 6)); fl[k] = c01(fl[k] / fluxTop[k]); }
         A.flux = fl[0]; A.melFlux = fl[1]; A.airFlux = fl[2];
+        // The tune's pitch: the strongest tone from 230 Hz to 2.1 kHz (a
+        // little is given to the higher ones: a lead sits over the chords),
+        // placed between its two neighbours. It is believed once it has
+        // stood within a semitone for three frames.
+        const j0 = Math.max(2, Math.round(230 / hz)), j1 = Math.min(n - 2, Math.round(2100 / hz));
+        let best = -1, bi = j0, mean = 0;
+        for (let i = j0; i <= j1; i++) { const v = bins[i]; mean += v; const w = v + 6 * Math.log2(i / j0); if (w > best && v >= bins[i - 1] && v >= bins[i + 1]) { best = w; bi = i; } }
+        mean /= j1 - j0 + 1;
+        const pa = bins[bi - 1], pb = bins[bi], pc = bins[bi + 1], den = pa - 2 * pb + pc;
+        const f0 = (bi + (den < 0 ? 0.5 * (pa - pc) / den : 0)) * hz, semi = 12 * Math.log2(Math.max(f0, 1) / 220);
+        const conf = best < 0 || pb < 50 ? 0 : c01((pb - mean) / 70);
+        A.conf += (conf - A.conf) * (1 - Math.exp(-dt / (conf > A.conf ? 0.05 : 0.3)));
+        A.noteAge += dt;
+        if (conf > 0.3) {
+          if (pCand >= 0 && Math.abs(semi - pCand) < 0.8) pCandFor += dt; else { pCand = semi; pCandFor = 0; }
+          if (pCandFor >= 0.032) {
+            if (pNote < 0 || Math.abs(pCand - pNote) > 0.8) { A.noteStep = pNote < 0 ? 0 : pCand - pNote; A.noteAge = 0; pNote = pCand; }
+            else pNote += (semi - pNote) * 0.3;
+          }
+        }
+        if (pNote >= 0) { A.note = pNote; A.semi += (pNote - A.semi) * (1 - Math.exp(-dt / 0.045)); A.pitch = c01(A.semi / 39); }
         return;
       }
     }
@@ -376,6 +437,9 @@ export function createDirector() {
     A.air += (Math.max(N.hatShimmer, S.perc) - A.air) * k;
     A.centroid += (0.35 + 0.3 * N.bassPitch + 0.25 * fs.fx.sweep - A.centroid) * k;
     A.flux = 0; A.melFlux = 0; A.airFlux = 0;
+    // (No pitch is heard: where the chord stands is the nearest thing.)
+    A.conf = 0; A.noteAge = 9; A.noteStep = 0; pNote = -1; pCand = -1;
+    A.semi += (12 + ((fs.future.chordRoot % 12) + 12) % 12 - A.semi) * k; A.pitch = c01(A.semi / 39);
   }
 
   // rel: seconds into the track as heard now (null: no clock yet).
@@ -417,6 +481,11 @@ export function createDirector() {
     for (let i = 0; i < blocks.length; i++) if (bar >= blocks[i][0] && bar < blocks[i][0] + blocks[i][1]) { blk = blocks[i]; break; }
     if (!blk && blocks.length) blk = blocks[blocks.length - 1];
     fs.dyn = blk ? blk[4] : 0.8; fs.off = blk ? blk[5] : 0;
+    {
+      const B = fs.block;
+      B.n = Math.max(1, blocks.length); B.i = blk ? blocks.indexOf(blk) : 0;
+      B.from = blk ? blk[0] : 0; B.len = blk ? blk[1] : 8; B.chap = blk ? blk[2] : 0; B.bass = blk ? blk[3] : 0; B.dyn = fs.dyn; B.into = Math.max(0, s / 16 - B.from);
+    }
 
     // ---- the builds the conductor resolved ----
     let cut = 0, app = 0, inb = 0, ten = 0, breath = 0, imp = 0, age = 1e9, peak = 0, half = 0, fake = 0, flav = 0, small = 0;
@@ -520,13 +589,14 @@ export function createDirector() {
     }
     let hue = hueOf(key);
     if (nextKey !== null && nextAt - s < 32) hue += (hueOf(nextKey) - hue) * smooth(1 - (nextAt - s) / 32);
-    F.harmonicHue = hue; F.keySemi = key;
+    F.harmonicHue = hue; F.keySemi = key; keyNow = key;
     F.major = score.mode === 'ionian' || score.mode === 'mixolydian' ? 1 : 0;
     F.tension = score.mode === 'phrygian' ? 1 : score.mode === 'dorian' ? 0.35 : 0.5;
     const cb = score.chord_bars || [];
     if (cb.length) {
       const ci = cb[bar % cb.length], prev = cb[(bar + cb.length - 1) % cb.length], next = cb[(bar + 1) % cb.length];
       F.chordIndex = ci;
+      { const ch = score.chords && score.chords.length ? score.chords[ci % score.chords.length] : null; F.chordRoot = (ch && ch.length ? ch[0] : 0) + key; F.chordSpan = ch && ch.length > 1 ? ch[ch.length - 1] - ch[0] : 7; }
       const into = s - bar * 16;
       F.chordTurn = ci !== prev && bar > 0 ? Math.exp(-into / 10) : 0;
       F.chordApproach = next !== ci ? smooth((into - 12) / 4) : 0;
@@ -541,7 +611,7 @@ export function createDirector() {
     N.hatShimmer = hit(P.hat, s, 0.35, 1) * on('hat') * quiet * heard.hat;
     N.chordBloom = Math.max(hit(P.stab, s, 2.4, 1) * on('stab'), hit(P.skank, s, 1.2, 1) * on('skank'), hit(P.organ, s, 1.6, 1) * on('organ') * 0.8) * quiet;
     // The bass: the note sounding, and a lean toward one it will slide to.
-    let hold = 0, pitch = N.bassPitch, lean = 0;
+    let hold = 0, pitch = N.bassPitch, lean = 0, bSemi = N.bassSemi, bStep = N.bassStep;
     const ph = P.bass && P.bass.length ? P.bass[blk ? Math.min(blk[3], P.bass.length - 1) : 0] : null;
     if (ph && ph.length && on('bass') && s >= 0) {
       let cur = null, curAt = 0, nxt = null, nxtAt = 0;
@@ -559,7 +629,7 @@ export function createDirector() {
       if (cur) {
         const a = s - curAt, dur = cur[2] || 1;
         hold = (cur[3] === undefined ? 1 : cur[3]) * (a < dur ? 1 : Math.exp(-(a - dur) / 1.5)) * quiet * heard.bass;
-        pitch = c01(((cur[1] + key) % 24 + 24) % 24 / 19);
+        pitch = c01(((cur[1] + key) % 24 + 24) % 24 / 19); bSemi = cur[1] + key; bStep = curAt;
         if (nxt && nxt[4]) {
           // No sooner than the lookahead allows; late, it is only shorter.
           const secs = (nxtAt - s) * fs.stepSec;
@@ -569,7 +639,7 @@ export function createDirector() {
     }
     attacks(rel, s, natural);
     prevRel = rel;
-    N.bassHold = hold; N.bassPitch += (pitch - N.bassPitch) * (1 - Math.exp(-dt * 18)); N.bassSlideLean = lean;
+    N.bassHold = hold; N.bassPitch += (pitch - N.bassPitch) * (1 - Math.exp(-dt * 18)); N.bassSlideLean = lean; N.bassSemi = bSemi; N.bassStep = bStep;
     hear(inp && inp.analyser || null, dt);
 
     // ---- decoration's own time ----

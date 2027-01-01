@@ -32,7 +32,9 @@
 //     bass     the two heavy bodies swell and ride its pitch; the plate bends along its currents
 //     kick     every body heaves at once, and a soft ring leaves the heaviest (wherever it has drifted)
 //     snare    a short curved shear on its side, and a bloom into the wet
-//     hat      sparks: a closed one a mote or two, an open one a drift of petals
+//     hat      rain on the liquid: each one a ring spreading from where it fell, a dot of ink in the wet and a
+//              few sparks; they fall along a figure that the track's section chooses (so the pattern is seen
+//              as a pattern); an open one is wider and slower; and the whole surface shivers finely with them
 //     stab     a glaze of the heart's light across the relief and the bodies, and heat into two of them
 //     skank    chroma along the seams and the bodies' rims, left then right
 //     organ    a glow inside the bodies
@@ -43,12 +45,31 @@
 //   A channel that is out does nothing: the desk's own fader and cut say
 //   so at once (fs.live.gate), and a hit is never waited on a meter for.
 //
+//   PITCH is a place and a colour. Across the frame by the circle of
+//   fifths from the track's root (the root in the middle, a fifth a step
+//   to the right), up the frame by how high. The bass's heavy body goes to
+//   each note's place as it sounds, and the second follows to where the
+//   last one was; the two chord bodies go to the chord's; the lead's go up
+//   and down with the tune as it is heard (fs.audio: the browser version
+//   only), and each new note of it is a mote and a dot of ink at its
+//   height, across the frame by where the bar is. Each body's colour is
+//   turned by its note.
+//
+//   THE TRACK'S SECTIONS move it (his: "it also just goes sort of in a
+//   circle"). Each block of the plan looks at another part of the plate
+//   (a glide, quick at a return), a little nearer or further; its bodies
+//   have other homes; its current is a turn or none and a strain whose
+//   axis every change of chord swings a quarter round; and its hats fall
+//   along another figure. And every hit shoves the bodies: the snare away
+//   from its side, the kick outward, a stab along the chord's light, a
+//   skank side to side.
+//
 // The frame rate is the first rule. The view is a handful of texture
 // reads, one loop of six with no texture in it and none longer; the plate
 // is painted once a track; nothing is stepped, nothing is allocated in
 // update().
 import * as THREE from '../three.js';
-import { KICK, SNARE, HAT, CHORD, ECHO, tail } from '../director.js';
+import { KICK, SNARE, HAT, CHORD, ECHO, BASS, tail } from '../director.js';
 import { MOODS, LEAN } from './11_flow.js';
 
 const ASP = 16 / 9, TAU = Math.PI * 2;
@@ -223,7 +244,8 @@ void main(){
 const ADVECT = `precision highp float; varying vec2 vUv;
 uniform sampler2D tPrev, tFieldA, tFieldB;
 uniform vec2 uTexel, uCentre, uOrigin;
-uniform float uDt, uFloor, uAsp, uMix, uZoom, uVel, uCurl, uKeep, uDiff, uCoolK, uClear, uT, uPercSeed, uCarry;
+uniform float uDt, uFloor, uAsp, uMix, uZoom, uVel, uCurl, uKeep, uDiff, uCoolK, uClear, uT, uPercSeed, uCarry, uTunnel;
+uniform vec2 uPanV;
 uniform vec4 uCrop, uDep[8], uRing[3], uBlob[6], uBlobV[6], uVisP[6];
 uniform vec3 uCool, uDepC[8], uVisC[6], uHeartC;
 uniform float uVis[6];
@@ -240,7 +262,8 @@ void main(){
   // they drift; a runaway adds a slow turn.
   vec2 carry = vec2(0.0);
   for (int i = 0; i < 6; i++) { vec2 q = sp - uBlob[i].xy; carry += uBlobV[i].xy * exp(-dot(q, q) * uBlob[i].z); }
-  vec2 vel = fromP(f.rg * 2.0 - 1.0) * uVel + carry * uCarry + uCurl * vec2(-p.y, p.x) * exp(-rp * 1.2);
+  // (And with the plate as the view crosses it; the tunnel draws it all slowly inward.)
+  vec2 vel = fromP(f.rg * 2.0 - 1.0) * uVel + carry * uCarry + uCurl * vec2(-p.y, p.x) * exp(-rp * 1.2) + uPanV - uTunnel * p;
   vec2 src = vUv - vel * uDt / ext;
   vec4 c = texture2D(tPrev, src);
   if (uDiff > 0.001) {
@@ -288,8 +311,9 @@ void main(){
 const VIEW = `precision highp float; varying vec2 vUv;
 uniform sampler2D tCanvas, tPlateA, tPlateB, tFieldA, tFieldB, tGrain;
 uniform float uAspect, uMix, uZoom, uLod, uGain, uDry, uWet, uSat, uRelief, uSweep, uBreath, uFake, uFrost, uHeart, uResid, uVel, uCurl, uStab, uGran, uDeepen, uOuter, uMove, uReese;
-uniform float uHeave, uLurch, uPhase, uSpan, uBody;
-uniform vec4 uCrop, uBass, uKick[3], uSnare[3], uWave, uBlob[6], uBlobV[6], uWarp[3];
+uniform float uHeave, uLurch, uPhase, uSpan, uBody, uBlobH[6], uDropK[8];
+uniform vec4 uCrop, uBass, uKick[3], uSnare[3], uWave, uBlob[6], uBlobV[6], uWarp[3], uDrop[8];
+uniform vec3 uFine; uniform vec2 uIrid, uRingK;
 uniform vec3 uTone[5], uHeartC, uSkank, uOrgan, uSpring, uChop, uWarpP, uOrganC;
 uniform vec2 uCentre, uOrigin, uLight, uHue;
 ${LAB}
@@ -308,12 +332,12 @@ void main(){
   // ---- and six bodies of heat in it (seen through the same swell, so none is ever round) ----
   // Each is a soft lens on the plate, and carries what is under it along.
   vec2 sb = sp + 1.6 * sw, lens = vec2(0.0), carry = vec2(0.0), gM = vec2(0.0);
-  float M = 0.0, heat = 0.0;
+  float M = 0.0, heat = 0.0, note = 0.0;
   for (int i = 0; i < 6; i++) {
     vec4 b = uBlob[i], bv = uBlobV[i];
     vec2 q = sb - b.xy; q.x *= bv.w;
     float c = exp(-dot(q, q) * b.z);
-    M += c; heat += c * b.w;
+    M += c; heat += c * b.w; note += c * uBlobH[i];
     lens -= q * (c * bv.z); carry += bv.xy * c; gM -= q * (c * b.z);
   }
   vec2 d = sw + lens * (1.0 + uHeave);
@@ -350,6 +374,19 @@ void main(){
   // ---- spring: a fine ripple across the tray ----
   float rip = 0.0;
   if (uSpring.x > 0.002) { rip = sin(rp * 46.0 - uSpring.y) * exp(-rp * 1.3); d += p / rp * (uSpring.x * 0.006 * rip); }
+  // ---- hats: rain on the liquid. Each a ring spreading from where it fell (an open one wider and slower),
+  // and the surface shivering finely under all of them ----
+  float rain = 0.0;
+  for (int i = 0; i < 8; i++) {
+    vec4 h = uDrop[i];
+    if (h.w <= 0.0) continue;
+    vec2 a = sp - h.xy; float ra = max(length(a), 1e-4), op = uDropK[i];
+    float g = exp(-sq((ra - (0.3 - 0.08 * op) * h.z) / (0.04 + 0.05 * op + 0.1 * h.z)));
+    float en = h.w * (1.0 - exp(-h.z / 0.025)) * exp(-h.z / (0.3 + 0.45 * op)) * g;
+    d += a / ra * (en * (0.026 + 0.012 * op) * smoothstep(0.0, 0.03, ra));
+    rain += en;
+  }
+  d += uFine.x * vec2(sin(dot(vec2(17.0, 9.0), sp) + uFine.y), sin(dot(vec2(-11.0, 15.0), sp) - 1.3 * uFine.y));
   d.y -= 0.03 * uSweep * (1.0 - f0.b);
   d *= uMove;
 
@@ -378,6 +415,9 @@ void main(){
   c = lmix(c, mix(uTone[2], mix(uTone[1], uTone[3], 0.35), ht), uBody * 0.24 * body);
   c.x += uBody * 0.045 * body * (ht - 0.5);
   c.yz *= 1.0 + 0.24 * uBody * rim;
+  // (Each body's colour turned by the note it has: the bass's, the chord's, the tune's. And the chorus and
+  // the phaser: the colour along the rims drifting round and back.)
+  { float an = uBody * body * note / max(M, 0.08) + uIrid.x * rim * sin(TAU * (uv1.x - uv1.y) * 2.0 + uIrid.y), ca = cos(an), sa = sin(an); c.yz = vec2(c.y * ca - c.z * sa, c.y * sa + c.z * ca); }
 
   // ---- stab: a glaze of the heart's light across the relief and the bodies, from the chord's side ----
   float shade = dot(grd, uLight), shade2 = dot(gn2, uLight) * rim;
@@ -406,6 +446,7 @@ void main(){
   // but the crack of a fakeout: the hats are sparks over the picture now.) ----
   float emit = 0.2 * crest * (0.4 + 0.6 * B) + 0.1 * sheen * (0.3 + seam)
     + uSpring.x * 0.16 * (0.5 + 0.5 * rip) * seam
+    + uFine.z * rain * (0.35 + 0.65 * B)
     + uHeart * pc.a * 0.35
     + uBreath * (0.22 * seam + 0.5 * pc.a) * exp(-sq(rp / 0.4)) * 0.55
     + uFake * exp(-sq((sp.y - uCentre.y) / 0.1) - sq((sp.x - uCentre.x) / 0.4));
@@ -418,7 +459,8 @@ void main(){
   wet += uHeartC * (uFrost * cover * (0.08 + 0.5 * gn.r));
   // The chopped space: soft bands breathing across the wet (the plate is left alone).
   float chop = uChop.x * smoothstep(-0.5, 0.5, sin(sp.y * 7.0 + 2.5 * fl.x + uChop.y));
-  col += wet * (uWet * (1.0 - 0.4 * chop));
+  // (The ring and the resonator: the wet stands in soft rings round the centre.)
+  col += wet * (uWet * (1.0 - 0.4 * chop) * (1.0 + uRingK.x * sin(rp * 34.0 - uRingK.y)));
   gl_FragColor = vec4(max(col * uGain, vec3(0.0)), 1.0);
 }`;
 
@@ -494,7 +536,11 @@ const DEPS = 8, FADE = 1.8;
 // the paint is carried before it is let go (seconds).
 const NB = 6, SPAN = 4;
 const BODY_R = [0.3, 0.26, 0.2, 0.18, 0.23, 0.21];
-const SPARKS = 144, SPARKS_LOW = 96;
+const SPARKS = 240, SPARKS_LOW = 144, DROPS = 8;
+// The figures the hats fall along: how many times across and how many up and down in two bars.
+const FIG = [[1, 2], [2, 1], [3, 2], [2, 3], [1, 3], [3, 1]];
+// A pitch's place across the frame: by fifths from the track's root, -1 to 1 (the root 0, a fifth 1/6, a fourth -1/6).
+const fifths = semi => { const f = ((((Math.round(semi) % 12) + 12) % 12) * 7) % 12; return ((f + 6) % 12 - 6) / 6; };
 
 function create() {
   const u = v => ({ value: v }), v4s = n => Array.from({ length: n }, () => new THREE.Vector4()), v3s = n => Array.from({ length: n }, () => new THREE.Vector3());
@@ -505,12 +551,13 @@ function create() {
     tPlateA: u(null), tPlateB: u(null), tGrain: u(null), uLod: u(0), uGain: u(1), uDry: u(1), uWet: u(1), uSat: u(1), uRelief: u(1), uSweep: u(0),
     uBreath: u(0), uFake: u(0), uFrost: u(0), uHeart: u(0), uResid: u(0), uStab: u(0), uGran: u(0.1), uDeepen: u(0), uOuter: u(0), uMove: u(1), uReese: u(0),
     uHeave: u(0), uLurch: u(0), uPhase: u(0), uSpan: u(SPAN), uBody: u(1),
+    uDrop: u(v4s(DROPS)), uDropK: u(new Array(DROPS).fill(0)), uBlobH: u(new Array(NB).fill(0)), uFine: u(new THREE.Vector3()), uIrid: u(new THREE.Vector2()), uRingK: u(new THREE.Vector2()),
     uBass: u(new THREE.Vector4()), uKick: u(v4s(3)), uSnare: u(v4s(3)), uWave: u(new THREE.Vector4()), uWarp: u(v4s(3)), uWarpP: u(new THREE.Vector3()),
     uTone: u(v3s(5)), uSkank: u(new THREE.Vector3()), uOrgan: u(new THREE.Vector3()), uSpring: u(new THREE.Vector3()), uChop: u(new THREE.Vector3()), uOrganC: u(new THREE.Vector3(0.7, 0, 0)),
     uLight: u(new THREE.Vector2(1, 0)), uHue: u(new THREE.Vector2(1, 0)),
   }, shared);
   const A = Object.assign({
-    uAsp: u(ASP), uKeep: u(0.98), uDiff: u(0), uCoolK: u(0), uClear: u(1), uT: u(0), uPercSeed: u(0), uCarry: u(0.8),
+    uAsp: u(ASP), uKeep: u(0.98), uDiff: u(0), uCoolK: u(0), uClear: u(1), uT: u(0), uPercSeed: u(0), uCarry: u(0.8), uTunnel: u(0), uPanV: u(new THREE.Vector2()),
     uDep: u(v4s(DEPS)), uRing: u(v4s(3)), uVisP: u(v4s(6)), uCool: u(new THREE.Vector3(1, 1, 1)), uDepC: u(v3s(DEPS)), uVisC: u(v3s(6)), uVis: u([0, 0, 0, 0, 0, 0]),
   }, shared);
   const paint = { size: [640, 360], rate: 60, advect: { fragment: ADVECT, uniforms: A }, view: { fragment: VIEW, uniforms: V } };
@@ -531,20 +578,30 @@ function create() {
   const id = { seed: -1, root: -1, mode: '', skel: '', chords: -1, shift: -1, genre: '' };
   const tones = new Float32Array(15), tonesT = new Float32Array(15), tmp = new Float32Array(3);
   const pose = { gain: 1, dry: 1, wet: 1, sat: 1, relief: 1, sweep: 0, frost: 0, heart: 0, outer: 0, chop: 0, hold: 0, grav: 0, lean: 0, reese: 0, zoomA: 1, zoom: 1, stab: 0, skank: 0, skSide: 1, organ: 0, spring: 0, crouch: 0, cx: 0, cy: 0, hue: 0, vis0: 0, vis1: 0, vis2: 0, vis3: 0, vis4: 0, vis5: 0, diff: 0,
-    mel: 0, lift: 0, ox: 0, oy: 0, heave: 0, melY: 0.1, turn: 1, body: 1, smear: 0 };
+    mel: 0, lift: 0, ox: 0, oy: 0, heave: 0, melY: 0.1, turn: 1, body: 1, smear: 0,
+    panX: 0, panY: 0, secZoom: 1, strainA: 0, hat: 0, irid: 0, ring: 0, tunnel: 0, hollow: 0, lim: 0, busy: 0.5 };
   // The aux strips only: a send is there all the time, so its meter can be
   // believed. (Every other channel goes by the desk's own fader and cut,
   // fs.live.gate: a stab every four seconds was choked waiting on a meter.)
   const pres = { echo: 0.6, spring: 0, chamber: 0.3 };
-  const picks = { kick: [null, null, null], snare: [null, null, null] };
+  const picks = { kick: [null, null, null], snare: [null, null, null], hat: new Array(DROPS).fill(null) };
   // The bodies: where, how fast (in the liquid's own time), how big now, how warm.
-  const bodies = Array.from({ length: NB }, () => ({ x: 0, y: 0, vx: 0, vy: 0, r: 0.2, heat: 0.5, tx: 0, ty: 0, tk: 0 }));
-  let warpT = 0, phase = 0, circ = 1, seeded = false;
+  // (And beside that slow drift, in the music's own time: gx, gy, gw, gt the place its note asks it to,
+  // how far it goes there and how quickly; nx, ny how far it has gone; jx, jy what the hits have shoved
+  // it, and sx, sy that shove as it is seen; hue, the turn of its colour.)
+  const bodies = Array.from({ length: NB }, () => ({ x: 0, y: 0, vx: 0, vy: 0, r: 0.2, heat: 0.5, tx: 0, ty: 0, tk: 0, gx: 0, gy: 0, gw: 0, gt: 0.1, nx: 0, ny: 0, jx: 0, jy: 0, sx: 0, sy: 0, hue: 0, hueTo: 0 }));
+  // The section of the track the picture is in: where on the plate it looks, how near, its current, its
+  // hats' figure, and its bodies' homes (-0.5..0.5 of the frame each way).
+  const sec = { i: -9, panX: 0, panY: 0, zoom: 1, rot: 0, strain: 0.03, strainA: 0, la: 1, lb: 2, p1: 0, p2: 0 }, homes = new Float32Array(NB * 2);
+  // How busy the bass is in each of its phrases (notes a bar, 0..1), and two drops for hats nobody scored.
+  const phraseBusy = new Float32Array(16), airDrops = [{ x: 0, y: 0, age: 9, amp: 0 }, { x: 0, y: 0, age: 9, amp: 0 }], noteC = new Float32Array(3);
+  let bassStepWas = -2, bassSemiWas = 0, curBX = 0, curBY = -0.3, prevBX = 0, prevBY = -0.3, panWasX = 0, panWasY = 0, noteN = 0, airN = 0;
+  let warpT = 0, phase = 0, circ = 1, seeded = false, secSeed = 0, fineT = 0, fineTo = 0;
   // The sparks.
   let sparkMesh = null, sparkScene = null, sparkGeo = null, sparkMat = null, sparkN = SPARKS, sparkNext = 0, sparkLive = 0;
   const sp = { x: new Float32Array(SPARKS), y: new Float32Array(SPARKS), vx: new Float32Array(SPARKS), vy: new Float32Array(SPARKS), age: new Float32Array(SPARKS), life: new Float32Array(SPARKS),
     size: new Float32Array(SPARKS), kind: new Float32Array(SPARKS), spin: new Float32Array(SPARKS), w: new Float32Array(SPARKS), cr: new Float32Array(SPARKS), cg: new Float32Array(SPARKS), cb: new Float32Array(SPARKS), ph: new Float32Array(SPARKS) };
-  const iPos = new Float32Array(SPARKS * 4), iCol = new Float32Array(SPARKS * 4), iShp = new Float32Array(SPARKS * 2), sparkC = new Float32Array(12);
+  const iPos = new Float32Array(SPARKS * 4), iCol = new Float32Array(SPARKS * 4), iShp = new Float32Array(SPARKS * 2), sparkC = new Float32Array(15);
   let sprWas = 0, dropWas = 1e9, airAt = 9, melAt = 9, percAt = 9, rnd = 1;
   const rand = () => { rnd = (Math.imul(rnd, 1664525) + 1013904223) | 0; return (rnd >>> 0) / 4294967296; };
   const slots = Array.from({ length: DEPS }, () => ({ id: -1, x: 0, y: 0, r: 0.1, amt: 0, cr: 0, cg: 0, cb: 0 }));
@@ -621,6 +678,8 @@ function create() {
       phraseData[i * 4 + 2] = Math.round(255 * ((((ch[0] || 0) % 12) + 12) % 12) / 11); phraseData[i * 4 + 3] = 255;
     }
     phrase.needsUpdate = true;
+    phraseBusy.fill(0.5);
+    if (P.bass) for (let k = 0; k < Math.min(16, P.bass.length); k++) { const q = P.bass[k]; let nn = 0; if (q) for (const bar of q) nn += bar ? bar.length : 0; phraseBusy[k] = c01(nn / Math.max(1, q ? q.length : 1) / 8); }
     const bars = ph ? ph.length : 1, dens = c01(notes / bars / 8), drums = c01((count(P.kick) + count(P.snare) + count(P.hat)) / 20);
     const chordy = c01((count(P.stab) + count(P.skank) + count(P.organ)) / 8);
     const sparse = c01(D.sparse), busy = c01(0.5 * (1 - sparse) + 0.45 * dens + 0.25 * drums);
@@ -781,11 +840,35 @@ function create() {
       const b = bodies[i];
       b.x = (hh(i, 50) - 0.5) * 1.5 * hx; b.y = (i < 2 ? -0.45 + 0.3 * hh(i, 51) : (hh(i, 51) - 0.5) * 1.5) * hy;
       b.vx = b.vy = 0; b.heat = i < 2 ? 0.35 : hh(i, 52); b.r = BODY_R[i];
+      b.nx = b.ny = b.jx = b.jy = b.sx = b.sy = b.hue = 0;
     }
     rnd = (seed | 0) || 1; seeded = true;
   }
   // A body is drawn toward a place, as hard as k.
   const steer = (i, x, y, k) => { const b = bodies[i]; if (k > b.tk) { b.tx = x; b.ty = y; b.tk = k; } };
+  // A body is asked to a place by its note (w of the way, in tau seconds), and shoved by a hit.
+  const call = (i, x, y, w, tau, hue) => { const b = bodies[i]; b.gx = x; b.gy = y; b.gw = w; b.gt = tau; b.hueTo = hue; };
+  let shoveK = 1;
+  const shove = (i, jx, jy) => { const b = bodies[i]; b.jx += jx * shoveK; b.jy += jy * shoveK; };
+  // A new section of the track: the seed and the block's number decide all of it.
+  function newSection(i, dyn) {
+    sec.i = i;
+    // (How far it may go: anywhere on a plate that closes on itself
+    // smoothly. The eddy's chart meets at a point at the plate's corners,
+    // so it is kept near its eye and looked at nearer or further instead;
+    // a picture from outside has an edge, and is not crossed at all.)
+    const far = i > 0 ? (external ? 0 : arch === 1 ? 0.22 : 1) : 0;
+    sec.panX = far * (hh(i, 80) - 0.5) * 0.5; sec.panY = far * (hh(i, 81) - 0.5) * 0.34;
+    sec.zoom = arch === 1 || external ? 1 + 0.3 * hh(i, 90) + 0.1 * Math.max(0, dyn - 0.8) : 1 + 0.16 * (hh(i, 90) - 0.35) + 0.15 * (dyn - 0.8);
+    sec.rot = [-1, 0, 1, 0][Math.floor(hh(i, 82) * 4) % 4] * 0.04;
+    sec.strain = 0.025 + 0.03 * hh(i, 83); sec.strainA = hh(i, 84) * Math.PI;
+    const f = FIG[Math.floor(hh(i, 85) * FIG.length) % FIG.length];
+    sec.la = f[0]; sec.lb = f[1]; sec.p1 = TAU * hh(i, 86); sec.p2 = TAU * hh(i, 87);
+    for (let j = 0; j < NB; j++) { homes[j * 2] = hh(i * NB + j, 88) - 0.5; homes[j * 2 + 1] = hh(i * NB + j, 89) - 0.5; }
+  }
+  // Where a hat falls: along the section's figure, by where it is in two bars.
+  const walkX = st => 0.8 * hx * Math.sin(TAU * sec.la * ((st % 32) / 32) + sec.p1);
+  const walkY = st => 0.74 * hy * Math.sin(TAU * sec.lb * ((st % 32) / 32) + sec.p2);
   // One spark. kind: 0 a mote, 1 a disc out of focus, 2 a petal. tint: which of the four lights.
   function spark(x, y, vx, vy, size, life, kind, tint, gain) {
     const i = sparkNext; sparkNext = (sparkNext + 1) % sparkN;
@@ -802,7 +885,7 @@ function create() {
       const kind = mode === 'motes' ? 0 : mode === 'bokeh' ? 1 : mode === 'petals' ? 2 : soft ? 0 : 2;
       const a = rand() * TAU, rr = spread * Math.sqrt(rand()), sx = x + rr * Math.cos(a), sy = y + rr * Math.sin(a);
       const big = soft ? 1 : 1.6;
-      if (kind === 0) spark(sx, sy, 0.03 * (rand() - 0.5), 0.012 + 0.03 * rand() + up, (0.02 + 0.022 * rand()) * big, (0.55 + 0.4 * rand()) * big, 0, tint, gain * (soft ? 0.8 : 1));
+      if (kind === 0) spark(sx, sy, 0.03 * (rand() - 0.5), 0.012 + 0.03 * rand() + up, (0.028 + 0.028 * rand()) * big, (0.55 + 0.4 * rand()) * big, 0, tint, gain * (soft ? 0.8 : 1));
       else if (kind === 1) spark(sx, sy, 0.02 * (rand() - 0.5), 0.008 + 0.02 * rand() + up, (0.034 + 0.03 * rand()) * big, (0.8 + 0.5 * rand()) * big, 1, tint, gain * 0.55);
       else spark(sx, sy, 0.11 * (rand() - 0.5), 0.02 + 0.06 * rand() + up, 0.013 + 0.011 * rand(), soft ? 0.7 + 0.4 * rand() : 1.1 + 0.8 * rand(), 2, tint, gain * 0.6);
     }
@@ -828,6 +911,9 @@ function create() {
       else shared.uMix.value = smooth(mixT);
     }
     if (!seeded) seedBodies();
+    // ---- the section of the track: another part of the plate, other homes, another current, another figure ----
+    const Bk = fs.block;
+    if (sec.i < -1 || (!K.pin && (Bk.i !== sec.i || secSeed !== seed))) { newSection(Bk.i, Bk.dyn); secSeed = seed; }
     const kc = snapNow ? 1 : 1 - Math.exp(-real / 0.8);
     for (let i = 0; i < 15; i++) tones[i] += (tonesT[i] - tones[i]) * kc;
     for (let i = 0; i < 5; i++) V.uTone.value[i].set(tones[i * 3], tones[i * 3 + 1], tones[i * 3 + 2]);
@@ -847,7 +933,8 @@ function create() {
     // ---- the colour's slow turn: the key, the chord, the thirds, each return ----
     let returns = 0;
     if (sc && sc.builds) for (let i = 0; i < sc.builds.length; i++) if (sc.builds[i].to + (sc.builds[i].fake || 0) <= fs.stepF) returns++;
-    const hue = fol('hue', (F.harmonicHue * 0.7 + (F.chordIndex % 3 - 1) * 6 + 5 * F.chordTurn) * Math.PI / 180 + 0.09 * third + (returns % 2) * 0.2 + (K.pin ? 0 : 0.1 * Math.sin(TAU * fs.phrase8Phase)), 0.9);
+    const chF = fifths(F.chordRoot - F.keySemi);
+    const hue = fol('hue', (F.harmonicHue * 0.7 + (F.chordIndex % 3 - 1) * 5 + 12 * chF + 5 * F.chordTurn) * Math.PI / 180 + 0.09 * third + (returns % 2) * 0.2 + (K.pin ? 0 : 0.1 * Math.sin(TAU * fs.phrase8Phase)), 0.9);
     const chh = Math.cos(hue), shh = Math.sin(hue);
     V.uHue.value.set(chh, shh);
     labRgb(tones[9], tones[10] * chh - tones[11] * shh, tones[10] * shh + tones[11] * chh, tmp, 0); heartC.set(tmp[0], tmp[1], tmp[2]);
@@ -883,10 +970,15 @@ function create() {
     const mel = fol('mel', melTo, melTo > pose.mel ? 0.18 : 0.9);
 
     // ---- time, and the part of the plate in view ----
-    const run = fs.speed * motion;
+    // (The dial past its middle makes every hit and note move the picture
+    // further, and the liquid's own idling hardly faster: all the way up
+    // was "too busy", and it was the idling that was.)
+    const mA = Math.min(motion, 1 + 0.2 * (motion - 1)), run = fs.speed * mA;
+    shoveK = red ? 0 : K.motion * live;
     flowT += real * run; A.uT.value = flowT;
-    // The liquid's own time: it idles, and the tune and a held bass note hurry it.
-    const rate = 0.55 + 1.6 * mel + 0.35 * pose.hold;
+    // The liquid's own time: it idles, and the tune, a held bass note, the hats and a busy bass phrase hurry it.
+    const busy = fol('busy', phraseBusy[Math.min(15, Math.max(0, Bk.bass))], 1.5);
+    const rate = 0.45 + 1.6 * mel + 0.35 * pose.hold + 0.25 * pose.hat + 0.3 * (busy - 0.5);
     warpT += real * run * rate;
     phase = (phase + real * run / SPAN) % 1;
     V.uPhase.value = phase;
@@ -900,14 +992,24 @@ function create() {
     const cx = fol('cx', wx * (0.2 * Math.sin(driftT * 0.031 + driftA) + 0.08 * Math.sin(driftT * 0.083 + 2 * driftA) + far * Math.cos(driftA) + (K.pin ? 0 : 0.03 * Math.sin(TAU * fs.phrase8Phase))), 0.6);
     const cy = fol('cy', 0.09 * Math.sin(driftT * 0.027 + 1.7 * driftA) + 0.04 * Math.cos(driftT * 0.071) + 0.6 * far * Math.sin(driftA), 0.6);
     centre.set(cx, cy);
-    if (portrait) crop.set(focalX - cy * kx, focalY + cx * k, kx, k); else crop.set(focalX - cx * kx, focalY - cy * k, kx, k);
+    // (Each section looks at another part of the plate: glided to, quickly at a return. The wet goes with it.)
+    const panTau = ds < 4 ? 0.7 : 2.4;
+    const panX = fol('panX', sec.panX, panTau), panY = fol('panY', sec.panY, panTau);
+    const fX = focalX + panX, fY = focalY + panY;
+    {
+      const dxp = snapNow || real <= 0 ? 0 : (panX - panWasX) / real, dyp = snapNow || real <= 0 ? 0 : (panY - panWasY) / real;
+      panWasX = panX; panWasY = panY;
+      // (The plate's own units into the frame's: what is painted moves the other way to the eye.)
+      if (portrait) A.uPanV.value.set(-dyp / k, dxp / kx); else A.uPanV.value.set(-dxp / kx, -dyp / k);
+    }
+    if (portrait) crop.set(fX - cy * kx, fY + cx * k, kx, k); else crop.set(fX - cx * kx, fY - cy * k, kx, k);
     // The build draws in; the return lets go over a fifth of a second, by
     // two followers, so neither the place nor its pace jumps.
     fol('zoomA', 1 + (red ? 0 : 0.18 * ten * Math.min(1, K.motion)), ten > 0.01 ? 0.25 : 0.06);
-    shared.uZoom.value = fol('zoom', pose.zoomA, 0.06);
+    shared.uZoom.value = fol('zoom', pose.zoomA * fol('secZoom', sec.zoom, 2.4), 0.06);
 
     // ---- the swells: three, each its own way across, the track's seed choosing the ways ----
-    const wAmp = Math.min(1.2, K.motion) * (0.75 + 0.45 * mel + 0.3 * pose.hold) * (1 - 0.5 * X.cloudFreeze);
+    const wAmp = Math.min(1.1, mA) * (0.7 + 0.45 * mel + 0.3 * pose.hold) * (1 - 0.5 * X.cloudFreeze);
     for (let i = 0; i < 3; i++) {
       const th = driftA + [0.9, 2.75, 4.5][i] + 0.6 * hh(i, 60), kk = [2.5, 3.6, 5.2][i], am = [0.036, 0.027, 0.018][i] * wAmp, dir = th + 1.15;
       V.uWarp.value[i].set(kk * Math.cos(th), kk * Math.sin(th), am * Math.cos(dir), am * Math.sin(dir));
@@ -915,7 +1017,7 @@ function create() {
     V.uWarpP.value.set(0.9 * warpT + TAU * hh(1, 61), -0.72 * warpT + TAU * hh(2, 61), 1.13 * warpT + TAU * hh(3, 61));
 
     // ---- bass: the bend, and the weight of the two heavy bodies ----
-    const bassK = G.bass * live, holdTo = Math.min(1.3, Math.max(N.bassHold * bassK, 0.8 * now('tbass') * live) * (Au.has ? 0.8 + 0.4 * Au.sub : 1));
+    const bassK = G.bass * live, holdTo = Math.min(1.3, Math.max(N.bassHold * bassK, 0.8 * now('tbass') * live) * (Au.has ? 0.8 + 0.4 * Au.sub : fresh ? 0.8 + 0.4 * L.subRms : 1));
     const hold = fol('hold', holdTo, holdTo > pose.hold ? 0.05 : 0.45);
     const growl = Math.max(now('growl'), now('mid')) * live;
     V.uBass.value.set(0.03 * hold * K.motion, fol('grav', (N.bassPitch - 0.5) * 0.045 * bassK * K.motion, 0.12), fol('lean', 0.03 * N.bassSlideLean * bassK * K.motion, 0.1), fol('reese', 0.013 * Math.max(Math.max(D.reese, 0.6 * D.acid) * hold, growl) * K.motion, 0.3));
@@ -945,7 +1047,8 @@ function create() {
     }
 
     // ---- the chords, each instrument its own; what goes into the wet; and the sparks the hats throw ----
-    let stab = 0, skank = 0, organ = 0, skS = pose.skSide, skAge = 9, stabNew = 0;
+    let stab = 0, skank = 0, organ = 0, skS = pose.skSide, skAge = 9, stabNew = 0, hat = 0;
+    const lx = V.uLight.value.x, ly = V.uLight.value.y;
     const echoK = live * (fresh ? Math.max(0.25, pres.echo) : 1), E = fs.events;
     const mode = K.spark || 'mix', dens = red ? 0.5 * K.detail : K.detail;
     airAt += real; melAt += real; percAt += real;
@@ -955,26 +1058,67 @@ function create() {
       // (Heard for the first time on this frame: nothing is thrown for a hit first seen already old.)
       const born = e.a0 === 0 && e.age < 0.12 && !snapNow;
       if (e.voice === CHORD) {
-        if (e.sub === 0) { stab += e.v * Math.exp(-e.age / 0.9); if (born) stabNew += e.v; }
-        else if (e.sub === 1) { skank += e.v * (1 - Math.exp(-e.age / 0.01)) * Math.exp(-e.age / 0.22); if (e.age < skAge) { skAge = e.age; skS = Math.floor(e.step / 4) % 2 ? 1 : -1; } }
-        else organ += e.v * Math.exp(-e.age / 0.7);
+        if (e.sub === 0) {
+          stab += e.v * Math.exp(-e.age / 0.9);
+          // (A stab shoves the bodies along its light, the chord's two the furthest.)
+          if (born) { stabNew += e.v; const j = 0.07 * e.v * G.stab; for (let b = 0; b < NB; b++) shove(b, lx * j * (b >= 4 ? 1 : 0.35), ly * j * (b >= 4 ? 1 : 0.35)); }
+        } else if (e.sub === 1) {
+          skank += e.v * (1 - Math.exp(-e.age / 0.01)) * Math.exp(-e.age / 0.22);
+          const sd = Math.floor(e.step / 4) % 2 ? 1 : -1;
+          if (e.age < skAge) { skAge = e.age; skS = sd; }
+          // (A skank rocks the chord's two bodies, one way and then the other.)
+          if (born) { const j = 0.045 * e.v * G.skank * sd; shove(4, j, 0.3 * j); shove(5, j, -0.3 * j); shove(2, 0.4 * j, 0); }
+        } else organ += e.v * Math.exp(-e.age / 0.7);
       } else if (e.voice === SNARE) {
         // The bloom, in the heart's colour: what its tail laid down since the last frame.
-        deposit(e.id, hitX(e.step, cx, ex), hitY(e.step, cy), 0.16, 3.6 * tail(e.v * snK, 0.14, e.a0, e.age), hr, hg, hb);
+        const sx = hitX(e.step, cx, ex), sy = hitY(e.step, cy);
+        deposit(e.id, sx, sy, 0.16, 3.6 * tail(e.v * snK, 0.14, e.a0, e.age), hr, hg, hb);
+        // (And the bodies are shoved away from where it landed.)
+        if (born) for (let b = 0; b < NB; b++) { const o = bodies[b], dx = o.x - sx, dy = o.y - sy, dd = Math.sqrt(dx * dx + dy * dy) + 0.05, j = 0.085 * e.v * snK * Math.exp(-dd * dd / 1.2) / dd; shove(b, dx * j, dy * j); }
+      } else if (e.voice === KICK) {
+        // (The kick: every body but the heaviest outward from it, and the heaviest down.)
+        if (born) { const j0 = 0.05 * e.v * G.kick * (1 - 0.3 * F.half); shove(0, 0, -0.6 * j0); for (let b = 1; b < NB; b++) { const o = bodies[b], dx = o.x - bodies[0].x, dy = o.y - bodies[0].y, dd = Math.sqrt(dx * dx + dy * dy) + 0.05; shove(b, dx / dd * j0, dy / dd * j0); } }
+      } else if (e.voice === BASS) {
+        // (A new note of the bass: the two lead bodies give way a little from where it is going.)
+        if (born) { const j = 0.03 * e.v * bassK * (e.pitch >= bassSemiWas ? 1 : -1); bassSemiWas = e.pitch; shove(2, 0, j); shove(3, 0, j); }
       } else if (e.voice === ECHO) {
         // A repeat: smaller, cooler, a step nearer the centre, on its side.
         const q = 1 - Math.pow(0.7, e.n), x0 = hitX(e.src, cx, ex), y0 = hitY(e.src, cy), t = Math.min(1, 0.22 * e.n);
         deposit(e.id, x0 + (cx - x0) * q + 0.1 * e.pan, y0 + (cy - y0) * q + 0.04 * e.n, 0.14 * Math.pow(0.86, e.n), 3.6 * tail(e.v * echoK, 0.12, e.a0, e.age), hr + (cr - hr) * t, hg + (cg - hg) * t, hb + (cb - hb) * t);
-      } else if (e.voice === HAT && born) {
-        // A hat: by the rim of one of the bodies, or anywhere. A closed one
-        // a mote or two; an open one (its decay long) a drift of petals.
-        const hv = e.v * G.hat * live, open = e.dur >= 0.35, b = bodies[Math.floor(hh(e.step, 14) * NB) % NB], a = hh(e.step, 15) * TAU, any = hh(e.step, 16) < 0.35;
-        const x = any ? (hh(e.step, 17) - 0.5) * 1.7 * hx : b.x + 0.85 * b.r * Math.cos(a), y = any ? (hh(e.step, 18) - 0.5) * 1.7 * hy : b.y + 0.85 * b.r * Math.sin(a);
-        const n = Math.round((open ? 5 : 1.6) * dens * (0.5 + hv));
-        if (hv > 0.03) throwSparks(n, Math.max(-hx, Math.min(hx, x)), Math.max(-hy, Math.min(hy, y)), open ? 0.1 : 0.04, !open, Math.floor(hh(e.step, 19) * 3), 0.55 + 0.5 * hv, mode, 0);
-        airAt = 0;
+      } else if (e.voice === HAT) {
+        // A hat falls on the liquid, at its place on the section's figure:
+        // a ring in the painting (uDrop, below), a dot of light ink into
+        // the wet, and sparks off it. A closed one a small dot and two or
+        // three motes; an open one (its decay long) wider, and a drift of petals.
+        const hv = e.v * G.hat * live, open = e.dur >= 0.35, x = walkX(e.step), y = walkY(e.step), tint = Math.floor(e.step / 2) % 3;
+        hat += hv * (1 - Math.exp(-e.age / 0.01)) * Math.exp(-e.age / 0.2);
+        if (hv > 0.03) deposit(e.id, x, y, open ? 0.1 : 0.06, (open ? 9 : 11) * tail(hv, 0.09, e.a0, e.age), sparkC[tint * 3], sparkC[tint * 3 + 1], sparkC[tint * 3 + 2]);
+        if (born) {
+          if (hv > 0.03) throwSparks(Math.round((open ? 7 : 3.6) * dens * (0.5 + hv)), x, y, open ? 0.12 : 0.06, !open, tint, 0.7 + 0.5 * hv, mode, 0);
+          fineTo += 1.3;
+          airAt = 0;
+        }
       }
     }
+    // The rain itself: the eight newest hats, each by its age; and the fine shiver under them.
+    const hatLv = fol('hat', Math.min(1.2, hat), hat > pose.hat ? 0.03 : 0.3), dropA = G.hat * live * (red ? 0.5 : 0.35 + 0.65 * K.motion);
+    pick(fs, HAT, picks.hat, 1.4);
+    let spare = 0;
+    for (let i = 0; i < DROPS; i++) {
+      const e = picks.hat[i], dv = V.uDrop.value[i];
+      if (e) { dv.set(walkX(e.step), walkY(e.step), e.age, (0.45 + 0.8 * e.v) * dropA); V.uDropK.value[i] = smooth((e.dur - 0.15) / 0.4); }
+      else {
+        // (A hat nobody scored, heard in the sound itself: see the sparks, below.)
+        const a = spare < 2 ? airDrops[spare++] : null;
+        if (a && a.age < 1.2 && a.amp > 0) { dv.set(a.x, a.y, a.age, a.amp * live * (0.35 + 0.65 * K.motion)); V.uDropK.value[i] = 0.2; } else dv.set(0, 0, 0, 0);
+      }
+    }
+    airDrops[0].age += real; airDrops[1].age += real;
+    // (The shiver goes on a step with each hat, and idles between.)
+    fineTo += real * 1.5 * (1 - 0.9 * X.cloudFreeze);
+    fineT = snapNow ? fineTo : fineT + (fineTo - fineT) * (1 - Math.exp(-real / 0.07));
+    if (fineTo > 1e4) { fineTo -= 1e4 - (1e4 % TAU); fineT = fineTo; }
+    V.uFine.value.set(0.006 * hatLv * Math.min(1.5, K.motion), fineT, 0.22 * Math.min(1.2, 0.3 + 0.7 * K.detail));
     const stabV = fol('stab', Math.min(1.3, stab * G.stab * live + 0.3 * X.ghostThrow), 0.04);
     V.uStab.value = stabV;
     pose.skSide = skS; pose.skank = Math.min(1.3, skank * G.skank * live);
@@ -988,7 +1132,9 @@ function create() {
 
     // ---- where each visitor is, in the wet and for the bodies it takes hold of ----
     const lift = fol('lift', c01(0.5 * lvSigh + 0.6 * X.sweep + (Au.has ? 0.5 * (Au.centroid - 0.45) * (0.4 + 0.6 * lead) : 0.25 * (N.bassPitch - 0.5)) + 0.25 * ten) - 0.15 * breath, 0.5);
-    const melY = fol('melY', cy + (0.16 + (Au.has ? 0.7 * (Au.centroid - 0.5) : 0.12 * Math.sin(flowT * 0.21))) * Math.min(1, hy / 0.5), 0.18);
+    // The tune's height: its pitch where the sound can be heard and a tone stands out of it; else how bright the middle is.
+    const heard = Au.has > 0 && Au.conf > 0.25, yOf = semi => Math.max(-0.8, Math.min(0.8, -0.9 + 2.2 * semi / 39)) * hy;
+    const melY = fol('melY', heard ? yOf(Au.semi) : cy + (0.16 + (Au.has ? 0.7 * (Au.centroid - 0.5) : 0.12 * Math.sin(flowT * 0.21))) * Math.min(1, hy / 0.5), heard ? 0.07 : 0.18);
     const P = A.uVisP.value, hornS = hh(3, 70) < 0.5 ? -1 : 1, sa = flowT * 1.1, orb = Math.min(0.33, 0.7 * hx);
     P[0].set(0, melY, 0.062, 0);
     P[1].set(cx + hornS * 0.4 * hx, cy - 0.05 + 0.08 * Math.sin(flowT * 0.3), 0, 0);
@@ -1010,6 +1156,24 @@ function create() {
     // (A chord's turn turns the drift; a flip turns it back the other way.)
     const turnTo = (F.flip > 0.5 ? -1 : 1) * (1 + 1.6 * F.chordTurn + 0.6 * F.chordApproach);
     circ = fol('turn', turnTo, 0.4);
+    // The section's current: a turn or none, and a strain (in along one
+    // axis, out along the other) whose axis each change of chord swings a
+    // quarter round. (It was one slow turn for the whole track.)
+    const sA = fol('strainA', sec.strainA + 0.5 * Math.PI * (F.chordIndex % 2) + 0.4 * F.chordTurn, 0.6), c2 = Math.cos(2 * sA), s2 = Math.sin(2 * sA), rotK = sec.rot * circ;
+    // ---- pitch: each body's note calls it to a place, and turns its colour ----
+    const hold1 = c01(hold), kN = red ? 0 : Math.min(1.2, 0.4 + 0.6 * K.motion), bF = fifths(N.bassSemi);
+    const bx = 0.8 * hx * bF, by = hy * (-0.74 + 1.05 * N.bassPitch);
+    if (N.bassStep !== bassStepWas) { bassStepWas = N.bassStep; prevBX = curBX; prevBY = curBY; }
+    curBX = bx; curBY = by;
+    call(0, bx, by, 0.85 * hold1 * kN, 0.13, 0.9 * bF * hold1);
+    call(1, prevBX, prevBY, 0.5 * hold1 * kN, 0.3, 0.5 * bF * hold1);
+    const root12 = sc ? sc.root || 0 : 0, leadW = heard ? c01(1.4 * lead) * c01(2 * Au.conf) : 0, tuneHue = heard ? 0.9 * fifths(Au.note + 9 - root12) * c01(0.3 + lead) : 0;
+    call(2, bodies[2].x, melY, 0.8 * leadW * kN, 0.08, tuneHue);
+    call(3, bodies[3].x, melY - 0.12 * hy, 0.5 * leadW * kN, 0.3, 0.7 * tuneHue);
+    const crt = ((Math.round(F.chordRoot) % 12) + 12) % 12, cF = fifths(F.chordRoot), chordW = (0.35 + 0.3 * chordE) * kN;
+    call(4, 0.62 * hx * cF + 0.12 * hx, hy * (-0.08 + 0.6 * crt / 11), chordW, 0.5, 0.75 * cF);
+    call(5, 0.62 * hx * fifths(F.chordRoot + F.chordSpan) - 0.12 * hx, hy * (0.22 + 0.5 * crt / 11), chordW, 0.7, 0.75 * fifths(F.chordRoot + F.chordSpan));
+    const hollow = fol('hollow', F.hollow, 0.5);
     const dtb = red ? 0 : Math.min(0.05, real) * run * rate;
     const burst = Math.min(1, stabNew) * G.stab * live;
     for (let i = 0; i < NB; i++) {
@@ -1025,8 +1189,11 @@ function create() {
       const warm = Math.min(1, b.tk) * 0.9 + 0.25 * pose.organ;
       if (warm > b.heat) b.heat += (warm - b.heat) * (1 - Math.exp(-real * 2));
       ay += (b.heat - 0.5) * (heavy ? 0.12 : 0.2);
-      ax += -b.y * 0.045 * circ / Math.max(0.5, hy); ay += b.x * 0.045 * circ / Math.max(0.5, hx);
-      ax -= (b.x - (hh(i, 53) - 0.5) * 1.3 * hx) * 0.03;
+      const ux = b.x / Math.max(0.5, hx), uy = b.y / Math.max(0.5, hy);
+      ax += -uy * rotK + (c2 * ux + s2 * uy) * sec.strain; ay += ux * rotK + (s2 * ux - c2 * uy) * sec.strain;
+      // (Its home in this section: the next one has another.)
+      ax -= (b.x - homes[i * 2] * 1.45 * hx) * 0.075;
+      if (!heavy) ay -= (b.y - homes[i * 2 + 1] * 1.3 * hy) * 0.04;
       if (b.tk > 0) { ax += (b.tx - b.x) * 0.9 * b.tk; ay += (b.ty - b.y) * 0.9 * b.tk; }
       for (let j = 0; j < NB; j++) {
         if (j === i) continue;
@@ -1041,17 +1208,26 @@ function create() {
       b.vx *= dmp; b.vy *= dmp;
       b.x += b.vx * dtb; b.y += b.vy * dtb;
       // How big: the heavy ones swell with the held bass; every one heaves on the kick.
-      const rTo = BODY_R[i] * (1 + (heavy ? 0.3 * hold : 0.1 * mel + 0.12 * Math.min(1, b.tk)) + 0.1 * lvSigh);
+      const rTo = BODY_R[i] * (1 + (heavy ? 0.3 * hold : 0.1 * mel + 0.12 * Math.min(1, b.tk)) + 0.1 * lvSigh) * (1 - 0.3 * hollow);
       b.r += (rTo - b.r) * (snapNow ? 1 : 1 - Math.exp(-real / 0.12));
       const r = b.r * (1 + 0.1 * kickNow - 0.05 * crouch), app = run * rate;
-      blobU[i].set(b.x, b.y, 1 / (r * r), b.heat);
+      // In the music's own time: toward its note's place, and what the hits have shoved it (which it comes back from).
+      {
+        const gw = b.gw * (1 - 0.7 * Math.min(1, b.tk)), kn = snapNow ? 1 : 1 - Math.exp(-real / b.gt), kj = snapNow ? 0 : Math.exp(-real / 0.42), ks = snapNow ? 1 : 1 - Math.exp(-real / 0.055);
+        b.nx += ((b.gx - b.x) * gw - b.nx) * kn; b.ny += ((b.gy - b.y) * gw - b.ny) * kn;
+        b.jx = Math.max(-0.25, Math.min(0.25, b.jx * kj)); b.jy = Math.max(-0.25, Math.min(0.25, b.jy * kj));
+        b.sx += (b.jx - b.sx) * ks; b.sy += (b.jy - b.sy) * ks;
+        b.hue += (b.hueTo - b.hue) * (snapNow ? 1 : 1 - Math.exp(-real / 0.15));
+      }
+      blobU[i].set(b.x + b.nx + b.sx, b.y + b.ny + b.sy, 1 / (r * r), b.heat);
+      V.uBlobH.value[i] = b.hue;
       // (What it carries, as fast as it is seen to go; its lens; and drawn out tall as it rises.)
       blobV[i].set(b.vx * app, b.vy * app, (heavy ? 0.3 + 0.14 * hold : 0.27 + 0.1 * Math.min(1, b.tk)) * Math.min(1.2, 0.4 + 0.6 * K.motion), 1 + Math.min(0.45, 4 * Math.abs(b.vy) * app));
     }
     // The kick's ring leaves the heaviest body, wherever it has drifted to
     // (followed slowly: a ring does not slide). Never a fixed place.
     origin.set(fol('ox', bodies[0].x, 0.8), fol('oy', bodies[0].y, 0.8));
-    V.uBody.value = fol('body', (0.75 + 0.35 * mel) * (1 - 0.4 * washed), 0.5);
+    V.uBody.value = fol('body', (0.75 + 0.35 * mel) * (1 - 0.4 * washed) * (1 - 0.35 * hollow), 0.5);
 
     // ---- spring, and the master strip ----
     const spr = Math.max(X.springStrike, fresh ? c01((S.spring - 0.3) * 1.6) : 0) * live;
@@ -1062,8 +1238,10 @@ function create() {
     V.uChop.value.set(fol('chop', X.spaceChop, 0.09), flowT * 0.7, 0);
     V.uBreath.value = breath; V.uOuter.value = fol('outer', 0.55 * breath + 0.3 * F.fakeHold, 0.12);
     V.uFake.value = F.fakeHold > 0 && F.fakeSecs < 4 ? 0.9 * (1 - Math.exp(-F.fakeSecs / 0.02)) * Math.exp(-F.fakeSecs / 0.35) : 0;
-    V.uHeart.value = fol('heart', 0.6 * ten + 0.25 * F.peak + 0.3 * dw * Math.exp(-ds / 1.5) + 0.05 * mel, 0.1);
-    V.uSat.value = fol('sat', (1 - 0.18 * F.inBreakdown * (1 - ten)) * (1 + 0.2 * ten) * (1 - 0.4 * washed) * (1 - 0.3 * F.airlockVoid) * (1 - 0.15 * X.recede), 0.4);
+    // (The limiter working: the whole picture a little hotter.)
+    const lim = fol('lim', L.limiterGr, 0.2);
+    V.uHeart.value = fol('heart', 0.6 * ten + 0.25 * F.peak + 0.3 * dw * Math.exp(-ds / 1.5) + 0.05 * mel + 0.12 * lim, 0.1);
+    V.uSat.value = fol('sat', (1 - 0.18 * F.inBreakdown * (1 - ten)) * (1 + 0.2 * ten) * (1 - 0.4 * washed) * (1 - 0.3 * F.airlockVoid) * (1 - 0.15 * X.recede) * (1 + 0.18 * lim), 0.4);
     V.uRelief.value = fol('relief', (1 - 0.6 * F.inBreakdown * (1 - ten)) * (1 - 0.5 * washed) + 0.5 * ten, 0.4);
     // The ghost throw mutes the dry and leaves the wet; the return opens the wet.
     V.uDry.value = fol('dry', (1 - 0.35 * X.ghostThrow) * (1 - 0.05 * third) * (1 - 0.25 * washed) * (1 - 0.12 * X.recede), 0.08);
@@ -1072,13 +1250,19 @@ function create() {
     V.uGain.value = fol('gain', (1 - 0.4 * F.arrive * F.arrive) * (1 - 0.25 * breath) * (1 - 0.55 * F.airlockVoid) * (0.55 + 0.45 * live) * (0.6 + 0.17 * fs.dyn), 0.1);
     V.uLod.value = 3.2 * Math.max(0, K.soft - 0.4) + 1.2 * washed + 0.6 * F.inBreakdown * (1 - ten);
     V.uMove.value = red ? 0 : 1;
+    // The desk's own effects: the chorus and the phaser drift the colour along the rims; the ring and the
+    // resonator stand the wet in soft rings; the tunnel draws the wet inward.
+    V.uIrid.value.set(fol('irid', 0.55 * D.chorus, 0.4), flowT * 1.1);
+    V.uRingK.value.set(fol('ring', 0.3 * Math.max(D.ring, 0.7 * D.metal), 0.4), flowT * 4);
 
     // ---- the wet's physics: how fast it is carried, how long it stays, how far it spreads ----
     const frz = X.cloudFreeze, runaway = X.runaway, smear = fol('smear', X.smear, 0.3);
     shared.uVel.value = 0.11 * run * (1 + 0.8 * ten + 0.3 * F.peak + 0.9 * smear + 0.5 * mel) * (1 - 0.95 * frz);
     shared.uCurl.value = 0.5 * runaway * run * (1 - frz);
     A.uCarry.value = 0.8 * (1 - 0.95 * frz);
-    const stay = 1 / (1.0 + 0.5 * third + (fresh ? 1.6 * Math.min(1, pres.echo) : 0.8 * X.echoThrow));
+    A.uTunnel.value = fol('tunnel', 0.2 * D.tunnel, 0.5) * run * (1 - frz);
+    // (How long it stays: the echo's own feedback, where the desk says; 1 at its resting 0.55.)
+    const stay = 1 / ((1.0 + 0.5 * third + (fresh ? 1.6 * Math.min(1, pres.echo) : 0.8 * X.echoThrow)) * (0.6 + 0.73 * D.echoFb));
     const keepRate = (stay + (1 / 24.5 - stay) * c01(runaway)) * (1 - 0.6 * washed) * (1 - 0.97 * frz) * (1 - 0.7 * breath);
     A.uKeep.value = Math.exp(-keepRate / paint.rate);
     A.uDiff.value = fol('diff', c01(0.04 + 0.1 * K.soft + 0.35 * Math.min(1, pres.chamber) * (fresh ? 1 : 0.4) + 0.3 * D.cloud + 0.45 * washed + 0.35 * F.inBreakdown * (1 - ten) + 0.3 * smear) * (1 - frz), 0.3);
@@ -1102,8 +1286,23 @@ function create() {
       if (ds < 0.25 && dropWas >= 0.25 && dw > 0.3) for (let j = 0; j < Math.round(20 * dens * dw); j++) throwSparks(1, origin.x + (rand() - 0.5) * 1.4 * hx, origin.y + (rand() - 0.5) * 0.9 * hy, 0.03, false, j % 4, 0.75, mode, 0.03);
       // What the score did not know of, heard in the sound itself: something
       // bright at the top with no hat scored for it, and a new note in the middle.
-      if (Au.has && Au.airFlux > 0.8 && Au.air > 0.45 && airAt > 0.14) { airAt = 0; throwSparks(Math.round(1.5 * dens), (rand() - 0.5) * 1.7 * hx, (rand() - 0.5) * 1.7 * hy, 0.04, true, 1, 0.6, mode, 0); }
-      if (Au.has && Au.melFlux > 0.78 && lead > 0.2 && melAt > 0.2) { melAt = 0; throwSparks(Math.round(2 * dens), cx + (rand() - 0.5) * 1.5 * hx, lvMel > 0.1 ? melY + 0.05 * (rand() - 0.5) : bodies[2].y, 0.05, true, 0, 0.75, mode, 0.02); }
+      // (The first falls as a hat does, where the figure is now.)
+      if (Au.has && Au.airFlux > 0.8 && Au.air > 0.45 && airAt > 0.14) {
+        airAt = 0;
+        const x = walkX(fs.stepF), y = walkY(fs.stepF), a = airDrops[airN++ % 2];
+        a.x = x; a.y = y; a.age = 0; a.amp = 0.85 * G.hat;
+        throwSparks(Math.round(2 * dens), x, y, 0.045, true, 1, 0.6, mode, 0);
+      }
+      // A new note of the tune, heard: a mote and a dot of ink at its
+      // height, across the frame by where the two bars are, in its own colour.
+      if (heard && Au.noteAge === 0 && melAt > 0.07) {
+        melAt = 0;
+        const x = 0.8 * hx * (2 * ((fs.barF / 2) % 1) - 1), y = yOf(Au.note), an = Math.atan2(tones[11], tones[10]) + hue + 1.1 * fifths(Au.note + 9 - root12), g = 0.45 + 0.55 * c01(lead + 0.5 * chordE);
+        labRgb(0.82, 0.15 * Math.cos(an), 0.15 * Math.sin(an), noteC, 0);
+        sparkC[12] = noteC[0]; sparkC[13] = noteC[1]; sparkC[14] = noteC[2];
+        deposit(3000000 + (noteN++ % 64), x, y, 0.075, 0.6 * g, noteC[0], noteC[1], noteC[2]);
+        throwSparks(Math.max(1, Math.round(1.6 * dens)), x, y, 0.03, false, 4, 1.1 * g, mode === 'mix' ? 'motes' : mode, 0.01);
+      } else if (Au.has && !heard && Au.melFlux > 0.78 && lead > 0.2 && melAt > 0.2) { melAt = 0; throwSparks(Math.round(2 * dens), cx + (rand() - 0.5) * 1.5 * hx, lvMel > 0.1 ? melY + 0.05 * (rand() - 0.5) : bodies[2].y, 0.05, true, 0, 0.75, mode, 0.02); }
     }
     sprWas = spr; dropWas = ds;
     // Each as old as it is: up quickly (never at once), then away; drifting
@@ -1164,6 +1363,8 @@ function create() {
 
   return { paint, init, attach, applySignature, update, overlay, resize, quality, lost, beforeStep, afterSteps, setPlateTexture,
     get moodName() { return MOODS[moodI][0]; }, get sceneName() { return external ? 'A picture from outside' : ARCHETYPES[arch]; }, get sceneId() { return external ? 'external' : ['horizon', 'eddy', 'braid', 'veils'][arch]; }, get bakes() { return bakes; }, get sparks() { return sparkLive; },
+    // (For the checks: the section it is in, where it looks, the hats' rings in flight, and each body as it is drawn.)
+    get state() { return { section: sec.i, pan: [pose.panX, pose.panY], zoom: pose.secZoom, drops: V.uDrop.value.filter(d => d.w > 0).length, bodies: blobU.map((b, i) => [b.x, b.y, V.uBlobH.value[i]]), half: [hx, hy] }; },
     dispose() {
       for (const p of plates) if (p) { p.color.dispose(); p.field.dispose(); }
       if (grain) grain.dispose(); if (phrase) phrase.dispose(); if (mBake) mBake.dispose(); if (mDerive) mDerive.dispose(); if (quad) quad.geometry.dispose();
