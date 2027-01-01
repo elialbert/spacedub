@@ -5,41 +5,49 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
-## The visualizer: handoff (branch `visualizer`, 2027-01-01, 12:50)
+## The visualizer: handoff (branch `visualizer`, 2027-01-01, 13:40)
 
 This branch is not `main`: Eli asked for a worktree
 (`~/Projects/spacedub-visualizer`) and a branch. Everything is committed
 and pushed. `VISUALIZER_SPEC.md` is his spec; section 11 is the contract
 as built and wins over section 2.
 
-**Next, at his word ("yeah let's try the rebuild. go for it"): one
-painted world as a prototype, beside the current one, for him to
-compare on the laptop and the phone before anything else is rebuilt.**
-Take the Gravity Well, the one he liked. What was agreed:
+**The rebuild's prototype is built and waits for his eye: "Gravity Well
+(painted)" in the world selector, beside "Gravity Well"**, on the
+tailnet address below (built there, 13:40). Nothing else was rebuilt.
+Next is his word on it, in motion, on the laptop and the phone: the
+look, and the frame rate (the top bar now says the tier and a frame's
+milliseconds, so he can read it out). Then, by what he says: tune it,
+rebuild the other four the same way, or drop it.
 
-- **Why.** The five worlds are 3D scenes of solid things, softened
-  afterwards. A solid thing ends on an edge, so every hard line he
-  found was patched (in a world, then in the optics), and each patch
-  cost more of the GPU. His words: "we're burning too much cpu/gpu. on
-  the other hand it's not even looking all that good. the
-  ideas/executions are solid and the potential is there, but im seeing
-  some issues in approach."
-- **What.** Draw light, not objects. One persistent canvas at a fixed
-  small size (about the size a world is drawn at now); each frame the
-  engine carries what is on it along a field of flow and lets it fade,
-  and a world is a small "painter" that puts coloured light and motion
-  onto it. The score drives both: a build draws everything inward, the
-  breath stops the flow, a return bursts outward. The trail buffer in
-  `post.js` is the small version of it. Where real 3D earns its place
-  (the hole), it is drawn into the same canvas.
-- **What stays.** Both engines' score and clock, `viz.js` (the button,
-  the layer, the bridge), `director.js` (the score to cues), the 67
-  signatures, the looks, the harness and the checks.
-- **What it costs.** The flight through a place (Zion's corridor, the
-  dolly zoom). He was told, and chose to try it.
-- **How to show him.** A second world id beside `gravity_well` in the
-  selector, on the tailnet address below. He judges in motion, on his
-  own screens: stills have misled every time.
+- **Why** (agreed before): the five worlds are 3D scenes of solid
+  things, softened afterwards; every hard line was patched and each
+  patch cost more GPU. His words: "we're burning too much cpu/gpu. on
+  the other hand it's not even looking all that good."
+- **What was built.** `viz/canvas.js`: one small picture kept from
+  frame to frame; each frame a world's `advect` shader carries it along
+  a flow, fades it and adds light, and its `view` shader turns it into
+  the picture that `post.js` (unchanged looks, bloom, trail) finishes.
+  A world says `painted: true` and gives `paint` (`size`, `advect`,
+  `view`) in place of a `group`; `engine.js` does the rest.
+  `worlds/08b_gravity_light.js` is the first: its canvas is the disc's
+  plane by angle and log radius (1024 by 512), light goes round and
+  inward, a build pulls it in and tilts the disc to its edge, the
+  breath stops it, the return throws it out on a front; each voice lays
+  light in its own place. The hole is in the view: one bent ray a
+  pixel, no steps.
+- **What it costs now**: two small passes and the optics, and the last
+  pass at half the pixels (`PAINTED_OUT` in `engine.js`). Not measured
+  on a real GPU: only he can.
+- **A painted world is given four seconds of its past when it first
+  shows** (`ROLL` in `engine.js`; `?roll=` in the harness), so a still
+  and a layer opened mid-track are not black.
+- **Tuned by stills, and only a little**: on a busy real track it was
+  first one white blob; deposits were halved and made to thin out where
+  there is light already. It may now be dim or too soft on his screens.
+  The amounts are the `A.u... .value =` lines of `update()`.
+- **What it lost** against the old Well: the sheet's lattice, the sand,
+  the stars, the arcs. He was told the rebuild costs things like these.
 
 **What he has said about the look** (also in the memory file
 `visualizer-look-soft-not-sharp`): no thin lines, no hard angles, more
@@ -66,7 +74,7 @@ for that. `main`'s own build is on 8449 and was not touched.
   header, key V, `?viz`; in the layer a top bar with BOARD, the world,
   the look, a softness dial, play and full screen.
 - `panel/static/viz/`: `director.js`, `engine.js`, `post.js`,
-  `presets.js`, and five worlds: 01 Tape Cathedral, 02 Zion Orbital,
+  `presets.js`, `canvas.js`, and five worlds (and the painted sixth): 01 Tape Cathedral, 02 Zion Orbital,
   04 Chromatic Pavilion, 05 Ferrofluid Monolith, 08 Gravity Well. The
   other five names are played by Zion in their presets' colours.
 - `post.js`: a world is drawn at 0.4, 0.7 or 1.05 million pixels by

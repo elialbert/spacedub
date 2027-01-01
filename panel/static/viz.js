@@ -130,6 +130,7 @@ const CSS = `
 #vizBar select option { background: #0b0d0c; color: #dfe6e0; }
 #vizBar button:hover, #vizBar select:hover { background: #ffffff26; }
 #vizBar .sp { flex: 1; }
+#vizBar .ms { font: 500 10px/1 ui-monospace, monospace; color: #dfe6e099; white-space: nowrap; }
 #vizBar input[type=range] { width: 18vw; max-width: 120px; min-width: 56px; accent-color: #9fc9b4; }
 #vizOpen { font: 600 12px system-ui, sans-serif; letter-spacing: .08em; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line, #333); color: var(--dim, #999); background: none; cursor: pointer; margin-left: 6px; }
 #vizOpen:hover { color: #46c08a; border-color: #46c08a; }
@@ -177,6 +178,9 @@ function tick() {
   if (engine && active) held(active);
   choose();
   const pb = document.getElementById('vizPlay');
+  // What a frame costs here, for saying so: nothing of it was ever measured on his screens.
+  const ms = document.getElementById('vizMs');
+  if (ms && engine && engine.webgl) ms.textContent = engine.tier + ' ' + engine.frameMs.toFixed(1) + ' ms';
   if (pb) { const on = playing(); pb.textContent = on ? '\u25A0' : '\u25B6'; pb.setAttribute('aria-label', on ? 'Stop' : 'Start'); }
 }
 
@@ -198,7 +202,8 @@ async function open() {
   const lsel = el('select'); lsel.id = 'vizLook'; lsel.setAttribute('aria-label', 'Look');
   const soft = el('input'); soft.id = 'vizSoft'; soft.type = 'range'; soft.min = '0'; soft.max = '1'; soft.step = '0.05'; soft.value = String(softPin); soft.setAttribute('aria-label', 'Softness'); soft.title = 'Softness';
   soft.oninput = () => { softPin = +soft.value; try { localStorage.setItem('sd_viz_soft2', String(softPin)); } catch (x) {} if (engine) engine.setSoft(softPin); wakeBar(); };
-  bar.appendChild(back); bar.appendChild(sel); bar.appendChild(lsel); bar.appendChild(soft); bar.appendChild(el('span', 'sp')); bar.appendChild(play);
+  bar.appendChild(back); bar.appendChild(sel); bar.appendChild(lsel); bar.appendChild(soft); const ms = el('span', 'ms'); ms.id = 'vizMs'; ms.title = 'The quality tier, and a frame\'s milliseconds (16.7 is sixty a second)';
+  bar.appendChild(el('span', 'sp')); bar.appendChild(ms); bar.appendChild(play);
   if (root.requestFullscreen) bar.appendChild(full);
   root.appendChild(bar);
   document.body.appendChild(root);

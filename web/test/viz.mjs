@@ -161,8 +161,15 @@ try {
   await js(`const sel = document.getElementById('vizWorld'); sel.value = 'zion_orbital'; sel.onchange(); return true;`);
   await until(`${E}.world === 'zion_orbital' && ${E}.ready`, 15000, 'the pinned world');
   check(await js(`return localStorage.getItem('sd_viz_world') === 'zion_orbital';`), 'a world chosen by hand is kept');
+  // ---- a painted world (viz/canvas.js), and back to one of solid things ----
+  await js(`const sel = document.getElementById('vizWorld'); sel.value = 'gravity_light'; sel.onchange(); return true;`);
+  await until(`${E}.world === 'gravity_light' && ${E}.ready && ${E}.painted`, 15000, 'the painted world');
+  await sleep(1500);
+  s = await state();
+  check(s.world === 'gravity_light' && await js(`return ${E}.painted && ${E}.info().w * ${E}.info().h <= 1.2e6;`), 'a painted world is drawn, at half the last pass\'s pixels', `${s.info.w}x${s.info.h}`);
+  await shot('painted');
   await js(`const sel = document.getElementById('vizWorld'); sel.value = 'auto'; sel.onchange(); return true;`);
-  await until(`${E}.world === 'ferrofluid_monolith'`, 15000, 'Auto to take it back');
+  await until(`${E}.world === 'ferrofluid_monolith' && ${E}.ready && !${E}.painted`, 15000, 'Auto to take it back');
 
   // ---- shut ----
   await js(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return true;`);

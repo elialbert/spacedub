@@ -205,7 +205,8 @@ export function createPost(renderer, samples) {
   const quad = new THREE.Mesh(tri, mDown);
   quad.frustumCulled = false;
   const qs = new THREE.Scene(); qs.add(quad);
-  let levels = 3, W = 4, H = 4, flip = 0, fresh = true;
+  const flat = rt();
+  let levels = 3, W = 4, H = 4, flip = 0, fresh = true, painted = false;
 
   function pass(material, src, dst) {
     quad.material = material;
@@ -223,7 +224,7 @@ export function createPost(renderer, samples) {
     resize(w, h, bloomLevels, ow, oh) {
       W = Math.max(2, w | 0); H = Math.max(2, h | 0); levels = Math.max(1, Math.min(3, bloomLevels | 0));
       const sw = n => Math.max(2, W >> n), sh = n => Math.max(2, H >> n);
-      scene.setSize(W, H);
+      if (painted) { scene.setSize(4, 4); flat.setSize(W, H); } else { scene.setSize(W, H); flat.setSize(2, 2); }
       soft1.setSize(sw(1), sh(1)); soft2.setSize(sw(2), sh(2)); soft3.setSize(sw(3), sh(3)); soft4.setSize(sw(4), sh(4));
       trail[0].setSize(sw(1), sh(1)); trail[1].setSize(sw(1), sh(1));
       for (let i = 0; i < 3; i++) chain[i].setSize(sw(i + 3), sh(i + 3));
@@ -238,6 +239,16 @@ export function createPost(renderer, samples) {
       renderer.setRenderTarget(scene);
       renderer.clear();
       renderer.render(world, camera);
+      this.finish(scene, time, dt, flow);
+    },
+    // A painted world (canvas.js) has no scene of things: it draws its
+    // picture into `flat`, which has no depth and one sample, and the
+    // scene's own target is put away while it does.
+    get flat() { return flat; },
+    setPainted(on) { painted = !!on; this.resize(W, H, levels, U.uRes.value.x, U.uRes.value.y); },
+    // Everything after the picture: `src` is the scene's target or `flat`.
+    finish(scene, time, dt, flow) {
+      U.tScene.value = scene.texture;
       mDown.uniforms.uKnee.value = 0;
       pass(mDown, scene, soft1);
       pass(mDown, soft1, soft2);
@@ -263,7 +274,7 @@ export function createPost(renderer, samples) {
       pass(mOut, null, null);
     },
     dispose() {
-      [scene, soft1, soft2, soft3, soft4, ...chain, ...ups, ...trail].forEach(t => t.dispose());
+      [scene, flat, soft1, soft2, soft3, soft4, ...chain, ...ups, ...trail].forEach(t => t.dispose());
       tri.dispose(); mDown.dispose(); mUp.dispose(); mTrail.dispose(); mOut.dispose();
     },
   };

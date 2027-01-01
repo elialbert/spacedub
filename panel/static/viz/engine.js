@@ -11,6 +11,7 @@ import * as THREE from './three.js';
 import { createDirector } from './director.js';
 import { createPost, LOOKS } from './post.js';
 import { worldById } from './presets.js';
+import { createCanvas } from './canvas.js';
 
 // The quality tiers: the cap on the device's pixel ratio and on the
 // pixels of the last pass (the look, the grain), the pixels a WORLD is
@@ -24,6 +25,14 @@ const TIERS = [
   { name: 'MED', dpr: 2, pixels: 3.0e6, scene: 0.70e6, bloom: 3, budget: 0.7, steps: 36 },
   { name: 'HIGH', dpr: 2, pixels: 4.2e6, scene: 1.05e6, bloom: 3, budget: 1, steps: 56 },
 ];
+// A painted world (canvas.js) is light with no edge in it, and the last
+// pass has nothing to show that two million pixels cannot hold: half the
+// pixels there, whatever the tier.
+const PAINTED_OUT = 0.5;
+// What a painted world is given of its past when it first shows: the
+// canvas holds the last seconds' light, so a still, or a layer opened in
+// the middle of a track, starts from the picture and not from black.
+const ROLL = 4, ROLL_STEP = 1 / 30;
 
 export async function createEngine(root, source, opts) {
   opts = opts || {};
@@ -59,12 +68,14 @@ export async function createEngine(root, source, opts) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 2000);
   let world = null, worldId = '', signature = null, switching = 0, exposure = 0, exposureTo = 1, gen = 0;
+  let paint = null, painted = false, toRoll = false, rollWait = 0;
   let W = 0, H = 0, SW = 0, SH = 0;
 
   function resize() {
     const cw = Math.max(1, root.clientWidth), ch = Math.max(1, root.clientHeight), T = TIERS[tier];
     let dpr = Math.min(window.devicePixelRatio || 1, T.dpr);
-    if (cw * ch * dpr * dpr > T.pixels) dpr = Math.sqrt(T.pixels / (cw * ch));
+    const cap = T.pixels * (painted ? PAINTED_OUT : 1);
+    if (cw * ch * dpr * dpr > cap) dpr = Math.sqrt(cap / (cw * ch));
     const w = Math.max(2, Math.round(cw * dpr)), h = Math.max(2, Math.round(ch * dpr));
     if (w === W && h === H) return;
     W = w; H = h;
@@ -88,14 +99,19 @@ export async function createEngine(root, source, opts) {
     let mod = null, w0 = worldById(id);
     try { mod = (await w0.load()).default; } catch (e) { mod = (await worldById(w0.as || 'zion_orbital').load()).default; }
     if (dead || mine !== gen) return;
-    if (world) { scene.remove(world.group); world.dispose(); world = null; }
+    if (world) { if (world.group) scene.remove(world.group); world.dispose(); world = null; }
+    if (paint) { paint.dispose(); paint = null; }
     camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); camera.fov = 58; camera.near = 0.1; camera.far = 2000;
     const w = mod.create();
     w.init({ THREE, scene, camera, renderer, tier: TIERS[tier], seed: director.fs.seed, signature: sig, reduced, aspect: W / H });
-    scene.add(w.group);
-    // Every program compiled now, on the black frame, and not at the
-    // first moment each thing is seen.
-    try { renderer.compile(scene, camera); } catch (e) {}
+    if (!!mod.painted !== painted) { painted = !!mod.painted; post.setPainted(painted); W = 0; resize(); }
+    if (painted) { paint = createCanvas(THREE, renderer, w.paint); toRoll = true; rollWait = 0; }
+    else {
+      scene.add(w.group);
+      // Every program compiled now, on the black frame, and not at the
+      // first moment each thing is seen.
+      try { renderer.compile(scene, camera); } catch (e) {}
+    }
     world = w; worldId = id;
     exposureTo = 1;
   }
@@ -152,6 +168,19 @@ export async function createEngine(root, source, opts) {
     if (!opts.time) govern(ms);
     const dt = Math.min(0.05, Math.max(0, ms / 1000));
     const c = source.now();
+    if (toRoll && world && paint) {
+      // (A moment for the track's clock to be known, where there is one.)
+      rollWait += dt;
+      if (c || rollWait > 0.4) {
+        toRoll = false;
+        const secs = opts.roll !== undefined ? opts.roll : ROLL, n = Math.round(secs / ROLL_STEP), inp = source.inputs();
+        for (let i = n; i > 0; i--) {
+          const f = director.frame(c ? c.rel - (c.playing ? i * ROLL_STEP : 0) : null, !!(c && c.playing), ROLL_STEP, inp);
+          world.update(f, ROLL_STEP);
+          paint.step(f.dt * f.speed);
+        }
+      }
+    }
     const fs = director.frame(c ? c.rel : null, !!(c && c.playing), dt, source.inputs());
     decor += dt;
     if (!renderer) return plain(fs, decor);
@@ -172,7 +201,11 @@ export async function createEngine(root, source, opts) {
     }
     U.uExposure.value = exposure * (1 - 0.1 * F.preDropBreath);
     looks(fs, dt);
-    post.render(scene, camera, decor, dt, fs.t);
+    if (paint && world) {
+      paint.step(fs.dt * fs.speed);
+      paint.view(post.flat, SW / SH);
+      post.finish(post.flat, decor, dt, fs.t);
+    } else post.render(scene, camera, decor, dt, fs.t);
   }
   // Without WebGL: the room's colour, and a slow light that breathes with
   // the bar. Enough to say the page is alive.
@@ -196,7 +229,7 @@ export async function createEngine(root, source, opts) {
 
   return {
     fs: director.fs, director, webgl: !!renderer, get post() { return post; },
-    get world() { return worldId; }, get tier() { return TIERS[tier].name; }, get frameMs() { return fpsEma; },
+    get world() { return worldId; }, get tier() { return TIERS[tier].name; }, get frameMs() { return fpsEma; }, get painted() { return painted; },
     get ready() { return !renderer || (!!world && !switching); },
     info() { return renderer ? { programs: renderer.info.programs ? renderer.info.programs.length : 0, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls, w: W, h: H, sw: SW, sh: SH } : null; },
     setScore(s) { director.setScore(s); },
@@ -212,7 +245,8 @@ export async function createEngine(root, source, opts) {
       canvas.removeEventListener('webglcontextlost', onLost);
       canvas.removeEventListener('webglcontextrestored', onBack);
       if (ro) ro.disconnect(); else removeEventListener('resize', resize);
-      if (world) { scene.remove(world.group); world.dispose(); world = null; }
+      if (world) { if (world.group) scene.remove(world.group); world.dispose(); world = null; }
+      if (paint) { paint.dispose(); paint = null; }
       if (post) post.dispose();
       if (renderer) {
         renderer.dispose();

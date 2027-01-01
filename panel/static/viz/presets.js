@@ -15,6 +15,9 @@ export const WORLDS = [
   { id: 'hyperbolic_mycelium', name: 'Hyperbolic Mycelium', genre: 'Psytrance', as: 'zion_orbital', load: () => import('./worlds/06_hyperbolic_mycelium.js') },
   { id: 'kinetic_wireframe_city', name: 'Kinetic Wireframe City', genre: 'Jungle and drum & bass', as: 'zion_orbital', load: () => import('./worlds/07_kinetic_wireframe_city.js') },
   { id: 'gravity_well', name: 'Gravity Well', genre: 'Dubstep and grime', as: 'zion_orbital', load: () => import('./worlds/08_gravity_well.js') },
+  // The rebuild's first world (STATE.md): the Well as light on a canvas,
+  // beside the one above for Eli to compare. No preset chooses it.
+  { id: 'gravity_light', name: 'Gravity Well (painted)', genre: 'Dubstep and grime', as: 'gravity_well', load: () => import('./worlds/08b_gravity_light.js') },
   { id: 'solar_sound_system', name: 'Solar Sound System', genre: 'Dancehall', as: 'zion_orbital', load: () => import('./worlds/09_solar_sound_system.js') },
   { id: 'anechoic_lab', name: 'Anechoic Lab', genre: 'Playgrounds', as: 'zion_orbital', load: () => import('./worlds/10_anechoic_lab.js') },
 ];
