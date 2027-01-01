@@ -11,8 +11,8 @@ You asked for more echo over the transitions. Every mix now turns the
 echo up as the track leaves, throws the last beat's snare and hat into
 it (and the last beat of every fourth bar), and lets it down under the
 next track. It is at 60% in the 34 presets that mix; the dial is
-**Mix, more echo** in Form. The engine was restarted to load it: press
-Start.
+**Mix, more echo** in Form. The engine was off when it went in, and
+loads it when you switch it on.
 
 - Is 60% enough to cover the join, or too much anywhere? The
   questions on `/ab` have 0, 60 and 100% side by side.
