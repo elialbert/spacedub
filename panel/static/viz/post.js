@@ -29,7 +29,8 @@ void main(){
 }`;
 const OUT = `precision highp float; varying vec2 vUv;
 uniform sampler2D tScene, tBloom; uniform vec2 uRes;
-uniform float uBloom, uExposure, uCA, uSag, uVignette, uGrain, uTime, uWarm, uSlice;
+uniform float uBloom, uExposure, uCA, uSag, uVignette, uGrain, uTime, uWarm, uSlice, uDrift, uFlow;
+uniform vec3 uTintA, uTintB;
 vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void main(){
@@ -44,7 +45,18 @@ void main(){
   if (uCA > 0.0001) {
     col = vec3(texture2D(tScene, uv + d).r, texture2D(tScene, uv).g, texture2D(tScene, uv - d).b);
   } else col = texture2D(tScene, uv).rgb;
-  col += texture2D(tBloom, uv).rgb * uBloom;
+  // The glow is where the colour moves: a slow field between the
+  // preset's two colours drifts through it, and leaves a veil in the air.
+  vec2 fp = c * vec2(uRes.x / uRes.y, 1.0);
+  float f1 = sin(fp.x * 1.9 + uFlow * 0.13 + sin(fp.y * 1.3 - uFlow * 0.09) * 1.4);
+  float f2 = sin(fp.y * 2.3 - uFlow * 0.11 + sin(fp.x * 1.1 + uFlow * 0.07) * 1.7);
+  float fld = 0.5 + 0.5 * f1 * f2;
+  vec3 tint = mix(uTintA, uTintB, smoothstep(0.25, 0.75, fld));
+  tint /= max(0.001, max(tint.r, max(tint.g, tint.b)));
+  vec3 glow = texture2D(tBloom, uv).rgb;
+  float gl = max(glow.r, max(glow.g, glow.b));
+  col += mix(glow, tint * gl * 1.25, uDrift * 0.55) * uBloom;
+  col += tint * uDrift * (0.006 + 0.03 * gl) * (0.4 + 0.6 * fld);
   col *= uExposure;
   float vig = 1.0 - uVignette * smoothstep(0.12, 0.85, r2 * 1.9);
   col *= vig;
@@ -79,6 +91,7 @@ export function createPost(renderer, samples) {
     tScene: { value: scene.texture }, tBloom: { value: null }, uRes: { value: new THREE.Vector2() },
     uBloom: { value: 0.9 }, uExposure: { value: 1 }, uCA: { value: 0 }, uSag: { value: 0 }, uVignette: { value: 0.35 },
     uGrain: { value: 0.3 }, uTime: { value: 0 }, uWarm: { value: 0 }, uSlice: { value: 0 },
+    uDrift: { value: 0.7 }, uFlow: { value: 0 }, uTintA: { value: new THREE.Color(1, 1, 1) }, uTintB: { value: new THREE.Color(1, 1, 1) },
   };
   const mOut = mat(OUT, U);
   const quad = new THREE.Mesh(tri, mDown);
@@ -110,7 +123,7 @@ export function createPost(renderer, samples) {
       renderer.setRenderTarget(scene);
       renderer.clear();
       renderer.render(world, camera);
-      mDown.uniforms.uKnee.value = 0.55;
+      mDown.uniforms.uKnee.value = 0.2;
       pass(mDown, scene, chain[0]);
       mDown.uniforms.uKnee.value = 0;
       for (let i = 1; i < levels; i++) pass(mDown, chain[i - 1], chain[i]);

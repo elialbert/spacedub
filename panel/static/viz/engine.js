@@ -16,9 +16,9 @@ import { worldById } from './presets.js';
 // drawn in all (a 4K half-float target alone is 63 MiB), the bloom's
 // steps, and the share of a world's instances.
 const TIERS = [
-  { name: 'LOW', dpr: 2, pixels: 1.8e6, bloom: 2, budget: 0.35, steps: 24 },
-  { name: 'MED', dpr: 3, pixels: 3.2e6, bloom: 3, budget: 0.7, steps: 36 },
-  { name: 'HIGH', dpr: 3, pixels: 4.2e6, bloom: 4, budget: 1, steps: 56 },
+  { name: 'LOW', dpr: 2, pixels: 2.2e6, bloom: 3, budget: 0.35, steps: 24 },
+  { name: 'MED', dpr: 3, pixels: 4.3e6, bloom: 4, budget: 0.7, steps: 36 },
+  { name: 'HIGH', dpr: 3, pixels: 6.0e6, bloom: 4, budget: 1, steps: 56 },
 ];
 
 export async function createEngine(root, source, opts) {
@@ -93,8 +93,9 @@ export async function createEngine(root, source, opts) {
     world = w; worldId = id;
     exposureTo = 1;
   }
+  function tints(sig) { if (post && sig) { post.uniforms.uTintA.value.set(sig.primary); post.uniforms.uTintB.value.set(sig.accent); } }
   function setWorld(id, sig) {
-    signature = sig;
+    signature = sig; tints(sig);
     if (!renderer) { worldId = id; return; }
     if (id === worldId && world) { world.applySignature(sig); return; }
     if (switching && id === switching) return;
@@ -145,7 +146,8 @@ export async function createEngine(root, source, opts) {
       U.uGrain.value = (sig.grain === undefined ? 0.3 : sig.grain) * (0.6 + 0.8 * fs.dna.crunch);
       U.uWarm.value = 0.5 * X.tapeBrake;
       U.uSlice.value = reduced ? 0 : X.glitchCatch;
-      U.uBloom.value = (sig.bloom === undefined ? 1 : sig.bloom) * (0.75 + 0.5 * F.dropImpact + 0.3 * X.runaway) * (1 - 0.5 * F.preDropBreath);
+      U.uBloom.value = (sig.bloom === undefined ? 1 : sig.bloom) * (1.15 + 0.6 * F.dropImpact + 0.4 * X.runaway + 0.3 * F.washDissolve) * (1 - 0.5 * F.preDropBreath);
+      U.uFlow.value = fs.t; U.uDrift.value = 0.75 * (1 - 0.6 * F.airlockVoid);
     }
     U.uExposure.value = exposure * (1 - 0.1 * F.preDropBreath);
     post.render(scene, camera, decor);
@@ -176,7 +178,7 @@ export async function createEngine(root, source, opts) {
     get ready() { return !renderer || (!!world && !switching); },
     info() { return renderer ? { programs: renderer.info.programs ? renderer.info.programs.length : 0, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls, w: W, h: H } : null; },
     setScore(s) { director.setScore(s); },
-    setWorld, setSignature(sig) { signature = sig; if (world) world.applySignature(sig); },
+    setWorld, setSignature(sig) { signature = sig; tints(sig); if (world) world.applySignature(sig); },
     dispose() {
       dead = true; gen++;
       cancelAnimationFrame(raf); raf = 0;
