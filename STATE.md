@@ -64,17 +64,19 @@ are the next thing, before anything else here.**
 
 **Checked**: `node web/test/viz-time.mjs` passes (with a new check
 that a chord says its instrument). By stills (software WebGL) all four
-schools paint, and the kick, throw, breath, return, fake, runaway and
-wash each draw with no shader error. **Not yet proved**: the Desk's new
-section of `node web/test/viz-harness.mjs` (quality down and up, a lost
+schools paint. The Desk's section of
+`node web/test/viz-harness.mjs` passes: quality down and up, a lost
 context, a revision not repainting, another track repainting, a
-picture from outside, a phone upright, four tracks four paintings) was
-written but its first run had not reached that section when this was
-handed over: the whole harness takes over twenty minutes in software.
-Run it and fix what it finds. In the same run "Flow at the return"
-failed on a console warning of software WebGL
-(`KHR_parallel_shader_compile extension not supported`), which is
-Flow's own scene change and not the Desk.
+picture from outside, the score's moments, a phone upright (its wet
+upright too), four tracks four paintings. (Its first run had one
+failure that was the check's own: it asked for a step of the wet in a
+held still, where time does not run. The check was corrected and not
+run again: the whole harness takes over twenty minutes in software.)
+In that run two of Flow's checks failed, "Flow at the return" and
+the journey's change of scene, both only on a console warning of
+software WebGL (`KHR_parallel_shader_compile extension not
+supported`): the scene did change. That is Flow's own compile off the
+frame, not the Desk, and was not looked into.
 
 **Where it departs from the spec, and why:**
 

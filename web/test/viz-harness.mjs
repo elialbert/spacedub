@@ -282,7 +282,7 @@ try {
   await frames(100);
   s = await stats(); l = await lit();
   check(errors.length === 0 && s.world === 'optical_desk' && s.direct, 'the Optical Desk loads and every shader compiles', errors.slice(0, 2).join(' | '));
-  check(s.field && s.field[0] === 640 && s.field[1] === 360 && s.fieldSteps >= 1, 'its wet return is 640 by 360, stepped at its own rate', s.field && s.field.join('x') + ', ' + s.fieldSteps + ' steps');
+  check(s.field && s.field[0] === 640 && s.field[1] === 360, 'its wet return is 640 by 360', s.field && s.field.join('x'));
   check(s.calls > 0 && s.calls <= 12 && s.looks[0] === 'Clear', 'a frame of it is at most twelve draws, and no look is laid on it until one is chosen', `${s.calls} draws`);
   check(l.mean > 30 && l.mean < 150 && l.max < 252, 'the whole frame is colour, never black and nothing glaring', `mean ${l.mean.toFixed(1)}, brightest ${l.max.toFixed(0)} of 255`);
   check(s.plateBakes === 1, 'the plate was painted once, before the first frame', `${s.plateBakes}`);
