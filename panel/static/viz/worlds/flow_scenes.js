@@ -190,7 +190,7 @@ uniform vec3 uSun;
     float sun = smoothstep(1.12 + 0.5 * uSoft, 0.8 - 0.25 * uSoft, sr), halo = exp(-sr * sr * 0.22);
     float wet = mix(1.0, 0.55 + 0.3 * rip, under);
     c = lmix(c, mix(uTone[1], uTone[3], 0.45 + 0.4 * sun * (1.0 - 0.5 * sr * sr)), uForm * min(1.0, 0.9 * sun + 0.3 * halo) * wet);
-    emit += uForm * (0.07 * sun + 0.04 * halo) * (1.0 + 0.6 * uPulse + 0.8 * uChord + 1.2 * uHeat) * wet;
+    emit += uForm * (0.07 * sun + 0.04 * halo) * (1.0 + 0.6 * uPulse + 0.8 * uChord + 0.5 * uHeat) * wet;
     // The path of light under it, and the glitter near the eye.
     float path = under * exp(-sq((sp.x - uSun.x) / (uSun.z * (0.4 + 1.6 * max(-up, 0.0)))));
     c = lmix(c, uTone[3], 0.22 * uForm * path * (0.5 + 0.5 * rip));
@@ -212,7 +212,7 @@ uniform vec3 uSun;
       const e = S.ease, cv = S.cv, ten = S.ten;
       U.uHz.value = e(P, 'hz', -0.14 + 0.2 * cv[8] - 0.04 * S.pose.deep - 0.06 * ten + (S.portrait ? -0.1 : 0), 0.3);
       const open = S.dw * Math.exp(-S.ds / 3);
-      U.uSun.value.set(S.cx, e(P, 'sy', 0.01 + 0.09 * cv[9] + 0.03 * ten, 0.4), e(P, 'sz', (0.1 + 0.07 * cv[10] + 0.03 * S.pose.deep + 0.05 * ten + 0.06 * open + 0.01 * S.pulse) * (S.portrait ? 0.8 : 1), 0.15));
+      U.uSun.value.set(S.cx, e(P, 'sy', 0.01 + 0.09 * cv[9] + 0.03 * ten, 0.4), e(P, 'sz', (0.1 + 0.07 * cv[10] + 0.03 * S.pose.deep + 0.05 * ten + 0.03 * open + 0.01 * S.pulse) * (S.portrait ? 0.8 : 1), 0.15));
       U.uCols.value = e(P, 'cols', S.genre === 'chromatic_pavilion' || cv[11] < 0.35 ? 0.85 : 0, 1.5);
     } };
   },

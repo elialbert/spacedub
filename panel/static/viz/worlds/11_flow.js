@@ -89,7 +89,8 @@ void main(){
   }
   if (uWave.y > 0.0) {
     float R = 0.05 + 1.1 * uWave.x, w = 0.09 + 0.16 * uWave.x, g = exp(-sq((rp - R) / w)), a = uWave.y * exp(-uWave.x / 1.3);
-    push += 1.8 * g * a; crest += 1.3 * g * a + uWave.y * exp(-uWave.x / 0.12) * exp(-sq(rp / 0.3));
+    push += 1.8 * g * a; // (A scene with little of the ring has its own way to show the return: less of this light there.)
+    crest += (0.35 + 0.65 * uRingK) * 1.3 * g * a + uRingK * uWave.y * exp(-uWave.x / 0.12) * exp(-sq(rp / 0.3));
   }
   vec2 pd = p - p / rp * push * 0.05;
   vec2 f = pd + uCentre;
