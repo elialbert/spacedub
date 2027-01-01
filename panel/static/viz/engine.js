@@ -12,13 +12,17 @@ import { createDirector } from './director.js';
 import { createPost, LOOKS } from './post.js';
 import { worldById } from './presets.js';
 
-// The quality tiers: the cap on the device's pixel ratio, on the pixels
-// drawn in all (a 4K half-float target alone is 63 MiB), the bloom's
-// steps, and the share of a world's instances.
+// The quality tiers: the cap on the device's pixel ratio and on the
+// pixels of the last pass (the look, the grain), the pixels a WORLD is
+// drawn at, the bloom's steps, and the share of a world's instances.
+//   A world is drawn small, whatever the screen: the picture wanted is
+// soft (Eli, 2027-01-01: no thin lines, more wash), a soft picture has
+// nothing in it that a million pixels cannot hold, and a laptop's seven
+// million, drawn sharp and then blurred, were two costs for one fault.
 const TIERS = [
-  { name: 'LOW', dpr: 2, pixels: 2.2e6, bloom: 3, budget: 0.35, steps: 24 },
-  { name: 'MED', dpr: 3, pixels: 4.3e6, bloom: 3, budget: 0.7, steps: 36 },
-  { name: 'HIGH', dpr: 3, pixels: 6.0e6, bloom: 3, budget: 1, steps: 56 },
+  { name: 'LOW', dpr: 2, pixels: 2.2e6, scene: 0.40e6, bloom: 3, budget: 0.35, steps: 24 },
+  { name: 'MED', dpr: 2, pixels: 3.0e6, scene: 0.70e6, bloom: 3, budget: 0.7, steps: 36 },
+  { name: 'HIGH', dpr: 2, pixels: 4.2e6, scene: 1.05e6, bloom: 3, budget: 1, steps: 56 },
 ];
 
 export async function createEngine(root, source, opts) {
@@ -55,7 +59,7 @@ export async function createEngine(root, source, opts) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 2000);
   let world = null, worldId = '', signature = null, switching = 0, exposure = 0, exposureTo = 1, gen = 0;
-  let W = 0, H = 0;
+  let W = 0, H = 0, SW = 0, SH = 0;
 
   function resize() {
     const cw = Math.max(1, root.clientWidth), ch = Math.max(1, root.clientHeight), T = TIERS[tier];
@@ -67,9 +71,11 @@ export async function createEngine(root, source, opts) {
     if (renderer) {
       renderer.setPixelRatio(1);
       renderer.setSize(w, h, false);
-      post.resize(w, h, T.bloom);
+      const k = Math.min(1, Math.sqrt(T.scene / (w * h)));
+      SW = Math.max(2, Math.round(w * k)); SH = Math.max(2, Math.round(h * k));
+      post.resize(SW, SH, T.bloom, w, h);
       camera.aspect = w / h; camera.updateProjectionMatrix();
-      if (world && world.resize) world.resize(w, h);
+      if (world && world.resize) world.resize(SW, SH);
     } else { canvas.width = w; canvas.height = h; }
   }
   const ro = window.ResizeObserver ? new ResizeObserver(resize) : null;
@@ -192,7 +198,7 @@ export async function createEngine(root, source, opts) {
     fs: director.fs, director, webgl: !!renderer, get post() { return post; },
     get world() { return worldId; }, get tier() { return TIERS[tier].name; }, get frameMs() { return fpsEma; },
     get ready() { return !renderer || (!!world && !switching); },
-    info() { return renderer ? { programs: renderer.info.programs ? renderer.info.programs.length : 0, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls, w: W, h: H } : null; },
+    info() { return renderer ? { programs: renderer.info.programs ? renderer.info.programs.length : 0, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls, w: W, h: H, sw: SW, sh: SH } : null; },
     setScore(s) { director.setScore(s); },
     looks: LOOKS, get look() { return lookMix > 0 ? lookB : lookA; },
     setLook(k) { lookWant = k; },

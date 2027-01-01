@@ -219,8 +219,8 @@ export function createPost(renderer, samples) {
 
   return {
     uniforms: U, halfFloat: half,
-    // w, h: the drawing buffer's pixels. bloomLevels: 1 to 3.
-    resize(w, h, bloomLevels) {
+    // w, h: the pixels a world is drawn at. ow, oh: the screen's.
+    resize(w, h, bloomLevels, ow, oh) {
       W = Math.max(2, w | 0); H = Math.max(2, h | 0); levels = Math.max(1, Math.min(3, bloomLevels | 0));
       const sw = n => Math.max(2, W >> n), sh = n => Math.max(2, H >> n);
       scene.setSize(W, H);
@@ -228,7 +228,7 @@ export function createPost(renderer, samples) {
       trail[0].setSize(sw(1), sh(1)); trail[1].setSize(sw(1), sh(1));
       for (let i = 0; i < 3; i++) chain[i].setSize(sw(i + 3), sh(i + 3));
       for (let i = 0; i < 2; i++) ups[i].setSize(sw(i + 3), sh(i + 3));
-      U.uRes.value.set(W, H);
+      U.uRes.value.set(ow || W, oh || H);
       mTrail.uniforms.uAspect.value = W / H;
       fresh = true;
     },
