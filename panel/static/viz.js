@@ -248,7 +248,7 @@ const css = el('style'); css.textContent = CSS; document.head.appendChild(css);
 const header = document.querySelector('header');
 if (header) { const b = el('button', '', 'VIZ'); b.id = 'vizOpen'; b.title = 'The visualizer (V)'; b.onclick = open; header.appendChild(b); }
 
-window.spacedubViz = { open, close, toggle: () => isOpen ? close() : open(), get isOpen() { return isOpen; }, engine: null, tracks };
+window.spacedubViz = { open, close, toggle: () => isOpen ? close() : open(), get isOpen() { return isOpen; }, engine: null, tracks, now: () => source.now() };
 // /?viz and /#viz open it with the page: a spare screen left running.
 if (/[?&]viz(&|=|$)/.test(location.search) || location.hash === '#viz') setTimeout(open, 0);
 })();

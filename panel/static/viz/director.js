@@ -70,6 +70,11 @@ export function createDirector() {
     if (w.length >= 2) {
       let ok = true;
       for (let i = 1; i < w.length; i++) if (!(w[i][0] > w[i - 1][0] && w[i][1] > w[i - 1][1])) ok = false;
+      // And it must be this riddim's: it ends where the riddim does, and
+      // takes about as long as the tempo says (an engine was once caught
+      // handing over the map of the track before).
+      const end = w[w.length - 1], all = score.bars * 16;
+      if (end[0] !== all || Math.abs(end[1] / (all * stepBase) - 1) > 0.06) ok = false;
       if (ok) knots = w;
     }
     lifeE = (score.bars - (score.airlock || 0)) * 16;

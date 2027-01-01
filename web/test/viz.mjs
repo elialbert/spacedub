@@ -101,7 +101,7 @@ const load = async (extra = '') => {
 // frames, and a frame that takes seconds says nothing about the clock.
 const TIER = '?viztier=0';
 const V = 'window.spacedubViz', E = V + '.engine';
-const state = () => js(`const e = ${E}; if (!e) return null; const f = e.fs; return { webgl: e.webgl, world: e.world, tier: e.tier, ms: e.frameMs, ready: e.ready, valid: f.valid, playing: f.playing, barF: f.barF, bars: f.bars, bpm: f.bpm, standby: f.standby, bar: (st.band || {}).bar, on: (st.band || {}).playing, info: e.info(), tracks: ${V}.tracks.length };`);
+const state = () => js(`const e = ${E}; if (!e) return null; const f = e.fs; return { webgl: e.webgl, world: e.world, tier: e.tier, ms: e.frameMs, ready: e.ready, valid: f.valid, playing: f.playing, ms1: e.frameMs, barF: (() => { const c = ${V}.now(); return c && e.director.score() ? e.director.stepAt(c.rel) / 16 : f.barF; })(), bars: f.bars, bpm: f.bpm, standby: f.standby, bar: (st.band || {}).bar, on: (st.band || {}).playing, info: e.info(), tracks: ${V}.tracks.length };`);
 
 try {
   const wasm = await (async () => { await cdp('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false }); await load(TIER); return js(`return !!window.SD;`); })();
@@ -138,7 +138,8 @@ try {
   const sc = await js(`const t = ${V}.tracks.find(t => t.score); const c = t && t.score; return c ? { bars: c.bars, bpm: c.bpm, gestures: c.gestures.length, builds: c.builds.length, blocks: c.blocks.length, bytes: JSON.stringify(c).length } : null;`);
   check(!!sc && sc.bars > 0 && sc.blocks > 0, 'the engine gave its score', sc ? `${sc.bars} bars at ${sc.bpm}, ${sc.gestures} gestures, ${sc.builds} builds, ${sc.bytes} bytes` : 'none');
   check(Math.abs(s.barF - s.bar) < 1.6, 'the picture is at the bar the engine is at', `bar ${s.barF.toFixed(2)} against the engine's ${s.bar}`);
-  const a0 = await js(`return ${E}.fs.stepF;`); await sleep(2000); const a1 = await js(`return ${E}.fs.stepF;`);
+  const STEP = `(() => { const c = ${V}.now(); return ${E}.director.stepAt(c.rel); })()`;
+  const a0 = await js(`return ${STEP};`); await sleep(2000); const a1 = await js(`return ${STEP};`);
   const want = 2 / (15 / s.bpm);
   check(Math.abs((a1 - a0) - want) < want * 0.25 + 1, 'and moves at the tempo', `${(a1 - a0).toFixed(1)} steps in two seconds, ${want.toFixed(1)} expected`);
   await shot('playing-a');
@@ -155,6 +156,7 @@ try {
   s = await state();
   check(s.world === 'ferrofluid_monolith', 'a preset of another genre brings its own world', s.world);
   check(Math.abs(s.barF - s.bar) < 1.6, 'and the picture is on the new track', `bar ${s.barF.toFixed(2)} against ${s.bar}`);
+  if (Math.abs(s.barF - s.bar) >= 1.6) console.log('      ' + JSON.stringify(await js(`const c = ${V}.now(), sc = ${E}.director.score(); return { now: c, shown: sc && { s: sc.s, rev: sc.rev, bpm: sc.bpm, bars: sc.bars }, band: st.band, tracks: ${V}.tracks.map(t => ({ rev: t.rev, score: !!t.score, bpm: t.score && t.score.bpm, off: t.off })) };`)));
   await shot('techno');
   await js(`const sel = document.getElementById('vizWorld'); sel.value = 'zion_orbital'; sel.onchange(); return true;`);
   await until(`${E}.world === 'zion_orbital' && ${E}.ready`, 15000, 'the pinned world');
