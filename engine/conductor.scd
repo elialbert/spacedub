@@ -1064,7 +1064,9 @@
 		//          quarter and back over the last; 1: at `depth` at the
 		//          start and up to nothing by four fifths of the way; 2:
 		//          from nothing down to `depth` at the end; 3: all the way
-		//          down within a sixteenth of the length, and back at the end
+		//          down within a sixteenth of the length, and back at the end;
+		//          4: all the way down from the first step, so that nothing
+		//          on the one is heard, and back at the end
 		//   flip   the sequencer plays the drums at half the pace (`mode`
 		//          1: hats on the beats only, the snare on beat three
 		//          only) or adds a hat between every two (`mode` 2)
@@ -1126,9 +1128,13 @@
 					if((kind == 3) and: { (endBar < 48) or: { out.any { |g| [\breakdown, \peak, \ride, \flip].includes(g[\type])
 						and: { g[\from] < stp.(endBar, 0) } and: { g[\to] > stp.(endBar - 16, 0) } } } }) { kind = if(main.notNil) { 0 } { 2 } };
 					switch(kind,
-						// (Eli, 2026-12-31, q262: "the bass should not be involved
-						// in the fake out": the three bass strips land on the one.)
-						0, { ride.('fakeout drop', voices.reject { |v| [\bass, \growl, \mid].includes(v) }, -60, 3, main[\to], main[\to] + if(z[2] < 0.5) { 16 } { 8 }) },
+						// (Eli, 2026-12-31, q262 and q291: "there was a brief bass
+						// hit on the one at the front of that section and it
+						// sounded weird". The whole band, the bass with it, and
+						// down from the first step: shape 3 came down over a step
+						// and let the one through. From a step before it, since a
+						// strip's ride takes 60 ms to close.)
+						0, { ride.('fakeout drop', voices, -60, 4, main[\to] - 1, main[\to] + if(z[2] < 0.5) { 16 } { 8 }) },
 						1, {
 							var fast = riddim[\bpm] >= 118;
 							out.add((type: \flip, name: if(fast) { 'half-time flip' } { 'double-time flip' }, mode: if(fast) { 1 } { 2 },
@@ -1760,7 +1766,7 @@
 					// (Story 2.0: the dry sound of some strips down, their
 					// sends left alone.)
 					\ride, {
-						var env = switch(g[\shape], 0, { (x * 4).min((1 - x) * 4).min(1) }, 1, { 1 - (x / 0.8).min(1) }, 2, { x },
+						var env = switch(g[\shape], 0, { (x * 4).min((1 - x) * 4).min(1) }, 1, { 1 - (x / 0.8).min(1) }, 2, { x }, 4, { ((1 - x) * 64).min(1) },
 							{ (x * 16).min((1 - x) * 64).min(1) });
 						g[\voices].do { |vc|
 							var k = (vc ++ ".ride").asSymbol;

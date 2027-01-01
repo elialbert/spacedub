@@ -1117,8 +1117,17 @@ dub plate, 40 for More notes from q300, though q305 said "wander to
 amounts. Not applied: "a or b" answers (acid throat's relay, just
 intonation on the swarm) stay as saved.
 
-**Asked for and not built**: the fakeout without the bass note at
-its front (q291); dubstep's bass overhauled (q311); bass styles
+**The fakeout, rebuilt 2027-01-01 (q348 asks).** Why q291's clips
+sounded the same: with the three bass strips left in, the bar of the
+fakeout was as loud below 120 Hz as the drop itself (-15 dB either
+way) and only the snare was missing. And the hit at its front was the
+ride's shape: it came down over a step and through a 60 ms lag, so
+whatever fell on the one played. Now the whole band is down, the bass
+with it, from one step before the drop (a ride of shape 4): the bar
+measures -45 dB below 120 Hz where the drop is -14, the one included,
+and the band lands a bar late.
+
+**Asked for and not built**: dubstep's bass overhauled (q311); bass styles
 changing within a track (q314); passing notes between chords that
 share a note (q310); the chopper's amount moving more inside a track
 (q319).

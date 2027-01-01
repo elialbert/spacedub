@@ -27,8 +27,11 @@ stayed locked or has none.
   dubstep lists: Free bass, the turnaround, More notes to 15, Unlock
   to 20. Say if any of it is too much anywhere.
 
-Not built yet: the fakeout without that bass note, dubstep's bass
-overhaul, styles changing inside a track.
+The fakeout is rebuilt (q348 on the A/B page): the whole band waits
+the bar, the bass with it, and nothing plays on the one at its front.
+
+Not built yet: dubstep's bass overhaul, styles changing inside a
+track.
 
 ## 2027-01-01: the bell, and a sweep for bugs
 

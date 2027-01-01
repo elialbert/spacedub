@@ -1780,9 +1780,12 @@ impl Controller {
                     match kind {
                         0 => {
                             let to = longs[main_i.unwrap()].2;
-                            // (q262: the three bass strips land on the one.)
-                            let who: Vec<&'static str> = all.iter().copied().filter(|v| !["bass", "growl", "mid"].contains(v)).collect();
-                            ride(&mut out, "fakeout drop", who, -60.0, 3.0, to, to + if z[2] < 0.5 { 16 } else { 8 });
+                            // (q291: the whole band, the bass with it, and down
+                            // from the first step: shape 3 came down over a step,
+                            // and what fell on the one was heard in front of the
+                            // gap. From a step before it, since a strip's ride
+                            // takes 60 ms to close.)
+                            ride(&mut out, "fakeout drop", all.to_vec(), -60.0, 4.0, to - 1, to + if z[2] < 0.5 { 16 } else { 8 });
                         }
                         1 => {
                             let to = longs[other_i.unwrap()].2;
@@ -2577,6 +2580,7 @@ impl Controller {
                         0 => (x * 4.0).min((1.0 - x) * 4.0).min(1.0),
                         1 => 1.0 - (x / 0.8).min(1.0),
                         2 => x,
+                        4 => ((1.0 - x) * 64.0).min(1.0),
                         _ => (x * 16.0).min((1.0 - x) * 64.0).min(1.0),
                     };
                     for vc in &g.voices {
