@@ -400,6 +400,10 @@ impl Desk {
         d.dial("feel_short", Func::None);
         // Gap between tracks (riddim.rs, conductor.rs): as it was at 1.
         d.dial("feel_gap", Func::None);
+        // Mix between tracks (`mix_between` in music/clock.rs): off at 0.
+        for k in ["x_mix", "x_mix_kind", "x_mix_bars", "x_mix_glide", "x_mix_set"] {
+            d.dial(k, Func::None);
+        }
         d.dial("x_subject", Func::None);
         // Grime in eight-bar A and B (`music/riddim.rs`): off at 0.
         d.dial("x_grime_ab", Func::None);

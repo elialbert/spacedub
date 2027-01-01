@@ -9,7 +9,7 @@
 
 use crate::controller::Controller;
 use crate::music::lean::{track_feel, LEAN_OFF};
-use crate::music::riddim::{self, Feel, Riddim};
+use crate::music::riddim::{self, Feel, Mix, Riddim};
 use crate::prng::{feel_flip, round1, round_to, seed_mix, Rng};
 use std::rc::Rc;
 
@@ -69,23 +69,132 @@ pub fn riddim_for(day: i64, k: usize, tint: Option<[f64; 2]>, feel: &Feel, lowes
     }
 }
 
+/// The dials of the mix between tracks (`x_mix` and its four), as the
+/// clock reads them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MixDials {
+    /// The share of the boundaries inside a set that are mixed: 0 is off.
+    pub on: f64,
+    /// 0 the planner's choice, or one kind for every boundary.
+    pub kind: u8,
+    /// How many bars of each track a mix takes.
+    pub bars: i64,
+    /// The tempo change, in percent, up to which the tempo glides; over
+    /// it the tempo jumps.
+    pub glide: f64,
+    /// Tracks in a set (a set ends in the wash): 0 draws 4 to 7.
+    pub set: i64,
+}
+impl MixDials {
+    pub const OFF: MixDials = MixDials { on: 0.0, kind: 0, bars: 8, glide: 6.0, set: 0 };
+    pub fn key(&self) -> [f64; 5] {
+        [self.on, self.kind as f64, self.bars as f64, self.glide, self.set as f64]
+    }
+}
+
+/// The mix between the k-th track of a day and the next, or None where
+/// the wash stays: with the dial at rest, at the end of a set, on a share
+/// of the boundaries under 100%, and where either track is too short.
+///
+/// The meta story: the day is in sets of 4 to 7 tracks. Inside a set the
+/// band does not stop. Early in a set the tracks are bridged on the
+/// drums, in its middle they build and drop into each other, toward its
+/// end one is left in the echo over the next one's beat; the set's last
+/// track washes out, as every track once did. A change of tempo over the
+/// glide's limit is a stop and a jump wherever it falls.
+pub fn mix_between(day: i64, k: usize, a: &Riddim, b: &Riddim, d: &MixDials) -> Option<Mix> {
+    if d.on <= 0.0 {
+        return None;
+    }
+    // Where k stands in its set.
+    let mut rs = Rng::new(seed_mix(day_seed(day), 7771.0));
+    let (mut first, mut len) = (0usize, 0usize);
+    while first + len <= k {
+        first += len;
+        len = if d.set >= 1 { d.set as usize } else { 4 + ((rs.next() * 4.0).floor() as usize).min(3) };
+    }
+    let i = k - first;
+    if i + 1 >= len {
+        return None;
+    }
+    let h = seed_mix(seed_mix(day_seed(day), 7793.0), k as f64 + 1.0);
+    let mut rh = Rng::new(h);
+    let (z0, z1) = (rh.next(), rh.next());
+    if z0 >= d.on {
+        return None;
+    }
+    let bars = d.bars.clamp(4, 16);
+    if (a.bars - a.airlock) < 48 || (b.bars - b.airlock) < 48 {
+        return None;
+    }
+    let big = ((b.bpm / a.bpm) - 1.0).abs() * 100.0 > d.glide;
+    let kind = if d.kind >= 1 {
+        d.kind.min(4)
+    } else if big {
+        4
+    } else {
+        // (How far through the set's boundaries this one is.)
+        let frac = (i + 1) as f64 / len as f64;
+        let own = if frac < 0.4 { 1 } else if frac < 0.75 { 2 } else { 3 };
+        if z1 < 0.25 && own != 1 { 1 } else { own }
+    };
+    Some(Mix { kind, bars, bpm: b.bpm, glide: !big && kind != 4 })
+}
+
 /// The day's riddims with their start times. `feel_at` gives the dials for
 /// a riddim starting at a moment (the station's, when it is on) with its
 /// place in the day (for its lean: music/lean.rs).
-pub fn layout(day: i64, tz: f64, tint: Option<[f64; 2]>, lowest: f64, feel_at: &dyn Fn(f64, usize) -> Feel) -> Vec<Entry> {
+///
+/// Mix (`mix`): where two tracks are mixed the first has no airlock, the
+/// bars of the mix are added to each (the way out to the one, the way in
+/// to the other: a track's own bars are not spent on them), and the
+/// first's last bars are as long as the glide of the tempo makes them.
+pub fn layout(day: i64, tz: f64, tint: Option<[f64; 2]>, lowest: f64, mix: &MixDials, feel_at: &dyn Fn(f64, usize) -> Feel) -> Vec<Entry> {
     let start = (day as f64 * 86400.0) + 14400.0 - tz;
     let end = start + 86400.0;
     let mut t = start;
     let mut k = 0;
     let mut out = Vec::new();
+    // The next track, written one ahead where the mix is on: a track's
+    // way out depends on the one after it. (Written for the moment this
+    // one would end with no mix: the station's dials are the only ones
+    // that move with the moment, and it is written again if they have.)
+    let mut ahead: Option<(Vec<f64>, Riddim)> = None;
+    let mut mix_in: Option<Mix> = None;
     while t < end {
-        let mut r = riddim_for(day, k, tint, &feel_at(t, k), lowest);
+        let f = feel_at(t, k);
+        let mut r = match ahead.take() {
+            Some((key, r)) if key == f.key() => r,
+            _ => riddim_for(day, k, tint, &f, lowest),
+        };
+        r.mix_in = mix_in.take();
+        if let Some(m) = r.mix_in {
+            r.bars += m.bars;
+        }
         let bar_dur = 240.0 / r.bpm;
         let mut len = r.bars as f64 * bar_dur;
         // Less than five minutes would be left: this one runs to the end.
         if (end - (t + len)) < 300.0 {
             r.bars = (((end - t) / bar_dur).floor() as i64).max(r.airlock + 16);
             len = end - t;
+        } else if mix.on > 0.0 {
+            let f2 = feel_at(t + len, k + 1);
+            let b = riddim_for(day, k + 1, tint, &f2, lowest);
+            let b_len = (b.bars + mix.bars) as f64 * 240.0 / b.bpm;
+            if let Some(m) = mix_between(day, k, &r, &b, mix) {
+                // (Not into the day's last track, which is cut to the day.)
+                let mut a = r.clone();
+                a.bars = a.bars - a.airlock + m.bars;
+                a.airlock = 0;
+                a.mix_out = Some(m);
+                let a_len = a.seconds();
+                if (end - (t + a_len + b_len)) >= 300.0 {
+                    r = a;
+                    len = a_len;
+                    mix_in = Some(Mix { kind: m.kind, bars: m.bars, bpm: r.bpm, glide: m.glide });
+                }
+            }
+            ahead = Some((f2.key().to_vec(), b));
         }
         out.push(Entry { riddim: Rc::new(r), start: t, end: t + len, day, k });
         t += len;
@@ -149,11 +258,22 @@ impl Controller {
         }
     }
 
+    /// The dials of the mix between tracks.
+    pub fn mix_dials(&self) -> MixDials {
+        MixDials {
+            on: round_to(self.get("x_mix"), 0.05),
+            kind: round1(self.get("x_mix_kind")).clamp(0.0, 4.0) as u8,
+            bars: (round1(self.get("x_mix_bars") / 4.0) as i64 * 4).clamp(4, 16),
+            glide: round1(self.get("x_mix_glide")),
+            set: round1(self.get("x_mix_set")) as i64,
+        }
+    }
+
     pub fn day_list(&self, now: f64) -> Vec<Entry> {
         let feel = self.feel_now();
         let day = day_of(now, self.tz);
         let x = self.lean_x();
-        layout(day, self.tz, self.tint_now(), self.lowest, &|t, k| track_feel(day, k, x, &self.lean_skip(day, k), &self.station_feel(t).unwrap_or(feel)))
+        layout(day, self.tz, self.tint_now(), self.lowest, &self.mix_dials(), &|t, k| track_feel(day, k, x, &self.lean_skip(day, k), &self.station_feel(t).unwrap_or(feel)))
     }
 
     /// The entry of the day's timetable that holds `now`.
@@ -177,6 +297,7 @@ impl Controller {
         } else {
             key.extend(feel.key());
         }
+        key.extend(self.mix_dials().key());
         // Between tracks: each riddim's feel has its lean in, less what a
         // hand has taken on one of them.
         let x = self.lean_x();
@@ -204,7 +325,7 @@ impl Controller {
         }
         if !have || Some(&key) != self.clock.cache_key.as_ref() {
             // Keep today and drop the rest.
-            let list = layout(day, self.tz, tint, self.lowest, &|t, k| track_feel(day, k, x, &self.lean_skip(day, k), &self.station_feel(t).unwrap_or(feel)));
+            let list = layout(day, self.tz, tint, self.lowest, &self.mix_dials(), &|t, k| track_feel(day, k, x, &self.lean_skip(day, k), &self.station_feel(t).unwrap_or(feel)));
             self.clock.cache_key = Some(key);
             self.clock.cache = Some((day, Rc::new(list)));
         }

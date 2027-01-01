@@ -151,6 +151,12 @@ x_fast	0	1	0	time
 x_dancehall	0	1	0	riddim,snap
 feel_short	0	1	1	time
 feel_gap	0	1	0.4	time
+# ---- Mix between tracks: off at 0, which is the wash after every track
+x_mix	0	1	0	time
+x_mix_kind	0	4	0	time
+x_mix_bars	4	16	8	time
+x_mix_glide	0	30	6	time
+x_mix_set	0	12	0	time
 x_subject	0	1	0	riddim
 x_grime_ab	0	1	0	riddim,snap
 # ---- BASSLINE_VARIETY.md: every one rests at 0, which is as before

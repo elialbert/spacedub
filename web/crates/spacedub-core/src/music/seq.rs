@@ -261,6 +261,8 @@ pub struct Warp {
     pub main: Option<i64>,
     pub d1: f64,
     pub d: f64,
+    /// The step a glide into the next track's tempo begins on (`x_mix`).
+    pub glide_from: Option<i64>,
 }
 
 #[derive(Default)]
@@ -279,7 +281,7 @@ pub struct SeqState {
     /// None with `x_rit` and `x_lift` at rest: then a step's time is the
     /// step times `base_dur`, as it always was.
     pub warp: Option<Rc<Warp>>,
-    warp_key: Option<[f64; 9]>,
+    warp_key: Option<[f64; 11]>,
     warp_made: Option<Rc<Warp>>,
     pub next_step: i64,
     wall0: f64,
@@ -599,7 +601,12 @@ impl Controller {
     /// `engine/seq.scd`.
     fn warp_for(&mut self, r: &Rc<Riddim>) -> Option<Rc<Warp>> {
         let (x_l, x_r) = (self.get("x_lift"), self.get("x_rit"));
-        if x_l <= 0.0 && x_r <= 0.0 {
+        // Mix (`x_mix`): the tempo glides to the next track's over the
+        // last bars of this one, a straight line from step to step, and
+        // the track is as much longer or shorter as that makes it
+        // (`Riddim::seconds`, which the timetable is laid out by).
+        let glide = r.mix_out.filter(|m| m.glide && r.airlock == 0);
+        if x_l <= 0.0 && x_r <= 0.0 && glide.is_none() {
             return None;
         }
         let base = 60.0 / r.bpm / 4.0;
@@ -614,7 +621,7 @@ impl Controller {
         // (The wash is the conductor's. With it off the slowing runs into
         // the airlock: see `warpFor` in `engine/seq.scd`.)
         let auto = self.get("cond_auto") > 0.5;
-        let key = [r.seed, r.bpm, r.bars as f64, r.airlock as f64, x_l, x_r, main.map(|m| m as f64).unwrap_or(-1.0), gap, if auto { 1.0 } else { 0.0 }];
+        let key = [r.seed, r.bpm, r.bars as f64, r.airlock as f64, x_l, x_r, main.map(|m| m as f64).unwrap_or(-1.0), gap, if auto { 1.0 } else { 0.0 }, glide.map(|m| m.bpm).unwrap_or(0.0), glide.map(|m| m.bars as f64).unwrap_or(0.0)];
         if self.seq.warp_key != Some(key) {
             let (mut d1, mut d) = (base, base);
             let mut pts: Vec<(f64, f64)> = vec![(0.0, 0.0)];
@@ -652,11 +659,24 @@ impl Controller {
                     go(r0 + i + 1, d * slow(x, i), &mut pts);
                 }
             }
+            let mut glide_from = None;
+            if let Some(m) = glide {
+                // (From this part of the track's sixteenth to the next
+                // track's, less what the lift has this part off by: the
+                // bars of the glide last what the timetable says.)
+                let n = (m.bars * 16).min(end - at_n);
+                let to = d + (15.0 / m.bpm) - base;
+                glide_from = Some(end - n);
+                go(end - n, d, &mut pts);
+                for i in 0..n {
+                    go(end - n + i + 1, d + ((to - d) * (i as f64 + 0.5) / n as f64), &mut pts);
+                }
+            }
             go(end, d, &mut pts);
             if all > end {
                 pts.push((all as f64, all as f64 * base));
             }
-            self.seq.warp_made = Some(Rc::new(Warp { pts, base, main, d1, d }));
+            self.seq.warp_made = Some(Rc::new(Warp { pts, base, main, d1, d, glide_from }));
             self.seq.warp_key = Some(key);
         }
         self.seq.warp_made.clone()
@@ -711,6 +731,11 @@ impl Controller {
         match &self.seq.warp {
             None => self.seq.base_dur,
             Some(w) => {
+                // (Through a glide into the next track, `x_mix`, the bar's.)
+                if let Some(g) = w.glide_from.filter(|g| n >= *g) {
+                    let b = n.max(g).div_euclid(16) * 16;
+                    return self.time_of((b + 1) as f64) - self.time_of(b as f64);
+                }
                 if w.main.map(|m| n < m).unwrap_or(false) {
                     w.d1
                 } else {
@@ -3954,7 +3979,7 @@ impl Controller {
             // (From the first sixteenth, where this tick is no later for
             // it than a step may be: see `tick` in `engine/seq.scd`.)
             self.seq.next_step = (self.step_at(now - LATE - self.seq.riddim_start).ceil() as i64).max(0);
-        } else if pick.riddim.feel != cur.feel {
+        } else if pick.riddim.feel != cur.feel || pick.riddim.mix_in != cur.mix_in || pick.riddim.mix_out != cur.mix_out || pick.riddim.bars != cur.bars {
             // The same riddim written again in place: the steps already
             // sent stay sent, or they would sound twice.
             self.set_riddim(pick.riddim.clone(), pick.start, false);

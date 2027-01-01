@@ -102,6 +102,40 @@ forward (others 5 to 9 dB down); steps of 5 dB or 30% of a dial, he
 does not separate less; `try` before `add`; a wander clip needs a track
 on which the dial does move (check the dump, q101 had none).
 
+## The mix between tracks: q360 to q396 (asked 2027-01-01, afternoon)
+
+**T16.** Dance genres want the band to keep going from one track into
+the next; the wash is right for dub and as a set's end. His words: "song
+transitions are perfect for dub tracks but not for dance genres ...
+i'm fine with changes in bpm and key ... ideally the beat doesn't
+stop"; and on a big tempo change, "can have a stop-jump, i think it's
+possible to make it sound good". What was built to ask it is in
+spec.md, "Mix between tracks": browser engine only, off everywhere.
+
+Every clip is the end of one track and the start of the next
+(`"track"` and `"end_bar"` in a question: `scripts/ab.py` says how),
+the conductor on, the set fixed at 12 so the boundary is never a set's
+end. Nothing of it was heard before it was asked.
+
+- q360 to q376, *which way across*: 17 dance presets, each with the
+  wash, the drum bridge, build and drop, and the echo over the beat.
+- q377 to q382, *a big tempo change* (10% or so): the wash, the stop
+  and jump, a bridge that glides, a bridge that jumps; and for techno
+  the build gliding or jumping.
+- q383 to q385, *a small tempo change*: does the glide matter?
+- q386 to q392, *how long*: bridge 4 / 8 / 16, build 4 / 8, echo
+  4 / 8 / 16.
+- q393 to q396, *does this genre want it*: dancehall, dub disco, hip
+  hop, dub plate.
+
+When they are answered: the kinds he keeps go into SuperCollider
+(`engine/clock.scd` `layout`, `engine/seq.scd` `warpFor`,
+`engine/conductor.scd`), parity cases are posted with the mix on, and
+`x_mix` goes into the presets of the genres he said yes to ("Extend his
+yeses" applies: a yes on two of a family is the family). Ask him in
+words what no clip can: how long a set should be, and whether a set's
+last track should still wash.
+
 ## How to read an answer
 
 - **A, B, C**: that clip, as it is.
@@ -133,6 +167,7 @@ on which the dial does move (check the dump, q101 had none).
 | T12 | The kick is the same kick everywhere but for two dials; the four-on-the-floor presets want more punch than they have. | never asked |
 | T13 | Tone: crunch, squelch, metal chords, the piano's dirt, the chorus's kind. | `docs/LISTENING.md` 1.2 (the piano) and never asked |
 | T14 | The break's grit, pitch and squash per preset. | `docs/LISTENING_ARCHIVE.md` (trip hop) |
+| T16 | Dance genres want one track mixed into the next with the beat going (a drum bridge, a build and drop, the echo over the beat, a stop and jump on a big tempo change); the wash stays for dub and for the end of a set. | Eli, 2027-01-01, in chat |
 
 ## Results
 

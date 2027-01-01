@@ -5,6 +5,34 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
+## Handoff (2027-01-01, afternoon): the mix between tracks
+
+Eli asked for dance tracks to go into each other with the beat going.
+It is built **in the browser engine only**, behind `x_mix` (0
+everywhere: nothing he plays has changed), and 37 questions about it
+are on the A/B page: q360 to q396, `ab/THESES.md` "The mix between
+tracks", T16. spec.md, "Mix between tracks", says what it does.
+Tests: 238 pass (`mix::` is its four), parity and safety in them.
+
+**Next:** read his answers (`scripts/ab.py wait`), then port what he
+keeps to SuperCollider and put `x_mix` into the dance presets. Until
+then the five dials are on the panel and do nothing in the room: the
+Dials tab says so. Run `scripts/ab.py` with `cd panel && uv run
+--frozen python ../scripts/ab.py`.
+
+**Easy to trip on:**
+
+- A dial that moves the timetable moves every track's start, so two
+  renders at one `--unix` are different tracks. `spacedub-cli render
+  --track K --bar-end B` (a question's `"track"` and `"end_bar"`) is
+  the K-th track of the day, B bars before its last bar line; `render`
+  now prints where a clip began and ended.
+- `life_end` (conductor.rs) is where the wash begins, not where the
+  track ends: a build in the last bars needed its own test of `n`.
+- Not done, and written in spec.md: the clock is still set by the wall
+  clock at every riddim change (no airlock to hide it in now), Hold
+  loops a mixed track with its ways in and out, no tease.
+
 ## Handoff (2027-01-01, early afternoon)
 
 `main` is clean and pushed (`VISUALIZER_SPEC.md` is untracked and not

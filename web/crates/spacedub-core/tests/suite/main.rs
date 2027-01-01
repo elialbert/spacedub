@@ -25,6 +25,7 @@ mod safety;
 mod story;
 mod swap;
 mod leftovers;
+mod mix;
 mod timing;
 mod vocoder;
 mod wander;

@@ -200,9 +200,39 @@ pub struct Riddim {
     /// where the sequencer is playing a step from a copy with its root
     /// moved. None on every riddim's own record.
     pub home_root: Option<i32>,
+    /// Mix (`x_mix`; `layout` in clock.rs sets them): how this track is
+    /// come into from the one before and left for the one after, where
+    /// the two are mixed and not washed out. None with the dial at rest.
+    pub mix_in: Option<Mix>,
+    pub mix_out: Option<Mix>,
+}
+
+/// One side of a mix between two tracks: which kind (1 the drum bridge,
+/// 2 build and drop, 3 the echo over the beat, 4 the stop and jump), how
+/// many bars of this track it takes, the other track's tempo, and whether
+/// the tempo glides to it over the last bars of the track that is leaving.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Mix {
+    pub kind: u8,
+    pub bars: i64,
+    pub bpm: f64,
+    pub glide: bool,
 }
 
 impl Riddim {
+    /// How long the track lasts, in seconds. Where the tempo glides to
+    /// the next track's over the last bars, those bars are at the mean of
+    /// the two tempos (`warp_for` in seq.rs plays them so).
+    pub fn seconds(&self) -> f64 {
+        let base = 15.0 / self.bpm;
+        match self.mix_out {
+            Some(m) if m.glide => {
+                let n = (m.bars * 16) as f64;
+                (((self.bars * 16) as f64 - n) * base) + (n * (base + (15.0 / m.bpm)) / 2.0)
+            }
+            _ => (self.bars * 16) as f64 * base,
+        }
+    }
     pub fn pattern(&self, voice: &str) -> Option<&Pattern> {
         match voice {
             "bass" => Some(&self.bass),
@@ -1905,6 +1935,8 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         seed,
         script_seed: None,
         home_root: None,
+        mix_in: None,
+        mix_out: None,
         root,
         mode,
         bpm,
@@ -1942,6 +1974,8 @@ pub fn hand() -> Riddim {
         seed: 0.0,
         script_seed: None,
         home_root: None,
+        mix_in: None,
+        mix_out: None,
         root: 31,
         mode: Mode::None,
         bpm: 132.0,

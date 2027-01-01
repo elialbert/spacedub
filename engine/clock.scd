@@ -256,6 +256,13 @@
 			// the time once the airlock is rounded up to whole bars (Eli's
 			// asking, 2026-12-28: "about half as long").
 			ctx[\deskAdd].(\feel_gap, 0, 1, 0.4, { });
+			// Mix between tracks (`x_mix` and its four; spec.md, "Mix
+			// between tracks"): NOT BUILT IN THIS ENGINE YET. The browser
+			// engine has them, for the A/B page's clips; here they are
+			// dials that do nothing, and every track washes out.
+			[[\x_mix, 0, 1, 0], [\x_mix_kind, 0, 4, 0], [\x_mix_bars, 4, 16, 8], [\x_mix_glide, 0, 30, 6], [\x_mix_set, 0, 12, 0]].do { |d|
+				ctx[\deskAdd].(d[0], d[1], d[2], d[3], { });
+			};
 			// The bass's subject (riddim.scd): off at 0.
 			ctx[\deskAdd].(\x_subject, 0, 1, 0, { });
 			// Grime in eight-bar A and B (riddim.scd): off at 0.
