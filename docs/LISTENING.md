@@ -27,24 +27,14 @@ stayed locked or has none.
   dubstep lists: Free bass, the turnaround, More notes to 15, Unlock
   to 20. Say if any of it is too much anywhere.
 
-The fakeout is rebuilt (q348 on the A/B page): the whole band waits
-the bar, the bass with it, and nothing plays on the one at its front.
-
-**Dubstep's bass is rebuilt**, behind a new dial (Dials, Bass,
-"Dirt"; at 0 on every preset until you choose). q349 to q351 on the
-A/B page ask: the reese gives its place to a driven voice that speaks,
-with a different gesture on every note. Say whether it is dirty or
-static, and whether the gestures are a riff or a mess.
-
-q352 to q356 ask about what I extended to other presets without
-your ear (Free bass, the turnaround), and what you meant by the
-chopper changing mid track.
-
-q357 to q359: bass styles changing inside a track (tech house,
-techno), and a note that joins two bars where the bass repeats
-itself (dub plate), which is my reading of your "passing notes when
-the end of one is the same as the start of the next". Both are dials
-at 0 (Dials, Bass) until you say.
+From your answers to q348 to q359 (2027-01-01): Dirt is at 60% on
+`dubstep` and `dubstep wobble`. Deep house is calmer again, and there
+is a new preset, `jazz house`, which for now is only deep house with
+the free bass: say what else would make it jazz house. The joining
+note is on `dub plate` and `techno`. Styles changing inside a track
+stays off. And the chopper now drops out for a stretch and comes back
+on some tracks (techno, tech house, psydub and the rest that have it):
+say if the gaps are too long or too few.
 
 ## 2027-01-01: the bell, and a sweep for bugs
 

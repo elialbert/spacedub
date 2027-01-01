@@ -251,7 +251,8 @@ fn wobble_phrasing_is_a_share_of_the_phrases_and_moves_nothing_else() {
 /// no time; and nothing else that is played moves at all.
 #[test]
 fn dirt_is_on_every_reese_note_as_a_riff_and_moves_nothing_else() {
-    let (off, step) = perf("dubstep", 24, 16, &[]);
+    // (The preset has Dirt since 2027-01-01: at 0 here.)
+    let (off, step) = perf("dubstep", 24, 16, &[("x_bass_dirt", 0.0)]);
     let (on, _) = perf("dubstep", 24, 16, &[("x_bass_dirt", 0.7)]);
     let t0 = off.iter().map(|n| n.1).fold(f64::MAX, f64::min);
     assert_eq!(off.len(), on.len());

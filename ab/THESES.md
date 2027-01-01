@@ -1158,5 +1158,24 @@ words could also mean only where the chord changes, which is one bar
 line in 45, or something about the chords and not the bass: q359
 asks which. Both at 0 on every preset until he answers.
 
-**Asked for and not built**: the chopper changing more inside a
-track (q319), which waits on q356.
+**His answers to q348 to q359 (2027-01-01, 11:20), and what was done.**
+
+- q348, the fakeout: "b sounds good yep". As built.
+- q349 to q351, Dirt: "all cool!" of 50 and 100 on dubstep, 60 on
+  dubstep wobble, "in between" as saved and 100. Dirt 60% on both.
+  Not extended: `techstep` and `amapiano` have a reese layer too and
+  were not asked.
+- q352, q354, q355: Free bass on black ark, the three on melodic
+  techno, the turnaround on lovers rock: as saved. q353, deep house:
+  "for deep house it should be calmer than B. but jazz house would
+  fit great". Deep house has Free bass at 0 again, and a new preset,
+  `jazz house`, is deep house with it: the agent's reading of "jazz
+  house", and nothing else about it is jazz yet.
+- q356, the chopper: B, off, in and off again. Built: a stretch of
+  its movement that goes down goes to nothing and rests there
+  (`spec.md`, "Wander"). Not heard as built.
+- q357, q358, styles inside a track: "no i take it back, just the
+  change we already have after the drop sometimes." `x_bass_within`
+  stays at 0 everywhere; the dial is left in, off.
+- q359, the join: B. On at 100% on dub plate, and on techno by the
+  agent (it has More chords too).

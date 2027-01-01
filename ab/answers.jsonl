@@ -300,3 +300,15 @@
 {"choice": "A", "heard": {"a": 15.8, "b": 10.1}, "id": "q345", "listening": "headphones", "switches": 2, "text": "", "time": "2027-01-01T09:45:07-06:00", "unix": 1798818307}
 {"choice": "B", "heard": {"a": 22.1, "b": 17.9}, "id": "q346", "listening": "headphones", "switches": 1, "text": "", "time": "2027-01-01T09:45:49-06:00", "unix": 1798818349}
 {"choice": "B", "heard": {"a": 12.7, "b": 2.0}, "id": "q347", "listening": "headphones", "switches": 1, "text": "", "time": "2027-01-01T09:46:04-06:00", "unix": 1798818364}
+{"choice": "B: yes, that is it", "heard": {"a": 9.6, "b": 10.9}, "id": "q348", "listening": "headphones", "switches": 1, "text": "b sounds good yep", "time": "2027-01-01T11:19:25-06:00", "unix": 1798823965}
+{"choice": "", "heard": {"a": 10.4, "b": 7.9, "c": 5.7, "d": 10.6}, "id": "q349", "listening": "headphones", "switches": 3, "text": "all cool!", "time": "2027-01-01T11:20:01-06:00", "unix": 1798824001}
+{"choice": "B", "heard": {"a": 3.9, "b": 4.0, "c": 4.2}, "id": "q350", "listening": "headphones", "switches": 2, "text": "", "time": "2027-01-01T11:20:13-06:00", "unix": 1798824013}
+{"choice": "", "heard": {"a": 3.8, "b": 8.1}, "id": "q351", "listening": "headphones", "switches": 1, "text": "in between", "time": "2027-01-01T11:20:25-06:00", "unix": 1798824025}
+{"choice": "B", "heard": {"a": 4.6, "b": 6.7}, "id": "q352", "listening": "headphones", "switches": 1, "text": "", "time": "2027-01-01T11:20:37-06:00", "unix": 1798824037}
+{"choice": "A", "heard": {"a": 17.2, "b": 16.9}, "id": "q353", "listening": "headphones", "switches": 2, "text": "actually for deep house it should be calmer than B. but jazz house would fit great", "time": "2027-01-01T11:21:11-06:00", "unix": 1798824071}
+{"choice": "B", "heard": {"a": 6.1, "b": 17.7}, "id": "q354", "listening": "headphones", "switches": 1, "text": "", "time": "2027-01-01T11:21:35-06:00", "unix": 1798824095}
+{"choice": "B", "heard": {"a": 12.7, "b": 5.4}, "id": "q355", "listening": "headphones", "switches": 0, "text": "", "time": "2027-01-01T11:21:53-06:00", "unix": 1798824113}
+{"choice": "B", "heard": {"a": 6.9, "b": 4.3}, "id": "q356", "listening": "headphones", "switches": 1, "text": "", "time": "2027-01-01T11:22:05-06:00", "unix": 1798824125}
+{"choice": "", "heard": {"a": 23.2, "b": 44.2}, "id": "q357", "listening": "headphones", "switches": 2, "text": "no i take it back, just the change we already have after the drop sometimes.", "time": "2027-01-01T11:23:12-06:00", "unix": 1798824192}
+{"choice": "", "heard": {"a": 10.5}, "id": "q358", "listening": "headphones", "switches": 0, "text": "same as last answer", "time": "2027-01-01T11:23:23-06:00", "unix": 1798824203}
+{"choice": "B", "heard": {"a": 7.9, "b": 21.9}, "id": "q359", "listening": "headphones", "switches": 0, "text": "", "time": "2027-01-01T11:23:59-06:00", "unix": 1798824239}

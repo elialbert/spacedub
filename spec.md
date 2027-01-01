@@ -4086,6 +4086,13 @@ shouldn't be swinging around all track long". `music/lean.rs` and
   a raised cosine: at its place when the stretch begins and ends.
   Rounded to a hundredth of the range. The Rust engine sets it every
   tick and SuperCollider four times a second.
+- **The chopper rests** (2027-01-01, q356: "off, in to 50, and off
+  again" over a steady 40; the drift from 25 to 50 measured as next
+  to nothing). `x_space_chop` alone: a stretch that goes down goes
+  `x_wander_move` of the way to 0, under its own floor of 25, on a
+  wider curve that is at the bottom for the middle two fifths of the
+  16 bars. About one stretch in four on a track where it moves. Test:
+  `between::the_chopper_rests_at_nothing_for_a_stretch`.
 - **The numbers** are from the day, the riddim's place in it, the
   dial's place in the list and the stretch: nothing remembered, so the
   same day is the same day and joining late lands on the same value.

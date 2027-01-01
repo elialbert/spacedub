@@ -5,39 +5,27 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
-## Handoff (2027-01-01, midday)
+## Handoff (2027-01-01, early afternoon)
 
 `main` is clean and pushed (`VISUALIZER_SPEC.md` is untracked and not
-an agent's of these sessions: Eli said to ignore it). Twelve questions
-wait on the A/B page, q348 to q359: `ab/THESES.md` has what each
-asks, under the headings dated 2027-01-01. The dev engine is stopped;
-the live engine is off (`state/off`, his doing) and loads all of this
-when he starts it. Tests: 233 pass, parity and safety in them, and
-the extended bass limits.
+this session's: Eli said to ignore it; another session works in
+`~/Projects/spacedub-visualizer` and has a dev engine of its own). The
+A/B queue is empty: q348 to q359 are answered and done
+(`ab/THESES.md`, "His answers to q348 to q359"). The dev engine is
+stopped; the live engine is off (`state/off`, his doing) and loads
+all of this when he starts it. Tests: 235 pass, parity and safety in
+them; the fixtures of the six presets that changed are posted.
 
-Built this session, both engines, none heard, every dial at 0 on
-every preset until he answers:
+In the presets now, none heard in the room: Dirt 60% on `dubstep` and
+`dubstep wobble`; the join on `dub plate` and `techno`; Free bass off
+on `deep house`; a new `jazz house` (deep house with Free bass, on
+both pages' lists); the chopper resting at nothing for stretches
+wherever it moves. `x_bass_within` is built and off everywhere: he
+took the ask back.
 
-- **The fakeout** (q291; q348 asks): the whole band is down for the
-  bar, the bass with it, from a step before the drop (a ride of shape
-  4), so nothing plays on the one. This one is not behind a dial: it
-  is what the fakeout is now, on the presets that have plot twists.
-- **Dirt** (`x_bass_dirt`, q311; `spec.md`, "Dirt"; q349 to q351):
-  the reese layer's notes as a driven voice that speaks, a gesture a
-  note.
-- **Styles inside a track** (`x_bass_within`, q314; q357, q358) and
-  **the join** (`x_bass_join`, q310; q359): `spec.md`, the table in
-  "More variety in the bass's notes".
-- Questions on what was extended without his ear (q352 to q355) and
-  on what the chopper changing mid track means (q356).
-
-**Next:** read his answers (`scripts/ab.py wait`) and put what he
-picks into the presets: Dirt into `dubstep` and `dubstep wobble`;
-Styles inside a track into the presets with a `feel_bass_b` (a yes
-on two genres goes to the rest of the family); the join where More chords
-is up. Then `scripts/post-fixtures.py stale`, the tests, and the
-chopper if q356 says so. After that, the A/B session prepared at the
-top of `ab/THESES.md`.
+**Next:** the A/B session prepared at the top of `ab/THESES.md`
+("Next session: start here"). Open with him: what else makes `jazz
+house` jazz; whether Dirt goes to `techstep` and `amapiano`.
 
 **Learned today, and easy to trip on:**
 
@@ -55,6 +43,9 @@ top of `ab/THESES.md`.
   ../scripts/voices/batch8.txt OUTDIR`. A new voice matched to 0.2 dB
   the first time by writing it from SuperCollider's own UGens
   (`bpf`, `lpf`, `LeakDc`, `Sine::next_pm`).
+- `scripts/dev-engine.sh` sees any worktree's dev engine: read the
+  path in `pgrep -af 'engine/main.scd dev$'` before `stop`, and when
+  `start` says "running already".
 - On `dubstep` the `growl` strip is nearly silent: its fader is no
   way to change that preset's bass.
 - "DUMP this track:" is in the parity dumps, so the words a track
@@ -412,9 +403,8 @@ what went into which preset, what was extended to the families and
 the agent's guesses). 37 presets changed, none heard. q348 to q351
 wait for him (the handoff at the top).
 
-What those answers asked for is built and waits on q348 to q359
-(the handoff at the top). A "yes" to the chopper on a preset is
-`x_space_chop` 0.4 there: the wander keeps it between 25 and 50.
+What those answers asked for is built, asked (q348 to q359) and in
+the presets: the handoff at the top.
 
 Then the A/B session prepared at the top of `ab/THESES.md` ("Next
 session: start here"): more dials wandering, less of the crunch and the

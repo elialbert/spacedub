@@ -2113,7 +2113,7 @@
 				// seventh number, and the movement keeps to it (the ninth);
 				// the eighth is the share of tracks that have it at all.)
 				['echo.pingpong', nil, 0.8, 16, "more ping-pong", "less ping-pong", 0.5, 1, true],
-				[\x_space_chop, nil, 0.5, 16, "space chopped harder", "space chopped softer", 0.25, 1, true],
+				[\x_space_chop, nil, 0.5, 16, "space chopped harder", "space chopped softer", 0.25, 1, true, true],
 				[\x_fx_listen, nil, 0.4, 32, "the effects listen more", "the effects listen less", 0.25, 0.5, true],
 				[\x_resonator, nil, 0.6, 32, "the drums sing more", "the drums sing less", 0.25, 0.5, true]
 			];
@@ -2138,17 +2138,25 @@
 			};
 			// Where a moving dial is at a bar of its track: at its place,
 			// or on the way out and back within one stretch of `len` bars.
-			wandAt = { |place, lo, hi, x, len, bar, day, k, j, within|
+			// (With `rest`, the chopper's: a stretch that goes down goes
+			// `x` of the way to the bottom of the dial, whatever `within`
+			// is, and is there for the middle two fifths of the
+			// stretch. Eli, 2027-01-01, q356: "off, in to 50, and off
+			// again" over a steady 40.)
+			wandAt = { |place, lo, hi, x, len, bar, day, k, j, within, rest = false|
 				var r = hi - lo, b = max(bar, 0) / len, block = b.floor, ph = b - block;
 				var mix = ctx[\seedMix], f = ctx[\rngMake].(mix.(mix.(mix.(mix.(day, 4242), k + 1), 15485863 + j), block + 1));
 				var still = f.value, depth = f.value, dir = f.value;
-				if(still >= 0.5) { place } {
+				if(still >= 0.5) { place } { if(rest and: { dir < 0.5 }) {
+					var t = place + (x * (lo - place));
+					(place + ((t - place) * (0.8 * (1 - cos(2pi * ph))).min(1))).round(0.01 * r);
+				} {
 					var low = if(within.isNil) { lo } { min(within[0], place) }, high = if(within.isNil) { hi } { max(within[1], place) };
 					var down = max(low, place - (0.45 * r)), up = min(high, place + (0.45 * r));
 					var end = if(((dir < 0.5) and: { (place - down) >= (0.1 * r) }) or: { (up - place) < (0.1 * r) }) { down } { up };
 					var t = place + (x * (0.5 + (0.5 * depth)) * (end - place));
 					(place + ((t - place) * 0.5 * (1 - cos(2pi * ph)))).round(0.01 * r);
-				};
+				} };
 			};
 			wandX = { [(values[\x_wander] ? 0).round(0.05), (values[\x_wander_move] ? 0).round(0.05)] };
 			// The wander of a riddim: for each dial of the list that is up,
@@ -2259,7 +2267,7 @@
 							var p = params[key];
 							var w = wandKeys[e[0]], r = p[\hi] - p[\lo];
 							leanPut.(key, wandAt.(e[1], p[\lo], p[\hi], xm, w[3], bar, leanCur[0], leanCur[1], e[0],
-								if(w[8] ? false) { [p[\lo] + (w[6] * r), p[\lo] + (w[2] * r)] } { nil }));
+								if(w[8] ? false) { [p[\lo] + (w[6] * r), p[\lo] + (w[2] * r)] } { nil }, w[9] ? false));
 						};
 					};
 					if(leanMoved.notEmpty) { sendDesk.(leanMoved.asArray) };
