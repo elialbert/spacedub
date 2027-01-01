@@ -950,3 +950,24 @@ number stopped every later load of recordings.
   of `berlin ghost`.
 
 Found and left, with why, in `STATE.md`.
+
+**Later the same day**, at his word, four of those left:
+
+- **The kick's versions** (`x_kick_ver`): whether a third has another
+  kick was `hash(seed, ver, 91)` and which of the four was
+  `hash(seed, 1, 92)`, a fixed distance from it. With the first under
+  the dial the second had a sliver of its range: at 20% the middle
+  third was one variation on 97% of the tracks that had any. The
+  second (and the last third's) is `hashM` / `hash_m`.
+- **The subject on the locked styles** (`x_subject`, Bass style 6 and
+  up): a chapter makes two notes softer and shorter, and the next
+  block's "a passing note that has stayed grows" lifted anything under
+  0.8 by 0.15, so the soft half was gone after one block of eight
+  bars. Those two notes are kept out of that rule for the chapter.
+- **The panel under another site's name** (DNS rebinding): a GET was
+  answered whatever `Host` said, so a page of a site that had pointed
+  its name at this machine could read the state, the marks and the
+  A/B answers. `same_origin` refuses a name that is not the machine's.
+- **`scripts/post-fixtures.py`** went on to the next case after one
+  the engine had not answered in 45 seconds, and the late answer was
+  that next case's fixture.

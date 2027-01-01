@@ -696,9 +696,11 @@
 		// Steppers (`x_steppers`) at full, where four kicks are the point.
 		if(list.notNil and: { r[\feel].notNil } and: { (r[\feel][9] > 0.5) or: { r[\feel][11] > 0.5 } or: { (r[\feel][17] ? 0) >= 0.99 } }) { list = list.drop(1) };
 		if((x <= 0) or: { ver == 0 } or: { list.isNil } or: { hash.(seed, ver, 91) >= x }) { nil } {
-			var i = (hash.(seed, 1, 92) * list.size).floor.asInteger.min(list.size - 1);
+			// (`hashM`: with `hash` this draw went with the one above, and
+			// the middle third was one variation on nearly every track.)
+			var i = (hashM.(seed, 1, 92) * list.size).floor.asInteger.min(list.size - 1);
 			// The last third never has the middle third's.
-			if(ver == 2) { i = (i + 1 + (hash.(seed, 2, 92) * (list.size - 1)).floor.asInteger.min(list.size - 2)) % list.size };
+			if(ver == 2) { i = (i + 1 + (hashM.(seed, 2, 92) * (list.size - 1)).floor.asInteger.min(list.size - 2)) % list.size };
 			list[i];
 		};
 	};

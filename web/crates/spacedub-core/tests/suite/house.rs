@@ -193,6 +193,39 @@ fn piano_plays_without_house_chords_and_locked_subject_preserves_grid() {
     let vels0: Vec<f64> = r0.bass_phrases[0][0].iter().map(|e| e[3]).collect();
     let vels1: Vec<f64> = r1.bass_phrases[0][0].iter().map(|e| e[3]).collect();
     assert_ne!(vels0, vels1, "locked subject did not shape accents");
+    // The soft half of the accent is still soft in the chapter's second
+    // block (the rule that grows a passing note had lifted it by then).
+    let softest = |r: &spacedub_core::music::riddim::Riddim, k: usize| r.bass_phrases[r.plan[k].bass].iter().flatten().map(|e| e[3]).fold(9.0f64, f64::min);
+    println!("softest bass note, blocks 0 to 3: subject off {:?}, on {:?}", (0..4).map(|k| softest(&r0, k)).collect::<Vec<_>>(), (0..4).map(|k| softest(&r1, k)).collect::<Vec<_>>());
+    assert!(softest(&r1, 0) < softest(&r0, 0) - 0.05, "the accent has no soft half");
+    assert!(softest(&r1, 1) <= softest(&r1, 0) + 0.01, "the accent's soft half was lifted after one block: {} then {}", softest(&r1, 0), softest(&r1, 1));
+}
+
+/// The kick's versions (`x_kick_ver`): which of its variations a third
+/// has does not go with whether it has one. (The two draws were a fixed
+/// distance apart: at 20% the middle third had one variation on 97% of
+/// the tracks that had any.)
+#[test]
+fn the_kicks_versions_are_all_dealt() {
+    let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0).with("x_kick_ver", 0.2);
+    cfg.preset_name = Some("plain".to_string());
+    let mut c = Controller::new(cfg);
+    c.begin(0.0, 1798315200.0, 0.0);
+    let mut r = (*c.day_list(1798315200.0)[0].riddim).clone();
+    let total = r.bars - r.airlock;
+    let mut seen: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    let mut with = 0;
+    for s in 0..3000 {
+        r.seed = 1000.0 + s as f64;
+        if let Some(p) = c.kick_for(&r, (total as f64 / 3.0).ceil() as i64) {
+            with += 1;
+            *seen.entry(format!("{:?}", p)).or_insert(0) += 1;
+        }
+    }
+    let most = seen.values().copied().max().unwrap_or(0);
+    println!("{} of 3000 tracks have another kick in the middle third, in {} ways, the commonest {} times", with, seen.len(), most);
+    assert!(with > 450 && with < 750, "{} of 3000 at 20%", with);
+    assert!(seen.len() >= 3 && most * 2 < with, "one variation on {} of {}", most, with);
 }
 
 #[test]

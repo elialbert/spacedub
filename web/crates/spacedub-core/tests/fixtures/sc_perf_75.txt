@@ -16,9 +16,9 @@ PERF 0.26786 organ amp 0.19937 dur 0.08036 freqs 110.0/195.99772/261.62557 crunc
 PERF 0.26876 perc mode 1.0 freq 1046.50226 decay 0.03158 amp 0.14633 pan 0.59679
 PERF 0.41301 hat amp 0.14471 decay 0.01634 phaser 0.2 phHz 5472.13142 crunch 0.29282 deep 0.59649 organic 0.87973
 PERF 0.41146 hat amp 0.09542 decay 0.03 pan -0.38 crunch 0.29282 deep 0.59649 organic 1.0
-PERF 0.53571 bass freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 amp 0.35432 deep 0.59644 attack 0.004 pres 0.743 tone 0.25746 shape 0.05746 rel -1.0 tail 0.0
-PERF 0.53571 growl freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 tail 0.0 amp 0.08253 attack 0.004 pulseHz 7.46667 ghost 0.12169 shape 0.11492 open 0.35705 res 0.18767 grit 0.0 pulse 0.03537 pluck 0.26206 string 0.23529 inharm 0.02572 tremor 0.06285 swell 0.089 bloom 0.06573
-PERF 0.53571 houseBass freq 164.81378 from 164.81378 slide 0.03 dur 0.13393 amp 0.31888 kind 4.0 attack 0.004 tail 0.0 crunch 0.29275 deep 0.59644
+PERF 0.53571 bass freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 amp 0.2946 deep 0.59644 attack 0.004 pres 0.743 tone 0.25746 shape 0.05746 rel -1.0 tail 0.0
+PERF 0.53571 growl freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 tail 0.0 amp 0.06862 attack 0.004 pulseHz 7.46667 ghost 0.12169 shape 0.11492 open 0.35705 res 0.18767 grit 0.0 pulse 0.03537 pluck 0.26206 string 0.23529 inharm 0.02572 tremor 0.06285 swell 0.089 bloom 0.06573
+PERF 0.53571 houseBass freq 164.81378 from 164.81378 slide 0.03 dur 0.13393 amp 0.26514 kind 4.0 attack 0.004 tail 0.0 crunch 0.29275 deep 0.59644
 PERF 0.53571 kick amp 0.37202 crunch 0.29275 deep 0.59644 punch 0.1
 PERF 0.53708 snare amp 0.22299 tone 0.04443 crunch 0.29275 deep 0.59644
 PERF 0.53708 clap amp 0.06583 decay 0.08984 pitch 0.86804 crunch 0.29275 deep 0.59644 machine 0.0
@@ -157,9 +157,9 @@ PERF 4.55357 organ amp 0.19937 dur 0.08036 freqs 110.0/195.99772/261.62557 crunc
 PERF 4.69673 hat amp 0.13756 decay 0.01628 phaser 0.2 phHz 8365.93803 crunch 0.29034 deep 0.5952 organic 0.87882
 PERF 4.69869 hat amp 0.09912 decay 0.03 pan -0.38 crunch 0.29034 deep 0.5952 organic 1.0
 PERF 4.70057 perc mode 1.0 freq 1760.0 decay 0.01861 amp 0.12155 pan 0.45659
-PERF 4.82143 bass freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 amp 0.35432 deep 0.59517 attack 0.0312 pres 0.743 tone 0.25749 shape 0.05749 rel -1.0 tail 0.0
-PERF 4.82143 growl freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 tail 0.0 amp 0.08254 attack 0.0312 pulseHz 7.46667 ghost 0.12168 shape 0.11499 open 0.35708 res 0.18776 grit 0.0 pulse 0.03542 pluck 0.262 string 0.23523 inharm 0.02571 tremor 0.06289 swell 0.08906 bloom 0.0658
-PERF 4.82143 houseBass freq 164.81378 from 164.81378 slide 0.03 dur 0.13393 amp 0.31888 kind 4.0 attack 0.02 tail 0.0 crunch 0.29024 deep 0.59517
+PERF 4.82143 bass freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 amp 0.2946 deep 0.59517 attack 0.0312 pres 0.743 tone 0.25749 shape 0.05749 rel -1.0 tail 0.0
+PERF 4.82143 growl freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 tail 0.0 amp 0.06863 attack 0.0312 pulseHz 7.46667 ghost 0.12168 shape 0.11499 open 0.35708 res 0.18776 grit 0.0 pulse 0.03542 pluck 0.262 string 0.23523 inharm 0.02571 tremor 0.06289 swell 0.08906 bloom 0.0658
+PERF 4.82143 houseBass freq 164.81378 from 164.81378 slide 0.03 dur 0.13393 amp 0.26514 kind 4.0 attack 0.02 tail 0.0 crunch 0.29024 deep 0.59517
 PERF 4.82143 kick amp 0.35365 crunch 0.29024 deep 0.59517 punch 0.1
 PERF 4.8243 snare amp 0.23165 tone 0.0424 crunch 0.29024 deep 0.59517
 PERF 4.8243 clap amp 0.06839 decay 0.08971 pitch 1.02042 crunch 0.29024 deep 0.59517 machine 0.0
@@ -302,9 +302,9 @@ PERF 8.83929 organ amp 0.19937 dur 0.08036 freqs 146.83238/195.99772/220.0 crunc
 PERF 8.98396 hat amp 0.14296 decay 0.01616 phaser 0.2 phHz 2290.84585 crunch 0.2871 deep 0.59429 organic 0.87855
 PERF 8.98241 hat amp 0.09423 decay 0.03 pan -0.38 crunch 0.2871 deep 0.59429 organic 1.0
 PERF 8.98617 perc mode 1.0 freq 1046.50226 decay 0.03158 amp 0.14633 pan 0.59679
-PERF 9.10714 bass freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 amp 0.35432 deep 0.59427 attack 0.004 pres 0.743 tone 0.25743 shape 0.05743 rel -1.0 tail 0.0
-PERF 9.10714 growl freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 tail 0.0 amp 0.0825 attack 0.004 pulseHz 7.46667 ghost 0.0 shape 0.11487 open 0.35698 res 0.18739 grit 0.0 pulse 0.03539 pluck 0.26209 string 0.23536 inharm 0.02571 tremor 0.06275 swell 0.08879 bloom 0.06568
-PERF 9.10714 houseBass freq 164.81378 from 164.81378 slide 0.03 dur 0.13393 amp 0.31888 kind 4.0 attack 0.004 tail 0.0 crunch 0.28699 deep 0.59427
+PERF 9.10714 bass freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 amp 0.2946 deep 0.59427 attack 0.004 pres 0.743 tone 0.25743 shape 0.05743 rel -1.0 tail 0.0
+PERF 9.10714 growl freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 tail 0.0 amp 0.0686 attack 0.004 pulseHz 7.46667 ghost 0.0 shape 0.11487 open 0.35698 res 0.18739 grit 0.0 pulse 0.03539 pluck 0.26209 string 0.23536 inharm 0.02571 tremor 0.06275 swell 0.08879 bloom 0.06568
+PERF 9.10714 houseBass freq 164.81378 from 164.81378 slide 0.03 dur 0.13393 amp 0.26514 kind 4.0 attack 0.004 tail 0.0 crunch 0.28699 deep 0.59427
 PERF 9.10714 kick amp 0.36753 crunch 0.28699 deep 0.59427 punch 0.1
 PERF 9.10802 snare amp 0.2202 tone 0.04138 crunch 0.28699 deep 0.59427
 PERF 9.10802 clap amp 0.06501 decay 0.09001 pitch 1.15202 crunch 0.28699 deep 0.59427 machine 0.0
@@ -442,9 +442,9 @@ PERF 13.1293 hat amp 0.1613 decay 0.05 pan -0.38 crunch 0.28352 deep 0.59383 org
 PERF 13.125 organ amp 0.19937 dur 0.08036 freqs 146.83238/195.99772/220.0 crunch 0.28352 deep 0.59383 organic 0.87752
 PERF 13.27118 hat amp 0.13582 decay 0.01601 phaser 0.2 phHz 5472.13142 crunch 0.2834 deep 0.59383 organic 0.87747
 PERF 13.26963 hat amp 0.09793 decay 0.03 pan -0.38 crunch 0.2834 deep 0.59383 organic 1.0
-PERF 13.39286 bass freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 amp 0.35432 deep 0.59382 attack 0.07053 pres 0.743 tone 0.25726 shape 0.05726 rel -1.0 tail 0.0
-PERF 13.39286 growl freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 tail 0.0 amp 0.0824 attack 0.07053 pulseHz 7.46667 ghost 0.12169 shape 0.11452 open 0.35673 res 0.18648 grit 0.0 pulse 0.03526 pluck 0.26235 string 0.23571 inharm 0.02571 tremor 0.06239 swell 0.08811 bloom 0.06534
-PERF 13.39286 houseBass freq 164.81378 from 164.81378 slide 0.03 dur 0.13393 amp 0.31888 kind 4.0 attack 0.02 tail 0.0 crunch 0.28328 deep 0.59382
+PERF 13.39286 bass freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 amp 0.2946 deep 0.59382 attack 0.07053 pres 0.743 tone 0.25726 shape 0.05726 rel -1.0 tail 0.0
+PERF 13.39286 growl freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 tail 0.0 amp 0.06851 attack 0.07053 pulseHz 7.46667 ghost 0.12169 shape 0.11452 open 0.35673 res 0.18648 grit 0.0 pulse 0.03526 pluck 0.26235 string 0.23571 inharm 0.02571 tremor 0.06239 swell 0.08811 bloom 0.06534
+PERF 13.39286 houseBass freq 164.81378 from 164.81378 slide 0.03 dur 0.13393 amp 0.26514 kind 4.0 attack 0.02 tail 0.0 crunch 0.28328 deep 0.59382
 PERF 13.39286 kick amp 0.34917 crunch 0.28328 deep 0.59382 punch 0.1
 PERF 13.39524 snare amp 0.22885 tone 0.04106 crunch 0.28328 deep 0.59382
 PERF 13.39524 clap amp 0.06756 decay 0.09167 pitch 0.97999 crunch 0.28328 deep 0.59382 machine 0.0
@@ -587,9 +587,9 @@ PERF 17.5602 snare amp 0.04997 tone 0.15 crunch 0.27951 deep 0.59369
 PERF 17.5549 hat amp 0.14122 decay 0.01584 phaser 0.2 phHz 8365.93803 crunch 0.27951 deep 0.59369 organic 0.87557
 PERF 17.55685 hat amp 0.09303 decay 0.03 pan -0.38 crunch 0.27951 deep 0.59369 organic 1.0
 PERF 17.55755 perc freq 329.62756 amp 0.16402 decay 0.14 slap 0.15 pan 0.3 crunch 0.27951 deep 0.59369
-PERF 17.67857 bass freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 amp 0.37203 deep 0.59368 attack 0.004 pres 0.743 tone 0.25696 shape 0.05696 rel -1.0 tail 0.0
-PERF 17.67857 growl freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 tail 0.0 amp 0.08634 attack 0.004 pulseHz 7.46667 ghost 0.12171 shape 0.11393 open 0.35631 res 0.18496 grit 0.0 pulse 0.03503 pluck 0.26281 string 0.23632 inharm 0.02571 tremor 0.0618 swell 0.08698 bloom 0.06476
-PERF 17.67857 houseBass freq 164.81378 from 164.81378 slide 0.03 dur 0.13393 amp 0.33483 kind 4.0 attack 0.004 tail 0.0 crunch 0.27939 deep 0.59368
+PERF 17.67857 bass freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 amp 0.30933 deep 0.59368 attack 0.004 pres 0.743 tone 0.25696 shape 0.05696 rel -1.0 tail 0.0
+PERF 17.67857 growl freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 tail 0.0 amp 0.07179 attack 0.004 pulseHz 7.46667 ghost 0.12171 shape 0.11393 open 0.35631 res 0.18496 grit 0.0 pulse 0.03503 pluck 0.26281 string 0.23632 inharm 0.02571 tremor 0.0618 swell 0.08698 bloom 0.06476
+PERF 17.67857 houseBass freq 164.81378 from 164.81378 slide 0.03 dur 0.13393 amp 0.2784 kind 4.0 attack 0.004 tail 0.0 crunch 0.27939 deep 0.59368
 PERF 17.67857 kick amp 0.36305 crunch 0.27939 deep 0.59368 punch 0.1
 PERF 17.68246 snare amp 0.21741 tone 0.03977 crunch 0.27939 deep 0.59368
 PERF 17.68246 clap amp 0.06418 decay 0.09458 pitch 0.86804 crunch 0.27939 deep 0.59368 machine 0.0
@@ -725,9 +725,9 @@ PERF 21.69643 organ amp 0.19937 dur 0.08036 freqs 246.94165/261.62557/391.99544 
 PERF 21.84212 hat amp 0.13408 decay 0.01565 phaser 0.2 phHz 2290.84585 crunch 0.27572 deep 0.59314 organic 0.873
 PERF 21.84057 hat amp 0.09673 decay 0.03 pan -0.38 crunch 0.27572 deep 0.59314 organic 1.0
 PERF 21.84477 perc freq 329.62756 amp 0.15581 decay 0.14 slap 0.15 pan 0.3 crunch 0.27572 deep 0.59314
-PERF 21.96429 bass freq 82.40689 from 82.40689 slide 0.03 dur 0.26192 amp 0.37203 deep 0.59311 attack 0.10986 pres 0.743 tone 0.25653 shape 0.05653 rel 0.03 tail 0.0
-PERF 21.96429 growl freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 tail 0.0 amp 0.08608 attack 0.10986 pulseHz 7.46667 ghost 0.0 shape 0.11306 open 0.35571 res 0.18278 grit 0.0 pulse 0.03468 pluck 0.26347 string 0.2372 inharm 0.02571 tremor 0.06094 swell 0.08535 bloom 0.06392
-PERF 21.96429 houseBass freq 164.81378 from 164.81378 slide 0.03 dur 0.26192 amp 0.33483 kind 4.0 attack 0.02 tail 0.0 crunch 0.27561 deep 0.59311
+PERF 21.96429 bass freq 82.40689 from 82.40689 slide 0.03 dur 0.26192 amp 0.30933 deep 0.59311 attack 0.10986 pres 0.743 tone 0.25653 shape 0.05653 rel 0.03 tail 0.0
+PERF 21.96429 growl freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 tail 0.0 amp 0.07158 attack 0.10986 pulseHz 7.46667 ghost 0.0 shape 0.11306 open 0.35571 res 0.18278 grit 0.0 pulse 0.03468 pluck 0.26347 string 0.2372 inharm 0.02571 tremor 0.06094 swell 0.08535 bloom 0.06392
+PERF 21.96429 houseBass freq 164.81378 from 164.81378 slide 0.03 dur 0.26192 amp 0.2784 kind 4.0 attack 0.02 tail 0.0 crunch 0.27561 deep 0.59311
 PERF 21.96429 kick amp 0.34469 crunch 0.27561 deep 0.59311 punch 0.1
 PERF 21.96619 snare amp 0.22606 tone 0.03752 crunch 0.27561 deep 0.59311
 PERF 21.96619 clap amp 0.06674 decay 0.09847 pitch 1.02042 crunch 0.27561 deep 0.59311 machine 0.0
@@ -869,9 +869,9 @@ PERF 26.13114 snare amp 0.04997 tone 0.15 crunch 0.27231 deep 0.59215
 PERF 26.12584 hat amp 0.13948 decay 0.01546 phaser 0.2 phHz 5472.13142 crunch 0.27231 deep 0.59215 organic 0.86993
 PERF 26.12779 hat amp 0.09184 decay 0.03 pan -0.38 crunch 0.27231 deep 0.59215 organic 1.0
 PERF 26.12849 perc freq 329.62756 amp 0.16201 decay 0.14 slap 0.15 pan 0.3 crunch 0.27231 deep 0.59215
-PERF 26.25 bass freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 amp 0.37203 deep 0.59212 attack 0.004 pres 0.743 tone 0.25595 shape 0.05595 rel -1.0 tail 0.0
-PERF 26.25 growl freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 tail 0.0 amp 0.08574 attack 0.004 pulseHz 7.46667 ghost 0.0 shape 0.1119 open 0.35491 res 0.1799 grit 0.0 pulse 0.03422 pluck 0.26435 string 0.23837 inharm 0.02571 tremor 0.05981 swell 0.08321 bloom 0.06279
-PERF 26.25 houseBass freq 164.81378 from 164.81378 slide 0.03 dur 0.13393 amp 0.33483 kind 4.0 attack 0.004 tail 0.0 crunch 0.27222 deep 0.59212
+PERF 26.25 bass freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 amp 0.30933 deep 0.59212 attack 0.004 pres 0.743 tone 0.25595 shape 0.05595 rel -1.0 tail 0.0
+PERF 26.25 growl freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 tail 0.0 amp 0.07129 attack 0.004 pulseHz 7.46667 ghost 0.0 shape 0.1119 open 0.35491 res 0.1799 grit 0.0 pulse 0.03422 pluck 0.26435 string 0.23837 inharm 0.02571 tremor 0.05981 swell 0.08321 bloom 0.06279
+PERF 26.25 houseBass freq 164.81378 from 164.81378 slide 0.03 dur 0.13393 amp 0.2784 kind 4.0 attack 0.004 tail 0.0 crunch 0.27222 deep 0.59212
 PERF 26.25 kick amp 0.35857 crunch 0.27222 deep 0.59212 punch 0.1
 PERF 26.25341 snare amp 0.21461 tone 0.03447 crunch 0.27222 deep 0.59212
 PERF 26.25341 clap amp 0.06336 decay 0.10312 pitch 1.15202 crunch 0.27222 deep 0.59212 machine 0.0
@@ -1007,9 +1007,9 @@ PERF 30.26786 organ amp 0.19937 dur 0.08036 freqs 195.99772/261.62557/440.0 crun
 PERF 30.41306 hat amp 0.14488 decay 0.01528 phaser 0.2 phHz 8365.93803 crunch 0.26957 deep 0.5908 organic 0.86651
 PERF 30.41151 hat amp 0.09554 decay 0.03 pan -0.38 crunch 0.26957 deep 0.5908 organic 1.0
 PERF 30.41571 perc freq 329.62756 amp 0.1538 decay 0.14 slap 0.15 pan 0.3 crunch 0.26957 deep 0.5908
-PERF 30.53571 bass freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 amp 0.37203 deep 0.59076 attack 0.004 pres 0.743 tone 0.25524 shape 0.05524 rel -1.0 tail 0.0
-PERF 30.53571 growl freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 tail 0.0 amp 0.08532 attack 0.004 pulseHz 7.46667 ghost 0.12188 shape 0.11047 open 0.35392 res 0.17632 grit 0.0 pulse 0.03364 pluck 0.26545 string 0.23983 inharm 0.02571 tremor 0.05841 swell 0.08054 bloom 0.0614
-PERF 30.53571 houseBass freq 164.81378 from 164.81378 slide 0.03 dur 0.13393 amp 0.33483 kind 4.0 attack 0.004 tail 0.0 crunch 0.2695 deep 0.59076
+PERF 30.53571 bass freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 amp 0.30933 deep 0.59076 attack 0.004 pres 0.743 tone 0.25524 shape 0.05524 rel -1.0 tail 0.0
+PERF 30.53571 growl freq 82.40689 from 82.40689 slide 0.03 dur 0.13393 tail 0.0 amp 0.07094 attack 0.004 pulseHz 7.46667 ghost 0.12188 shape 0.11047 open 0.35392 res 0.17632 grit 0.0 pulse 0.03364 pluck 0.26545 string 0.23983 inharm 0.02571 tremor 0.05841 swell 0.08054 bloom 0.0614
+PERF 30.53571 houseBass freq 164.81378 from 164.81378 slide 0.03 dur 0.13393 amp 0.2784 kind 4.0 attack 0.004 tail 0.0 crunch 0.2695 deep 0.59076
 PERF 30.53571 kick amp 0.37245 crunch 0.2695 deep 0.59076 punch 0.1
 PERF 30.53713 snare amp 0.22327 tone 0.03079 crunch 0.2695 deep 0.59076
 PERF 30.53713 clap amp 0.06591 decay 0.10828 pitch 0.97999 crunch 0.2695 deep 0.59076 machine 0.0

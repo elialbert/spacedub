@@ -114,7 +114,7 @@ DUMP skank 4.0:1.0:1.0 12.0:0.9:1.0
 DUMP organ 2.0:0.8:1.0 6.0:0.8:1.0 10.0:0.8:1.0 14.0:0.8:1.0
 DUMP stab 11.0:0.86:2.0 /  /  / 
 DUMP kick in third 2 as written
-DUMP kick in third 3 8.0:1.0 10.0:0.6 / 8.0:1.0
+DUMP kick in third 3 8.0:1.0 14.0:0.55
 DUMP plan 0 drone bass dyn 1 lean -1 off [  ] | 0.0:0.0:6.0:1.0:0.0 / 0.0:0.0:6.0:1.0:0.0 | mid 
 DUMP plan 1 drone bass dyn 1 lean -1 off [  ] | 0.0:0.0:6.0:1.0:0.0 / 0.0:0.0:6.0:1.0:0.0 | mid 
 DUMP plan 2 drone bass dyn 1 lean 0 off [  ] | 0.0:0.0:6.0:1.0:0.0 / 0.0:0.0:6.0:1.0:0.0 13.0:10.0:1.5:0.4:0.0 | mid 

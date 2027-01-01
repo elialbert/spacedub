@@ -701,6 +701,10 @@
 			// phrase by while it develops. At 0 the plan is as it was.
 			// `marks` holds [bar, step] pairs.
 			var marks = [], age = 0, kept = false, moves = 0;
+			// The soft half of a locked style's accent, as [bar, step]: the
+			// rule that grows a passing note leaves these as the chapter
+			// wrote them.
+			var soft = [];
 			// Grime (`feel_bass` 17) has a new figure every block: eight
 			// numbers a block from a generator of its own, drawn only
 			// under that style.
@@ -1100,7 +1104,7 @@
 						zOff = z[4];
 					}.value;
 					[\pitch, \place, \dur].do { |d| stale[d] = 0 };
-					marks = []; age = 0; kept = false;
+					marks = []; soft = []; age = 0; kept = false;
 					unlWait = (unlEvery - 1).max(1); unlLeft = 0; unlN = 0;
 					if(xTurn > 0) { turnKind = ix.(rt.value, 4) };
 					chapStyles.add(style);
@@ -1125,9 +1129,11 @@
 							var b0 = (s0 + 1) % phrase[0].size;
 							phrase[0][b0][3] = (phrase[0][b0][3] * (1 - (0.22 * xSubj))).max(0.55).round(0.01);
 							phrase[0][b0][2] = (phrase[0][b0][2] * (1 - (0.18 * xSubj))).max(loD).round(0.1);
+							soft = soft.add([0, phrase[0][b0][0]]);
 						};
 						phrase[1][s1][3] = (phrase[1][s1][3] * (1 - (0.20 * xSubj))).max(0.55).round(0.01);
 						phrase[1][s1][2] = (phrase[1][s1][2] * (1 - (0.15 * xSubj))).max(loD).round(0.1);
+						soft = soft.add([1, phrase[1][s1][0]]);
 					};
 					// The chapter's second phrase: the first of these that is
 					// other notes than the phrase once both are written out (a
@@ -1203,8 +1209,11 @@
 					budget = (budget + 0.25 + (restless * 1.1) + (u.() * 0.3)).min(2);
 					dims.do { |d| stale[d] = stale[d] + 1 };
 					// A passing note that has stayed grows into the phrase.
-					phrase = phrase.collect { |bar| bar.collect { |e|
-						if(e[3] < 0.8) { [e[0], e[1], e[2], e[3] + 0.15, e[4]] } { e } } };
+					// (Not the soft half of a locked style's accent, which is
+					// the subject: it was back at the level of its
+					// neighbours after one block.)
+					phrase = phrase.collect { |bar, bi| bar.collect { |e|
+						if((e[3] < 0.8) and: { soft.any { |m| (m[0] == bi) and: { m[1] == e[0] } }.not }) { [e[0], e[1], e[2], e[3] + 0.15, e[4]] } { e } } };
 					if(kept.not and: { budget >= 1 } and: { history.size >= 10 } and: { u.() < 0.14 }) {
 						// Memory: a phrase from at least eight blocks ago.
 						phrase = copy.(history[ix.(u.(), history.size - 8)]);

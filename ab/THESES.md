@@ -999,3 +999,55 @@ things he has heard once or said no to on one preset (a relay, effects
 that listen, the singing drums he turned down on techno): a "not this
 one" from him takes a guest out of the list.
 
+
+## 2027-01-01, morning: q286 to q305 answered (headphones)
+
+Twenty answers in thirteen minutes, while the agent fixed bugs. Nothing
+has gone into a preset and nothing was built: most of what he asked for
+is a thing that does not exist yet (below).
+
+**The critique's fixes (q286 to q292).**
+
+- q286, the flare on throws only: "No difference I can hear".
+  `x_listen_throws` stays at 0.
+- q287, `eski grime v2`: the voice heard over the vocoder (B). The
+  preset has it unheard now: `x_vocode_mute` 0 there.
+- q288 a relay's sides, q289 the Hijaz on the arpeggio and the singing
+  drums, q290 the evolving cell on the acid line: all as built (A).
+- q291, the fakeout with the bass on the one: "i don't hear a diff
+  here. what i meant was, great to have a fakeout section, but there
+  was a brief bass hit on the one at the front of that section and it
+  sounded weird." So the rebuild went the wrong way: he wants the
+  fakeout, without that one bass note at its front. And the two clips
+  sounding the same to him is a fault of its own to look at.
+- q292, `acid throat`'s lead: "should wander between a b d not c": the
+  throat, the chaos horn and the subharmonium from track to track, not
+  the eski zap.
+
+**The bass's notes (q293 to q305).** One answer, many times: yes, and
+it should wander between tracks, up to a ceiling he named.
+
+| What | Preset | His answer |
+|---|---|---|
+| Restless and Melodic at full, Subject 0 (q293) | techno | C, "c is cool but this should all also wander between tracks" |
+| Restless and Melodic at full (q294, q295) | dub plate, tech house | the fullest, "same answer" |
+| Switch-up (q296) | techno | yes (B) |
+| Unlock (q297) | techno | 35%, "wander" |
+| Unlock (q298) | tech house | "maybe 50 and 50 max and also wander between" |
+| Unlock (q299) | darkpsy | "maybe wander to 15 or 20" |
+| More notes (q300) | dub plate | 40%, "wander to 40 max" |
+| More notes (q301) | steppers | "wander to about 15%" |
+| More notes (q302) | techno | "wander to 25%" |
+| More notes (q303) | dubstep | "wander to 15" |
+| More notes (q304) | tech house | "wander to 20%" |
+| More notes, which kinds (q305) | dub plate | no kind chosen, "wander to 15%" |
+
+**What that asks for, not built.** Wander's between-tracks draw reaches
+none of these dials: Restless, Melodic and Subject are generator
+inputs (`feel_*`, `x_subject`), and `x_bass_unlock` and `x_bass_notes`
+have no range in the wander. To do: a per-preset ceiling for each
+(0 to the number he gave), drawn per track like the lead and the
+scale; then his numbers into the five presets, and by his standing
+rule to their families. q305's "wander to 15%" is read as the kinds
+wandering too (the agent's reading: he chose none of the three).
+q306 to q320 and q338 to q347 still wait in the queue.

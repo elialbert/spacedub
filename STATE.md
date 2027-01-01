@@ -303,12 +303,6 @@ sound at the peak of drops in eg house genres is too common".
     group (it had lost what the returns send into the chamber when the
     tape's ghost was built).
 - **Found and left**, each for a reason:
-  - `x_kick_ver`'s two draws go together (at 0.2 the middle third is
-    one variation on 97% of tracks). Freeing them moves the kicks of
-    presets he has heard and approved: his word first.
-  - `x_subject` on the locked styles: the soft half of the accent is
-    gone after a chapter's first block (the rule that grows a passing
-    note lifts it). In techno since it was built; same reason.
   - `clock.scd`: the day turning at 4:00 with the band playing deals
     the new day on the playing thread (a bar or so skipped). Read, not
     run.
@@ -325,11 +319,28 @@ sound at the peak of drops in eg house genres is too common".
   - One sample that is no number in an effect's own loop still silences
     that effect in SuperCollider (no source of one is known; the
     browser engine now stops them at the strips).
-  - `scripts/post-fixtures.py`: an answer later than 45 seconds is
-    written as the next case's fixture (it does exit 1).
-  - `state/ab-seen` is 224 and `ab/answers.jsonl` has 257 lines: the
-    next `scripts/ab.py wait` returns at once with q253 to q285, which
-    are in `ab/THESES.md` already. Do not write them in twice.
+- **Fixed later the same day, at his word** ("fix this and any other
+  bugs worth fixing in state.md"), all of it unheard:
+  - **The kick's versions** (`x_kick_ver`, up in 51 presets): which
+    variation a third has is drawn with `hashM` / `hash_m`, so it no
+    longer goes with whether it has one. Of 3000 tracks at 20%, 601
+    have another kick in the middle third, in all four ways, the
+    commonest on 167. How often a third is varied has not moved; which
+    way has, on most tracks. `house::the_kicks_versions_are_all_dealt`.
+  - **The accent on the locked styles** (`x_subject` with Bass style 6
+    and up: 33 presets, techno first): the two soft notes a chapter
+    writes are remembered (`soft` in `riddim.rs` / `riddim.scd`) and
+    the rule that grows a passing note leaves them, so the accent
+    lasts the chapter (softest note 0.74 in blocks 0 to 3 of the
+    test's riddim; it was 0.89 from block 1).
+  - The panel answers nothing asked for under a name that is not this
+    machine's (`same_origin` in `panel/server.py`, the names the
+    socket's check already had). If a page of his is ever refused,
+    the panel's log says "asked for under a name" and which.
+  - `scripts/post-fixtures.py` stops at the first case the engine
+    does not answer in time, and so cannot write a late answer down
+    as the next case's.
+  - `state/ab-seen` is level with `ab/answers.jsonl` again.
 - **`scripts/ab.py try` names its clips `tryPID-a.flac`** now, and
   `spacedub-cli` ends with a message on a dial, a value or a flag it
   does not know (`--seconds 4`, never `--seconds=4`).
@@ -339,8 +350,15 @@ sound at the peak of drops in eg house genres is too common".
 
 ## Next
 
-First: his answers to q286 to q347 (the bass's notes, the choices left
-by the critique's fixes, the chopper preset by preset, the five), into
+First: q286 to q305 are answered (2027-01-01, morning; the last
+section of `ab/THESES.md` has each) and nothing of them is in a preset
+yet. He wants the bass's new dials to wander between tracks up to
+ceilings he named, which Wander cannot do yet: build that, then his
+numbers. Also from them: `eski grime v2` gets `x_vocode_mute` 0,
+`acid throat`'s lead wanders between three, and the fakeout loses the
+bass note at its front (and q291's two clips sounded the same to him:
+look at why). Then his answers to q306 to q347 (the rest of the bass's
+notes, the chopper on two presets, the five), into
 the presets by what he says. A "yes" to the chopper on a preset is
 `x_space_chop` 0.4 there: the wander keeps it between 25 and 50.
 

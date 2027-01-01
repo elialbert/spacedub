@@ -947,7 +947,20 @@ async def same_origin(request: web.Request, handler):
 
     The page has to be under one of this machine's own names. That it
     agrees with the request's Host is not enough: another site can point
-    its own name at this machine's address, and then the two agree."""
+    its own name at this machine's address, and then the two agree.
+
+    For the same reason nothing at all is answered under a name that is
+    not this machine's: a page of that other site could otherwise read
+    whatever a GET gives (the state, the marks, the A/B answers) once its
+    name points here. `tailscale serve` passes the name the page was
+    asked for."""
+    try:
+        asked = (urlsplit("//" + request.host).hostname or "").lower()
+    except ValueError:
+        asked = ""
+    if not await known_name(asked):
+        log.warning("refused %s %s asked for under a name that is not this machine's", request.method, request.path)
+        raise web.HTTPForbidden()
     origin = request.headers.get("Origin")
     if origin and (request.path == "/ws" or request.method not in ("GET", "HEAD")):
         asker = (urlsplit(origin).hostname or "").lower()

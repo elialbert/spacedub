@@ -23,11 +23,13 @@ version and the scripts (`docs/BUGS.md`, the last section). What you
 might notice: Start can no longer stick on STARTING; Stop no longer
 leaves the echo quiet on chopper presets; the wandering clap now does
 take the clap away on some tracks (grime, tech house); glitch catches
-come in all four ways. Two faults were left for your word because
-fixing them changes presets you have approved: the kick's variations
-(`x_kick_ver`) nearly always pick the same one, and techno's accents
-(`x_subject`) lose their soft half after a chapter's first block. Say
-"fix the kicks" or "fix the accents".
+come in all four ways. And, at your word, the two that change presets
+you have approved: the kick's variations in a track's second and last
+thirds now come in all four ways (51 presets; before, nearly always
+the same one), and on techno and the other basses that keep to a grid
+(33 presets) the soft note of the two-bar accent stays soft for the
+whole chapter, where it was gone after eight bars. Say if the kicks
+now wander too much, or the bass's accent is too marked.
 
 ## After your answers of 2026-12-31 (q223 to q285)
 

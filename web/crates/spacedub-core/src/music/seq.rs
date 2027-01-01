@@ -811,10 +811,12 @@ impl Controller {
             return None;
         }
         let n = list.len();
-        let mut i = ((hash(seed, 1.0, 92.0) * n as f64).floor() as usize).min(n - 1);
+        // (`hash_m`: with `hash` this draw went with the one above, and
+        // the middle third was one variation on nearly every track.)
+        let mut i = ((hash_m(seed, 1.0, 92.0) * n as f64).floor() as usize).min(n - 1);
         // The last third never has the middle third's.
         if ver == 2 {
-            i = (i + 1 + ((hash(seed, 2.0, 92.0) * (n - 1) as f64).floor() as usize).min(n - 2)) % n;
+            i = (i + 1 + ((hash_m(seed, 2.0, 92.0) * (n - 1) as f64).floor() as usize).min(n - 2)) % n;
         }
         Some(list[i].iter().map(|bar| bar.iter().map(|e| [e[0], e[1], 0.0, 0.0, 0.0]).collect::<Bar>()).collect())
     }

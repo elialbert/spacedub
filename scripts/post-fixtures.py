@@ -135,8 +135,11 @@ def main():
             dp.setup(preset, unix, [("feel_gap", 1.0), ("x_between", 0.0)] + sets, station)
             lines, errs = dp.take_dump() if kind == "dump" else dp.take_perf(bar, bars)
         except RuntimeError as e:
+            # (The engine did not answer in time. Its answer may still
+            # come, and would then be taken for the next case's: stop.)
             failed.append("%s: %s" % (name, e))
-            continue
+            failed += ["sc_%s_%d.txt: not asked for after that" % (c[0], c[1]) for c in want[i + 1:]]
+            break
         if errs or not looks_whole(kind, lines):
             failed.append("%s: %s" % (name, errs[0] if errs else "what came back is not a whole %s (%d lines)" % (kind, len(lines))))
             continue

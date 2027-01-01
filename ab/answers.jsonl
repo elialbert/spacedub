@@ -255,3 +255,23 @@
 {"choice": "B", "heard": {"a": 6.6, "b": 24.5}, "id": "q283", "listening": "headphones", "switches": 5, "text": "", "time": "2026-12-31T20:20:07-06:00", "unix": 1798770007}
 {"choice": "B", "heard": {"a": 2.2, "b": 1.3}, "id": "q284", "listening": "headphones", "switches": 1, "text": "", "time": "2026-12-31T20:20:11-06:00", "unix": 1798770011}
 {"choice": "D", "heard": {"a": 5.2, "b": 3.9, "c": 5.4, "d": 8.5}, "id": "q285", "listening": "headphones", "switches": 5, "text": "", "time": "2026-12-31T20:20:34-06:00", "unix": 1798770034}
+{"choice": "No difference I can hear", "heard": {"a": 35.1, "b": 31.2}, "id": "q286", "listening": "headphones", "switches": 7, "text": "", "time": "2027-01-01T09:17:34-06:00", "unix": 1798816654}
+{"choice": "B", "heard": {"a": 20.3, "b": 13.1}, "id": "q287", "listening": "headphones", "switches": 1, "text": "", "time": "2027-01-01T09:18:07-06:00", "unix": 1798816687}
+{"choice": "A", "heard": {"a": 29.1, "b": 20.0}, "id": "q288", "listening": "headphones", "switches": 4, "text": "", "time": "2027-01-01T09:18:57-06:00", "unix": 1798816737}
+{"choice": "A", "heard": {"a": 34.5, "b": 12.1}, "id": "q289", "listening": "headphones", "switches": 2, "text": "", "time": "2027-01-01T09:19:44-06:00", "unix": 1798816784}
+{"choice": "A", "heard": {"a": 29.1, "b": 22.9}, "id": "q290", "listening": "headphones", "switches": 2, "text": "", "time": "2027-01-01T09:20:36-06:00", "unix": 1798816836}
+{"choice": "", "heard": {"a": 26.7, "b": 8.2}, "id": "q291", "listening": "headphones", "switches": 2, "text": "i don\u2019t hear a diff here. what i meant was, great to have a fakeput section, but there was a brief bass hit on the one at the front of that section and it sounded weird.", "time": "2027-01-01T09:21:50-06:00", "unix": 1798816910}
+{"choice": "", "heard": {"a": 21.1, "b": 6.6, "c": 8.0, "d": 4.1}, "id": "q292", "listening": "headphones", "switches": 3, "text": "should wander between a b d not c", "time": "2027-01-01T09:22:41-06:00", "unix": 1798816961}
+{"choice": "C", "heard": {"a": 15.3, "b": 20.3, "c": 44.0}, "id": "q293", "listening": "headphones", "switches": 2, "text": "c is cool but this should all also wander between tracks", "time": "2027-01-01T09:24:11-06:00", "unix": 1798817051}
+{"choice": "C", "heard": {"a": 4.1, "c": 33.2}, "id": "q294", "listening": "headphones", "switches": 1, "text": "same answer as last", "time": "2027-01-01T09:24:48-06:00", "unix": 1798817088}
+{"choice": "B", "heard": {"a": 2.1, "b": 22.3}, "id": "q295", "listening": "headphones", "switches": 1, "text": "same answer", "time": "2027-01-01T09:25:13-06:00", "unix": 1798817113}
+{"choice": "B", "heard": {"a": 47.5, "b": 26.6}, "id": "q296", "listening": "headphones", "switches": 8, "text": "", "time": "2027-01-01T09:26:27-06:00", "unix": 1798817187}
+{"choice": "B", "heard": {"a": 22.2, "b": 4.3, "c": 7.8}, "id": "q297", "listening": "headphones", "switches": 2, "text": "wander", "time": "2027-01-01T09:27:02-06:00", "unix": 1798817222}
+{"choice": "", "heard": {"a": 3.8, "c": 18.1}, "id": "q298", "listening": "headphones", "switches": 1, "text": "maybe 50 and 50 max and also wander between", "time": "2027-01-01T09:27:24-06:00", "unix": 1798817244}
+{"choice": "", "heard": {"a": 12.1, "b": 7.7}, "id": "q299", "listening": "headphones", "switches": 2, "text": "maybe wander to 15 or 20", "time": "2027-01-01T09:27:44-06:00", "unix": 1798817264}
+{"choice": "B", "heard": {"a": 3.2, "b": 21.2, "c": 15.3}, "id": "q300", "listening": "headphones", "switches": 2, "text": "wander to 40 max", "time": "2027-01-01T09:28:23-06:00", "unix": 1798817303}
+{"choice": "B", "heard": {"b": 19.1}, "id": "q301", "listening": "headphones", "switches": 0, "text": "same answer- wander to about 15%", "time": "2027-01-01T09:29:01-06:00", "unix": 1798817341}
+{"choice": "", "heard": {"a": 3.0, "c": 24.6}, "id": "q302", "listening": "headphones", "switches": 1, "text": "wander to 25%", "time": "2027-01-01T09:29:29-06:00", "unix": 1798817369}
+{"choice": "B", "heard": {"a": 12.6, "c": 4.3}, "id": "q303", "listening": "headphones", "switches": 2, "text": "wander to 15#", "time": "2027-01-01T09:29:46-06:00", "unix": 1798817386}
+{"choice": "", "heard": {"a": 2.1, "b": 17.6}, "id": "q304", "listening": "headphones", "switches": 1, "text": "wander to 20%", "time": "2027-01-01T09:30:05-06:00", "unix": 1798817405}
+{"choice": "", "heard": {"a": 16.6, "b": 15.7, "c": 11.6, "d": 0.6}, "id": "q305", "listening": "headphones", "switches": 5, "text": "wander to 15%", "time": "2027-01-01T09:30:50-06:00", "unix": 1798817450}

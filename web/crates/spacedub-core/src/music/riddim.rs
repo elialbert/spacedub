@@ -1187,6 +1187,9 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     // 0 the plan is as it was.
     let x_subj = clip(feel.subject, 0.0, 1.0);
     let mut marks: Vec<(usize, f64)> = Vec::new();
+    // The soft half of a locked style's accent, as (bar, step): the rule
+    // that grows a passing note leaves these as the chapter wrote them.
+    let mut soft: Vec<(usize, f64)> = Vec::new();
     let mut age = 0i64;
     let layers = ["hat", "skank", "organ", "stab"];
     let mut plan: Vec<Block> = Vec::with_capacity(n_blocks);
@@ -1276,6 +1279,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
             stale[1] = 0.0;
             stale[2] = 0.0;
             marks.clear();
+            soft.clear();
             age = 0;
             unl_wait = (unl_every - 1).max(1);
             unl_left = 0;
@@ -1317,9 +1321,11 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                     let b0 = (s0 + 1) % phrase[0].len();
                     phrase[0][b0][3] = round_to((phrase[0][b0][3] * (1.0 - (0.22 * x_subj))).max(0.55), 0.01);
                     phrase[0][b0][2] = round_to((phrase[0][b0][2] * (1.0 - (0.18 * x_subj))).max(lo_d), 0.1);
+                    soft.push((0, phrase[0][b0][0]));
                 }
                 phrase[1][s1][3] = round_to((phrase[1][s1][3] * (1.0 - (0.20 * x_subj))).max(0.55), 0.01);
                 phrase[1][s1][2] = round_to((phrase[1][s1][2] * (1.0 - (0.15 * x_subj))).max(lo_d), 0.1);
+                soft.push((1, phrase[1][s1][0]));
             }
             // The chapter's second phrase: the first of these that is
             // other notes than the phrase once both are written out (a
@@ -1439,9 +1445,12 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
                 *s += 1.0;
             }
             // A passing note that has stayed grows into the phrase.
-            for bar in phrase.iter_mut() {
+            // (Not the soft half of a locked style's accent, which is the
+            // subject: it was back at the level of its neighbours after
+            // one block.)
+            for (bi, bar) in phrase.iter_mut().enumerate() {
                 for e in bar.iter_mut() {
-                    if e[3] < 0.8 {
+                    if e[3] < 0.8 && !soft.contains(&(bi, e[0])) {
                         e[3] += 0.15;
                     }
                 }
