@@ -5,78 +5,51 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
-## Next session: the two gaps in the mix (written 2027-01-01, afternoon)
+## Handoff (2027-01-01, evening): the mix's gaps, more echo, the LCD
 
-The task Eli set ("prepare for handoff to work on those gaps"). Both
-are named in spec.md, "Mix between tracks", under "Not done". Read that
-section and the handoff below first. Both engines, as always; a new
-behaviour goes behind a dial that is off at 0 (his rule), and nothing
-of the mix has been heard in the room yet, so do not retune what is
-there while doing these.
+Three things done, all in both engines (spec.md, "Mix between tracks"):
 
-**1. Hold loops a mixed track with its way in and way out.** Hold
-(`clock_hold` / `schedule` in `music/clock.rs`, `hold:` and the
-`held.notNil` case of `schedule` in `engine/clock.scd`) keeps the
-day's entry and plays it round. With the mix on, that entry has no
-airlock, a way out into a track that never comes (bass cut, a build,
-a glide to another tempo, or half a bar of silence) and a way in from
-a track that was never there. What it should do is not decided; the
-plain reading is that a held track loops as a track did before the
-mix: its own bars, no way in or out, the wash and the airlock at its
-end. Ways to get there:
+- **Hold on a mixed track** loops the track as it is with no mix (its
+  own bars, wash and airlock, from the same start). The timetable's
+  entry keeps that track as `plain`. Parity cases 108 and 109 press
+  Hold: `band_hold` among a case's dials is no dial,
+  `scripts/dev-post.py` presses Hold once the day is dealt.
+- **More echo over every mix** (`x_mix_echo`), at Eli's word while he
+  listened ("a bit of an increase in echo just to help cover up the
+  transition ... most of them"). At 60% in the 34 presets that mix;
+  the amount is the agent's. The desk's moves are in no parity dump:
+  the Rust side has a test (`mix::more_echo`), the SuperCollider side
+  was read against it, not measured.
+- **The tease** (`x_mix_tease`): the next track's first hook (a
+  melodica, a horn or a sigh of its script) over the last four bars of
+  a drum bridge. Off in every preset: he has not heard it. Presets
+  with no such visitor (`tech house`, `acid warehouse`) have nothing
+  to tease. Parity case 110, 111 and passage 130.
 
-- `hold` keeps a copy of the riddim with `mix_in` / `mixIn` and
-  `mix_out` / `mixOut` taken off, the mix's bars taken back off
-  `bars`, and the airlock restored. The generator's airlock is gone by
-  then (`layout` sets it to 0), so either `layout` keeps it on the
-  riddim under another name, or `hold` writes the riddim again
-  (`riddim_for` / `riddimFor` with the entry's day and k).
-- The script, the tempo map and the sequencer's "is this a new
-  riddim" all read the mix off the riddim, and the cache keys have it
-  (`ensure`, `warp_for`, and the comparison in `seq_tick` / `tick`),
-  so a copy without it is enough for them.
-- Mind the moment Hold is pressed: inside a way in or out the desk
-  changes under the hand (a bass that was cut comes back). And letting
-  go: the broadcast has moved on, as it always did.
-- A test beside `mix::` in `tests/suite/mix.rs`, and a parity case if
-  the dev engine can be asked to hold (`scripts/dev-post.py`).
+And the board's top row is 26 px taller (198 of 1080), for the first
+screen's last lines. Not looked at in a browser by an agent.
 
-**2. The tease: nothing of the next track is heard before the line.**
-The idea from the proposal Eli agreed to ("1 fine with this plan"):
-over the old track's drums, in the bars of the way out, something of
-the next track comes in (its hats or hand drums, or its hook), so the
-handover is by parts and not all on the one. It is the one piece that
-needs the sequencer to play two riddims' parts at once.
+**Next:** his answers to the questions queued on `/ab` (how much echo;
+the tease, yes or no and how loud), then the presets. Still open for
+his ear, from before: the stop and jump, 8 bars a side, sets of 4 to
+7, and whether dancehall, the hip hop presets and `gnawa sub` want the
+mix.
 
-- The sequencer plays one riddim: `play_step` makes a copy for a key
-  change and `play_step_in(r, n, when)` plays a step of whatever
-  riddim it is given (`playStep` / `playStepIn` in `engine/seq.scd`,
-  which swaps the `riddim` variable round the call). A tease is a
-  second, filtered call of the same thing for the next riddim: only
-  some voices, at the next track's step `n - tail`, under this
-  track's clock (the glide already brings the tempo to the next
-  track's by the line).
-- The next riddim: the way out knows only its tempo (`Mix.bpm`).
-  `schedule(end + a moment)` finds it, or `layout` can put it on the
-  entry.
-- What is safe to tease: drums and hand drums are in no key. Anything
-  pitched is in the next track's key over this one's: only where this
-  track has nothing pitched left (the drum bridge after its second
-  bar, the echo over the beat after three quarters), or not at all.
-- Cheaper first step, no second riddim: the visitors
-  (`visit` and `reveals_at` / `revealsAt`) already play a hook over a
-  track; a reveal in the next track's key in the bridge's last bars.
-- The conductor's mutes are by strip, and both tracks share the
-  strips: a teased hat is cut when this track's hat is cut.
-- Behind a dial (say `x_mix_tease`, 0 = as now): `config/dials.tsv`,
-  `params.rs`, a `deskAdd`, `panel/static/dials.js`. Ask him with A/B
-  clips before it goes into presets: `"track"` and `"end_bar"` make
-  clips of a boundary (`scripts/ab.py`), and q360's shape is the
-  model.
+**Not done, and named in spec.md:** the next track's drums, bass or
+chords before the line. `play_step_in` cannot be called for a second
+track as it is: it runs the conductor's hook, reads the mutes of the
+script in play and keeps the bass's state. The tease goes round it by
+playing one visitor (`visit` takes any riddim) from a script made
+aside (`make_script` changes nothing).
 
-Also open, for his ear and not for code: the stop and jump (his idea,
-never heard), 8 bars a side, sets of 4 to 7, and whether dancehall,
-the hip hop presets and `gnawa sub` want the mix.
+**Easy to trip on:**
+
+- Two clips that differ only in the tease "differ" by the same amount
+  at 50% and 100% in `ab.py try`: one more note moves the noise every
+  later hat is made of. The measure says the tease is there, not how
+  loud.
+- A build lets the echo down to 0.15 for its drop whatever
+  `x_mix_echo` says: that is the build's, and was left.
 
 ## Handoff (2027-01-01, afternoon): the mix between tracks
 

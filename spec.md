@@ -533,7 +533,7 @@ Their defaults are those amounts.
 | One bass note at a time | `x_mono_bass` | off | A bass note that would still sound when the next begins is cut to end there, with a 30 ms release. |
 | Phaser on the hat | `x_phaser` | 0 | Four all-pass stages mixed with the dry hat. The notches move from note to note, over six bars. |
 | Effects change colour | `x_fx_colour` | 0 | The conductor moves `echo.hi`, `echo.lo`, `echo.wow`, `echo.flutter`, `spring.decay` and `chamber.lpf` around wherever the hand left them: darker at night, brighter with tension, and a runaway opens as it goes. Since 2026-12-29 (Eli's ask: more of the effects should change as a track goes) it also moves the phasers (`x_phase_hat`, `x_phase_chords`, `x_phase_echo`, `x_phase_fb`), the tunnel, the cloud, the ring modulator, the chorus and the second echo head (`x_tunnel`, `x_cloud`, `x_ring`, `x_chorus`, `echo.head2`), each up to 40% either way on a slow noise of its own, and the phasers' speed from half to twice; and now and then one of them **swells**: over two or four bars into a line of four it rides up, 40 to 90% of the way from where the hand left it to full, and drops back (more often with the dial and with tension, never two within sixteen bars, "hat phaser swell" and so on in "Doing now"). Only where a hand has that effect up (a twentieth or more): one that is off stays off. All of them are dials of sound ("The kinds of dial", section 10). At 0, and on Stop, they go back to the hand's values. |
-| Mix between tracks | `x_mix` | 0 | The band does not stop between two tracks: the share of the boundaries inside a set that are mixed. 0 is the wash after every track. With four dials of its own (`x_mix_kind`, `x_mix_bars`, `x_mix_glide`, `x_mix_set`). On at 100% in 34 dance presets since 2027-01-01. Section 9, "Mix between tracks". |
+| Mix between tracks | `x_mix` | 0 | The band does not stop between two tracks: the share of the boundaries inside a set that are mixed. 0 is the wash after every track. With dials of its own (`x_mix_kind`, `x_mix_bars`, `x_mix_glide`, `x_mix_set`, `x_mix_echo` for more echo over every mix, and `x_mix_tease` for the next track's hook over a drum bridge, off everywhere). On at 100% in 34 dance presets since 2027-01-01. Section 9, "Mix between tracks". |
 | Between tracks | `x_between` | 0 (50% in the presets) | Each riddim leans a few of the preset's dials one way or the other when it starts, and the next leans a different few: two at a touch of the dial, four at half, six at full. A dial that is off stays off; the tempo, the scale, the pickers, the switches and the levels never lean. "Now playing" says "This track: crunchier, more ghost notes, less melodica" and the board marks the dials in amber. Section 9, "Between tracks", has the list and the rules. At 0, and on Stop, every dial is where the hand left it. |
 | Wander | `x_wander` | 0 | Seven dials of tone take a new place each track, all of them every track: Machine drums, Squelch, Reese movement, Crunchier, Warm grit, Break grit, Metal chords. Each goes as far as 45% of its range under where the hand left it and 25% over, never under 8% and never over the dial's top for a whole track (90% for Squelch, 80% for Reese movement, Crunchier, Break grit and Metal chords). A dial at the bottom stays there: a preset opts a dial in by having it up at all. Where it wanders, a dial is not one of Between tracks' few. "Now playing" says which way each went. Made from Eli's answers on the A/B page (`ab/THESES.md`, T15). Section 9, "Wander". |
 | Wander inside the track | `x_wander_move` | 0 | The same seven leave their place for the track and come back while it plays, there and back in sixteen bars (Squelch, Reese movement, Break grit, Metal chords) or thirty-two (Machine drums, Crunchier, Warm grit), by up to 45% of the dial either way and as far as its ends. Not all track long: a dial moves on six tracks in ten, and on those in one stretch out of two. Works with Wander at 0, around where the hand left the dial. |
@@ -3989,6 +3989,18 @@ The sequencer sets its clock by the wall clock at a change of riddim
 only where the track before washed out: inside a set there is no
 airlock to hide the grid moving in, and the set's wash sets it.
 
+**More echo** (`x_mix_echo`, 0 to 1, off at 0; Eli, 2027-01-01, with
+the mixes playing: "some of the new transition styles could still use a
+bit of an increase in echo just to help cover up the transition ... or
+maybe, most of them"). On every kind's way out the echo's feedback
+climbs over the first half to 0.55 at the least and 0.9 at full (never
+under what the kind itself asks), and the snare and hat of the last
+beat are thrown into it, and from half the dial those of the last beat
+of every fourth bar (not on the stop and jump, which has its own
+throw); over the way in it is let down to where the track has it. A
+build still lets the echo down for its drop. At 60% in the 34 presets
+that mix: the amount is the agent's, not heard.
+
 **Hold** on a track that is mixed into or out of loops the track as it
 is with no mix: its own bars from the same start, its wash and its
 airlock (`plain` on the timetable's entry, `clock_hold` / `hold:`). The
@@ -3997,8 +4009,25 @@ in or out had cut comes back; pressed past the end of the track's own
 bars, it is at the top of the loop. Letting go is the broadcast, which
 has moved on.
 
-Not done: nothing of the next track is heard before the line (the
-tease).
+**The tease** (`x_mix_tease`, 0 to 1, off at 0, and off in every
+preset until he has heard it). In the last four bars of a drum bridge
+(the last half of a shorter one) the next track's first hook is heard
+over this track's drums: the first visitor of the next track's script
+that plays a tune of its own (a melodica, a horn or a sigh, of two bars
+or more), from the next track's own record and in its key, note for
+note as that track will play it when the visitor comes, under the
+bridge's high-pass. The dial is how loud. It is written on the way out
+when the script is (`tease_into` / `teaseInto`; "Now playing" and a
+dump name it: "mix out: drum bridge, and the next track's melodica"),
+played by the visitors' own code (`visit`) and let through the cut of
+that one strip (`mix_mute`). Only the drum bridge has it: it is the one
+way out with nothing pitched of the old track left to clash, in the
+echo or out of it. After the line the way in is as it was, so the hook
+is gone again until the track brings it. Where the next track has no
+such visitor nothing is teased.
+
+Not done: the next track's drums, bass or chords before the line. That
+needs the sequencer to play two tracks' parts at once.
 
 ### Between tracks
 

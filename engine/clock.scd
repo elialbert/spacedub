@@ -345,7 +345,7 @@
 			// asking, 2026-12-28: "about half as long").
 			ctx[\deskAdd].(\feel_gap, 0, 1, 0.4, { });
 			// Mix between tracks (`mixBetween`, above): off at 0.
-			[[\x_mix, 0, 1, 0], [\x_mix_kind, 0, 4, 0], [\x_mix_bars, 4, 16, 8], [\x_mix_glide, 0, 30, 6], [\x_mix_set, 0, 12, 0]].do { |d|
+			[[\x_mix, 0, 1, 0], [\x_mix_kind, 0, 4, 0], [\x_mix_bars, 4, 16, 8], [\x_mix_glide, 0, 30, 6], [\x_mix_set, 0, 12, 0], [\x_mix_echo, 0, 1, 0], [\x_mix_tease, 0, 1, 0]].do { |d|
 				ctx[\deskAdd].(d[0], d[1], d[2], d[3], { });
 			};
 			// The bass's subject (riddim.scd): off at 0.

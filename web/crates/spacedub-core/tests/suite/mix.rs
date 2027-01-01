@@ -173,3 +173,103 @@ fn hold_loops_a_mixed_track_as_the_track_it_is_with_no_mix() {
         assert!(c.schedule(now).riddim.mix_out.is_some());
     }
 }
+
+/// More echo over a mix (`x_mix_echo`): at 0 the desk is as it was; up,
+/// the echo climbs on every kind's way out, the last beat is thrown into
+/// it, and it is let down over the way in.
+#[test]
+fn more_echo_over_a_mix_is_off_at_0_and_climbs_with_the_dial() {
+    for kind in 1..=4u8 {
+        let base = [("x_mix", 1.0), ("x_mix_kind", kind as f64)];
+        let list = at("tech house", UNIX, &base).day_list(UNIX);
+        let (a, b) = (list[0].clone(), list[1].clone());
+        let end = a.riddim.bars * 16;
+        let tail = a.riddim.mix_out.unwrap().bars * 16;
+        let mut line = format!("kind {}:", kind);
+        let mut was = Vec::new();
+        for (i, e) in [0.0, 0.6, 1.0].into_iter().enumerate() {
+            let sets = [base[0], base[1], ("x_mix_echo", e)];
+            let mut c = at("tech house", a.start + 1.0, &sets);
+            let out: Vec<f64> = (end - tail..end).map(|n| c.want_at("echo.fb", n)).collect();
+            let thrown = (end - tail..end).filter(|n| c.want_at("snare.throw_echo", *n) > 0.5).count();
+            let before = c.want_at("echo.fb", end - tail - 1);
+            let mut c2 = at("tech house", b.start + 1.0, &sets);
+            let inn: Vec<f64> = (0..tail).map(|n| c2.want_at("echo.fb", n)).collect();
+            let after = c2.want_at("echo.fb", tail + 16);
+            line += &format!(" at {:.0}% the echo goes {:.2} to {:.2} (most {:.2}), {} steps of the snare thrown, and comes in at {:.2} down to {:.2};", e * 100.0, out[0], out[out.len() - 1], out.iter().cloned().fold(0.0, f64::max), thrown, inn[0], inn[inn.len() - 1]);
+            if i == 0 {
+                was = out.iter().chain(inn.iter()).cloned().collect();
+                // (What the kinds did by themselves: the bridge and the build throw no snare.)
+                assert!(kind == 4 || thrown == 0);
+            } else {
+                let top = 0.55 + 0.35 * e;
+                // Never under what it was, and never over 0.9.
+                for (x, w) in out.iter().chain(inn.iter()).zip(was.iter()) {
+                    assert!(*x >= *w - 1e-9 && *x <= w.max(0.9) + 1e-9, "kind {}: {} was {}", kind, x, w);
+                }
+                // (A build lets the echo down for its drop: that is the build's.)
+                assert!(out[(tail / 2) as usize] >= top - 0.011 && (kind == 2 || out[out.len() - 1] >= top - 0.011), "kind {}", kind);
+                assert!(inn[0] >= top - 0.011, "kind {}", kind);
+                // Let down by the end of the way in, and as it was before and after.
+                assert!((inn[inn.len() - 1] - was[was.len() - 1]).abs() < 0.03, "kind {}", kind);
+                assert!(before < 0.75 && after < 0.75);
+                if kind != 4 {
+                    assert_eq!(thrown, if e >= 0.5 { (tail / 64 * 4) as usize } else { 4 }, "kind {}", kind);
+                }
+            }
+        }
+        println!("{}", line);
+    }
+}
+
+/// The tease (`x_mix_tease`): in the last bars of a drum bridge the next
+/// track's first hook is played, and nothing else moves.
+#[test]
+fn the_tease_plays_the_next_tracks_hook_over_a_drum_bridge() {
+    use spacedub_core::events::voice;
+    let base = [("x_mix", 1.0), ("x_mix_kind", 1.0), ("x_melodica", 0.6)];
+    let list = at("tech house", UNIX, &base).day_list(UNIX);
+    let mut found = 0;
+    for i in 0..6 {
+        let (a, b) = (list[i].clone(), list[i + 1].clone());
+        if a.riddim.mix_out.is_none() {
+            continue;
+        }
+        let end = a.riddim.bars;
+        let tail = a.riddim.mix_out.unwrap().bars;
+        let notes = |x: f64| {
+            let mut c = at("tech house", a.start + 1.0, &[base[0], base[1], base[2], ("x_mix_tease", x)]);
+            let p = c.perf(end - tail, tail);
+            let named = c.dump(a.start + 1.0).iter().find(|l| l.starts_with("DUMP gesture mixout")).cloned().unwrap_or_default();
+            let cut: Vec<bool> = ((end - tail) * 16..end * 16).map(|n| c.muted_at("melodica", n) && c.muted_at("horn", n) && c.muted_at("sigh", n)).collect();
+            (p, named, cut)
+        };
+        let (off, named_off, cut_off) = notes(0.0);
+        let (on, named, cut) = notes(1.0);
+        let (half, _, _) = notes(0.5);
+        assert!(!named_off.contains("next track") && cut_off.iter().all(|m| *m));
+        if !named.contains("next track") {
+            // (The next track has no such visitor: nothing is teased.)
+            assert_eq!(off.len(), on.len(), "track {}", i);
+            continue;
+        }
+        found += 1;
+        let lead = |v: u8| v == voice::MELODICA || v == voice::HORN || v == voice::SIGH;
+        let extra: Vec<&(u8, f64, _)> = on.iter().filter(|e| lead(e.0)).collect();
+        let bar = 240.0 / a.riddim.bpm;
+        println!("track {} into {} ({} into {}): {} notes of the next track's hook, the first {:.2} bars into the {} of the way out; {}", i, i + 1, a.riddim.name, b.riddim.name, extra.len(), extra.first().map_or(-1.0, |e| e.1 / bar), tail, named);
+        // Its notes are there, in the last bars only, and nothing else has moved.
+        assert!(!extra.is_empty() && off.iter().all(|e| !lead(e.0)), "track {}", i);
+        assert_eq!(on.len() - extra.len(), off.len(), "track {}", i);
+        let from = (tail - (tail / 2).clamp(1, 4)) as f64 * bar;
+        assert!(extra.iter().all(|e| e.1 >= from - 0.1), "track {}", i);
+        // The strip is let through for those bars and no others.
+        let open = cut.iter().filter(|m| !**m).count() as i64;
+        assert_eq!(open, (tail / 2).clamp(1, 4) * 16, "track {}", i);
+        assert!(cut[..(cut.len() - open as usize)].iter().all(|m| *m));
+        // The dial is how loud.
+        let amp = |p: &Vec<(u8, f64, spacedub_core::events::NoteArgs)>| p.iter().filter(|e| lead(e.0)).map(|e| e.2[spacedub_core::events::np::AMP] as f64).sum::<f64>();
+        assert!((amp(&half) / amp(&on) - 0.5).abs() < 0.02, "track {}: {}", i, amp(&half) / amp(&on));
+    }
+    assert!(found >= 1, "no drum bridge of the first six had a hook to tease");
+}

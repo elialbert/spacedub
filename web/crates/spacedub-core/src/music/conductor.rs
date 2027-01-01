@@ -143,6 +143,9 @@ pub struct CondState {
     pub restoring: BTreeMap<usize, f64>,
     /// The lean from outside, as it stood when the script was written.
     pub lean_snap: (f64, f64, f64),
+    /// The tease (`x_mix_tease`): the track after the one the script is
+    /// of, where its hook is heard before the line. See `tease_into`.
+    pub tease_next: Option<Rc<Riddim>>,
     /// Lose the gestures the SuperCollider conductor loses (`make_script`).
     pub sc_array_quirk: bool,
     /// The builds asked for by hand ("Build & drop now").
@@ -303,6 +306,16 @@ struct Target {
 const PITCHED: [&str; 5] = ["melodica", "sigh", "siren", "horn", "drone"];
 const MIX_NAMES: [&str; 5] = ["", "drum bridge", "build and drop", "echo over the beat", "stop and jump"];
 
+/// The visitors whose first hook of the next track a drum bridge can
+/// tease (`x_mix_tease`): the ones that play a tune of the track's own.
+const TEASED: [&str; 3] = ["melodica", "horn", "sigh"];
+
+/// Where the tease begins in a way out: its last four bars, or its last
+/// half where it has fewer than eight.
+pub fn tease_from(g: &Gesture) -> i64 {
+    g.to - ((g.to - g.from).div_euclid(32).clamp(1, 4) * 16)
+}
+
 /// Whether a mix's gesture has a strip cut at step n (`x_mix`).
 ///   The drum bridge: on the way out the bass is gone at once and the
 /// chords after two bars (they are thrown into the echo for those two),
@@ -315,12 +328,15 @@ const MIX_NAMES: [&str; 5] = ["", "drum bridge", "build and drop", "echo over th
 ///   The stop and jump: the last half bar is silence with the echo
 /// ringing in it.
 ///   (Build and drop is a build: `build_info` has its cuts.)
+///   (The tease, `x_mix_tease`: in the bridge's last bars the strip of
+/// the next track's hook is let through.)
 fn mix_mute(g: &Gesture, voice: &str, n: i64) -> bool {
     let x = (n - g.from) as f64 / ((g.to - g.from).max(1)) as f64;
     let bass = BASSES.contains(&voice);
     let tune = CHORDS.contains(&voice) || PITCHED.contains(&voice);
+    let teased = g.voice == Some(voice) && n >= tease_from(g);
     match (g.typ, g.val as u8) {
-        (GType::MixOut, 1) => bass || PITCHED.contains(&voice) || (CHORDS.contains(&voice) && (n - g.from) >= 32),
+        (GType::MixOut, 1) => bass || (PITCHED.contains(&voice) && !teased) || (CHORDS.contains(&voice) && (n - g.from) >= 32),
         (GType::MixOut, 3) => (bass && x >= 0.5) || (tune && x >= 0.75),
         (GType::MixOut, 4) => (g.to - n) <= 8,
         (GType::MixIn, 1) => bass || (tune && x < 0.5),
@@ -425,6 +441,7 @@ impl Default for CondState {
             base: BTreeMap::new(),
             restoring: BTreeMap::new(),
             lean_snap: (0.0, 0.0, 0.0),
+            tease_next: None,
             sc_array_quirk: SC_ARRAY_QUIRK,
             manual_builds: vec![],
         }
@@ -2500,6 +2517,16 @@ impl Controller {
         self.base_of(key) >= 0.05
     }
 
+    /// Where the conductor wants a control at a step of the riddim the
+    /// sequencer has (for tests).
+    pub fn want_at(&mut self, key: &str, n: i64) -> f64 {
+        let r = self.seq.riddim.clone().unwrap();
+        let start = self.seq.riddim_start;
+        self.ensure(&r, start);
+        let id = self.desk.id(key);
+        self.desired(&r, start, n).get(&id).copied().unwrap_or(f64::NAN)
+    }
+
     /// Every control the conductor plays, and what it should be at step n.
     fn desired(&mut self, r: &Riddim, start: f64, n: i64) -> BTreeMap<usize, f64> {
         let mut out: BTreeMap<usize, f64> = BTreeMap::new();
@@ -2747,6 +2774,7 @@ impl Controller {
                         }
                     }
                     let left = g.to - n;
+                    let fb_was = out[&fb];
                     match (g.typ, g.val as u8) {
                         // The bridge: the chords go into the echo for
                         // their two bars, and over the second half the
@@ -2800,6 +2828,27 @@ impl Controller {
                             }
                         }
                         _ => {}
+                    }
+                    // More echo over a mix (`x_mix_echo`; Eli, 2027-01-01:
+                    // "a bit of an increase in echo just to help cover up
+                    // the transition"), whatever its kind. On the way out
+                    // the echo's feedback climbs over the first half to
+                    // 0.55 at the least and 0.9 at the most, and the last
+                    // beat's snare and hat are thrown into it (from half
+                    // the dial, the last beat of every fourth bar too); on
+                    // the way in it is let down under the next track.
+                    let x_echo = self.get("x_mix_echo").clamp(0.0, 1.0);
+                    if x_echo > 0.0 {
+                        let top = fb_was.max(0.55 + (0.35 * x_echo));
+                        let lift = if g.typ == GType::MixOut { lerp(fb_was, top, (x * 2.0).min(1.0)) } else { lerp(top, fb_was, x * x) };
+                        let cur = out[&fb];
+                        out.insert(fb, cur.max(round_to(lift, 0.02)));
+                        let last_beat = left <= 4 || (x_echo >= 0.5 && (n - g.from).rem_euclid(64) >= 60);
+                        if g.typ == GType::MixOut && g.val as u8 != 4 && last_beat {
+                            for k in ["snare.throw_echo", "hat.throw_echo"] {
+                                out.insert(id(self, k), 1.0);
+                            }
+                        }
                     }
                 }
                 // The band is out and the echo carries what the wash left,
@@ -2983,10 +3032,15 @@ impl Controller {
         } else {
             key.push(0.0);
         }
+        // (The tease: whether it is up, which is written into the script.
+        // How loud is read as it plays.)
+        key.push(if self.get("x_mix_tease") > 0.0 { 1.0 } else { 0.0 });
         if Some(&key) != self.cond.script_key.as_ref() {
             // The lean is read here and held for the life of the script.
             self.cond.lean_snap = if self.get("lean_on") > 0.5 { (self.get("lean_density"), self.get("lean_wetness"), self.get("lean_tension")) } else { (0.0, 0.0, 0.0) };
-            self.cond.script = Rc::new(self.make_script(r, start));
+            let mut script = self.make_script(r, start);
+            self.cond.tease_next = self.tease_into(&mut script, r, start);
+            self.cond.script = Rc::new(script);
             self.cond.script_key = Some(key);
         }
     }
@@ -3168,6 +3222,45 @@ impl Controller {
                 _ => false,
             }
         })
+    }
+
+    /// The tease (`x_mix_tease`; spec.md, "Mix between tracks"): where a
+    /// track leaves by a drum bridge, the next track's first hook (the
+    /// first reveal of its script that is a melodica, a horn or a sigh,
+    /// and two bars or more) is written on the way out: which voice, its
+    /// `a`, and the step of the next track it begins on (the gesture's
+    /// `b`). The sequencer plays it over the bridge's last bars
+    /// (`tease_from`) from the next track's own record, in its key, and
+    /// `mix_mute` lets that voice's strip through there. Answers the next
+    /// track, or None where nothing is teased: the dial at rest, another
+    /// kind of mix, a next track with no such visitor.
+    pub fn tease_into(&mut self, script: &mut [Gesture], r: &Riddim, start: f64) -> Option<Rc<Riddim>> {
+        if self.get("x_mix_tease") <= 0.0 || !r.mix_out.is_some_and(|m| m.kind == 1) {
+            return None;
+        }
+        let end = start + r.seconds();
+        let e = self.find(end + 1.0);
+        if e.riddim.mix_in.is_none() || (e.start - end).abs() > 0.5 {
+            return None;
+        }
+        let theirs = self.make_script(&e.riddim, e.start);
+        let hook = theirs.iter().filter(|g| g.typ == GType::Reveal && g.voice.is_some_and(|v| TEASED.contains(&v)) && (g.to - g.from) >= 32).min_by_key(|g| (g.from, g.id))?;
+        let g = script.iter_mut().find(|g| g.typ == GType::MixOut)?;
+        g.voice = hook.voice;
+        g.a = hook.a;
+        g.b = Some(hook.from as f64);
+        g.name = format!("{}, and the next track's {}", g.name, hook.voice.unwrap_or(""));
+        Some(e.riddim.clone())
+    }
+    /// The tease at step n: the way out that has one, where n is in its
+    /// bars, and the next track.
+    pub fn tease_at(&self, n: i64) -> Option<(Gesture, Rc<Riddim>)> {
+        if !self.auto() || self.get("x_mix_tease") <= 0.0 {
+            return None;
+        }
+        let next = self.cond.tease_next.clone()?;
+        let g = self.cond.script.iter().find(|g| g.typ == GType::MixOut && g.voice.is_some() && n >= tease_from(g) && n < g.to)?;
+        Some((g.clone(), next))
     }
 
     /// The script for the riddim in play, without playing the desk.
@@ -3376,7 +3469,8 @@ impl Controller {
         // (Between tracks: the riddim's lean goes on the desk for the dump,
         // as it does when the riddim starts, and is posted at the end.)
         self.riddim_dials(&pick, true, false);
-        let sc = self.make_script(&r, pick.start);
+        let mut sc = self.make_script(&r, pick.start);
+        self.tease_into(&mut sc, &r, pick.start);
         let mut out = Vec::new();
         let fmt = |pat: Option<&Pattern>, w: usize| -> String {
             match pat {

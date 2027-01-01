@@ -1058,6 +1058,17 @@
 			riddim = keyed[2];
 			protect { playStepIn.(n, when) } { riddim = home };
 		};
+		// The tease (`x_mix_tease`): over the last bars of a drum bridge
+		// the next track's first hook, from its own record and in its
+		// key, as that track will play it from the step the hook begins
+		// on. The dial is how loud.
+		(ctx[\teaseAt] !? { |f| f.(n) }) !? { |tz|
+			var g = tz[0], next = tz[1], at = tz[2], from = (g[\b] ? 0).asInteger, n2 = from + (n - at);
+			var chord = next[\chords][next[\chordBars][(n2 div: 16) % next[\chordBars].size]];
+			var trim = ctx[\deskGet].(\band_trim).dbamp * (ctx[\deskGet].(\x_mix_tease) ? 0).clip(0, 1);
+			visit.((voice: g[\voice], from: from, to: from + (g[\to] - at), a: g[\a] ? 0.5), n2, when + if(n.odd) { swingOdd } { 0 }, next, chord, trim,
+				[\crunch, ctx[\deskGet].(\feel_crunch), \deep, ctx[\deskGet].(\feel_deep)]);
+		};
 		if(tracing.not and: { k != tunedKey }) {
 			tunedKey = k;
 			ctx[\tunnelRoot] !? { |f| f.((home[\root] + k).midicps) };
@@ -2826,8 +2837,11 @@
 		// step, and whoever a hand has asked for.
 		manual = manual.reject { |m| n >= m[\to] };
 		if(inLock.not) {
+			// (Not this track's own where the next one's is teased,
+			// `x_mix_tease`: the strip is let through for that one.)
+			var teased = (ctx[\teaseAt] !? { |f| f.(n) }) !? { |tz| tz[0][\voice] };
 			((ctx[\revealsAt] !? { |f| f.(n) } ? []) ++ manual).do { |vz|
-				if((n >= vz[\from]) and: { n < vz[\to] } and: { (beatless and: { vz[\voice] == \perc }).not }) { visit.(vz, n, t, riddim, chord, trim, tone) };
+				if((n >= vz[\from]) and: { n < vz[\to] } and: { (beatless and: { vz[\voice] == \perc }).not } and: { vz[\voice] != teased }) { visit.(vz, n, t, riddim, chord, trim, tone) };
 			};
 		};
 	};

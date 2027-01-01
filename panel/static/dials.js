@@ -39,6 +39,8 @@ function buildDials() {
   ctl('dForm', 'x_mix_bars', 'Mix, how long: the bars of each track a mix takes (4, 8, 12 or 16). They are added to the track', 'mixn');
   ctl('dForm', 'x_mix_glide', 'Mix, glide up to: a change of tempo of this many percent or less glides over the last bars of the track that is leaving. A bigger one jumps', 'mixn');
   ctl('dForm', 'x_mix_set', 'Mix, tracks in a set: a set ends in the wash. 0 draws 4 to 7 for each set', 'mixn');
+  ctl('dForm', 'x_mix_echo', 'Mix, more echo: over every mix the echo is turned up to cover the join. It climbs as the track leaves, the last beat\'s snare and hat are thrown into it (from half way up, the last beat of every fourth bar too), and it is let down under the next track. At 0 each kind has only its own echo', 'pct');
+  ctl('dForm', 'x_mix_tease', 'Mix, tease: in the last bars of a drum bridge the next track\'s first hook is heard, in its own key, over this track\'s drums. This is how loud. At 0 nothing of the next track is heard before the line', 'pct');
   ctl('dForm', 'x_lift', 'Tempo lift: the track is a little slower before the main drop and a little faster after it, up to 3% at 100%, and ends when it would have. Needs the conductor on. Moving a dial that changes the drops can make the music jump a beat or two', 'pct');
   ctl('dForm', 'feel_sparse', 'Sparser: fewer notes, and more of the band kept out', 'pct');
   ctl('dForm', 'feel_restless', 'Restless: how often something changes', 'pct');

@@ -133,6 +133,19 @@ retired unheard. So T16 holds, and:
   limit, 8 bars a side, sets of 4 to 7, and whether dancehall and the
   hip hop presets want it (they have the wash).
 
+**Asked 2027-01-01, evening: q397 to q402, waiting.** With the mixes
+playing he said "some of the new transition styles could still use a
+bit of an increase in echo just to help cover up the transition ... or
+maybe, most of them". So `x_mix_echo` is built and at 60% in the 34
+presets (the amount the agent's), and q397 (drum bridge) and q398
+(build and drop) put 0, 60 and 100% side by side on tech house. q399
+to q402 ask the tease (`x_mix_tease`, off everywhere: the next
+track's hook over the last four bars of a drum bridge) at 0, 50 and
+100% on jazz house, deep house, techno and ukg bounce. `try` measures
+50% and 100% as differing from none by the same amount: one more note
+moves the noise the later hats are made of, so the measure says the
+hook is there and not how loud.
+
 ## How to read an answer
 
 - **A, B, C**: that clip, as it is.

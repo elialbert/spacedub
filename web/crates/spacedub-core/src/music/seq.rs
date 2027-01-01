@@ -11,7 +11,7 @@
 use std::f64::consts::TAU;
 use crate::controller::{jnum, jstr, Controller};
 use crate::events::{note_args, np, voice, Event, NoteArgs};
-use crate::music::conductor::Hook;
+use crate::music::conductor::{tease_from, Hook};
 use crate::music::riddim::{Bar, Mode, Pattern, Riddim, Skeleton, NOTE_NAMES};
 use crate::prng::{self, clip, dbamp, midicps, round_to, seed_mix, Rng};
 use std::rc::Rc;
@@ -1500,6 +1500,21 @@ impl Controller {
             self.seq.keyed.as_ref().unwrap().2.clone()
         };
         self.play_step_in(r, n, when);
+        // The tease (`x_mix_tease`): over the last bars of a drum bridge
+        // the next track's first hook, from its own record and in its
+        // key, as that track will play it from the step the hook begins
+        // on. The dial is how loud.
+        if let Some((g, next)) = self.tease_at(n) {
+            let from = g.b.unwrap_or(0.0) as i64;
+            let at = tease_from(&g);
+            let vz = Visit { voice: voice::of(g.voice.unwrap_or("")).unwrap_or(voice::MELODICA), from, to: from + (g.to - at), a: g.a.unwrap_or(0.5) };
+            let n2 = from + (n - at);
+            let chord = next.chord_at(n2.div_euclid(16)).clone();
+            let trim = dbamp(self.get("band_trim")) * self.get("x_mix_tease").clamp(0.0, 1.0);
+            let (crunch, deep) = (self.get("feel_crunch"), self.get("feel_deep"));
+            let t = when + if n % 2 == 1 { self.seq.swing_odd } else { 0.0 };
+            self.visit(&vz, n2, t, &next, &chord, trim, crunch, deep);
+        }
         if self.seq.trace.is_none() && k != self.seq.tuned_key {
             self.seq.tuned_key = k;
             self.ctl(crate::events::ctl::TN_ROOT, midicps((home.root + k) as f64));
@@ -3928,6 +3943,9 @@ impl Controller {
         // step, and whoever a hand has asked for.
         self.seq.manual.retain(|m| n < m.to);
         if !in_lock {
+            // (Not this track's own where the next one's is teased,
+            // `x_mix_tease`: the strip is let through for that one.)
+            let teased = self.tease_at(n).and_then(|(g, _)| voice::of(g.voice?));
             let mut all: Vec<Visit> = self
                 .reveals_at(n)
                 .iter()
@@ -3935,7 +3953,7 @@ impl Controller {
                 .collect();
             all.extend(self.seq.manual.iter().cloned());
             for vz in all {
-                if n >= vz.from && n < vz.to && !(beatless && vz.voice == voice::PERC) {
+                if n >= vz.from && n < vz.to && !(beatless && vz.voice == voice::PERC) && Some(vz.voice) != teased {
                     self.visit(&vz, n, t, &r, &chord, trim, crunch, deep);
                 }
             }

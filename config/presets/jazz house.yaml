@@ -3,6 +3,7 @@
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # 2027-01-01, Eli: 'the jazz house acid riff machine can be more melodic too', then 'maybe add it and a lead and a bit more melodic': the acid sequence at 40% (x_seq, was 0), the lead's hooks on half the chances (x_melodica 0.5, was 0; the lead is the mallet it was set to) with Lead phrasing 80% (was 50), Melodic 50% (was 34). The amounts are the agent's. Not heard.
 # Mix between tracks at 100% (2027-01-01, Eli on tech house, q360: the drum bridge "is great", the echo over the beat "is great", build and drop "can work occasionally", the wash "works sometimes"; "my answer is same for all of them"): inside a set of 4 to 7 tracks the band does not stop, and the set's last track washes out. Heard on tech house only, as clips.
+# More echo over the mixes at 60% (2027-01-01, Eli, with the mixes playing: "some of the new transition styles could still use a bit of an increase in echo just to help cover up the transition ... or maybe, most of them"): on every way out the echo climbs to 0.76, the last beat of every fourth bar is thrown into it, and it is let down under the next track. The amount is the agent's. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -278,6 +279,7 @@ x_mic_more: 0.4
 x_mic_vary: 0.6
 x_micro: 0.2
 x_mix: 1.0
+x_mix_echo: 0.6
 x_mono_bass: 1.0
 x_motif: 0.3
 x_news_drops: 1.0

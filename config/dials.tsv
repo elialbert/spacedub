@@ -157,6 +157,8 @@ x_mix_kind	0	4	0	time
 x_mix_bars	4	16	8	time
 x_mix_glide	0	30	6	time
 x_mix_set	0	12	0	time
+x_mix_echo	0	1	0	-
+x_mix_tease	0	1	0	-
 x_subject	0	1	0	riddim
 x_grime_ab	0	1	0	riddim,snap
 # ---- BASSLINE_VARIETY.md: every one rests at 0, which is as before

@@ -222,6 +222,9 @@ const CASES: &[Case] = &[
     // Hold on a mixed track: the track with no mix (`clock_hold`).
     Case { n: 108, preset: "tech house", unix: 1798315800.0, sets: &[("x_mix", 1.0), ("band_hold", 1.0)], station: None },
     Case { n: 109, preset: "techno", unix: 1798323600.0, sets: &[("x_mix", 1.0), ("x_mix_glide", 3.0), ("band_hold", 1.0)], station: None },
+    // The tease (`x_mix_tease`): the next track's hook written on a drum bridge.
+    Case { n: 110, preset: "tech house", unix: 1798315200.0, sets: &[("x_mix", 1.0), ("x_mix_kind", 1.0), ("x_melodica", 0.6), ("x_mix_tease", 1.0)], station: None },
+    Case { n: 111, preset: "deep house", unix: 1798322400.0, sets: &[("x_mix", 1.0), ("x_mix_kind", 1.0), ("x_mix_tease", 0.5)], station: None },
 ];
 
 /// The repository's config with the presets as they were when the
@@ -722,6 +725,8 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 127, preset: "tech house", unix: 1798315200.0, bar: 116, bars: 12, sets: &[("x_mix", 1.0), ("x_mix_kind", 4.0)] },
     Passage { n: 128, preset: "tech house", unix: 1798315500.0, bar: 0, bars: 12, sets: &[("x_mix", 1.0), ("x_mix_kind", 3.0)] },
     Passage { n: 129, preset: "tech house", unix: 1798315500.0, bar: 0, bars: 12, sets: &[("x_mix", 1.0), ("x_mix_kind", 2.0)] },
+    // The tease: the next track's hook over the bridge's last four bars.
+    Passage { n: 130, preset: "tech house", unix: 1798315200.0, bar: 116, bars: 12, sets: &[("x_mix", 1.0), ("x_mix_kind", 1.0), ("x_melodica", 0.6), ("x_mix_tease", 1.0)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

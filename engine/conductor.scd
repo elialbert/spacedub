@@ -23,6 +23,7 @@
 	var script = [], scriptKey = nil, applied = IdentityDictionary.new, overrides = IdentitySet.new;
 	var owned = IdentitySet.new, epoch = 0, lastVars = (d: 0.5, w: 0.5, t: 0.5, version: 0), lastActive = [];
 	var tzOffset, rngMake, noise, varsAt, makeScript, desired, hook, apply, sendCond, ensure;
+	var teaseFrom, teaseInto, teaseNext = nil;
 	var sendKeys, throwKeys, isAuto, stp, hitStep, lerp, midHit;
 	// Controls that are the hand's and that the conductor borrows for a
 	// while (an effect's colour, a strip's high-pass): what each was when
@@ -1578,13 +1579,19 @@
 	//   The stop and jump (4): the last half bar is silence with the echo
 	// ringing in it. (Build and drop, 2, is a build: `buildAt` has its
 	// cuts.)
+	//   (The tease, `x_mix_tease`: in the bridge's last bars the strip of
+	// the next track's hook is let through.)
+	// Where the tease begins in a way out: its last four bars, or its
+	// last half where it has fewer than eight.
+	teaseFrom = { |g| g[\to] - ((((g[\to] - g[\from]) div: 32).clip(1, 4)) * 16) };
 	mixMute = { |g, voice, n|
 		var x = (n - g[\from]) / (g[\to] - g[\from]).max(1);
+		var teased = (g[\voice] == voice) and: { n >= teaseFrom.(g) };
 		var bass = [\bass, \growl, \mid].includes(voice), chord = [\stab, \skank, \organ].includes(voice);
 		var vis = [\melodica, \sigh, \siren, \horn, \drone].includes(voice), tune = chord or: { vis };
 		if(g[\type] == \mixout) {
 			switch(g[\val],
-				1, { bass or: { vis } or: { chord and: { (n - g[\from]) >= 32 } } },
+				1, { bass or: { vis and: { teased.not } } or: { chord and: { (n - g[\from]) >= 32 } } },
 				3, { (bass and: { x >= 0.5 }) or: { tune and: { x >= 0.75 } } },
 				4, { (g[\to] - n) <= 8 },
 				{ false });
@@ -1871,7 +1878,7 @@
 					\arrive, { out['echo.fb'] = lerp.(0.94, out['echo.fb'], x * x).round(0.02) },
 					// Mix (`x_mix`): the cuts are `mixMute`'s. Besides them:
 					\mixout, {
-						var left = g[\to] - n;
+						var left = g[\to] - n, fbWas = out['echo.fb'], xEcho = (get.(\x_mix_echo) ? 0).clip(0, 1);
 						voices.do { |vc| if(mixMute.(g, vc, n)) { out[(vc ++ ".mute").asSymbol] = 1 } };
 						switch(g[\val],
 							// The bridge: the chords go into the echo for
@@ -1902,11 +1909,29 @@
 								if((left > 8) and: { left <= 12 }) { ['snare.throw_echo', 'stab.throw_echo', 'skank.throw_echo'].do { |k| out[k] = 1 } };
 								if(left <= 12) { out['echo.fb'] = out['echo.fb'].max(0.8) };
 							});
+						// More echo over a mix (`x_mix_echo`; Eli, 2027-01-01:
+						// "a bit of an increase in echo just to help cover
+						// up the transition"), whatever its kind. On the
+						// way out the echo's feedback climbs over the first
+						// half to 0.55 at the least and 0.9 at the most, and
+						// the last beat's snare and hat are thrown into it
+						// (from half the dial, the last beat of every fourth
+						// bar too); on the way in it is let down.
+						if(xEcho > 0) {
+							var top = fbWas.max(0.55 + (0.35 * xEcho));
+							out['echo.fb'] = out['echo.fb'].max(lerp.(fbWas, top, (x * 2).min(1)).round(0.02));
+							if((g[\val] != 4) and: { (left <= 4) or: { (xEcho >= 0.5) and: { ((n - g[\from]) % 64) >= 60 } } }) {
+								out['snare.throw_echo'] = 1; out['hat.throw_echo'] = 1;
+							};
+						};
 					},
 					\mixin, {
+						var fbWas = out['echo.fb'], xEcho = (get.(\x_mix_echo) ? 0).clip(0, 1);
 						voices.do { |vc| if(mixMute.(g, vc, n)) { out[(vc ++ ".mute").asSymbol] = 1 } };
 						// (The echo let down under the next track's drums.)
 						if(g[\val] == 3) { out['echo.fb'] = lerp.(0.9, out['echo.fb'], x * x).round(0.02) };
+						// (And with `x_mix_echo`, from where the way out left it.)
+						if(xEcho > 0) { out['echo.fb'] = out['echo.fb'].max(lerp.(fbWas.max(0.55 + (0.35 * xEcho)), fbWas, x * x).round(0.02)) };
 					},
 					// The band is out and the echo carries what the wash
 					// left, into the chamber and across the gap. It never
@@ -2015,6 +2040,39 @@
 		out;
 	};
 
+	// The tease (`x_mix_tease`; spec.md, "Mix between tracks";
+	// `tease_into` in the browser engine's conductor.rs is the same): where
+	// a track leaves by a drum bridge, the next track's first hook (the
+	// first reveal of its script that is a melodica, a horn or a sigh, and
+	// two bars or more) is written on the way out: which voice, its `a`,
+	// and the step of the next track it begins on (`b`). The sequencer
+	// plays it over the bridge's last bars (`teaseFrom`) from the next
+	// track's own record, in its key, and `mixMute` lets that voice's
+	// strip through there. Answers the next track, or nil where nothing is
+	// teased: the dial at rest, another kind of mix, no such visitor.
+	teaseInto = { |sc, riddim, start|
+		var m = riddim[\mixOut], next = nil;
+		if(((get.(\x_mix_tease) ? 0) > 0) and: { m.notNil } and: { m[\kind] == 1 }) {
+			var end = start + ctx[\riddimSeconds].(riddim);
+			var e = ctx[\schedule].(end + 1, seq.running.not);
+			if(e[\riddim][\mixIn].notNil and: { (e[\start] - end).abs <= 0.5 }) {
+				var hook = nil, g = sc.detect { |x| x[\type] == \mixout };
+				makeScript.(e[\riddim], e[\start]).do { |x|
+					if((x[\type] == \reveal) and: { [\melodica, \horn, \sigh].includes(x[\voice]) } and: { (x[\to] - x[\from]) >= 32 }
+						and: { hook.isNil or: { x[\from] < hook[\from] } }) { hook = x };
+				};
+				if(hook.notNil and: { g.notNil }) {
+					g[\voice] = hook[\voice];
+					g[\a] = hook[\a];
+					g[\b] = hook[\from].asFloat;
+					g[\name] = (g[\name] ++ ", and the next track's " ++ hook[\voice]).asSymbol;
+					next = e[\riddim];
+				};
+			};
+		};
+		next;
+	};
+
 	ensure = { |riddim, start|
 		var key = [riddim[\seed], riddim[\scriptSeed], riddim[\bars], start, get.(\cond_density), get.(\cond_wetness), get.(\cond_tension), get.(\lean_on),
 			(get.(\feel_sparse) ? 0).round(0.05), riddim[\feel]]
@@ -2023,7 +2081,10 @@
 				\x_melodica, \x_perc, \x_sigh, \x_siren, \x_brake, \x_versions, \x_horn, \x_freeze, \x_drone, \x_stutter, \x_aux_catch, \x_mc, \x_mic_more, \x_tight_drops, \x_triplets, \x_house_chords, \x_riff_busy, \x_breakdown,
 				\x_break, \x_break_double, \x_break_kind, \x_break_chop, \x_rave, \x_mc_fast, \x_break_set, \x_mic_inst, \x_sit_out, \x_horn_alone, \x_spotlight, \x_relay, \x_volume_story, \x_plot_twist].collect { |k| (get.(k) ? 0).round(0.02) }
 			// (What a wide relay would pair: nought with `x_relay_wide` down.)
-			++ [if((get.(\x_relay_wide) ? 0) >= 0.5) { (if((get.(\x_seq) ? 0) > 0) { 1 } { 0 }) + (if((get.(\x_vocode_inst) ? 0) > 0) { 2 } { 0 }) } { 0 }];
+			++ [if((get.(\x_relay_wide) ? 0) >= 0.5) { (if((get.(\x_seq) ? 0) > 0) { 1 } { 0 }) + (if((get.(\x_vocode_inst) ? 0) > 0) { 2 } { 0 }) } { 0 }]
+			// (The tease: whether it is up, which is written into the script.
+			// How loud is read as it plays.)
+			++ [(get.(\x_mix_tease) ? 0) > 0];
 		// The Story dials that write the script; and, where a pass reads
 		// the script's targets, what makes a drop a target.
 		var reads = ((get.(\x_arc) ? 0) > 0) or: { (get.(\x_switch) ? 0) > 0 };
@@ -2042,6 +2103,7 @@
 				(d: get.(\lean_density), w: get.(\lean_wetness), t: get.(\lean_tension))
 			} { (d: 0, w: 0, t: 0) };
 			script = makeScript.(riddim, start);
+			teaseNext = teaseInto.(script, riddim, start);
 			scriptKey = key;
 			bdList = script.select { |g| g[\type] == \breakdown };
 			mixList = script.select { |g| ((g[\type] == \mixout) and: { g[\val] == 2 }) or: { (g[\type] == \mixin) and: { [2, 4].includes(g[\val]) } } };
@@ -2239,6 +2301,14 @@
 			});
 			// The reveals in the script at step n, for the sequencer, which
 			// plays the visitors' notes. None with the conductor off.
+			// The tease at step n (`x_mix_tease`): the way out that has one,
+			// where n is in its bars, and the next track.
+			ctx[\teaseAt] = { |n|
+				if(isAuto.() and: { (get.(\x_mix_tease) ? 0) > 0 } and: { teaseNext.notNil }) {
+					script.detect { |g| (g[\type] == \mixout) and: { g[\voice].notNil } and: { n >= teaseFrom.(g) } and: { n < g[\to] } }
+						!? { |g| [g, teaseNext, teaseFrom.(g)] };
+				} { nil };
+			};
 			ctx[\revealsAt] = { |n|
 				if(isAuto.()) { script.select { |g| (g[\type] == \reveal) and: { n >= g[\from] } and: { n < g[\to] } } } { [] };
 			};
@@ -2545,7 +2615,7 @@
 					// the dump, as it does when the riddim starts, and is
 					// posted at the end. Nothing with the dial at rest.)
 					var leant = ctx[\riddimDials] !? { |f| f.(pick, true, false); ctx[\leanList].value };
-					var sc = makeScript.(r, pick[\start]);
+					var sc = { var s = makeScript.(r, pick[\start]); teaseInto.(s, r, pick[\start]); s }.value;
 					var fmt = { |pat| (pat ? []).collect { |bar|
 						bar.collect { |e| e.collect { |x| x.round(0.01) }.join(":") }.join(" ") }.join(" / ") };
 					"DUMP riddim seed % root % mode % bpm % bars % airlock % % swing % lag % chords % %".format(
