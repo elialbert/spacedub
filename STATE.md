@@ -5,6 +5,79 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
+## Next session: the two gaps in the mix (written 2027-01-01, afternoon)
+
+The task Eli set ("prepare for handoff to work on those gaps"). Both
+are named in spec.md, "Mix between tracks", under "Not done". Read that
+section and the handoff below first. Both engines, as always; a new
+behaviour goes behind a dial that is off at 0 (his rule), and nothing
+of the mix has been heard in the room yet, so do not retune what is
+there while doing these.
+
+**1. Hold loops a mixed track with its way in and way out.** Hold
+(`clock_hold` / `schedule` in `music/clock.rs`, `hold:` and the
+`held.notNil` case of `schedule` in `engine/clock.scd`) keeps the
+day's entry and plays it round. With the mix on, that entry has no
+airlock, a way out into a track that never comes (bass cut, a build,
+a glide to another tempo, or half a bar of silence) and a way in from
+a track that was never there. What it should do is not decided; the
+plain reading is that a held track loops as a track did before the
+mix: its own bars, no way in or out, the wash and the airlock at its
+end. Ways to get there:
+
+- `hold` keeps a copy of the riddim with `mix_in` / `mixIn` and
+  `mix_out` / `mixOut` taken off, the mix's bars taken back off
+  `bars`, and the airlock restored. The generator's airlock is gone by
+  then (`layout` sets it to 0), so either `layout` keeps it on the
+  riddim under another name, or `hold` writes the riddim again
+  (`riddim_for` / `riddimFor` with the entry's day and k).
+- The script, the tempo map and the sequencer's "is this a new
+  riddim" all read the mix off the riddim, and the cache keys have it
+  (`ensure`, `warp_for`, and the comparison in `seq_tick` / `tick`),
+  so a copy without it is enough for them.
+- Mind the moment Hold is pressed: inside a way in or out the desk
+  changes under the hand (a bass that was cut comes back). And letting
+  go: the broadcast has moved on, as it always did.
+- A test beside `mix::` in `tests/suite/mix.rs`, and a parity case if
+  the dev engine can be asked to hold (`scripts/dev-post.py`).
+
+**2. The tease: nothing of the next track is heard before the line.**
+The idea from the proposal Eli agreed to ("1 fine with this plan"):
+over the old track's drums, in the bars of the way out, something of
+the next track comes in (its hats or hand drums, or its hook), so the
+handover is by parts and not all on the one. It is the one piece that
+needs the sequencer to play two riddims' parts at once.
+
+- The sequencer plays one riddim: `play_step` makes a copy for a key
+  change and `play_step_in(r, n, when)` plays a step of whatever
+  riddim it is given (`playStep` / `playStepIn` in `engine/seq.scd`,
+  which swaps the `riddim` variable round the call). A tease is a
+  second, filtered call of the same thing for the next riddim: only
+  some voices, at the next track's step `n - tail`, under this
+  track's clock (the glide already brings the tempo to the next
+  track's by the line).
+- The next riddim: the way out knows only its tempo (`Mix.bpm`).
+  `schedule(end + a moment)` finds it, or `layout` can put it on the
+  entry.
+- What is safe to tease: drums and hand drums are in no key. Anything
+  pitched is in the next track's key over this one's: only where this
+  track has nothing pitched left (the drum bridge after its second
+  bar, the echo over the beat after three quarters), or not at all.
+- Cheaper first step, no second riddim: the visitors
+  (`visit` and `reveals_at` / `revealsAt`) already play a hook over a
+  track; a reveal in the next track's key in the bridge's last bars.
+- The conductor's mutes are by strip, and both tracks share the
+  strips: a teased hat is cut when this track's hat is cut.
+- Behind a dial (say `x_mix_tease`, 0 = as now): `config/dials.tsv`,
+  `params.rs`, a `deskAdd`, `panel/static/dials.js`. Ask him with A/B
+  clips before it goes into presets: `"track"` and `"end_bar"` make
+  clips of a boundary (`scripts/ab.py`), and q360's shape is the
+  model.
+
+Also open, for his ear and not for code: the stop and jump (his idea,
+never heard), 8 bars a side, sets of 4 to 7, and whether dancehall,
+the hip hop presets and `gnawa sub` want the mix.
+
 ## Handoff (2027-01-01, afternoon): the mix between tracks
 
 Eli asked for dance tracks to go into each other with the beat going.
