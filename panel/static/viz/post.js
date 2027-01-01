@@ -16,6 +16,12 @@
 //     or a line cannot reach the screen, whatever a world draws;
 //   - LOOKS, drawn over any world and faded from one to the next.
 //
+// A world that keeps its own softness and its own memory says `direct`
+// (engine.js): its picture goes to the last pass as it was drawn, at the
+// pixels it was drawn at, with the rule against steepness left off, and
+// only the passes the look in use reads are run (the glow's, and a
+// trail for the looks that show one).
+//
 // No example passes from Three.js: a triangle and five small shaders.
 import * as THREE from './three.js';
 
@@ -51,20 +57,22 @@ float fbm(vec2 p){ return 0.5 * vnoise(p) + 0.3 * vnoise(p * 2.03 + 11.7) + 0.2 
 
 // Light that lingers: what was there last frame, drifting outward and a
 // little round, under what is there now.
-const TRAIL = `precision highp float; varying vec2 vUv; uniform sampler2D tNow, tPrev; uniform float uKeep, uFlow, uAspect; uniform vec3 uTint;
+const TRAIL = `precision highp float; varying vec2 vUv; uniform sampler2D tNow, tPrev; uniform float uKeep, uFlow, uAspect, uStep, uTintK; uniform vec3 uTint;
 ${NOISE}
 void main(){
   vec2 c = vUv - 0.5, p = vec2(c.x * uAspect, c.y);
   vec2 curl = vec2(vnoise(p * 2.3 + uFlow * 0.07), vnoise(p * 2.3 + 5.2 - uFlow * 0.06)) - 0.5;
-  vec3 prev = texture2D(tPrev, vUv - c * 0.006 + curl * 0.004).rgb;
+  // (How far it moves and how far it takes the tint are by the time that
+  // passed, like what it keeps: the same trail at any rate of frames.)
+  vec3 prev = texture2D(tPrev, vUv - (c * 0.006 - curl * 0.004) * uStep).rgb;
   float l = max(prev.r, max(prev.g, prev.b));
-  prev = mix(prev, uTint * l, 0.03) * uKeep;
+  prev = mix(prev, uTint * l, uTintK) * uKeep;
   gl_FragColor = vec4(max(texture2D(tNow, vUv).rgb, prev), 1.0);
 }`;
 
 const OUT = `precision highp float; varying vec2 vUv;
 uniform sampler2D tScene, tSoft1, tSoft2, tSoft3, tSoft4, tBloom, tTrail; uniform vec2 uRes;
-uniform float uBloom, uExposure, uCA, uSag, uVignette, uGrain, uTime, uWarm, uSlice, uDrift, uFlow, uSoft, uLookMix;
+uniform float uBloom, uExposure, uCA, uSag, uVignette, uGrain, uTime, uWarm, uSlice, uDrift, uFlow, uSoft, uLookMix, uDirect, uGray, uRaw;
 uniform int uLookA, uLookB;
 uniform vec3 uTintA, uTintB;
 ${NOISE}
@@ -80,7 +88,9 @@ float peak(vec3 c){ return max(c.r, max(c.g, c.b)); }
 // where nothing is steep (grain, a soft shading) the scene is untouched,
 // so the picture is not simply out of focus.
 vec3 base(vec2 uv){
-  vec3 s = texture2D(tScene, uv).rgb, b1 = texture2D(tSoft1, uv).rgb, b2 = texture2D(tSoft2, uv).rgb, b3 = texture2D(tSoft3, uv).rgb, b4 = texture2D(tSoft4, uv).rgb;
+  vec3 s = texture2D(tScene, uv).rgb;
+  if (uDirect > 0.5) return s;
+  vec3 b1 = texture2D(tSoft1, uv).rgb, b2 = texture2D(tSoft2, uv).rgb, b3 = texture2D(tSoft3, uv).rgb, b4 = texture2D(tSoft4, uv).rgb;
   float n = 0.08 + peak(b4) * 0.55;
   float steep = max(max(peak(abs(s - b2)), peak(abs(b1 - b3)) * 1.3), peak(abs(b2 - b4)) * 1.5) / n;
   // The softness dial moves the bar, not only the amount: at its top a
@@ -138,6 +148,7 @@ vec3 look(int k, vec2 uv, vec2 p){
     // Ink trails: mostly the light that lingers.
     return base(uv) * 0.5 + texture2D(tTrail, uv).rgb * 1.15;
   }
+  if (uDirect > 0.5) return base(uv);
   return base(uv) + texture2D(tTrail, uv).rgb * 0.12;
 }
 void main(){
@@ -149,6 +160,9 @@ void main(){
   vec2 p = c * vec2(uRes.x / uRes.y, 1.0);
   float r2 = dot(c, c);
   vec2 d = c * r2 * uCA * 6.0;
+  // (The harness's plain picture: the world, exposed and converted, and
+  // nothing of the optics.)
+  if (uRaw > 0.5) { gl_FragColor = vec4(pow(aces(texture2D(tScene, uv).rgb * uExposure), vec3(1.0 / 2.2)), 1.0); return; }
   vec3 col = look(uLookA, uv, p);
   if (uLookMix > 0.001) col = mix(col, look(uLookB, uv, p), uLookMix);
   if (uCA > 0.0001) col = vec3(mix(col.r, texture2D(tSoft1, uv + d).r, 0.7), col.g, mix(col.b, texture2D(tSoft1, uv - d).b, 0.7));
@@ -166,6 +180,7 @@ void main(){
   col *= uExposure;
   col *= 1.0 - uVignette * smoothstep(0.12, 0.85, r2 * 1.9);
   col = mix(col, col * vec3(1.08, 0.98, 0.86), uWarm);
+  if (uGray > 0.5) col = vec3(dot(col, vec3(0.2126, 0.7152, 0.0722)));
   col = aces(col);
   col = pow(col, vec3(1.0 / 2.2));
   // Grain after the curve: it breaks the bands of a dark gradient on an
@@ -192,21 +207,27 @@ export function createPost(renderer, samples) {
   const mat = (frag, uniforms) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false });
   const mDown = mat(DOWN, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uKnee: { value: 0 } });
   const mUp = mat(UP, { tSrc: { value: null }, tAdd: { value: null }, uTexel: { value: new THREE.Vector2() }, uMix: { value: 0.6 } });
-  const mTrail = mat(TRAIL, { tNow: { value: soft1.texture }, tPrev: { value: null }, uKeep: { value: 0.9 }, uFlow: { value: 0 }, uAspect: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) } });
+  const mTrail = mat(TRAIL, { tNow: { value: soft1.texture }, tPrev: { value: null }, uKeep: { value: 0.9 }, uStep: { value: 1 }, uTintK: { value: 0.03 }, uFlow: { value: 0 }, uAspect: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) } });
   const U = {
     tScene: { value: scene.texture }, tSoft1: { value: soft1.texture }, tSoft2: { value: soft2.texture }, tSoft3: { value: soft3.texture }, tSoft4: { value: soft4.texture }, tBloom: { value: null }, tTrail: { value: null },
     uRes: { value: new THREE.Vector2() },
     uBloom: { value: 0.9 }, uExposure: { value: 1 }, uCA: { value: 0 }, uSag: { value: 0 }, uVignette: { value: 0.35 },
     uGrain: { value: 0.3 }, uTime: { value: 0 }, uWarm: { value: 0 }, uSlice: { value: 0 },
     uDrift: { value: 0.7 }, uFlow: { value: 0 }, uTintA: { value: new THREE.Color(1, 1, 1) }, uTintB: { value: new THREE.Color(1, 1, 1) },
-    uSoft: { value: 0.5 }, uLookA: { value: 0 }, uLookB: { value: 0 }, uLookMix: { value: 0 },
+    uSoft: { value: 0.5 }, uDirect: { value: 0 }, uGray: { value: 0 }, uRaw: { value: 0 }, uLookA: { value: 0 }, uLookB: { value: 0 }, uLookMix: { value: 0 },
   };
   const mOut = mat(OUT, U);
   const quad = new THREE.Mesh(tri, mDown);
   quad.frustumCulled = false;
   const qs = new THREE.Scene(); qs.add(quad);
   const flat = rt();
+  const black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true;
   let levels = 3, W = 4, H = 4, flip = 0, fresh = true, painted = false;
+  // What the harness may leave out, one at a time, to see what each costs.
+  const bypass = { trail: false, bloom: false, raw: false };
+  // The engine's stopwatch (engine.js): a name for the passes that follow.
+  let mark = null;
+  const usesBase = k => k === 0 || k === 3 || k === 4 || k === 5, usesTrail = (k, direct) => k === 1 || k === 3 || k === 5 || (k === 0 && !direct);
 
   function pass(material, src, dst) {
     quad.material = material;
@@ -219,7 +240,7 @@ export function createPost(renderer, samples) {
   }
 
   return {
-    uniforms: U, halfFloat: half,
+    uniforms: U, halfFloat: half, bypass, setMark(f) { mark = f; }, get samples() { return scene.samples; },
     // w, h: the pixels a world is drawn at. ow, oh: the screen's.
     resize(w, h, bloomLevels, ow, oh) {
       W = Math.max(2, w | 0); H = Math.max(2, h | 0); levels = Math.max(1, Math.min(3, bloomLevels | 0));
@@ -236,6 +257,7 @@ export function createPost(renderer, samples) {
     // time: seconds, for grain. dt: seconds since the last frame. flow:
     // the music's own time (it slows with the tape), for what drifts.
     render(world, camera, time, dt, flow) {
+      if (mark) mark('world');
       renderer.setRenderTarget(scene);
       renderer.clear();
       renderer.render(world, camera);
@@ -246,36 +268,54 @@ export function createPost(renderer, samples) {
     // scene's own target is put away while it does.
     get flat() { return flat; },
     setPainted(on) { painted = !!on; this.resize(W, H, levels, U.uRes.value.x, U.uRes.value.y); },
+    setDirect(on) { U.uDirect.value = on ? 1 : 0; },
     // Everything after the picture: `src` is the scene's target or `flat`.
     finish(scene, time, dt, flow) {
       U.tScene.value = scene.texture;
+      U.uRaw.value = bypass.raw ? 1 : 0; U.uTime.value = time;
+      if (bypass.raw) { if (mark) mark('out'); pass(mOut, null, null); return; }
+      // Only what the look in use reads is made.
+      const direct = U.uDirect.value > 0.5, a = U.uLookA.value, b = U.uLookB.value, mixing = U.uLookMix.value > 0.001;
+      const need4 = !direct && (usesBase(a) || (mixing && usesBase(b)));
+      const needTrail = !bypass.trail && (usesTrail(a, direct) || (mixing && usesTrail(b, direct)));
+      if (mark) mark('soft');
       mDown.uniforms.uKnee.value = 0;
       pass(mDown, scene, soft1);
       pass(mDown, soft1, soft2);
       pass(mDown, soft2, soft3);
-      pass(mDown, soft3, soft4);
-      mDown.uniforms.uKnee.value = 0.2;
-      pass(mDown, soft3, chain[0]);
-      mDown.uniforms.uKnee.value = 0;
-      for (let i = 1; i < levels; i++) pass(mDown, chain[i - 1], chain[i]);
-      let src = chain[levels - 1];
-      for (let i = levels - 2; i >= 0; i--) { mUp.uniforms.tAdd.value = chain[i].texture; pass(mUp, src, ups[i]); src = ups[i]; }
-      // The trail: what it keeps in a sixtieth of a second, at any rate
-      // of frames; nothing at all on the first frame after a resize.
-      const T = mTrail.uniforms;
-      T.tPrev.value = trail[flip].texture;
-      T.uKeep.value = fresh ? 0 : Math.pow(0.945, Math.min(6, (dt || 0.016) * 60));
-      T.uFlow.value = flow || 0; T.uTint.value.copy(U.uTintA.value).lerp(U.uTintB.value, 0.5 + 0.5 * Math.sin((flow || 0) * 0.1));
-      fresh = false;
-      pass(mTrail, null, trail[1 - flip]);
-      flip = 1 - flip;
-      U.tTrail.value = trail[flip].texture;
-      U.tBloom.value = src.texture; U.uTime.value = time;
+      if (need4) pass(mDown, soft3, soft4);
+      let src = null;
+      if (!bypass.bloom) {
+        if (mark) mark('bloom');
+        mDown.uniforms.uKnee.value = 0.2;
+        pass(mDown, soft3, chain[0]);
+        mDown.uniforms.uKnee.value = 0;
+        for (let i = 1; i < levels; i++) pass(mDown, chain[i - 1], chain[i]);
+        src = chain[levels - 1];
+        for (let i = levels - 2; i >= 0; i--) { mUp.uniforms.tAdd.value = chain[i].texture; pass(mUp, src, ups[i]); src = ups[i]; }
+      }
+      // The trail: what it keeps, how far it drifts and how far it takes
+      // the tint are all by the time that passed; nothing at all on the
+      // first frame after a resize, or after a while unused.
+      if (needTrail) {
+        if (mark) mark('trail');
+        const T = mTrail.uniforms, k = Math.min(6, (dt || 0.016) * 60);
+        T.tPrev.value = trail[flip].texture;
+        T.uKeep.value = fresh ? 0 : Math.pow(0.945, k);
+        T.uStep.value = k; T.uTintK.value = 1 - Math.pow(0.97, k);
+        T.uFlow.value = flow || 0; T.uTint.value.copy(U.uTintA.value).lerp(U.uTintB.value, 0.5 + 0.5 * Math.sin((flow || 0) * 0.1));
+        fresh = false;
+        pass(mTrail, null, trail[1 - flip]);
+        flip = 1 - flip;
+      } else fresh = true;
+      U.tTrail.value = needTrail ? trail[flip].texture : black;
+      U.tBloom.value = src ? src.texture : black;
+      if (mark) mark('out');
       pass(mOut, null, null);
     },
     dispose() {
       [scene, flat, soft1, soft2, soft3, soft4, ...chain, ...ups, ...trail].forEach(t => t.dispose());
-      tri.dispose(); mDown.dispose(); mUp.dispose(); mTrail.dispose(); mOut.dispose();
+      black.dispose(); tri.dispose(); mDown.dispose(); mUp.dispose(); mTrail.dispose(); mOut.dispose();
     },
   };
 }

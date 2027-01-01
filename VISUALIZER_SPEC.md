@@ -1071,3 +1071,56 @@ start of one, a riddim written again, the conductor's script made again,
 a build asked for by hand taken or forgotten, the warp made again. The
 engine keeps a cheap key of those and compares it where it reports the
 band. Making the score is not part of that.
+
+## 12. Art direction and time, as revised (2027-01-01)
+
+Section 4 asks for hairlines, wire and jagged arcs. Eli's word since, on
+his own screens, is against them and also against too much softness, and
+[`CRITIQUE.md`](CRITIQUE.md) says how to have both. Where this section and
+section 4 or 5 differ, this one wins. Section 11 (the score and the clock)
+is untouched.
+
+### 12.1 Three decisions, made apart
+
+- **How hard an edge is.** No thin lines and no hard angles. A form ends
+  in a ramp: a fold is a bell, an outline fades before it ends.
+- **How much detail there is.** A soft form may have fine things in it.
+  Detail is drawn at the pixels of the screen, from the surface's own
+  continuous coordinates, and what is too small to resolve fades into its
+  average (mip levels, never a pattern left to crawl). Screen grain is
+  not detail.
+- **How sharp it is in motion.** What an attack does is a function of its
+  age, worked out every frame of the display. Nothing that carries the
+  rhythm waits for a buffer's next step.
+
+What the lines and wire of section 4 did (depth to measure speed against,
+a moment made exact, a world's identity) is kept by other means: a near
+layer, a shape per voice, a silhouette per preset.
+
+### 12.2 Three kinds of time
+
+1. **Attacks use heard time.** The director lists the onsets of the last
+   seconds (`fs.events`) with the second each is heard at. A picture
+   reads an attack by its age; what it lays down is the integral of its
+   tail over the frame. A seek replays nothing. Mutes and a strip gone
+   quiet are in the strength.
+2. **Motion uses elapsed time.** A kept buffer is stepped at a fixed rate
+   with at most three steps a frame, and the view is carried forward by
+   the part of a step left over. Anything that drifts or fades from frame
+   to frame does so by the time that passed.
+3. **Structure uses the score's position.** The return, its size and the
+   seconds since it come from the plan and the engine's map of time,
+   whether or not a frame was drawn on the way.
+
+### 12.3 Each voice a verb
+
+A world gives each voice one action that shows at once, without colour,
+and says what is left afterwards. The first world built this way is the
+tide (`08c_gravity_tide.js`; the table is at its top). No whole-picture
+pump on a kick.
+
+### 12.4 Kept as it was
+
+The glitch catch's cut (rows of the picture jumping sideways) stays: Eli,
+2027-01-01, "this actually looked great".
+

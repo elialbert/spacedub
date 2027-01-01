@@ -8,7 +8,24 @@
 // integrated from frame to frame, and all three are decoration: the
 // drift's own time `t`, the smoothed meters, and the standby breath.
 //
+//
+// Attacks are events (fs.events): every onset of the last three seconds,
+// each with the second it is heard at, found from the score and the
+// moment alone. A picture reads one by its AGE, so a late frame shows a
+// hit as old as it is and loses none of it, and what a hit lays down is
+// the integral of its tail over the frame (`tail`, below), the same at
+// thirty frames a second as at a hundred and twenty. Nothing is replayed
+// after a seek: a hit first seen already old is given its age and no past.
+//
 // Nothing is allocated in frame().
+
+// What an exponential tail of height A and time constant tau lays down
+// between the ages a and b (seconds, 0 <= a <= b).
+export const tail = (A, tau, a, b) => A * tau * (Math.exp(-a / tau) - Math.exp(-b / tau));
+export const KICK = 0, SNARE = 1, HAT = 2, CHORD = 3, ECHO = 4;
+const EV_MAX = 64, EV_KEEP = 3;
+// [the score's loop, the voice, its slot in an id, its weight, whose strip says it is heard]
+const SOURCES = [['kick', KICK, 0, 1, 'kick'], ['snare', SNARE, 1, 1, 'snare'], ['hat', HAT, 2, 1, 'hat'], ['stab', CHORD, 3, 1, ''], ['skank', CHORD, 4, 0.85, ''], ['organ', CHORD, 5, 0.7, '']];
 
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 const c01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
@@ -32,7 +49,7 @@ export function createDirector() {
     trackProgress: 0, thirdF: 0, dyn: 0.8, off: 0, pending: 0,
     future: {
       breakdownApproach: 0, inBreakdown: 0, breakdownFlavor: 0, buildTension: 0, preDropBreath: 0,
-      dropImpact: 0, dropAge: 1e9, peak: 0, half: 0, fakeHold: 0, flip: 0, small: 0,
+      dropImpact: 0, dropAge: 1e9, dropSecs: 1e9, dropW: 0, returnIn: 1e9, fakeSecs: 1e9, peak: 0, half: 0, fakeHold: 0, flip: 0, small: 0,
       washDissolve: 0, airlockVoid: 0, arrive: 0, hollow: 0,
       harmonicHue: 0, keySemi: 0, chordTurn: 0, chordApproach: 0, chordIndex: 0, tension: 0, major: 0,
       visitors: { melodica: 0, horn: 0, perc: 0, sigh: 0, siren: 0, drone: 0, voice: 0 },
@@ -50,6 +67,16 @@ export function createDirector() {
       fresh: 0, subRms: 0, peak: 0, limiterGr: 0, density: 0.5, wetness: 0.5, tension: 0.5,
       strip: { bass: 0, kick: 0, snare: 0, hat: 0, stab: 0, skank: 0, organ: 0, echo: 0, spring: 0, chamber: 0, mic: 0, news: 0 },
     },
+    // The attacks of the last seconds. live: in use. at: the second of the
+    // track it is heard at. age: seconds since, now. a0: its age a frame
+    // ago (0 where it began inside this frame; its age where it is first
+    // seen old, so nothing is laid down for a past nobody saw). v: how
+    // hard. step: where in the track. n, pan, src: a throw's repeat, its
+    // side, and the step of the hit it repeats.
+    events: Array.from({ length: EV_MAX }, () => ({ live: false, id: 0, voice: 0, v: 0, step: 0, at: 0, age: 0, a0: 0, n: 0, pan: 0, src: 0, stamp: 0 })),
+    // 1 on a frame that does not follow the one before (a first frame, a
+    // seek, another score): a world clears what it kept.
+    jump: 0,
     dna: { crunch: 0.5, deep: 0.65, synth: 0.3, sparse: 0.65, metal: 0, acid: 0, reese: 0, chop: 0, cloud: 0, tunnel: 0, ring: 0, pingpong: 0, drift: 0 },
   };
   let score = null, stepBase = 0.125, knots = null, airF = 0, airE = 0, lifeE = 0;
@@ -57,10 +84,11 @@ export function createDirector() {
   const on = n => (fs.off & OFF[n]) ? 0 : 1;
   let stripIx = null, stripNames = null, lastMeters = null, meterAt = 0;
   const heard = { kick: 1, snare: 1, hat: 1, bass: 1 };
+  let prevRel = null, fresh = true, stamp = 0;
 
   function setScore(s) {
     score = s && s.v === 1 && s.bpm > 0 && s.bars > 0 ? s : null;
-    fs.valid = !!score;
+    fs.valid = !!score; fresh = true;
     if (!score) return;
     stepBase = 15 / score.bpm;
     // The engine's own map. Anything that is not strictly increasing in
@@ -95,6 +123,97 @@ export function createDirector() {
     const a = knots[lo], b = knots[hi], sps = (b[1] - a[1]) / (b[0] - a[0]);
     fs.stepSec = sps;
     return a[0] + (rel - a[1]) / sps;
+  }
+
+  // Steps to seconds: the same map, the other way.
+  function relAt(st) {
+    if (!knots) return st * stepBase;
+    const last = knots[knots.length - 1];
+    if (st >= last[0]) return last[1] + (st - last[0]) * stepBase;
+    if (st <= knots[0][0]) return knots[0][1] + (st - knots[0][0]) * stepBase;
+    let lo = 0, hi = knots.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (knots[mid][0] > st) hi = mid; else lo = mid; }
+    const a = knots[lo], b = knots[hi];
+    return a[1] + (st - a[0]) * (b[1] - a[1]) / (b[0] - a[0]);
+  }
+
+  // What the plan says of a step, with no frame before it: the block's
+  // mask, how far a breakdown has cut the band, how far the airlock has.
+  function blockAt(bar) {
+    const blocks = score.blocks || [];
+    for (let i = 0; i < blocks.length; i++) if (bar >= blocks[i][0] && bar < blocks[i][0] + blocks[i][1]) return blocks[i];
+    return blocks.length ? blocks[blocks.length - 1] : null;
+  }
+  function cutAt(s) {
+    let c = 0;
+    const builds = score.builds || [];
+    for (let i = 0; i < builds.length; i++) { const b = builds[i]; if (s >= b.f && s < b.to + (b.fake || 0)) c = Math.max(c, smooth((s - b.f) / 16)); }
+    return c;
+  }
+  function airAt(s) {
+    let air = -1;
+    const gs = score.gestures || [];
+    for (let i = 0; i < gs.length; i++) { const g = gs[i]; if (g.t === 'airlock' && s >= g.f) air = c01((s - g.f) / ((g.e > g.f ? g.e : g.f + 1) - g.f)); }
+    if (air < 0 && airE > airF && s >= airF) air = c01((s - airF) / (airE - airF));
+    return air < 0 ? 0 : smooth(air / 0.3) * (1 - 0.85 * smooth((air - 0.75) / 0.25));
+  }
+
+  // ---- the attacks ----
+  function note(id, voice, os, v, rel, natural, n, pan, src) {
+    const E = fs.events;
+    let free = -1;
+    for (let i = 0; i < EV_MAX; i++) {
+      const e = E[i];
+      if (e.live && e.id === id) { e.a0 = natural ? e.age : rel - e.at; e.age = rel - e.at; e.stamp = stamp; return; }
+      if (!e.live && free < 0) free = i;
+    }
+    if (free < 0) return;                       // more at once than any score has had: the newest waits
+    const e = E[free], at = relAt(os);
+    e.live = true; e.id = id; e.voice = voice; e.step = os; e.at = at; e.age = rel - at; e.stamp = stamp;
+    e.a0 = natural && at > prevRel ? 0 : e.age;
+    e.n = n; e.pan = pan; e.src = src;
+    // How hard is the plan's, at the step it falls on; whether it is
+    // heard is the strip's, now.
+    const blk = blockAt(Math.max(0, Math.floor(os / 16)));
+    const name = voice === CHORD ? (id >> 22 === 3 ? 'stab' : id >> 22 === 4 ? 'skank' : 'organ') : voice === KICK ? 'kick' : voice === SNARE ? 'snare' : voice === HAT ? 'hat' : '';
+    const off = name && blk && (blk[5] & OFF[name]) ? 0 : 1;
+    const h = voice === KICK ? heard.kick : voice === SNARE ? heard.snare : voice === HAT ? heard.hat : 1;
+    e.v = v * off * (1 - Math.max(cutAt(os) * (voice === ECHO ? 0 : 0.85), airAt(os))) * h;
+  }
+  function attacks(rel, s, natural) {
+    stamp++;
+    const keepStepSec = fs.stepSec, sLo = Math.max(0, stepAt(rel - EV_KEEP));
+    fs.stepSec = keepStepSec;
+    const P = score.pat || {}, b0 = Math.floor(sLo / 16), b1 = Math.floor(s / 16);
+    if (s >= 0) for (let k = 0; k < SOURCES.length; k++) {
+      const src = SOURCES[k], pat = P[src[0]];
+      if (!pat || !pat.length) continue;
+      for (let b = b0; b <= b1; b++) {
+        const evs = pat[b % pat.length];
+        if (!evs) continue;
+        for (let i = 0; i < evs.length; i++) {
+          const os = b * 16 + evs[i][0];
+          if (os > s || os <= sLo) continue;
+          note(src[2] * 4194304 + Math.round(os * 4), src[1], os, (evs[i][1] === undefined ? 1 : evs[i][1]) * src[3], rel, natural, 0, 0, os);
+        }
+      }
+    }
+    // A throw and its repeats. The engine does not say when each repeat
+    // sounds: a dotted eighth apart (three steps) and each 0.72 of the
+    // last is the echo's usual setting, and an approximation here.
+    const gs = score.gestures || [];
+    for (let i = 0; i < gs.length; i++) {
+      const g = gs[i];
+      if (g.t !== 'throw' || g.f > s || g.f < sLo - 30) continue;
+      for (let n = 0; n < 10; n++) {
+        const os = g.f + 3 * n;
+        if (os > s) break;
+        if (os <= sLo) continue;
+        note(6 * 4194304 + Math.round(os * 4), ECHO, os, Math.pow(0.72, n), rel, natural, n, fs.dna.pingpong > 0 ? (n % 2 ? 1 : -1) : 0, g.f);
+      }
+    }
+    const E = fs.events;
+    for (let i = 0; i < EV_MAX; i++) if (E[i].live && E[i].stamp !== stamp) E[i].live = false;
   }
 
   // One voice's loop at a step: how hard the last hit still rings, and
@@ -167,8 +286,13 @@ export function createDirector() {
     fs.standby += ((running ? 0 : 1) - fs.standby) * (1 - Math.exp(-dt / 0.9));
     if (!score || rel === null || !isFinite(rel)) {
       fs.dt = dt; fs.speed = 0.15; fs.t += dt * 0.15;
+      if (prevRel !== null) { for (let i = 0; i < EV_MAX; i++) fs.events[i].live = false; prevRel = null; }
+      fs.jump = 0;
       return fs;
     }
+    // Does this frame follow the last? (Held, it does: nothing moves.)
+    const natural = !fresh && prevRel !== null && rel >= prevRel && rel - prevRel <= 0.25;
+    fs.jump = natural ? 0 : 1; fresh = false;
     fs.rel = rel;
     // A start that is still to come stays pending: nothing fires at step 0
     // until the track is there.
@@ -191,6 +315,7 @@ export function createDirector() {
 
     // ---- the builds the conductor resolved ----
     let cut = 0, app = 0, inb = 0, ten = 0, breath = 0, imp = 0, age = 1e9, peak = 0, half = 0, fake = 0, flav = 0, small = 0;
+    let dropW = 0, dropAt = 0, retIn = 1e9, fakeAt = -1;
     const builds = score.builds || [];
     for (let i = 0; i < builds.length; i++) {
       const b = builds[i], ret = b.to + (b.fake || 0), gap = b.gap || 0;
@@ -198,18 +323,19 @@ export function createDirector() {
       if (s < b.f) {
         if (b.f > 0 && b.f - s < 128) app = Math.max(app, smooth(1 - (b.f - s) / 128) * w);
       } else if (s < ret) {
+        if (ret - s < retIn) retIn = ret - s, dropAt = ret;
         inb = Math.max(inb, smooth((s - b.f) / 16)); cut = inb; flav = b.fl || 0; small = b.small ? 1 : 0;
         if (s >= b.bf && b.to > b.bf) ten = Math.max(ten, Math.pow(c01((Math.min(s, b.to) - b.bf) / (b.to - b.bf)), 2.1) * (b.small ? 0.5 : 1));
         if (gap > 0 && s >= b.to - gap && s < b.to) breath = Math.max(breath, c01((s - (b.to - gap)) / Math.min(2, gap)));
         if (s >= b.to) {
           // A fakeout: a crack of the return at the nominal downbeat, and
           // the space held in reserve for the real one.
-          fake = 1; breath = Math.max(breath, 0.8); ten = Math.max(ten, 0.9);
+          fake = 1; fakeAt = b.to; breath = Math.max(breath, 0.8); ten = Math.max(ten, 0.9);
           imp = Math.max(imp, Math.exp(-(s - b.to) * 0.5) * 0.22);
         }
       } else {
         const a = s - ret;
-        if (a < age) age = a;
+        if (a < age) { age = a; dropW = w; if (retIn > 1e8) dropAt = ret; }
         if (a < 96) imp = Math.max(imp, Math.exp(-a * 0.22) * w);
         inb = Math.max(inb, c01(1 - a / 4));
         if (s < b.pe) { peak = Math.max(peak, w * (1 - 0.5 * a / Math.max(16, b.pe - ret))); if (b.half) half = 1; }
@@ -217,6 +343,12 @@ export function createDirector() {
       }
     }
     F.breakdownApproach = app; F.inBreakdown = inb; F.buildTension = ten; F.preDropBreath = breath;
+    // The return, by the score's own position and the engine's map of
+    // time: how big the last one was and the seconds since it, whether or
+    // not any frame was drawn on the way; and the seconds to the next.
+    F.dropW = dropW; F.dropSecs = age < 1e8 ? rel - relAt(s - age) : 1e9;
+    F.returnIn = retIn < 1e8 ? relAt(dropAt) - rel : 1e9;
+    F.fakeSecs = fakeAt >= 0 ? rel - relAt(fakeAt) : 1e9;
     F.dropImpact = imp; F.dropAge = age; F.peak = peak; F.half = half; F.fakeHold = fake; F.breakdownFlavor = flav; F.small = small;
 
     // ---- the script ----
@@ -328,6 +460,8 @@ export function createDirector() {
         }
       }
     }
+    attacks(rel, s, natural);
+    prevRel = rel;
     N.bassHold = hold; N.bassPitch += (pitch - N.bassPitch) * (1 - Math.exp(-dt * 18)); N.bassSlideLean = lean;
 
     // ---- decoration's own time ----
@@ -340,5 +474,5 @@ export function createDirector() {
     return fs;
   }
 
-  return { fs, setScore, frame, stepAt, score: () => score };
+  return { fs, setScore, frame, stepAt, relAt, score: () => score };
 }

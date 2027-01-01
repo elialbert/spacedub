@@ -166,8 +166,19 @@ try {
   await until(`${E}.world === 'gravity_light' && ${E}.ready && ${E}.painted`, 15000, 'the painted world');
   await sleep(1500);
   s = await state();
-  check(s.world === 'gravity_light' && await js(`return ${E}.painted && ${E}.info().w * ${E}.info().h <= 1.2e6;`), 'a painted world is drawn, at half the last pass\'s pixels', `${s.info.w}x${s.info.h}`);
+  check(s.world === 'gravity_light' && await js(`return ${E}.painted;`), 'a painted world is drawn', `${s.info.w}x${s.info.h}`);
   await shot('painted');
+  // ---- the tide: drawn once, at the pixels it is shown at ----
+  await js(`const sel = document.getElementById('vizWorld'); sel.value = 'gravity_tide'; sel.onchange(); return true;`);
+  await until(`${E}.world === 'gravity_tide' && ${E}.ready && ${E}.painted`, 15000, 'the tide');
+  await sleep(1500);
+  const ts = await js(`return ${E}.stats();`);
+  check(ts.direct && ts.scene[0] === ts.out[0] && ts.scene[1] === ts.out[1] && ts.looks[0] === 'Clear', 'the tide is drawn at the pixels it is shown at, with no look laid on it', `${ts.scene.join('x')}, canvas ${ts.field.join('x')}, ${ts.calls} draws`);
+  check(await js(`return !!document.getElementById('vizMotion') && !!document.getElementById('vizDetail') && !!document.getElementById('vizPin');`), 'the bar has motion, detail and PIN beside softness');
+  await js(`document.getElementById('vizPin').click(); const m = document.getElementById('vizMotion'); m.value = '0.5'; m.oninput(); return true;`);
+  check(await js(`return ${E}.knobs.pin === true && ${E}.knobs.motion === 0.5;`), 'and they reach the engine');
+  await js(`const m = document.getElementById('vizMotion'); m.value = '1'; m.oninput(); return true;`);
+  await shot('tide');
   await js(`const sel = document.getElementById('vizWorld'); sel.value = 'auto'; sel.onchange(); return true;`);
   await until(`${E}.world === 'ferrofluid_monolith' && ${E}.ready && !${E}.painted`, 15000, 'Auto to take it back');
 

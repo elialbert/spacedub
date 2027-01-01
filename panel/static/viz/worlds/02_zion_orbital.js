@@ -72,7 +72,11 @@ void main(){
   vec3 e = abs(vL) * 2.0;
   float edge = max(max(min(e.x, e.y), min(e.y, e.z)), min(e.x, e.z));
   if (uHollow > 0.5 && edge < 0.9 && vRnd.y > 0.35) discard;
-  if (uDissolve > 0.0 && hash1(floor(vW * 5.0)) < uDissolve * 0.92) discard;
+  // The wash takes the tower a cell at a time, and each cell goes dark
+  // over a little while before it goes: a thing that is there one frame
+  // and gone the next is a flicker, whatever drew it.
+  float gone = uDissolve > 0.0 ? smoothstep(-0.12, 0.0, uDissolve * 0.92 - hash1(floor(vW * 5.0))) : 0.0;
+  if (gone >= 1.0) discard;
   vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
   float dist = length(vW - cameraPosition), depth = -vW.z;
   float inner = max(-n.x * sign(vW.x), 0.0);
@@ -131,7 +135,7 @@ void main(){
   gEdge = smoothstep(0.45, 0.97, rimV) * 0.92;
   float mist = smoothstep(FLOOR + 16.0, FLOOR + 0.5, vW.y) * uMist;
   vec3 ground = vec3(0.004, 0.0045, 0.0055) + uBg * 0.12;
-  gl_FragColor = vec4(fogged(mix(col, ground, mist), vW, 1.0), 1.0);
+  gl_FragColor = vec4(fogged(mix(col, ground, mist), vW, 1.0) * (1.0 - gone), 1.0);
 }`;
 
 const FLOOR_V = COMMON + `varying vec3 vW; void main(){ vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`;

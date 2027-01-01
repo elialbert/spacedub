@@ -38,7 +38,7 @@ vec3 drift(float f){ f = clamp(f, 0.0, 1.0); return f < 0.5 ? mix(uPrimary, uTin
 const ADVECT = `precision highp float; varying vec2 vUv;
 uniform sampler2D tPrev; uniform vec2 uTexel; uniform float uDt, uFloor;
 uniform float uT, uDecay, uOmega, uIn, uBurst, uBurstR, uSpring, uTurb, uDiffuse;
-uniform float uFeed, uFeedR, uKick, uSnare, uSnareA, uHat, uHatA, uBass, uBassR, uWob, uChord, uChordA;
+uniform float uArms, uFeed, uFeedR, uKick, uSnare, uSnareA, uHat, uHatA, uBass, uBassR, uWob, uChord, uChordA;
 uniform float uEcho, uEchoA, uEchoR, uSiren, uSirenA, uDrone, uPlumeA, uPlumeB, uFlash;
 ${GLSL}
 // 1 at the angle a = 0, about w radians wide, and it goes round.
@@ -69,7 +69,7 @@ void main(){
   // The feed: light let in at a few places that come and go, never all
   // the way round, so the turning has something to draw out.
   float cl = smoothstep(0.55, 0.85, vnoise(P * 1.3 + vec2(uT * 0.19, -uT * 0.13)));
-  float cf = 0.5 + 0.5 * sin(th + lr * 2.2 - uT * 0.21 + 1.8 * sin(uT * 0.07 + lr * 1.3));
+  float cf = 0.5 + 0.5 * sin(th * uArms + lr * 2.2 - uT * 0.21 + 1.8 * sin(uT * 0.07 + lr * 1.3));
   float fr = uFeedR + 0.45 * (vnoise(P * 0.9 + vec2(-uT * 0.05, uT * 0.08)) - 0.5);
   // (And strands in it: the canvas is small, and they come out soft.)
   float strand = 0.45 + 1.1 * vnoise(P * 7.0 + vec2(uT * 0.3, 0.0));
@@ -84,7 +84,7 @@ void main(){
   // A throw: each repeat laid at the same place, a little further out;
   // the turning strings them round the orbit.
   e += uAccent * lobe(th - uEchoA, 0.22) * band(lr, uEchoR, 0.16) * uEcho;
-  e += uAccent * lobe(th - uSirenA, 0.16) * smoothstep(0.3, 1.0, lr) * smoothstep(3.0, 2.0, lr) * uSiren;
+  e += uAccent * lobe(th - uSirenA, 0.16) * smoothstep(0.3, 1.0, lr) * (1.0 - smoothstep(2.0, 3.0, lr)) * uSiren;
   e += uPrimary * band(lr, 0.42, 0.2) * uDrone;
   // Visitors: a stream let in at one place, drawn into an arm.
   e += vec3(1.0, 0.78, 0.5) * lobe(th - 1.1, 0.2) * band(lr, 2.5, 0.22) * uPlumeA;
@@ -94,7 +94,7 @@ void main(){
   // track fills the disc with colour and not with white.
   c += 0.5 * e * uDt / (1.0 + 1.6 * max(c.r, max(c.g, c.b)));
   // What reaches either edge of the canvas is gone.
-  c *= smoothstep(0.0, 0.02, vUv.y) * smoothstep(1.0, 0.98, vUv.y);
+  c *= smoothstep(0.0, 0.02, vUv.y) * (1.0 - smoothstep(0.98, 1.0, vUv.y));
   gl_FragColor = vec4(min(c, vec3(12.0)), 1.0);
 }`;
 
@@ -106,7 +106,7 @@ ${GLSL}
 vec3 disc(vec3 H){
   float r = length(H.xz) / uS, v = log(max(r, 1e-3)) / LSPAN, th = atan(H.z, H.x);
   vec3 c = texture2D(tCanvas, vec2(th / TAU, clamp(v, 0.0, 1.0))).rgb;
-  c *= smoothstep(1.0, 1.55, r) * smoothstep(1.0, 0.82, v);
+  c *= smoothstep(1.0, 1.55, r) * (1.0 - smoothstep(0.82, 1.0, v));
   c /= 1.0 + 0.45 * max(c.r, max(c.g, c.b));
   // The side that turns toward the eye is the brighter.
   return c * (1.0 - uDop * cos(th));
@@ -124,13 +124,14 @@ void main(){
   float clear = smoothstep(0.95 * uS, 1.3 * uS, rho);
   vec3 col = vec3(0.0);
   // Behind the hole, along the bent ray.
-  float t2 = -C.y / D2.y;
+  // (A ray that runs along the plane never meets it: no division by nothing.)
+  float t2 = abs(D2.y) > 1e-4 ? -C.y / D2.y : -1.0;
   // (Underneath, the whole far side is pressed into a rim: let it fade
   // toward that rim, which would be a line.)
   float under = p.y < 0.0 ? 0.45 * smoothstep(0.08, 0.6, D2.y) : 1.0;
   if (t2 > 0.0) col += disc(C + D2 * t2) * clear * under;
   // In front of it, along the straight one.
-  if (p.y < 0.0) col += disc(C + D * (C.y / uSinE));
+  if (p.y < 0.0) col += disc(C + D * (C.y / max(uSinE, 0.02)));
   // The light that goes round the hole before it leaves: a soft band at
   // the shadow's edge, in the colours of the disc's inner part.
   float an = atan(p.y, p.x) / TAU;
@@ -155,7 +156,7 @@ function create() {
   const shared = { uPrimary: u(new THREE.Color()), uAccent: u(new THREE.Color()), uTint2: u(new THREE.Color()) };
   const A = Object.assign({
     uT: u(0), uDecay: u(0.33), uOmega: u(7), uIn: u(1), uBurst: u(0), uBurstR: u(1), uSpring: u(0), uTurb: u(0.012), uDiffuse: u(0.05),
-    uFeed: u(0), uFeedR: u(1.75), uKick: u(0), uSnare: u(0), uSnareA: u(0), uHat: u(0), uHatA: u(0), uBass: u(0), uBassR: u(1.8), uWob: u(0),
+    uArms: u(1), uFeed: u(0), uFeedR: u(1.75), uKick: u(0), uSnare: u(0), uSnareA: u(0), uHat: u(0), uHatA: u(0), uBass: u(0), uBassR: u(1.8), uWob: u(0),
     uChord: u(0), uChordA: u(0), uEcho: u(0), uEchoA: u(0), uEchoR: u(1.5), uSiren: u(0), uSirenA: u(0), uDrone: u(0), uPlumeA: u(0), uPlumeB: u(0), uFlash: u(0),
   }, shared);
   const V = Object.assign({
@@ -180,6 +181,8 @@ function create() {
     if (first) { col.bg.copy(col.bgT); col.pri.copy(col.priT); col.acc.copy(col.accT); first = false; }
   }
   function resize(w, h) { portrait = w / h < 1; }
+  // A change of quality as it stands: the canvas at its new size, its picture kept.
+  function quality(T, canvas) { paint.size = T && T.name === 'LOW' ? [768, 384] : [1024, 512]; if (canvas) canvas.resize(paint.size[0], paint.size[1]); }
 
   function update(fs, dt) {
     const F = fs.future, X = fs.fx, N = fs.notes, Vs = F.visitors, D = fs.dna, red = ctx.reduced;
@@ -199,8 +202,9 @@ function create() {
     const inb = F.inBreakdown * (1 - ten), third = Math.min(fs.thirdF, 2);
     const washed = Math.max(0, (F.washDissolve - 0.4) / 0.6);
     // The return: how big it was, and how long ago in seconds.
-    if (F.dropAge < 8) dropW = F.dropImpact / Math.exp(-F.dropAge * 0.22);
-    const since = F.dropAge < 1e8 ? F.dropAge * sps : 1e9, hit = since < 30 ? dropW : 0;
+    // (From the score's own position: the same joined late, and across a
+    // change of tempo.)
+    const since = F.dropSecs, hit = since < 30 ? F.dropW : 0;
 
     // ---- the flow ----
     A.uT.value = t; V.uT.value = t;
@@ -219,6 +223,7 @@ function create() {
     // ---- the light ----
     A.uFeed.value = 1.1 * ((0.55 + 0.6 * fs.dyn) * (1 - 0.55 * inb) * (1 - 0.5 * F.hollow) * (sparse ? 0.6 : 1) * (0.25 + 0.75 * live) + 0.5 * F.peak + X.swell)
       * (1 - quiet) * (1 - 0.7 * breath) * (1 - 0.6 * X.spaceChop);
+    A.uArms.value = tw === 'split' ? 2 : 1;
     A.uFeedR.value = 1.4 - 0.45 * ten + 0.25 * inb + (scale > 1.2 ? 0.25 : 0);
     A.uKick.value = 2.2 * N.kickImpact * N.kickImpact * live * (1 - 0.4 * F.half);
     A.uSnare.value = 3 * N.snareCrack * N.snareCrack * live * (arcy ? 1.5 : 1);
@@ -269,7 +274,7 @@ function create() {
     V.uFrost.value = X.cloudFreeze;
   }
 
-  return { paint, init, applySignature, update, resize, dispose() {} };
+  return { paint, init, applySignature, update, resize, quality, dispose() {} };
 }
 
 export default { id: 'gravity_light', name: 'Gravity Well (painted)', genre: 'Dubstep and grime', painted: true, create };

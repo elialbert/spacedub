@@ -1,0 +1,241 @@
+// The visualizer's worlds in a real browser, on the harness
+// (panel/static/viz/dev.html: the fixture score, no engine, no sound, so
+// no build is needed first).
+//
+//   node web/test/viz-harness.mjs
+//   SHOTS=folder   keeps pictures of what it saw
+//
+// Headless Chrome with its sound switched off and WebGL drawn in software,
+// through the DevTools protocol. It looks at what cannot be seen from
+// Node: that every shader of the Wells compiles, what is drawn at what
+// size, a change of quality made live (down and back up, the picture
+// kept), a lost context coming back, reduced motion, a phone held
+// upright, and that dispose leaves nothing.
+//
+// Software WebGL says whether a thing is right and nothing about how fast
+// it is: no time is judged here.
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.join(here, '../../panel/static');
+const shots = process.env.SHOTS || '';
+if (shots) fs.mkdirSync(shots, { recursive: true });
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
+const server = http.createServer((req, res) => {
+  const f = path.join(root, path.normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)));
+  if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+  fs.createReadStream(f).pipe(res);
+});
+await new Promise(ok => server.listen(0, '127.0.0.1', ok));
+const base = `http://127.0.0.1:${server.address().port}/viz/dev.html`;
+const chromeBin = process.env.CHROME || ['google-chrome', 'chromium', 'chromium-browser'].find(b => (process.env.PATH || '').split(':').some(d => fs.existsSync(path.join(d, b))));
+if (!chromeBin) { console.error('no Chrome found: set CHROME'); process.exit(2); }
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'spacedub-vizh-'));
+const chrome = spawn(chromeBin, [
+  '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+  '--disable-audio-output', '--mute-audio',
+  '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
+  '--no-first-run', '--no-default-browser-check', 'about:blank',
+], { stdio: ['ignore', 'ignore', 'pipe'] });
+let wsUrl = '';
+await new Promise((ok, no) => {
+  const t = setTimeout(() => no(new Error('Chrome did not start')), 20000);
+  chrome.stderr.on('data', d => { const m = String(d).match(/DevTools listening on (ws:\/\/\S+)/); if (m) { wsUrl = m[1]; clearTimeout(t); ok(); } });
+});
+const targets = await (await fetch(`http://127.0.0.1:${new URL(wsUrl).port}/json`)).json();
+const ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl);
+await new Promise(ok => ws.addEventListener('open', ok));
+let seq = 0;
+const waiting = new Map(), errors = [];
+ws.addEventListener('message', e => {
+  const m = JSON.parse(e.data);
+  if (m.id && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); }
+  else if (m.method === 'Runtime.exceptionThrown') errors.push('exception: ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text));
+  else if (m.method === 'Runtime.consoleAPICalled' && (m.params.type === 'error' || m.params.type === 'warning')) errors.push('console: ' + m.params.args.map(a => a.value ?? a.description).join(' ').slice(0, 600));
+});
+const cdp = (method, params = {}) => new Promise(ok => { const id = ++seq; waiting.set(id, ok); ws.send(JSON.stringify({ id, method, params })); });
+async function js(expr) {
+  const r = await cdp('Runtime.evaluate', { expression: `(async () => { ${expr} })()`, awaitPromise: true, returnByValue: true });
+  if (r.result.exceptionDetails) throw new Error('in the page: ' + (r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text));
+  return r.result.result.value;
+}
+const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+async function until(expr, ms = 30000, what = expr) {
+  const t0 = Date.now();
+  for (;;) {
+    const v = await js(`return (${expr});`);
+    if (v) return v;
+    if (Date.now() - t0 > ms) throw new Error('timed out waiting for: ' + what);
+    await sleep(150);
+  }
+}
+async function shot(name) {
+  if (!shots) return;
+  const r = await cdp('Page.captureScreenshot', { format: 'png' });
+  fs.writeFileSync(path.join(shots, name + '.png'), Buffer.from(r.result.data, 'base64'));
+}
+let failed = 0;
+const check = (ok, what, detail = '') => { console.log((ok ? 'ok    ' : 'FAIL  ') + what + (detail ? ': ' + detail : '')); if (!ok) failed++; };
+await cdp('Runtime.enable'); await cdp('Page.enable');
+const size = (w, h, dpr = 1, mobile = false) => cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: dpr, mobile });
+// The harness at a moment, its frames played and the picture held.
+const open = async query => {
+  errors.length = 0;
+  await cdp('Page.navigate', { url: base + '?ui=0&' + query });
+  await until(`window.viz && window.viz.ready`, 40000, 'the harness: ' + query);
+};
+const frames = n => until(`window.viz.stats().drawn >= ${n}`, 240000, n + ' frames');
+const stats = () => js(`return window.viz.stats();`);
+// How much of the picture is lit, and whether it is all one value: read
+// from a screenshot's bytes would need a decoder, so the page reads its
+// own canvas, once, here and never in a loop that is timed.
+const lit = () => js(`const c = document.querySelector('canvas'), t = document.createElement('canvas'); t.width = 64; t.height = 36;
+  await new Promise(r => requestAnimationFrame(r));
+  const g = t.getContext('2d'); g.drawImage(c, 0, 0, 64, 36); const d = g.getImageData(0, 0, 64, 36).data;
+  let sum = 0, max = 0; for (let i = 0; i < d.length; i += 4) { const v = d[i] + d[i + 1] + d[i + 2]; sum += v; if (v > max) max = v; }
+  return { mean: sum / (64 * 36 * 3), max: max / 3 };`);
+
+// STILLS="name|query;name|query" SHOTS=folder [SIZE=1280x720]: only
+// pictures, each played into its bar and held (scripts/viz-shot.sh).
+if (process.env.STILLS) {
+  const [w, h] = (process.env.SIZE || '1280x720').split('x').map(Number);
+  await size(w, h);
+  for (const one of process.env.STILLS.split(';')) {
+    const [name, query] = one.split('|');
+    await open(query);
+    await frames(+(process.env.FRAMES || 95));
+    await js(`await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return true;`);
+    await shot(name);
+    if (errors.length) console.log(name + ': ' + errors.slice(0, 3).join(' | '));
+  }
+  ws.close(); chrome.kill(); server.close();
+  try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) {}
+  process.exit(0);
+}
+try {
+  await size(960, 540);
+
+  // ---- the tide: it compiles, and is drawn once at the screen's pixels ----
+  await open('world=gravity_tide&preset=dubstep&bar=18.55&tier=2&stats=1');
+  await frames(100);
+  let s = await stats();
+  console.log(`      (software: a frame here is about ${s.p50.toFixed(0)} ms, ${s.stalls} over a quarter second)`);
+  check(errors.length === 0, 'the tide loads and every shader compiles', errors.slice(0, 2).join(' | '));
+  check(s.world === 'gravity_tide' && s.direct && s.scene[0] === s.out[0] && s.scene[1] === s.out[1], 'it is drawn at the pixels it is shown at', `${s.scene.join('x')} for ${s.out.join('x')}`);
+  check(s.field && s.field[0] === 768 && s.field[1] === 384, 'its canvas is 768 by 384 at the top tier', s.field && s.field.join('x'));
+  check(s.looks[0] === 'Clear' && s.lookMix === 0, 'no look is laid on it until one is chosen');
+  check(s.calls > 0 && s.calls <= 11, 'a frame of it is at most eleven draws (the old painted one was thirteen)', `${s.calls}`);
+  let l = await lit();
+  check(l.max > 60 && l.mean > 2 && l.mean < 90, 'there is a picture, and most of it is dark', `mean ${l.mean.toFixed(1)}, brightest ${l.max.toFixed(0)} of 255`);
+  await shot('tide');
+
+  // ---- quality, live: down, and back up, the same world throughout ----
+  const before = await js(`window.__w = window.viz.world; window.__p = window.viz.info().programs; return window.viz.info().programs;`);
+  await js(`window.viz.setTier(0); return true;`);
+  await sleep(600);
+  s = await stats();
+  check(s.tier === 'LOW' && s.field[0] === 512 && s.field[1] === 256, 'LOW: the canvas is smaller, at once', `${s.field.join('x')}, out ${s.out.join('x')}`);
+  l = await lit();
+  check(l.max > 60, 'and its picture was kept', `brightest ${l.max.toFixed(0)}`);
+  await js(`window.viz.setTier(2); return true;`);
+  await sleep(600);
+  s = await stats();
+  const after = await js(`return window.viz.info().programs;`);
+  check(s.tier === 'HIGH' && s.field[0] === 768 && after === before && await js(`return window.viz.ready;`), 'HIGH again, with no shader compiled and no reload', `${after} programs before and after, ${s.tier}, ${s.field.join('x')}`);
+  check(errors.length === 0, 'and no error on the way', errors.slice(0, 2).join(' | '));
+
+  // ---- a lost context comes back ----
+  await js(`const gl = document.querySelector('canvas').getContext('webgl2'); window.__lose = gl.getExtension('WEBGL_lose_context'); window.__lose.loseContext(); return true;`);
+  await sleep(500);
+  errors.length = 0;
+  await js(`window.__lose.restoreContext(); return true;`);
+  await sleep(2500);
+  l = await lit();
+  check(l.max > 60, 'after a lost context the picture is back', `brightest ${l.max.toFixed(0)}` + (errors.length ? ' | ' + errors[0] : ''));
+
+  // ---- the moments the score is about, each a picture and no error ----
+  for (const [name, q] of [['kick', 'bar=17.03'], ['build', 'bar=31.9'], ['return', 'bar=32.15'], ['fake', 'bar=44.08'], ['real', 'bar=44.58'], ['throw', 'bar=10.6'], ['wash', 'bar=66'], ['grey', 'bar=33&gray=1']]) {
+    await open(`world=gravity_tide&preset=dubstep&tier=1&${q}`);
+    await frames(95);
+    l = await lit();
+    check(errors.length === 0 && l.max > 25, `the tide at the ${name}`, `mean ${l.mean.toFixed(1)}, brightest ${l.max.toFixed(0)}` + (errors.length ? ' | ' + errors[0] : ''));
+    await shot('tide-' + name);
+  }
+  // Three presets, in grey: not the same picture.
+  const greys = [];
+  for (const p of ['deep+140', 'grime+hook', 'dubstep+wobble']) {
+    await open(`world=gravity_tide&preset=${p}&tier=1&bar=20&gray=1`);
+    await frames(95);
+    greys.push((await lit()).mean);
+    await shot('tide-grey-' + p.replace('+', '-'));
+  }
+  check(errors.length === 0 && new Set(greys.map(g => g.toFixed(1))).size === 3, 'three presets of the family are three pictures, without colour', greys.map(g => g.toFixed(1)).join(', '));
+
+  // ---- a look chosen by hand is still laid on it ----
+  await open('world=gravity_tide&preset=dubstep&bar=18.55&tier=1&look=2');
+  await frames(95);
+  s = await stats();
+  check(s.looks[0] === 'Oil' && errors.length === 0, 'a look chosen by hand is laid on it', s.looks[0] + ', ' + s.calls + ' draws');
+  await shot('tide-oil');
+
+  // ---- reduced motion, a phone upright, and the knobs ----
+  await open('world=gravity_tide&preset=dubstep&bar=17.03&tier=1&reduced=1');
+  await frames(95);
+  l = await lit();
+  check(errors.length === 0 && l.max > 40, 'with reduced motion it draws', `brightest ${l.max.toFixed(0)}`);
+  await size(390, 844, 2, true);
+  await open('world=gravity_tide&preset=dubstep&bar=18.55&tier=1&soft=0.9&motion=0.4&detail=1.4&pin=1');
+  await frames(95);
+  s = await stats(); l = await lit();
+  check(errors.length === 0 && l.max > 40 && s.out[1] > s.out[0], 'a phone held upright, with the three dials moved and the composition pinned', `${s.out.join('x')}, brightest ${l.max.toFixed(0)}`);
+  await shot('tide-phone');
+  await size(960, 540);
+
+  // ---- the other two Wells still stand ----
+  await open('world=gravity_light&preset=dubstep&bar=33&tier=2');
+  await frames(95);
+  s = await stats(); l = await lit();
+  check(errors.length === 0 && s.painted && !s.direct && l.max > 40, 'the painted Well draws', `out ${s.out.join('x')}, world ${s.scene.join('x')}, brightest ${l.max.toFixed(0)}`);
+  await js(`window.viz.setTier(0); return true;`);
+  await sleep(500);
+  s = await stats();
+  check(s.field[0] === 768 && errors.length === 0, 'and its canvas follows a change of quality', s.field.join('x'));
+  await open('world=gravity_well&preset=dubstep&bar=33&tier=2');
+  await frames(95);
+  s = await stats(); l = await lit();
+  check(errors.length === 0 && !s.painted && s.holeSteps === 56 && l.max > 40, 'the Well of solid things draws', `${s.holeSteps} steps, msaa ${s.samples}`);
+  await js(`window.viz.setTier(0); return true;`);
+  await until(`window.viz.ready && window.viz.stats().holeSteps === 24`, 30000, 'the Well rebuilt for LOW');
+  await sleep(800);
+  l = await lit();
+  check(errors.length === 0 && l.max > 40, 'and a change of quality rebuilds it for its tier (its steps and its counts too)', `24 steps, brightest ${l.max.toFixed(0)}`);
+
+  // ---- what the harness can leave out ----
+  await open('world=gravity_tide&preset=dubstep&bar=18.55&tier=1&off=bloom,field,slice');
+  await frames(95);
+  s = await stats();
+  check(errors.length === 0 && s.fieldSteps === 0 && s.calls <= 6, 'stages can be left out one at a time', `${s.calls} draws without the glow and the canvas`);
+  await open('world=gravity_tide&preset=dubstep&bar=18.55&tier=1&off=raw');
+  await frames(95);
+  l = await lit();
+  check(errors.length === 0 && l.max > 40, 'and the world shown with nothing of the optics');
+
+  // ---- dispose ----
+  await js(`window.viz.dispose(); return true;`);
+  check(await js(`return !document.querySelector('canvas');`), 'dispose leaves no canvas');
+} catch (e) {
+  console.log('FAIL  ' + e.message);
+  if (errors.length) console.log('      ' + errors.slice(0, 5).join(' | '));
+  failed++;
+  try { await shot('failed'); } catch (x) {}
+}
+ws.close(); chrome.kill(); server.close();
+try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) {}
+console.log(failed ? `${failed} failed` : 'all passed');
+process.exit(failed ? 1 : 0);

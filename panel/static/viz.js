@@ -116,12 +116,15 @@ function metersOn(on) {
 
 // ---- the layer ----
 let isOpen = false, gen = 0, root = null, engine = null, lib = null, bar = null, hideT = 0, wake = null, poll = 0, focusWas = null, worldKey = '';
-let pin = 'auto', lookPin = 'auto', softPin = 0.5;
-try { pin = localStorage.getItem('sd_viz_world') || 'auto'; lookPin = localStorage.getItem('sd_viz_look') || 'auto'; const sv = localStorage.getItem('sd_viz_soft2'); if (sv !== null && isFinite(+sv)) softPin = +sv; } catch (e) {}
+let pin = 'auto', lookPin = 'auto', softPin = 0.5, motionPin = 1, detailPin = 1, compPin = false;
+const STATS = /[?&]vizstats(=1|&|$)/.test(location.search);
+try { pin = localStorage.getItem('sd_viz_world') || 'auto'; lookPin = localStorage.getItem('sd_viz_look') || 'auto'; const sv = localStorage.getItem('sd_viz_soft2'); if (sv !== null && isFinite(+sv)) softPin = +sv;
+  const mv = localStorage.getItem('sd_viz_motion'), dv = localStorage.getItem('sd_viz_detail');
+  if (mv !== null && isFinite(+mv)) motionPin = +mv; if (dv !== null && isFinite(+dv)) detailPin = +dv; } catch (e) {}
 
 const CSS = `
 #vizRoot { position: fixed; inset: 0; z-index: 50; background: #030505; touch-action: none; overflow: hidden; }
-#vizBar { position: absolute; left: 0; right: 0; top: 0; display: flex; gap: 8px; align-items: center; padding: calc(10px + env(safe-area-inset-top)) 12px 18px;
+#vizBar { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: calc(10px + env(safe-area-inset-top)) 12px 18px;
   opacity: 0; pointer-events: none; transition: opacity .22s; background: linear-gradient(#000a, #0000); z-index: 2; }
 #vizBar.on, #vizBar:focus-within { opacity: 1; pointer-events: auto; }
 #vizBar button, #vizBar select { font: 600 11px/1 system-ui, sans-serif; letter-spacing: .1em; color: #dfe6e0; background: #ffffff14; border: 1px solid #ffffff2e; border-radius: 99px;
@@ -131,7 +134,10 @@ const CSS = `
 #vizBar button:hover, #vizBar select:hover { background: #ffffff26; }
 #vizBar .sp { flex: 1; }
 #vizBar .ms { font: 500 10px/1 ui-monospace, monospace; color: #dfe6e099; white-space: nowrap; }
-#vizBar input[type=range] { width: 18vw; max-width: 120px; min-width: 56px; accent-color: #9fc9b4; }
+#vizBar input[type=range] { width: 14vw; max-width: 96px; min-width: 48px; accent-color: #9fc9b4; }
+#vizBar label { display: flex; gap: 5px; align-items: center; font: 600 9px/1 system-ui, sans-serif; letter-spacing: .1em; color: #dfe6e0aa; text-transform: uppercase; }
+#vizBar button[aria-pressed=true] { background: #9fc9b455; border-color: #9fc9b4; }
+#vizStats { position: absolute; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); margin: 0; font: 10px/1.35 ui-monospace, monospace; color: #cde; background: #0009; padding: 6px 8px; border-radius: 6px; white-space: pre-wrap; pointer-events: none; z-index: 2; max-width: 94vw; }
 #vizOpen { font: 600 12px system-ui, sans-serif; letter-spacing: .08em; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line, #333); color: var(--dim, #999); background: none; cursor: pointer; margin-left: 6px; }
 #vizOpen:hover { color: #46c08a; border-color: #46c08a; }
 html.viz-open { overflow: hidden; }
@@ -180,13 +186,19 @@ function tick() {
   const pb = document.getElementById('vizPlay');
   // What a frame costs here, for saying so: nothing of it was ever measured on his screens.
   const ms = document.getElementById('vizMs');
-  if (ms && engine && engine.webgl) ms.textContent = engine.tier + ' ' + engine.frameMs.toFixed(1) + ' ms';
+  if (ms && engine && engine.webgl) {
+    // The middle frame and the slow one in twenty, and the share that came late.
+    const s = engine.stats();
+    ms.textContent = s.tier + ' ' + s.p50.toFixed(1) + '/' + s.p95.toFixed(1) + ' ms ' + (100 * s.missedShare).toFixed(1) + '% late';
+    const box = document.getElementById('vizStats');
+    if (box) box.textContent = engine.statsText();
+  }
   if (pb) { const on = playing(); pb.textContent = on ? '\u25A0' : '\u25B6'; pb.setAttribute('aria-label', on ? 'Stop' : 'Start'); }
 }
 
 async function open() {
   if (isOpen) return;
-  isOpen = true;
+  isOpen = true; compPin = false;
   const mine = ++gen;
   focusWas = document.activeElement;
   root = el('div'); root.id = 'vizRoot';
@@ -202,10 +214,26 @@ async function open() {
   const lsel = el('select'); lsel.id = 'vizLook'; lsel.setAttribute('aria-label', 'Look');
   const soft = el('input'); soft.id = 'vizSoft'; soft.type = 'range'; soft.min = '0'; soft.max = '1'; soft.step = '0.05'; soft.value = String(softPin); soft.setAttribute('aria-label', 'Softness'); soft.title = 'Softness';
   soft.oninput = () => { softPin = +soft.value; try { localStorage.setItem('sd_viz_soft2', String(softPin)); } catch (x) {} if (engine) engine.setSoft(softPin); wakeBar(); };
-  bar.appendChild(back); bar.appendChild(sel); bar.appendChild(lsel); bar.appendChild(soft); const ms = el('span', 'ms'); ms.id = 'vizMs'; ms.title = 'The quality tier, and a frame\'s milliseconds (16.7 is sixty a second)';
+  // Three dials that are three decisions: how soft the forms, how much
+  // moves, how much fine detail. And PIN, which holds the composition
+  // (where the eye stands, what fills the frame) where it is.
+  const dial = (id, name, min, max, get, set) => {
+    const l = el('label', '', name), r = el('input'); r.id = id; r.type = 'range'; r.min = String(min); r.max = String(max); r.step = '0.05'; r.value = String(get()); r.setAttribute('aria-label', name); r.title = name;
+    r.oninput = () => { set(+r.value); wakeBar(); };
+    l.appendChild(r); return l;
+  };
+  const softL = el('label', '', 'soft'); softL.appendChild(soft);
+  const motion = dial('vizMotion', 'motion', 0, 1.5, () => motionPin, v => { motionPin = v; try { localStorage.setItem('sd_viz_motion', String(v)); } catch (x) {} if (engine) engine.setMotion(v); });
+  const detail = dial('vizDetail', 'detail', 0, 1.5, () => detailPin, v => { detailPin = v; try { localStorage.setItem('sd_viz_detail', String(v)); } catch (x) {} if (engine) engine.setDetail(v); });
+  const pinB = el('button', '', 'PIN'); pinB.id = 'vizPin'; pinB.title = 'Hold this composition'; pinB.setAttribute('aria-pressed', 'false');
+  pinB.onclick = () => { compPin = !compPin; pinB.setAttribute('aria-pressed', String(compPin)); if (engine) engine.setPin(compPin); wakeBar(); };
+  bar.appendChild(back); bar.appendChild(sel); bar.appendChild(lsel); bar.appendChild(softL); bar.appendChild(motion); bar.appendChild(detail); bar.appendChild(pinB); const ms = el('span', 'ms'); ms.id = 'vizMs'; ms.title = 'The quality tier, and a frame\'s milliseconds (16.7 is sixty a second)';
   bar.appendChild(el('span', 'sp')); bar.appendChild(ms); bar.appendChild(play);
   if (root.requestFullscreen) bar.appendChild(full);
   root.appendChild(bar);
+  // /?vizstats: what is drawn at what size and what it costs, left on the
+  // picture for reading out from a phone.
+  if (STATS) { const box = el('pre'); box.id = 'vizStats'; root.appendChild(box); }
   document.body.appendChild(root);
   document.documentElement.classList.add('viz-open');
   root.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') wakeBar(); });
@@ -225,14 +253,14 @@ async function open() {
     sel.value = pin; if (sel.value !== pin) { pin = 'auto'; sel.value = 'auto'; }
     sel.onchange = () => { pin = sel.value; try { localStorage.setItem('sd_viz_world', pin); } catch (e) {} worldKey = ''; choose(); sel.blur(); };
     const q = new URLSearchParams(location.search);
-    const e = await eng.createEngine(root, source, { forceFallback: q.get('vizfallback') === '1', tier: q.has('viztier') ? +q.get('viztier') : undefined, maxTier: q.has('viztier') ? +q.get('viztier') : undefined });
+    const e = await eng.createEngine(root, source, { stats: STATS, forceFallback: q.get('vizfallback') === '1', tier: q.has('viztier') ? +q.get('viztier') : undefined, maxTier: q.has('viztier') ? +q.get('viztier') : undefined });
     if (mine !== gen || !isOpen) { e.dispose(); return; }   // a late engine is nobody's: let go of it
     lsel.appendChild(new Option('Looks: each in turn', 'auto'));
     e.looks.forEach((n, i) => lsel.appendChild(new Option(n, String(i))));
     lsel.value = lookPin; if (lsel.value !== lookPin) { lookPin = 'auto'; lsel.value = 'auto'; }
     const setLook = () => e.setLook(lookPin === 'auto' ? -1 : +lookPin);
     lsel.onchange = () => { lookPin = lsel.value; try { localStorage.setItem('sd_viz_look', lookPin); } catch (x) {} setLook(); lsel.blur(); };
-    setLook(); e.setSoft(softPin);
+    setLook(); e.setSoft(softPin); e.setMotion(motionPin); e.setDetail(detailPin); e.setPin(compPin);
     engine = e; worldKey = ''; scoreShown = null; scoreDirty = true;
     window.spacedubViz.engine = e;
     tick();

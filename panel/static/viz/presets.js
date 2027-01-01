@@ -18,6 +18,10 @@ export const WORLDS = [
   // The rebuild's first world (STATE.md): the Well as light on a canvas,
   // beside the one above for Eli to compare. No preset chooses it.
   { id: 'gravity_light', name: 'Gravity Well (painted)', genre: 'Dubstep and grime', as: 'gravity_well', load: () => import('./worlds/08b_gravity_light.js') },
+  // The shot CRITIQUE.md asks for, beside both of the above: the same hole
+  // seen across a tide, with a near fold and each voice a shape. No preset
+  // chooses it until Eli has seen it move.
+  { id: 'gravity_tide', name: 'Gravity Well (tide)', genre: 'Dubstep and grime', as: 'gravity_well', load: () => import('./worlds/08c_gravity_tide.js') },
   { id: 'solar_sound_system', name: 'Solar Sound System', genre: 'Dancehall', as: 'zion_orbital', load: () => import('./worlds/09_solar_sound_system.js') },
   { id: 'anechoic_lab', name: 'Anechoic Lab', genre: 'Playgrounds', as: 'zion_orbital', load: () => import('./worlds/10_anechoic_lab.js') },
 ];

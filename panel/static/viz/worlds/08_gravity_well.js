@@ -23,6 +23,8 @@ const COMMON = `
 #define TAU 6.2831853
 uniform float uTime, uRs, uVoid, uFog, uOrbT;
 uniform vec3 uBg, uPrimary, uAccent, uTint2;
+// (A square, and not pow(x, 2.0): pow of a negative number is not defined.)
+float sq(float x){ return x * x; }
 // The colour drifts: the primary, its neighbour in hue, and the accent.
 vec3 drift(float f){ f = clamp(f, 0.0, 1.0); return f < 0.5 ? mix(uPrimary, uTint2, f * 2.0) : mix(uTint2, mix(uTint2, uAccent, 0.6), f * 2.0 - 1.0); }
 float hash11(float n){ return fract(sin(n * 127.1 + 1.7) * 43758.5453); }
@@ -52,12 +54,12 @@ uniform float uDepth, uPull, uShock, uShockR, uLean, uWob, uWobM, uWobPh, uSprin
 vec3 sheetPos(float r, float th){
   float seg = TAU / 24.0, a = mod(th, seg) - seg * 0.5;
   r *= mix(1.0, cos(seg * 0.5) / cos(a), uFacet);
-  float g = exp(-pow((r - uShockR) / 3.4, 2.0));
+  float g = exp(-sq((r - uShockR) / 3.4));
   float rr = r * (1.0 - uPull * 0.38 * exp(-r / 30.0)) + uShock * 1.5 * g;
   float y = -Y0 - uDepth * 13.0 / (1.0 + rr * 0.3);
   y += uShock * 2.6 * g * sin((r - uShockR) * 0.85);
   y -= uKick * 0.9 * exp(-r * r / 70.0);
-  y += uWob * 1.0 * sin(uWobM * th - uWobPh + r * 0.35) * exp(-pow((r - 9.0) / 10.0, 2.0));
+  y += uWob * 1.0 * sin(uWobM * th - uWobPh + r * 0.35) * exp(-sq((r - 9.0) / 10.0));
   y += uSpring * 0.32 * sin(r * 2.4) * exp(-r / 34.0);
   y += uRimLift * 5.0 * smoothstep(10.0, 52.0, r) * smoothstep(10.0, 52.0, r);
   y += uWash * 1.2 * sin(r * 0.21 + th * 3.0 + uTime * 0.3);
@@ -82,7 +84,7 @@ varying vec3 vW; varying vec2 vP; varying float vR, vClear;
 // A line at every whole number of x, px wide, and gone before it can shimmer.
 float line(float x, float w){
   float fw = fwidth(x), d = abs(fract(x - 0.5) - 0.5), sg = max(w, fw * 2.2);
-  return exp(-d * d / (sg * sg)) * min(1.0, 1.3 * w / sg) * smoothstep(0.7, 0.3, fw);
+  return exp(-d * d / (sg * sg)) * min(1.0, 1.3 * w / sg) * (1.0 - smoothstep(0.3, 0.7, fw));
 }
 float ring(float r, float at, float w){ float d = (r - at) / w; return exp(-d * d); }
 void main(){
@@ -96,15 +98,15 @@ void main(){
   float cf = 0.5 + 0.5 * sin(th * 2.0 + log(r) * 2.2 - uTime * 0.33 + 1.8 * sin(uTime * 0.11 + r * 0.09));
   vec3 cA = drift(cf), cB = drift(cf * 0.6 + 0.4);
   // Eight bars out the lattice lets go from the outside in.
-  float keep = smoothstep(1.0, 0.0, (r - mix(RMAX, 13.0, uApproach)) / 9.0);
+  float keep = (1.0 - smoothstep(0.0, 1.0, (r - mix(RMAX, 13.0, uApproach)) / 9.0));
   float rim = smoothstep(RMAX * 0.98, RMAX * 0.45, r) * smoothstep(RIN, RIN + 0.9, r);
   float deep = exp(-r / 6.0);
   float every = 1.0 - smoothstep(0.1, 0.6, abs(mod(floor(ringI + 0.5), 4.0)));
   float gate = 1.0 - uChop * smoothstep(-0.2, 0.2, sin(merI * 3.14159));
-  vec3 col = cA * (lr * (0.10 + 0.24 * deep) + lm * (0.065 + 0.14 * deep) * (1.0 + 3.2 * uTaut * smoothstep(60.0, 4.0, r))) * uLat * gate;
+  vec3 col = cA * (lr * (0.10 + 0.24 * deep) + lm * (0.065 + 0.14 * deep) * (1.0 + 3.2 * uTaut * (1.0 - smoothstep(4.0, 60.0, r)))) * uLat * gate;
   float flow = 0.6 + 0.4 * sin(vP.x * 34.0 - uTime * 0.6 + 2.0 * sin(th * 3.0 + uTime * 0.17));
   col += cB * (0.010 + 0.075 * deep + 0.028 * exp(-r / 18.0)) * flow * uLat;
-  col += uAccent * lr * every * 0.16 * uChord * uLat * smoothstep(40.0, 6.0, r);
+  col += uAccent * lr * every * 0.16 * uChord * uLat * (1.0 - smoothstep(6.0, 40.0, r));
   // The kick: a ring of pressure walking out across the plate.
   col += uPrimary * (lr + 0.6 * lm + 0.04) * ring(r, uKickR, 2.2) * uKick * 0.55 * uLat;
   // A throw, and its repeats behind it, each smaller.
@@ -118,15 +120,15 @@ void main(){
   col += uPrimary * (lr + lm) * 0.12 * uShock * smoothstep(uShockR, uShockR - 26.0, r);
   // A fakeout: one fracture down a single meridian, and no wave.
   float cm = abs(merI - floor(uMers * 0.31) - 0.0);
-  col += uAccent * uCrack * exp(-cm * cm / 0.09) * smoothstep(30.0, 3.0, r) * 1.2;
+  col += uAccent * uCrack * exp(-cm * cm / 0.09) * (1.0 - smoothstep(3.0, 30.0, r)) * 1.2;
   // The visitors that live on the plate.
   float sw = pow(max(0.0, cos(th - uSirenA)), 24.0);
-  col += uAccent * uSiren * sw * (0.05 + 0.7 * lr + 0.25 * lm) * smoothstep(70.0, 5.0, r);
+  col += uAccent * uSiren * sw * (0.05 + 0.7 * lr + 0.25 * lm) * (1.0 - smoothstep(5.0, 70.0, r));
   col += uAccent * uPerc * ring(r, uPercR, 0.8) * (0.25 + lm);
   col += uPrimary * uDrone * (0.10 * exp(-r / 4.5) + 0.35 * lr * exp(-r / 9.0)) * (0.75 + 0.25 * sin(uTime * 0.9 - r * 0.8));
   col += vec3(1.0, 0.8, 0.55) * uVoice * lr * 0.25 * exp(-r / 12.0) * (0.5 + 0.5 * sin(ringI * TAU * 0.5 - uTime * 3.0));
   // Frost: the cells hold a light while the cloud is frozen.
-  col += mix(uAccent, vec3(1.0), 0.4) * uFreeze * smoothstep(0.6, 0.95, cell) * (lr + lm + 0.05) * 0.35 * smoothstep(50.0, 6.0, r);
+  col += mix(uAccent, vec3(1.0), 0.4) * uFreeze * smoothstep(0.6, 0.95, cell) * (lr + lm + 0.05) * 0.35 * (1.0 - smoothstep(6.0, 50.0, r));
   col += uPrimary * uGhost * (lr + lm) * 0.10 * (1.0 - deep);
   col *= keep * rim * exp(-dist * uFog) * vClear * (1.0 - 0.97 * uVoid);
   gl_FragColor = vec4(col, 1.0);
@@ -160,7 +162,7 @@ void main(){
   // Off the plate: the wash lifts it, the return throws it, and what is
   // near enough goes round and in.
   float lift = uSandLift * (2.0 + 16.0 * aS.w) * (0.4 + 0.6 * sin(uTime * 0.3 + aS.z * 40.0) * 0.5 + 0.3);
-  w.y += lift + uShockLift * aS.w * 2.5 * exp(-pow((r - uShockR) / 4.0, 2.0)) + 0.05;
+  w.y += lift + uShockLift * aS.w * 2.5 * exp(-sq((r - uShockR) / 4.0)) + 0.05;
   vec4 mv = viewMatrix * vec4(w, 1.0);
   float dist = -mv.z;
   float tw = 0.55 + 0.45 * sin(uTime * (1.0 + 3.0 * aS.w) + aS.z * 90.0);
@@ -204,11 +206,11 @@ vec4 discAt(vec3 p, vec3 v){
   float n2 = dnoise(vec2(rn + 7.3, A + om * (c2 - 0.5) * 65.0 + uSpin * 0.45), 24.0);
   float n = mix(n1, n2, abs(2.0 * c1 - 1.0));
   float grooves = 0.62 + 0.38 * sin(r * 4.6 + n * 5.0);
-  float edge = smoothstep(-0.05, 0.02, x) * smoothstep(1.0, 0.72, x);
+  float edge = smoothstep(-0.05, 0.02, x) * (1.0 - smoothstep(0.72, 1.0, x));
   float hot = exp(-x * span * 2.2) * uHot;
   float body = pow(max(1.0 - x, 0.0), 1.7) * (0.25 + 0.95 * n * grooves) * (1.0 - 0.5 * uSmear) + 0.3 * uSmear * (1.0 - x);
   // A throw is heard in the ring too.
-  body += uEcho * 0.8 * exp(-pow((r - uDin - mod(uEchoR * 0.25, span + 2.0)) / 0.25, 2.0));
+  body += uEcho * 0.8 * exp(-sq((r - uDin - mod(uEchoR * 0.25, span + 2.0)) / 0.25));
   float em = edge * (hot * 2.2 + body);
   // What comes toward the eye is brighter than what goes away.
   vec3 tang = normalize(vec3(-p.z, 0.0, p.x));
@@ -254,18 +256,18 @@ void main(){
   float ang_ = atan(dot(pc, uCamU), dot(pc, uCamR));
   // The photon ring: light that went once round before it left, as a soft band.
   float hw = 0.13 + fw;
-  float hl = exp(-pow((b - 2.74) / hw, 2.0)) * 0.55;
+  float hl = exp(-sq((b - 2.74) / hw)) * 0.55;
   vec3 white = mix(uPrimary, vec3(1.0), 0.62);
   col += white * hl * uHair * 1.5;
   col += drift(0.5 + 0.5 * sin(ang_ * 2.0 + uTime * 0.3)) * out_ * (uHair * 0.10 * exp(-(b - 2.6) * 1.1) + (uHair + uDisc) * 0.022 * exp(-(b - 2.6) * 0.28) * smoothstep(RB, RB * 0.55, bw));
   // A fakeout: a crescent of the ring shows, and no more.
   float ang = ang_;
   float cres = pow(max(0.0, cos(ang - 0.5)), 3.0);
-  col += mix(uAccent, vec3(1.0), 0.4) * uCrack * cres * out_ * (exp(-pow((b - 2.75) / (0.09 + fw), 2.0)) * 2.4 + 0.25 * exp(-(b - 2.6) * 2.2));
+  col += mix(uAccent, vec3(1.0), 0.4) * uCrack * cres * out_ * (exp(-sq((b - 2.75) / (0.09 + fw))) * 2.4 + 0.25 * exp(-(b - 2.6) * 2.2));
   // A voice: rings that walk out from the edge of the shadow.
   col += vec3(1.0, 0.8, 0.55) * uVoice * out_ * 0.16 * exp(-(b - 2.6) * 0.45) * pow(0.5 + 0.5 * sin(b * 9.0 - uTime * 4.0), 3.0);
   // A ghost throw: the ring's second image, out of register.
-  col += uPrimary * uGhost * out_ * exp(-pow((b - 3.6 - 0.15 * sin(ang * 3.0 + uTime)) / (0.16 + fw), 2.0)) * 0.6;
+  col += uPrimary * uGhost * out_ * exp(-sq((b - 3.6 - 0.15 * sin(ang * 3.0 + uTime)) / (0.16 + fw))) * 0.6;
   float alpha = sh + out_ * (1.0 - trans) * 0.85;
   gl_FragColor = vec4(col * out_ * (1.0 - 0.75 * uVoid) + col * sh * (1.0 - uVoid), alpha);
 }`;
@@ -277,7 +279,7 @@ const CAGE_V = `varying vec3 vW; void main(){ vW = position; gl_Position = proje
 const CAGE_F = COMMON + `
 uniform float uThetaE, uShockTh, uShockA, uCage, uStars, uApproach, uLit, uCageN, uChord, uKeep, uHaze;
 varying vec3 vW;
-float gl1(float x, float fw, float w){ float d = abs(fract(x - 0.5) - 0.5), sg = max(w, fw * 2.2); return exp(-d * d / (sg * sg)) * min(1.0, 1.3 * w / sg) * smoothstep(0.7, 0.3, fw); }
+float gl1(float x, float fw, float w){ float d = abs(fract(x - 0.5) - 0.5), sg = max(w, fw * 2.2); return exp(-d * d / (sg * sg)) * min(1.0, 1.3 * w / sg) * (1.0 - smoothstep(0.3, 0.7, fw)); }
 void main(){
   vec3 rd = normalize(vW), hd = normalize(-cameraPosition);
   float c = dot(rd, hd); vec3 perp = rd - hd * c; float s = length(perp);
@@ -288,7 +290,7 @@ void main(){
   float lon = atan(q.z, q.x) / TAU, lon2 = atan(-q.z, -q.x) / TAU, lat = asin(clamp(q.y, -1.0, 1.0)) / 3.14159;
   float fl = min(fwidth(lon), fwidth(lon2)) * uCageN * 2.0, fb = fwidth(lat) * uCageN;
   float a = lon * uCageN * 2.0, bq = lat * uCageN;
-  float polar = smoothstep(0.5, 0.42, abs(lat));
+  float polar = (1.0 - smoothstep(0.42, 0.5, abs(lat)));
   float lines = gl1(a, fl, 0.07) * polar + gl1(bq, fb, 0.07) + 0.5 * gl1(a + bq, fl + fb, 0.07) * polar;
   float near = exp(-th * 3.0);
   float far = 1.0 - uApproach * smoothstep(0.12, 0.7, th);
@@ -329,7 +331,7 @@ void main(){
 const NODE_F = `precision highp float; uniform vec3 uPrimary, uAccent; uniform float uTwin; varying float vA, vRnd;
 void main(){
   vec2 c = (gl_PointCoord - 0.5) * 2.0; float r = length(c);
-  float core = exp(-r * r * 60.0), glow = exp(-r * 5.0) * 0.22 * smoothstep(1.0, 0.6, r);
+  float core = exp(-r * r * 60.0), glow = exp(-r * 5.0) * 0.22 * (1.0 - smoothstep(0.6, 1.0, r));
   vec3 tint = mix(mix(uPrimary, vec3(1.0), 0.6), uAccent, uTwin * step(vRnd, -0.5));
   gl_FragColor = vec4(tint * (core * 2.5 + glow) * vA, 1.0);
 }`;
@@ -377,7 +379,7 @@ void main(){
   float x = vX * 2.4;
   float core = exp(-x * x * 2.2) * (0.75 + 0.25 * sin(vS * 40.0 - vI * 3.0)), glow = exp(-abs(x) * 1.5) * 0.18 * (1.0 - abs(vX));
   vec3 tint = mix(mix(uPrimary, vec3(1.0), 0.38), mix(uAccent, vec3(1.0), 0.25), vHook);
-  float ends = smoothstep(0.0, 0.14, vS) * smoothstep(1.0, 0.86, vS);
+  float ends = smoothstep(0.0, 0.14, vS) * (1.0 - smoothstep(0.86, 1.0, vS));
   gl_FragColor = vec4(tint * (core * 1.15 + glow) * vI * ends * (1.0 + 0.6 * vHook), 1.0);
 }`;
 

@@ -18,16 +18,19 @@
 //                 (uAspect is the picture's width over its height)
 //   c.step(dt)    one step of the canvas
 //   c.view(target, aspect)
+//   c.resize(w, h) another size, what is on it carried over in one pass
+//                 (a change of quality keeps the picture)
+//   c.clear()
 export function createCanvas(THREE, renderer, spec) {
   const gl = renderer.getContext();
   const half = !!(renderer.capabilities.isWebGL2 && gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
-  const [w, h] = spec.size;
+  let [w, h] = spec.size;
   const rt = () => {
     const t = new THREE.WebGLRenderTarget(w, h, { type: half ? THREE.HalfFloatType : THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
     if (spec.wrapX) t.texture.wrapS = THREE.RepeatWrapping;
     return t;
   };
-  const buf = [rt(), rt()];
+  let buf = [rt(), rt()];
   let flip = 0;
   const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
   const tri = new THREE.BufferGeometry();
@@ -37,16 +40,35 @@ export function createCanvas(THREE, renderer, spec) {
   const A = Object.assign(spec.advect.uniforms, { tPrev: { value: null }, uTexel: { value: new THREE.Vector2(1 / w, 1 / h) }, uDt: { value: 0 }, uFloor: { value: half ? 0 : 0.6 / 255 } });
   const V = Object.assign(spec.view.uniforms, { tCanvas: { value: null }, uAspect: { value: 1 } });
   const mAdv = mat(spec.advect.fragment, A), mView = mat(spec.view.fragment, V);
+  const mCopy = mat('precision highp float; varying vec2 vUv; uniform sampler2D tSrc; void main(){ gl_FragColor = texture2D(tSrc, vUv); }', { tSrc: { value: null } });
   const quad = new THREE.Mesh(tri, mAdv);
   quad.frustumCulled = false;
   const qs = new THREE.Scene(); qs.add(quad);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   function clear() {
+    const a = renderer.getClearAlpha();
+    renderer.setClearAlpha(0);
     for (const b of buf) { renderer.setRenderTarget(b); renderer.clear(); }
+    renderer.setClearAlpha(a);
   }
+  // The copy is drawn once now (nothing, onto nothing), so that a change
+  // of size later compiles no shader in the middle of the music.
+  mCopy.uniforms.tSrc.value = buf[1].texture; quad.material = mCopy;
+  renderer.setRenderTarget(buf[0]); renderer.render(qs, cam);
   clear();
   return {
-    halfFloat: half, width: w, height: h,
+    halfFloat: half, get width() { return w; }, get height() { return h; },
+    resize(nw, nh) {
+      if (nw === w && nh === h) return;
+      const old = buf, src = old[flip];
+      w = nw; h = nh;
+      buf = [rt(), rt()];
+      A.uTexel.value.set(1 / w, 1 / h);
+      mCopy.uniforms.tSrc.value = src.texture; quad.material = mCopy;
+      renderer.setRenderTarget(buf[0]); renderer.render(qs, cam);
+      flip = 0;
+      old.forEach(b => b.dispose());
+    },
     step(dt) {
       A.tPrev.value = buf[flip].texture; A.uDt.value = dt;
       quad.material = mAdv;
@@ -61,6 +83,6 @@ export function createCanvas(THREE, renderer, spec) {
       renderer.render(qs, cam);
     },
     clear,
-    dispose() { buf.forEach(b => b.dispose()); tri.dispose(); mAdv.dispose(); mView.dispose(); },
+    dispose() { buf.forEach(b => b.dispose()); tri.dispose(); mAdv.dispose(); mView.dispose(); mCopy.dispose(); },
   };
 }

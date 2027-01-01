@@ -1,0 +1,145 @@
+// The visualizer's time, without a browser: the director alone, played
+// through the fixture score at several rates of frames.
+//
+//   node web/test/viz-time.mjs
+//
+// What it holds the director to (CRITIQUE.md, "Make the rhythm survive
+// rendering"): an attack is the same attack at any frame rate, with the
+// same id, seen on the first frame after it sounds, and what it lays down
+// over a stretch of time is the same within a twentieth; a seek replays
+// nothing; the return is found from the score's position, whether or not
+// a frame was drawn on the way to it.
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const viz = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../panel/static/viz');
+const { createDirector, tail, KICK, CHORD } = await import(pathToFileURL(path.join(viz, 'director.js')));
+const { FIXTURE } = await import(pathToFileURL(path.join(viz, 'fixture.js')));
+
+let failed = 0;
+const check = (ok, what, detail = '') => { console.log((ok ? 'ok    ' : 'FAIL  ') + what + (detail ? ': ' + detail : '')); if (!ok) failed++; };
+const stepSec = 15 / FIXTURE.bpm, bar = n => n * 16 * stepSec;
+const fresh = score => { const d = createDirector(); d.setScore(score || FIXTURE); d.fs.standby = 0; return d; };
+const TAU = 0.25;
+
+// Play from `from` to `to` seconds at the times `times` gives, and add up
+// what the kicks at or after `from` lay down in their first `win` seconds.
+function run(times, from, win, score, until = 1e9) {
+  const d = fresh(score), ids = new Set(), firstAge = new Map();
+  let sum = 0, last = null;
+  for (const t of times) {
+    const f = d.frame(t, true, last === null ? 1 / 60 : Math.min(0.05, t - last), {});
+    last = t;
+    for (const e of f.events) {
+      if (!e.live || e.at < from - 1e-9 || e.at >= until) continue;
+      if (!ids.has(e.id)) { ids.add(e.id); firstAge.set(e.id, e.age); }
+      if (e.voice === KICK) sum += tail(e.v, TAU, Math.min(e.a0, win), Math.min(e.age, win));
+    }
+  }
+  return { sum, ids, firstAge, d };
+}
+const even = (hz, offset, from, to) => { const out = []; for (let i = Math.round(-hz); (i + offset) / hz < to - from; i++) out.push(from + (i + offset) / hz); return out; };
+
+// ---- one kick, at three rates, on the frame and nearly a frame late ----
+{
+  const at = bar(16), rows = [];
+  let lo = 1e9, hi = 0;
+  for (const hz of [30, 60, 120]) for (const off of [0, 0.95]) {
+    // (Time enough for the last frame to pass the window at any rate.)
+    const r = run(even(hz, off, at, at + 0.4 + 0.2), at, 0.4, null, at + 0.1);
+    rows.push(`${hz} Hz ${off ? 'late' : 'on it'} ${r.sum.toFixed(4)}`);
+    lo = Math.min(lo, r.sum); hi = Math.max(hi, r.sum);
+  }
+  check(hi / lo < 1.05, 'a kick lays down the same at 30, 60 and 120 frames a second, on time or a frame late', `${lo.toFixed(4)} to ${hi.toFixed(4)} (${rows.join(', ')})`);
+}
+
+// ---- four bars with everything in them: the same attacks, seen at once ----
+{
+  const from = bar(16), to = bar(20), runs = {};
+  for (const hz of [30, 60, 120]) runs[hz] = run(even(hz, 0.37, from, to + 0.5), from, 0.4, null, to);
+  // Uneven frames, and one gap of a tenth of a second.
+  let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const jit = []; for (let t = from - 1; t < to + 0.5; t += (0.5 + rnd()) / 60) jit.push(t);
+  runs.jitter = run(jit, from, 0.4, null, to);
+  const gap = even(60, 0.2, from, to + 0.5).filter(t => t < bar(17) - 0.03 || t > bar(17) + 0.07);
+  runs.gap = run(gap, from, 0.4, null, to);
+  const ref = runs[60];
+  const inside = r => [...r.ids].sort().join(',');
+  const sameIds = Object.values(runs).every(r => inside(r) === inside(ref));
+  check(sameIds && ref.ids.size > 40, 'the same attacks, by id, at every rate, with uneven frames and across a gap', `${ref.ids.size} of them`);
+  const sums = Object.entries(runs).map(([k, r]) => `${k} ${r.sum.toFixed(3)}`);
+  const all = Object.values(runs).map(r => r.sum);
+  check(Math.max(...all) / Math.min(...all) < 1.05, 'and the kicks of four bars lay down the same', sums.join(', '));
+  const worst = Math.max(...[...runs[60].firstAge.values()]);
+  check(worst <= 1 / 60 + 1e-6, 'an attack is seen on the first frame after it sounds', `at most ${(worst * 1000).toFixed(1)} ms old at 60 Hz`);
+  const worstGap = Math.max(...[...runs.gap.firstAge.values()]);
+  check(worstGap <= 0.1 + 1 / 60 && worstGap > 1 / 60, 'after a gap it is as old as it is, and whole', `${(worstGap * 1000).toFixed(0)} ms old, its past laid down with it`);
+}
+
+// ---- the return, with the frame on it skipped ----
+{
+  const d = fresh(), at = bar(32);
+  let f = null;
+  for (let t = at - 1; t < at - 0.06; t += 1 / 60) f = d.frame(t, true, 1 / 60, {});
+  check(f.future.returnIn > 0.05 && f.future.returnIn < 0.1, 'before the return, the seconds to it are known', f.future.returnIn.toFixed(3));
+  f = d.frame(at + 0.09, true, 0.05, {});
+  check(Math.abs(f.future.dropSecs - 0.09) < 1e-6 && f.future.dropW === 1 && f.jump === 0, 'a frame skipped over the return: it is 90 ms old and whole', `dropSecs ${f.future.dropSecs.toFixed(3)}, weight ${f.future.dropW}`);
+  // Joined sixteen seconds after it, never having seen it.
+  const late = fresh().frame(at + 16, true, 1 / 60, {});
+  check(Math.abs(late.future.dropSecs - 16) < 1e-6 && late.future.dropW === 1, 'joined later, the return is where the score says', `dropSecs ${late.future.dropSecs.toFixed(2)}`);
+}
+
+// ---- the fakeout at 44 is not the return at 44.5 ----
+{
+  const a = fresh().frame(bar(44) + 0.2, true, 1 / 60, {}).future, b = fresh().frame(bar(44.5) + 0.2, true, 1 / 60, {}).future;
+  check(a.fakeHold === 1 && Math.abs(a.fakeSecs - 0.2) < 1e-6 && a.returnIn > 0.5 && b.fakeHold === 0 && Math.abs(b.dropSecs - 0.2) < 1e-6 && b.fakeSecs > 1e8,
+    'at 44 the band is held out (a fake), at 44.5 it is back', `fake ${a.fakeSecs.toFixed(2)} s in and ${a.returnIn.toFixed(2)} s to go; then ${b.dropSecs.toFixed(2)} s after`);
+}
+
+// ---- a map of time with a bend in it ----
+{
+  const sc = JSON.parse(JSON.stringify(FIXTURE));
+  // Half speed from bar 30 to the end: the return at 32 comes later.
+  const s30 = 30 * 16, all = sc.bars * 16;
+  sc.warp = [[0, 0], [s30, s30 * stepSec], [all, s30 * stepSec + (all - s30) * stepSec * 1.04]];
+  const d = fresh(sc), ret = d.relAt(32 * 16);
+  check(Math.abs(d.stepAt(ret) - 512) < 1e-6 && ret > bar(32), 'seconds to steps and back agree on a bent map', `the return at ${ret.toFixed(3)} s, not ${bar(32).toFixed(3)}`);
+  let prev = null, worst = 0;
+  for (let t = ret + 0.01; t < ret + 3; t += 1 / 60) { const f = d.frame(t, true, 1 / 60, {}); if (prev !== null) worst = Math.max(worst, Math.abs(f.future.dropSecs - prev - 1 / 60)); prev = f.future.dropSecs; }
+  check(worst < 1e-6, 'and the seconds since a return run at one second a second across it');
+}
+
+// ---- a seek back, and a first frame in the middle ----
+{
+  const d = fresh();
+  for (let t = bar(20); t < bar(21); t += 1 / 60) d.frame(t, true, 1 / 60, {});
+  const f = d.frame(bar(12) + 0.3, true, 1 / 60, {});
+  const live = f.events.filter(e => e.live);
+  const laid = live.reduce((a, e) => a + tail(e.v, TAU, e.a0, e.age), 0);
+  check(f.jump === 1 && live.length > 5 && laid === 0 && live.every(e => e.age >= 0 && e.age <= 3), 'a seek back: the attacks of that place at their own ages, and nothing laid down for them', `${live.length} attacks`);
+  const g = d.frame(bar(12) + 0.3 + 1 / 60, true, 1 / 60, {});
+  check(g.jump === 0 && g.events.filter(e => e.live).every(e => Math.abs(e.age - e.a0 - 1 / 60) < 1e-9 || e.a0 === 0), 'and the next frame follows it');
+  const j = fresh().frame(bar(34), true, 1 / 60, {});
+  check(j.jump === 1 && j.events.some(e => e.live && e.voice === KICK && e.age > 0.4) && j.events.every(e => !e.live || e.a0 === e.age), 'a first frame in the middle of a track has its recent attacks, already old');
+  // Held: nothing ages and nothing is laid down.
+  const h1 = d.frame(bar(12) + 0.5, false, 1 / 60, {}), ages = h1.events.map(e => e.age);
+  const h2 = d.frame(bar(12) + 0.5, false, 1 / 60, {});
+  check(h2.events.every((e, i) => !e.live || (e.age === ages[i] && e.a0 === e.age)), 'a held moment stays held');
+}
+
+// ---- a voice the plan has out is out, and the rest go on ----
+{
+  // Bars 0 to 8 of the fixture have the stab off.
+  const f = fresh().frame(bar(4) + 0.1, true, 1 / 60, {});
+  const stabs = f.events.filter(e => e.live && e.voice === CHORD && (e.id >> 22) === 3), kicks = f.events.filter(e => e.live && e.voice === KICK);
+  check(stabs.length > 0 && stabs.every(e => e.v === 0) && kicks.some(e => e.v > 0.5), 'a voice the plan leaves out makes no mark, and the kick beside it does');
+  // A strip that says nothing for a while: its attacks lose their strength.
+  const d = fresh(), strips = ['kick', 'snare', 'hat', 'bass'];
+  let m = null, g = null;
+  for (let t = bar(16); t < bar(19); t += 1 / 60) { if (!m || Math.round(t * 10) !== Math.round((t - 1 / 60) * 10)) m = [1, 1, 0.5, 1, 0, 0, 0, 0.5, 0.5, 0.5]; g = d.frame(t, true, 1 / 60, { meters: m, strips }); }
+  const k = g.events.filter(e => e.live && e.voice === KICK && e.age < 1), sn = g.events.filter(e => e.live && e.voice === 1 && e.age < 1);
+  check(k.length > 0 && k.every(e => e.v < 0.1) && sn.some(e => e.v > 0.5), 'a strip gone quiet on the desk takes its attacks with it');
+}
+
+console.log(failed ? `${failed} failed` : 'all passed');
+process.exit(failed ? 1 : 0);

@@ -5,54 +5,125 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
-## The visualizer: handoff (branch `visualizer`, 2027-01-01, 13:40)
+## The visualizer: handoff (branch `visualizer`, 2027-01-01, evening)
 
 This branch is not `main`: Eli asked for a worktree
-(`~/Projects/spacedub-visualizer`) and a branch. Everything is committed
-and pushed. `VISUALIZER_SPEC.md` is his spec; section 11 is the contract
-as built and wins over section 2.
+(`~/Projects/spacedub-visualizer`) and a branch. `VISUALIZER_SPEC.md` is
+his spec; section 11 is the contract as built and wins over section 2,
+and section 12 is the art direction and the rules of time as they now
+stand. [`CRITIQUE.md`](CRITIQUE.md) is the review this session worked
+from (his: "read and implement / adjust the visualizer approach based on
+CRITIQUE.md"); what follows is what was done of it and what was not.
 
-**The rebuild's prototype is built and waits for his eye: "Gravity Well
-(painted)" in the world selector, beside "Gravity Well"**, on the
-tailnet address below (built there, 13:40). Nothing else was rebuilt.
-Next is his word on it, in motion, on the laptop and the phone: the
-look, and the frame rate (the top bar now says the tier and a frame's
-milliseconds, so he can read it out). Then, by what he says: tune it,
-rebuild the other four the same way, or drop it.
+**Three Wells are in the world selector for his eye: "Gravity Well" (solid
+things), "Gravity Well (painted)", and the new "Gravity Well (tide)".** No
+preset chooses the tide yet. Next is his word on it **in motion**, on the
+laptop and the phone, against the other two: every picture of mine is a
+still from software WebGL, and a still says nothing of motion or speed.
+Then, by what he says: tune it, rebuild another world the same way, or
+stop. The critique's own rule: if it still reads as a fuzzy ring, take the
+optics off, enlarge the near fold and make the kick move a piece of it.
 
-- **Why** (agreed before): the five worlds are 3D scenes of solid
-  things, softened afterwards; every hard line was patched and each
-  patch cost more GPU. His words: "we're burning too much cpu/gpu. on
-  the other hand it's not even looking all that good."
-- **What was built.** `viz/canvas.js`: one small picture kept from
-  frame to frame; each frame a world's `advect` shader carries it along
-  a flow, fades it and adds light, and its `view` shader turns it into
-  the picture that `post.js` (unchanged looks, bloom, trail) finishes.
-  A world says `painted: true` and gives `paint` (`size`, `advect`,
-  `view`) in place of a `group`; `engine.js` does the rest.
-  `worlds/08b_gravity_light.js` is the first: its canvas is the disc's
-  plane by angle and log radius (1024 by 512), light goes round and
-  inward, a build pulls it in and tilts the disc to its edge, the
-  breath stops it, the return throws it out on a front; each voice lays
-  light in its own place. The hole is in the view: one bent ray a
-  pixel, no steps.
-- **What it costs now**: two small passes and the optics, and the last
-  pass at half the pixels (`PAINTED_OUT` in `engine.js`). Not measured
-  on a real GPU: only he can.
-- **A painted world is given four seconds of its past when it first
-  shows** (`ROLL` in `engine.js`; `?roll=` in the harness), so a still
-  and a layer opened mid-track are not black.
-- **Tuned by stills, and only a little**: on a busy real track it was
-  first one white blob; deposits were halved and made to thin out where
-  there is light already. It may now be dim or too soft on his screens.
-  The amounts are the `A.u... .value =` lines of `update()`.
-- **What it lost** against the old Well: the sheet's lattice, the sand,
-  the stars, the arcs. He was told the rebuild costs things like these.
+**What to ask him to read out**: the top bar says the tier, the middle
+frame and the slow one in twenty in milliseconds, and the share of frames
+that came late. `/?viz&vizstats` leaves a box on the picture with the
+sizes drawn, the draw count, and the GPU's milliseconds by group of
+passes (field, view, soft, bloom, trail, out; "no timer" where the
+browser gives none, which is likely on the phone). Nothing was measured
+on a real GPU by me.
+
+**The tide** (`viz/worlds/08c_gravity_tide.js`; its first lines say what
+each voice does):
+
+- The hole hangs above a plane seen from low across it, with a near fold
+  that has a real outline (the ray is stepped through its band only), a
+  dark lane, an inner stream and the far side bent up behind the hole.
+- The flecks are a small texture of soft dots read at the surface's
+  flowing coordinates at the screen's own pixels, with mip levels: what
+  is too far to resolve fades to its average.
+- It is `direct`: drawn once at the pixels it is shown at (1.1, 1.8 or
+  2.8 million by tier), the steepness rule off, softness in its own
+  shapes. Ten draws a frame on Clear with one step of its canvas (08b was
+  thirteen), and the
+  trail and the fourth out-of-focus copy are only made for a look that
+  reads them.
+- It is `steady` (the glass does not pump: no zoom, no bloom or exposure
+  jump on a hit) and holds Clear until a look is chosen by hand.
+- Its small canvas (768 by 384; 512 by 256 on LOW) keeps only marks that
+  must last and travel (an attack's warmth, a visitor's colour), at sixty
+  steps a second whatever the display does; the view carries it forward
+  by the part of a step left over.
+- The composition (which corner the fold fills, where the eye stands,
+  where the hole sits) is dealt from the track's seed and changes over
+  the first four bars of a sixteen-bar phrase. PIN holds it. Presets:
+  `deep 140` one heavy low tide; `grime hook` has the second current
+  always; `dubstep wobble` lobes along the fold; `deep 140 space` the eye
+  low and close, a throw's repeats further apart.
+
+**Time** (`viz/director.js`; `node web/test/viz-time.mjs` holds it to
+this, no browser needed):
+
+- `fs.events`: every attack of the last three seconds with the second it
+  is heard at, an id, a strength and an age. A world reads an attack by
+  its age and lays down the integral of its tail (`tail`), so a kick is
+  the same at 30, 60 and 120 frames a second (the test: 0.1995 each,
+  where the critique measured 0.12 to 0.19). A seek replays nothing.
+- `F.dropSecs`, `F.dropW`, `F.returnIn`, `F.fakeSecs`: the return by the
+  score's position and the engine's map of time, right when joined late
+  or across a change of tempo. 08b uses them now too.
+- A throw's repeats are three steps apart and 0.72 of the last: the
+  engine does not say, so this is an approximation, and labelled so.
+- The trail in `post.js` drifts and tints by the time that passed.
+- The four-second preroll is gone: 08b gets a step or two a frame over
+  its first second, the tide needs none.
+
+**The engine** (`viz/engine.js`):
+
+- The governor goes by the share of frames that miss the display's
+  cadence (down after four seconds with a tenth late, up after twenty
+  clean, twice as long after each step down), never on a return.
+- A change of tier is applied to the world: the tide and 08b resize
+  their canvas and keep the picture, with nothing compiled; the worlds
+  of solid things are built again for the tier (their counts and the old
+  Well's ray steps were compiled in, and before this a HIGH to LOW Well
+  kept 56 steps).
+- Auto looks turn over only on a quiet phrase away from a return.
+- A lost context comes back with the canvas cleared.
+
+**The harness** (`viz/dev.html`; its first lines list everything): a
+held bar is played into over 90 frames and then truly held, so two
+worlds at one bar have the same past; `.` steps a frame; `?off=` leaves
+out the trail, the bloom, the optics, the canvas, the row cut or MSAA;
+`?stats=1`; `?gray=1`. `node web/test/viz-harness.mjs` (eight minutes in
+software, so in no tier) checks shaders, sizes, live quality, a lost
+context, reduced motion, a phone upright and disposal.
+
+**His word on the row cut** (2027-01-01, as this was being built): the
+glitch catch's rows jumping sideways "actually looked great". It stays as
+it was; the critique's replacement was not made. `?off=slice` in the
+harness is only for telling it from a display fault.
+
+**Not done of the critique, and why:**
+
+- Nothing timed on a real GPU, and so none of its experiments (which
+  stage is slow on his Mac) and none of its smoothness gates. The tools
+  for it are built; the numbers are his to read out.
+- No synchronized three-way loops for the handoff: the three Wells are
+  side by side in the selector instead.
+- The reversed `smoothstep` edges are fixed in both old Wells only (the
+  other four worlds have about forty); Zion's dissolve now goes dark
+  before it goes.
+- Reduced motion on the tide holds the viewpoint and shows a kick as
+  light; nobody has looked at it moving.
+- Checked at the end: `web/test/viz-time.mjs`, `web/test/viz-harness.mjs`
+  and `web/test/viz.mjs` (the full page, on the build he is served) all
+  pass. `web/test/browser.mjs` and `scripts/test.sh` were not run: no
+  engine file and nothing under `web/app` or `web/crates` was touched.
 
 **What he has said about the look** (also in the memory file
 `visualizer-look-soft-not-sharp`): no thin lines, no hard angles, more
 wash, more moving colour, more fuzz; "gravity well very cool"; "not too
-soft"; the looks are liked ("some of the effects are great").
+soft"; the looks are liked; the row cut is liked.
 
 **Where it is served for him**: `tailscale serve`, tailnet only, of
 `web/dist` in this worktree on port 8452 (and 8451, the first one,
@@ -62,73 +133,50 @@ copy, so a reload is the new one. `web/serve-https.sh off` with
 `SPACEDUB_WEB_PORT=8452` (and 8451) takes them down; he has not asked
 for that. `main`'s own build is on 8449 and was not touched.
 
-**Built and checked:**
+**Built and checked before this session, and still so:**
 
 - Both engines make a score on demand and a small clock
   (`engine/seq.scd`, `engine/conductor.scd`; `viz.rs`, `viz_builds` and
   `viz_keys` in the Rust conductor; `panel/server.py` has
   `/api/viz-score`; `SD.vizNow()` in `bridge.js`).
   `scripts/check-viz-score.py`: the two scores are the same on six
-  cases.
+  cases. No engine file was touched this session.
 - `panel/static/viz.js`: VIZ at the board's top and in the classic
   header, key V, `?viz`; in the layer a top bar with BOARD, the world,
-  the look, a softness dial, play and full screen.
-- `panel/static/viz/`: `director.js`, `engine.js`, `post.js`,
-  `presets.js`, `canvas.js`, and five worlds (and the painted sixth): 01 Tape Cathedral, 02 Zion Orbital,
-  04 Chromatic Pavilion, 05 Ferrofluid Monolith, 08 Gravity Well. The
-  other five names are played by Zion in their presets' colours.
-- `post.js`: a world is drawn at 0.4, 0.7 or 1.05 million pixels by
-  tier whatever the screen, and only the last pass is the screen's
-  size; four out-of-focus copies, a rule against steepness (`base`), a
-  trail kept from frame to frame, six looks in turn every sixteen bars.
-- `scripts/test.sh` (234 pass, before the last Rust change; `viz::` and
-  `parity::` after it), `web/test/browser.mjs`, `web/test/viz.mjs`
-  against the browser engine (many runs) and once against the dev
-  panel. `scripts/viz-shot.sh` and `panel/static/viz/dev.html` are the
-  harness (`?bar= &preset= &look= &soft= &world=test_card`).
-
-**Not done, and not known:**
-
-- Frame rate: fine on his phone throughout; on his MacBook Pro "still
-  seeing some framerate issues" after worlds went to a million pixels.
-  Nothing was ever measured on a real GPU: every picture of mine is
-  software WebGL. The last pass (the looks' noise, at up to 4.2 million
-  pixels) and the worlds' own shaders (the hole's ray steps, the
-  Pavilion's glass, Ferrofluid's laser pass) are the suspects.
-- The rule against steepness softens an edge and does not remove it
-  (a white box on black keeps a step of a quarter), and at the top of
-  the dial the picture is out of focus. The rebuild is the answer to
-  both.
-- The SuperCollider path has not been run since the first build: not
-  with the looks, the five worlds, or a real phone stream's delay.
-- Five worlds; the station's change of world waiting for the airlock;
-  reduced motion never looked at.
-- The live panel has none of this until the branch is merged and the
-  panel restarted (new routes in `server.py`).
+  the look, three dials (soft, motion, detail), PIN, play and full
+  screen.
+- `panel/static/viz/`: five worlds of solid things (01 Tape Cathedral,
+  02 Zion Orbital, 04 Chromatic Pavilion, 05 Ferrofluid Monolith, 08
+  Gravity Well), 08b and 08c. The other five names are played by Zion in
+  their presets' colours.
 
 **Easy to trip on:**
 
 - **The dev engine is one for all worktrees** (`dev-engine.sh` finds
   any of them): the session on `main` stopped this one's twice. Look at
   whose it is before `stop`.
-- **A harness still is a few frames in.** `dev.html` begins with the
-  band in full flight for that reason, takes `?look=` and `?soft=`
-  before the first frame, and anything that eases in over seconds
-  will not show.
+- **Every still before this session was darker and emptier than the
+  real picture.** `scripts/viz-shot.sh` gave Chrome a budget of virtual
+  time and took what was on the glass when it ran out: in software, a
+  picture a few frames in, half exposed. It now waits for the frames
+  (`STILLS=` in `web/test/viz-harness.mjs`). The tide was first tuned on
+  the dark ones and came out white at true exposure; it was tuned again.
+  The older worlds' amounts were all set by the dark stills.
+- **A held harness frame has no time in it**: a look's fade, anything
+  that eases over seconds, and the governor do nothing while it is
+  held. `?play=1` for those.
+- **A shader's derivative is taken outside any branch** (the tide's
+  `dFdx` of the place on the tide): inside one it is undefined, and the
+  fleck texture needs it to choose its mip level across the seam where
+  the angle wraps.
 - **`web/test/browser.mjs` hangs on the build he is served**
   (`SPACEDUB_NO_OFFLINE=1`): after "no error so far" it waits for an
   offline copy that build does not keep, and the wait has no end. It
   passes up to there; `web/test/viz.mjs` runs on either build.
 - **The browser check pins the lowest tier** (`?viztier=0`) and reads
   the clock itself: in software a frame can take seconds.
-- **I once blamed the engine for my page's fault** (a new track's
-  seconds read by the old tempo for a quarter second, and a check
-  reading in that gap). The engine's score was right. `viz.js` now
-  takes a track's score with its clock (`take`, `held`).
-- **An agent writing a world judges by stills**, and says so. Four
-  worlds were built that way in parallel from
-  one brief; each then had to be softened at his word.
-- `git add -A` while such agents are writing takes their half-made
+- **An agent writing a world judges by stills**, and says so.
+- `git add -A` while other agents are writing takes their half-made
   files: add by path.
 
 ## Handoff (2027-01-01, 10:30)

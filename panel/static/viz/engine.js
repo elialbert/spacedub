@@ -14,24 +14,28 @@ import { worldById } from './presets.js';
 import { createCanvas } from './canvas.js';
 
 // The quality tiers: the cap on the device's pixel ratio and on the
-// pixels of the last pass (the look, the grain), the pixels a WORLD is
-// drawn at, the bloom's steps, and the share of a world's instances.
-//   A world is drawn small, whatever the screen: the picture wanted is
-// soft (Eli, 2027-01-01: no thin lines, more wash), a soft picture has
-// nothing in it that a million pixels cannot hold, and a laptop's seven
-// million, drawn sharp and then blurred, were two costs for one fault.
+// pixels of the last pass (the look, the grain), the pixels a WORLD of
+// solid things is drawn at, the bloom's steps, the share of a world's
+// instances, and (`direct`) the pixels of a world that draws its own
+// detail.
+//   How hard an edge is, how much detail there is, and how sharp it stays
+// as it moves are three decisions (CRITIQUE.md). The worlds of solid
+// things are drawn small and softened after, which ties them together; a
+// `direct` world is drawn once at the pixels it is shown at, with its
+// softness in its own shapes, so a soft form can have fine things in it.
 const TIERS = [
-  { name: 'LOW', dpr: 2, pixels: 2.2e6, scene: 0.40e6, bloom: 3, budget: 0.35, steps: 24 },
-  { name: 'MED', dpr: 2, pixels: 3.0e6, scene: 0.70e6, bloom: 3, budget: 0.7, steps: 36 },
-  { name: 'HIGH', dpr: 2, pixels: 4.2e6, scene: 1.05e6, bloom: 3, budget: 1, steps: 56 },
+  { name: 'LOW', dpr: 2, pixels: 2.2e6, scene: 0.40e6, direct: 1.1e6, bloom: 2, budget: 0.35, steps: 24 },
+  { name: 'MED', dpr: 2, pixels: 3.0e6, scene: 0.70e6, direct: 1.8e6, bloom: 3, budget: 0.7, steps: 36 },
+  { name: 'HIGH', dpr: 2, pixels: 4.2e6, scene: 1.05e6, direct: 2.8e6, bloom: 3, budget: 1, steps: 56 },
 ];
-// A painted world (canvas.js) is light with no edge in it, and the last
-// pass has nothing to show that two million pixels cannot hold: half the
-// pixels there, whatever the tier.
+// The first painted world (08b) has no edge in it, and the last pass has
+// nothing to show that two million pixels cannot hold: half the pixels
+// there, whatever the tier.
 const PAINTED_OUT = 0.5;
-// What a painted world is given of its past when it first shows: the
-// canvas holds the last seconds' light, so a still, or a layer opened in
-// the middle of a track, starts from the picture and not from black.
+// What that world is given of its past when it first shows, a step or
+// two a frame over its first second, from the music as it is now: never
+// one burst of four seconds' steps inside the first frame, and never
+// today's meters played through a past that did not happen.
 const ROLL = 4, ROLL_STEP = 1 / 30;
 
 export async function createEngine(root, source, opts) {
@@ -40,6 +44,11 @@ export async function createEngine(root, source, opts) {
   const reduced = !!(opts.reducedMotion || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
   const mobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 1024);
   let tier = opts.tier !== undefined ? opts.tier : mobile || innerWidth < 1024 ? 1 : 2;
+  const maxTier = opts.maxTier !== undefined ? opts.maxTier : opts.lock ? tier : mobile ? 1 : 2;
+  // What Eli's hand sets, for a world that reads them: how much moves,
+  // how much fine detail, how soft the forms, and whether the composition
+  // is held where it is.
+  const knobs = { motion: 1, detail: 1, soft: 0.5, pin: false };
   let canvas = document.createElement('canvas');
   canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
   root.appendChild(canvas);
@@ -53,7 +62,8 @@ export async function createEngine(root, source, opts) {
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.outputColorSpace = THREE.LinearSRGBColorSpace;   // the composite converts, once
     renderer.setClearColor(0x000000, 1);
-    post = createPost(renderer, Math.min(4, renderer.capabilities.maxSamples || 0));
+    renderer.info.autoReset = false;          // counted once a frame, over every pass
+    post = createPost(renderer, Math.min(opts.samples === undefined ? 4 : opts.samples, renderer.capabilities.maxSamples || 0));
   } catch (e) {
     console.info('spacedub visualizer: no WebGL2 here, drawing the plain one');
     if (renderer) { try { renderer.dispose(); } catch (x) {} renderer = null; }
@@ -68,21 +78,23 @@ export async function createEngine(root, source, opts) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 2000);
   let world = null, worldId = '', signature = null, switching = 0, exposure = 0, exposureTo = 1, gen = 0;
-  let paint = null, painted = false, toRoll = false, rollWait = 0;
-  let W = 0, H = 0, SW = 0, SH = 0;
+  let paint = null, painted = false, direct = false, mod0 = null, warm = 0, acc = 0, steps = 0;
+  let W = 0, H = 0, SW = 0, SH = 0, sizedTier = -1, entryAt = 0, entryMs = 0;
 
   function resize() {
     const cw = Math.max(1, root.clientWidth), ch = Math.max(1, root.clientHeight), T = TIERS[tier];
-    let dpr = Math.min(window.devicePixelRatio || 1, T.dpr);
-    const cap = T.pixels * (painted ? PAINTED_OUT : 1);
+    // (A world that draws its own detail is held back by its pixels alone:
+    // a phone's own resolution, where the tier's count allows it.)
+    let dpr = Math.min(window.devicePixelRatio || 1, direct ? 3 : T.dpr);
+    const cap = direct ? T.direct : T.pixels * (painted ? PAINTED_OUT : 1);
     if (cw * ch * dpr * dpr > cap) dpr = Math.sqrt(cap / (cw * ch));
     const w = Math.max(2, Math.round(cw * dpr)), h = Math.max(2, Math.round(ch * dpr));
-    if (w === W && h === H) return;
-    W = w; H = h;
+    if (w === W && h === H && tier === sizedTier) return;
+    W = w; H = h; sizedTier = tier;
     if (renderer) {
       renderer.setPixelRatio(1);
       renderer.setSize(w, h, false);
-      const k = Math.min(1, Math.sqrt(T.scene / (w * h)));
+      const k = direct ? 1 : Math.min(1, Math.sqrt(T.scene / (w * h)));
       SW = Math.max(2, Math.round(w * k)); SH = Math.max(2, Math.round(h * k));
       post.resize(SW, SH, T.bloom, w, h);
       camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -103,9 +115,13 @@ export async function createEngine(root, source, opts) {
     if (paint) { paint.dispose(); paint = null; }
     camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); camera.fov = 58; camera.near = 0.1; camera.far = 2000;
     const w = mod.create();
-    w.init({ THREE, scene, camera, renderer, tier: TIERS[tier], seed: director.fs.seed, signature: sig, reduced, aspect: W / H });
-    if (!!mod.painted !== painted) { painted = !!mod.painted; post.setPainted(painted); W = 0; resize(); }
-    if (painted) { paint = createCanvas(THREE, renderer, w.paint); toRoll = true; rollWait = 0; }
+    w.init({ THREE, scene, camera, renderer, tier: TIERS[tier], seed: director.fs.seed, signature: sig, reduced, aspect: W / H, knobs });
+    mod0 = mod;
+    if (!!mod.painted !== painted || !!mod.direct !== direct) {
+      painted = !!mod.painted; direct = !!mod.direct;
+      post.setDirect(direct); post.setPainted(painted); W = 0; resize();
+    }
+    if (painted) { paint = createCanvas(THREE, renderer, w.paint); acc = 0; warm = w.paint.rate ? 0 : Math.round((opts.roll !== undefined ? opts.roll : ROLL) / ROLL_STEP); }
     else {
       scene.add(w.group);
       // Every program compiled now, on the black frame, and not at the
@@ -121,7 +137,7 @@ export async function createEngine(root, source, opts) {
     if (!renderer) { worldId = id; return; }
     if (id === worldId && world) { world.applySignature(sig); return; }
     if (switching && id === switching) return;
-    switching = id;
+    switching = id; entryAt = performance.now();
     const mine = ++gen;
     exposureTo = 0;
     const go = () => load(id, sig, mine).catch(e => console.error('visualizer world', e)).then(() => { if (mine === gen) switching = 0; });
@@ -129,19 +145,86 @@ export async function createEngine(root, source, opts) {
     if (world) setTimeout(go, 460); else go();
   }
 
-  // ---- the governor ----
-  // By missed frames against the display's own cadence, so a healthy
-  // 60 Hz screen is never held to a 120 Hz budget.
-  let cadence = 16.7, cadN = 0, slowFor = 0, fastFor = 0, probeAfter = 10, lastT = 0, fpsEma = 16.7;
-  function govern(ms) {
-    if (ms > 250) { slowFor = 0; fastFor = 0; return; }           // hidden, or a stall that is not the picture's
-    fpsEma += (ms - fpsEma) * 0.05;
-    if (cadN < 40) { cadN++; cadence = Math.min(cadence, Math.max(6.9, ms)); if (cadN === 1) cadence = Math.max(6.9, ms); return; }
-    const target = cadence < 9 ? 8.33 : cadence < 14 ? 11.1 : 16.7;
-    if (fpsEma > target * 1.55) { slowFor += ms; fastFor = 0; } else if (fpsEma < target * 1.15) { fastFor += ms; slowFor = Math.max(0, slowFor - ms); } else { fastFor = 0; }
-    if (slowFor > 3000 && tier > 0) { tier--; slowFor = 0; fastFor = 0; probeAfter = Math.min(120, probeAfter * 2); W = 0; resize(); }
-    else if (fastFor > probeAfter * 1000 && tier < (opts.maxTier !== undefined ? opts.maxTier : mobile ? 1 : 2)) { tier++; slowFor = 0; fastFor = 0; W = 0; resize(); }
+  // ---- a change of quality, live ----
+  // A world that can change as it stands does (`quality`: its own buffers
+  // and counts, what is on its canvas kept); one that was built for its
+  // tier is built again, in place. Never on a return: a change waits for
+  // a quiet moment (`want`, below).
+  function setTier(n) {
+    n = Math.max(0, Math.min(TIERS.length - 1, n | 0));
+    if (n === tier) return;
+    tier = n; resize();
+    if (!world || !renderer) return;
+    if (world.quality) world.quality(TIERS[tier], paint);
+    else { const mine = ++gen; load(worldId, signature, mine).catch(e => console.error('visualizer world', e)); }
   }
+
+  // ---- the governor ----
+  // By the share of frames that miss the display's own cadence. The
+  // cadence is the interval the quickest tenth of recent frames keep, on
+  // the display's grid (a 60 Hz screen is never held to a 120 Hz budget,
+  // and a screen that can do 120 but keeps a steady 60 is at 60). A miss
+  // is a frame half as long again. Down after four seconds with a tenth
+  // of frames missed; up only after a long clean spell, twice as long
+  // after each step down.
+  const RING = 240, ring = new Float32Array(RING), sorted = new Float32Array(RING);
+  let ringN = 0, ringI = 0, cadence = 16.7, sinceCad = 0, winMs = 0, winN = 0, winMiss = 0, bad = 0, goodFor = 0, probeAfter = 20, lastT = 0, fpsEma = 16.7;
+  let wallT = 0, drawn = 0, streak = 0, worstStreak = 0, missed = 0, frames = 0, stalls = 0, wantTier = -1, cpuEma = 0;
+  function pct(q) { return ringN ? sorted[Math.min(ringN - 1, Math.floor(q * ringN))] : 0; }
+  function sortRing() { for (let i = 0; i < ringN; i++) sorted[i] = ring[i]; sorted.subarray(0, ringN).sort(); }
+  function govern(ms) {
+    if (ms > 250) { stalls++; streak = 0; winMs = 0; winN = 0; winMiss = 0; return; }   // hidden, or a stall that is not the picture's
+    fpsEma += (ms - fpsEma) * 0.05;
+    ring[ringI] = ms; ringI = (ringI + 1) % RING; if (ringN < RING) ringN++;
+    if (++sinceCad >= 30 && ringN >= 30) {
+      sinceCad = 0; sortRing();
+      const q = pct(0.1);
+      cadence = q < 7.6 ? 6.94 : q < 9.7 ? 8.33 : q < 13 ? 11.1 : 16.7;
+    }
+    frames++;
+    const miss = ms > cadence * 1.5;
+    if (miss) { missed++; streak++; if (streak > worstStreak) worstStreak = streak; } else streak = 0;
+    if (opts.lock || ringN < 30) return;
+    winMs += ms; winN++; if (miss) winMiss++;
+    if (winMs < 2000) return;
+    const ratio = winMiss / winN;
+    winMs = 0; winN = 0; winMiss = 0;
+    if (ratio > 0.1) { bad++; goodFor = 0; } else { bad = 0; goodFor = ratio < 0.01 ? goodFor + 2 : 0; }
+    if (bad >= 2 && tier > 0) { wantTier = tier - 1; bad = 0; probeAfter = Math.min(320, probeAfter * 2); }
+    else if (goodFor >= probeAfter && tier < maxTier) { wantTier = tier + 1; goodFor = 0; }
+  }
+
+  // ---- the stopwatch ----
+  // What each group of passes costs the GPU, where the browser will say
+  // (EXT_disjoint_timer_query_webgl2): one group a frame, in turn, its
+  // answer read some frames later and thrown away if the GPU says its
+  // clock was disturbed. Never a readback, and nothing while nobody asked.
+  const gl = renderer ? renderer.getContext() : null;
+  const tq = gl && gl.getExtension('EXT_disjoint_timer_query_webgl2');
+  const gpu = {}, groups = [], pending = [];
+  let statsOn = !!opts.stats, active = null, turn = 0;
+  function mark(name) {
+    if (!tq || !statsOn) return;
+    if (active) { gl.endQuery(tq.TIME_ELAPSED_EXT); pending.push(active); active = null; }
+    if (!name) return;
+    if (groups.indexOf(name) < 0) groups.push(name);
+    if (name !== groups[turn % groups.length] || pending.length > 6) return;
+    const q = gl.createQuery();
+    gl.beginQuery(tq.TIME_ELAPSED_EXT, q);
+    active = { q, name };
+  }
+  function readMarks() {
+    if (!tq) return;
+    turn++;
+    while (pending.length && gl.getQueryParameter(pending[0].q, gl.QUERY_RESULT_AVAILABLE)) {
+      const p = pending.shift();
+      if (!gl.getParameter(tq.GPU_DISJOINT_EXT)) { const ms = gl.getQueryParameter(p.q, gl.QUERY_RESULT) / 1e6; gpu[p.name] = gpu[p.name] === undefined ? ms : gpu[p.name] + (ms - gpu[p.name]) * 0.2; }
+      gl.deleteQuery(p.q);
+    }
+  }
+  if (post) post.setMark(mark);
+  // What the harness may switch off, one thing at a time.
+  const debug = { field: true, slice: true };
 
   // ---- the loop ----
   const clockT = () => opts.time ? opts.time() : performance.now();
@@ -153,8 +236,18 @@ export async function createEngine(root, source, opts) {
   function looks(fs, dt) {
     let want = lookWant;
     if (want < 0) {
-      if (!fs.valid || fs.standby > 0.5) want = lookB;
-      else { const turn = Math.floor(Math.max(0, fs.barF) / 16), n = LOOKS.length; want = (turn * 5 + (fs.seed % n) + (turn % 2 ? 0 : 0)) % n; }
+      // A world that is still being proved is shown plain until a look is
+      // chosen by hand.
+      if (mod0 && mod0.looks === 'clear') want = 0;
+      else if (!mod0 || !fs.valid || fs.standby > 0.5) want = lookB;
+      else {
+        const turn = Math.floor(Math.max(0, fs.barF) / 16), n = LOOKS.length, F = fs.future;
+        want = (turn * 5 + (fs.seed % n)) % n;
+        // The look turns over on a quiet phrase, away from a return: two
+        // looks are drawn at once while it does, and a return is where
+        // the picture can least spare the frames.
+        if (want !== lookB && (F.peak > 0.3 || F.buildTension > 0.02 || F.inBreakdown > 0.1 || F.returnIn < 12 || F.dropSecs < 12)) want = lookB;
+      }
     }
     if (want !== lookB && lookMix <= 0) { lookB = want; lookMix = 0.0001; }
     if (lookMix > 0) { lookMix += dt / 3.5; if (lookMix >= 1) { lookA = lookB; lookMix = 0; } }
@@ -163,49 +256,66 @@ export async function createEngine(root, source, opts) {
   }
   function frame() {
     raf = requestAnimationFrame(frame);
-    const now = clockT(), ms = lastT ? now - lastT : 16.7;
+    const now = clockT(), ms = lastT ? now - lastT : 16.7, cpu0 = performance.now();
     lastT = now;
-    if (!opts.time) govern(ms);
-    const dt = Math.min(0.05, Math.max(0, ms / 1000));
+    // (The governor goes by the wall's clock, whatever clock the picture is given.)
+    govern(wallT ? cpu0 - wallT : 16.7); wallT = cpu0;
+    // dt is for decoration and is kept short; `real` is the time that
+    // passed, for what must keep up with the clock (a canvas's steps).
+    const dt = Math.min(0.05, Math.max(0, ms / 1000)), real = Math.min(0.25, Math.max(0, ms / 1000));
+    drawn++;
     const c = source.now();
-    if (toRoll && world && paint) {
-      // (A moment for the track's clock to be known, where there is one.)
-      rollWait += dt;
-      if (c || rollWait > 0.4) {
-        toRoll = false;
-        const secs = opts.roll !== undefined ? opts.roll : ROLL, n = Math.round(secs / ROLL_STEP), inp = source.inputs();
-        for (let i = n; i > 0; i--) {
-          const f = director.frame(c ? c.rel - (c.playing ? i * ROLL_STEP : 0) : null, !!(c && c.playing), ROLL_STEP, inp);
-          world.update(f, ROLL_STEP);
-          paint.step(f.dt * f.speed);
-        }
-      }
-    }
     const fs = director.frame(c ? c.rel : null, !!(c && c.playing), dt, source.inputs());
     decor += dt;
     if (!renderer) return plain(fs, decor);
+    renderer.info.reset();
+    // A change of quality the governor asked for, at a quiet moment.
+    if (wantTier >= 0 && !switching && !(fs.future.returnIn < 4 || fs.future.dropSecs < 2)) { const n = wantTier; wantTier = -1; setTier(n); }
     exposure += (exposureTo - exposure) * (1 - Math.exp(-dt / (exposureTo > exposure ? 0.32 : 0.14)));
     const U = post.uniforms, F = fs.future, X = fs.fx;
     if (world) {
-      world.update(fs, dt);
-      const sig = signature || {};
+      world.update(fs, dt, knobs, real);
+      const sig = signature || {}, steady = !!(mod0 && mod0.steady);
       // One owner for each thing on the glass, and a ceiling on the sum.
-      U.uCA.value = reduced ? 0 : Math.min(0.0045, 0.004 * F.dropImpact + 0.0025 * Math.abs(X.springRing));
+      // (A `steady` world shows its own attacks: the glass does not pump
+      // for it.)
+      U.uCA.value = reduced || steady ? 0 : Math.min(0.0045, 0.004 * F.dropImpact + 0.0025 * Math.abs(X.springRing));
       U.uSag.value = reduced ? 0 : X.tapeBrake - 0.6 * X.brakeSnap * Math.sin(X.brakeSnap * 9);
-      U.uVignette.value = Math.min(0.85, 0.34 + 0.3 * fs.live.limiterGr + 0.3 * F.preDropBreath + 0.25 * F.airlockVoid);
-      U.uGrain.value = (sig.grain === undefined ? 0.3 : sig.grain) * (0.6 + 0.8 * fs.dna.crunch);
+      U.uVignette.value = steady ? 0.34 + 0.25 * F.airlockVoid : Math.min(0.85, 0.34 + 0.3 * fs.live.limiterGr + 0.3 * F.preDropBreath + 0.25 * F.airlockVoid);
+      U.uGrain.value = (sig.grain === undefined ? 0.3 : sig.grain) * (0.6 + 0.8 * fs.dna.crunch) * (steady ? 0.5 : 1);
       U.uWarm.value = 0.5 * X.tapeBrake;
-      U.uSlice.value = reduced ? 0 : X.glitchCatch;
-      U.uBloom.value = (sig.bloom === undefined ? 1 : sig.bloom) * (1.15 + 0.6 * F.dropImpact + 0.4 * X.runaway + 0.3 * F.washDissolve) * (1 - 0.5 * F.preDropBreath);
-      U.uFlow.value = fs.t; U.uDrift.value = 0.75 * (1 - 0.6 * F.airlockVoid);
+      U.uSlice.value = reduced || !debug.slice ? 0 : X.glitchCatch;
+      U.uBloom.value = (sig.bloom === undefined ? 1 : sig.bloom) * (steady ? 0.9 : (1.15 + 0.6 * F.dropImpact + 0.4 * X.runaway + 0.3 * F.washDissolve) * (1 - 0.5 * F.preDropBreath));
+      U.uFlow.value = fs.t; U.uDrift.value = (steady ? 0.3 : 0.75) * (1 - 0.6 * F.airlockVoid);
     }
-    U.uExposure.value = exposure * (1 - 0.1 * F.preDropBreath);
+    U.uExposure.value = exposure * (mod0 && mod0.steady ? 1 : 1 - 0.1 * F.preDropBreath);
     looks(fs, dt);
     if (paint && world) {
-      paint.step(fs.dt * fs.speed);
+      mark('field');
+      if (!debug.field) steps = 0;
+      else if (world.paint.rate) {
+        // A canvas with a rate of its own: whole steps of it, as many as
+        // the time that passed holds (three at most: further behind than
+        // that it lets go), and the part of a step left over is told to
+        // the world, whose view carries the picture forward by it.
+        const h = 1 / world.paint.rate;
+        acc += real; steps = 0;
+        while (acc >= h && steps < 3) { world.beforeStep(steps, h); paint.step(h); acc -= h; steps++; }
+        if (acc > h) acc = acc % h;
+        world.afterSteps(steps, acc / h);
+      } else {
+        steps = 1;
+        if (fs.jump && !warm) warm = Math.round((opts.roll !== undefined ? opts.roll : ROLL) / ROLL_STEP / 2);
+        for (let i = Math.min(2, warm); i > 0; i--) { paint.step(ROLL_STEP * Math.max(0.15, fs.speed)); warm--; steps++; }
+        paint.step(fs.dt * fs.speed);
+      }
+      mark('view');
       paint.view(post.flat, SW / SH);
       post.finish(post.flat, decor, dt, fs.t);
     } else post.render(scene, camera, decor, dt, fs.t);
+    mark(null); if (statsOn) readMarks();
+    if (entryAt && world && !switching) { entryMs = performance.now() - entryAt; entryAt = 0; }
+    cpuEma += (performance.now() - cpu0 - cpuEma) * 0.05;
   }
   // Without WebGL: the room's colour, and a slow light that breathes with
   // the bar. Enough to say the page is alive.
@@ -219,10 +329,17 @@ export async function createEngine(root, source, opts) {
     g.globalAlpha = 0.16 + 0.12 * beat; g.fillStyle = grad; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
   }
 
-  const onVis = () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf && !dead) { lastT = 0; cadN = 0; raf = requestAnimationFrame(frame); } };
+  const onVis = () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf && !dead) { lastT = 0; wallT = 0; raf = requestAnimationFrame(frame); } };
   document.addEventListener('visibilitychange', onVis);
   const onLost = e => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; };
-  const onBack = () => { if (!dead && !raf) { lastT = 0; raf = requestAnimationFrame(frame); } };
+  // A context that came back has nothing in its buffers: the canvas is
+  // cleared and the world told, so it begins again from a picture and
+  // not from whatever the memory held.
+  const onBack = () => {
+    if (dead) return;
+    if (paint) { paint.clear(); acc = 0; if (world && world.lost) world.lost(); else warm = Math.round(ROLL / ROLL_STEP); }
+    if (!raf) { lastT = 0; raf = requestAnimationFrame(frame); }
+  };
   canvas.addEventListener('webglcontextlost', onLost);
   canvas.addEventListener('webglcontextrestored', onBack);
   if (!document.hidden) raf = requestAnimationFrame(frame);
@@ -231,12 +348,44 @@ export async function createEngine(root, source, opts) {
     fs: director.fs, director, webgl: !!renderer, get post() { return post; },
     get world() { return worldId; }, get tier() { return TIERS[tier].name; }, get frameMs() { return fpsEma; }, get painted() { return painted; },
     get ready() { return !renderer || (!!world && !switching); },
+    // Everything a report of a run wants, in one object.
+    stats() {
+      sortRing();
+      const T = TIERS[tier];
+      return {
+        tier: T.name, world: worldId, painted, direct, out: [W, H], scene: [SW, SH], field: paint ? [paint.width, paint.height] : null, fieldSteps: steps,
+        samples: painted ? 0 : post ? post.samples : 0, holeSteps: painted ? 0 : T.steps, budget: T.budget, bloomLevels: T.bloom,
+        looks: [LOOKS[lookA], LOOKS[lookB]], lookMix: lookMix, calls: renderer ? renderer.info.render.calls : 0,
+        drawn, cadence, p50: pct(0.5), p95: pct(0.95), p99: pct(0.99), frames, missed, missedShare: frames ? missed / frames : 0, worstStreak, stalls,
+        cpuMs: cpuEma, entryMs, gpuMs: tq ? Object.assign({}, gpu) : null, timer: !!tq,
+      };
+    },
+    // The same, in a few lines for reading out.
+    statsText() {
+      const s = this.stats(), g = s.gpuMs, f1 = x => x.toFixed(1);
+      return `${s.world}  ${s.tier}  out ${s.out.join('x')}  world ${s.scene.join('x')}` + (s.field ? `  canvas ${s.field.join('x')} (${s.fieldSteps} steps)` : `  msaa ${s.samples}  hole steps ${s.holeSteps}  share ${s.budget}`)
+        + `\nlook ${s.looks[0]}${s.lookMix > 0 ? ' > ' + s.looks[1] : ''}  ${s.calls} draws  bloom ${s.bloomLevels}`
+        + `\nframe p50 ${f1(s.p50)}  p95 ${f1(s.p95)}  p99 ${f1(s.p99)} ms  against ${f1(s.cadence)}`
+        + `\nlate ${(100 * s.missedShare).toFixed(1)}% of ${s.frames}  worst run ${s.worstStreak}  stalls ${s.stalls}`
+        + `\ncpu ${s.cpuMs.toFixed(2)} ms  entry ${Math.round(s.entryMs)} ms`
+        + '\ngpu ' + (g ? Object.keys(g).map(k => k + ' ' + g[k].toFixed(2)).join('  ') || '(waiting)' : 'no timer in this browser');
+    },
+    resetStats() { ringN = 0; ringI = 0; frames = 0; missed = 0; streak = 0; worstStreak = 0; stalls = 0; for (const k in gpu) delete gpu[k]; },
+    setStats(on) { statsOn = !!on; },
+    setTier, get tierIndex() { return tier; }, debug, bypass: post ? post.bypass : {},
+    setGray(on) { if (post) post.uniforms.uGray.value = on ? 1 : 0; },
+    knobs,
+    setMotion(v) { knobs.motion = Math.max(0, Math.min(1.5, v)); },
+    setDetail(v) { knobs.detail = Math.max(0, Math.min(1.5, v)); },
+    setPin(on) { knobs.pin = !!on; },
     info() { return renderer ? { programs: renderer.info.programs ? renderer.info.programs.length : 0, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls, w: W, h: H, sw: SW, sh: SH } : null; },
     setScore(s) { director.setScore(s); },
     looks: LOOKS, get look() { return lookMix > 0 ? lookB : lookA; },
     setLook(k) { lookWant = k; },
     // How hard the rule against steepness is kept: 0 not at all, 1 wholly.
-    setSoft(v) { if (post) post.uniforms.uSoft.value = Math.max(0, Math.min(1, v)); },
+    // (A `direct` world has the dial for its own forms: how wide a fold,
+    // how far its glow goes.)
+    setSoft(v) { knobs.soft = Math.max(0, Math.min(1, v)); if (post) post.uniforms.uSoft.value = knobs.soft; },
     setWorld, setSignature(sig) { signature = sig; tints(sig); if (world) world.applySignature(sig); },
     dispose() {
       dead = true; gen++;

@@ -5,18 +5,20 @@
 #
 #   scripts/viz-shot.sh OUT.png "bar=31.8&preset=techno" [WIDTH,HEIGHT]
 #
-# The query is the harness's: bar, preset, world, tier, play, versions,
-# reduced. The harness's own bar is hidden.
+# The query is the harness's (the first lines of dev.html list it all):
+# bar, preset, world, tier, look, soft, motion, detail, gray, off, reduced.
+# The picture is played into the bar over 90 frames and then held, so two
+# worlds shot at one bar have the same past. The harness's own bar is
+# hidden.
+#
+# It waits for the frames themselves (web/test/viz-harness.mjs, through
+# the DevTools protocol). It used to give Chrome a budget of virtual time
+# and take what was on the glass when that ran out, which in software was
+# often a picture a few frames old, darker and emptier than the real one.
 set -e
 root=$(cd "$(dirname "$0")/.." && pwd)
 out=$1; query=$2; size=${3:-1280,720}
-port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
-(cd "$root/panel/static" && exec python3 -m http.server "$port" --bind 127.0.0.1 >/dev/null 2>&1) &
-srv=$!
-prof=$(mktemp -d)
-trap 'kill $srv 2>/dev/null; rm -rf "$prof"' EXIT
-sleep 0.6
-google-chrome --headless=new --disable-audio-output --mute-audio --no-first-run --no-default-browser-check \
-  --enable-logging=stderr --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist --hide-scrollbars \
-  --user-data-dir="$prof" --window-size="$size" --virtual-time-budget="${VT:-6000}" \
-  --screenshot="$out" "http://127.0.0.1:$port/viz/dev.html?ui=0&$query" 2>&1 | grep -iE "CONSOLE.*(error|warn)|Uncaught|THREE\." | head -20 || true
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+STILLS="shot|$query" SHOTS="$dir" SIZE=$(echo "$size" | tr ',' 'x') node "$root/web/test/viz-harness.mjs"
+mv "$dir/shot.png" "$out"

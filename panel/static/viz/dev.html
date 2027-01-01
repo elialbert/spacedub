@@ -1,36 +1,90 @@
 <!doctype html>
 <!-- The visualizer's harness: the fixture score and a scrub bar, no engine
-     and no sound. ?bar=31.5 holds a moment; ?play=1 runs from it;
-     ?preset=NAME, ?world=ID, ?look=0..5, ?soft=0..1 (the steepness rule), ?world=test_card, ?tier=0..2, ?roll=SECONDS (a painted world's past), ?fallback=1, ?reduced=1. -->
+     and no sound.
+
+     ?bar=33          the moment shown. Held (the default), the picture is
+                      played INTO that moment over ?frames=90 frames of
+                      1/?hz=60 s each and then truly held: time stops, so
+                      nothing is laid down and nothing drifts, and two
+                      worlds asked for the same bar have the same past.
+                      "." plays one frame more, "," ten.
+     ?play=1          runs from the bar in real time (with ?hz=, in frames
+                      of that length whatever the display does)
+     ?hold=soft       the old hold: the playhead stopped and time running
+     ?stop=1          the band stopped (standby)
+     ?preset=NAME ?world=ID (test_card too) ?look=0..5 ?tier=0..2 (locked there)
+     ?soft= ?motion= ?detail= (0..1, 0..1.5, 0..1.5) ?pin=1 ?gray=1
+     ?off=trail,bloom,raw,field,slice,msaa   one stage or several left out
+     ?stats=1         what is drawn at what size, frame times, and the GPU's
+                      time by group of passes where the browser gives it
+     ?roll=SECONDS (08b's past) ?fallback=1 ?reduced=1 ?ui=0 -->
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>spacedub visualizer harness</title>
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#root{position:fixed;inset:0}
 #ui{position:fixed;left:8px;right:8px;bottom:6px;font:11px system-ui;color:#9ab;display:flex;gap:8px;align-items:center;opacity:.8}
-#ui input{flex:1}</style>
+#ui input{flex:1}
+#stats{position:fixed;left:8px;top:8px;margin:0;font:10px/1.35 ui-monospace,monospace;color:#cde;background:#0009;padding:6px 8px;border-radius:6px;white-space:pre;pointer-events:none;display:none}</style>
 <div id="root"></div>
-<div id="ui"><button id="pp">play</button><input id="scrub" type="range" min="0" max="72" step="0.01"><span id="at"></span></div>
+<pre id="stats"></pre>
+<div id="ui"><button id="pp">play</button><button id="one" title="one frame (.)">+1</button><input id="scrub" type="range" min="0" max="72" step="0.01"><span id="at"></span></div>
 <script type="module">
 import { createEngine } from './engine.js';
 import { FIXTURE } from './fixture.js';
 import { signatureOf } from './presets.js';
 const q = new URLSearchParams(location.search), num = (k, d) => q.has(k) ? +q.get(k) : d;
-let bar = num('bar', 33), playing = q.get('play') === '1', t0 = performance.now();
+const off = (q.get('off') || '').split(',');
+const hz = num('hz', 60), runIn = num('frames', 90), softHold = q.get('hold') === 'soft', fixed = q.has('hz');
+let playing = q.get('play') === '1';
 const stepSec = 15 / FIXTURE.bpm;
+// One clock for the picture and the playhead: it moves in real time while
+// playing, a frame at a time while frames are owed, and otherwise not at all.
+let clock = 0, rel0 = 0, left = 0, wall = performance.now();
+function goTo(bar) { left = playing ? 0 : runIn; rel0 = bar * 16 * stepSec - clock / 1000 - left / hz; }
+goTo(num('bar', 33));
+const relNow = () => rel0 + clock / 1000;
+let e = null;
+const time = () => {
+  const w = performance.now(), real = w - wall;
+  wall = w;
+  // (The frames owed are not spent on a world that is still loading: a
+  // still has the same past however long the shaders took.)
+  if (!e || !e.ready) return clock;
+  if (playing) clock += fixed ? 1000 / hz : real;
+  else if (left > 0) { clock += 1000 / hz; left--; }
+  else if (softHold) { clock += real; rel0 -= real / 1000; }
+  return clock;
+};
 const preset = q.get('preset') || 'zion orbit', sig = signatureOf(preset, {}, FIXTURE.seed);
-const relNow = () => bar * 16 * stepSec + (playing ? (performance.now() - t0) / 1000 : 0);
-const source = { now: () => q.get('stop') === '1' ? { rel: relNow(), playing: false } : { rel: relNow(), playing: true }, inputs: () => ({ desk: { x_versions: num('versions', 1) }, cond: {}, meters: null, strips: null }) };
-const e = await createEngine(document.getElementById('root'), source, { tier: q.has('tier') ? +q.get('tier') : undefined, forceFallback: q.get('fallback') === '1', look: q.has('look') ? +q.get('look') : undefined, reducedMotion: q.get('reduced') === '1', roll: q.has('roll') ? +q.get('roll') : undefined });
-// A still is taken a few frames in: begin as the band in full flight, not
-// easing out of standby.
+const source = { now: () => ({ rel: relNow(), playing: q.get('stop') !== '1' }), inputs: () => ({ desk: { x_versions: num('versions', 1) }, cond: {}, meters: null, strips: null }) };
+e = await createEngine(document.getElementById('root'), source, {
+  time, tier: q.has('tier') ? +q.get('tier') : undefined, lock: q.has('tier'), samples: off.includes('msaa') ? 0 : undefined, stats: q.get('stats') === '1',
+  forceFallback: q.get('fallback') === '1', look: q.has('look') ? +q.get('look') : undefined, reducedMotion: q.get('reduced') === '1', roll: q.has('roll') ? +q.get('roll') : undefined });
+// A still begins as the band in full flight, not easing out of standby.
 e.fs.standby = q.get('stop') === '1' ? 1 : 0;
 e.setScore(FIXTURE);
 e.setWorld(q.get('world') || sig.world, sig);
 window.viz = e;
 if (q.has('soft')) e.setSoft(+q.get('soft'));
+if (q.has('motion')) e.setMotion(+q.get('motion'));
+if (q.has('detail')) e.setDetail(+q.get('detail'));
+if (q.get('pin') === '1') e.setPin(true);
+if (q.get('gray') === '1') e.setGray(true);
+for (const k of ['trail', 'bloom', 'raw']) if (off.includes(k)) e.bypass[k] = true;
+for (const k of ['field', 'slice']) if (off.includes(k)) e.debug[k] = false;
 if (q.get('ui') === '0') document.getElementById('ui').style.display = 'none';
-const scrub = document.getElementById('scrub'), at = document.getElementById('at'), pp = document.getElementById('pp');
-scrub.value = bar;
-scrub.oninput = () => { bar = +scrub.value; t0 = performance.now(); };
-pp.onclick = () => { bar = relNow() / stepSec / 16; t0 = performance.now(); playing = !playing; pp.textContent = playing ? 'hold' : 'play'; };
-setInterval(() => { const b = relNow() / stepSec / 16; if (playing) scrub.value = b; at.textContent = 'bar ' + b.toFixed(2) + '  ' + e.world + '  ' + e.tier + '  ' + e.frameMs.toFixed(1) + ' ms'; }, 200);
+const scrub = document.getElementById('scrub'), at = document.getElementById('at'), pp = document.getElementById('pp'), st = document.getElementById('stats');
+const barNow = () => relNow() / stepSec / 16;
+scrub.value = barNow();
+scrub.oninput = () => goTo(+scrub.value);
+pp.onclick = () => { playing = !playing; left = 0; pp.textContent = playing ? 'hold' : 'play'; };
+pp.textContent = playing ? 'hold' : 'play';
+document.getElementById('one').onclick = () => { if (!playing) left += 1; };
+addEventListener('keydown', ev => { if (playing) return; if (ev.key === '.') left += 1; else if (ev.key === ',') left += 10; });
+if (q.get('stats') === '1') st.style.display = 'block';
+setInterval(() => {
+  const b = barNow();
+  if (playing || left > 0) scrub.value = b;
+  at.textContent = 'bar ' + b.toFixed(2) + '  ' + e.world + '  ' + e.tier + '  ' + e.frameMs.toFixed(1) + ' ms';
+  if (q.get('stats') === '1' && e.webgl) st.textContent = e.statsText();
+}, 250);
 </script>
