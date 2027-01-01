@@ -76,7 +76,9 @@ const source = {
       const c = SD.vizNow();
       if (!c) return null;
       const t = tracks.find(x => x.s === c.s && x.rev === c.rev);
-      if (t && t !== active) { active = t; scoreDirty = true; }
+      if (t && t !== active) take(t);
+      // Between a new track's clock and its score there is nothing true to show.
+      if (!t || !held(t)) return null;
       nowOut.rel = c.rel; nowOut.playing = !!c.playing;
       return nowOut;
     }
@@ -86,7 +88,8 @@ const source = {
     let t = null;
     for (let i = tracks.length - 1; i >= 0; i--) if (now - lagNow >= tracks[i].since || i === 0) { t = tracks[i]; break; }
     if (!t) return null;
-    if (t !== active) { active = t; scoreDirty = true; }
+    if (t !== active) take(t);
+    if (!held(t)) return null;
     nowOut.rel = t.off + now - lagNow;
     nowOut.playing = t.playing ? true : now - lagNow < t.stopAt;
     return nowOut;
@@ -95,6 +98,14 @@ const source = {
 };
 const inputs = { desk: null, cond: null, meters: null, strips: null };
 let scoreDirty = false, scoreShown = null;
+// A track takes over, and its score with it in the same breath: a new
+// track's seconds read by the last one's tempo is a wrong bar.
+function take(t) { active = t; scoreDirty = true; held(t); }
+function held(t) {
+  if (!engine) return true;
+  if (t.score && t.score !== scoreShown) { scoreShown = t.score; scoreDirty = false; engine.setScore(scoreShown); }
+  return t.score === scoreShown && !!scoreShown;
+}
 
 // The page's meters, ten a second: only while the layer is open.
 let meters0 = null;
@@ -105,8 +116,8 @@ function metersOn(on) {
 
 // ---- the layer ----
 let isOpen = false, gen = 0, root = null, engine = null, lib = null, bar = null, hideT = 0, wake = null, poll = 0, focusWas = null, worldKey = '';
-let pin = 'auto';
-try { pin = localStorage.getItem('sd_viz_world') || 'auto'; } catch (e) {}
+let pin = 'auto', lookPin = 'auto';
+try { pin = localStorage.getItem('sd_viz_world') || 'auto'; lookPin = localStorage.getItem('sd_viz_look') || 'auto'; } catch (e) {}
 
 const CSS = `
 #vizRoot { position: fixed; inset: 0; z-index: 50; background: #030505; touch-action: none; overflow: hidden; }
@@ -115,7 +126,7 @@ const CSS = `
 #vizBar.on, #vizBar:focus-within { opacity: 1; pointer-events: auto; }
 #vizBar button, #vizBar select { font: 600 11px/1 system-ui, sans-serif; letter-spacing: .1em; color: #dfe6e0; background: #ffffff14; border: 1px solid #ffffff2e; border-radius: 99px;
   padding: 9px 13px; min-height: 34px; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-#vizBar select { max-width: 46vw; text-overflow: ellipsis; letter-spacing: .04em; }
+#vizBar select { max-width: 30vw; text-overflow: ellipsis; letter-spacing: .04em; }
 #vizBar select option { background: #0b0d0c; color: #dfe6e0; }
 #vizBar button:hover, #vizBar select:hover { background: #ffffff26; }
 #vizBar .sp { flex: 1; }
@@ -162,7 +173,7 @@ function tick() {
   if (!isOpen) return;
   inputs.desk = typeof dk !== 'undefined' ? dk : st.desk; inputs.cond = st.cond; inputs.strips = st.strips;
   if (tracks.length) askScore(tracks[tracks.length - 1]);
-  if (engine && active && (scoreDirty || active.score !== scoreShown) && active.score) { scoreShown = active.score; scoreDirty = false; engine.setScore(scoreShown); }
+  if (engine && active) held(active);
   choose();
   const pb = document.getElementById('vizPlay');
   if (pb) { const on = playing(); pb.textContent = on ? '\u25A0' : '\u25B6'; pb.setAttribute('aria-label', on ? 'Stop' : 'Start'); }
@@ -183,7 +194,8 @@ async function open() {
   play.onclick = () => { const b = document.getElementById('show'); if (b) b.click(); wakeBar(); };
   const full = el('button', '', '\u26F6'); full.setAttribute('aria-label', 'Full screen');
   full.onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen().catch(() => {}); };
-  bar.appendChild(back); bar.appendChild(sel); bar.appendChild(el('span', 'sp')); bar.appendChild(play);
+  const lsel = el('select'); lsel.id = 'vizLook'; lsel.setAttribute('aria-label', 'Look');
+  bar.appendChild(back); bar.appendChild(sel); bar.appendChild(lsel); bar.appendChild(el('span', 'sp')); bar.appendChild(play);
   if (root.requestFullscreen) bar.appendChild(full);
   root.appendChild(bar);
   document.body.appendChild(root);
@@ -207,6 +219,12 @@ async function open() {
     const q = new URLSearchParams(location.search);
     const e = await eng.createEngine(root, source, { forceFallback: q.get('vizfallback') === '1', tier: q.has('viztier') ? +q.get('viztier') : undefined, maxTier: q.has('viztier') ? +q.get('viztier') : undefined });
     if (mine !== gen || !isOpen) { e.dispose(); return; }   // a late engine is nobody's: let go of it
+    lsel.appendChild(new Option('Looks: each in turn', 'auto'));
+    e.looks.forEach((n, i) => lsel.appendChild(new Option(n, String(i))));
+    lsel.value = lookPin; if (lsel.value !== lookPin) { lookPin = 'auto'; lsel.value = 'auto'; }
+    const setLook = () => e.setLook(lookPin === 'auto' ? -1 : +lookPin);
+    lsel.onchange = () => { lookPin = lsel.value; try { localStorage.setItem('sd_viz_look', lookPin); } catch (x) {} setLook(); lsel.blur(); };
+    setLook();
     engine = e; worldKey = ''; scoreShown = null; scoreDirty = true;
     window.spacedubViz.engine = e;
     tick();

@@ -9,7 +9,7 @@
 //   e.dispose()
 import * as THREE from './three.js';
 import { createDirector } from './director.js';
-import { createPost } from './post.js';
+import { createPost, LOOKS } from './post.js';
 import { worldById } from './presets.js';
 
 // The quality tiers: the cap on the device's pixel ratio, on the pixels
@@ -17,8 +17,8 @@ import { worldById } from './presets.js';
 // steps, and the share of a world's instances.
 const TIERS = [
   { name: 'LOW', dpr: 2, pixels: 2.2e6, bloom: 3, budget: 0.35, steps: 24 },
-  { name: 'MED', dpr: 3, pixels: 4.3e6, bloom: 4, budget: 0.7, steps: 36 },
-  { name: 'HIGH', dpr: 3, pixels: 6.0e6, bloom: 4, budget: 1, steps: 56 },
+  { name: 'MED', dpr: 3, pixels: 4.3e6, bloom: 3, budget: 0.7, steps: 36 },
+  { name: 'HIGH', dpr: 3, pixels: 6.0e6, bloom: 3, budget: 1, steps: 56 },
 ];
 
 export async function createEngine(root, source, opts) {
@@ -124,6 +124,21 @@ export async function createEngine(root, source, opts) {
   // ---- the loop ----
   const clockT = () => opts.time ? opts.time() : performance.now();
   let decor = 0;
+  // The look over the picture: one chosen by hand, or (-1) each in its
+  // turn, sixteen bars apiece in an order the riddim's seed deals, faded
+  // from one to the next over a few seconds.
+  let lookWant = opts.look === undefined ? -1 : opts.look, lookA = lookWant < 0 ? 0 : lookWant, lookB = lookA, lookMix = 0;
+  function looks(fs, dt) {
+    let want = lookWant;
+    if (want < 0) {
+      if (!fs.valid || fs.standby > 0.5) want = lookB;
+      else { const turn = Math.floor(Math.max(0, fs.barF) / 16), n = LOOKS.length; want = (turn * 5 + (fs.seed % n) + (turn % 2 ? 0 : 0)) % n; }
+    }
+    if (want !== lookB && lookMix <= 0) { lookB = want; lookMix = 0.0001; }
+    if (lookMix > 0) { lookMix += dt / 3.5; if (lookMix >= 1) { lookA = lookB; lookMix = 0; } }
+    const U = post.uniforms;
+    U.uLookA.value = lookA; U.uLookB.value = lookB; U.uLookMix.value = lookMix <= 0 ? 0 : lookMix * lookMix * (3 - 2 * lookMix);
+  }
   function frame() {
     raf = requestAnimationFrame(frame);
     const now = clockT(), ms = lastT ? now - lastT : 16.7;
@@ -150,7 +165,8 @@ export async function createEngine(root, source, opts) {
       U.uFlow.value = fs.t; U.uDrift.value = 0.75 * (1 - 0.6 * F.airlockVoid);
     }
     U.uExposure.value = exposure * (1 - 0.1 * F.preDropBreath);
-    post.render(scene, camera, decor);
+    looks(fs, dt);
+    post.render(scene, camera, decor, dt, fs.t);
   }
   // Without WebGL: the room's colour, and a slow light that breathes with
   // the bar. Enough to say the page is alive.
@@ -178,6 +194,8 @@ export async function createEngine(root, source, opts) {
     get ready() { return !renderer || (!!world && !switching); },
     info() { return renderer ? { programs: renderer.info.programs ? renderer.info.programs.length : 0, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls, w: W, h: H } : null; },
     setScore(s) { director.setScore(s); },
+    looks: LOOKS, get look() { return lookMix > 0 ? lookB : lookA; },
+    setLook(k) { lookWant = k; },
     setWorld, setSignature(sig) { signature = sig; tints(sig); if (world) world.applySignature(sig); },
     dispose() {
       dead = true; gen++;

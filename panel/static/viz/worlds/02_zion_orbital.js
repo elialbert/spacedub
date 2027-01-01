@@ -101,12 +101,12 @@ void main(){
   float corner = smoothstep(0.80, 0.93, min(e.x, e.z));
   float ew = fwidth(edge) * 1.5 + 0.004;
   // No drawn edges: a soft rim where the surface turns away from the eye.
-  float rimV = pow(1.0 - abs(dot(n, v)), 2.5);
-  float line = rimV * 0.5 * smoothstep(420.0, 120.0, dist);
+  float rimV = 1.0 - abs(dot(n, v));
+  float line = rimV * rimV * (1.0 - rimV) * 0.9 * smoothstep(420.0, 120.0, dist);
   col += mix(uAccent, uPrimary, 0.5 + 0.5 * sin(vW.y * 0.04 + uTime * 0.27 + vRnd.x * 6.0)) * line * (0.10 + 0.45 * uKick + 0.25 * uChord + 0.35 * uTension) * (0.4 + 0.6 * vRnd.x);
   // A slit of light down an inner face, where this monolith has one.
   float sx = (across / max(vS.x, vS.z)) - (vRnd.x - 0.5) * 0.5;
-  float slit = inner * exp(-sx * sx * 22.0) * step(0.4, vRnd.y) * (0.6 + 0.4 * sin(vW.y * 0.09 + uTime * 0.4 + vRnd.w * 6.0));
+  float slit = inner * exp(-sx * sx * 5.0) * 0.5 * step(0.4, vRnd.y) * (0.6 + 0.4 * sin(vW.y * 0.09 + uTime * 0.4 + vRnd.w * 6.0));
   // Windows: a few lit cells, high up.
   vec2 cell = vec2(across / 2.1 + vRnd.y * 3.0, vW.y / 5.5 + vRnd.w);
   float lit = step(0.9, hash1(vec3(floor(cell), vRnd.x * 91.0))) * step(0.55, vRnd.w) * step(FLOOR + 14.0, vW.y) * smoothstep(0.3, 0.08, fwidth(cell.x));
@@ -197,7 +197,7 @@ const SHAFT_F = COMMON + `
 uniform float uShaft, uChop, uBreath;
 varying vec2 vUv; varying float vMix, vFade, vRnd;
 void main(){
-  float a = exp(-vUv.x * vUv.x * 2.2) * smoothstep(0.0, 0.2, vUv.y) * pow(1.0 - vUv.y, 1.5) * 0.5;
+  float a = exp(-vUv.x * vUv.x * 2.2) * smoothstep(0.0, 0.3, vUv.y) * pow(1.0 - vUv.y, 1.5) * 0.32;
   a *= 0.8 + 0.2 * sin(vUv.y * 24.0 + uTime * 0.6 + vRnd * 40.0);
   float gate = 1.0 - uChop * step(0.5, fract(vRnd * 7.0 + 0.25));
   vec3 col = mix(uPrimary, uAccent, 0.5 + 0.5 * sin(vMix * 6.283 + uTime * 0.3)) * a * vFade * uShaft * gate * (1.0 - 0.6 * uBreath) * (1.0 - uVoid);
@@ -210,7 +210,7 @@ void main(){
   vec2 c = vUv - 0.5;
   float x = c.x * uDoorW;
   float dw = fwidth(x) * 1.5;
-  float core = exp(-x * x / 0.018) * 0.9 + exp(-x * x / 0.12) * 0.25 + dw * 0.0;
+  float core = exp(-x * x / 0.05) * 0.7 + exp(-x * x / 0.2) * 0.25 + dw * 0.0;
   float body = smoothstep(0.5, 0.0, length(c * vec2(1.0, 1.0)) ) * smoothstep(0.5, 0.2, abs(c.x));
   float vert = smoothstep(0.5, 0.15, abs(c.y));
   // What is behind the doorway, seen when it opens: a far colonnade of light.
@@ -241,7 +241,8 @@ void main(){
   vec3 col = vec3(0.02, 0.022, 0.026);
   vec3 toDoor = normalize(vec3(0.0, 4.0, -DOOR) - vW);
   col += uPrimary * max(dot(n, toDoor), 0.0) * uDoorGlow * 0.5 / (1.0 + pow(max(0.0, DOOR - depth) * 0.02, 2.0));
-  float fres = pow(1.0 - abs(dot(n, v)), 2.0);
+  float fr0 = 1.0 - abs(dot(n, v));
+  float fres = fr0 * (1.0 - fr0) * 2.0;
   float pulse = (exp(-pd * pd / 90.0) + 0.6 * exp(-(pd + uEchoGap) * (pd + uEchoGap) / 90.0)) * uPulse;
   col += mix(uAccent, uPrimary, 0.5 + 0.5 * sin(vW.z * 0.02 + uTime * 0.3)) * (fres * (0.16 + 0.3 * uKick + 0.4 * uTension) + uRingGlow * 0.5 + pulse * 1.6);
   gl_FragColor = vec4(fogged(col, vW, 1.0), 1.0);
@@ -419,12 +420,12 @@ function create() {
     shafts.frustumCulled = false; shafts.renderOrder = 5; group.add(shafts);
 
     // ---- trusses overhead ----
-    const rg = keep(new THREE.TorusGeometry(1, 0.03, 12, 128));
+    const rg = keep(new THREE.TorusGeometry(1, 0.07, 14, 128));
     const rm = keep(new THREE.ShaderMaterial({ vertexShader: RING_V, fragmentShader: RING_F, uniforms: U({ uRingGlow: { value: 0 } }) }));
-    for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(rg, rm); m.frustumCulled = false; m.userData.slot = i * LEN / 9 + 17; m.userData.r = rnd(seed, i, 50); group.add(m); rings.push(m); }
+    for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(rg, rm); m.frustumCulled = false; m.userData.slot = i * LEN / 4 + 17; m.userData.r = rnd(seed, i, 50); group.add(m); rings.push(m); }
 
     // ---- the gate the doorway stands in, and bridges between the ranks ----
-    const arch = keep(new THREE.TorusGeometry(1, 0.055, 12, 64, Math.PI));
+    const arch = keep(new THREE.TorusGeometry(1, 0.13, 14, 64, Math.PI));
     const pylon = keep(new THREE.CylinderGeometry(0.5, 0.5, 1, 28, 1, true));
     for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(pylon, rm); m.position.set(i ? 8.5 : -8.5, FLOOR + 40, -DOOR - 1); m.scale.set(4.5, 100, 4.5); m.frustumCulled = false; group.add(m); gate.push(m); }
     { const m = new THREE.Mesh(arch, rm); m.position.set(0, FLOOR + 62, -DOOR - 1); m.scale.set(8.5, 14, 26); m.frustumCulled = false; group.add(m); gate.push(m); }

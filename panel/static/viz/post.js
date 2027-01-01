@@ -1,13 +1,27 @@
-// The optics: the scene into a half-float target, a dual-filter bloom
-// down and back up, and one composite that tone-maps and converts to the
-// display once. Everything before the composite is linear light.
+// The optics: every world is drawn into a half-float target, and the
+// picture the eye gets is made from that and from softer copies of it.
+// Everything before the last pass is linear light.
 //
-// No example passes from Three.js: a triangle, four small shaders.
+//   scene (multisampled)
+//     -> soft1 (half size), soft2 (quarter): the picture, out of focus
+//     -> bloom: what is bright in soft2, down and back up
+//     -> trail (half size, kept from frame to frame): light that lingers
+//     -> out: the look, tone-mapped and converted for the display, once
+//
+// Two things in the last pass are for Eli's eye (2027-01-01: "still
+// seeing hard lines here and there; they really don't work well", and
+// "overlay effects on top ... like a watercolor filter"):
+//   - a thin sharp thing differs greatly from its own blur, and where it
+//     does the picture leans to the blur: no world can show a hairline;
+//   - LOOKS, drawn over any world and faded from one to the next.
+//
+// No example passes from Three.js: a triangle and five small shaders.
 import * as THREE from './three.js';
+
+export const LOOKS = ['Clear', 'Watercolour', 'Oil', 'Dream', 'Liquid glass', 'Ink trails'];
 
 const VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
-// The first step down also keeps only what is bright enough to glow.
 const DOWN = `precision highp float; varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uKnee;
 void main(){
   vec2 h = uTexel * 0.5;
@@ -27,44 +41,122 @@ void main(){
       + texture2D(tSrc, vUv + vec2(-h.x, -h.y)).rgb + texture2D(tSrc, vUv + vec2(h.x, -h.y)).rgb) * 2.0;
   gl_FragColor = vec4(mix(texture2D(tAdd, vUv).rgb, c / 12.0, uMix), 1.0);
 }`;
-const OUT = `precision highp float; varying vec2 vUv;
-uniform sampler2D tScene, tBloom; uniform vec2 uRes;
-uniform float uBloom, uExposure, uCA, uSag, uVignette, uGrain, uTime, uWarm, uSlice, uDrift, uFlow;
-uniform vec3 uTintA, uTintB;
-vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+
+const NOISE = `
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+float fbm(vec2 p){ return 0.5 * vnoise(p) + 0.3 * vnoise(p * 2.03 + 11.7) + 0.2 * vnoise(p * 4.1 + 3.1); }`;
+
+// Light that lingers: what was there last frame, drifting outward and a
+// little round, under what is there now.
+const TRAIL = `precision highp float; varying vec2 vUv; uniform sampler2D tNow, tPrev; uniform float uKeep, uFlow, uAspect; uniform vec3 uTint;
+${NOISE}
+void main(){
+  vec2 c = vUv - 0.5, p = vec2(c.x * uAspect, c.y);
+  vec2 curl = vec2(vnoise(p * 2.3 + uFlow * 0.07), vnoise(p * 2.3 + 5.2 - uFlow * 0.06)) - 0.5;
+  vec3 prev = texture2D(tPrev, vUv - c * 0.006 + curl * 0.004).rgb;
+  float l = max(prev.r, max(prev.g, prev.b));
+  prev = mix(prev, uTint * l, 0.03) * uKeep;
+  gl_FragColor = vec4(max(texture2D(tNow, vUv).rgb, prev), 1.0);
+}`;
+
+const OUT = `precision highp float; varying vec2 vUv;
+uniform sampler2D tScene, tSoft1, tSoft2, tBloom, tTrail; uniform vec2 uRes;
+uniform float uBloom, uExposure, uCA, uSag, uVignette, uGrain, uTime, uWarm, uSlice, uDrift, uFlow, uSoft, uLookMix;
+uniform int uLookA, uLookB;
+uniform vec3 uTintA, uTintB;
+${NOISE}
+vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+float peak(vec3 c){ return max(c.r, max(c.g, c.b)); }
+// The scene with its hairlines taken out.
+vec3 base(vec2 uv){
+  vec3 s = texture2D(tScene, uv).rgb, b = texture2D(tSoft1, uv).rgb, b2 = texture2D(tSoft2, uv).rgb;
+  float thin = clamp(peak(abs(s - b2)) * 6.0 / (0.2 + peak(b2) * 2.0), 0.0, 1.0);
+  return mix(s, mix(b, b2, 0.5 * thin), clamp(uSoft * (0.3 + 0.7 * thin), 0.0, 1.0));
+}
+vec3 look(int k, vec2 uv, vec2 p){
+  if (k == 1) {
+    // Watercolour: edges that wander, washes in steps, pigment pooled
+    // where a wash stops, and the paper's grain.
+    vec2 w = vec2(fbm(p * 3.0 + uFlow * 0.05), fbm(p * 3.0 + 7.3 - uFlow * 0.04)) - 0.5;
+    vec2 u = uv + w * 0.022;
+    vec3 a = texture2D(tSoft1, u).rgb, b = texture2D(tSoft2, u + w * 0.012).rgb;
+    vec3 c = mix(a, b, 0.6);
+    float l = peak(c) + 1e-4, q = l * 4.0;
+    float wash = (floor(q) + smoothstep(0.25, 0.75, fract(q))) / 4.0;
+    c *= mix(1.0, wash / l, 0.7);
+    c *= 1.0 + 2.2 * peak(abs(a - b));
+    c *= 0.78 + 0.44 * fbm(p * 38.0);
+    return c + texture2D(tTrail, u).rgb * 0.15;
+  }
+  if (k == 2) {
+    // Oil: of four patches round each place, the calmest one is the
+    // paint; and the brush leaves its stroke.
+    vec2 r = vec2(9.0) / uRes;
+    vec3 best = vec3(0.0); float wsum = 0.0;
+    for (int i = 0; i < 4; i++) {
+      vec2 o = vec2(i < 2 ? -1.0 : 1.0, mod(float(i), 2.0) < 0.5 ? -1.0 : 1.0) * r;
+      vec3 m = texture2D(tSoft1, uv + o).rgb, m2 = texture2D(tSoft2, uv + o * 2.0).rgb;
+      // (By weight and not by choice: a choice leaves a hard seam.)
+      float w = 1.0 / (0.002 + dot(m - m2, m - m2) * 40.0);
+      best += m * w; wsum += w;
+    }
+    best = mix(best / wsum, texture2D(tSoft2, uv).rgb, 0.25);
+    float ang = fbm(p * 2.0 + uFlow * 0.03) * 6.283;
+    float stroke = vnoise(vec2(dot(p, vec2(cos(ang), sin(ang))) * 9.0, dot(p, vec2(-sin(ang), cos(ang))) * 90.0));
+    return best * (0.82 + 0.36 * stroke) * 1.1;
+  }
+  if (k == 3) {
+    // Dream: out of focus, and the light hangs in the air behind itself.
+    return base(uv) * 0.45 + texture2D(tSoft2, uv).rgb * 0.75 + texture2D(tTrail, uv).rgb * 0.7;
+  }
+  if (k == 4) {
+    // Liquid glass: the picture through slow water.
+    float e = 0.02;
+    vec2 q = p * 2.6 + vec2(uFlow * 0.06, -uFlow * 0.05);
+    float n0 = fbm(q);
+    vec2 g = vec2(fbm(q + vec2(e, 0.0)) - n0, fbm(q + vec2(0.0, e)) - n0) / e;
+    vec2 u = uv + g * 0.02;
+    vec3 c = mix(base(u), texture2D(tSoft1, u).rgb, 0.5);
+    return c * (1.0 + 0.5 * smoothstep(0.5, 1.4, length(g))) + texture2D(tSoft2, u).rgb * 0.25;
+  }
+  if (k == 5) {
+    // Ink trails: mostly the light that lingers.
+    return base(uv) * 0.5 + texture2D(tTrail, uv).rgb * 1.15;
+  }
+  return base(uv) + texture2D(tTrail, uv).rgb * 0.12;
+}
 void main(){
   vec2 uv = vUv, c = uv - 0.5;
   // The tape brake: the picture sags, more toward the sides.
-  uv.y += uSag * (0.035 * c.x * c.x * 4.0 - 0.012) ;
+  uv.y += uSag * (0.035 * c.x * c.x * 4.0 - 0.012);
   // A catch: a few rows held a little to one side.
   if (uSlice > 0.0) { float row = floor(uv.y * 14.0); uv.x += (hash(vec2(row, floor(uTime * 9.0))) - 0.5) * 0.05 * uSlice * step(0.6, hash(vec2(row * 3.1, floor(uTime * 5.0)))); }
+  vec2 p = c * vec2(uRes.x / uRes.y, 1.0);
   float r2 = dot(c, c);
   vec2 d = c * r2 * uCA * 6.0;
-  vec3 col;
-  if (uCA > 0.0001) {
-    col = vec3(texture2D(tScene, uv + d).r, texture2D(tScene, uv).g, texture2D(tScene, uv - d).b);
-  } else col = texture2D(tScene, uv).rgb;
+  vec3 col = look(uLookA, uv, p);
+  if (uLookMix > 0.001) col = mix(col, look(uLookB, uv, p), uLookMix);
+  if (uCA > 0.0001) col = vec3(mix(col.r, texture2D(tSoft1, uv + d).r, 0.7), col.g, mix(col.b, texture2D(tSoft1, uv - d).b, 0.7));
   // The glow is where the colour moves: a slow field between the
   // preset's two colours drifts through it, and leaves a veil in the air.
-  vec2 fp = c * vec2(uRes.x / uRes.y, 1.0);
-  float f1 = sin(fp.x * 1.9 + uFlow * 0.13 + sin(fp.y * 1.3 - uFlow * 0.09) * 1.4);
-  float f2 = sin(fp.y * 2.3 - uFlow * 0.11 + sin(fp.x * 1.1 + uFlow * 0.07) * 1.7);
+  float f1 = sin(p.x * 1.9 + uFlow * 0.13 + sin(p.y * 1.3 - uFlow * 0.09) * 1.4);
+  float f2 = sin(p.y * 2.3 - uFlow * 0.11 + sin(p.x * 1.1 + uFlow * 0.07) * 1.7);
   float fld = 0.5 + 0.5 * f1 * f2;
   vec3 tint = mix(uTintA, uTintB, smoothstep(0.25, 0.75, fld));
-  tint /= max(0.001, max(tint.r, max(tint.g, tint.b)));
+  tint /= max(0.001, peak(tint));
   vec3 glow = texture2D(tBloom, uv).rgb;
-  float gl = max(glow.r, max(glow.g, glow.b));
+  float gl = peak(glow);
   col += mix(glow, tint * gl * 1.25, uDrift * 0.55) * uBloom;
   col += tint * uDrift * (0.006 + 0.03 * gl) * (0.4 + 0.6 * fld);
   col *= uExposure;
-  float vig = 1.0 - uVignette * smoothstep(0.12, 0.85, r2 * 1.9);
-  col *= vig;
+  col *= 1.0 - uVignette * smoothstep(0.12, 0.85, r2 * 1.9);
   col = mix(col, col * vec3(1.08, 0.98, 0.86), uWarm);
   col = aces(col);
   col = pow(col, vec3(1.0 / 2.2));
-  // Grain after the curve: it is there to break the bands of a dark
-  // gradient on an 8-bit screen, and a little for the tape.
+  // Grain after the curve: it breaks the bands of a dark gradient on an
+  // 8-bit screen, and a little is for the tape.
   float g = hash(gl_FragCoord.xy + fract(uTime) * 91.7) - 0.5;
   col += g * (1.5 / 255.0 + uGrain * 0.03);
   gl_FragColor = vec4(col, 1.0);
@@ -75,11 +167,11 @@ export function createPost(renderer, samples) {
   const half = !!(renderer.capabilities.isWebGL2 && gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   const type = half ? THREE.HalfFloatType : THREE.UnsignedByteType;
   const opt = depth => ({ type, format: THREE.RGBAFormat, depthBuffer: depth, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
+  const rt = () => new THREE.WebGLRenderTarget(2, 2, opt(false));
   // The scene's own target is multisampled: the edges of things are the
   // first place a picture looks cheap.
   const scene = new THREE.WebGLRenderTarget(4, 4, Object.assign(opt(true), { samples: samples === undefined ? 4 : samples }));
-  const chain = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(2, 2, opt(false)));
-  const ups = [0, 1, 2].map(() => new THREE.WebGLRenderTarget(2, 2, opt(false)));
+  const soft1 = rt(), soft2 = rt(), chain = [rt(), rt(), rt()], ups = [rt(), rt()], trail = [rt(), rt()];
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const tri = new THREE.BufferGeometry();
   tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -87,21 +179,24 @@ export function createPost(renderer, samples) {
   const mat = (frag, uniforms) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false });
   const mDown = mat(DOWN, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uKnee: { value: 0 } });
   const mUp = mat(UP, { tSrc: { value: null }, tAdd: { value: null }, uTexel: { value: new THREE.Vector2() }, uMix: { value: 0.6 } });
+  const mTrail = mat(TRAIL, { tNow: { value: soft1.texture }, tPrev: { value: null }, uKeep: { value: 0.9 }, uFlow: { value: 0 }, uAspect: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) } });
   const U = {
-    tScene: { value: scene.texture }, tBloom: { value: null }, uRes: { value: new THREE.Vector2() },
+    tScene: { value: scene.texture }, tSoft1: { value: soft1.texture }, tSoft2: { value: soft2.texture }, tBloom: { value: null }, tTrail: { value: null },
+    uRes: { value: new THREE.Vector2() },
     uBloom: { value: 0.9 }, uExposure: { value: 1 }, uCA: { value: 0 }, uSag: { value: 0 }, uVignette: { value: 0.35 },
     uGrain: { value: 0.3 }, uTime: { value: 0 }, uWarm: { value: 0 }, uSlice: { value: 0 },
     uDrift: { value: 0.7 }, uFlow: { value: 0 }, uTintA: { value: new THREE.Color(1, 1, 1) }, uTintB: { value: new THREE.Color(1, 1, 1) },
+    uSoft: { value: 0.95 }, uLookA: { value: 0 }, uLookB: { value: 0 }, uLookMix: { value: 0 },
   };
   const mOut = mat(OUT, U);
   const quad = new THREE.Mesh(tri, mDown);
   quad.frustumCulled = false;
   const qs = new THREE.Scene(); qs.add(quad);
-  let levels = 3, W = 4, H = 4;
+  let levels = 3, W = 4, H = 4, flip = 0, fresh = true;
 
   function pass(material, src, dst) {
     quad.material = material;
-    if (material.uniforms.tSrc) {
+    if (src && material.uniforms.tSrc) {
       material.uniforms.tSrc.value = src.texture;
       material.uniforms.uTexel.value.set(1 / src.width, 1 / src.height);
     }
@@ -111,30 +206,50 @@ export function createPost(renderer, samples) {
 
   return {
     uniforms: U, halfFloat: half,
-    // w, h: the drawing buffer's pixels. bloomLevels: 1 to 4.
+    // w, h: the drawing buffer's pixels. bloomLevels: 1 to 3.
     resize(w, h, bloomLevels) {
-      W = Math.max(2, w | 0); H = Math.max(2, h | 0); levels = Math.max(1, Math.min(4, bloomLevels | 0));
+      W = Math.max(2, w | 0); H = Math.max(2, h | 0); levels = Math.max(1, Math.min(3, bloomLevels | 0));
+      const sw = n => Math.max(2, W >> n), sh = n => Math.max(2, H >> n);
       scene.setSize(W, H);
-      for (let i = 0; i < 4; i++) chain[i].setSize(Math.max(2, W >> (i + 1)), Math.max(2, H >> (i + 1)));
-      for (let i = 0; i < 3; i++) ups[i].setSize(Math.max(2, W >> (i + 1)), Math.max(2, H >> (i + 1)));
+      soft1.setSize(sw(1), sh(1)); soft2.setSize(sw(2), sh(2));
+      trail[0].setSize(sw(1), sh(1)); trail[1].setSize(sw(1), sh(1));
+      for (let i = 0; i < 3; i++) chain[i].setSize(sw(i + 3), sh(i + 3));
+      for (let i = 0; i < 2; i++) ups[i].setSize(sw(i + 3), sh(i + 3));
       U.uRes.value.set(W, H);
+      mTrail.uniforms.uAspect.value = W / H;
+      fresh = true;
     },
-    render(world, camera, time) {
+    // time: seconds, for grain. dt: seconds since the last frame. flow:
+    // the music's own time (it slows with the tape), for what drifts.
+    render(world, camera, time, dt, flow) {
       renderer.setRenderTarget(scene);
       renderer.clear();
       renderer.render(world, camera);
+      mDown.uniforms.uKnee.value = 0;
+      pass(mDown, scene, soft1);
+      pass(mDown, soft1, soft2);
       mDown.uniforms.uKnee.value = 0.2;
-      pass(mDown, scene, chain[0]);
+      pass(mDown, soft2, chain[0]);
       mDown.uniforms.uKnee.value = 0;
       for (let i = 1; i < levels; i++) pass(mDown, chain[i - 1], chain[i]);
       let src = chain[levels - 1];
       for (let i = levels - 2; i >= 0; i--) { mUp.uniforms.tAdd.value = chain[i].texture; pass(mUp, src, ups[i]); src = ups[i]; }
+      // The trail: what it keeps in a sixtieth of a second, at any rate
+      // of frames; nothing at all on the first frame after a resize.
+      const T = mTrail.uniforms;
+      T.tPrev.value = trail[flip].texture;
+      T.uKeep.value = fresh ? 0 : Math.pow(0.945, Math.min(6, (dt || 0.016) * 60));
+      T.uFlow.value = flow || 0; T.uTint.value.copy(U.uTintA.value).lerp(U.uTintB.value, 0.5 + 0.5 * Math.sin((flow || 0) * 0.1));
+      fresh = false;
+      pass(mTrail, null, trail[1 - flip]);
+      flip = 1 - flip;
+      U.tTrail.value = trail[flip].texture;
       U.tBloom.value = src.texture; U.uTime.value = time;
-      pass(mOut, scene, null);
+      pass(mOut, null, null);
     },
     dispose() {
-      scene.dispose(); chain.forEach(t => t.dispose()); ups.forEach(t => t.dispose());
-      tri.dispose(); mDown.dispose(); mUp.dispose(); mOut.dispose();
+      [scene, soft1, soft2, ...chain, ...ups, ...trail].forEach(t => t.dispose());
+      tri.dispose(); mDown.dispose(); mUp.dispose(); mTrail.dispose(); mOut.dispose();
     },
   };
 }

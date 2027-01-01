@@ -360,3 +360,79 @@ fn the_clock_ticks_and_the_revision_counts() {
     let m = after.last().unwrap();
     assert_eq!((n(score, "s"), n(score, "rev")), (n(m, "s"), n(m, "rev")));
 }
+
+/// A score's map of time is its own riddim's: empty, or to the riddim's
+/// last step and as long in seconds as the riddim is at its tempo.
+fn warp_fits(score: &J) -> Result<(), String> {
+    let warp = score.get("warp").unwrap().arr();
+    if warp.is_empty() {
+        return Ok(());
+    }
+    let (bars, bpm) = (score.get("bars").unwrap().num(), score.get("bpm").unwrap().num());
+    let last = warp.last().unwrap().arr();
+    let want = bars * 16.0 * 15.0 / bpm;
+    if last[0].num() != bars * 16.0 || ((last[1].num() - want) / want).abs() > 0.03 {
+        return Err(format!("a map to step {} in {} s on a riddim of {} bars at {} ({} s)", last[0].num(), last[1].num(), bars, bpm, want));
+    }
+    Ok(())
+}
+
+#[test]
+fn a_score_after_a_change_of_preset_is_all_one_riddims() {
+    // Playing, another preset with another tempo and the dials of time
+    // up; the score asked for at every tick from there. (A score was once
+    // the new riddim's with the old one's map, and no revision followed.)
+    for (from, to, lead) in [("e1", "techno", 37), ("techno", "e1", 50), ("e1", "techno", 3), ("dub plate", "techno", 64)] {
+        let mut c = controller(from, &[("x_lift", 1.0), ("x_rit", 1.0)]);
+        let mut frame = 0.0;
+        let mut go = |c: &mut Controller| {
+            frame += 960.0;
+            c.tick(frame, U0 + (frame / SR), 5.0 + (frame / SR));
+        };
+        c.command("show\tstart");
+        for _ in 0..lead {
+            go(&mut c);
+        }
+        c.take_msgs();
+        c.command(&format!("preset_load\t{}", to));
+        c.command("p\tx_lift\t1");
+        c.command("p\tx_rit\t1");
+        let mut clock: Option<(f64, f64)> = None;
+        let mut last: Option<J> = None;
+        let mut said: std::collections::HashMap<u64, String> = std::collections::HashMap::new();
+        for i in 0..150 {
+            c.command("viz_get");
+            go(&mut c);
+            c.command("viz_get");
+            for m in c.take_msgs() {
+                if m.starts_with("{\"t\":\"viz_clock\"") {
+                    let m = parse(&m);
+                    clock = Some((m.get("s").unwrap().num(), m.get("rev").unwrap().num()));
+                } else if m.starts_with("{\"t\":\"viz_score\"") {
+                    let m = parse(&m);
+                    let score = m.get("score").unwrap().clone();
+                    let id = (score.get("s").unwrap().num(), score.get("rev").unwrap().num());
+                    // (A page keeps the score whose revision is the clock's.)
+                    // (And a revision is one score: whichever answer a page
+                    // kept, it is the same.)
+                    let text = m.get("score").map(|x| format!("{:?}", x)).unwrap();
+                    if let Some(was) = said.insert(id.1 as u64, text.clone()) {
+                        assert!(was == text, "{} to {}, tick {}: two scores are revision {}", from, to, i, id.1);
+                    }
+                    if clock.map_or(true, |k| k == id) {
+                        if let Err(e) = warp_fits(&score) {
+                            panic!("{} to {}, tick {}, revision {}: {}", from, to, i, id.1, e);
+                        }
+                    }
+                    last = Some(score);
+                }
+            }
+        }
+        let last = last.unwrap();
+        check(&last);
+        warp_fits(&last).unwrap();
+        assert_eq!(clock.unwrap(), (last.get("s").unwrap().num(), last.get("rev").unwrap().num()), "the last clock is another revision's than the last score");
+        assert!(!last.get("warp").unwrap().arr().is_empty(), "{} to {}: the dials of time are up and the score has no map", from, to);
+        assert!(!last.get("gestures").unwrap().arr().is_empty(), "{} to {}: the score has no script", from, to);
+    }
+}

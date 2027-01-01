@@ -26,10 +26,12 @@ use std::rc::Rc;
 const KEY_DIALS: [&str; 13] = ["x_snare_build", "x_build_filter", "x_pitch_riser", "x_drop_gap", "x_drop_impact", "x_dub_build", "x_once", "x_arc", "x_key", "x_brake_key", "x_hold_key", "x_key_move", "x_half_drop"];
 
 /// What a score would say, cheaply (section 11.3): the riddim and its
-/// start, the script and the map of time by identity (each is kept here,
-/// so that its place in memory cannot be given to another), the builds
+/// start, and the riddim, the script and the map of time by identity
+/// (each is kept here, so that its place in memory cannot be given to
+/// another: one made again is always another), the builds
 /// asked for by hand, and `KEY_DIALS`.
 struct VizKey {
+    riddim: Rc<Riddim>,
     seed: f64,
     start: f64,
     bars: i64,
@@ -43,7 +45,8 @@ struct VizKey {
 }
 impl VizKey {
     fn same(&self, o: &VizKey) -> bool {
-        self.seed == o.seed
+        Rc::ptr_eq(&self.riddim, &o.riddim)
+            && self.seed == o.seed
             && self.start == o.start
             && self.bars == o.bars
             && self.bpm == o.bpm
@@ -206,17 +209,18 @@ impl Controller {
     /// revision where it differs. Called where the band is reported, and
     /// before a clock or a score goes out.
     pub(crate) fn viz_check(&mut self) {
-        let Some(r) = self.seq.riddim.as_ref() else { return };
+        let Some(r) = self.seq.riddim.clone() else { return };
         let mut dials = [0.0; 13];
         for (i, k) in KEY_DIALS.iter().enumerate() {
             dials[i] = self.get(k);
         }
         let key = VizKey {
             seed: r.seed,
-            start: self.seq.riddim_start,
             bars: r.bars,
             bpm: r.bpm,
             feel: r.feel,
+            riddim: r,
+            start: self.seq.riddim_start,
             auto: self.auto(),
             script: self.cond.script.clone(),
             manual: self.cond.manual_builds.iter().map(|m| (m.from, m.to, m.demo)).collect(),
