@@ -7,10 +7,11 @@ section here has been heard and answered, it moves to
 
 ## 2027-01-01: the bell, and a sweep for bugs
 
-**Choose your preset once more**, on the panel and in each browser.
-Until today a preset that was loaded kept its old numbers over a
-changed file, so some of what these notes said you would hear you did
-not. After that one tap, changes reach you at the next start.
+**In the browser version, choose your preset once more.** Until today
+a preset that was loaded kept its old numbers over a changed file, so
+some of what these notes said you would hear you did not. On the big
+speakers that is already put right (you had moved no dial on `tech
+house`): your next Start plays the presets as they now are.
 
 **The bell on drops** is on one drop in four now (Dials, Drums, "Crash
 bell": 100% is as it was, 0 is never). The crash's noise and the heavy

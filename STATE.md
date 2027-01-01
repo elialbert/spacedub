@@ -283,9 +283,13 @@ sound at the peak of drops in eg house genres is too common".
     Until now a changed preset file was not heard where that preset was
     the one loaded (at an engine start, or in a browser after a push):
     every "it loads when he next turns it on" in this file was untrue
-    of the preset he had loaded. His `state/desk-last.yaml` and his
-    browsers still hold every dial from before: **he has to choose his
-    preset once more** for the file to be what plays.
+    of the preset he had loaded. The live engine's
+    `state/desk-last.yaml` was emptied of it after he stopped the
+    engine at 08:06 (`tech house` was loaded and no dial in the file
+    differed from it; the old file is `state/desk-last.before-sweep.yaml`),
+    so his next Start plays the files as they are. **His browsers still
+    hold every dial from before: there he has to choose his preset once
+    more.**
   - `hashM` / `hash_m` beside `hash` in the sequencers: for a second
     number that goes with a first, and for shares by bar. The draws
     that were stuck (the wandering clap, the now-and-then trio, the
@@ -329,8 +333,9 @@ sound at the peak of drops in eg house genres is too common".
 - **`scripts/ab.py try` names its clips `tryPID-a.flac`** now, and
   `spacedub-cli` ends with a message on a dial, a value or a flag it
   does not know (`--seconds 4`, never `--seconds=4`).
-- **The live engine was playing throughout and was not restarted**: it
-  loads all of this at its next start.
+- **The live engine was not restarted** (he stopped it himself at
+  08:06, `state/off`): it loads all of this at his next Start. The
+  panel was restarted at 08:49 with the new `server.py`.
 
 ## Next
 
