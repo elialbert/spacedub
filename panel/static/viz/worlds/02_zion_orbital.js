@@ -339,8 +339,7 @@ function create() {
     const box = keep(new THREE.BoxGeometry(1, 1, 1));
     const tower = keep(column(40, 0.16, c.tier.budget > 0.5 ? 5 : 3));
     const g = keep(new THREE.InstancedBufferGeometry());
-    g.index = tower.index; g.setAttribute('position', tower.attributes.position); g.setAttribute('normal', tower.attributes.normal);
-    const iPos = new Float32Array(n * 3), iSize = new Float32Array(n * 3), iRnd = new Float32Array(n * 4);
+        const iPos = new Float32Array(n * 3), iSize = new Float32Array(n * 3), iRnd = new Float32Array(n * 4);
     for (let i = 0; i < n; i++) {
       const slot = i >> 1, sd = i & 1 ? 1 : -1;
       const deep = rnd(seed, i, 5) < 0.22;                    // some stand back, and are vast
@@ -348,16 +347,32 @@ function create() {
       iSize[i * 3] = (deep ? 7 : 2.6) + rnd(seed, i, 3) * 4.5; iSize[i * 3 + 1] = (deep ? 170 : 96) + rnd(seed, i, 4) * 70; iSize[i * 3 + 2] = spacing * (0.42 + 0.36 * rnd(seed, i, 6));
       for (let k = 0; k < 4; k++) iRnd[i * 4 + k] = rnd(seed, i, 10 + k);
     }
-    g.setAttribute('iPos', new THREE.InstancedBufferAttribute(iPos, 3));
-    g.setAttribute('iSize', new THREE.InstancedBufferAttribute(iSize, 3));
-    g.setAttribute('iRnd', new THREE.InstancedBufferAttribute(iRnd, 4));
-    g.instanceCount = n;
+    // Three in ten are round: silos among the slabs.
+    const isRound = i => rnd(seed, i, 7) < 0.3;
+    const pack = (geo, blank, want) => {
+      const ids = []; for (let i = 0; i < n; i++) if (isRound(i) === want) ids.push(i);
+      const a = new Float32Array(ids.length * 3), b = new Float32Array(ids.length * 3), c4 = new Float32Array(ids.length * 4);
+      ids.forEach((i, j) => {
+        a.set(iPos.subarray(i * 3, i * 3 + 3), j * 3); b.set(iSize.subarray(i * 3, i * 3 + 3), j * 3); c4.set(iRnd.subarray(i * 4, i * 4 + 4), j * 4);
+        if (want) { const d = Math.min(9, Math.max(b[j * 3], b[j * 3 + 2])) ; b[j * 3] = d; b[j * 3 + 2] = d; }
+      });
+      geo.index = blank.index; geo.setAttribute('position', blank.attributes.position); geo.setAttribute('normal', blank.attributes.normal);
+      geo.setAttribute('iPos', new THREE.InstancedBufferAttribute(a, 3));
+      geo.setAttribute('iSize', new THREE.InstancedBufferAttribute(b, 3));
+      geo.setAttribute('iRnd', new THREE.InstancedBufferAttribute(c4, 4));
+      geo.instanceCount = ids.length;
+      return geo;
+    };
+    pack(g, tower, false);
+    const silo = keep(column(40, 0.5, c.tier.budget > 0.5 ? 8 : 5));
+    const g2 = pack(keep(new THREE.InstancedBufferGeometry()), silo, true);
     mono = new THREE.Mesh(g, keep(new THREE.ShaderMaterial({
       vertexShader: MONO_V, fragmentShader: MONO_F,
       side: THREE.DoubleSide,
       uniforms: U({ uOpen: { value: 0 }, uHeave: { value: 0 }, uTilt: { value: 0 }, uDissolve: { value: 0 }, uPart: { value: 0 }, uLift: { value: 0 }, uSpring: { value: 0 }, uHollow: { value: 0 }, uSlit: { value: 1 }, uRunaway: { value: 0 } }),
     })));
     mono.frustumCulled = false; group.add(mono);
+    const round = new THREE.Mesh(g2, mono.material); round.frustumCulled = false; group.add(round);
 
     // ---- the light behind the ranks ----
     const gg = keep(new THREE.BufferGeometry());

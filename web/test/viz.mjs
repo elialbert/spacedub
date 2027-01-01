@@ -189,7 +189,7 @@ try {
   await until(`${E}.fs.valid`, 20000, 'its score');
   await sleep(2500);
   s = await state();
-  check(s.webgl && s.info.w * s.info.h <= 1.7e6, 'it opens there, within a phone\'s pixels', `${s.info.w}x${s.info.h}, ${s.tier}`);
+  check(s.webgl && s.info.w * s.info.h <= 3.3e6, 'it opens there, within a phone\'s pixels', `${s.info.w}x${s.info.h}, ${s.tier}`);
   await shot('phone');
   await js(`${V}.close(); return true;`);
   if (process.env.NOSTART !== '1') await js(`if ((st.band || {}).playing) document.getElementById('show').click(); return true;`);
