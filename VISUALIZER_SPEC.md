@@ -1124,3 +1124,30 @@ pump on a kick.
 The glitch catch's cut (rows of the picture jumping sideways) stays: Eli,
 2027-01-01, "this actually looked great".
 
+## 13. Frame rate first, and Flow (2027-01-01, night)
+
+Eli: "we could make everything else simpler but we absolutely can't
+sacrifice 60fps". Where this section and an earlier one differ, this one
+wins. What to build toward is
+[`VISUALIZER_CREATIVE_DIRECTION.md`](VISUALIZER_CREATIVE_DIRECTION.md).
+
+### 13.1 The rule
+
+- A world's cost does not go by what is on the screen: no ray is stepped
+  until it hits, no outline is searched for.
+- A `direct` world is drawn into a part of its buffer. The engine changes
+  the part (never the buffer) when the GPU's clock or late frames say so:
+  down at once, up slowly, to half of each side before a tier is dropped.
+- A display that asks for more than sixty and cannot be kept is drawn
+  every second frame.
+- Nothing is made, resized or compiled on a return.
+
+### 13.2 Flow
+
+One world for the direction's first slice (`viz/worlds/11_flow.js`): the
+Chromatic Tide (a field of five tones) and the Orbital Lens (an aperture
+that bends that field, with ribbons going round it), and `form` between
+them, which the music moves. Twelve moods in OKLCH, dealt by the track's
+seed. Each voice's verb is in the file's first lines. Every pose is
+followed by the time that passed; every attack is read by its age.
+

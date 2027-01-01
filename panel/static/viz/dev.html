@@ -14,6 +14,8 @@
      ?stop=1          the band stopped (standby)
      ?preset=NAME ?world=ID (test_card too) ?look=0..5 ?tier=0..2 (locked there)
      ?soft= ?motion= ?detail= (0..1, 0..1.5, 0..1.5) ?pin=1 ?gray=1
+     ?form=0..1       Flow held as a field (0) or a lens (1)
+     ?scale=0.5..1    a direct world drawn at that share of each side
      ?off=trail,bloom,raw,field,slice,msaa   one stage or several left out
      ?stats=1         what is drawn at what size, frame times, and the GPU's
                       time by group of passes where the browser gives it
@@ -58,16 +60,17 @@ const preset = q.get('preset') || 'zion orbit', sig = signatureOf(preset, {}, FI
 const source = { now: () => ({ rel: relNow(), playing: q.get('stop') !== '1' }), inputs: () => ({ desk: { x_versions: num('versions', 1) }, cond: {}, meters: null, strips: null }) };
 e = await createEngine(document.getElementById('root'), source, {
   time, tier: q.has('tier') ? +q.get('tier') : undefined, lock: q.has('tier'), samples: off.includes('msaa') ? 0 : undefined, stats: q.get('stats') === '1',
-  forceFallback: q.get('fallback') === '1', look: q.has('look') ? +q.get('look') : undefined, reducedMotion: q.get('reduced') === '1', roll: q.has('roll') ? +q.get('roll') : undefined });
+  forceFallback: q.get('fallback') === '1', look: q.has('look') ? +q.get('look') : undefined, reducedMotion: q.get('reduced') === '1', roll: q.has('roll') ? +q.get('roll') : undefined, scale: q.has('scale') ? +q.get('scale') : undefined });
 // A still begins as the band in full flight, not easing out of standby.
 e.fs.standby = q.get('stop') === '1' ? 1 : 0;
-e.setScore(FIXTURE);
+e.setScore(q.has('seed') ? Object.assign({}, FIXTURE, { seed: +q.get('seed') }) : FIXTURE);
 e.setWorld(q.get('world') || sig.world, sig);
 window.viz = e;
 if (q.has('soft')) e.setSoft(+q.get('soft'));
 if (q.has('motion')) e.setMotion(+q.get('motion'));
 if (q.has('detail')) e.setDetail(+q.get('detail'));
 if (q.get('pin') === '1') e.setPin(true);
+if (q.has('form')) e.knobs.form = +q.get('form');
 if (q.get('gray') === '1') e.setGray(true);
 for (const k of ['trail', 'bloom', 'raw']) if (off.includes(k)) e.bypass[k] = true;
 for (const k of ['field', 'slice']) if (off.includes(k)) e.debug[k] = false;

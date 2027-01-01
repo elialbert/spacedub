@@ -40,7 +40,8 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'spacedub-vizh-'));
 const chrome = spawn(chromeBin, [
   '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
   '--disable-audio-output', '--mute-audio',
-  '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
+  // (GPU=1: this machine's own GPU, for PERF below. Nothing else is judged on it.)
+  ...(process.env.GPU ? ['--use-angle=' + (process.env.GPU === '1' ? 'gl' : process.env.GPU), '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']),
   '--no-first-run', '--no-default-browser-check', 'about:blank',
 ], { stdio: ['ignore', 'ignore', 'pipe'] });
 let wsUrl = '';
@@ -113,6 +114,27 @@ if (process.env.STILLS) {
     await js(`await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return true;`);
     await shot(name);
     if (errors.length) console.log(name + ': ' + errors.slice(0, 3).join(' | '));
+  }
+  ws.close(); chrome.kill(); server.close();
+  try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) {}
+  process.exit(0);
+}
+// PERF="name|query;..." GPU=1 [SIZE=2560x1440] [SECS=6]: each run live for
+// some seconds, and what the engine's own stopwatch says of it. The
+// numbers are this machine's GPU's and nobody else's: they say which of
+// two things costs more, and whether the governor holds.
+if (process.env.PERF) {
+  const [w, h] = (process.env.SIZE || '2560x1440').split('x').map(Number);
+  await size(w, h);
+  console.log(await js(`const c = document.createElement('canvas').getContext('webgl2'); const e = c && c.getExtension('WEBGL_debug_renderer_info'); return e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'no renderer';`));
+  for (const one of process.env.PERF.split(';')) {
+    const [name, query] = one.split('|');
+    await open(query);
+    await sleep(1500);
+    await js(`window.viz.resetStats(); return true;`);
+    await sleep(1000 * +(process.env.SECS || 6));
+    const s = await stats();
+    console.log(`${name}: gpu ${s.gpuFrame === null ? 'no timer' : s.gpuFrame.toFixed(2) + ' ms'}  drawn ${s.drawn_at.join('x')} (${Math.round(100 * s.scale)}% a side, lowest ${Math.round(100 * s.scaleLow)}%)  p50 ${s.p50.toFixed(1)} p95 ${s.p95.toFixed(1)} p99 ${s.p99.toFixed(1)} against ${s.cadence.toFixed(1)}  late ${(100 * s.missedShare).toFixed(1)}% of ${s.frames}  worst run ${s.worstStreak}  cpu ${s.cpuMs.toFixed(2)}  groups ${JSON.stringify(s.gpuMs, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v)}` + (errors.length ? '  | ' + errors[0] : ''));
   }
   ws.close(); chrome.kill(); server.close();
   try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) {}
@@ -195,6 +217,36 @@ try {
   s = await stats(); l = await lit();
   check(errors.length === 0 && l.max > 40 && s.out[1] > s.out[0], 'a phone held upright, with the three dials moved and the composition pinned', `${s.out.join('x')}, brightest ${l.max.toFixed(0)}`);
   await shot('tide-phone');
+  await size(960, 540);
+
+  // ---- Flow: a field of colour, a lens, and fewer pixels with nothing rebuilt ----
+  await open('world=flow&preset=dubstep&bar=6&tier=2&form=0');
+  await frames(95);
+  s = await stats(); l = await lit();
+  check(errors.length === 0 && s.world === 'flow' && s.direct, 'Flow loads and its shader compiles', errors.slice(0, 2).join(' | '));
+  check(s.calls > 0 && s.calls <= 10 && s.fieldSteps === 0, 'it keeps no canvas: no step of one, and a frame is at most ten draws', `${s.calls} draws, ${s.fieldSteps} steps`);
+  check(l.mean > 35 && l.mean < 140 && l.max < 250, 'as a field the whole frame is colour, and nothing glares', `mean ${l.mean.toFixed(1)}, brightest ${l.max.toFixed(0)} of 255`);
+  await shot('flow-field');
+  const progs = await js(`return window.viz.info().programs;`);
+  await open('world=flow&preset=dubstep&bar=36.3&tier=2&form=1&scale=0.6');
+  await frames(95);
+  s = await stats(); l = await lit();
+  check(errors.length === 0 && s.drawn_at[0] < s.scene[0] * 0.65 && s.scene[0] === s.out[0], 'drawn into a part of its buffer, the buffer as it was', `${s.drawn_at.join('x')} of ${s.scene.join('x')}`);
+  check(l.mean > 25 && l.max > 120 && await js(`return window.viz.info().programs;`) === progs, 'and the lens is a picture, with the same shaders', `mean ${l.mean.toFixed(1)}, brightest ${l.max.toFixed(0)}`);
+  await shot('flow-lens');
+  for (const [name, q] of [['kick', 'bar=17.03'], ['return', 'bar=32.1'], ['fake', 'bar=44.08'], ['wash', 'bar=66'], ['reduced', 'bar=17.03&reduced=1']]) {
+    await open(`world=flow&preset=dubstep&tier=1&${q}`);
+    await frames(95);
+    l = await lit();
+    check(errors.length === 0 && l.mean > 20, `Flow at the ${name}`, `mean ${l.mean.toFixed(1)}, brightest ${l.max.toFixed(0)}` + (errors.length ? ' | ' + errors[0] : ''));
+    await shot('flow-' + name);
+  }
+  await size(390, 844, 2, true);
+  await open('world=flow&preset=dubstep&bar=36.3&tier=1&form=1');
+  await frames(95);
+  s = await stats(); l = await lit();
+  check(errors.length === 0 && l.mean > 20 && s.out[1] > s.out[0], 'Flow on a phone held upright', `${s.out.join('x')}, mean ${l.mean.toFixed(1)}`);
+  await shot('flow-phone');
   await size(960, 540);
 
   // ---- the other two Wells still stand ----

@@ -13,11 +13,15 @@
 //   spec.wrapX    the canvas goes round in x (an angle)
 //   spec.advect   { fragment, uniforms }: reads tPrev at vUv (uTexel is a
 //                 texel, uDt the music's seconds this step), writes the
-//                 canvas as it is after the step
+//                 canvas as it is after the step. A world that keeps
+//                 nothing leaves it out, and is only its view.
 //   spec.view     { fragment, uniforms }: reads tCanvas, writes the picture
 //                 (uAspect is the picture's width over its height)
 //   c.step(dt)    one step of the canvas
-//   c.view(target, aspect)
+//   c.view(target, aspect, w, h)   into the target's lower left w by h
+//                 pixels (all of it, when they are not given): the
+//                 engine draws fewer pixels when frames are late, into
+//                 the same buffer, so nothing is made or thrown away
 //   c.resize(w, h) another size, what is on it carried over in one pass
 //                 (a change of quality keeps the picture)
 //   c.clear()
@@ -37,11 +41,11 @@ export function createCanvas(THREE, renderer, spec) {
   tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
   tri.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2));
   const mat = (frag, uniforms) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false });
-  const A = Object.assign(spec.advect.uniforms, { tPrev: { value: null }, uTexel: { value: new THREE.Vector2(1 / w, 1 / h) }, uDt: { value: 0 }, uFloor: { value: half ? 0 : 0.6 / 255 } });
+  const A = Object.assign(spec.advect ? spec.advect.uniforms : {}, { tPrev: { value: null }, uTexel: { value: new THREE.Vector2(1 / w, 1 / h) }, uDt: { value: 0 }, uFloor: { value: half ? 0 : 0.6 / 255 } });
   const V = Object.assign(spec.view.uniforms, { tCanvas: { value: null }, uAspect: { value: 1 } });
-  const mAdv = mat(spec.advect.fragment, A), mView = mat(spec.view.fragment, V);
+  const mAdv = spec.advect ? mat(spec.advect.fragment, A) : null, mView = mat(spec.view.fragment, V);
   const mCopy = mat('precision highp float; varying vec2 vUv; uniform sampler2D tSrc; void main(){ gl_FragColor = texture2D(tSrc, vUv); }', { tSrc: { value: null } });
-  const quad = new THREE.Mesh(tri, mAdv);
+  const quad = new THREE.Mesh(tri, mView);
   quad.frustumCulled = false;
   const qs = new THREE.Scene(); qs.add(quad);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -70,19 +74,24 @@ export function createCanvas(THREE, renderer, spec) {
       old.forEach(b => b.dispose());
     },
     step(dt) {
+      if (!mAdv) return;
       A.tPrev.value = buf[flip].texture; A.uDt.value = dt;
       quad.material = mAdv;
       renderer.setRenderTarget(buf[1 - flip]);
       renderer.render(qs, cam);
       flip = 1 - flip;
     },
-    view(target, aspect) {
+    view(target, aspect, vw, vh) {
       V.tCanvas.value = buf[flip].texture; V.uAspect.value = aspect;
       quad.material = mView;
+      if (target) {
+        const w2 = vw || target.width, h2 = vh || target.height;
+        target.viewport.set(0, 0, w2, h2); target.scissor.set(0, 0, w2, h2); target.scissorTest = true;
+      }
       renderer.setRenderTarget(target);
       renderer.render(qs, cam);
     },
     clear,
-    dispose() { buf.forEach(b => b.dispose()); tri.dispose(); mAdv.dispose(); mView.dispose(); mCopy.dispose(); },
+    dispose() { buf.forEach(b => b.dispose()); tri.dispose(); if (mAdv) mAdv.dispose(); mView.dispose(); mCopy.dispose(); },
   };
 }

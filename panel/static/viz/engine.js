@@ -32,6 +32,13 @@ const TIERS = [
 // nothing to show that two million pixels cannot hold: half the pixels
 // there, whatever the tier.
 const PAINTED_OUT = 0.5;
+// The frame rate comes first (Eli, 2027-01-01: "we absolutely can't
+// sacrifice 60fps"). A `direct` world is drawn into a PART of its buffer,
+// and how large a part is changed from frame to frame with nothing made,
+// thrown away or compiled: down at once when frames come late or the GPU
+// says a frame is using most of its time, up again slowly. This far down
+// (a quarter of the pixels) before a tier is given up.
+const SCALE_MIN = 0.5;
 // What that world is given of its past when it first shows, a step or
 // two a frame over its first second, from the music as it is now: never
 // one burst of four seconds' steps inside the first frame, and never
@@ -80,6 +87,14 @@ export async function createEngine(root, source, opts) {
   let world = null, worldId = '', signature = null, switching = 0, exposure = 0, exposureTo = 1, gen = 0;
   let paint = null, painted = false, direct = false, mod0 = null, warm = 0, acc = 0, steps = 0;
   let W = 0, H = 0, SW = 0, SH = 0, sizedTier = -1, entryAt = 0, entryMs = 0;
+  // The part of its buffer a direct world is drawn into (a share of each
+  // side), and that part in pixels.
+  let rs = opts.scale || 1, VW = 0, VH = 0;
+  function applyScale() {
+    const k = direct ? rs : 1, part = n => k >= 0.995 ? n : Math.min(n, Math.max(8, Math.round(n * k / 8) * 8));
+    VW = part(SW); VH = part(SH);
+    if (post) post.setPart(VW, VH);
+  }
 
   function resize() {
     const cw = Math.max(1, root.clientWidth), ch = Math.max(1, root.clientHeight), T = TIERS[tier];
@@ -99,6 +114,7 @@ export async function createEngine(root, source, opts) {
       post.resize(SW, SH, T.bloom, w, h);
       camera.aspect = w / h; camera.updateProjectionMatrix();
       if (world && world.resize) world.resize(SW, SH);
+      applyScale();
     } else { canvas.width = w; canvas.height = h; }
   }
   const ro = window.ResizeObserver ? new ResizeObserver(resize) : null;
@@ -121,6 +137,7 @@ export async function createEngine(root, source, opts) {
       painted = !!mod.painted; direct = !!mod.direct;
       post.setDirect(direct); post.setPainted(painted); W = 0; resize();
     }
+    grace = 45; missHeat = 0; applyScale();
     if (painted) { paint = createCanvas(THREE, renderer, w.paint); acc = 0; warm = w.paint.rate ? 0 : Math.round((opts.roll !== undefined ? opts.roll : ROLL) / ROLL_STEP); }
     else {
       scene.add(w.group);
@@ -190,8 +207,52 @@ export async function createEngine(root, source, opts) {
     const ratio = winMiss / winN;
     winMs = 0; winN = 0; winMiss = 0;
     if (ratio > 0.1) { bad++; goodFor = 0; } else { bad = 0; goodFor = ratio < 0.01 ? goodFor + 2 : 0; }
-    if (bad >= 2 && tier > 0) { wantTier = tier - 1; bad = 0; probeAfter = Math.min(320, probeAfter * 2); }
+    // (A direct world gives up pixels first, and a tier only at the end of those.)
+    if (bad >= 2 && tier > 0 && !(direct && rs > SCALE_MIN + 0.05)) { wantTier = tier - 1; bad = 0; probeAfter = Math.min(320, probeAfter * 2); }
     else if (goodFor >= probeAfter && tier < maxTier) { wantTier = tier + 1; goodFor = 0; }
+  }
+
+  // ---- the part drawn: the quick half of the governor ----
+  // Two signs, and the GPU's own clock is the better one, where the
+  // browser has it: a frame that used three quarters of its time is
+  // answered before one is late. Without it, two late frames close
+  // together are answered by drawing fewer pixels at once, and the way
+  // back up is a step a second after a clean wait that doubles each time
+  // a climb ended in a late frame. A late frame while the GPU says it has
+  // time to spare is not the picture's doing, and changes nothing.
+  let halfRate = false, tick = 0;
+  let grace = 45, missHeat = 0, cleanSecs = 0, probeWait = 3, rsHold = 0, gpuFrame = 0, gpuN = 0, rsLow = 1;
+  function governScale(ms, quiet) {
+    if (!direct || opts.lock || opts.scale || ms > 250) return;
+    if (grace > 0) { grace--; return; }
+    const miss = ms > cadence * 1.5, timed = gpuN > 12;
+    missHeat = missHeat * 0.96 + (miss ? 1 : 0);
+    cleanSecs = miss ? 0 : cleanSecs + ms / 1000;
+    if (rsHold > 0) { rsHold--; return; }
+    let to = rs;
+    // (The world's pass may have half a frame: the rest is the optics', the
+    // browser's, and room for a frame that is heavier than the last.)
+    const budget = cadence * 0.42;
+    if (timed && gpuFrame > cadence * 0.55) to = rs * Math.sqrt(Math.max(0.55, budget / gpuFrame));
+    else if (missHeat >= 1.9 && !(timed && gpuFrame < cadence * 0.3)) { to = rs * (streak >= 2 ? 0.8 : 0.88); probeWait = Math.min(60, probeWait * 2); }
+    else if (rs < 1 && quiet && cleanSecs > (timed ? 1 : probeWait)) {
+      if (timed) { if (gpuFrame < cadence * 0.32) to = rs * Math.min(1.08, Math.sqrt(budget / Math.max(gpuFrame, 0.1))); }
+      else { to = rs * 1.04; cleanSecs = probeWait - 1; }
+    }
+    // A screen that asks for more than sixty a second, and a picture that
+    // cannot keep that even at its smallest: every second frame is drawn
+    // from here on, which is a steady sixty (or more), and the pixels
+    // come back. A steady rate is the thing asked for; half of one that
+    // cannot be kept is better than all of it kept badly.
+    if (to < SCALE_MIN && cadence < 12 && !halfRate) { halfRate = true; to = Math.min(1, rs * 1.3); grace = 45; ringN = 0; ringI = 0; }
+    to = Math.max(SCALE_MIN, Math.min(1, to));
+    if (Math.abs(to - rs) < 0.015) return;
+    // (What the clock will say of the new size, until it has said it.)
+    gpuFrame *= (to * to) / (rs * rs);
+    rsHold = to < rs ? 10 : 20; missHeat = 0;
+    rs = to; if (rs < rsLow) rsLow = rs;
+    if (rs >= 1) probeWait = 3;
+    applyScale();
   }
 
   // ---- the stopwatch ----
@@ -203,9 +264,20 @@ export async function createEngine(root, source, opts) {
   const tq = gl && gl.getExtension('EXT_disjoint_timer_query_webgl2');
   const gpu = {}, groups = [], pending = [];
   let statsOn = !!opts.stats, active = null, turn = 0;
+  // (While nobody asked for the groups, one query holds the world's own
+  // pass, the one whose cost goes by the pixels drawn: that is what the
+  // governor steers by. A query round the whole frame was tried and read
+  // fifteen milliseconds whatever was drawn: the wait was in it.)
+  function endMark() { if (active) { gl.endQuery(tq.TIME_ELAPSED_EXT); pending.push(active); active = null; } }
+  function markFrame() {
+    if (!tq || statsOn || pending.length > 4) return;
+    const q = gl.createQuery();
+    gl.beginQuery(tq.TIME_ELAPSED_EXT, q);
+    active = { q, name: '_view' };
+  }
   function mark(name) {
     if (!tq || !statsOn) return;
-    if (active) { gl.endQuery(tq.TIME_ELAPSED_EXT); pending.push(active); active = null; }
+    endMark();
     if (!name) return;
     if (groups.indexOf(name) < 0) groups.push(name);
     if (name !== groups[turn % groups.length] || pending.length > 6) return;
@@ -218,7 +290,14 @@ export async function createEngine(root, source, opts) {
     turn++;
     while (pending.length && gl.getQueryParameter(pending[0].q, gl.QUERY_RESULT_AVAILABLE)) {
       const p = pending.shift();
-      if (!gl.getParameter(tq.GPU_DISJOINT_EXT)) { const ms = gl.getQueryParameter(p.q, gl.QUERY_RESULT) / 1e6; gpu[p.name] = gpu[p.name] === undefined ? ms : gpu[p.name] + (ms - gpu[p.name]) * 0.2; }
+      if (!gl.getParameter(tq.GPU_DISJOINT_EXT)) {
+        const ms = gl.getQueryParameter(p.q, gl.QUERY_RESULT) / 1e6;
+        if (p.name === '_view') { if (ms > 0) { gpuFrame = gpuN ? gpuFrame + (ms - gpuFrame) * 0.12 : ms; gpuN++; } }
+        else {
+          gpu[p.name] = gpu[p.name] === undefined ? ms : gpu[p.name] + (ms - gpu[p.name]) * 0.2;
+          if (p.name === 'view' && ms > 0) { gpuFrame = gpu.view; gpuN++; }
+        }
+      }
       gl.deleteQuery(p.q);
     }
   }
@@ -256,9 +335,11 @@ export async function createEngine(root, source, opts) {
   }
   function frame() {
     raf = requestAnimationFrame(frame);
+    if (halfRate && (tick++ & 1)) return;
     const now = clockT(), ms = lastT ? now - lastT : 16.7, cpu0 = performance.now();
     lastT = now;
     // (The governor goes by the wall's clock, whatever clock the picture is given.)
+    const wallWas = wallT || cpu0 - 16.7;
     govern(wallT ? cpu0 - wallT : 16.7); wallT = cpu0;
     // dt is for decoration and is kept short; `real` is the time that
     // passed, for what must keep up with the clock (a canvas's steps).
@@ -269,6 +350,7 @@ export async function createEngine(root, source, opts) {
     decor += dt;
     if (!renderer) return plain(fs, decor);
     renderer.info.reset();
+    governScale(cpu0 - wallWas, !(fs.future.returnIn < 2 || fs.future.dropSecs < 1));
     // A change of quality the governor asked for, at a quiet moment.
     if (wantTier >= 0 && !switching && !(fs.future.returnIn < 4 || fs.future.dropSecs < 2)) { const n = wantTier; wantTier = -1; setTier(n); }
     exposure += (exposureTo - exposure) * (1 - Math.exp(-dt / (exposureTo > exposure ? 0.32 : 0.14)));
@@ -292,7 +374,7 @@ export async function createEngine(root, source, opts) {
     looks(fs, dt);
     if (paint && world) {
       mark('field');
-      if (!debug.field) steps = 0;
+      if (!debug.field || !world.paint.advect) steps = 0;
       else if (world.paint.rate) {
         // A canvas with a rate of its own: whole steps of it, as many as
         // the time that passed holds (three at most: further behind than
@@ -309,11 +391,12 @@ export async function createEngine(root, source, opts) {
         for (let i = Math.min(2, warm); i > 0; i--) { paint.step(ROLL_STEP * Math.max(0.15, fs.speed)); warm--; steps++; }
         paint.step(fs.dt * fs.speed);
       }
-      mark('view');
-      paint.view(post.flat, SW / SH);
+      mark('view'); markFrame();
+      paint.view(post.flat, SW / SH, VW, VH);
+      if (!statsOn) endMark();
       post.finish(post.flat, decor, dt, fs.t);
     } else post.render(scene, camera, decor, dt, fs.t);
-    mark(null); if (statsOn) readMarks();
+    if (tq) { endMark(); readMarks(); }
     if (entryAt && world && !switching) { entryMs = performance.now() - entryAt; entryAt = 0; }
     cpuEma += (performance.now() - cpu0 - cpuEma) * 0.05;
   }
@@ -353,7 +436,7 @@ export async function createEngine(root, source, opts) {
       sortRing();
       const T = TIERS[tier];
       return {
-        tier: T.name, world: worldId, painted, direct, out: [W, H], scene: [SW, SH], field: paint ? [paint.width, paint.height] : null, fieldSteps: steps,
+        tier: T.name, world: worldId, painted, direct, out: [W, H], scene: [SW, SH], drawn_at: [VW, VH], scale: direct ? rs : 1, scaleLow: rsLow, halfRate, gpuFrame: gpuN ? gpuFrame : null, field: paint ? [paint.width, paint.height] : null, fieldSteps: steps,
         samples: painted ? 0 : post ? post.samples : 0, holeSteps: painted ? 0 : T.steps, budget: T.budget, bloomLevels: T.bloom,
         looks: [LOOKS[lookA], LOOKS[lookB]], lookMix: lookMix, calls: renderer ? renderer.info.render.calls : 0,
         drawn, cadence, p50: pct(0.5), p95: pct(0.95), p99: pct(0.99), frames, missed, missedShare: frames ? missed / frames : 0, worstStreak, stalls,
@@ -363,14 +446,14 @@ export async function createEngine(root, source, opts) {
     // The same, in a few lines for reading out.
     statsText() {
       const s = this.stats(), g = s.gpuMs, f1 = x => x.toFixed(1);
-      return `${s.world}  ${s.tier}  out ${s.out.join('x')}  world ${s.scene.join('x')}` + (s.field ? `  canvas ${s.field.join('x')} (${s.fieldSteps} steps)` : `  msaa ${s.samples}  hole steps ${s.holeSteps}  share ${s.budget}`)
+      return `${s.world}  ${s.tier}  out ${s.out.join('x')}  world ${s.direct ? s.drawn_at.join('x') + ' (' + Math.round(100 * s.scale) + '% a side, lowest ' + Math.round(100 * s.scaleLow) + '%' + (s.halfRate ? ', every second frame' : '') + ')' : s.scene.join('x')}` + (s.field ? `  canvas ${s.field.join('x')} (${s.fieldSteps} steps)` : `  msaa ${s.samples}  hole steps ${s.holeSteps}  share ${s.budget}`)
         + `\nlook ${s.looks[0]}${s.lookMix > 0 ? ' > ' + s.looks[1] : ''}  ${s.calls} draws  bloom ${s.bloomLevels}`
         + `\nframe p50 ${f1(s.p50)}  p95 ${f1(s.p95)}  p99 ${f1(s.p99)} ms  against ${f1(s.cadence)}`
         + `\nlate ${(100 * s.missedShare).toFixed(1)}% of ${s.frames}  worst run ${s.worstStreak}  stalls ${s.stalls}`
         + `\ncpu ${s.cpuMs.toFixed(2)} ms  entry ${Math.round(s.entryMs)} ms`
         + '\ngpu ' + (g ? Object.keys(g).map(k => k + ' ' + g[k].toFixed(2)).join('  ') || '(waiting)' : 'no timer in this browser');
     },
-    resetStats() { ringN = 0; ringI = 0; frames = 0; missed = 0; streak = 0; worstStreak = 0; stalls = 0; for (const k in gpu) delete gpu[k]; },
+    resetStats() { rsLow = rs; ringN = 0; ringI = 0; frames = 0; missed = 0; streak = 0; worstStreak = 0; stalls = 0; for (const k in gpu) delete gpu[k]; },
     setStats(on) { statsOn = !!on; },
     setTier, get tierIndex() { return tier; }, debug, bypass: post ? post.bypass : {},
     setGray(on) { if (post) post.uniforms.uGray.value = on ? 1 : 0; },

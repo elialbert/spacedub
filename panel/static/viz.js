@@ -189,7 +189,7 @@ function tick() {
   if (ms && engine && engine.webgl) {
     // The middle frame and the slow one in twenty, and the share that came late.
     const s = engine.stats();
-    ms.textContent = s.tier + ' ' + s.p50.toFixed(1) + '/' + s.p95.toFixed(1) + ' ms ' + (100 * s.missedShare).toFixed(1) + '% late';
+    ms.textContent = s.tier + (s.direct ? ' ' + Math.round(100 * s.scale) + '%' : '') + ' ' + s.p50.toFixed(1) + '/' + s.p95.toFixed(1) + ' ms ' + (100 * s.missedShare).toFixed(1) + '% late';
     const box = document.getElementById('vizStats');
     if (box) box.textContent = engine.statsText();
   }

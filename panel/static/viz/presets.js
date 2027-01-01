@@ -22,6 +22,10 @@ export const WORLDS = [
   // seen across a tide, with a near fold and each voice a shape. No preset
   // chooses it until Eli has seen it move.
   { id: 'gravity_tide', name: 'Gravity Well (tide)', genre: 'Dubstep and grime', as: 'gravity_well', load: () => import('./worlds/08c_gravity_tide.js') },
+  // VISUALIZER_CREATIVE_DIRECTION.md's first slice: a field of colour that
+  // grows an aperture (the Chromatic Tide and the Orbital Lens, and the
+  // way between). One cheap shader, every preset's world until he says.
+  { id: 'flow', name: 'Flow (field and lens)', genre: 'All', load: () => import('./worlds/11_flow.js') },
   { id: 'solar_sound_system', name: 'Solar Sound System', genre: 'Dancehall', as: 'zion_orbital', load: () => import('./worlds/09_solar_sound_system.js') },
   { id: 'anechoic_lab', name: 'Anechoic Lab', genre: 'Playgrounds', as: 'zion_orbital', load: () => import('./worlds/10_anechoic_lab.js') },
 ];

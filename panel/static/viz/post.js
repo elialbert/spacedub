@@ -29,12 +29,14 @@ export const LOOKS = ['Clear', 'Watercolour', 'Oil', 'Dream', 'Liquid glass', 'I
 
 const VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
-const DOWN = `precision highp float; varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uKnee;
+// (uPart: the share of the source that holds the picture, when the world
+// was drawn into a part of its buffer; 1 otherwise.)
+const DOWN = `precision highp float; varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uTexel, uPart; uniform float uKnee;
 void main(){
-  vec2 h = uTexel * 0.5;
-  vec3 c = texture2D(tSrc, vUv).rgb * 4.0;
-  c += texture2D(tSrc, vUv - h).rgb + texture2D(tSrc, vUv + h).rgb;
-  c += texture2D(tSrc, vUv + vec2(h.x, -h.y)).rgb + texture2D(tSrc, vUv + vec2(-h.x, h.y)).rgb;
+  vec2 h = uTexel * 0.5, u = vUv * uPart, m = uPart - uTexel * 0.5;
+  vec3 c = texture2D(tSrc, min(u, m)).rgb * 4.0;
+  c += texture2D(tSrc, min(u - h, m)).rgb + texture2D(tSrc, min(u + h, m)).rgb;
+  c += texture2D(tSrc, min(u + vec2(h.x, -h.y), m)).rgb + texture2D(tSrc, min(u + vec2(-h.x, h.y), m)).rgb;
   c *= 0.125;
   if (uKnee > 0.0) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(uKnee * 0.5, uKnee * 1.6, l); }
   gl_FragColor = vec4(min(c, vec3(24.0)), 1.0);
@@ -71,7 +73,7 @@ void main(){
 }`;
 
 const OUT = `precision highp float; varying vec2 vUv;
-uniform sampler2D tScene, tSoft1, tSoft2, tSoft3, tSoft4, tBloom, tTrail; uniform vec2 uRes;
+uniform sampler2D tScene, tSoft1, tSoft2, tSoft3, tSoft4, tBloom, tTrail; uniform vec2 uRes, uPart, uPartMax;
 uniform float uBloom, uExposure, uCA, uSag, uVignette, uGrain, uTime, uWarm, uSlice, uDrift, uFlow, uSoft, uLookMix, uDirect, uGray, uRaw;
 uniform int uLookA, uLookB;
 uniform vec3 uTintA, uTintB;
@@ -88,7 +90,7 @@ float peak(vec3 c){ return max(c.r, max(c.g, c.b)); }
 // where nothing is steep (grain, a soft shading) the scene is untouched,
 // so the picture is not simply out of focus.
 vec3 base(vec2 uv){
-  vec3 s = texture2D(tScene, uv).rgb;
+  vec3 s = texture2D(tScene, min(uv * uPart, uPartMax)).rgb;
   if (uDirect > 0.5) return s;
   vec3 b1 = texture2D(tSoft1, uv).rgb, b2 = texture2D(tSoft2, uv).rgb, b3 = texture2D(tSoft3, uv).rgb, b4 = texture2D(tSoft4, uv).rgb;
   float n = 0.08 + peak(b4) * 0.55;
@@ -162,7 +164,7 @@ void main(){
   vec2 d = c * r2 * uCA * 6.0;
   // (The harness's plain picture: the world, exposed and converted, and
   // nothing of the optics.)
-  if (uRaw > 0.5) { gl_FragColor = vec4(pow(aces(texture2D(tScene, uv).rgb * uExposure), vec3(1.0 / 2.2)), 1.0); return; }
+  if (uRaw > 0.5) { gl_FragColor = vec4(pow(aces(texture2D(tScene, min(uv * uPart, uPartMax)).rgb * uExposure), vec3(1.0 / 2.2)), 1.0); return; }
   vec3 col = look(uLookA, uv, p);
   if (uLookMix > 0.001) col = mix(col, look(uLookB, uv, p), uLookMix);
   if (uCA > 0.0001) col = vec3(mix(col.r, texture2D(tSoft1, uv + d).r, 0.7), col.g, mix(col.b, texture2D(tSoft1, uv - d).b, 0.7));
@@ -205,12 +207,12 @@ export function createPost(renderer, samples) {
   tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
   tri.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2));
   const mat = (frag, uniforms) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false });
-  const mDown = mat(DOWN, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uKnee: { value: 0 } });
+  const mDown = mat(DOWN, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uPart: { value: new THREE.Vector2(1, 1) }, uKnee: { value: 0 } });
   const mUp = mat(UP, { tSrc: { value: null }, tAdd: { value: null }, uTexel: { value: new THREE.Vector2() }, uMix: { value: 0.6 } });
   const mTrail = mat(TRAIL, { tNow: { value: soft1.texture }, tPrev: { value: null }, uKeep: { value: 0.9 }, uStep: { value: 1 }, uTintK: { value: 0.03 }, uFlow: { value: 0 }, uAspect: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) } });
   const U = {
     tScene: { value: scene.texture }, tSoft1: { value: soft1.texture }, tSoft2: { value: soft2.texture }, tSoft3: { value: soft3.texture }, tSoft4: { value: soft4.texture }, tBloom: { value: null }, tTrail: { value: null },
-    uRes: { value: new THREE.Vector2() },
+    uRes: { value: new THREE.Vector2() }, uPart: { value: new THREE.Vector2(1, 1) }, uPartMax: { value: new THREE.Vector2(1, 1) },
     uBloom: { value: 0.9 }, uExposure: { value: 1 }, uCA: { value: 0 }, uSag: { value: 0 }, uVignette: { value: 0.35 },
     uGrain: { value: 0.3 }, uTime: { value: 0 }, uWarm: { value: 0 }, uSlice: { value: 0 },
     uDrift: { value: 0.7 }, uFlow: { value: 0 }, uTintA: { value: new THREE.Color(1, 1, 1) }, uTintB: { value: new THREE.Color(1, 1, 1) },
@@ -252,7 +254,7 @@ export function createPost(renderer, samples) {
       for (let i = 0; i < 2; i++) ups[i].setSize(sw(i + 3), sh(i + 3));
       U.uRes.value.set(ow || W, oh || H);
       mTrail.uniforms.uAspect.value = W / H;
-      fresh = true;
+      fresh = true; U.uPart.value.set(1, 1); U.uPartMax.value.set(1, 1);
     },
     // time: seconds, for grain. dt: seconds since the last frame. flow:
     // the music's own time (it slows with the tape), for what drifts.
@@ -269,6 +271,10 @@ export function createPost(renderer, samples) {
     get flat() { return flat; },
     setPainted(on) { painted = !!on; this.resize(W, H, levels, U.uRes.value.x, U.uRes.value.y); },
     setDirect(on) { U.uDirect.value = on ? 1 : 0; },
+    // The world was drawn into the lower left pw by ph pixels of its
+    // buffer (the engine's way of drawing fewer pixels with nothing made
+    // or thrown away): the passes that read it read that part.
+    setPart(pw, ph) { U.uPart.value.set(pw / W, ph / H); U.uPartMax.value.set((pw - 0.5) / W, (ph - 0.5) / H); },
     // Everything after the picture: `src` is the scene's target or `flat`.
     finish(scene, time, dt, flow) {
       U.tScene.value = scene.texture;
@@ -280,7 +286,9 @@ export function createPost(renderer, samples) {
       const needTrail = !bypass.trail && (usesTrail(a, direct) || (mixing && usesTrail(b, direct)));
       if (mark) mark('soft');
       mDown.uniforms.uKnee.value = 0;
+      mDown.uniforms.uPart.value.copy(U.uPart.value);
       pass(mDown, scene, soft1);
+      mDown.uniforms.uPart.value.set(1, 1);
       pass(mDown, soft1, soft2);
       pass(mDown, soft2, soft3);
       if (need4) pass(mDown, soft3, soft4);

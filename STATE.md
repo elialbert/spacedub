@@ -5,60 +5,93 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
-## The visualizer: handoff (branch `visualizer`, 2027-01-01, evening)
+## The visualizer: handoff (branch `visualizer`, 2027-01-01, night)
 
 This branch is not `main`: Eli asked for a worktree
-(`~/Projects/spacedub-visualizer`) and a branch. `VISUALIZER_SPEC.md` is
-his spec; section 11 is the contract as built and wins over section 2,
-and section 12 is the art direction and the rules of time as they now
-stand. [`CRITIQUE.md`](CRITIQUE.md) is the review this session worked
-from (his: "read and implement / adjust the visualizer approach based on
-CRITIQUE.md"); what follows is what was done of it and what was not.
+(`~/Projects/spacedub-visualizer`) and a branch. Three papers of his
+steer it, newest first:
+[`VISUALIZER_CREATIVE_DIRECTION.md`](VISUALIZER_CREATIVE_DIRECTION.md)
+("as you build, build toward this": colour as the subject, a field that
+grows forms and lets them go, seven movements, five-tone moods),
+[`CRITIQUE_2.md`](CRITIQUE_2.md) (the tide's ledge, the jump on a return,
+catching the slow frame) and `VISUALIZER_SPEC.md` (section 11, the score
+and the clock, still the contract; section 13 is what this session did).
 
-**Three Wells are in the world selector for his eye: "Gravity Well" (solid
-things), "Gravity Well (painted)", and the new "Gravity Well (tide)".** No
-preset chooses the tide yet. Next is his word on it **in motion**, on the
-laptop and the phone, against the other two: every picture of mine is a
-still from software WebGL, and a still says nothing of motion or speed.
-Then, by what he says: tune it, rebuild another world the same way, or
-stop. The critique's own rule: if it still reads as a fuzzy ring, take the
-optics off, enlarge the near fold and make the kick move a piece of it.
+**His words this session**: "if performance was buttery smooth we could do
+a lot. so that has to be the first invariant. we could make everything
+else simpler but we absolutely can't sacrifice 60fps"; of the tide, "the
+overall composition is not aesthetically pleasing", the flecks read as
+confetti ("on low quality it looks bad, higher quality was reasonable"),
+and the shape behind its hole "has a lot of really clear pixel angle line
+changes, they look bad even with the softness turned all the way up"
+(`~/Downloads/vizlines2.png`). Asked which way to rebuild, he chose a big
+hole with flowing light.
 
-**What to ask him to read out**: the top bar says the tier, the middle
-frame and the slow one in twenty in milliseconds, and the share of frames
-that came late. `/?viz&vizstats` leaves a box on the picture with the
-sizes drawn, the draw count, and the GPU's milliseconds by group of
-passes (field, view, soft, bloom, trail, out; "no timer" where the
-browser gives none, which is likely on the phone). Nothing was measured
-on a real GPU by me.
+**What was built: "Flow (field and lens)"** in the world selector
+(`viz/worlds/11_flow.js`; its first lines say what each voice does). No
+preset chooses it: he picks it once and the page remembers. **Next is his
+word on it in motion**, laptop and phone, by the direction's four
+questions (pleasing in the first second, alive with the music, changed in
+five minutes, would he leave it on). Every picture of mine is a still.
 
-**The tide** (`viz/worlds/08c_gravity_tide.js`; its first lines say what
-each voice does):
+- One shader, no ray stepped, no outline found, no canvas kept. The lens
+  is one smooth bent path and three Newton steps to the disc's plane, the
+  same cost everywhere. The broad colour is sums of sines (the tide's
+  angular room was a small texture magnified); the one texture is dust.
+- `form` 0 to 1: the field alone (the direction's Chromatic Tide) to the
+  lens (its Orbital Lens). The aperture bends the field, so it grows out
+  of it. A build gathers it, the return throws it open, breakdown and
+  wash let it go, and each sixteen-bar phrase is dealt one or the other.
+- Five tones in OKLab, mixed with the chroma kept; twelve moods, dealt
+  by the track's seed and glided to. Nothing is black, the shadow too.
+- Every pose is followed by the time that passed (the lens, the eye, the
+  balance, the light's turn the short way round): nothing jumps on a
+  return, which was the critique's second half. Attacks are by age.
+- The harness: `?world=flow`, `?form=0..1`, `?seed=N` (another mood and
+  arrangement), `?scale=`.
 
-- The hole hangs above a plane seen from low across it, with a near fold
-  that has a real outline (the ray is stepped through its band only), a
-  dark lane, an inner stream and the far side bent up behind the hole.
-- The flecks are a small texture of soft dots read at the surface's
-  flowing coordinates at the screen's own pixels, with mip levels: what
-  is too far to resolve fades to its average.
-- It is `direct`: drawn once at the pixels it is shown at (1.1, 1.8 or
-  2.8 million by tier), the steepness rule off, softness in its own
-  shapes. Ten draws a frame on Clear with one step of its canvas (08b was
-  thirteen), and the
-  trail and the fourth out-of-focus copy are only made for a look that
-  reads them.
-- It is `steady` (the glass does not pump: no zoom, no bloom or exposure
-  jump on a hit) and holds Clear until a look is chosen by hand.
-- Its small canvas (768 by 384; 512 by 256 on LOW) keeps only marks that
-  must last and travel (an attack's warmth, a visitor's colour), at sixty
-  steps a second whatever the display does; the view carries it forward
-  by the part of a step left over.
-- The composition (which corner the fold fills, where the eye stands,
-  where the hole sits) is dealt from the track's seed and changes over
-  the first four bars of a sixteen-bar phrase. PIN holds it. Presets:
-  `deep 140` one heavy low tide; `grime hook` has the second current
-  always; `dubstep wobble` lobes along the fold; `deep 140 space` the eye
-  low and close, a throw's repeats further apart.
+**The frame rate** (`viz/engine.js`, "the part drawn"): a direct world
+(Flow, the tide) is drawn into a part of its buffer, and the part changes
+from frame to frame with nothing made, thrown away or compiled. Down at
+once when the GPU's clock says the world's pass used over half a frame,
+or, where there is no such clock (his phone, likely), when two frames
+close together come late; up slowly. Down to half of each side before a
+tier is given up. A screen that asks for 120 and cannot be given it is
+drawn every second frame: a steady sixty. The top bar shows the share
+("HIGH 80% ..."), `?vizstats` the lowest it went.
+
+**Measured, on this desktop's RTX 2070 only** (`GPU=1 PERF=... node
+web/test/viz-harness.mjs`, its first lines of that mode say how; headless
+Chrome, 2231 by 1255): the world's pass is 2.5 to 3.9 ms for Flow and 5.4
+to 8.9 ms for the tide; Flow kept every pixel through a return, the tide
+was taken to 87% and once to 50%. **Nothing is measured on his Mac or
+phone**: the numbers to read out are the top bar's.
+
+**Not done, and why:**
+
+- The tide is as it was, ledge, crease and the shape behind its hole
+  included: he does not like its composition, so the hours went to its
+  replacement, which has none of those by construction. It is still in
+  the selector (and now governed for frame rate).
+- Of the direction: two movements of seven and the way between; no
+  genre territories (the mood is by the seed alone), no Journey or
+  Palette controls, no `Shift` button, the looks still off until chosen.
+  The preset's old two colours are not read by Flow.
+- Of the critique's trace of slow frames: only the governor and the one
+  clock it reads. No buffer of frames round a return.
+- A whole-frame GPU query reads about fifteen milliseconds whatever is
+  drawn (the wait is in it): the governor times the world's pass alone.
+- The governor's two paths without a GPU clock, and the every-second-frame
+  fallback, were never seen working: there is no such screen here.
+
+**Easy to trip on here:**
+
+- **The thin veins of light in Flow's field** are deliberate and kept
+  wide (he wants no thin lines): the softness dial widens them further.
+- **`web/test/viz.mjs` expects each preset's own world**, which is why
+  Flow is not yet every preset's.
+
+**Built before this session, and still so:**
 
 **Time** (`viz/director.js`; `node web/test/viz-time.mjs` holds it to
 this, no browser needed):
