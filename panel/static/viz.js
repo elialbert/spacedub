@@ -96,7 +96,8 @@ const source = {
   },
   inputs() { return inputs; },
 };
-const inputs = { desk: null, cond: null, meters: null, strips: null };
+// analyser: the page's own output, where the page is the engine (the browser version); null on the panel.
+const inputs = { desk: null, cond: null, meters: null, strips: null, analyser: null };
 let scoreDirty = false, scoreShown = null;
 // A track takes over, and its score with it in the same breath: a new
 // track's seconds read by the last one's tempo is a wrong bar.
@@ -116,11 +117,12 @@ function metersOn(on) {
 
 // ---- the layer ----
 let isOpen = false, gen = 0, root = null, engine = null, lib = null, bar = null, hideT = 0, wake = null, poll = 0, focusWas = null, worldKey = '';
-let pin = 'auto', lookPin = 'auto', softPin = 0.5, motionPin = 1, detailPin = 1, compPin = false;
+let pin = 'auto', lookPin = 'auto', softPin = 0.5, motionPin = 1, detailPin = 1, compPin = false, sparkPin = 'mix';
 const STATS = /[?&]vizstats(=1|&|$)/.test(location.search);
 try { pin = localStorage.getItem('sd_viz_world') || 'auto'; lookPin = localStorage.getItem('sd_viz_look') || 'auto'; const sv = localStorage.getItem('sd_viz_soft2'); if (sv !== null && isFinite(+sv)) softPin = +sv;
   const mv = localStorage.getItem('sd_viz_motion'), dv = localStorage.getItem('sd_viz_detail');
-  if (mv !== null && isFinite(+mv)) motionPin = +mv; if (dv !== null && isFinite(+dv)) detailPin = +dv; } catch (e) {}
+  if (mv !== null && isFinite(+mv)) motionPin = +mv; if (dv !== null && isFinite(+dv)) detailPin = +dv;
+  sparkPin = localStorage.getItem('sd_viz_spark') || 'mix'; } catch (e) {}
 
 const CSS = `
 #vizRoot { position: fixed; inset: 0; z-index: 50; background: #030505; touch-action: none; overflow: hidden; }
@@ -182,6 +184,8 @@ function choose() {
 function tick() {
   if (!isOpen) return;
   inputs.desk = typeof dk !== 'undefined' ? dk : st.desk; inputs.cond = st.cond; inputs.strips = st.strips;
+  // (Asked for again while there is none: the sound may start after the layer opens.)
+  if (!inputs.analyser && WASM && SD.vizTap) inputs.analyser = SD.vizTap(true);
   if (tracks.length) askScore(tracks[tracks.length - 1]);
   if (engine && active) held(active);
   choose();
@@ -232,7 +236,13 @@ async function open() {
   // SHIFT: another mood and another scene, glided to from here.
   const shiftB = el('button', '', 'SHIFT'); shiftB.id = 'vizShift'; shiftB.title = 'Another mood and another scene';
   shiftB.onclick = () => { if (engine && engine.shift) engine.shift(); wakeBar(); };
-  bar.appendChild(back); bar.appendChild(sel); bar.appendChild(lsel); bar.appendChild(softL); bar.appendChild(motion); bar.appendChild(detail); bar.appendChild(pinB); bar.appendChild(shiftB); const ms = el('span', 'ms'); ms.id = 'vizMs'; ms.title = 'The quality tier, and a frame\'s milliseconds (16.7 is sixty a second)';
+  // What floats over the Optical Desk on the hats (his: "sparkles? confetti?",
+  // and "try a few things and see what works"): each kind, to be compared.
+  const spark = el('select'); spark.id = 'vizSpark'; spark.setAttribute('aria-label', 'Sparkles'); spark.title = 'What the hats throw over the Optical Desk';
+  for (const [v, n] of [['mix', 'Sparks: motes + petals'], ['motes', 'Sparks: motes'], ['bokeh', 'Sparks: bokeh'], ['petals', 'Sparks: petals'], ['off', 'Sparks: none']]) spark.appendChild(new Option(n, v));
+  spark.value = sparkPin; if (spark.value !== sparkPin) { sparkPin = 'mix'; spark.value = 'mix'; }
+  spark.onchange = () => { sparkPin = spark.value; try { localStorage.setItem('sd_viz_spark', sparkPin); } catch (x) {} if (engine) engine.setSpark(sparkPin); spark.blur(); wakeBar(); };
+  bar.appendChild(back); bar.appendChild(sel); bar.appendChild(lsel); bar.appendChild(spark); bar.appendChild(softL); bar.appendChild(motion); bar.appendChild(detail); bar.appendChild(pinB); bar.appendChild(shiftB); const ms = el('span', 'ms'); ms.id = 'vizMs'; ms.title = 'The quality tier, and a frame\'s milliseconds (16.7 is sixty a second)';
   bar.appendChild(el('span', 'sp')); bar.appendChild(ms); bar.appendChild(play);
   if (root.requestFullscreen) bar.appendChild(full);
   root.appendChild(bar);
@@ -265,7 +275,7 @@ async function open() {
     lsel.value = lookPin; if (lsel.value !== lookPin) { lookPin = 'auto'; lsel.value = 'auto'; }
     const setLook = () => e.setLook(lookPin === 'auto' ? -1 : +lookPin);
     lsel.onchange = () => { lookPin = lsel.value; try { localStorage.setItem('sd_viz_look', lookPin); } catch (x) {} setLook(); lsel.blur(); };
-    setLook(); e.setSoft(softPin); e.setMotion(motionPin); e.setDetail(detailPin); e.setPin(compPin);
+    setLook(); e.setSoft(softPin); e.setMotion(motionPin); e.setDetail(detailPin); e.setPin(compPin); e.setSpark(sparkPin);
     engine = e; worldKey = ''; scoreShown = null; scoreDirty = true;
     window.spacedubViz.engine = e;
     tick();
@@ -278,6 +288,8 @@ function close() {
   isOpen = false; gen++;
   clearInterval(poll); clearTimeout(hideT);
   metersOn(false);
+  if (WASM && SD.vizTap) SD.vizTap(false);
+  inputs.analyser = null;
   document.removeEventListener('visibilitychange', onVis);
   if (wake) { wake.release().catch(() => {}); wake = null; }
   if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {});

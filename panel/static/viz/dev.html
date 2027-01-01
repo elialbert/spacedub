@@ -14,6 +14,7 @@
      ?stop=1          the band stopped (standby)
      ?preset=NAME ?world=ID (test_card too) ?look=0..5 ?tier=0..2 (locked there)
      ?soft= ?motion= ?detail= (0..1, 0..1.5, 0..1.5) ?pin=1 ?gray=1
+     ?spark=mix|motes|bokeh|petals|off   what the Optical Desk floats over itself
      ?form=0..1       Flow held as a field (0) or a form (1)
      ?move=ID         Flow's journey held on one scene (lens mirage canopy
                       bloom veils glass nave zion ferro); world=flow_ID is
@@ -21,6 +22,7 @@
      ?genre=ID        the old world whose genre leans Flow (zion_orbital...)
      ?world=optical_desk  the Optical Desk; ?seed=N is another track, so
                       another plate (with ?genre= or ?preset= leaning it)
+     ?skel=onedrop|steppers|rockers ?mode=ionian|dorian|...   the fixture as another kind of track (the Desk's schools go by them)
      ?scale=0.5..1    a direct world drawn at that share of each side
      ?off=trail,bloom,raw,field,slice,msaa   one stage or several left out
      ?stats=1         what is drawn at what size, frame times, and the GPU's
@@ -69,7 +71,8 @@ e = await createEngine(document.getElementById('root'), source, {
   forceFallback: q.get('fallback') === '1', look: q.has('look') ? +q.get('look') : undefined, reducedMotion: q.get('reduced') === '1', roll: q.has('roll') ? +q.get('roll') : undefined, scale: q.has('scale') ? +q.get('scale') : undefined });
 // A still begins as the band in full flight, not easing out of standby.
 e.fs.standby = q.get('stop') === '1' ? 1 : 0;
-e.setScore(q.has('seed') ? Object.assign({}, FIXTURE, { seed: +q.get('seed') }) : FIXTURE);
+{ const o = {}; if (q.has('seed')) o.seed = +q.get('seed'); if (q.has('skel')) o.skeleton = q.get('skel'); if (q.has('mode')) o.mode = q.get('mode');
+  e.setScore(Object.keys(o).length ? Object.assign({}, FIXTURE, o) : FIXTURE); }
 if (q.has('move')) e.knobs.move = q.get('move');
 if (q.has('genre')) sig.world = q.get('genre');
 e.setWorld(q.get('world') || sig.world, sig);
@@ -78,6 +81,7 @@ if (q.has('soft')) e.setSoft(+q.get('soft'));
 if (q.has('motion')) e.setMotion(+q.get('motion'));
 if (q.has('detail')) e.setDetail(+q.get('detail'));
 if (q.get('pin') === '1') e.setPin(true);
+if (q.has('spark')) e.setSpark(q.get('spark'));
 if (q.has('form')) e.knobs.form = +q.get('form');
 if (q.get('gray') === '1') e.setGray(true);
 for (const k of ['trail', 'bloom', 'raw']) if (off.includes(k)) e.bypass[k] = true;

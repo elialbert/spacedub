@@ -5,144 +5,139 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
-## The visualizer: the Optical Desk (branch `visualizer`, 2027-01-01, night)
+## The visualizer: the Optical Desk, its second pass (branch `visualizer`, 2027-01-01, evening)
 
-A new direction, his: "we're going to try a whole new direction now.
-build `VISUALIZER_OPTICAL_DESK_SPEC.md`. keep frame rate 60 as an
-invariant." It is built as the spec's prototype: **one new world,
-"Optical Desk", second in the selector beside Flow. No preset chooses
-it and Auto is still Flow. Next is his word on it in motion** (every
-picture of mine is a still from software WebGL).
+His word on the first Desk in motion was five notes ("too static it
+should actually flow sort of lava lamp style", the melodies "way too
+subtle", the hats' flashing "too distracting, maybe some effect on top
+instead? sparkles? confetti?", the bass "a hole in the center", "more
+interaction and movement from more audio signal"), written up as
+[`VISUALIZER_OPTICAL_DESK_V2_SPEC.md`](VISUALIZER_OPTICAL_DESK_V2_SPEC.md).
+Its first slice is built. **Next is his word on it in motion, on his
+phone**: every picture of mine is a still. His answers before it was
+built: the painting itself should move (not blobs drawn on it); he
+watches on the phone over Tailscale; the hole was there on most tracks;
+sparkles, "but try a few things and see what works".
 
-What it is (`viz/worlds/12_optical_desk.js`; its first lines have the
-whole table):
+What it is now (`viz/worlds/12_optical_desk.js`; its first lines have
+the whole table):
 
-- **The track plate.** When a riddim begins, two small draws paint a
-  picture of that track: its colour (OKLab, 1024 by 576) and its field
-  (512 by 288: which way its currents run, how near each place is,
-  where two washes meet). All of it from the score: the seed, root and
-  mode (the palette: one of Flow's sixteen moods, turned by the root,
-  its contrast set by the mode), the first chord's intervals (how the
-  waves bend each other and how many there are), the bass line's own
-  contour (the shape of the strata), the skeleton, tempo and genre
-  (which of four schools: stratified horizon, orbital basin, braided
-  currents, layered veils), and the feel dials. The plate closes on
-  itself, so the desk can look at any part of it.
-- **The wet return.** A canvas of 640 by 360 at its own sixty steps a
-  second (upright on a phone held upright). Only what has time in it is
-  laid there: the snare's bloom, an echo's repeats stepping inward, a
-  visitor's ink, a faint trace of the kick's crest. It is carried along
-  the plate's currents, cools toward the counter wash and fades; a
-  runaway keeps it and turns it, a freeze holds it frosted, the chamber
-  spreads it to mist.
-- **The desk.** One transformation a channel, none overlapping: bass a
-  slow bend along the currents, kick a ring from the plate's centre,
-  snare a curved shear on its side, hat catch-lights on the seams only,
-  stab a glaze across the relief, skank chroma along the seams left
-  then right, organ a warmth in the middle depths, spring a fine
-  ripple. With meters (a real desk) each is scaled by its strip; with
-  none the score is believed. `director.js` now says which chord
-  instrument played (`sub` on a CHORD event).
-- **A new track** is painted into a second plate and faded to over 1.8
-  seconds. **A new revision of the same track never repaints** (Build
-  Now, a bent tempo). PIN holds the plate; SHIFT paints another of the
-  same track.
+- **The track plate**, as before: painted once a track from the score.
+  The second school is now a **tidal eddy** (currents winding to a calm
+  lit eye); it was a basin with a dark pool at its middle.
+- **The liquid.** The plate is never still. Three slow swells cross it,
+  and six bodies of heat drift in it as a lamp's wax does (warm ones
+  rise, cool at the top, sink). Each body is a soft lens on the plate
+  that carries the paint under it along, tinted in the plate's own
+  tones; nothing is drawn on top. How fast it all turns is the
+  melody's: the chords, the visitors, the middle of the sound.
+- **Bass and kick, with no hole.** The two heavy bodies swell with a
+  held note and ride its pitch. On a kick every body heaves at once
+  and the relief lifts, and a wide soft ring leaves the heaviest body,
+  wherever it has drifted. Nothing happens at a fixed centre, and a
+  held note deepens colour where it used to darken.
+- **The melodies.** Each visitor takes hold of a body or two and lays
+  more ink, inside the frame (the horn was half off it, the sigh on
+  the bottom edge). The melodica's ribbon sits at the height of the
+  sound's brightness. A stab is the heart's light across the relief
+  and the bodies and heat into two of them; the skank is on the
+  bodies' rims too; the organ glows inside them in a tone a step round
+  from the wash.
+- **The sparks** (one draw over the picture, before the optics). Hats
+  throw small soft lights: a closed hat a mote or two, an open one a
+  drift of petals; the hand drums, a struck spring and a return throw
+  theirs. **A selector in the bar, "Sparks", has motes + petals, motes,
+  bokeh, petals, none**, for him to compare. Nothing flashes the
+  painting: the hats' glints are gone, the kick's and snare's lights
+  are slower and lower, the chop breathes on the wet only.
+- **A phone held upright** sees the plate turned a quarter, so it has
+  as much of the painting as a wide screen (it had a sliver).
+
+The signals (`viz/director.js`, checked in `web/test/viz-time.mjs`):
+
+- All 25 strips' meters are read (it was 12).
+- `fs.live.gate`: each strip's fader and cut from the desk, at once.
+  **A hit no longer waits on a meter**: the Desk's channels go by the
+  gate, and the director's own `heard` (which had every kick after a
+  silence born faint, the first kick of a return among them) now takes
+  a voice away only when the desk has it out, or the plan has had two
+  hits and half a second and the strip said nothing.
+- `e.dur` on an attack (a hat's decay is how open it is); a reveal of
+  `micinst` is the voice's visitor.
+- `fs.audio`: the sound itself sixty times a second, where the page is
+  the engine (the browser version: `SD.vizTap`, its own analyser,
+  connected only while the layer is open): five bands, how bright the
+  middle is, and what came in new. On the panel there is none, and the
+  same names are filled from the score and the meters.
 
 **The frame rate, measured on this desktop's RTX 2070 only** (`GPU=1
-PERF=...`, 2231 by 1255): the Desk's own pass is 0.96 ms where Flow's
-is 2.3; the wet's step 0.17 ms. Every pixel kept through the groove,
-the return and the runaway, 0 to 0.4 per cent of frames late. With a
-new track forced every second and a half (`SKIP=1`), 0.4 per cent late
-and never two in a row. Nothing is measured on his Mac or phone.
+PERF=...`, 2231 by 1255): the Desk's pass with its sparks is 1.3 to
+1.6 ms (it was 0.96), the wet's step 0.2 to 0.3. Every pixel kept in
+the groove, at the return, and with a new track forced every second
+and a half; 0 to 0.3 per cent of frames late, never two in a row.
+Nothing is measured on his phone.
 
-**Where he sees it**: the same address as before,
-`tailscale serve` of this worktree's `web/dist` on port 8452, rebuilt
-with `SPACEDUB_NO_OFFLINE=1 web/build-web.sh` after the Desk went in.
+**Where he sees it**: `tailscale serve` of this worktree's `web/dist`
+on port 8452, rebuilt with `SPACEDUB_NO_OFFLINE=1 web/build-web.sh`.
 VIZ, then "Optical Desk" in the selector.
 
-**His feedback in motion and next steps
-([`VISUALIZER_OPTICAL_DESK_V2_SPEC.md`](VISUALIZER_OPTICAL_DESK_V2_SPEC.md),
-2027-01-01, evening)**:
-1. Too static — should flow lava-lamp style, driven by melodic
-   visitors/instruments (dual-phase plate flow + 6-body analytical
-   metaball oil convection refracting the Plate in OKLab).
-2. Melodic elements way too subtle — root causes audited: `director.js`
-   only reads 12 of 26 strip meters (omits `melodica`, `horn`, `siren`,
-   `sigh`, `drone`, `perc`, `growl`, `mid`, `tape` stems), drops
-   `micinst` reveals, and `pres[n]`'s 0.7 s decay chokes sparse
-   stab/skank/snare attacks before 10 Hz meters arrive.
-3. Flashing (hats) too distracting — remove giant 0.245-radius 90 ms
-   hat flashes (and tame 8 Hz `spaceChop` flicker / harsh snare+kick
-   flashes), replace with a 1-draw-call GPU foreground sparkle/confetti
-   overlay (`world.overlay`, 96–144 soft particles, `< 0.06 ms`).
-4. Bass as a hole in the center feels disconnected (movement is cool
-   and strong enough) — retire `Orbital basin`'s dark center pit into
-   `Tidal eddy`, channel bold bass/kick weight coherently into swelling
-   the lava-lamp bodies and archetype-aligned pressure waves.
-5. More audio signal into the viz — read all 25 strips, decouple desk
-   fader/mute gates from live meter boost, wire 60 Hz `SD.analyser()`
-   5-band FFT/centroid/flux (`fs.audio`, with clean fallback), expose
-   `pat.hat[2]` openness, and connect unused desk/conductor/tape cues.
-Next: build Phase 1 of `VISUALIZER_OPTICAL_DESK_V2_SPEC.md` (keeping
-60 fps as an invariant).
+**Checked**: `node web/test/viz-time.mjs`; `ONLY=desk node
+web/test/viz-harness.mjs` (the Desk's section alone, a few minutes:
+his word, "skip the earlier tests"; the other worlds' checks were not
+run after this change); `node web/test/viz.mjs` on the built page.
 
-**Checked**: `node web/test/viz-time.mjs` passes (with a new check
-that a chord says its instrument). By stills (software WebGL) all four
-schools paint. The Desk's section of
-`node web/test/viz-harness.mjs` passes: quality down and up, a lost
-context, a revision not repainting, another track repainting, a
-picture from outside, the score's moments, a phone upright (its wet
-upright too), four tracks four paintings. (Its first run had one
-failure that was the check's own: it asked for a step of the wet in a
-held still, where time does not run. The check was corrected and not
-run again: the whole harness takes over twenty minutes in software.)
-In that run two of Flow's checks failed, "Flow at the return" and
-the journey's change of scene, both only on a console warning of
-software WebGL (`KHR_parallel_shader_compile extension not
-supported`): the scene did change. That is Flow's own compile off the
-frame, not the Desk, and was not looked into.
+**Where it departs from the v2 spec, and why:**
 
-**Where it departs from the spec, and why:**
-
-- The looks stay Clear until one is chosen (as Flow): two looks drawn
-  at a changeover is the dearest thing in the frame.
-- The part of the plate in view wanders round the plate's centre and
-  moves on with each third of the track; it does not drift without
-  end. So the kick's rings always have a centre in the frame.
-- A strip's hold is 0.7 s, not 0.25: the meters come ten a second, and
-  a shorter hold had every kick weak at its onset.
-- The wet is kept in the screen's space and read through the same bend
-  as the plate.
-- The "one crisp glowing seam" of the breath is a soft glow: the crisp
-  one was a thin line (he wants none).
-- `web/app/sw.js` needed no change: `build-web.sh` lists every world.
+- The bodies are not drawn as wax with a rim (his answer: the painting
+  should move). They are lenses and a tint of the plate's own tones.
+- The paint is carried by the bodies, not along the plate's current:
+  the current runs along the colour bands, so sliding along it shows
+  almost nothing.
+- Nothing follows pitch. The brightness of the middle of the sound
+  stands in for it; the score has no notes for a visitor. Real pitch
+  needs both engines to send them.
+- The sparks have no four-pointed twinkle (thin lines).
+- Not built yet, from the spec's table: the desk's own effect knobs
+  (echo feedback and time, chorus, ring, tunnel), `hollow`, the limiter,
+  the bass phrase of each block in the plate, a second tap for the
+  panel's speakers (its Phase 2). `smear`, `recede`, `flip`, the
+  chord's turn and approach, `swell` and the tape's stems are in.
 
 **Not done, or not sure:**
 
-- Nobody has seen it move. The four checks the spec leaves to his eye
-  (track identity, channel honesty on the Board, five minutes of life,
-  60 on the Mac and phone) are his.
-- The live-meter path (faders) was only read, never watched: the
-  harness has no meters.
-- `engine.setPlate(texture)` (any picture as the plate, its field found
-  from it) is checked only to draw without an error.
-- A phone held upright shows a narrow part of the plate, magnified six
-  times: soft, by stills.
+- Nobody has seen it move. How fast the liquid turns, how strong the
+  lenses are and how many sparks are guesses from stills one second
+  apart; the `motion` and `detail` dials scale them.
+- The analyser hears the sound a moment before the speaker plays it
+  (the output's latency); the score's hits are timed to what is heard.
+  Not corrected.
+- The live-meter and fader paths were checked in the director only:
+  the harness has no desk.
+- 106 old profiles of test browsers are in `/tmp` (`spacedub-viz*`,
+  `spacedub-chrome-*`, 480 MB), left by runs that were stopped. Not
+  deleted: it is his to say. `viz-harness.mjs` now takes its browser
+  down with it when it is stopped.
 
 **Easy to trip on here:**
 
 - **Everything in the plate's shader must close over the plate**:
-  whole numbers of waves along a chart that is periodic. The basin's
-  angle is blended to a periodic one toward the plate's edge for that.
+  whole numbers of waves along a chart that is periodic. The eddy's
+  angle is blended to a periodic one toward the plate's edge for that,
+  and its waves die away into its eye (they all met there at a point,
+  and the current spun).
+- **Nothing that bends the plate may be rough**: a bend along the
+  plate's current crinkles wherever the current turns quickly.
 - **The bass contour is blurred nine times before it is painted**:
   less, and the notes' steps were corners in the strata.
 - **The current is the relief turned a quarter**: the view reads the
-  slope for the stab's light out of the same two channels.
+  slope for the stab's light out of the same two channels. Upright,
+  both go through `toP`/`fromP`.
 - The harness holds time still, so a fade to a new plate never ends
-  there: play it (`?play=1`).
+  there: play it (`?play=1`). A true sequence of stills is the same
+  start with longer run-ins (`bar` and `frames` moved together).
 
-The harness: `?world=optical_desk&seed=N&preset=...`. `SAY=1` with
-`STILLS=` prints the school and the mood of each picture.
+The harness: `?world=optical_desk&seed=N&preset=...&skel=onedrop|rockers&mode=ionian&spark=bokeh`.
+`SAY=1` with `STILLS=` prints the school and the mood of each picture.
 
 ## The visualizer before it: Flow (2027-01-01, late)
 

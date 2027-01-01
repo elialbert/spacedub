@@ -148,5 +148,63 @@ const even = (hz, offset, from, to) => { const out = []; for (let i = Math.round
   check(subs.has(0) && subs.has(1) && subs.has(2) && f.events.every(e => !e.live || e.voice === CHORD || e.sub === 0), 'a chord says which instrument played it: the stab, the skank or the organ');
 }
 
+// ---- what the Optical Desk's second pass asked of the director ----
+{
+  const { STRIPS } = await import(pathToFileURL(path.join(viz, 'director.js')));
+  // Every strip of the desk, by the engine's own order of names (any order).
+  const names = ['room', ...STRIPS].reverse(), m = new Array(6 + names.length).fill(0);
+  m[0] = 1; m[3] = 1; m[6 + names.indexOf('melodica')] = 0.5; m[6 + names.indexOf('tvocals')] = 0.5;
+  let d = fresh(), f = null;
+  for (let t = bar(16); t < bar(16) + 0.5; t += 1 / 60) f = d.frame(t, true, 1 / 60, { meters: m, strips: names });
+  check(STRIPS.length === 25 && f.live.strip.melodica > 0.5 && f.live.strip.tvocals > 0.5 && f.live.strip.horn < 0.01, 'all twenty-five strips are read, each by its name', `melodica ${f.live.strip.melodica.toFixed(2)}`);
+  // The desk's fader and cut, at once and without a meter.
+  d = fresh();
+  for (let t = bar(16); t < bar(16) + 0.45; t += 1 / 60) f = d.frame(t, true, 1 / 60, { desk: { 'kick.mute': 1, 'stab.fader': -60, 'hat.fader': 0, 'snare.fader': -12 } });
+  const kk = f.events.filter(e => e.live && e.voice === KICK);
+  check(f.live.gate.kick < 0.01 && f.live.gate.stab < 0.01 && Math.abs(f.live.gate.hat - 1) < 0.01 && f.live.gate.snare > 0.4 && f.live.gate.snare < 0.7 && f.live.gate.bass === 1 && kk.length > 0 && kk.every(e => e.v < 0.05 && e.p > 0.5),
+    'a cut or a fader pulled down is known at once from the desk, and a cut kick makes no mark', `snare at -12 dB ${f.live.gate.snare.toFixed(2)}`);
+  // A sparse hit is whole at its onset, meters or no: the strip silent for
+  // three seconds, then one kick, and the meter a tenth of a second late.
+  d = fresh();
+  const strips = ['kick', 'snare', 'hat', 'bass'], quiet = [1, 1, 0.5, 1, 0, 0, 0, 0, 0, 0], loud = [1, 1, 0.5, 1, 0, 0, 0.5, 0.5, 0.5, 0.5];
+  const sparse = Object.assign({}, FIXTURE, { pat: Object.assign({}, FIXTURE.pat, { kick: [[], [[0, 1]]] }) });
+  d = fresh(sparse);
+  let first = null;
+  for (let t = bar(16) + 0.2; t < bar(17) + 0.3; t += 1 / 60) {
+    f = d.frame(t, true, 1 / 60, { meters: (t > bar(17) + 0.1 ? loud : quiet).slice(), strips });
+    const e = f.events.find(e => e.live && e.voice === KICK && e.at >= bar(17) - 1e-6);
+    if (e && first === null) first = e.v;
+  }
+  check(first !== null && first > 0.9, 'a kick after three seconds of silence is whole on its first frame, before any meter has moved', `${first}`);
+  // And it still goes when the plan has had two of them and the strip said nothing.
+  d = fresh();
+  for (let t = bar(16); t < bar(18); t += 1 / 60) f = d.frame(t, true, 1 / 60, { meters: quiet.slice(), strips });
+  const late = f.events.filter(e => e.live && e.voice === KICK && e.age < 0.6);
+  check(late.length > 0 && late.every(e => e.v < 0.1), 'a kick the plan has and nobody hears loses its mark within two hits');
+  // How open a hat is, and how long a chord.
+  f = fresh().frame(bar(16) + 0.45, true, 1 / 60, {});
+  const hat = f.events.find(e => e.live && e.voice === 2), stab = f.events.find(e => e.live && e.voice === CHORD && e.sub === 0);
+  check(hat && hat.dur === 0.2 && stab && stab.dur === 2, 'a hat says how open it is and a chord how long', hat ? `${hat.dur}` : 'no hat');
+  // The voice played as an instrument is the voice's visitor.
+  const mi = Object.assign({}, FIXTURE, { gestures: [{ t: 'reveal', f: 16 * 16, e: 16 * 20, v: 'micinst' }] });
+  f = fresh(mi).frame(bar(18), true, 1 / 60, {});
+  check(f.future.visitors.voice > 0.9, 'a reveal of micinst is the voice', `${f.future.visitors.voice.toFixed(2)}`);
+  // The sound itself. With nothing to hear with, the score fills the names in.
+  d = fresh();
+  for (let t = bar(16); t < bar(16) + 0.4; t += 1 / 60) f = d.frame(t, true, 1 / 60, {});
+  check(f.audio.has === 0 && f.audio.sub > 0.3 && f.audio.flux === 0 && f.audio.centroid > 0 && f.audio.centroid < 1, 'with no analyser the bands come from the score', `sub ${f.audio.sub.toFixed(2)}`);
+  // With one: sound low down is the sub's, sound from 2 to 4 kHz the presence's and brighter, and a new sound is flux.
+  const fake = (lo, hi) => ({ fftSize: 2048, frequencyBinCount: 1024, context: { sampleRate: 48000 }, lo, hi, getByteFrequencyData(b) { b.fill(0); const w = 48000 / 2048; for (let i = Math.round(this.lo / w); i <= Math.round(this.hi / w); i++) b[i] = 200; } });
+  const an = fake(30, 80);
+  d = fresh();
+  for (let t = bar(16); t < bar(16) + 0.5; t += 1 / 60) f = d.frame(t, true, 1 / 60, { analyser: an });
+  const lowC = f.audio.centroid, subOnly = f.audio.has === 1 && f.audio.sub > 0.8 && f.audio.pres < 0.05 && f.audio.air < 0.05;
+  an.lo = 2000; an.hi = 4000;
+  f = d.frame(bar(16) + 0.5 + 1 / 60, true, 1 / 60, { analyser: an });
+  const flux = f.audio.melFlux;
+  for (let t = bar(16) + 0.52; t < bar(16) + 1.2; t += 1 / 60) f = d.frame(t, true, 1 / 60, { analyser: an });
+  check(subOnly && flux > 0.9 && f.audio.pres > 0.8 && f.audio.sub < 0.1 && f.audio.centroid > 0.7 && f.audio.melFlux < 0.1, 'with one: five bands, how bright the middle is, and what came in new', `presence ${f.audio.pres.toFixed(2)}, brightness ${lowC.toFixed(2)} to ${f.audio.centroid.toFixed(2)}, flux ${flux.toFixed(2)}`);
+}
+
 console.log(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

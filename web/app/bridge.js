@@ -247,6 +247,7 @@ window.SD = (() => {
     }
     // disconnect() dropped the board's analyser too.
     if (tap) gain.connect(tap);
+    if (vtap && vtapOn) gain.connect(vtap);
   }
   function mediaSession() {
     if (!('mediaSession' in navigator) || !window.MediaMetadata) return;
@@ -444,6 +445,18 @@ window.SD = (() => {
     }
     return tap;
   }
+  // The output again, for the visualizer: its own tap, unsmoothed (it
+  // wants the onsets, and the board's picture is not to be changed by a
+  // second reader). Connected only while the visualizer is open.
+  let vtap = null, vtapOn = false;
+  function vizTap(on) {
+    if (on && !vtap && ctx && gain) {
+      vtap = ctx.createAnalyser();
+      vtap.fftSize = 2048; vtap.smoothingTimeConstant = 0; vtap.minDecibels = -85; vtap.maxDecibels = -15;
+    }
+    if (vtap && gain && !!on !== vtapOn) { try { if (on) gain.connect(vtap); else gain.disconnect(vtap); vtapOn = !!on; } catch (e) {} }
+    return on ? vtap : null;
+  }
   function exportPreset(name) {
     const text = (LS.json('sd_presets', {})[name]) || bundle.presets[name];
     if (text) download(new Blob([text], { type: 'text/yaml' }), name + '.yaml');
@@ -468,7 +481,7 @@ window.SD = (() => {
     keepAliveOn,
     latency: () => LS.get('sd_latency', 'interactive'),
     setLatency(v) { LS.set('sd_latency', v); },
-    context: () => ctx, analyser, cmd, setClips, loadTape, marks, exportPreset, importPreset, idb, LS, download,
+    context: () => ctx, analyser, vizTap, cmd, setClips, loadTape, marks, exportPreset, importPreset, idb, LS, download,
     bundle: () => bundle,
     vizGet, vizNow,
   };

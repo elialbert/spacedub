@@ -4,6 +4,7 @@
 //
 //   node web/test/viz-harness.mjs
 //   SHOTS=folder   keeps pictures of what it saw
+//   ONLY=desk      the Optical Desk's section alone
 //
 // Headless Chrome with its sound switched off and WebGL drawn in software,
 // through the DevTools protocol. It looks at what cannot be seen from
@@ -44,6 +45,8 @@ const chrome = spawn(chromeBin, [
   ...(process.env.GPU ? ['--use-angle=' + (process.env.GPU === '1' ? 'gl' : process.env.GPU), '--enable-gpu', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']),
   '--no-first-run', '--no-default-browser-check', 'about:blank',
 ], { stdio: ['ignore', 'ignore', 'pipe'] });
+// (Stopped from outside, a run used to leave its browser behind.)
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { try { chrome.kill(); } catch (e) {} try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) {} process.exit(130); });
 let wsUrl = '';
 await new Promise((ok, no) => {
   const t = setTimeout(() => no(new Error('Chrome did not start')), 20000);
@@ -143,8 +146,12 @@ if (process.env.PERF) {
   try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) {}
   process.exit(0);
 }
+// ONLY=desk: the Optical Desk's section and nothing else (a few minutes, not twenty).
+const only = process.env.ONLY || '';
 try {
   await size(960, 540);
+  let s, l;
+  if (!only) {
 
   // ---- the tide: it compiles, and is drawn once at the screen's pixels ----
   await open('world=gravity_tide&preset=dubstep&bar=18.55&tier=2&stats=1');
@@ -276,14 +283,16 @@ try {
   await shot('flow-phone');
   await size(960, 540);
 
+  }
   // ---- the Optical Desk: a plate painted from the track, a wet return, one transformation a channel ----
+  if (!only || only === 'desk') {
   const DESK = 'world=optical_desk&preset=dubstep';
   await open(DESK + '&bar=18.55&tier=2&stats=1');
   await frames(100);
   s = await stats(); l = await lit();
   check(errors.length === 0 && s.world === 'optical_desk' && s.direct, 'the Optical Desk loads and every shader compiles', errors.slice(0, 2).join(' | '));
   check(s.field && s.field[0] === 640 && s.field[1] === 360, 'its wet return is 640 by 360', s.field && s.field.join('x'));
-  check(s.calls > 0 && s.calls <= 12 && s.looks[0] === 'Clear', 'a frame of it is at most twelve draws, and no look is laid on it until one is chosen', `${s.calls} draws`);
+  check(s.calls > 0 && s.calls <= 13 && s.looks[0] === 'Clear', 'a frame of it is at most thirteen draws (the sparks are one), and no look is laid on it until one is chosen', `${s.calls} draws`);
   check(l.mean > 30 && l.mean < 150 && l.max < 252, 'the whole frame is colour, never black and nothing glaring', `mean ${l.mean.toFixed(1)}, brightest ${l.max.toFixed(0)} of 255`);
   check(s.plateBakes === 1, 'the plate was painted once, before the first frame', `${s.plateBakes}`);
   await shot('desk');
@@ -326,6 +335,14 @@ try {
     check(errors.length === 0 && l.mean > 18 && l.max < 253, `the Desk at the ${name}`, `mean ${l.mean.toFixed(1)}, brightest ${l.max.toFixed(0)}` + (errors.length ? ' | ' + errors[0] : ''));
     await shot('desk-' + name);
   }
+  // The sparks: a struck spring throws some, of whichever kind is chosen, and `off` throws none; all in one draw.
+  for (const [kind, want] of [['mix', true], ['bokeh', true], ['petals', true], ['off', false]]) {
+    await open(`${DESK}&tier=1&bar=14.06&spark=${kind}&stats=1`);
+    await frames(95);
+    const n = await js(`return window.viz.sparks();`);
+    check(errors.length === 0 && (want ? n > 3 : n === 0), `sparks, ${kind}`, `${n} in the air` + (errors.length ? ' | ' + errors[0] : ''));
+    await shot('desk-sparks-' + kind);
+  }
   // Four tracks of one preset: four paintings.
   const plates = [];
   for (const sd of [11, 2222, 333333, 44444444]) {
@@ -343,6 +360,8 @@ try {
   await shot('desk-phone');
   await size(960, 540);
 
+  }
+  if (!only) {
   // ---- the other two Wells still stand ----
   await open('world=gravity_light&preset=dubstep&bar=33&tier=2');
   await frames(95);
@@ -372,6 +391,7 @@ try {
   l = await lit();
   check(errors.length === 0 && l.max > 40, 'and the world shown with nothing of the optics');
 
+  }
   // ---- dispose ----
   await js(`window.viz.dispose(); return true;`);
   check(await js(`return !document.querySelector('canvas');`), 'dispose leaves no canvas');

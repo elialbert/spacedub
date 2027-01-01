@@ -2,6 +2,8 @@
 
 Status: **Next-steps specification (2027-01-01)**, written directly from Eli's first live-motion feedback on the Optical Desk prototype (`b8bbc46`, `VISUALIZER_OPTICAL_DESK_SPEC.md`, `panel/static/viz/worlds/12_optical_desk.js`).
 
+> **Built, 2027-01-01 (its first slice):** `STATE.md` says what was built, what was measured, and where the build departs from this paper and why (the bodies are lenses and not drawn wax; the paint is carried by them and not along the plate's current; nothing follows pitch; several of section 6.1 C's knobs wait).
+
 > **Hard invariant (unchanged):** **60 fps is non-negotiable** on MacBook Pro and phone (`< 1%` late frames, zero consecutive misses, zero raymarching, zero per-frame allocations, dynamic governed resolution via `engine.js`). No thin lines, no hard polygon corners, always rich 5-tone OKLab color (never dead black, never muddy gray soup, never whiteout).
 
 ---

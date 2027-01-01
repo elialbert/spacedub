@@ -34,7 +34,11 @@ const smooth = x => { x = c01(x); return x * x * (3 - 2 * x); };
 const gate = (s, a, b, up, down) => s < a ? (up > 0 ? c01(1 - (a - s) / up) : 0) : s < b ? 1 : (down > 0 ? c01(1 - (s - b) / down) : 0);
 
 const VISITORS = ['melodica', 'horn', 'perc', 'sigh', 'siren', 'drone', 'voice'];
-const STRIPS = ['bass', 'kick', 'snare', 'hat', 'stab', 'skank', 'organ', 'echo', 'spring', 'chamber', 'mic', 'news'];
+// Every strip of the desk that is music (the engines send a meter for each).
+export const STRIPS = ['bass', 'growl', 'mid', 'kick', 'snare', 'hat', 'perc', 'stab', 'skank', 'organ', 'melodica', 'horn', 'siren', 'sigh', 'drone',
+  'mic', 'news', 'tape', 'tdrums', 'tbass', 'tvocals', 'tother', 'echo', 'spring', 'chamber'];
+const zeros = () => { const o = {}; for (const n of STRIPS) o[n] = 0; return o; };
+const ones = () => { const o = {}; for (const n of STRIPS) o[n] = 1; return o; };
 const OFF = { bass: 1, kick: 2, snare: 4, hat: 8, stab: 16, skank: 32, organ: 64 };
 const num = (v, z) => typeof v === 'number' && isFinite(v) ? v : z;
 const lv = x => c01((20 * Math.log10(Math.max(x || 0, 1e-6)) + 54) / 54);
@@ -65,16 +69,31 @@ export function createDirector() {
     },
     live: {
       fresh: 0, subRms: 0, peak: 0, limiterGr: 0, density: 0.5, wetness: 0.5, tension: 0.5,
-      strip: { bass: 0, kick: 0, snare: 0, hat: 0, stab: 0, skank: 0, organ: 0, echo: 0, spring: 0, chamber: 0, mic: 0, news: 0 },
+      // strip: how loud each strip is now (the meters, ten a second: they
+      // breathe and no more). gate: where its fader stands and whether it
+      // is cut, from the desk, at once (1 where the desk does not say).
+      strip: zeros(), gate: ones(),
     },
+    // The sound itself, sixty times a second, where the page can hear it
+    // (`has` 1: the browser's own output through an analyser). Five bands,
+    // each against its own recent loudest, so 0..1 whatever the mix; how
+    // bright the middle of the sound is (`centroid`: a filter opening, a
+    // lead going up; not a pitch); and how much came in new this frame
+    // (`flux` of everything, `melFlux` of the middle and the presence,
+    // `airFlux` of the top). With no analyser the same names are filled
+    // from the score and the meters, and the fluxes are 0.
+    audio: { has: 0, sub: 0, low: 0, mid: 0, pres: 0, air: 0, centroid: 0.5, flux: 0, melFlux: 0, airFlux: 0 },
     // The attacks of the last seconds. live: in use. at: the second of the
     // track it is heard at. age: seconds since, now. a0: its age a frame
     // ago (0 where it began inside this frame; its age where it is first
     // seen old, so nothing is laid down for a past nobody saw). v: how
     // hard. step: where in the track. n, pan, src: a throw's repeat, its
     // side, and the step of the hit it repeats.
-    // sub: which chord instrument (0 stab, 1 skank, 2 organ).
-    events: Array.from({ length: EV_MAX }, () => ({ live: false, id: 0, voice: 0, v: 0, step: 0, at: 0, age: 0, a0: 0, n: 0, pan: 0, src: 0, sub: 0, stamp: 0 })),
+    // sub: which chord instrument (0 stab, 1 skank, 2 organ). dur: the
+    // score's third number (a hat's decay, so how open it is; a chord's
+    // length in steps). p: how hard by the plan alone; v is p where the
+    // voice is heard, and follows the desk while the hit still rings.
+    events: Array.from({ length: EV_MAX }, () => ({ live: false, id: 0, voice: 0, v: 0, p: 0, step: 0, at: 0, age: 0, a0: 0, n: 0, pan: 0, src: 0, sub: 0, dur: 0, stamp: 0 })),
     // 1 on a frame that does not follow the one before (a first frame, a
     // seek, another score): a world clears what it kept.
     jump: 0,
@@ -85,7 +104,14 @@ export function createDirector() {
   const on = n => (fs.off & OFF[n]) ? 0 : 1;
   let stripIx = null, stripNames = null, lastMeters = null, meterAt = 0;
   const heard = { kick: 1, snare: 1, hat: 1, bass: 1 };
+  // Hits the plan had for a voice since its strip last said anything, and
+  // for how long (see live()).
+  const unheard = { kick: 0, snare: 0, hat: 0 }, unheardFor = { kick: 0, snare: 0, hat: 0 };
+  let bassQuiet = 0;
   let prevRel = null, fresh = true, stamp = 0;
+  // The analyser's own numbers (made when one is first given).
+  let bins = null, binsWas = null, anNode = null, anHeard = 0;
+  const bandTop = [0.2, 0.2, 0.2, 0.2, 0.2], bandNow = [0, 0, 0, 0, 0], fluxTop = [0.02, 0.02, 0.02];
 
   function setScore(s) {
     score = s && s.v === 1 && s.bpm > 0 && s.bars > 0 ? s : null;
@@ -160,26 +186,30 @@ export function createDirector() {
   }
 
   // ---- the attacks ----
-  function note(id, voice, os, v, rel, natural, n, pan, src) {
+  const heardOf = voice => voice === KICK ? heard.kick : voice === SNARE ? heard.snare : voice === HAT ? heard.hat : 1;
+  function note(id, voice, os, v, rel, natural, n, pan, src, dur) {
     const E = fs.events;
     let free = -1;
     for (let i = 0; i < EV_MAX; i++) {
       const e = E[i];
-      if (e.live && e.id === id) { e.a0 = natural ? e.age : rel - e.at; e.age = rel - e.at; e.stamp = stamp; return; }
+      // (Whether it is heard is asked again each frame: a strip that
+      // opens a tenth of a second after the hit still shows the hit.)
+      if (e.live && e.id === id) { e.a0 = natural ? e.age : rel - e.at; e.age = rel - e.at; e.stamp = stamp; e.v = e.p * heardOf(voice); return; }
       if (!e.live && free < 0) free = i;
     }
     if (free < 0) return;                       // more at once than any score has had: the newest waits
     const e = E[free], at = relAt(os);
     e.live = true; e.id = id; e.voice = voice; e.step = os; e.at = at; e.age = rel - at; e.stamp = stamp;
     e.a0 = natural && at > prevRel ? 0 : e.age;
-    e.n = n; e.pan = pan; e.src = src; e.sub = voice === CHORD ? (id >> 22) - 3 : 0;
+    e.n = n; e.pan = pan; e.src = src; e.sub = voice === CHORD ? (id >> 22) - 3 : 0; e.dur = dur || 0;
     // How hard is the plan's, at the step it falls on; whether it is
     // heard is the strip's, now.
     const blk = blockAt(Math.max(0, Math.floor(os / 16)));
     const name = voice === CHORD ? (id >> 22 === 3 ? 'stab' : id >> 22 === 4 ? 'skank' : 'organ') : voice === KICK ? 'kick' : voice === SNARE ? 'snare' : voice === HAT ? 'hat' : '';
     const off = name && blk && (blk[5] & OFF[name]) ? 0 : 1;
-    const h = voice === KICK ? heard.kick : voice === SNARE ? heard.snare : voice === HAT ? heard.hat : 1;
-    e.v = v * off * (1 - Math.max(cutAt(os) * (voice === ECHO ? 0 : 0.85), airAt(os))) * h;
+    e.p = v * off * (1 - Math.max(cutAt(os) * (voice === ECHO ? 0 : 0.85), airAt(os)));
+    e.v = e.p * heardOf(voice);
+    if (natural && e.p > 0.3 && unheard[name] !== undefined) { if (!unheard[name]) unheardFor[name] = 0; unheard[name]++; }
   }
   function attacks(rel, s, natural) {
     stamp++;
@@ -195,7 +225,7 @@ export function createDirector() {
         for (let i = 0; i < evs.length; i++) {
           const os = b * 16 + evs[i][0];
           if (os > s || os <= sLo) continue;
-          note(src[2] * 4194304 + Math.round(os * 4), src[1], os, (evs[i][1] === undefined ? 1 : evs[i][1]) * src[3], rel, natural, 0, 0, os);
+          note(src[2] * 4194304 + Math.round(os * 4), src[1], os, (evs[i][1] === undefined ? 1 : evs[i][1]) * src[3], rel, natural, 0, 0, os, evs[i][2]);
         }
       }
     }
@@ -210,7 +240,7 @@ export function createDirector() {
         const os = g.f + 3 * n;
         if (os > s) break;
         if (os <= sLo) continue;
-        note(6 * 4194304 + Math.round(os * 4), ECHO, os, Math.pow(0.72, n), rel, natural, n, fs.dna.pingpong > 0 ? (n % 2 ? 1 : -1) : 0, g.f);
+        note(6 * 4194304 + Math.round(os * 4), ECHO, os, Math.pow(0.72, n), rel, natural, n, fs.dna.pingpong > 0 ? (n % 2 ? 1 : -1) : 0, g.f, 0);
       }
     }
     const E = fs.events;
@@ -266,14 +296,86 @@ export function createDirector() {
       const i = stripIx ? stripIx[n] : -1;
       L.strip[n] = follow(L.strip[n], fresh && i >= 0 && 6 + i < v.length ? lv(v[6 + i]) : 0, k, fall);
     }
-    // Scheduled or heard: a voice whose strip has said nothing for a
-    // while (a mute, a cut, a hand on the fader) loses its accents. With
-    // no meters, the score is believed.
-    for (const n in heard) {
-      if (!fresh || !stripIx || stripIx[n] < 0) { heard[n] = 1; continue; }
-      const up = L.strip[n] > 0.12;
-      heard[n] += ((up ? 1 : 0) - heard[n]) * (1 - Math.exp(-dt / (up ? 0.05 : 1.2)));
+    // The desk's own word on each strip, at once: its cut, and where its
+    // fader stands (decibels; 0 is 1, and 50 down is a tenth).
+    const gk = 1 - Math.exp(-dt / 0.04);
+    for (const n of STRIPS) {
+      const fd = d[n + '.fader'];
+      const to = d[n + '.mute'] > 0.5 ? 0 : typeof fd === 'number' && isFinite(fd) ? (fd <= -58 ? 0 : Math.min(1.35, Math.pow(10, fd / 50))) : 1;
+      L.gate[n] += (to - L.gate[n]) * gk;
     }
+    // Scheduled or heard. A voice loses its accents when the desk has it
+    // out, or when the plan has had two hits and half a second for it and
+    // its strip has said nothing of them (a hand somewhere the desk does
+    // not show). Silence alone takes nothing away: a one drop's kick
+    // comes every three seconds, and the first kick of a return comes
+    // after a breakdown's worth of quiet (it used to be born faint). With
+    // no meters, the score is believed.
+    for (const n in unheard) {
+      const metered = fresh && stripIx && stripIx[n] >= 0;
+      if (!metered || L.strip[n] > 0.12) unheard[n] = 0; else if (unheard[n]) unheardFor[n] += dt;
+      const to = (L.gate[n] > 0.03 ? 1 : 0) * (unheard[n] >= 2 && unheardFor[n] > 0.5 ? 0 : 1);
+      heard[n] += (to - heard[n]) * (1 - Math.exp(-dt / (to > heard[n] ? 0.03 : 0.05)));
+    }
+    {
+      const metered = fresh && stripIx && stripIx.bass >= 0;
+      bassQuiet = !metered || L.strip.bass > 0.12 ? 0 : bassQuiet + dt;
+      const to = (L.gate.bass > 0.03 ? 1 : 0) * (bassQuiet > 2.5 ? 0 : 1);
+      heard.bass += (to - heard.bass) * (1 - Math.exp(-dt / (to > heard.bass ? 0.03 : 0.1)));
+    }
+  }
+
+  // ---- the sound itself ----
+  // Five bands (their upper edges in Hz), read from an analyser of the
+  // page's own making: bytes of decibels, a bin every 23 Hz or so.
+  const EDGE = [20, 85, 280, 1500, 5000, 16000];
+  function hear(an, dt) {
+    const A = fs.audio;
+    if (an !== anNode) { anNode = an; anHeard = 0; if (an && (!bins || bins.length !== an.frequencyBinCount)) { bins = new Uint8Array(an.frequencyBinCount); binsWas = new Uint8Array(an.frequencyBinCount); } }
+    let any = 0;
+    if (an) {
+      an.getByteFrequencyData(bins);
+      const hz = an.context.sampleRate / an.fftSize, n = bins.length;
+      let cw = 0, cs = 0, fAll = 0, fMel = 0, fAir = 0;
+      for (let b = 0; b < 5; b++) {
+        const i0 = Math.max(1, Math.round(EDGE[b] / hz)), i1 = Math.min(n, Math.max(i0 + 1, Math.round(EDGE[b + 1] / hz)));
+        let sum = 0, up = 0;
+        for (let i = i0; i < i1; i++) {
+          const v = bins[i]; sum += v;
+          const dv = v - binsWas[i]; if (dv > 0) up += dv;
+          // How bright the middle is: by the log of the frequency, 150 Hz to 6 kHz.
+          if (b >= 1 && b <= 3) { const w = v * v; cw += w; cs += w * Math.log2((i + 0.5) * hz); }
+        }
+        const lvl = sum / ((i1 - i0) * 255); up /= (i1 - i0) * 255;
+        any += lvl;
+        // Against its own recent loudest (which lets go over ten seconds).
+        bandTop[b] = Math.max(0.12, lvl, bandTop[b] * Math.exp(-dt / 10));
+        const x = c01((lvl / bandTop[b] - 0.35) / 0.65);
+        bandNow[b] += (x - bandNow[b]) * (1 - Math.exp(-dt / (x > bandNow[b] ? 0.012 : 0.16)));
+        fAll += up; if (b === 2 || b === 3) fMel += up; if (b === 4) fAir += up;
+      }
+      binsWas.set(bins);
+      anHeard = any > 0.02 ? 1 : Math.max(0, anHeard - dt);
+      if (anHeard > 0) {
+        A.has = 1; A.sub = bandNow[0]; A.low = bandNow[1]; A.mid = bandNow[2]; A.pres = bandNow[3]; A.air = bandNow[4];
+        if (cw > 0) { const c = c01((cs / cw - 7.23) / 5.32); A.centroid += (c - A.centroid) * (1 - Math.exp(-dt / 0.09)); }
+        const fl = [fAll / 5, fMel / 2, fAir];
+        for (let k = 0; k < 3; k++) { fluxTop[k] = Math.max(0.012, fl[k], fluxTop[k] * Math.exp(-dt / 6)); fl[k] = c01(fl[k] / fluxTop[k]); }
+        A.flux = fl[0]; A.melFlux = fl[1]; A.airFlux = fl[2];
+        return;
+      }
+    }
+    // Nothing to hear with: the same names from the score and the meters.
+    const N = fs.notes, V = fs.future.visitors, S = fs.live.strip, k = 1 - Math.exp(-dt / 0.05);
+    const vis = Math.max(V.melodica, V.horn, V.siren, V.voice, 0.7 * V.sigh, 0.7 * V.drone);
+    A.has = 0;
+    A.sub += (Math.max(0.85 * N.bassHold, fs.live.subRms) - A.sub) * k;
+    A.low += (Math.max(N.kickImpact, 0.6 * N.bassHold, S.growl, S.mid) - A.low) * k;
+    A.mid += (Math.max(N.chordBloom, S.stab, S.skank, S.organ, 0.6 * vis) - A.mid) * k;
+    A.pres += (Math.max(0.8 * vis, 0.5 * N.snareCrack, S.melodica, S.horn, S.siren) - A.pres) * k;
+    A.air += (Math.max(N.hatShimmer, S.perc) - A.air) * k;
+    A.centroid += (0.35 + 0.3 * N.bassPitch + 0.25 * fs.fx.sweep - A.centroid) * k;
+    A.flux = 0; A.melFlux = 0; A.airFlux = 0;
   }
 
   // rel: seconds into the track as heard now (null: no clock yet).
@@ -286,6 +388,7 @@ export function createDirector() {
     fs.playing = running;
     fs.standby += ((running ? 0 : 1) - fs.standby) * (1 - Math.exp(-dt / 0.9));
     if (!score || rel === null || !isFinite(rel)) {
+      hear(inp && inp.analyser || null, dt);
       fs.dt = dt; fs.speed = 0.15; fs.t += dt * 0.15;
       if (prevRel !== null) { for (let i = 0; i < EV_MAX; i++) fs.events[i].live = false; prevRel = null; }
       fs.jump = 0;
@@ -294,6 +397,7 @@ export function createDirector() {
     // Does this frame follow the last? (Held, it does: nothing moves.)
     const natural = !fresh && prevRel !== null && rel >= prevRel && rel - prevRel <= 0.25;
     fs.jump = natural ? 0 : 1; fresh = false;
+    if (!natural) { unheard.kick = unheard.snare = unheard.hat = 0; bassQuiet = 0; }
     fs.rel = rel;
     // A start that is still to come stays pending: nothing fires at step 0
     // until the track is there.
@@ -382,10 +486,12 @@ export function createDirector() {
         case 'arrive': if (s >= f && s < e) arrive = Math.max(arrive, 1 - p); break;
         case 'mute': if (s >= f && s < e) hollow += (g.n || 1); break;
         case 'reveal':
-          if (g.v && V[g.v] !== undefined) {
-            const v = s < f ? 0.35 * smooth(1 - (f - s) / 32) : s < e ? 0.35 + 0.65 * smooth((s - f) / 16) : c01(1 - (s - e) / 16);
-            if (v > V[g.v]) V[g.v] = v;
-          }
+          // (`micinst` is the voice played as an instrument: the voice's visitor.)
+          { const vn = g.v === 'micinst' ? 'voice' : g.v;
+            if (vn && V[vn] !== undefined) {
+              const v = s < f ? 0.35 * smooth(1 - (f - s) / 32) : s < e ? 0.35 + 0.65 * smooth((s - f) / 16) : c01(1 - (s - e) / 16);
+              if (v > V[vn]) V[vn] = v;
+            } }
           break;
       }
     }
@@ -464,6 +570,7 @@ export function createDirector() {
     attacks(rel, s, natural);
     prevRel = rel;
     N.bassHold = hold; N.bassPitch += (pitch - N.bassPitch) * (1 - Math.exp(-dt * 18)); N.bassSlideLean = lean;
+    hear(inp && inp.analyser || null, dt);
 
     // ---- decoration's own time ----
     // Slower at a slow tempo, nearly stopped under the tape brake, in the

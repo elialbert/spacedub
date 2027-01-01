@@ -55,7 +55,8 @@ export async function createEngine(root, source, opts) {
   // What Eli's hand sets, for a world that reads them: how much moves,
   // how much fine detail, how soft the forms, and whether the composition
   // is held where it is.
-  const knobs = { motion: 1, detail: 1, soft: 0.5, pin: false };
+  // (spark: what the Optical Desk floats over itself: mix, motes, bokeh, petals, off.)
+  const knobs = { motion: 1, detail: 1, soft: 0.5, pin: false, spark: 'mix' };
   let canvas = document.createElement('canvas');
   canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
   root.appendChild(canvas);
@@ -393,6 +394,9 @@ export async function createEngine(root, source, opts) {
       }
       mark('view'); markFrame();
       paint.view(post.flat, SW / SH, VW, VH);
+      // What a world floats over its own picture (the Desk's sparkles): one
+      // draw into the same pixels, before the optics.
+      if (world.overlay) world.overlay(post.flat, SW / SH, VW, VH);
       if (!statsOn) endMark();
       post.finish(post.flat, decor, dt, fs.t);
     } else post.render(scene, camera, decor, dt, fs.t);
@@ -461,6 +465,8 @@ export async function createEngine(root, source, opts) {
     setMotion(v) { knobs.motion = Math.max(0, Math.min(1.5, v)); },
     setDetail(v) { knobs.detail = Math.max(0, Math.min(1.5, v)); },
     setPin(on) { knobs.pin = !!on; },
+    setSpark(v) { knobs.spark = String(v || 'mix'); },
+    sparks() { return world && world.sparks || 0; },
     // Another mood and another scene, now (a world that reads it glides there).
     shift() { knobs.shift = (knobs.shift || 0) + 1; },
     // Any picture as the plate of a world that has one (the Optical Desk).
