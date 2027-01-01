@@ -931,3 +931,272 @@ test how far Eli wants to push the envelope:
 5. **Solo Spotlights ("Bass + Voice Duet" & "Ghost Shadows Only") + The
    Fakeout Drop (`x_spotlight`, `x_plot_twist`):** Immediate, unmistakable
    narrative drama Eli will notice within 10 seconds of listening.
+
+---
+
+## 13. Critique of the Implementation (`2bcc555` → `163a94e`)
+
+Audited 2026-12-31 against the nine implementation commits (`2bcc555` through
+`163a94e`), `engine/`, `web/crates/spacedub-core/src/`, `config/presets/`,
+`config/dials.tsv`, `ab/THESES.md`, and `ab/answers.jsonl`.
+
+### Verdict
+
+**Strong, disciplined execution overall — with four real live-engine bugs that
+should be fixed before Eli runs these presets in the living room.**
+
+The implementing agent delivered almost the entire six-batch spec in dual-engine
+parity, got Eli through 57 A/B questions with zero "cheesy/annoying" rejections,
+kept all eight playground presets, and invented two genuinely good extensions
+from his feedback (per-track **Pools** and **ranged Wander**). That said,
+shipping everything in one marathon pass left behind a couple of nasty
+interaction bugs, a safety-filter shortcut, and an unverified SC-vs-Rust DSP
+gap.
+
+---
+
+### What Went Well
+
+1. **Bug-first discipline:** Fixed the `++ clapKit` bug in `engine/seq.scd`
+   (`2bcc555`) before building anything new.
+2. **Clean dual-engine architecture & zero-at-rest discipline:** All 24 core
+   dials, 3 follow-up switches, and 6 pool dials are registered via
+   `config/dials.tsv`, rest cleanly at `0` (or `1` for no-op switches), use
+   independent PRNG salts, and have dual-engine note/script parity verified in
+   `parity.rs` (cases 71–80, passages 102–108) plus sub/ceiling tests in
+   `tests/suite/creative.rs`.
+3. **High-signal adaptation to Eli's A/B answers (`163a94e`):** Turning Eli's
+   repeated *"wander"* answers into **Pools** (`x_lead_weird_b/_c`,
+   `x_lead_style_b`, `x_world_rhythm_b/_c`, `x_exotic_scale_b`) and
+   **bounded/fractional Wander** (`wr(...)` for `echo.pingpong`,
+   `x_space_chop`, `x_fx_listen`, `x_resonator`) was a much smarter design
+   response than freezing static preset values.
+4. **Honest audit trail:** `ab/THESES.md` explicitly documents where the build
+   diverged from the spec, which preset edits were agent guesses, and what
+   was not yet measured against SuperCollider — zero sweeping under the rug.
+5. **Effective Story 2.0 placement:** Running Story 2.0 and re-placing
+   `x_sit_out` in a final conductor pass *after* drop-clearing passes solved
+   the pruning problem cleanly without perturbing existing scripts at rest.
+
+---
+
+### Real Bugs & Traps Found in the Code (Fix First)
+
+#### 1. Critical: `x_mic_synth` silently hijacks and kills all weird/synth leads on `techno` and `halftime`
+- **Where:** `engine/seq.scd:55` and `web/crates/spacedub-core/src/music/seq.rs:887`,
+  interacting with `config/presets/techno.yaml` (`x_mic_synth: 0.4` alongside
+  `x_lead_weird: 0.42`, `_b: 0.75`, `_c: 0.95`, `x_lead_rough: 0.5`) and
+  `config/presets/halftime.yaml` (`x_mic_synth: 0.9` alongside
+  `x_lead_synth: 0.25`).
+- **What happens:** Whenever `x_mic_synth > 0` and mic recordings are loaded
+  (`clips[\mic]` non-empty), `note()` intercepts `voice == \melodica`, calls
+  `micSynth`, and **returns without calling `band.note(\melodica, ...)`**.
+- **Impact:** In Eli's living room (where `recordings/` is loaded), **Throat,
+  Eski Zap, Swarm, and Rough lead will never play on `techno`**, and the square
+  lead will never play on `halftime` — every lead note becomes `sdMicSynth`.
+  Meanwhile, on the browser version without mic clips, `techno` plays the weird
+  leads instead, so the two engines play completely different lead instruments.
+  The A/B clips missed this because the weird leads were auditioned with
+  `x_mic_synth = 0` and `x_mic_synth` was auditioned separately.
+- **Compounding design bug:** `x_mic_synth` is registered as a continuous `0..1`
+  dial, yet its numeric value is never used as volume, wet/dry blend, or
+  probability — it is secretly a 3-state switch (`0` = off, `(0, 0.5]` = 100%
+  lead replacement, `(0.5, 1]` = 100% lead replacement + 100% pad layer).
+  Saving `0.4` on `techno` (and in `WILD`) does the exact same thing as `0.01`
+  or `0.5`.
+- **Fix:** Either route `x_mic_synth` through the lead pool / `x_lead_weird`
+  (or make its `0..0.5` range a per-visit or per-note probability/blend rather
+  than a 100% hijack), and make its value actually scale level or probability.
+
+#### 2. Critical: Pre-strip bus taps leak muted/receded/spotlighted drums into the new desk machines
+- **Where:** `engine/desk.scd:1175-1185` (`inBus[\hat]`, `inBus[\snare]`,
+  `inBus[\perc]`, `inBus[\kick]`, `inBus[\bass]`, `inBus[\mic]`) and
+  `web/crates/spacedub-core/src/dsp/engine.rs:536` (`taps`).
+- **What happens:** All four reactive machines (`sdResonator`, `sdVocodeInst`,
+  `sdListenA`, `sdListenB`) tap the strips' **input buses** *ahead* of
+  `sdStrip` (before `fader`, `mute`, and `ride`). Because the conductor drops
+  and fades voices via `.mute` and `.ride` while the sequencer keeps sending
+  notes to `inBus`:
+  - **`sdResonator`** (which writes straight to `deskBus`, bypassing every
+    strip, mute, ride, and `x_space_duck`!) keeps ringing at full level from
+    muted hats/snares/perc during drops, breakdowns, `sit out`, `bass and
+    voice` spotlights, and `shadows only`! It also ignores the spec's
+    guardrail to let `x_space_duck` dip it on kicks.
+  - **`sdVocodeInst`** (Drum-Talk mode) keeps playing chord bursts driven by
+    muted drums.
+  - **`sdListenA`** keeps rattling the spring tank from muted kicks/snares.
+  - **`sdListenB`** keeps triggering ring-mod flares on the echo from muted
+    snares.
+- **Fix:** Tap post-mute/post-ride (or multiply each tap by the strip's
+  `(1 - mute) * ride`), and route `sdResonator` onto a return/strip (or duck
+  it with `x_space_duck`) so spotlights, washes, and drops actually silence it.
+
+#### 3. Safety deviation: `sdListenB` / `Listen::react` uses 24 dB/oct HPF after ring modulation instead of 48 dB/oct
+- **Where:** `engine/desk.scd:901` and
+  `web/crates/spacedub-core/src/dsp/creative.rs:248`.
+- **Why it matters:** Section 2 of this spec — and `sdRingMod`'s own explicit
+  warning comment in `engine/desk.scd:606` (`4.do { wet = HPF.ar(wet, 160) }`)
+  — mandates **48 dB/oct** after ring modulation because a 420 Hz carrier
+  multiplying 380–460 Hz echo content generates 0–40 Hz difference tones right
+  in the subwoofer danger band. `sdListenB` and `Listen::react` only cascade
+  two HPFs (24 dB/oct). Even though `creative.rs` tests pass on `techno`, add
+  the other two HPF stages so it matches `sdRingMod`'s safety margin.
+
+#### 4. DSP bug: `sdGlitch` / `Glitch` mode 0 (Pitch Escalator) reads past the frozen slice into live audio
+- **Where:** `engine/desk.scd:877` and
+  `web/crates/spacedub-core/src/dsp/creative.rs:175`.
+- **What happens:** Mode 0 advances the read offset as `ph * (2 ** (k / 6))`
+  without wrapping modulo `ln`. On repeats `k >= 1` (`rate > 1`), `start + at`
+  runs past `start + ln` into newer samples written to the ring buffer during
+  the catch itself. Wrap `at` as `(ph * rate) % ln` (or clamp/fade within the
+  slice).
+- **Related:** `sdGlitch` sits across the entire `deskBus > 180 Hz` (catching
+  kick clicks and bass harmonics) and triggers from the sequencer on 8-bar
+  boundaries rather than conductor-aware drop/phrase boundaries (12–24 bar
+  cooldown).
+
+#### 5. Conflict: `echo.pingpong` crossfades away `echo.head2`
+- **Where:** `engine/desk.scd:397` and
+  `web/crates/spacedub-core/src/dsp/desk.rs:702`.
+- **What happens:** `mix = mix * (1 - pp) + [d, dR] * 1.4 * pp` fades out the
+  entire single-loop `mix` — including the second tape head `d2`. On `techno`
+  (`echo.head2: 0.78`, `echo.pingpong: 0.65`, wandering to `0.8`), 65–80% of
+  the second head disappears. (Also note that feeding `d` into `dR` at unity
+  and closing `fb` through `dR` halves the effective per-repeat decay rate
+  compared to mono echo — musically fine since Eli liked q252, just worth
+  knowing when setting `echo.fb`.)
+
+---
+
+### Unverified Parity & Spec Shortcuts Worth Addressing
+
+- **SuperCollider vs. Rust audio parity is mostly unmeasured on the desk
+  machines:** Only the 6 weird leads (`batch7.txt`, with `sdLeadThroat` still
+  up to 5 dB off in moving bands) and the 3 late switches were compared across
+  engines. `sdResonator`, `sdVocodeInst`, `sdSpecPan`, `sdChop`, `sdGlitch`,
+  `sdListenA/B`, and `sdMicSynth` were never run through `scripts/dev-compare.py`.
+  `sdResonator` is especially risky because it uses `Ringz` — which `STATE.md`
+  explicitly flags for a known 2× level mismatch between SC and Rust. Eli only
+  heard **Rust** renders in `/ab`, so the living-room SC engine may sound
+  meaningfully different on those machines until measured.
+- **Unfinished spec details (mostly documented honestly in `ab/THESES.md`):**
+  - `x_vocode_inst` mode 0 (Voice-Plays-Beast) does not mute the dry voice
+    (`x_mic_inst`), layering raw voice on top of the vocoder.
+  - `x_relay` does not pan its two voices (`-0.35` / `+0.35`) and cannot pair
+    the drum-talk vocoder or acid sequence when no mic is loaded.
+  - `x_mutate` skips `x_seq` (acid) and `x_micro` (clicks); `x_world_rhythm`
+    skips `x_perc` (hand drums); `x_exotic_scale` skips `arp`, `sdResonator`,
+    and the microtonal drift on `drone`/`sigh`/`sdLeadSwarm`.
+  - `x_fx_listen` triggers ring-mod flares on *every* snare over `0.06` rather
+    than on conductor echo throws, and uses a static +4 dB chamber high-shelf
+    for bass ripple instead of nudging tunnel/phaser colour.
+  - `x_stereo_story` only runs during builds/drops (`bi[\active]`) and skips
+    narrowing in sparse pockets / widening on choir blooms and washes.
+  - `x_world_rhythm` pool on `techno` and `tech house` left the primary
+    `x_world_rhythm` at `0.0`, which leaves Brazil on `x_mic_inst` (via
+    `x_mic_brazil: 1`) but drops `x_lead_style`, `x_space_chop`, and
+    `x_vocode_src` back to Classic (`pal = 0`) on half the tracks.
+  - `x_wildcard` does not filter out beat-heavy guests (`glitch catches`,
+    `the drums talk`) on beatless/ambient presets.
+  - `x_plot_twist` fakeout fix (q262, leaving bass out of the fakeout) has the
+    bass land on beat 1 while drums/chords arrive 2–4 beats late — never
+    re-auditioned after changing it, so verify Eli meant that and not "skip
+    fakeout cuts on bass-led grooves".
+  - `sdChop` lacks `PauseSelf.kr` (minor idle CPU in SC).
+
+---
+
+### Recommended Fix-Forward Order
+
+1. **Fix `x_mic_synth` hijacking `melodica`** (and make its `0..1` range
+   meaningful) so `techno` and `halftime` actually play their saved weird/synth
+   leads when mic clips are present.
+2. **Gate reactive taps (`sdResonator`, `sdVocodeInst`, `sdListenA/B`) by strip
+   mute/ride** and duck/route `sdResonator` so drops and spotlights stay clean.
+3. **Add the 3rd & 4th HPF stages (48 dB/oct) to `sdListenB` / `Listen::react`**
+   and wrap `at % ln` in `sdGlitch` / `Glitch` mode 0.
+4. **Run `scripts/dev-compare.py` on `sdResonator` (check `Ringz` gain!),
+   `sdVocodeInst`, `sdMicSynth`, `sdListenB`, `sdSpecPan`, and `sdGlitch`** to
+   make sure the living-room SC engine matches the Rust `/ab` clips Eli
+   approved.
+5. **Preserve `echo.head2` when `echo.pingpong > 0`**, and re-audition the
+   updated bass-on-the-one fakeout drop (q262) plus `acid throat`'s lead swap
+   (q274).
+
+---
+
+## 14. What was done about section 13 (2026-12-31, night)
+
+In both engines, the notes compared (`parity.rs`, passages 112 to 116,
+and the fifteen fixtures the changes moved). None of it has been heard.
+
+**The five bugs**
+
+1. `x_mic_synth` is now a share: the voice has the lead in that share of
+   thirty-two-bar stretches (drawn from the riddim's seed) and the
+   preset's own lead has the rest; 100% is what every value over 0 was.
+   Over 50% the pad has its layer, as before. `techno` (40) plays its
+   throat, zap and swarm in six stretches of ten; `halftime` (90) its
+   square lead in one of ten.
+2. The machines that listen to the drums (`sdResonator`, `sdVocodeInst`,
+   `sdListenA`/`B`) hear each strip by how open it is: its mute and the
+   conductor's ride, not its fader (`gateBus` in `sdStrip`, `Strip::open`).
+   A drum that is cut, faded out or in a spotlight's shadow no longer
+   rings them. The singing drums dip with the returns on the kick
+   (`x_space_duck`). They still go straight to the desk.
+3. `sdListenB` / `Listen::react` have four high-passes (48 dB an octave)
+   after the ring modulator, as `sdRingMod` has.
+4. The glitch catch's rising repeats wrap inside the slice. No catch in
+   a break or in the breath before a drop.
+5. The ping-pong takes the place of the first head's sound only: the
+   second head (`echo.head2`) is heard over it.
+
+**Measured between the engines** (`scripts/dev-compare.py`, techno, the
+machine alone, wander off): the vocoder played by the drums within
+0.4 dB in every band over 160 Hz; the spectral pan within 0.8; the
+glitch catch within 0.6; the echo with the listening flare within 0.7;
+the ping-pong with the second head within 0.9. The singing drums within
+0.4 dB over 400 Hz and between -1.5 and +3.2 dB in 160 to 400 Hz over
+three takes (one take of SuperCollider differs from the next by 1.7
+there: a quarter-second resonance is a band 1.4 Hz wide). No doubling.
+Not measured: the voice as a synth (it needs a recording on the dev
+engine), and the spring's share of the listening effects.
+
+**The shortcuts, built**
+
+- `x_vocode_mute` (rests at 1): where the voice opens the vocoder its own
+  notes go to the vocoder only.
+- `x_listen_throws` (rests at 0, which is what he chose in q258): the
+  flare opens on the conductor's throws into the echo, for the echo's
+  time, and not on every loud snare.
+- `x_relay_sides` (rests at 1): a relay's first voice 0.35 to the left,
+  its second as far right.
+- `x_mutate_wide` (rests at 1): the evolving cell on the acid sequence
+  and the clicks too.
+- `x_scale_wide` (rests at 1): with Hijaz or the double harmonic, the
+  arpeggio and the chord the singing drums and the vocoder are tuned to
+  move into the scale.
+- The groove palette on the hand drums' talking drum. The stereo story
+  in two spotlights (narrow in the skeleton, wide in the shadows).
+- `techno` and `tech house`: the palette's own choice is Brazil (0.2,
+  was 0), so a track that draws it has the chopper and the ostinato on
+  the voice's figures.
+- The wildcard draws no guest made of the drums where Beatless is at a
+  half or more. `sdChop` pauses itself when open.
+
+**Left, and why**
+
+- The relay with the vocoder or the acid line as a voice: neither is
+  something the script lets in and out; it would be a new kind of
+  gesture. The lead and the horn trade where there is no recording.
+- The bass's ripple on the tunnel and the phaser: it still lifts the
+  chamber above 3.5 kHz. The tunnel's one dial also chooses its tuning,
+  so a nudge to it changes the pitch it rings at.
+- Microtonal drift on the drone, the sigh and the swarm: the spec does
+  not say what is detuned by how much.
+- The stereo story on choir blooms and washes.
+- The glitch catch is still across the whole desk over 180 Hz, the
+  kick's click and the bass's harmonics with it: taking those out is a
+  second desk bus.
+- The fakeout (q262) and `acid throat`'s lead (q274) are questions for
+  him, in `docs/LISTENING.md`.

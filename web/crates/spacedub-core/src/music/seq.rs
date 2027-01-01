@@ -302,10 +302,13 @@ pub struct SeqState {
     chop_now: Option<f64>,
     width_now: Option<f64>,
     tick_id: f64,
-    ms_at: (f64, f64),
+    ms_at: (f64, f64, f64),
     /// The flip (`x_plot_twist`): how the drums are flipped, and the step.
     flip_mode: usize,
     step_now: i64,
+    /// A relay's sides (`x_relay_sides`): where the voice, the lead and
+    /// the horn are put while the script has two of them trading.
+    side_of: [Option<f64>; 3],
     /// The step the tape's backwards ghost runs to.
     ghost_until: i64,
     /// How many steps in a row the bass has been out (cut, in the airlock,
@@ -861,16 +864,24 @@ impl Controller {
                 p[np::AMP] *= 0.25f64.powf(cq) as f32;
             }
         }
+        // (A relay's two voices, `x_relay_sides`: each to its side.)
+        if let Some(side) = match v {
+            voice::MELODICA => self.seq.side_of[1],
+            voice::HORN => self.seq.side_of[2],
+            _ => None,
+        } {
+            p[np::PAN] = side as f32;
+        }
         if let Some(t) = self.seq.trace.as_mut() {
             t.push((v, when, p));
             return;
         }
-        // (The voice as a synth, `x_mic_synth`: with it up the lead's notes
-        // are played by a loop of a recording, where there is one, and not
-        // by the band; over a half the pad's chords have a quiet layer of
-        // it. See seq.scd.)
+        // (The voice as a synth, `x_mic_synth`: the share of thirty-two-bar
+        // stretches in which the lead's notes are played by a loop of a
+        // recording, where there is one, and not by the band; over a half
+        // the pad's chords have a quiet layer of it. See seq.scd.)
         let xs = self.get("x_mic_synth");
-        let (a, pos) = self.seq.ms_at;
+        let (a, pos, turn) = self.seq.ms_at;
         let g = |x: f32, d: f64| if x.is_nan() { d } else { x as f64 };
         if xs > 0.5 && v == voice::ORGAN && g(p[np::ATTACK], 0.0) >= 0.15 {
             for i in 0..3 {
@@ -884,7 +895,7 @@ impl Controller {
                 self.mic_synth(a, pos, f, g(p[np::DUR], 1.0) + g(p[np::ATTACK], 0.0), (g(p[np::AMP], 0.2) * 2.5 * 0.5).min(1.0), [-0.7, 0.0, 0.7][i], when);
             }
         }
-        if xs > 0.0 && v == voice::MELODICA && self.mic_synth(a, pos, g(p[np::FREQ], 440.0), g(p[np::DUR], 0.5), (g(p[np::AMP], 0.4) * 2.5).min(1.3), g(p[np::PAN], 0.0), when) {
+        if xs > 0.0 && turn < xs && v == voice::MELODICA && self.mic_synth(a, pos, g(p[np::FREQ], 440.0), g(p[np::DUR], 0.5), (g(p[np::AMP], 0.4) * 2.5).min(1.3), g(p[np::PAN], 0.0), when) {
             return;
         }
         let frame = self.frame_in(when.max(0.01));
@@ -927,6 +938,23 @@ impl Controller {
                 Some(bi) if bi.active && bi.in_build && (bi.build_bars * 16 - bi.build_step) <= 64 => [0.0, 2.0, 4.0, 6.0, 8.0],
                 _ => r.mode.penta(),
             }
+        }
+    }
+    /// The scale for the arpeggio and for what the singing drums and the
+    /// vocoder are tuned to (`x_exotic_scale` with `x_scale_wide` up): a
+    /// note of the chord that is not in the scale's seven is moved a
+    /// semitone to one that is. See seq.scd.
+    fn scale_snap(&self, hz: f64, r: &Riddim) -> f64 {
+        let x = self.get("x_exotic_scale");
+        if x < 0.17 || x >= 0.84 || self.get("x_scale_wide") <= 0.5 {
+            return hz;
+        }
+        let seven: [i64; 7] = if x < 0.5 { [0, 1, 4, 5, 7, 8, 10] } else { [0, 2, 3, 6, 7, 8, 11] };
+        let pc = ((69.0 + 12.0 * (hz / 440.0).log2()).round() as i64 - r.root as i64).rem_euclid(12);
+        if seven.contains(&pc) {
+            hz
+        } else {
+            hz * 2f64.powf(if seven.contains(&((pc + 1) % 12)) { 1.0 } else { -1.0 } / 12.0)
         }
     }
     /// The evolving cell (`x_mutate`): what becomes of place `pos` of a
@@ -1136,7 +1164,15 @@ impl Controller {
                         self.note(voice::PERC, when, p);
                     }
                 }
-                if [3, 5, 6, 7, 11, 13, 14, 15].contains(&step) && h < 0.35 {
+                // (With a groove palette up the drum that talks is on a
+                // figure of the palette, but for the heartbeat's places.)
+                let pal = self.pal_of();
+                let talks = if pal > 0 {
+                    world_fig(pal, (a * 1000.0).floor() as i64 + bar.rem_euclid(2), bar).contains(&step) && ![0, 2, 8, 10].contains(&step)
+                } else {
+                    [3, 5, 6, 7, 11, 13, 14, 15].contains(&step) && h < 0.35
+                };
+                if talks {
                     let mut p = note_args();
                     p[np::FREQ] = midicps(r.root as f64 + 36.0 + [0.0, if r.mode.is_major() { 4.0 } else { 3.0 }, 7.0, 5.0][((h * 11.43).floor() as usize).min(3)]) as f32;
                     p[np::AMP] = ((0.5 + (h * 0.8)) * trim) as f32;
@@ -1756,6 +1792,17 @@ impl Controller {
         // note as it was.
         self.seq.flip_mode = self.flip_at(n);
         self.seq.step_now = step;
+        // (The relay's sides: the first voice 0.35 of the way to the left
+        // at full, the second as far to the right.)
+        self.seq.side_of = [None; 3];
+        let x_sides = self.get("x_relay_sides");
+        if x_sides > 0.0 {
+            for g in self.reveals_at(n) {
+                if let (Some(b), Some(i)) = (g.b, ["micinst", "melodica", "horn"].iter().position(|v| Some(*v) == g.voice)) {
+                    self.seq.side_of[i] = Some(0.35 * x_sides * b);
+                }
+            }
+        }
         let bi = self.build_step(&r, n);
         self.seq.hush = false;
         let (mut roll_on, mut hold_back, mut peak_vox) = (false, false, 0.0);
@@ -3155,7 +3202,7 @@ impl Controller {
                     0.0
                 };
                 let amp = (0.65 + (0.35 * hash(seed, at, 417.0))) * if mu.soft { 0.5 } else { 1.0 };
-                let pan = self.hop_pan(rel).unwrap_or(0.3 * (TAU * when / 4.0).sin());
+                let pan = self.seq.side_of[0].unwrap_or_else(|| self.hop_pan(rel).unwrap_or(0.3 * (TAU * when / 4.0).sin()));
                 let hs = hash(seed, at, 439.0);
                 let tune = |semi: f64| 2f64.powf(semi / 12.0);
                 if x_col > 0.0 && step.rem_euclid(2) == 1 && hs < (0.3 * x_col) {
@@ -3193,14 +3240,14 @@ impl Controller {
         }
         // MORE_CREATIVE_SOUNDS.md: what the sequencer tells the desk's new
         // machines. With the dials at 0 nothing is sent. See seq.scd.
-        self.seq.ms_at = (hash(seed, bar.div_euclid(32) as f64, 461.0), hash(seed, bar.div_euclid(32) as f64, 463.0));
+        self.seq.ms_at = (hash(seed, bar.div_euclid(32) as f64, 461.0), hash(seed, bar.div_euclid(32) as f64, 463.0), (hash(seed, bar.div_euclid(32) as f64, 467.0) * 29.3) % 1.0);
         if self.seq.trace.is_none() {
             use crate::events::ctl as c;
             if self.get("x_resonator") > 0.0 || self.get("x_vocode_inst") > 0.0 {
                 let fr = self.chord_hz(&r, &chord, 60, 4);
                 let mut f = [0.0f64; 4];
                 for (i, x) in fr.iter().take(4).enumerate() {
-                    f[i] = *x;
+                    f[i] = self.scale_snap(*x, &r);
                 }
                 if f != self.seq.tones_now {
                     self.seq.tones_now = f;
@@ -3221,6 +3268,15 @@ impl Controller {
                         w = 1.0 - (0.82 * x * (1.0 - (left / 64.0)));
                     } else if bi.in_peak && bi.since_drop < 128 {
                         w = 1.0 + (0.35 * x * (1.0 - (bi.since_drop as f64 / 128.0)));
+                    }
+                }
+                // (And in two of the spotlights, where no drop has it.)
+                if x > 0.0 && w == 1.0 {
+                    let names = self.story2_at(n);
+                    if names.iter().any(|s| s == "skeleton") {
+                        w = 1.0 - (0.5 * x);
+                    } else if names.iter().any(|s| s == "shadows only") {
+                        w = 1.0 + (0.25 * x);
                     }
                 }
                 if (w - self.seq.width_now.unwrap_or(1.0)).abs() > 0.0001 {
@@ -3254,11 +3310,12 @@ impl Controller {
                     self.ctl_at(c::SQ_CHOP, g, t);
                 }
             }
-            // The glitch catch.
+            // The glitch catch. None in a break or in the breath before a
+            // drop.
             {
                 let x = self.get("x_glitch_catch");
                 let ph = bar.div_euclid(8) as f64;
-                if x > 0.0 && !in_lock && !beatless && bar.rem_euclid(8) == 7 && hash(seed, ph, 5101.0) < (0.5 * x) && hash(seed, ph - 1.0, 5101.0) >= (0.5 * x) {
+                if x > 0.0 && !in_lock && !beatless && !bi.in_break && !bi.in_gap && bar.rem_euclid(8) == 7 && hash(seed, ph, 5101.0) < (0.5 * x) && hash(seed, ph - 1.0, 5101.0) >= (0.5 * x) {
                     let mode = ((hash(seed, ph, 5102.0) * 4.0).floor() as i64).min(3);
                     let from = if hash(seed, ph, 5103.0) < 0.5 { 12 } else { 8 };
                     let catch = |me: &mut Self, len: f64, reps: f64, mode: f64| {
@@ -3279,6 +3336,12 @@ impl Controller {
                         catch(self, len, (((16 - from) as f64 * step_dur) / len).round().clamp(2.0, 16.0), mode as f64);
                     }
                 }
+            }
+            // The flare on a throw (`x_listen_throws`, with `x_fx_listen`
+            // up): as the conductor throws something into the echo.
+            if self.get("x_fx_listen") > 0.0 && self.get("x_listen_throws") > 0.5 && self.throw_in(n, 0) {
+                let id = self.tick_id();
+                self.ctl_at(c::FX_FLARE_ID, id, t);
             }
             // The vocoder's stepped vowels.
             if self.get("x_vocode_inst") > 0.0 && self.get("x_vocode_src") > 0.67 && !in_lock && !beatless {
@@ -3326,7 +3389,14 @@ impl Controller {
             let kq = k.rem_euclid(12 - per);
             let hp = hash(seed, (sec * 16 + kp) as f64, 149.5);
             let hq = hash(seed, (sec * 16 + kq) as f64, 151.5);
-            if hp < (0.08 + (0.3 * x_micro)) {
+            // (The evolving cell on these too, `x_mutate` with
+            // `x_mutate_wide` up: see seq.scd.)
+            let wide = self.get("x_mutate") > 0.0 && self.get("x_mutate_wide") > 0.5;
+            let as_is = |hit: bool| Mutated { play: hit, flip: None, ratchet: false, soft: false };
+            let (hit_p, hit_q) = (hp < (0.08 + (0.3 * x_micro)), hq < (0.06 + (0.2 * x_micro)) || (kq == 0 && x_micro > 0.3));
+            let mu_p = if wide { self.mut_of(seed, bar, 32 + kp, hit_p) } else { as_is(hit_p) };
+            let mu_q = if wide { self.mut_of(seed, bar, 44 + kq, hit_q) } else { as_is(hit_q) };
+            if mu_p.play {
                 // A ping on a note of the riddim's pentatonic, three or
                 // four octaves over the root, a little late, to the right.
                 let penta: [f64; 5] = r.mode.penta();
@@ -3339,20 +3409,28 @@ impl Controller {
                 p[np::MODE] = 1.0;
                 p[np::FREQ] = hz as f32;
                 p[np::DECAY] = (0.018 + (h2 * 0.037)) as f32;
-                p[np::AMP] = ((0.63 + (h2 * 0.37)) * trim * MICRO_PING) as f32;
+                p[np::AMP] = ((0.63 + (h2 * 0.37)) * trim * MICRO_PING * if mu_p.soft { 0.5 } else { 1.0 }) as f32;
                 p[np::PAN] = (0.45 + (h2 * 0.4)) as f32;
                 self.note(voice::PERC, t + (hp * 0.012), p);
+                if mu_p.ratchet {
+                    p[np::AMP] = ((0.63 + (h2 * 0.37)) * trim * MICRO_PING * 0.6) as f32;
+                    self.note(voice::PERC, t + (hp * 0.012) + (step_dur * 0.5), p);
+                }
             }
-            if hq < (0.06 + (0.2 * x_micro)) || (kq == 0 && x_micro > 0.3) {
+            if mu_q.play {
                 // A tap, a block of wood, to the left.
                 let h3 = hash(seed, sec as f64, 152.5);
                 let mut p = note_args();
                 p[np::MODE] = 2.0;
                 p[np::FREQ] = (520.0 * 2f64.powf(h3 * 0.8)) as f32;
                 p[np::DECAY] = (0.025 + (hq * 0.035)) as f32;
-                p[np::AMP] = (if kq == 0 { 1.0 } else { 0.6 } * trim * MICRO_TAP) as f32;
+                p[np::AMP] = (if kq == 0 { 1.0 } else { 0.6 } * trim * MICRO_TAP * if mu_q.soft { 0.5 } else { 1.0 }) as f32;
                 p[np::PAN] = -0.6;
                 self.note(voice::PERC, t, p);
+                if mu_q.ratchet {
+                    p[np::AMP] = (if kq == 0 { 1.0 } else { 0.6 } * trim * MICRO_TAP * 0.6) as f32;
+                    self.note(voice::PERC, t + (step_dur * 0.5), p);
+                }
             }
         }
         // Hypnotic polymetric techno sequence (`x_seq`): odd-length (7, 9, 11,
@@ -3372,7 +3450,14 @@ impl Controller {
             let len: i64 = [7, 9, 11, 13][((hash(seed, sec as f64, 191.0) * 4.0).floor() as usize).min(3)];
             let pos_c = k.rem_euclid(len);
             let h = hash(seed, (sec * 16 + pos_c) as f64, 193.0);
-            if pos_c == 0 || h < (0.22 + (0.58 * x_seq)) {
+            // (The evolving cell on the sequence too: see seq.scd.)
+            let hit_a = pos_c == 0 || h < (0.22 + (0.58 * x_seq));
+            let mu = if self.get("x_mutate") > 0.0 && self.get("x_mutate_wide") > 0.5 {
+                self.mut_of(seed, bar, if pos_c == 0 { 0 } else { 16 + pos_c }, hit_a)
+            } else {
+                Mutated { play: hit_a, flip: None, ratchet: false, soft: false }
+            };
+            if mu.play {
                 let cell: [f64; 5] = match r.mode {
                     Mode::Phrygian => [0.0, 1.0, 7.0, 10.0, 12.0],
                     Mode::Ionian => [0.0, 4.0, 7.0, 11.0, 12.0],
@@ -3380,7 +3465,7 @@ impl Controller {
                     _ => [0.0, 3.0, 7.0, 10.0, 12.0],
                 };
                 let h2 = (h * 73.1) % 1.0;
-                let semi = if pos_c == 0 { 0.0 } else { cell[((h2 * 5.0).floor() as usize).min(4)] };
+                let semi = mu.flip.unwrap_or(if pos_c == 0 { 0.0 } else { cell[((h2 * 5.0).floor() as usize).min(4)] });
                 let mut hz = midicps(r.root as f64 + 24.0 + semi + if ((h * 31.7) % 1.0) < 0.28 { 12.0 } else { 0.0 });
                 while hz < 200.0 {
                     hz *= 2.0;
@@ -3390,7 +3475,7 @@ impl Controller {
                 let fm_r = [2.0, 2.76, 1.414, 3.5][((hash(seed, sec as f64, 194.0) * 4.0).floor() as usize).min(3)];
                 let mut p = note_args();
                 p[np::FREQ] = hz as f32;
-                p[np::AMP] = ((0.55 + (0.35 * acc)) * trim * (0.45 + (0.55 * x_seq))) as f32;
+                p[np::AMP] = ((0.55 + (0.35 * acc)) * trim * (0.45 + (0.55 * x_seq)) * if mu.soft { 0.5 } else { 1.0 }) as f32;
                 p[np::DUR] = (step_dur * (0.7 + (acc * 0.65))) as f32;
                 p[np::PAN] = if pos_c % 2 == 1 { 0.34 } else { -0.34 };
                 p[np::CUTOFF] = (cut * acid_mul) as f32;
@@ -3402,6 +3487,11 @@ impl Controller {
                 p[np::ACID_VOWEL] = ((h + drift(seed, 33.0, pos, 19.0)) % 1.0) as f32;
                 tone(&mut p, false);
                 self.note(voice::ACID_STAB, t, p);
+                if mu.ratchet {
+                    p[np::AMP] = ((0.55 + (0.35 * acc)) * trim * (0.45 + (0.55 * x_seq)) * 0.6) as f32;
+                    p[np::DUR] = (step_dur * (0.7 + (acc * 0.65)) * 0.5) as f32;
+                    self.note(voice::ACID_STAB, t + (step_dur * 0.5), p);
+                }
             }
         }
         // The arpeggiator (`x_arp`), on the stab's strip: the bar's chord
@@ -3415,7 +3505,7 @@ impl Controller {
             let span = 1 + ((self.get("x_arp_span") * 3.0).floor() as i32).clamp(0, 2);
             if rate > 0 || step % 2 == 0 {
                 let k = n - (bar.div_euclid(16) * 256);
-                let base = voiced(self.chord_hz(&r, &ext(&chord), 55, 4));
+                let base: Vec<f64> = voiced(self.chord_hz(&r, &ext(&chord), 55, 4)).into_iter().map(|hz| self.scale_snap(hz, &r)).collect();
                 let mut ladder: Vec<f64> = Vec::new();
                 for o in 0..span {
                     for f in &base {

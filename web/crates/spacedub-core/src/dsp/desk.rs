@@ -120,6 +120,14 @@ impl Strip {
         }
     }
 
+    /// How open the strip is (its mute and the conductor's ride, not its
+    /// fader), as of the block before: for the machines that listen to
+    /// what comes into it, which hear nothing of a strip that is cut or
+    /// faded out.
+    pub fn open(&self) -> f32 {
+        (self.mute_lag.y * self.ride_lag.y) as f32
+    }
+
     /// The kick has landed: down in 5 ms, held for 50, back over a fifth
     /// of a second.
     pub fn duck(&mut self) {
@@ -676,14 +684,17 @@ impl Echo {
             let mut r = y + (wr - y) * w;
             let h = self.h2_r.next();
             let d2s = self.d2_r.next();
+            // (The ping-pong takes the place of the first head's sound
+            // only: the second head is heard over either.)
+            let mut second = [0.0f32; 2];
             if head2 {
                 // A second playback head on the same tape. It is heard
                 // and not fed back.
                 let mut y2 = self.delay.tap_c(d2s);
                 y2 = self.lp2.next(self.hp2.next(y2));
                 y2 = sanitize((self.dc2.next(y2) * drive).tanh() / drive);
-                r = r * (1.0 - h * 0.6) + y2 * h;
-                l += 0.25 * y2 * h;
+                r *= 1.0 - h * 0.6;
+                second = [0.25 * y2 * h, y2 * h];
             }
             if keeping || ghosting {
                 self.ghost.write(y);
@@ -702,6 +713,8 @@ impl Echo {
                 l = l * (1.0 - ppv) + y * 1.4 * ppv;
                 r = r * (1.0 - ppv) + yr * 1.4 * ppv;
             }
+            l += second[0];
+            r += second[1];
             if old > 1e-4 {
                 r += (self.age_lp.next(r) - r) * old;
             }

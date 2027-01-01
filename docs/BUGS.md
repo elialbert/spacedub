@@ -819,3 +819,21 @@ What was a bug is below; what was left is at the end.
   a piece is cut from anywhere in the recording, and one from the quiet
   lights nothing. The check asks for up to four pieces now (three runs
   of three passed).
+
+## Found by the critique of the creative batch (2026-12-31, night)
+
+`MORE_CREATIVE_SOUNDS.md`, sections 13 and 14. All in both engines.
+
+- The voice as a synth (`x_mic_synth`) took every note of the lead at
+  any value over 0, so `techno` and `halftime` never played the leads
+  saved beside it where there were recordings. The dial is a share of
+  thirty-two-bar stretches now.
+- The singing drums, the vocoder as an instrument and the listening
+  effects heard the drums ahead of their strips, so a drum the
+  conductor had cut or faded still rang them through a drop, a sit-out
+  and a spotlight. Each strip now says how open it is.
+- The listening effects' ring modulator had 24 dB an octave of
+  high-pass after it where the ring modulator itself has 48.
+- The glitch catch's rising repeats read past the slice into what was
+  written during the catch.
+- The ping-pong faded the second echo head out with the first.

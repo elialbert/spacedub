@@ -859,3 +859,29 @@ Left as they are:
 - q254, the chopped space: "a sweet technique and we need a lot more of
   it". It is on berlin chord and psydub and in the wildcard; more presets
   have not been given it unheard.
+
+## 2026-12-31, night: the critique of the creative batch, fixed
+
+`MORE_CREATIVE_SOUNDS.md`, section 13, listed five bugs and a list of
+shortcuts in the build; section 14 there says what was done about each
+and what was measured between the engines. What it changes in what he
+heard:
+
+- `techno`: the throat, the zap and the swarm are heard where there are
+  recordings (they were not: the voice as a synth took every lead
+  note). The second echo head is heard under the ping-pong. The singing
+  drums, the drums that talk and the listening effects stop when the
+  conductor cuts the drums. A track that draws the preset's own palette
+  has Brazil's figures on the chopper and the ostinato.
+- `halftime`: its square lead in one stretch of ten.
+- `eski grime v2`: the voice is not heard over the vocoder it plays
+  (`x_vocode_mute` 0 brings it back).
+- A relay's voices are a side each; the evolving cell reaches the acid
+  line and the clicks; the Hijaz reaches the arpeggio and the singing
+  drums' tuning. Each has a switch that rests at 1.
+
+To ask him (q286 on): the flare on throws or on every snare
+(`x_listen_throws`); the voice heard or not under the vocoder; the
+relay's sides; the scale on the arpeggio (the Hijaz's major third
+against a minor chord was already a doubt); the fakeout with the bass
+on the one (q262, never heard as built); which lead for `acid throat`.

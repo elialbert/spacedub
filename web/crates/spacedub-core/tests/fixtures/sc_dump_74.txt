@@ -341,12 +341,12 @@ DUMP gesture news mc  64-100   0.42587382692186 0.35549934504344
 DUMP gesture news mc  96-120   0.79587382692186 0.53471033015973
 DUMP gesture throw stab to chamber stab.throw_chamber 105-108    
 DUMP gesture swell hat phaser swell x_phase_hat 160-192  0.54  
-DUMP gesture reveal melodica  256-384   0.088816434186332 
+DUMP gesture reveal melodica  256-384   0.088816434186332 -1.0
 DUMP gesture throw snare to spring snare.throw_spring 257-260    
 DUMP gesture throw skank to echo skank.throw_echo 275-278    
 DUMP gesture news headline  352-400   0.87301755224961 
 DUMP gesture throw snare to echo snare.throw_echo 353-356    
-DUMP gesture reveal horn  384-512   0.088816434186332 
+DUMP gesture reveal horn  384-512   0.088816434186332 1.0
 DUMP gesture smear smear  432-448  0.66666666666667  
 DUMP gesture throw snare to echo snare.throw_echo 433-436    
 DUMP gesture recede recede  448-576 [ hat ]   
@@ -356,19 +356,19 @@ DUMP gesture throw mic to echo mic.throw_echo 508-520
 DUMP gesture mic recording  508-532   0.77282970574351 0.26272594475314
 DUMP gesture set kick thinned kick.hpf 511-517    
 DUMP gesture throw kick to echo kick.throw_echo 511-514    
-DUMP gesture reveal melodica  512-544   0.088816434186332 
+DUMP gesture reveal melodica  512-544   0.088816434186332 -1.0
 DUMP gesture mic recording  512-536   0.046820078998255 0.052033324750156
 DUMP gesture strike strike  512-513    
-DUMP gesture reveal horn  544-576   0.088816434186332 
+DUMP gesture reveal horn  544-576   0.088816434186332 1.0
 DUMP gesture set kick thinned kick.hpf 559-565    
 DUMP gesture throw kick to echo kick.throw_echo 559-562    
-DUMP gesture reveal melodica  576-608   0.088816434186332 
-DUMP gesture reveal horn  608-640   0.088816434186332 
+DUMP gesture reveal melodica  576-608   0.088816434186332 -1.0
+DUMP gesture reveal horn  608-640   0.088816434186332 1.0
 DUMP gesture news mc  608-644   0.68692351257751 0.48487562895048
 DUMP gesture throw growl to echo growl.throw_echo 632-635    
 DUMP gesture throw mc to echo news.throw_echo 634-648    
-DUMP gesture reveal horn  640-704   0.088816434186332 
-DUMP gesture reveal melodica  640-704   0.088816434186332 
+DUMP gesture reveal horn  640-704   0.088816434186332 1.0
+DUMP gesture reveal melodica  640-704   0.088816434186332 -1.0
 DUMP gesture swell second act: chopped space x_space_chop 640-1280  0.5  
 DUMP gesture swell second act: ping-pong echo echo.pingpong 640-1280  0.7  
 DUMP gesture swell chords phaser swell x_phase_chords 672-704  0.52  
@@ -399,7 +399,7 @@ DUMP gesture sweep sweep into the return  992-1024  2592.2119259715
 DUMP gesture set kick thinned kick.hpf 1007-1013    
 DUMP gesture throw kick to chamber kick.throw_chamber 1007-1010    
 DUMP gesture smear smear  1008-1024  1.3333333333333  
-DUMP gesture reveal melodica  1024-1152   0.20959787406474 
+DUMP gesture reveal melodica  1024-1152   0.20959787406474 -1.0
 DUMP gesture throw mic to spring mic.throw_spring 1024-1036    
 DUMP gesture mic recording  1024-1048   0.22506873785754 0.29304512138155
 DUMP gesture reveal sigh  1024-1088   0.63632260897957 
@@ -410,7 +410,7 @@ DUMP gesture throw kick to chamber kick.throw_chamber 1039-1042
 DUMP gesture stripsweep hat sweep hat.hpf 1088-1152  885.05508411892  
 DUMP gesture recede recede  1088-1216 [ stab ]   
 DUMP gesture mute drumsbass  1152-1280 [ stab, skank, organ, hat ]   
-DUMP gesture reveal horn  1152-1280   0.20959787406474 
+DUMP gesture reveal horn  1152-1280   0.20959787406474 1.0
 DUMP gesture throw mid to spring mid.throw_spring 1153-1156    
 DUMP gesture swell hat phaser swell x_phase_hat 1184-1216  0.68  
 DUMP gesture throw mid to echo mid.throw_echo 1185-1188    
@@ -421,20 +421,20 @@ DUMP gesture sweep sweep into the return  1248-1280  822.75549855263
 DUMP gesture throw brake feed snare.throw_echo 1260-1268    
 DUMP gesture brake tape brake  1264-1280  1.1930114506711  
 DUMP gesture throw mid to chamber mid.throw_chamber 1265-1268    
-DUMP gesture reveal melodica  1280-1312   0.20959787406474 
+DUMP gesture reveal melodica  1280-1312   0.20959787406474 -1.0
 DUMP gesture strike strike  1280-1281    
 DUMP gesture swell third act: rough lead x_lead_rough 1280-1920  0.8  
 DUMP gesture swell third act: singing drums x_resonator 1280-1920  0.6  
 DUMP gesture throw snare to echo snare.throw_echo 1281-1284    
 DUMP gesture throw stab to spring stab.throw_spring 1286-1289    
-DUMP gesture reveal horn  1312-1344   0.20959787406474 
-DUMP gesture reveal melodica  1344-1376   0.20959787406474 
+DUMP gesture reveal horn  1312-1344   0.20959787406474 1.0
+DUMP gesture reveal melodica  1344-1376   0.20959787406474 -1.0
 DUMP gesture recede recede  1344-1408 [ stab ]   
 DUMP gesture reveal sigh  1344-1408   0.27538891894528 
-DUMP gesture reveal horn  1376-1408   0.20959787406474 
-DUMP gesture reveal horn  1408-1472   0.20959787406474 
+DUMP gesture reveal horn  1376-1408   0.20959787406474 1.0
+DUMP gesture reveal horn  1408-1472   0.20959787406474 1.0
 DUMP gesture news mc  1408-1444   0.87910450663376 0.25363971817011
-DUMP gesture reveal melodica  1408-1472   0.20959787406474 
+DUMP gesture reveal melodica  1408-1472   0.20959787406474 -1.0
 DUMP gesture set kick thinned kick.hpf 1455-1461    
 DUMP gesture throw kick to spring kick.throw_spring 1455-1458    
 DUMP gesture set kick thinned kick.hpf 1471-1477    

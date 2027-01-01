@@ -650,6 +650,15 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 109, preset: "tech house", unix: 1798315200.0, bar: 16, bars: 16, sets: &[("x_clap_quiet", 0.5), ("x_clap_wander", 1.0)] },
     Passage { n: 110, preset: "tech house", unix: 1798322400.0, bar: 16, bars: 16, sets: &[("x_clap_quiet", 0.5), ("x_clap_wander", 1.0)] },
     Passage { n: 111, preset: "grime", unix: 1798315200.0, bar: 16, bars: 16, sets: &[("x_clap_wander", 1.0)] },
+    // The fixes of 2026-12-31, night to MORE_CREATIVE_SOUNDS.md (its section 13):
+    // the evolving cell on the acid sequence and the clicks, the groove
+    // palette on the hand drums, the scale on the arpeggio, and a relay's
+    // two voices each to a side.
+    Passage { n: 112, preset: "techno", unix: 1798315200.0, bar: 16, bars: 32, sets: &[("x_seq", 1.0), ("x_arp", 0.0), ("x_saved", 0.0), ("x_micro", 0.8), ("x_mutate", 1.0)] },
+    Passage { n: 113, preset: "dub plate", unix: 1798315200.0, bar: 16, bars: 48, sets: &[("x_perc", 1.0), ("x_world_rhythm", 0.6)] },
+    Passage { n: 114, preset: "psydub", unix: 1798315200.0, bar: 16, bars: 16, sets: &[("x_arp", 1.0), ("x_exotic_scale", 0.33)] },
+    Passage { n: 115, preset: "psydub", unix: 1798315200.0, bar: 16, bars: 16, sets: &[("x_arp", 1.0), ("x_exotic_scale", 0.67)] },
+    Passage { n: 116, preset: "techno", unix: 1798315200.0, bar: 16, bars: 48, sets: &[("x_relay", 1.0), ("x_melodica", 1.0), ("x_horn", 1.0)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

@@ -16,6 +16,7 @@
 # Eli, 2026-12-31 (q223, on headphones): the machine's clap on the backbeat, not the hands: x_clap_machine 1.
 # Eli, 2026-12-31 (q223: 'b but also would be cool to wander between tracks'): x_clap_wander 0.3, so three tracks in ten have another clap than the machine's (of those, 45% half hands, 45% the snare, 10% hands).
 # Eli, 2026-12-31 evening, on headphones (q238: 'can wander between all'): the figures are its own, the bells' or Euclid's, by the track.
+# Fix of 2026-12-31, night (MORE_CREATIVE_SOUNDS.md, section 13): the groove palette's own choice is Brazil (x_world_rhythm 0.2, was 0), so that on the tracks that draw it the lead's ostinato, the space chopper and the vocoder's steps are on the figures the voice already has (x_mic_brazil 1), not the old ones. Not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -341,5 +342,6 @@ x_vox: 0.55
 x_wander: 1.0
 x_wander_move: 1.0
 x_warm_crunch: 0.7
+x_world_rhythm: 0.2
 x_world_rhythm_b: 0.4
 x_world_rhythm_c: 1.0

@@ -196,7 +196,15 @@ pub mod ctl {
     pub const SP_SIDE: usize = B + 98;
     pub const TP_GHOST_ID: usize = B + 99;
     pub const TP_GHOST_LEN: usize = B + 100;
-    pub const N: usize = B + 101;
+    /// Fixes to those machines, 2026-12-31, night. `x_vocode_mute` (1 at rest):
+    /// where the voice plays the vocoder its own sound is not heard.
+    /// `x_listen_throws` (0 at rest): the ring modulator's flare opens on
+    /// the conductor's throws into the echo and not on every loud snare;
+    /// a new number in `FX_FLARE_ID` is such a throw.
+    pub const VC_MUTE: usize = B + 101;
+    pub const FX_THROWS: usize = B + 102;
+    pub const FX_FLARE_ID: usize = B + 103;
+    pub const N: usize = B + 104;
 
     /// What every control is before the desk has set it: the SynthDefs'
     /// own defaults.

@@ -1715,7 +1715,10 @@ impl Controller {
             let has_mic = self.clip_count("mic") > 0;
             // (The lead of this pass: the horn where the preset has no melodica.)
             let lead_v: &'static str = if self.get("x_melodica") > 0.0 { "melodica" } else { "horn" };
-            let reveal = |out: &mut Vec<Gesture>, v: &'static str, a: f64, f: i64, t: i64| {
+            // (`side`: a relay's two voices have a side each, -1 the first's
+            // and 1 the second's, which the sequencer places by
+            // `x_relay_sides`. It is the gesture's `b`.)
+            let reveal = |out: &mut Vec<Gesture>, v: &'static str, a: f64, f: i64, t: i64, side: Option<f64>| {
                 let name = match v {
                     "micinst" => "voice",
                     "perc" => "hand drums",
@@ -1724,6 +1727,7 @@ impl Controller {
                 let mut g = gesture(GType::Reveal, name, stp(f, 0), stp(t, 0));
                 g.voice = Some(v);
                 g.a = Some(a);
+                g.b = side;
                 out.push(g);
             };
             let ride = |out: &mut Vec<Gesture>, name: &str, who: Vec<&'static str>, depth: f64, shape: f64, f: i64, t: i64| {
@@ -1799,8 +1803,8 @@ impl Controller {
                             let b = end_bar - 16;
                             out.retain(|g| !(g.typ == GType::Mute && g.from < wb && g.to > wa));
                             ride(&mut out, "false ending", all.iter().copied().filter(|v| !lows.contains(v)).collect(), -40.0, 3.0, stp(b, 0), stp(b + 8, 0));
-                            reveal(&mut out, "micinst", z[3], b, b + 8);
-                            reveal(&mut out, lead_v, z[3], b + 8, b + 16);
+                            reveal(&mut out, "micinst", z[3], b, b + 8, None);
+                            reveal(&mut out, lead_v, z[3], b + 8, b + 16, None);
                         }
                     }
                 }
@@ -1822,10 +1826,10 @@ impl Controller {
                         };
                         ride(&mut out, ["bass and voice", "drums and lead", "skeleton", "shadows only"][kind], who, [-30.0, -24.0, -30.0, -32.0][kind], 3.0, stp(b, 0), stp(b + len, 0));
                         if kind == 0 || kind == 2 {
-                            reveal(&mut out, "micinst", z[2], b, b + len);
+                            reveal(&mut out, "micinst", z[2], b, b + len, None);
                         }
                         if kind == 1 {
-                            reveal(&mut out, lead_v, z[2], b, b + len);
+                            reveal(&mut out, lead_v, z[2], b, b + len, None);
                         }
                         count += 1;
                         cool = b + len + 16;
@@ -1845,7 +1849,7 @@ impl Controller {
                         let (fa, fb) = (stp(b, 0), stp(b + 28, 0));
                         out.retain(|g| !(g.typ == GType::Reveal && (g.voice == Some(a_v) || g.voice == Some(b_v)) && g.from < fb && g.to > fa));
                         for (v, f, t) in [(a_v, 0, 8), (b_v, 8, 16), (a_v, 16, 18), (b_v, 18, 20), (a_v, 20, 22), (b_v, 22, 24), (a_v, 24, 28), (b_v, 24, 28)] {
-                            reveal(&mut out, v, z[1], b + f, b + t);
+                            reveal(&mut out, v, z[1], b + f, b + t, Some(if v == a_v { -1.0 } else { 1.0 }));
                         }
                         count += 1;
                         cool = b + 48;
@@ -3003,9 +3007,13 @@ impl Controller {
     /// Whether a throw into the echo lands half a bar after step `n`: the
     /// tape's backwards ghost (`x_tape_ghost`) starts here.
     pub fn ghost_at(&self, n: i64) -> bool {
+        self.throw_in(n, 8)
+    }
+    /// A throw into the echo starts `ahead` steps from `n`.
+    pub fn throw_in(&self, n: i64, ahead: i64) -> bool {
         self.auto()
             && self.cond.script.iter().any(|g| {
-                g.typ == GType::Throw && g.name != "feed" && g.name != "brake feed" && g.key.as_deref().map(|k| k.ends_with("throw_echo")).unwrap_or(false) && g.from + 1 == n + 8
+                g.typ == GType::Throw && g.name != "feed" && g.name != "brake feed" && g.key.as_deref().map(|k| k.ends_with("throw_echo")).unwrap_or(false) && g.from + 1 == n + ahead
             })
     }
     /// And the names of this pass's moves in play, for "Now playing".

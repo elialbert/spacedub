@@ -77,8 +77,15 @@ pub struct Resonator {
     dc: [Option<LeakDc>; 2],
     out_hp: [[Biquad; 2]; 2],
     live: bool,
+    duck: Env,
+    duck_on: bool,
 }
 impl Resonator {
+    /// The kick has landed (`x_space_duck`): as the returns dip.
+    pub fn duck(&mut self) {
+        self.duck = Env::new(&[0.0, 1.0, 1.0, 0.0], &[0.005, 0.05, 0.2], &[Curve::Lin, Curve::Lin, Curve::Sine]);
+        self.duck_on = true;
+    }
     pub fn new(sr: f32) -> Resonator {
         let kr = sr / SUB as f32;
         Resonator { lag: Lag::new(0.1, kr), f: [Lag::new(0.06, kr); 4], on: [Lag::new(0.05, kr); 4], ..Default::default() }
@@ -87,8 +94,17 @@ impl Resonator {
         let m = self.lag.next(clipf(c[ctl::RS_MIX], 0.0, 1.0));
         if m <= 1e-4 {
             self.live = false;
+            self.duck_on = false;
             return;
         }
+        // (Control rate, as the SynthDef's envelope is.)
+        let dip = if self.duck_on {
+            let e = self.duck.next(sr / SUB as f32);
+            self.duck_on = !self.duck.done;
+            1.0 - e * clipf(c[ctl::strip(crate::events::S_CHAMBER, ctl::S_DUCK_AMT)], 0.0, 0.68)
+        } else {
+            1.0
+        };
         if !self.live {
             self.live = true;
             self.hp = [Biquad::new(hpf(240.0, sr)); 2];
@@ -116,7 +132,7 @@ impl Resonator {
             for ch in 0..2 {
                 let y = self.dc[ch].as_mut().map_or(o[ch], |d| d.next(o[ch]));
                 let y = two(&mut self.out_hp[ch], y);
-                out[ch][k] += (y * 0.02).tanh() * 1.6 * m;
+                out[ch][k] += (y * 0.02).tanh() * 1.6 * m * dip;
             }
         }
     }
@@ -196,7 +212,7 @@ impl Glitch {
                 let k = ((el / ln).floor() as usize).min(self.reps - 1);
                 let ph = el - k as f64 * ln;
                 let at = match self.mode {
-                    0 => ph * 2f64.powf(k as f64 / 6.0),
+                    0 => (ph * 2f64.powf(k as f64 / 6.0)) % ln,
                     2 if k % 2 == 1 => ln - ph,
                     _ => ph,
                 };
@@ -234,9 +250,10 @@ pub struct Listen {
     sn: Amplitude,
     bs: Amplitude,
     was_hit: bool,
+    flare_id: f32,
     flare: Env,
     osc: Sine,
-    wet_hp: [[Biquad; 2]; 2],
+    wet_hp: [[Biquad; 4]; 2],
     shelf: [Biquad; 2],
     live: bool,
     m: f32,
@@ -250,16 +267,18 @@ impl Listen {
         self.m = self.lag.next(clipf(c[ctl::FX_LISTEN], 0.0, 1.0));
         if self.m <= 1e-4 {
             self.live = false;
+            self.flare_id = c[ctl::FX_FLARE_ID];
             return;
         }
         if !self.live {
             self.live = true;
+            self.flare_id = c[ctl::FX_FLARE_ID];
             self.hp = [Biquad::new(hpf(150.0, sr)); 2];
             let kr = sr / SUB as f32;
             self.sn = Amplitude::new(0.001, 0.05, kr);
             self.bs = Amplitude::new(0.015, 0.18, kr);
             self.flare = Env::new(&[0.0, 0.0], &[0.001], &[Curve::Lin]);
-            self.wet_hp = [[Biquad::new(hpf(160.0, sr)); 2]; 2];
+            self.wet_hp = [[Biquad::new(hpf(160.0, sr)); 4]; 2];
             self.shelf = [Biquad::default(); 2];
             self.was_hit = false;
         }
@@ -270,15 +289,23 @@ impl Listen {
         }
     }
     /// After them: the flare on the echo's return, the lift on the chamber's.
-    pub fn react(&mut self, snare: &Stereo, bass: &Stereo, echo: &mut Stereo, chamber: &mut Stereo, sr: f32) {
+    pub fn react(&mut self, snare: &Stereo, bass: &Stereo, c: &[f32], echo: &mut Stereo, chamber: &mut Stereo, sr: f32) {
         if !self.live {
             return;
         }
         let kr = sr / SUB as f32;
         // (Control rate: the first sample of the block, as `Amplitude.kr`.)
         let hit = self.sn.next((snare[0][0] + snare[1][0]) * 0.5) > 0.06;
-        if hit && !self.was_hit {
+        // (`x_listen_throws`: on the conductor's throws into the echo and
+        // not on the snare, held for the echo's time so that the first
+        // repeat of what was thrown is the one that turns to metal.)
+        let throws = c[ctl::FX_THROWS] > 0.5;
+        if hit && !self.was_hit && !throws {
             self.flare = Env::new(&[0.0, 1.0, 0.0], &[0.02, 0.31], &[Curve::Lin, Curve::Num(-3.0)]);
+        }
+        if c[ctl::FX_FLARE_ID] != self.flare_id {
+            self.flare_id = c[ctl::FX_FLARE_ID];
+            self.flare = Env::new(&[0.0, 1.0, 1.0, 0.0], &[0.02, clipf(c[ctl::E_TIME], 0.03, 2.0), 0.31], &[Curve::Lin, Curve::Lin, Curve::Num(-3.0)]);
         }
         self.was_hit = hit;
         let f0 = if self.flare.done { 0.0 } else { self.flare.next(kr) * self.m };
@@ -288,7 +315,9 @@ impl Listen {
             let s = self.osc.next(420.0, 1.0 / sr) * 1.4;
             for ch in 0..2 {
                 let e = echo[ch][k];
-                let wet = two(&mut self.wet_hp[ch], e * s);
+                // (Four high-passes, 48 dB an octave, as the ring
+                // modulator has: the difference tones are in the sub's band.)
+                let wet = self.wet_hp[ch].iter_mut().fold(e * s, |x, b| b.next(x));
                 echo[ch][k] = e + (wet - e) * f0;
             }
         }

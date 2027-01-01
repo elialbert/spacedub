@@ -37,15 +37,19 @@
 	// drop (`x_drop_gap`) nothing is played but the one sound that has it
 	// to itself: a note begun there on a cut strip would ring on over the
 	// drop when the strip opened.
-	// (The voice as a synth, `x_mic_synth`: with it up the lead's notes
-	// are played by a loop of a recording, where there is one, and not by
-	// the band; and over a half the pad's chords have a quiet layer of it,
-	// three notes of each, spread, none under 220 Hz. Which recording and
-	// which place of it is the sequencer's, new every thirty-two bars.)
+	// (The voice as a synth, `x_mic_synth`: the dial is the share of
+	// thirty-two-bar stretches in which the lead's notes are played by a
+	// loop of a recording, where there is one, and not by the band: in the
+	// others the lead is the preset's own. It was every stretch at any
+	// value over 0, so a preset with this and a lead of its own never
+	// played that lead where there were recordings. Over a half the pad's
+	// chords have a quiet layer of it, three notes of each, spread, none
+	// under 220 Hz. Which recording, which place of it and whose turn it
+	// is, is the sequencer's, new every thirty-two bars.)
 	// (The flip, `x_plot_twist`: with the drums at half the pace a hat off
 	// the beat and a snare or a clap off beat three are not played.)
-	var flipMode = 0, stepNow = 0, ghostUntil = 0;
-	var micSynthAt = [0, 0], argOf = { |args, key, else| var i = args.indexOf(key); if(i.notNil) { args[i + 1] } { else } };
+	var flipMode = 0, stepNow = 0, ghostUntil = 0, sideOf = ();
+	var micSynthAt = [0, 0, 0], argOf = { |args, key, else| var i = args.indexOf(key); if(i.notNil) { args[i + 1] } { else } };
 	var hush = false, note = { |voice, when, args|
 		if(hush.not and: { ((flipMode == 1) and: { ((voice == \hat) and: { (stepNow % 4) != 0 }) or: { [\snare, \clap].includes(voice) and: { stepNow != 8 } } }).not }) {
 			var xs = if(tracing) { 0 } { (ctx[\deskGet] !? { |g| g.(\x_mic_synth) }) ? 0 };
@@ -56,7 +60,13 @@
 				var i = args.indexOf(\amp);
 				if(i.notNil) { args = args.copy; args[i + 1] = args[i + 1] * (0.25 ** cq) };
 			};
-			if((xs > 0) and: { voice == \melodica } and: { (ctx[\micSynth] !? { |f| f.(micSynthAt[0], micSynthAt[1], argOf.(args, \freq, 440), argOf.(args, \dur, 0.5),
+			// (A relay's two voices, `x_relay_sides`: each to its side.)
+			if(sideOf[voice].notNil) {
+				var i = args.indexOf(\pan);
+				args = args.copy;
+				if(i.notNil) { args[i + 1] = sideOf[voice] } { args = args ++ [\pan, sideOf[voice]] };
+			};
+			if((xs > 0) and: { micSynthAt[2] < xs } and: { voice == \melodica } and: { (ctx[\micSynth] !? { |f| f.(micSynthAt[0], micSynthAt[1], argOf.(args, \freq, 440), argOf.(args, \dur, 0.5),
 					(argOf.(args, \amp, 0.4) * 2.5).min(1.3), argOf.(args, \pan, 0), when) }) ? false }) { } { band.note(voice, when, args) };
 			if((xs > 0.5) and: { voice == \organ } and: { argOf.(args, \attack, 0) >= 0.15 }) {
 				argOf.(args, \freqs, []).keep(3).do { |f, i|
@@ -83,7 +93,7 @@
 	// The visitors (see band.scd): reveals asked for by hand, and what
 	// each plays while it is let in.
 	var manual = List.new, visit, motifOf, hash, answerOf, kickVar, kickFor, leadPhrase, stepUp, swingOdd = 0;
-	var palOf, worldFig, fiveOf, mutOf, hopPan, leadStyle;
+	var palOf, worldFig, fiveOf, scaleSnap, mutOf, hopPan, leadStyle;
 	// The break ("Jungle and drum and bass" in spec.md; see playStep).
 	//   breaks  [slot of 32, voice, weight, level]: the six breaks, from the
 	//           plainest to the busiest. A voice is 0 the kick, 1 the snare,
@@ -503,6 +513,21 @@
 			};
 		};
 	};
+	// The scale for the arpeggio and for what the singing drums and the
+	// vocoder are tuned to (`x_exotic_scale` with `x_scale_wide` up): a
+	// note of the chord that is not in the Hijaz's seven notes, or the
+	// double harmonic's, is moved a semitone to one that is (up, where
+	// that is one; else down). So a minor chord's third is the Hijaz's
+	// major third in these parts as it is in the lead. With the riddim's
+	// own scale, or the whole tones before a drop, nothing moves.
+	scaleSnap = { |hz, r|
+		var x = ctx[\deskGet].(\x_exotic_scale) ? 0;
+		var seven = if((x < 0.17) or: { x >= 0.84 } or: { (ctx[\deskGet].(\x_scale_wide) ? 1) <= 0.5 }) { nil } { if(x < 0.5) { [0, 1, 4, 5, 7, 8, 10] } { [0, 2, 3, 6, 7, 8, 11] } };
+		if(seven.isNil) { hz } {
+			var pc = (hz.cpsmidi.round - r[\root]).asInteger % 12;
+			if(seven.includes(pc)) { hz } { hz * (2 ** (if(seven.includes((pc + 1) % 12)) { 1 } { -1 } / 12)) };
+		};
+	};
 	// The evolving cell (`x_mutate`): what becomes of place `pos` of a
 	// figure in bar `bar`, which sounds as written if `hit`. The first
 	// four bars of every sixteen are the figure as written (home); in the
@@ -686,10 +711,16 @@
 				// drum that talks, different in each pair of bars, and a
 				// shaker on the offbeats.
 				var low = (r[\root] + 24).midicps, h = hash.(seed, (a * 1000).floor + (bar % 2), step);
+				// (With a groove palette up, `x_world_rhythm`, the drum that
+				// talks is on a figure of the palette, but for the places
+				// the heartbeat has.)
+				var pal = palOf.value;
+				var talks = if(pal > 0) { worldFig.(pal, (a * 1000).floor.asInteger + (bar % 2), bar).includes(step) and: { [0, 2, 8, 10].includes(step).not } }
+					{ [3, 5, 6, 7, 11, 13, 14, 15].includes(step) and: { h < 0.35 } };
 				[[0, 1], [2, 0.6], [8, 0.9], [10, 0.55]].do { |e|
 					if(e[0] == step) { note.(\perc, when, [\freq, low, \amp, e[1] * trim, \decay, 0.2, \slap, 0.1, \pan, -0.2] ++ tone) };
 				};
-				if([3, 5, 6, 7, 11, 13, 14, 15].includes(step) and: { h < 0.35 }) {
+				if(talks) {
 					note.(\perc, when, [\freq, (r[\root] + 36 + [0, if(isMajor.(r[\mode])) { 4 } { 3 }, 7, 5][(h * 11.43).floor.asInteger.min(3)]).midicps,
 						\amp, (0.5 + (h * 0.8)) * trim, \decay, 0.1, \slap, 0.35, \pan, 0.3] ++ tone);
 				};
@@ -1427,6 +1458,16 @@
 		if(tracing) { ctx[\condEnsure].(riddim, riddimStart) } { hooks.do { |h| h.(riddim, n, when) } };
 		flipMode = (ctx[\flipAt] !? { |f| f.(n) }) ? 0;
 		stepNow = step;
+		// (The relay's sides, `x_relay_sides`: while the script has two
+		// voices trading, the first is 0.35 of the way to the left at full
+		// and the second as far to the right.)
+		sideOf = ();
+		{
+			var x = get.(\x_relay_sides) ? 1;
+			if(x > 0) {
+				(ctx[\revealsAt] !? { |f| f.(n) } ? []).do { |g| if(g[\b].notNil) { sideOf[g[\voice]] = 0.35 * x * g[\b] } };
+			};
+		}.value;
 		bi = (ctx[\buildInfo] !? { |f| f.(riddim, n) }) ? noBi;
 		hush = false;
 		if(bi[\active] and: { inLock.not }) {
@@ -2255,7 +2296,7 @@
 				var long = hash.(seed, at, 413) < 0.4, dur = stepDur * if(long) { 1.7 } { 0.9 };
 				var ht = hash.(seed, sec, 416), tn = if(ht < 0.25) { 0.6 } { if(ht < 0.4) { -0.5 } { 0 } };
 				var amp = (0.65 + (0.35 * hash.(seed, at, 417))) * if(mu[\soft]) { 0.5 } { 1 };
-				var pan = hopPan.(rel) ? (0.3 * (2pi * when / 4).sin), hs = hash.(seed, at, 439);
+				var pan = sideOf[\micinst] ? (hopPan.(rel) ? (0.3 * (2pi * when / 4).sin)), hs = hash.(seed, at, 439);
 				case
 				{ (xCol > 0) and: { step.odd } and: { hs < (0.3 * xCol) } } {
 					ctx[\micNote].(aM, (pM + 0.37) % 1, 1, stepDur * 0.5, amp * 0.63, 0.5, 0.55 * wide, drv, swp, 0, t);
@@ -2289,17 +2330,18 @@
 		};
 		// MORE_CREATIVE_SOUNDS.md: what the sequencer tells the desk's new
 		// machines. With the dials at 0 nothing is sent.
-		micSynthAt = [hash.(seed, bar div: 32, 461), hash.(seed, bar div: 32, 463)];
+		micSynthAt = [hash.(seed, bar div: 32, 461), hash.(seed, bar div: 32, 463), (hash.(seed, bar div: 32, 467) * 29.3) % 1];
 		if(tracing.not) {
 			// The chord, an octave up from middle C, for the singing drums
 			// and the vocoder as an instrument.
 			if(((get.(\x_resonator) ? 0) > 0) or: { (get.(\x_vocode_inst) ? 0) > 0 }) {
-				ctx[\chordTones] !? { |f| f.(chordHz.(chord, 60, 4)) };
+				ctx[\chordTones] !? { |f| f.(chordHz.(chord, 60, 4).collect { |hz| scaleSnap.(hz, riddim) }) };
 			};
 			// The stereo story (`x_stereo_story`): over the last four bars of
 			// a build what is over 220 Hz narrows, to 18% of its width at
 			// full by the breath; from the drop it is 135% and comes back
-			// over eight bars.
+			// over eight bars. Narrow in a skeleton spotlight, wide in the
+			// shadows.
 			{
 				var x = get.(\x_stereo_story) ? 0, w = 1;
 				if((x > 0) and: { bi[\active] }) {
@@ -2309,6 +2351,13 @@
 							if(bi[\inPeak] and: { bi[\sinceDrop] < 128 }) { w = 1 + (0.35 * x * (1 - (bi[\sinceDrop] / 128))) };
 						};
 					};
+				};
+				// (And in two of the spotlights, where no drop has it: half
+				// as wide at full for the skeleton, a quarter wider where
+				// only the echoes and the chamber are heard.)
+				if((x > 0) and: { w == 1 }) {
+					var names = (ctx[\story2At] !? { |f| f.(n) }) ? [];
+					if(names.any { |nm| nm == "skeleton" }) { w = 1 - (0.5 * x) } { if(names.any { |nm| nm == "shadows only" }) { w = 1 + (0.25 * x) } };
 				};
 				ctx[\stereoWidth] !? { |f| f.(w, t) };
 			}.value;
@@ -2332,10 +2381,12 @@
 			// running, the last beat or the last two are a catch: a slice of
 			// a sixteenth, an eighth, a thirty-second or a triplet, repeated
 			// to the bar line, in one of the catcher's four ways (the fourth
-			// is an eighth, a sixteenth, then two thirty-seconds).
+			// is an eighth, a sixteenth, then two thirty-seconds). None in a
+			// break or in the breath before a drop: the conductor has the
+			// band out there, and a catch was of its tails.
 			{
 				var x = get.(\x_glitch_catch) ? 0, ph = bar div: 8;
-				if((x > 0) and: { inLock.not } and: { beatless.not } and: { (bar % 8) == 7 } and: { hash.(seed, ph, 5101) < (0.5 * x) }
+				if((x > 0) and: { inLock.not } and: { beatless.not } and: { bi[\inBreak].not } and: { bi[\inGap].not } and: { (bar % 8) == 7 } and: { hash.(seed, ph, 5101) < (0.5 * x) }
 						and: { hash.(seed, ph - 1, 5101) >= (0.5 * x) }) {
 					var mode = (hash.(seed, ph, 5102) * 4).floor.asInteger.min(3), from = if(hash.(seed, ph, 5103) < 0.5) { 12 } { 8 };
 					if(mode == 3) {
@@ -2357,6 +2408,11 @@
 					var one = (hash.(seed, sec, 5802) * 4).floor.asInteger.min(3), two = (one + 1 + (hash.(seed, sec, 5803) * 3).floor.asInteger.min(2)) % 4;
 					ctx[\vocodeStep] !? { |f| f.(if(hash.(seed, n, 5804) < 0.5) { one } { two }, stepDur, t) };
 				};
+			};
+			// The flare on a throw (`x_listen_throws`, with `x_fx_listen`
+			// up): as the conductor throws something into the echo.
+			if(((get.(\x_fx_listen) ? 0) > 0) and: { (get.(\x_listen_throws) ? 0) > 0.5 } and: { (ctx[\ghostAt] !? { |f| f.(n, 0) }) ? false }) {
+				ctx[\listenFlare] !? { |f| f.(t) };
 			};
 			// A snag of the tape (`x_tape_age`): in one bar of eighteen at
 			// full, on one sixteenth of it, the echo's pitch dips by 1.5 to
@@ -2390,18 +2446,33 @@
 			var sec = bar div: 16, k = n - (sec * 256);
 			var per = if(hash.(seed, sec, 149) < 0.5) { 5 } { 7 }, kp = k % per, kq = k % (12 - per);
 			var hp = hash.(seed, (sec * 16) + kp, 149.5), hq = hash.(seed, (sec * 16) + kq, 151.5);
-			if(hp < (0.08 + (0.3 * xMicro))) {
+			// (The evolving cell on these too, `x_mutate` with
+			// `x_mutate_wide` up: a click may be left out, one may sound
+			// softly where none was, or be doubled a thirty-second on.)
+			var wide = ((get.(\x_mutate) ? 0) > 0) and: { (get.(\x_mutate_wide) ? 1) > 0.5 };
+			var asIs = { |hit| (play: hit, flip: nil, ratchet: false, soft: false) };
+			var hitP = hp < (0.08 + (0.3 * xMicro)), hitQ = (hq < (0.06 + (0.2 * xMicro))) or: { (kq == 0) and: { xMicro > 0.3 } };
+			var muP = if(wide) { mutOf.(seed, bar, 32 + kp, hitP) } { asIs.(hitP) }, muQ = if(wide) { mutOf.(seed, bar, 44 + kq, hitQ) } { asIs.(hitQ) };
+			if(muP[\play]) {
 				var penta = pentaOf.(riddim[\mode]);
 				var h2 = (hp * 71.3) % 1;
 				var hz = (riddim[\root] + 48 + penta[(h2 * 5).floor.asInteger.min(4)] + if(kp.odd) { 12 } { 0 }).midicps;
 				while { hz < 800 } { hz = hz * 2 };
 				note.(\perc, t + (hp * 0.012), [\mode, 1, \freq, hz, \decay, 0.018 + (h2 * 0.037),
-					\amp, (0.63 + (h2 * 0.37)) * trim * 0.48, \pan, 0.45 + (h2 * 0.4)]);
+					\amp, (0.63 + (h2 * 0.37)) * trim * 0.48 * if(muP[\soft]) { 0.5 } { 1 }, \pan, 0.45 + (h2 * 0.4)]);
+				if(muP[\ratchet]) {
+					note.(\perc, t + (hp * 0.012) + (stepDur * 0.5), [\mode, 1, \freq, hz, \decay, 0.018 + (h2 * 0.037),
+						\amp, (0.63 + (h2 * 0.37)) * trim * 0.48 * 0.6, \pan, 0.45 + (h2 * 0.4)]);
+				};
 			};
-			if((hq < (0.06 + (0.2 * xMicro))) or: { (kq == 0) and: { xMicro > 0.3 } }) {
-				var h3 = hash.(seed, sec, 152.5);
+			if(muQ[\play]) {
+				var h3 = hash.(seed, sec, 152.5), soft = if(muQ[\soft]) { 0.5 } { 1 };
 				note.(\perc, t, [\mode, 2, \freq, 520 * (2 ** (h3 * 0.8)), \decay, 0.025 + (hq * 0.035),
-					\amp, (if(kq == 0) { 1 } { 0.6 }) * trim * 0.48, \pan, -0.6]);
+					\amp, (if(kq == 0) { 1 } { 0.6 }) * trim * 0.48 * soft, \pan, -0.6]);
+				if(muQ[\ratchet]) {
+					note.(\perc, t + (stepDur * 0.5), [\mode, 2, \freq, 520 * (2 ** (h3 * 0.8)), \decay, 0.025 + (hq * 0.035),
+						\amp, (if(kq == 0) { 1 } { 0.6 }) * trim * 0.48 * 0.6, \pan, -0.6]);
+				};
 			};
 		};
 		// Hypnotic polymetric techno sequence (`x_seq`): odd-length (7, 9, 11,
@@ -2419,23 +2490,33 @@
 			var sec = bar div: 16, k = n - (sec * 256);
 			var len = [7, 9, 11, 13][(hash.(seed, sec, 191) * 4).floor.asInteger.min(3)];
 			var posC = k % len, h = hash.(seed, (sec * 16) + posC, 193);
-			if((posC == 0) or: { h < (0.22 + (0.58 * xSeq)) }) {
+			// (The evolving cell on the sequence too, `x_mutate` with
+			// `x_mutate_wide` up: a note of the cell may be left out, one
+			// may sound softly where none was, its pitch may go to the
+			// flat second, the ninth or the octave, or it may be doubled
+			// a thirty-second on. Never the cell's first.)
+			var hitA = (posC == 0) or: { h < (0.22 + (0.58 * xSeq)) };
+			var mu = if(((get.(\x_mutate) ? 0) > 0) and: { (get.(\x_mutate_wide) ? 1) > 0.5 }) { mutOf.(seed, bar, if(posC == 0) { 0 } { 16 + posC }, hitA) }
+				{ (play: hitA, flip: nil, ratchet: false, soft: false) };
+			if(mu[\play]) {
 				var cell = switch(riddim[\mode], \phrygian, { [0, 1, 7, 10, 12] }, \ionian, { [0, 4, 7, 11, 12] },
 					\mixolydian, { [0, 4, 7, 10, 12] }, { [0, 3, 7, 10, 12] });
 				var h2 = (h * 73.1) % 1;
-				var semi = if(posC == 0) { 0 } { cell[(h2 * 5).floor.asInteger.min(4)] };
+				var semi = mu[\flip] ? if(posC == 0) { 0 } { cell[(h2 * 5).floor.asInteger.min(4)] };
 				var hz = (riddim[\root] + 24 + semi + if(((h * 31.7) % 1) < 0.28) { 12 } { 0 }).midicps;
 				var cut = 420 * (2 ** (1.2 + (drift.(seed, 31, pos, 23) * 1.9) + (drift.(seed, 32, pos, 13) * 0.7)));
 				var acc = if((posC == 0) or: { ((h * 59.3) % 1) < 0.3 }) { 0.85 } { 0.25 };
 				var fmR = [2.0, 2.76, 1.414, 3.5][(hash.(seed, sec, 194) * 4).floor.asInteger.min(3)];
 				while { hz < 200 } { hz = hz * 2 };
-				note.(\acidStab, t, [
-					\freq, hz, \amp, (0.55 + (0.35 * acc)) * trim * (0.45 + (0.55 * xSeq)),
-					\dur, stepDur * (0.7 + (acc * 0.65)), \pan, if(posC.odd) { 0.34 } { -0.34 },
-					\cutoff, cut * acidMul, \res, 0.45 + (0.35 * acc) + acidRes, \accent, acc,
-					\squelch, xSquelch * 0.75, \fmRatio, fmR, \chirpHz, 16 + (h2 * 30),
-					\vowel, (h + drift.(seed, 33, pos, 19)) % 1
-				] ++ tone);
+				[[0, if(mu[\soft]) { 0.5 } { 1 }, 1]].addAll(if(mu[\ratchet]) { [[stepDur * 0.5, 0.6, 0.5]] } { [] }).do { |e|
+					note.(\acidStab, t + e[0], [
+						\freq, hz, \amp, (0.55 + (0.35 * acc)) * trim * (0.45 + (0.55 * xSeq)) * e[1],
+						\dur, stepDur * (0.7 + (acc * 0.65)) * e[2], \pan, if(posC.odd) { 0.34 } { -0.34 },
+						\cutoff, cut * acidMul, \res, 0.45 + (0.35 * acc) + acidRes, \accent, acc,
+						\squelch, xSquelch * 0.75, \fmRatio, fmR, \chirpHz, 16 + (h2 * 30),
+						\vowel, (h + drift.(seed, 33, pos, 19)) % 1
+					] ++ tone);
+				};
 			};
 		};
 		// The arpeggiator (`x_arp`), on the stab's strip: the bar's chord as
@@ -2459,7 +2540,7 @@
 			if((rate > 0) or: { step.even }) {
 				var k = n - ((bar div: 16) * 256), ladder = List.new, size, order, ix, hz, acc, cut, lv, len, pn;
 				span.do { |o|
-					voiced.(chordHz.(ext.(chord), 55, 4)).do { |f|
+					voiced.(chordHz.(ext.(chord), 55, 4)).collect { |hz| scaleSnap.(hz, riddim) }.do { |f|
 						var x = f * (2 ** o);
 						if(ladder.every { |y| ((x / y) - 1).abs > 0.001 }) { ladder.add(x) };
 					};

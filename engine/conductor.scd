@@ -1075,8 +1075,13 @@
 			var hasMic = ((ctx[\clipCount] !? { |f| f.(\mic) }) ? 0) > 0;
 			// (The lead of this pass: the horn where the preset has no melodica.)
 			var leadV = if((get.(\x_melodica) ? 0) > 0) { \melodica } { \horn };
-			var reveal = { |v, a, f, t|
-				out.add((type: \reveal, name: if(v == \micinst) { \voice } { if(v == \perc) { 'hand drums' } { v } }, voice: v, a: a, from: stp.(f, 0), to: stp.(t, 0)));
+			// (`side`: a relay's two voices have a side each, -1 the first's
+			// and 1 the second's, which the sequencer places by
+			// `x_relay_sides`. It is the gesture's `b`.)
+			var reveal = { |v, a, f, t, side|
+				var g = (type: \reveal, name: if(v == \micinst) { \voice } { if(v == \perc) { 'hand drums' } { v } }, voice: v, a: a, from: stp.(f, 0), to: stp.(t, 0));
+				if(side.notNil) { g[\b] = side };
+				out.add(g);
 			};
 			var ride = { |name, who, depth, shape, f, t|
 				out.add((type: \ride, name: name, voices: who, depth: depth, shape: shape, from: f, to: t));
@@ -1186,7 +1191,7 @@
 					if((z[0] < (xRelay * 0.45)) and: { count < 2 } and: { b >= cool }) {
 						out = out.reject { |g| (g[\type] == \reveal) and: { [aV, bV].includes(g[\voice]) } and: { g[\from] < stp.(b + 28, 0) } and: { g[\to] > stp.(b, 0) } }.asList;
 						[[aV, 0, 8], [bV, 8, 16], [aV, 16, 18], [bV, 18, 20], [aV, 20, 22], [bV, 22, 24], [aV, 24, 28], [bV, 24, 28]].do { |e|
-							reveal.(e[0], z[1], b + e[1], b + e[2]) };
+							reveal.(e[0], z[1], b + e[1], b + e[2], if(e[0] == aV) { -1.0 } { 1.0 }) };
 						count = count + 1;
 						cool = b + 48;
 					};
@@ -2113,9 +2118,11 @@
 			};
 			// Whether a throw into the echo lands half a bar after step n:
 			// the tape's backwards ghost (`x_tape_ghost`) starts here.
-			ctx[\ghostAt] = { |n|
+			// (`ahead` 0: one starts on this step. For the ring modulator's
+			// flare, `x_listen_throws`.)
+			ctx[\ghostAt] = { |n, ahead = 8|
 				isAuto.() and: { script.any { |g| (g[\type] == \throw) and: { g[\name] != \feed } and: { g[\name] != 'brake feed' }
-					and: { g[\key].asString.endsWith("throw_echo") } and: { (g[\from] + 1) == (n + 8) } } };
+					and: { g[\key].asString.endsWith("throw_echo") } and: { (g[\from] + 1) == (n + ahead) } } };
 			};
 			ctx[\story2At] = { |n|
 				if(isAuto.()) {

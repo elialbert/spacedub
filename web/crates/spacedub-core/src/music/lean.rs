@@ -563,7 +563,10 @@ impl Controller {
             .filter(|j| {
                 let id = self.desk.id(WILD[*j].1[0].0);
                 let p = &self.desk.params[id];
-                !is_up(self.centre(id), p.lo, p.hi) && (*j != 8 || self.clip_count("mic") > 0)
+                // (And where most lines have no drums, `x_beatless` at a
+                // half or more, none of the three guests that are made of
+                // the drums.)
+                !is_up(self.centre(id), p.lo, p.hi) && (*j != 8 || self.clip_count("mic") > 0) && (self.centre_key("x_beatless") < 0.5 || ![0, 2, 5].contains(j))
             })
             .collect();
         if ok.is_empty() {

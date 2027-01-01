@@ -59,6 +59,8 @@ pub struct Engine {
     master: Master,
     tape: Tape,
     mic: [MicPlay; 6],
+    /// Which of those play to the vocoder only (`x_vocode_mute`).
+    mic_voc: [bool; 6],
     news: [News; 3],
     pub mic_clips: Vec<Clip>,
     /// Where each recording is loudest (`mic_spots`), for the voice as an
@@ -147,6 +149,7 @@ impl Engine {
             master: Master::new(sr),
             tape: Tape::new(sr),
             mic: Default::default(),
+            mic_voc: [false; 6],
             news: Default::default(),
             mic_clips: Vec::new(),
             mic_spots: Vec::new(),
@@ -243,6 +246,10 @@ impl Engine {
                         self.strips[i].duck();
                     }
                 }
+                // (And the singing drums with it.)
+                if self.ctl[ctl::strip(S_CHAMBER, ctl::S_DUCK_AMT)] > 0.0 && self.ctl[ctl::RS_MIX] > 0.0 {
+                    self.resonator.duck();
+                }
                 // And the chords, where `x_pump` has.
                 for i in crate::controller::PUMPED {
                     if self.ctl[ctl::strip(i, ctl::S_DUCK_AMT)] > 0.0 {
@@ -285,6 +292,10 @@ impl Engine {
                     };
                     // (Backwards, `x_mic_collage`: from the slice's end.)
                     let start = if rev > 0.5 { start + dur * rate } else { start };
+                    // (Where the voice as an instrument plays the vocoder,
+                    // `x_vocode_src` to a third, and `x_vocode_mute` is up,
+                    // its own sound goes to the vocoder only.)
+                    self.mic_voc[i] = spot >= 0.0 && self.ctl[ctl::VC_MIX] > 1e-4 && self.ctl[ctl::VC_SRC] <= 0.33 && self.ctl[ctl::VC_MUTE] > 0.5;
                     self.mic[i].start(clip as usize, c, start, dur, amp, rate, tone, pan, wait, self.sr);
                     self.mic[i].stretch(stretch, grain, self.sr);
                     self.mic[i].played(drive, snap, gain, dur, sweep, self.sr);
@@ -485,12 +496,28 @@ impl Engine {
             self.live[S_ROOM] = true;
         }
         self.tape.process(&self.ctl, &mut self.in_bus[S_TAPE..S_TAPE + 5], &mut self.live[S_TAPE..S_TAPE + 5]);
-        for m in self.mic.iter_mut() {
+        let mut voc: Stereo = ZERO;
+        for (m, to_voc) in self.mic.iter_mut().zip(self.mic_voc) {
             if m.on {
-                m.render(&self.mic_clips, &mut self.in_bus[S_MIC], sr);
-                self.live[S_MIC] = true;
+                if to_voc {
+                    m.render(&self.mic_clips, &mut voc, sr);
+                } else {
+                    m.render(&self.mic_clips, &mut self.in_bus[S_MIC], sr);
+                    self.live[S_MIC] = true;
+                }
             }
         }
+        // (What the new machines hear of a strip is by how open it is:
+        // nothing of one that is cut or faded out. The bass, the kick, the
+        // snare, the hat, the hand drums, the microphone.)
+        let open = [0, 3, 4, 5, 10, S_MIC].map(|i| self.strips[i].open());
+        let heard = |bus: &Stereo, g: f32| -> Stereo {
+            let mut x = *bus;
+            if g < 0.9999 {
+                x.iter_mut().for_each(|ch| ch.iter_mut().for_each(|s| *s *= g));
+            }
+            x
+        };
         for m in self.mic_synth.iter_mut() {
             if m.on {
                 // (On the lead's strip: it is the lead.)
@@ -501,7 +528,12 @@ impl Engine {
         // The vocoder as an instrument, ahead of the strips, into the
         // vocoder's.
         if self.ctl[ctl::VC_MIX] > 0.0 {
-            let (mic, hat, snare, perc) = (self.in_bus[S_MIC], self.in_bus[5], self.in_bus[4], self.in_bus[10]);
+            let (mut mic, hat, snare, perc) = (heard(&self.in_bus[S_MIC], open[5]), heard(&self.in_bus[5], open[3]), heard(&self.in_bus[4], open[2]), heard(&self.in_bus[10], open[4]));
+            for ch in 0..2 {
+                for k in 0..SUB {
+                    mic[ch][k] += voc[ch][k];
+                }
+            }
             if self.vocode.process(&mic, &hat, &snare, &perc, &self.ctl, &mut self.in_bus[S_NEWS], sr, &mut self.crng) {
                 self.live[S_NEWS] = true;
             }
@@ -541,7 +573,7 @@ impl Engine {
         // (What the new machines hear of the band, as it is before the
         // strips move it: the bass, the kick, the snare, the hat, the
         // hand drums.)
-        let taps = [self.in_bus[0], self.in_bus[3], self.in_bus[4], self.in_bus[5], self.in_bus[10]];
+        let taps = [heard(&self.in_bus[0], open[0]), heard(&self.in_bus[3], open[1]), heard(&self.in_bus[4], open[2]), heard(&self.in_bus[5], open[3]), heard(&self.in_bus[10], open[4])];
         let bussed = self.drum_bus.wanted(&self.ctl);
         let mut drums: Stereo = ZERO;
         for i in 0..S_ECHO {
@@ -626,7 +658,7 @@ impl Engine {
         // the space chopper's gate (up in 6 ms, down in 18).
         {
             let (a, b) = self.in_bus.split_at_mut(S_CHAMBER);
-            self.listen.react(&taps[2], &taps[0], &mut a[S_ECHO], &mut b[0], sr);
+            self.listen.react(&taps[2], &taps[0], &self.ctl, &mut a[S_ECHO], &mut b[0], sr);
         }
         self.spec_pan[0].process(&mut self.in_bus[S_ECHO], &self.ctl, sr);
         self.spec_pan[1].process(&mut self.in_bus[S_CHAMBER], &self.ctl, sr);
