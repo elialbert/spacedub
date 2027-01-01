@@ -322,12 +322,12 @@ DUMP plan 2 sub roller bass dyn 1 lean 3 off [  ] | 0.0:0.0:5.0:1.1:1.0 6.0:0.0:
 DUMP plan 3 sub roller bass dyn 1 lean 3 off [ stab ] | 0.0:0.0:5.0:1.1:1.0 6.0:0.0:5.2:0.74:0.0 12.0:3.0:3.5:0.95:0.0 / 0.0:0.0:5.0:1.0:1.0 6.0:0.0:6.0:0.88:0.0 12.0:3.0:3.1:0.82:0.0 | mid 
 DUMP plan 4 sub roller bass dyn 1.05 lean 3 off [ stab ] | 0.0:0.0:5.0:1.1:1.0 6.0:0.0:5.2:0.74:0.0 12.0:3.0:3.5:0.95:0.0 / 0.0:0.0:5.0:1.0:1.0 6.0:0.0:6.0:0.88:0.0 12.0:3.0:3.1:0.82:0.0 | mid 
 DUMP plan 5 sub roller bass dyn 1.05 lean 3 off [ stab ] | 0.0:0.0:5.0:1.1:1.0 6.0:0.0:5.2:0.74:0.0 12.0:3.0:3.5:0.95:0.0 / 0.0:0.0:5.0:1.0:1.0 6.0:0.0:6.0:0.88:0.0 12.0:3.0:3.1:0.82:0.0 | mid 
-DUMP plan 6 sub roller bass dyn 1.05 lean 3 off [ stab ] | 0.0:0.0:7.0:1.1:1.0 10.0:0.0:4.8:0.74:0.0 / 0.0:0.0:7.0:1.0:1.0 10.0:7.0:4.9:0.76:0.0 | mid 
-DUMP plan 7 sub roller bass dyn 1.05 lean 3 off [ stab, skank ] | 0.0:0.0:7.0:1.1:1.0 10.0:0.0:4.8:0.74:0.0 / 0.0:0.0:7.0:1.0:1.0 10.0:7.0:4.9:0.76:0.0 | mid 
-DUMP plan 8 sub roller bass dyn 1.05 lean 0 off [ stab, skank ] | 0.0:0.0:7.0:1.1:1.0 10.0:0.0:4.8:0.74:0.0 / 0.0:0.0:7.0:1.0:1.0 10.0:7.0:4.9:0.76:0.0 | mid 
+DUMP plan 6 sub roller bass dyn 1.05 lean 3 off [ stab ] | 0.0:0.0:7.0:1.1:1.0 10.0:0.0:4.8:0.74:0.0 / 0.0:0.0:5.0:1.0:1.0 5.0:3.0:1.0:0.49:0.0 10.0:7.0:4.9:0.76:0.0 | mid 
+DUMP plan 7 sub roller bass dyn 1.05 lean 3 off [ stab, skank ] | 0.0:0.0:7.0:1.1:1.0 10.0:0.0:4.8:0.74:0.0 / 0.0:0.0:7.0:1.0:1.0 9.0:6.0:0.75:0.53:0.0 10.0:7.0:4.9:0.76:0.0 | mid 
+DUMP plan 8 sub roller bass dyn 1.05 lean 0 off [ stab, skank ] | 0.0:0.0:7.0:1.1:1.0 10.0:0.0:4.8:0.74:0.0 / 0.0:0.0:7.0:1.0:1.0 10.0:-5.0:4.9:0.76:0.0 | mid 
 DUMP plan 9 sub roller bass dyn 1.05 lean 0 off [ stab, skank ] | 0.0:0.0:7.0:1.1:1.0 10.0:0.0:4.8:0.74:0.0 / 0.0:0.0:7.0:1.0:1.0 10.0:7.0:4.9:0.76:0.0 | mid 
 DUMP plan 10 sub roller bass dyn 1.05 lean 0 off [ stab, skank ] | 0.0:0.0:7.0:1.1:1.0 10.0:0.0:4.8:0.74:0.0 / 0.0:0.0:7.0:1.0:1.0 10.0:7.0:4.9:0.76:0.0 | mid 
-DUMP plan 11 sub roller bass dyn 1.05 lean 0 off [ stab, skank ] | 0.0:0.0:7.0:1.1:1.0 10.0:0.0:4.8:0.74:0.0 / 0.0:0.0:7.0:1.0:1.0 10.0:7.0:4.9:0.76:0.0 | mid 
+DUMP plan 11 sub roller bass dyn 1.05 lean 0 off [ stab, skank ] | 0.0:0.0:7.0:1.1:1.0 10.0:0.0:4.8:0.74:0.0 / 0.0:0.0:5.0:1.0:1.0 5.0:3.0:1.0:0.49:0.0 10.0:7.0:4.9:0.76:0.0 | mid 
 DUMP plan 12 sub roller bass dyn 0.95 lean 0 off [ stab, skank ] | 0.0:0.0:7.0:1.1:1.0 10.0:0.0:4.8:0.74:0.0 / 0.0:0.0:7.0:1.0:1.0 10.0:7.0:4.9:0.76:0.0 | mid 
 DUMP plan 13 sub roller bass dyn 0.95 lean 0 off [ stab, skank ] | 0.0:0.0:7.0:1.1:1.0 10.0:0.0:4.8:0.74:0.0 / 0.0:0.0:7.0:1.0:1.0 10.0:7.0:4.9:0.76:0.0 | mid 
 DUMP plan 14 sub roller bass dyn 0.95 lean 0 off [ stab, skank ] | 0.0:0.0:5.0:1.0:1.0 6.0:0.0:6.0:0.97:0.0 12.0:3.0:3.1:0.8:0.0 / 0.0:0.0:4.5:0.86:1.0 6.0:3.0:6.0:0.88:0.0 12.0:3.0:3.5:0.95:0.0 | mid 
@@ -336,9 +336,9 @@ DUMP plan 16 sub roller bass dyn 0.95 lean 3 off [ stab, skank ] | 0.0:0.0:5.0:1
 DUMP plan 17 sub roller bass dyn 0.95 lean 3 off [ stab, skank ] | 0.0:0.0:5.0:1.0:1.0 6.0:0.0:6.0:0.97:0.0 12.0:3.0:3.1:0.8:0.0 / 0.0:0.0:4.5:0.86:1.0 6.0:3.0:6.0:0.88:0.0 12.0:3.0:3.5:0.95:0.0 | mid 
 DUMP plan 18 sub roller bass dyn 0.88 lean 3 off [ stab, skank ] | 0.0:0.0:5.0:1.0:1.0 6.0:0.0:6.0:0.97:0.0 12.0:3.0:3.1:0.8:0.0 / 0.0:0.0:4.5:0.86:1.0 6.0:3.0:6.0:0.88:0.0 12.0:3.0:3.5:0.95:0.0 | mid 
 DUMP plan 19 sub roller bass dyn 0.88 lean 3 off [ stab, skank ] | 0.0:0.0:5.0:1.0:1.0 6.0:0.0:6.0:0.97:0.0 12.0:3.0:3.1:0.8:0.0 / 0.0:0.0:4.5:0.86:1.0 6.0:3.0:6.0:0.88:0.0 12.0:3.0:3.5:0.95:0.0 | mid 
-DUMP plan 20 sub roller bass dyn 0.88 lean 3 off [ stab, skank ] | 0.0:0.0:5.0:1.0:1.0 6.0:0.0:6.0:0.97:0.0 12.0:3.0:3.1:0.8:0.0 / 0.0:0.0:4.5:0.86:1.0 6.0:3.0:6.0:0.88:0.0 12.0:0.0:3.5:0.95:0.0 | mid 
+DUMP plan 20 sub roller bass dyn 0.88 lean 3 off [ stab, skank ] | 0.0:0.0:5.0:1.0:1.0 6.0:0.0:6.0:0.97:0.0 12.0:3.0:3.1:0.8:0.0 / 0.0:0.0:4.5:0.86:1.0 5.0:4.0:0.75:0.62:0.0 6.0:3.0:6.0:0.88:0.0 12.0:0.0:3.5:0.95:0.0 | mid 
 DUMP plan 21 sub roller bass dyn 0.88 lean 2 off [ stab, skank ] | 0.0:0.0:5.0:1.0:1.0 6.0:0.0:6.0:0.97:0.0 12.0:3.0:3.1:0.8:0.0 / 0.0:0.0:4.5:0.86:1.0 6.0:3.0:6.0:0.88:0.0 12.0:0.0:3.5:0.95:0.0 | mid 
-DUMP plan 22 sub roller bass dyn 0.8 lean 2 off [ stab, skank ] | 0.0:0.0:5.0:1.0:1.0 6.0:0.0:6.0:0.97:0.0 12.0:3.0:3.1:0.8:0.0 / 0.0:0.0:4.5:0.86:1.0 6.0:3.0:6.0:0.88:0.0 12.0:0.0:3.5:0.95:0.0 | mid 
+DUMP plan 22 sub roller bass dyn 0.8 lean 2 off [ stab, skank ] | 0.0:0.0:5.0:1.0:1.0 6.0:0.0:6.0:0.97:0.0 12.0:3.0:3.1:0.8:0.0 / 0.0:0.0:4.5:0.86:1.0 6.0:3.0:6.0:0.88:0.0 12.0:12.0:3.5:0.95:0.0 | mid 
 DUMP plan 23 sub roller bass dyn 0.8 lean 2 off [ stab, skank ] | 0.0:0.0:4.6:1.0:1.0 6.0:0.0:5.5:0.97:0.0 12.0:3.0:2.9:0.8:0.0 / 0.0:0.0:4.1:0.86:1.0 6.0:3.0:5.5:0.88:0.0 12.0:0.0:3.2:0.95:0.0 | mid 
 DUMP plan 24 sub roller bass dyn 0.8 lean 2 off [ stab, skank ] | 0.0:0.0:4.6:1.0:1.0 6.0:0.0:5.5:0.97:0.0 12.0:3.0:2.9:0.8:0.0 / 0.0:0.0:4.1:0.86:1.0 6.0:3.0:5.5:0.88:0.0 12.0:0.0:3.2:0.95:0.0 | mid 
 DUMP plan 25 sub roller bass dyn 0.8 lean 2 off [ stab, skank ] | 0.0:0.0:4.6:1.0:1.0 6.0:0.0:5.5:0.97:0.0 12.0:3.0:2.9:0.8:0.0 / 0.0:0.0:4.1:0.86:1.0 6.0:3.0:5.5:0.88:0.0 12.0:0.0:3.2:0.95:0.0 | mid 
@@ -540,5 +540,5 @@ DUMP lean bass_presence 0.443
 DUMP lean x_break_grit 0.374
 DUMP lean x_warm_crunch 0.323
 DUMP lean x_space_chop 0.479
-DUMP this track: crunchier, a harder crunch, a grittier break, more bass presence, space chopped harder
+DUMP this track: crunchier, a harder crunch, a grittier break, more bass presence, space chopped harder, extra bass notes
 DUMP end

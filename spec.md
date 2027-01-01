@@ -3684,6 +3684,18 @@ moves what another chose or the riddim's length, tempo, key or drums.
 | `x_bass_turn` (Turnaround bar) | A block's two-bar phrase is written out to eight bars (under half the dial) or four, and the last is another bar: its second half a fifth up; its last beat empty but for a pickup into the one; or its last beat a fill of three sixteenths with the middle one an octave or a fifth up. One kind a chapter; a kind that would leave the bar as it was gives way to the next. The dial is the share of blocks that have it (twice the dial under a half). A phrase in threes has its own last bar turned; four-bar and five-beat forms are left. |
 | `x_chords_more` (More chords) | The share of riddims with three or four chords over four bars where Melodic had given one or two (with Melodic low, as on techno, nine riddims in ten are one chord). Four progressions a mode, none with a diminished chord: the minors to the sixth and seventh or the fourth and fifth, the dorian to its major fourth and flat seventh, the phrygian to its flat second, the majors to the fourth and fifth. The bass, the chords and the leads follow. |
 | `feel_bass_b`, `feel_bass_c` | Two more bass styles on `feel_bass`'s scale, 0 not in the draw. A riddim draws among the preset's style, which counts twice, and those that are up, before anything is written from the style. The plan's labels name the style ("Now playing"); the Bass buttons stay the preset's. |
+| `feel_bass_d` | A third such style, as the two above (2027-01-01, q313: "all! wander!" of three). |
+| `x_bass_free` (Free bass) | From track to track. A riddim takes a place between the preset's bass and a free one (Restless 100%, Melodic 100%, Subject 0), as far along as the dial times the riddim's own number: at 100% the day's tracks are spread evenly from the preset's bass to the free one. (2027-01-01, q293: "c is cool but this should all also wander between tracks".) |
+| Wander (`x_wander`) on these | With Wander up, Unlock and More notes are ceilings: a riddim has each anywhere from nothing to where the dial is ("wander to 40 max"), and one riddim in three has no turnaround bar. At 0 every riddim has the dials as they stand. |
+
+The last two are `bass_wander` in `music/lean.rs` / `bassWander` in
+`desk.scd`: they change the feel a riddim is written with, as Between
+tracks does, from the day and the riddim's place in it. A hand that
+moves Restless, Melodic, Subject, Unlock, More notes or the turnaround
+has the riddim playing as the dials say, until the next. "This track:"
+says "a freer bass", "the bass unlocks" or "stays locked", "extra bass
+notes" or "no extra bass notes". Test:
+`house::the_bass_wanders_between_tracks`.
 
 The plan's label says ", its end on another note" and ", a turnaround
 bar" on the blocks that have them. Tests: `tests/suite/bassline.rs`;

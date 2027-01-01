@@ -12,6 +12,7 @@
 # From the A/B page (2026-12-30, Eli's answers; ab/THESES.md has each): Lead phrasing 70% from 80 (q020: "maybe slightly less").
 # Spread (Eli, 2026-12-31: 50% on the four presets he was asked, then 'add spread to the other presets yes'): x_spread 0.5. Not heard on this preset.
 # Extended from his answers (Eli, 2027-01-01: 'going by what i've already chosen, you can extend those choices for me', then 'yes do it'): Ping-pong 65% (q252, q253: Wander keeps it at 50 to 80); Spotlights on (q266 to q268); Movement 50% (q257); the collage at 50% (q239, q240; heard only with recordings); Wildcard 50% (half the tracks get one surprise he has said yes to). Each was 0 here. By the agent, from his yeses on two genres; not heard on this preset.
+# 2027-01-01, extended from what he chose on two genres or more (q293 to q347), not heard here: Free bass at full, the turnaround every fourth bar, More notes to 15 under Wander.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -228,7 +229,10 @@ tvocals.send_spring: -60.0
 x_arc: 0.5
 x_aux_catch: 0.0
 x_b2_bass: 0.0
+x_bass_free: 1.0
+x_bass_notes: 0.15
 x_bass_throw: 0.12
+x_bass_turn: 1.0
 x_between: 0.5
 x_brake: 0.05
 x_causal: 1.0

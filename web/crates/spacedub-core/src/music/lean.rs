@@ -229,6 +229,59 @@ pub fn lean_feel(day: i64, k: usize, x: f64, skip: &BTreeSet<usize>, feel: &Feel
     out
 }
 
+/// The place of the bass's own wander in what a hand holds (`lean.hand`):
+/// after the lean's, the wander's, the wildcard's and the pools'.
+pub const BASS_AT: usize = LEAN_N + WANDER_N + WILD.len() + POOL.len();
+/// The dials that make a track's bass the hand's when one is moved.
+pub const BASS_KEYS: [&str; 6] = ["feel_restless", "feel_melodic", "x_subject", "x_bass_unlock", "x_bass_notes", "x_bass_turn"];
+
+/// The bass from track to track (Eli, 2027-01-01, q293 to q305: "c is
+/// cool but this should all also wander between tracks", "wander to 40
+/// max"). Two things, each a function of the day and the riddim's place
+/// in it, and each leaving the riddim as it was at 0:
+///
+/// Free bass (`x_bass_free`): a track takes a place between the preset's
+/// bass and a free one (Restless and Melodic full, no subject), as far
+/// along as the dial times the track's number.
+///
+/// Wander (`x_wander`): Unlock and More notes are ceilings. A track
+/// takes a place between nothing and where the hand left each; and one
+/// track in three has no turnaround bar (`x_bass_turn`).
+///
+/// A hand that moves one of `BASS_KEYS` on a riddim has that riddim's
+/// bass as the dials say (`BASS_AT` in `skip`). `bassWander` in desk.scd.
+pub fn bass_wander(day: i64, k: usize, skip: &BTreeSet<usize>, feel: &Feel) -> Feel {
+    let mut out = *feel;
+    if skip.contains(&BASS_AT) || (feel.free <= 0.0 && feel.wander < LEAN_OFF) {
+        return out;
+    }
+    let mut f = Rng::new(seed_mix(seed_mix(day_seed(day), k as f64 + 1.0), 86028121.0));
+    let (u0, u1, u2, u3) = (f.next(), f.next(), f.next(), f.next());
+    if feel.free > 0.0 {
+        let a = clip(feel.free, 0.0, 1.0) * u0;
+        out.restless = round_to(feel.restless + (a * (1.0 - feel.restless)), 0.05);
+        out.static_ = round_to(feel.static_ * (1.0 - a), 0.05);
+        out.subject = round_to(feel.subject * (1.0 - a), 0.05);
+    }
+    if feel.wander >= LEAN_OFF {
+        let w = clip(feel.wander, 0.0, 1.0);
+        out.unlock = round_to(feel.unlock * (1.0 - (w * (1.0 - u1))), 0.05);
+        out.notes = round_to(feel.notes * (1.0 - (w * (1.0 - u2))), 0.05);
+        // (The turnaround bar is every eighth bar or every fourth by
+        // where the dial is, so it does not scale: one track in three
+        // is without it.)
+        if u3 < w / 3.0 {
+            out.turn = 0.0;
+        }
+    }
+    out
+}
+
+/// A riddim's feel: the lean in, then the bass's own wander.
+pub fn track_feel(day: i64, k: usize, x: f64, skip: &BTreeSet<usize>, feel: &Feel) -> Feel {
+    bass_wander(day, k, skip, &lean_feel(day, k, x, skip, feel))
+}
+
 // ---- Wander (`x_wander`, `x_wander_move`) ----------------------------
 //
 // Eli, 2026-12-30, after seventy answers on the A/B page (ab/THESES.md,
@@ -467,7 +520,7 @@ impl Controller {
     /// What a hand has taken of the clock's seven on a riddim.
     pub fn lean_skip(&self, day: i64, k: usize) -> BTreeSet<usize> {
         if self.lean.hand_at == Some((day, k)) {
-            self.lean.hand.iter().copied().filter(|i| *i < LEAN_FEEL).collect()
+            self.lean.hand.iter().copied().filter(|i| *i < LEAN_FEEL || *i == BASS_AT).collect()
         } else {
             BTreeSet::new()
         }
@@ -482,7 +535,8 @@ impl Controller {
         let at = (0..LEAN_N).find(|i| lean_dial(*i).key == key);
         let wat = (0..WANDER_N).find(|j| WANDER[*j].key == key).map(|j| LEAN_N + j);
         let pat = (0..POOL.len()).find(|j| POOL[*j].0 == key).map(|j| LEAN_N + WANDER_N + WILD.len() + j);
-        for i in [at, wat, pat].into_iter().flatten() {
+        let bat = BASS_KEYS.contains(&key.as_str()).then_some(BASS_AT);
+        for i in [at, wat, pat, bat].into_iter().flatten() {
             if self.lean.cur.is_some() {
                 if self.lean.hand_at != self.lean.cur {
                     self.lean.hand_at = self.lean.cur;
@@ -726,6 +780,19 @@ impl Controller {
             } else {
                 let ld = lean_dial(i);
                 words.push(if v > c { ld.more } else { ld.less });
+            }
+        }
+        // (The bass's own wander, from the riddim as it was written.)
+        if let (true, Some(_), Some(f)) = (lean, pick.dk, pick.riddim.feel.as_ref()) {
+            let base = self.station_feel(pick.start).unwrap_or_else(|| self.feel_now());
+            if base.free > 0.0 && f[4] >= base.restless + 0.25 {
+                words.push("a freer bass");
+            }
+            if base.wander >= LEAN_OFF && base.unlock > 0.0 {
+                words.push(if f[19] > 0.0 { "the bass unlocks" } else { "the bass stays locked" });
+            }
+            if base.wander >= LEAN_OFF && base.notes > 0.0 {
+                words.push(if f[20] > 0.0 { "extra bass notes" } else { "no extra bass notes" });
             }
         }
         self.lean.text = words.join(", ");

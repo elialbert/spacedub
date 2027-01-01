@@ -128,11 +128,13 @@ PERF 7.85415 hat amp 0.12417 decay 0.01311 phaser 0.0 phHz 7796.26927 crunch 0.7
 PERF 7.97327 hat amp 0.20858 decay 0.01965 phaser 0.0 phHz 8085.41028 crunch 0.70668 deep 0.58378 organic 0.46594
 PERF 7.96235 skank amp 0.28262 freqs 261.62557/329.62756/391.99544/440.0 crunch 0.70668 deep 0.58378 organic 0.46594
 PERF 7.96671 perc mode 1.0 freq 2349.31814 decay 0.03693 amp 0.15656 pan 0.65461
-PERF 8.10796 bass freq 97.99886 from 97.99886 slide 0.03 dur 0.13274 amp 0.32147 deep 0.58377 attack 0.004 pres 0.603 tone 0.2 shape 0.0 rel -1.0 tail 0.0
+PERF 8.10796 bass freq 97.99886 from 97.99886 slide 0.03 dur 0.23149 amp 0.32147 deep 0.58377 attack 0.004 pres 0.603 tone 0.2 shape 0.0 rel 0.03 tail 0.0
 PERF 8.10796 growl freq 97.99886 from 97.99886 slide 0.03 dur 0.13274 tail 0.0 amp 0.06561 attack 0.004 pulseHz 7.53333 ghost 0.0 shape 0.0 open 0.24948 res 0.00624 grit 0.0948 pulse 0.0 pluck 0.32409 string 0.30858 inharm 0.0 tremor 0.0 swell 0.0 bloom 0.0 fold 0.45
 PERF 8.10796 perc mode 2.0 freq 532.08828 decay 0.04672 amp 0.19109 pan -0.6
 PERF 8.24334 hat amp 0.28449 decay 0.01963 phaser 0.0 phHz 8634.97618 crunch 0.70655 deep 0.58375 organic 0.46568
 PERF 8.23009 organ amp 0.25122 dur 0.06471 freqs 195.99772/220.0/261.62557 crunch 0.70655 deep 0.58375 organic 0.46568
+PERF 8.37345 bass freq 38.89087 from 38.89087 slide 0.03 dur 0.09874 amp 0.26474 deep 0.58374 attack 0.004 pres 0.603 tone 0.2 shape 0.0 rel 0.03 tail 0.0
+PERF 8.37345 growl freq 38.89087 from 38.89087 slide 0.03 dur 0.09956 tail 0.0 amp 0.05406 attack 0.004 pulseHz 7.53333 ghost 0.0497 shape 0.0 open 0.24955 res 0.00652 grit 0.0948 pulse 0.0 pluck 0.32402 string 0.30848 inharm 0.0 tremor 0.0 swell 0.0 bloom 0.0 fold 0.45
 PERF 8.37567 perc mode 1.0 freq 880.0 decay 0.02396 amp 0.13177 pan 0.51442
 PERF 8.49558 bass freq 43.65353 from 43.65353 slide 0.03 dur 1.19469 amp 0.3782 deep 0.58373 attack 0.004 pres 0.603 tone 0.2 shape 0.0 rel -1.0 tail 0.0
 PERF 8.49558 growl freq 43.65353 from 43.65353 slide 0.03 dur 1.19469 tail 0.0 amp 0.07725 attack 0.004 pulseHz 7.53333 ghost 0.0497 shape 0.0 open 0.24958 res 0.00666 grit 0.0948 pulse 0.0 pluck 0.32399 string 0.30843 inharm 0.0 tremor 0.0 swell 0.0 bloom 0.0 fold 0.45

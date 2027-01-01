@@ -20,6 +20,7 @@
 # The space chopper (Eli, 2027-01-01, of q254 'a sweet technique and we need a lot more of it' and q255 '25-50 range': 'extend those choices for me'): x_space_chop 0.4 (was 0), which Wander keeps between 25% and 50% a track. Extended by the agent from berlin chord and psydub; not heard on this preset.
 # Extended from his answers (Eli, 2027-01-01: 'going by what i've already chosen, you can extend those choices for me', then 'yes do it'): Glitch catch on (q259, q260); Spotlights on (q266 to q268); Movement 50% (q257); the collage at 50% (q239, q240; heard only with recordings); Wildcard 50% (half the tracks get one surprise he has said yes to). Each was 0 here. By the agent, from his yeses on two genres; not heard on this preset.
 # The crash's bell on a quarter of the drops (2027-01-01, Eli: "the bell sound at the peak of drops in eg house genres is too common"): x_crash_bell 0.25. The crash's noise and the heavier kick are on every drop as before; at 1 the bell is too. Not heard.
+# 2027-01-01, his answers of the morning (q295, q298, q304, q308, q314): Free bass at full, Unlock to 50 and More notes to 20 under Wander, the turnaround every fourth bar, organ house and deep sub as styles a track may draw (not the offbeat pump).
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -77,6 +78,8 @@ echo.time: 0.31
 echo.width: 0.85
 echo.wow: 0.08
 feel_bass: 11.0
+feel_bass_b: 12.0
+feel_bass_c: 13.0
 feel_crunch: 0.25
 feel_deep: 0.3
 feel_melodic: 0.2
@@ -236,9 +239,13 @@ tvocals.send_spring: -60.0
 x_arc: 0.8
 x_aux_catch: 0.3
 x_b2_bass: 0.0
+x_bass_free: 1.0
 x_bass_kind: 0.5
 x_bass_layer: 0.75
+x_bass_notes: 0.2
 x_bass_throw: 0.14
+x_bass_turn: 1.0
+x_bass_unlock: 0.5
 x_between: 0.5
 x_brake: 0.2
 x_breakdown: 0.5

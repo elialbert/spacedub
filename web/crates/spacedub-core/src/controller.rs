@@ -197,7 +197,7 @@ pub const ST_SKIP: [&str; 4] = ["band_hand", "cond_auto", "tape_bpm", "echo.time
 /// the melodica, the sigh, the horn and the drone.
 pub const PUMPED: [usize; 7] = [6, 7, 8, 9, 11, 13, 14];
 /// The dials that write the notes: (the generator's name, the desk's).
-pub const ST_FEEL: [(&str, &str); 26] = [
+pub const ST_FEEL: [(&str, &str); 27] = [
     ("slow", "feel_slow"),
     ("sparse", "feel_sparse"),
     ("static", "feel_melodic"),
@@ -224,6 +224,7 @@ pub const ST_FEEL: [(&str, &str); 26] = [
     ("chords", "x_chords_more"),
     ("bass_b", "feel_bass_b"),
     ("bass_c", "feel_bass_c"),
+    ("bass_d", "feel_bass_d"),
 ];
 
 pub fn jstr(s: &str) -> String {
@@ -869,18 +870,18 @@ impl Controller {
             return None;
         }
         let x = self.night_at(t);
-        let mut v = [0.0; 26];
+        let mut v = [0.0; 27];
         for (i, (name, key)) in ST_FEEL.iter().enumerate() {
             let id = self.desk.id(key);
             let mix = self.station_mix(id, x);
-            v[i] = round_to(if *name == "static" { crate::prng::feel_flip(mix) } else { mix }, if *name == "bass" || *name == "four_floor" || *name == "dancehall" || *name == "house_bpm" || *name == "bass_b" || *name == "bass_c" { 1.0 } else { 0.05 });
+            v[i] = round_to(if *name == "static" { crate::prng::feel_flip(mix) } else { mix }, if *name == "bass" || *name == "four_floor" || *name == "dancehall" || *name == "house_bpm" || *name == "bass_b" || *name == "bass_c" || *name == "bass_d" { 1.0 } else { 0.05 });
         }
         // (A tempo pin rides in House tempo's slot, as `feel_now` has it.)
         let pin = self.station_mix(self.desk.id("x_tempo_pin"), x);
         if pin >= 60.0 {
             v[14] = crate::prng::round1(pin);
         }
-        Some(crate::music::riddim::Feel { slow: v[0], sparse: v[1], static_: v[2], bass: v[3], restless: v[4], phrygian: v[5], offbeat: v[6], phrase4: v[7], poly: v[8], four_floor: v[9], fast: v[10], dancehall: v[11], short: v[12], subject: v[13], house_bpm: v[14], gap: v[15], major: v[16], steppers: v[17], ab: v[18], unlock: v[19], notes: v[20], notes_kind: v[21], turn: v[22], chords: v[23], bass_b: v[24], bass_c: v[25] })
+        Some(crate::music::riddim::Feel { slow: v[0], sparse: v[1], static_: v[2], bass: v[3], restless: v[4], phrygian: v[5], offbeat: v[6], phrase4: v[7], poly: v[8], four_floor: v[9], fast: v[10], dancehall: v[11], short: v[12], subject: v[13], house_bpm: v[14], gap: v[15], major: v[16], steppers: v[17], ab: v[18], unlock: v[19], notes: v[20], notes_kind: v[21], turn: v[22], chords: v[23], bass_b: v[24], bass_c: v[25], bass_d: v[26], free: round_to(self.station_mix(self.desk.id("x_bass_free"), x), 0.05), wander: round_to(self.station_mix(self.desk.id("x_wander"), x), 0.05) })
     }
 
     // ---- outside sound ---------------------------------------------------

@@ -62,7 +62,10 @@ fn each_of_the_five_is_heard_and_keeps_the_sub() {
     for (base, key, cond, bar, secs) in cases {
         let mut on: Vec<(&str, f64)> = base.to_vec();
         on.push((key, 1.0));
-        let a = clip("techno", base, cond, bar, secs);
+        // (Techno has some of the five up since 2027-01-01.)
+        let mut off: Vec<(&str, f64)> = base.to_vec();
+        off.push((key, 0.0));
+        let a = clip("techno", &off, cond, bar, secs);
         let b = clip("techno", &on, cond, bar, secs);
         let far = apart(&a, &b);
         let pk = db(b.0.iter().chain(b.1.iter()).fold(0.0f32, |m, v| m.max(v.abs())) as f64);

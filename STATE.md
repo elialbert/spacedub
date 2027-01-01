@@ -350,16 +350,23 @@ sound at the peak of drops in eg house genres is too common".
 
 ## Next
 
-First: q286 to q305 are answered (2027-01-01, morning; the last
-section of `ab/THESES.md` has each) and nothing of them is in a preset
-yet. He wants the bass's new dials to wander between tracks up to
-ceilings he named, which Wander cannot do yet: build that, then his
-numbers. Also from them: `eski grime v2` gets `x_vocode_mute` 0,
-`acid throat`'s lead wanders between three, and the fakeout loses the
-bass note at its front (and q291's two clips sounded the same to him:
-look at why). Then his answers to q306 to q347 (the rest of the bass's
-notes, the chopper on two presets, the five), into
-the presets by what he says. A "yes" to the chopper on a preset is
+The A/B queue is empty: q286 to q347 are answered (2027-01-01,
+morning) and in the presets, with the bass's wander built for them
+(`x_bass_free`, Wander on Unlock, More notes and the turnaround,
+`feel_bass_d`; `spec.md`, "More variety in the bass's notes"; the
+last two sections of `ab/THESES.md` have every answer, what went into
+which preset, what was extended to the families and the agent's
+guesses). 37 presets changed, none heard. The live engine was off
+(`state/off`) and loads it at his next Start.
+
+First, from those answers, not built: the fakeout without the bass
+note at its front (q291: the rebuild went the wrong way, and the two
+clips sounded the same to him, which wants looking at); dubstep's
+bass overhauled, "more driven and dirty without being overdriven to
+static. more complex" (q311); bass styles changing within a track
+(q314); passing notes between chords that share a note (q310); the
+chopper moving more inside a track (q319). Then questions on what
+was extended without his ear. A "yes" to the chopper on a preset is
 `x_space_chop` 0.4 there: the wander keeps it between 25 and 50.
 
 Then the A/B session prepared at the top of `ab/THESES.md` ("Next

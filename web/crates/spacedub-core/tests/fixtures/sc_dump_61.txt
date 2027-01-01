@@ -321,20 +321,20 @@ DUMP plan 1 grime bass, B dyn 1 lean -1 off [  ] | 0.0:0.0:1.5:1.0:0.0 3.0:12.0:
 DUMP plan 2 grime bass, A dyn 1 lean 3 off [  ] | 0.0:0.0:1.5:1.0:0.0 3.0:0.0:2.0:0.88:0.0 /  | mid 
 DUMP plan 3 grime bass, B dyn 1 lean 3 off [ stab ] | 0.0:0.0:1.5:1.0:0.0 3.0:12.0:2.0:0.88:2.0 /  | mid 
 DUMP plan 4 grime bass, A dyn 1.05 lean 3 off [ stab ] | 0.0:0.0:1.5:1.0:0.0 3.0:0.0:2.0:0.88:0.0 /  | mid 
-DUMP plan 5 grime bass, B dyn 1.05 lean 3 off [ stab ] | 0.0:0.0:1.5:1.0:0.0 3.0:12.0:2.0:0.88:2.0 /  | mid 
+DUMP plan 5 grime bass, B dyn 1.05 lean 3 off [ stab ] | 0.0:0.0:1.5:1.0:0.0 3.0:12.0:2.0:0.88:2.0 / 15.0:-1.0:0.75:0.7:0.0 | mid 
 DUMP plan 6 grime bass, A dyn 1.05 lean 3 off [ stab ] | 0.0:0.0:2.0:1.0:0.0 10.0:0.0:1.5:0.88:0.0 13.0:0.0:1.5:0.95:0.0 /  | mid 
 DUMP plan 7 grime bass, B dyn 1.05 lean 0 off [ stab ] | 2.0:0.0:2.0:1.0:0.0 10.0:0.0:1.5:0.88:0.0 13.0:0.0:1.5:0.95:0.0 /  | mid 
 DUMP plan 8 grime bass, A dyn 0.8 lean 0 off [ stab, organ ] | 0.0:0.0:2.0:1.0:0.0 10.0:0.0:1.5:0.88:0.0 13.0:0.0:1.5:0.95:0.0 /  | mid 
 DUMP plan 9 grime bass, B dyn 0.8 lean 0 off [ stab, organ ] | 0.0:0.0:2.0:1.0:0.0 /  | mid 
-DUMP plan 10 grime bass, A dyn 0.8 lean 4 off [ stab, organ ] | 0.0:0.0:2.0:1.0:0.0 10.0:0.0:1.5:0.88:0.0 13.0:0.0:1.5:0.95:0.0 /  | mid 
-DUMP plan 11 grime bass, B dyn 0.8 lean 4 off [ stab, organ ] | 0.0:0.0:2.0:1.0:0.0 /  | mid 
-DUMP plan 12 grime bass, A dyn 1 lean 4 off [ stab, organ ] | 0.0:0.0:2.0:1.0:0.0 10.0:0.0:1.5:0.88:0.0 13.0:0.0:1.5:0.95:0.0 /  | mid 
+DUMP plan 10 grime bass, A dyn 0.8 lean 4 off [ stab, organ ] | 0.0:0.0:2.0:1.0:0.0 10.0:0.0:1.5:0.88:0.0 13.0:0.0:1.5:0.95:0.0 / 15.0:-1.0:0.75:0.7:0.0 | mid 
+DUMP plan 11 grime bass, B dyn 0.8 lean 4 off [ stab, organ ] | 0.0:0.0:2.0:1.0:0.0 / 15.0:-1.0:0.75:0.7:0.0 | mid 
+DUMP plan 12 grime bass, A dyn 1 lean 4 off [ stab, organ ] | 0.0:0.0:2.0:1.0:0.0 10.0:0.0:1.5:0.88:0.0 13.0:0.0:1.5:0.95:0.0 / 15.0:-1.0:0.75:0.7:0.0 | mid 
 DUMP plan 13 grime bass, B dyn 1 lean 4 off [ stab, organ ] | 0.0:0.0:2.0:1.0:0.0 /  | mid 
 DUMP plan 14 grime bass, A, an old phrase back dyn 1 lean 4 off [ stab, organ ] | 0.0:0.0:2.0:1.0:0.0 10.0:0.0:1.5:0.88:0.0 13.0:0.0:1.5:0.95:0.0 /  | mid 
 DUMP plan 15 grime bass, B, an old phrase back dyn 1 lean 4 off [ stab, organ ] | 0.0:0.0:2.0:1.0:0.0 /  | mid 
 DUMP plan 16 grime bass, A dyn 1 lean 4 off [ stab, organ ] | 0.0:0.0:1.5:1.0:0.0 3.0:10.0:2.0:0.88:0.0 /  | mid 
 DUMP plan 17 grime bass, B dyn 1.05 lean 3 off [ stab, organ ] | 0.0:0.0:1.5:1.0:0.0 3.0:12.0:2.0:0.88:2.0 /  | mid 
-DUMP plan 18 grime bass, A dyn 1.05 lean 3 off [ stab, organ ] | 0.0:0.0:1.5:1.0:0.0 3.0:10.0:2.0:0.88:0.0 /  | mid 
+DUMP plan 18 grime bass, A dyn 1.05 lean 3 off [ stab, organ ] | 0.0:0.0:1.0:1.0:0.0 1.0:5.0:1.0:0.57:0.0 3.0:10.0:2.0:0.88:0.0 /  | mid 
 DUMP plan 19 grime bass, B dyn 1.05 lean 3 off [ stab, organ ] | 0.0:0.0:1.5:1.0:0.0 3.0:12.0:2.0:0.88:2.0 /  | mid 
 DUMP plan 20 grime bass, A dyn 0.8 lean 3 off [ stab, organ ] | 0.0:0.0:1.5:1.0:0.0 3.0:10.0:2.0:0.88:0.0 /  | mid 
 DUMP plan 21 grime bass, B dyn 0.8 lean 3 off [ stab, organ ] | 0.0:0.0:1.5:1.0:0.0 3.0:12.0:2.0:0.88:2.0 /  | mid 
@@ -343,7 +343,7 @@ DUMP plan 23 grime bass, B dyn 0.8 lean 1 off [ organ ] | 0.0:0.0:1.5:1.0:0.0 3.
 DUMP plan 24 grime bass, A dyn 0.95 lean 1 off [ organ ] | 0.0:0.0:1.5:1.0:0.0 3.0:10.0:2.0:0.88:0.0 /  | mid 
 DUMP plan 25 grime bass, B dyn 0.95 lean 1 off [ organ ] | 0.0:0.0:1.5:1.0:0.0 3.0:12.0:2.0:0.88:2.0 /  | mid 
 DUMP plan 26 grime bass, A dyn 0.95 lean 1 off [ organ ] | 0.0:0.0:2.0:1.0:0.0 10.0:0.0:1.5:0.88:0.0 13.0:0.0:1.5:0.95:0.0 /  | mid 
-DUMP switch 0 | 0.0:0.0:1.5:1.0:0.0 3.0:12.0:2.0:0.88:2.0 / 
+DUMP switch 0 | 0.0:0.0:1.5:1.0:0.0 3.0:12.0:2.0:0.88:2.0 / 15.0:-1.0:0.75:0.7:0.0
 DUMP switch 1 | 0.0:0.0:2.0:1.0:0.0 / 
 DUMP switch 2 | 0.0:0.0:1.5:1.0:0.0 3.0:12.0:2.0:0.88:2.0 / 
 DUMP switch 3 | 0.0:0.0:2.0:1.0:0.0 / 
@@ -378,6 +378,7 @@ DUMP gesture news mc  648-672   0.5726860815532 0.12984265439671
 DUMP gesture throw mc to echo news.throw_echo 662-676    
 DUMP gesture swell chords phaser swell x_phase_chords 672-704  0.52  
 DUMP gesture throw roll to echo snare.throw_echo 702-705    
+DUMP gesture throw growl to echo growl.throw_echo 766-769    
 DUMP gesture set kick thinned kick.hpf 815-821    
 DUMP gesture throw kick to echo kick.throw_echo 815-818    
 DUMP gesture smear smear  816-832  0.5  
@@ -446,7 +447,6 @@ DUMP gesture runaway runaway  1768-1792
 DUMP gesture set kick thinned kick.hpf 1775-1781    
 DUMP gesture throw kick to spring kick.throw_spring 1775-1778    
 DUMP gesture swell hat phaser swell x_phase_hat 1792-1856  0.76  
-DUMP gesture ghost snare ghost  1815-1820    
 DUMP gesture throw snare to chamber snare.throw_chamber 1815-1818    
 DUMP gesture stripsweep snare sweep snare.hpf 1856-1920  791.61967783724  
 DUMP gesture news mc  1888-1912   0.53280196689665 0.88374406838964
@@ -454,7 +454,6 @@ DUMP gesture set kick thinned kick.hpf 1935-1941
 DUMP gesture throw kick to spring kick.throw_spring 1935-1938    
 DUMP gesture stripsweep stab sweep stab.hpf 1984-2048  2384.4773834917  
 DUMP gesture throw hat to spring hat.throw_spring 2001-2004    
-DUMP gesture ghost hat ghost  2005-2010    
 DUMP gesture news mc  2008-2032   0.003033881077093 0.44847347235702
 DUMP gesture throw mc to echo news.throw_echo 2022-2036    
 DUMP gesture news mc  2028-2052   0.37303388107709 0.19761585790553
@@ -464,6 +463,7 @@ DUMP gesture throw roll to echo snare.throw_echo 2108-2113
 DUMP gesture news headline  2112-2160   0.87472538271673 
 DUMP gesture stripsweep snare sweep snare.hpf 2144-2176  2112.9786289287  
 DUMP gesture reveal hand drums  2176-2304   0.72409069199306 
+DUMP gesture ghost snare ghost  2183-2188    
 DUMP gesture throw snare to chamber snare.throw_chamber 2183-2186    
 DUMP gesture throw feed snare.throw_echo 2224-2235    
 DUMP gesture mute bassdrop  2240-2368 [ bass, growl, mid ]   
@@ -484,7 +484,6 @@ DUMP gesture throw kick to echo kick.throw_echo 2367-2370
 DUMP gesture set kick thinned kick.hpf 2399-2405    
 DUMP gesture throw kick to spring kick.throw_spring 2399-2402    
 DUMP gesture reveal voice  2432-2560   0.76235427230706 
-DUMP gesture ghost snare ghost  2439-2444    
 DUMP gesture throw snare to chamber snare.throw_chamber 2439-2442    
 DUMP gesture news mc  2440-2464   0.69142512590225 0.78225242755481
 DUMP gesture set kick thinned kick.hpf 2447-2453    
@@ -539,5 +538,5 @@ DUMP lean bass_presence 0.663
 DUMP lean x_kit 0.971
 DUMP lean x_gate 0.102
 DUMP lean x_warm_crunch 0.323
-DUMP this track: less machine in the drums, crunchier, a harder crunch, less metal in the chords, less gated room, more bass presence
+DUMP this track: less machine in the drums, crunchier, a harder crunch, less metal in the chords, less gated room, more bass presence, extra bass notes
 DUMP end

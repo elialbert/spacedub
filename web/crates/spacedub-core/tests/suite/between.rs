@@ -118,7 +118,7 @@ fn at_nought_nothing_moves() {
         for (x, y) in a.iter().zip(b.iter()) {
             assert!(x.riddim.seed == y.riddim.seed && x.riddim.feel == y.riddim.feel && x.start == y.start, "{}", preset);
         }
-        let mut s = Sim::new(preset, &[("x_between", 0.0), ("x_wander", 0.0), ("x_wander_move", 0.0)], U0);
+        let mut s = Sim::new(preset, &[("x_between", 0.0), ("x_wander", 0.0), ("x_wander_move", 0.0), ("x_bass_free", 0.0)], U0);
         let before: Vec<f64> = s.c.desk.values.clone();
         s.run(2.0);
         assert!(s.c.lean.map.is_empty() && s.c.lean.text.is_empty());
@@ -134,8 +134,8 @@ fn at_nought_nothing_moves() {
 #[test]
 fn the_three_rules_and_how_far() {
     for preset in PRESETS {
-        let c0 = machine(preset, &[("x_between", 0.0), ("x_wander", 0.0), ("x_wander_move", 0.0)]);
-        let c = machine(preset, &[("x_between", 1.0), ("x_wander", 0.0), ("x_wander_move", 0.0)]);
+        let c0 = machine(preset, &[("x_between", 0.0), ("x_wander", 0.0), ("x_wander_move", 0.0), ("x_bass_free", 0.0)]);
+        let c = machine(preset, &[("x_between", 1.0), ("x_wander", 0.0), ("x_wander_move", 0.0), ("x_bass_free", 0.0)]);
         let plain = c0.day_list(U0);
         let list = c.day_list(U0);
         // The timetable is the preset's: no riddim's length or tempo moves.
@@ -148,6 +148,11 @@ fn the_three_rules_and_how_far() {
             let f = e.riddim.feel.unwrap();
             // What is not of the clock's seven is the preset's.
             for j in [0, 3, 5, 9, 10, 11, 12, 14, 15, 16, 17, 18] {
+                // (The bass style is the track's where the preset gives it
+                // others to draw: `feel_bass_b` and after.)
+                if j == 3 && (base.bass_b + base.bass_c + base.bass_d) > 0.0 {
+                    continue;
+                }
                 assert_eq!(f[j], base.key()[j], "{}: the feel's {} moved", preset, j);
             }
             // (A pool's draw, a lead or a palette for the track, is not
@@ -271,7 +276,7 @@ fn the_hand_keeps_its_place() {
 
 #[test]
 fn a_preset_loaded_leans_at_once() {
-    let mut s = Sim::new("black ark", &[("x_between", 0.0), ("x_wander", 0.0), ("x_wander_move", 0.0)], U0);
+    let mut s = Sim::new("black ark", &[("x_between", 0.0), ("x_wander", 0.0), ("x_wander_move", 0.0), ("x_bass_free", 0.0)], U0);
     s.run(1.0);
     assert!(s.leans().is_empty());
     s.c.p("x_between", 1.0);

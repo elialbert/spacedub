@@ -2,6 +2,7 @@
 # A playground (MORE_CREATIVE_SOUNDS.md): acid warehouse with the throat on an ostinato that evolves, in Hijaz, a chopped space and movement between the speakers.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # The crash's bell on a quarter of the drops (2027-01-01, Eli: "the bell sound at the peak of drops in eg house genres is too common"): x_crash_bell 0.25. The crash's noise and the heavier kick are on every drop as before; at 1 the bell is too. Not heard.
+# 2027-01-01, his answers of the morning (q292): the lead wanders between the throat, the chaos horn and the subharmonium, not the eski zap.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.0
@@ -256,6 +257,8 @@ x_lead_feel: 0.4
 x_lead_style: 0.25
 x_lead_voice: 0.0
 x_lead_weird: 0.42
+x_lead_weird_b: 0.1
+x_lead_weird_c: 0.6
 x_mc: 0.65
 x_melodica: 0.6
 x_melodica_mellow: 0.7

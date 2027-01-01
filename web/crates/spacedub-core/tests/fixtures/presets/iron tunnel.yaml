@@ -2,6 +2,7 @@
 # A playground (MORE_CREATIVE_SOUNDS.md): dark rumble with bowed metal in fog calls, singing drums, the drums talking through the vocoder, the stereo and volume stories, and effects that listen.
 # Story (2026-12-28): one main drop a track; the starting values of STORY_PLAN.md, section 8. Not heard.
 # The crash's bell on a quarter of the drops (2027-01-01, Eli: "the bell sound at the peak of drops in eg house genres is too common"): x_crash_bell 0.25. The crash's noise and the heavier kick are on every drop as before; at 1 the bell is too. Not heard.
+# 2027-01-01, his answers of the morning (q338): the bass ripples the tunnel and the phaser.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.4
@@ -256,6 +257,7 @@ x_lead_style: 0.55
 x_lead_synth: 0.6
 x_lead_voice: 0.0
 x_lead_weird: 0.25
+x_listen_ripple: 1.0
 x_mc: 0.15
 x_melodica: 0.6
 x_melodica_mellow: 0.7

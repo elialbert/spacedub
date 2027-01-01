@@ -5,6 +5,31 @@ section here has been heard and answered, it moves to
 [`LISTENING_ARCHIVE.md`](LISTENING_ARCHIVE.md), which has everything up to
 2026-12-30.
 
+## 2027-01-01: the bass from track to track (after q286 to q347)
+
+Your answers are in the presets, and the wandering you asked for is
+built. Listen to **techno** first, then tech house and dub plate, over
+several tracks (Skip moves on). "This track:" says what the bass drew:
+"a freer bass", "the bass unlocks", "extra bass notes", or that it
+stayed locked or has none.
+
+- **Free bass** (Dials, Bass): each track is somewhere between the
+  preset's bass and the free one you liked in q293. At 100% some
+  tracks are as before and some wholly free.
+- **Unlock and More notes are ceilings** with Wander on: a track has
+  from none up to the number you gave (techno 35 and 25, tech house
+  50 and 20, dub plate 40, steppers and dubstep 15, darkpsy 20).
+- **The turnaround every fourth bar** on two tracks in three, and
+  **other bass styles** on some tracks (techno: offbeat pump, rolling
+  16ths, dark gallop; tech house: organ house, deep sub; dubstep and
+  steppers as you chose).
+- Extended without your ear to the roots dub, house, techno and
+  dubstep lists: Free bass, the turnaround, More notes to 15, Unlock
+  to 20. Say if any of it is too much anywhere.
+
+Not built yet: the fakeout without that bass note, dubstep's bass
+overhaul, styles changing inside a track.
+
 ## 2027-01-01: the bell, and a sweep for bugs
 
 **In the browser version, choose your preset once more.** Until today

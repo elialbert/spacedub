@@ -320,30 +320,30 @@ DUMP plan 0 wobble bass dyn 1 lean -1 off [  ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:
 DUMP plan 1 wobble bass dyn 1 lean -1 off [  ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
 DUMP plan 2 wobble bass dyn 1 lean 3 off [  ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
 DUMP plan 3 wobble bass dyn 1 lean 3 off [ stab ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
-DUMP plan 4 wobble bass dyn 1.05 lean 3 off [ stab ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
-DUMP plan 5 wobble bass dyn 1.05 lean 3 off [ stab ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
+DUMP plan 4 wobble bass dyn 1.05 lean 3 off [ stab ] | 0.0:0.0:15.0:1.1:0.0 15.0:1.0:0.75:0.7:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
+DUMP plan 5 wobble bass dyn 1.05 lean 3 off [ stab ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:-5.0:6.7:0.76:0.0 15.0:-1.0:0.75:0.77:0.0 | mid 
 DUMP plan 6 wobble bass dyn 1.05 lean 3 off [ stab ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
-DUMP plan 7 wobble bass dyn 1.05 lean 0 off [ stab ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
-DUMP plan 8 wobble bass dyn 0.8 lean 0 off [ stab, organ ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
+DUMP plan 7 wobble bass dyn 1.05 lean 0 off [ stab ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.0:1.0:0.0 7.0:6.0:0.75:0.53:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
+DUMP plan 8 wobble bass dyn 0.8 lean 0 off [ stab, organ ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:-5.0:6.7:0.76:0.0 | mid 
 DUMP plan 9 wobble bass dyn 0.8 lean 0 off [ stab, organ ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
-DUMP plan 10 wobble bass dyn 0.8 lean 2 off [ stab, organ ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
-DUMP plan 11 wobble bass dyn 0.8 lean 2 off [ stab, organ ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
-DUMP plan 12 wobble bass dyn 0.8 lean 2 off [ organ ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
+DUMP plan 10 wobble bass dyn 0.8 lean 2 off [ stab, organ ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 15.0:-1.0:0.75:0.77:0.0 | mid 
+DUMP plan 11 wobble bass dyn 0.8 lean 2 off [ stab, organ ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 15.0:-2.0:0.75:0.77:0.0 | mid 
+DUMP plan 12 wobble bass dyn 0.8 lean 2 off [ organ ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 15.0:-1.0:0.75:0.77:0.0 | mid 
 DUMP plan 13 wobble bass dyn 0.95 lean 2 off [ organ ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
-DUMP plan 14 wobble bass dyn 0.95 lean 2 off [ organ ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
+DUMP plan 14 wobble bass dyn 0.95 lean 2 off [ organ ] | 0.0:0.0:15.0:1.1:0.0 15.0:-2.0:0.75:0.7:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
 DUMP plan 15 wobble bass dyn 0.95 lean 1 off [ organ ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
 DUMP plan 16 wobble bass dyn 0.95 lean 1 off [ organ ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
 DUMP plan 17 wobble bass dyn 1 lean 1 off [ organ, skank ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
 DUMP plan 18 wobble bass dyn 1 lean 2 off [ organ, skank ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
 DUMP plan 19 wobble bass dyn 1 lean 2 off [ organ, skank ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
-DUMP plan 20 wobble bass dyn 1 lean 2 off [ organ, skank ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
+DUMP plan 20 wobble bass dyn 1 lean 2 off [ organ, skank ] | 0.0:0.0:15.0:1.1:0.0 15.0:-2.0:0.75:0.7:0.0 / 0.0:0.0:7.0:1.0:0.0 7.0:8.0:0.75:0.53:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
 DUMP plan 21 wobble bass dyn 1.05 lean 2 off [ organ, skank ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
-DUMP plan 22 wobble bass dyn 1.05 lean 1 off [ organ, skank ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
-DUMP plan 23 wobble bass, an old phrase back dyn 1.05 lean 1 off [ organ, skank ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
+DUMP plan 22 wobble bass dyn 1.05 lean 1 off [ organ, skank ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:-5.0:6.7:0.76:0.0 | mid 
+DUMP plan 23 wobble bass, an old phrase back dyn 1.05 lean 1 off [ organ, skank ] | 0.0:0.0:15.0:1.1:0.0 15.0:-1.0:0.75:0.7:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
 DUMP plan 24 wobble bass dyn 1.05 lean 1 off [ organ, skank ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
 DUMP plan 25 wobble bass dyn 0.8 lean 1 off [ organ, skank ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
 DUMP plan 26 wobble bass dyn 0.8 lean 2 off [ organ, skank ] | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:7.0:6.7:0.76:0.0 | mid 
-DUMP switch 0 | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:3.0:6.7:0.76:0.0
+DUMP switch 0 | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:3.0:6.7:0.76:0.0 15.0:-1.0:0.75:0.77:0.0
 DUMP switch 1 | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:12.0:6.7:0.76:0.0
 DUMP switch 2 | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:0.0:6.7:0.76:0.0
 DUMP switch 3 | 0.0:0.0:15.5:1.1:0.0 / 0.0:0.0:7.5:1.0:0.0 8.0:3.0:6.7:0.76:0.0
@@ -528,5 +528,5 @@ DUMP lean bass_presence 0.643
 DUMP lean x_reese_move 0.518
 DUMP lean x_break_grit 0.524
 DUMP lean x_warm_crunch 0.323
-DUMP this track: more squelch, more reese movement, crunchier, a harder crunch, a grittier break, less metal in the chords, more bass presence
+DUMP this track: more squelch, more reese movement, crunchier, a harder crunch, a grittier break, less metal in the chords, more bass presence, extra bass notes
 DUMP end

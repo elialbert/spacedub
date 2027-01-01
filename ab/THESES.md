@@ -1051,3 +1051,74 @@ scale; then his numbers into the five presets, and by his standing
 rule to their families. q305's "wander to 15%" is read as the kinds
 wandering too (the agent's reading: he chose none of the three).
 q306 to q320 and q338 to q347 still wait in the queue.
+
+## 2027-01-01, morning, the rest: q306 to q347, and what was built
+
+He answered the whole queue (nothing waits) and said "do the next
+buildout". Built, in both engines, none of it heard:
+
+- **Free bass** (`x_bass_free`): a track takes a place between the
+  preset's bass and q293's C (Restless and Melodic full, Subject 0).
+- **Wander reaches the bass**: Unlock and More notes are ceilings (a
+  track has from nothing to the dial), and one track in three has no
+  turnaround bar.
+- **A fourth bass style** a track may draw (`feel_bass_d`).
+
+**His answers.**
+
+- q306, which kinds of More notes on techno: "all of the above but
+  only occasionally". The kinds stay at all; the ceiling is 25.
+- Turnaround bar: every fourth bar (C) on techno ("wander"), tech
+  house ("i like"), steppers and dubstep (q307, q308, q317, q318).
+- More chords: techno "wander between"; dub plate yes, "wander. but
+  maybe passing notes when the end of one is the same as the start of
+  the next?" (not built); deep house no; dubstep: "dubstep needs more
+  work. cheesy regardless. the bass needs an overhaul. more driven and
+  dirty without being overdriven to static. more complex. then we can
+  add rare chords" (q309 to q312).
+- A second style: techno "all! wander!"; tech house "love em. wander
+  between and also within. not offbeat pump tho."; dubstep "all";
+  steppers walk and pulse, not dancehall (q313 to q316). Within a
+  track is not built.
+- Chopped space: yes at 50 on techno and tech house, "it should be
+  wandering. could even change mid track" (q319, q320). Both have it
+  at 0.4 with the wander's 25 to 50 and its movement already.
+- The ripple: yes on iron tunnel, "subtle" on techno (q338, q339).
+  The catch that spares the kick and bass: no, twice (q340, q341).
+  The relay: on acid throat "a and c are fine" (none, or the acid
+  line first); on techno the vocoder and the lead (q342, q343). Just
+  intonation: "a or b. subtle" on the swarm, no on the sigh (q344,
+  q345). The stereo story wider: yes in techno's wash and on dub
+  plate's bloom (q346, q347).
+
+**Into the presets as he said**: techno (Free bass 1, Switch-up 1,
+Unlock 0.35, More notes 0.25, turnaround 1, More chords 0.5, styles
+8, 7 and 9, `x_relay_wide` 1, `x_stereo_blooms` 1); tech house (Free
+bass 1, Unlock 0.5, More notes 0.2, turnaround 1, styles 12 and 13);
+dub plate (Free bass 1, More notes 0.4, More chords 0.5,
+`x_stereo_blooms` 1); darkpsy (Unlock 0.2); steppers (More notes
+0.15, turnaround 1, styles 5 and 3); dubstep (More notes 0.15,
+turnaround 1, styles 14, 19 and 20); iron tunnel (`x_listen_ripple`
+1); acid throat (its lead drawn among the throat, the chaos horn and
+the subharmonium); eski grime v2 (`x_vocode_mute` 0).
+
+**Extended to the families, not heard there** (a yes on two genres or
+more; only presets with Wander on and the dial at 0; each file's
+header says so): Free bass 1 on the roots dub, house and techno lists
+(23 presets); the turnaround every fourth bar on those and the
+dubstep and grime list (28); More notes to 15, the least he named,
+on the same (27); Unlock to 20 on the house, techno and psytrance
+presets with a locked bass (12).
+
+**Guesses of the agent's, to undo if wrong.** More chords at a half
+for "wander between". One track in three without the turnaround. On
+dub plate, 40 for More notes from q300, though q305 said "wander to
+15%" of the kinds. Free bass at full everywhere. The extensions'
+amounts. Not applied: "a or b" answers (acid throat's relay, just
+intonation on the swarm) stay as saved.
+
+**Asked for and not built**: the fakeout without the bass note at
+its front (q291); dubstep's bass overhauled (q311); bass styles
+changing within a track (q314); passing notes between chords that
+share a note (q310); the chopper's amount moving more inside a track
+(q319).

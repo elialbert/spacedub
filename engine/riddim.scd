@@ -273,7 +273,7 @@
 		// of its own: the riddim's length, tempo and drums are not its.
 		presetBass = asked;
 		{
-			var pool = [asked, asked] ++ [(feel[\bassB] ? 0).round.asInteger.clip(0, 20), (feel[\bassC] ? 0).round.asInteger.clip(0, 20)].select { |x| x > 0 };
+			var pool = [asked, asked] ++ [(feel[\bassB] ? 0).round.asInteger.clip(0, 20), (feel[\bassC] ? 0).round.asInteger.clip(0, 20), (feel[\bassD] ? 0).round.asInteger.clip(0, 20)].select { |x| x > 0 };
 			if(pool.size > 2) { asked = pool[(rngMake.(ctx[\seedMix].(seed, 9950)).value * pool.size).floor.asInteger.min(pool.size - 1)] };
 		}.value;
 		low = lowMidi - r[\root];  // how far below the root the sub allows

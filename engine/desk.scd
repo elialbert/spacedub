@@ -48,7 +48,7 @@
 	var stOn = false, stDay = "", stNight = "", stA, stB, stRev = 0, stX = -1, stPeriod = 86400, stPeriodOf;
 	var kindTime, kindRiddim, sendKinds, dialTable;
 	// Between tracks (`x_between`): see "between tracks" below.
-	var leanKeys, leanUp, leanDraws, leanCounts, leanChoose, leanValue, leanX, leanSkip, leanCentre, leanCompute, leanPut, leanMoved,
+	var bassAt, bassKeys, bassWander, leanKeys, leanUp, leanDraws, leanCounts, leanChoose, leanValue, leanX, leanSkip, leanCentre, leanCompute, leanPut, leanMoved,
 		riddimDials, leanNow, leanClear, leanForget, leanTook;
 	var wandKeys, wandSome, wandDraws, wandPlace, wandAt, wandX, wandCompute, wandTick, wandMap = IdentityDictionary.new;
 	var wildKeys, wildCompute, poolKeys, poolWord, poolCompute;
@@ -1761,7 +1761,7 @@
 				fourFloor: \x_four_floor, fast: \x_fast, dancehall: \x_dancehall, short: \feel_short, subject: \x_subject, gap: \feel_gap,
 				houseBpm: \x_house_bpm, major: \x_major, steppers: \x_steppers, ab: \x_grime_ab,
 				unlock: \x_bass_unlock, notes: \x_bass_notes, notesKind: \x_bass_notes_kind, turn: \x_bass_turn, chords: \x_chords_more,
-				bassB: \feel_bass_b, bassC: \feel_bass_c);
+				bassB: \feel_bass_b, bassC: \feel_bass_c, bassD: \feel_bass_d);
 			stRead = { |name|
 				var path = presetDir +/+ name ++ ".yaml", y, out;
 				if(name.notEmpty and: { File.exists(path) }) { y = path.parseYAMLFile };
@@ -1859,10 +1859,13 @@
 					var x = stNightAt.(t), out = ();
 					stFeel.keysValuesDo { |name, key|
 						out[name] = if(params[key].isNil) { ctx[\feelDefault][name] } {
-							(if(name == \static) { ctx[\feelFlip].(stMix.(key, x)) } { stMix.(key, x) }).round(if([\bass, \fourFloor, \dancehall, \houseBpm, \bassB, \bassC].includes(name)) { 1 } { 0.05 }) };
+							(if(name == \static) { ctx[\feelFlip].(stMix.(key, x)) } { stMix.(key, x) }).round(if([\bass, \fourFloor, \dancehall, \houseBpm, \bassB, \bassC, \bassD].includes(name)) { 1 } { 0.05 }) };
 					};
 					// (A tempo pin rides in House tempo's slot, as `feelNow` has it.)
 					if(params[\x_tempo_pin].notNil and: { stMix.(\x_tempo_pin, x) >= 60 }) { out[\houseBpm] = stMix.(\x_tempo_pin, x).round };
+					// (The bass from track to track, as `feelNow` has it.)
+					out[\free] = if(params[\x_bass_free].notNil) { stMix.(\x_bass_free, x).round(0.05) } { 0 };
+					out[\wander] = if(params[\x_wander].notNil) { stMix.(\x_wander, x).round(0.05) } { 0 };
 					out;
 				} { nil };
 			};
@@ -2012,7 +2015,7 @@
 			// The dial itself, in twentieths, as the clock's key has it.
 			leanX = { ((values[\x_between] ? 0)).round(0.05) };
 			// What a hand has taken of the clock's seven on a riddim.
-			leanSkip = { |day, k| if(leanHandAt == [day, k]) { leanHand.asArray.select { |i| i < 7 }.sort } { [] } };
+			leanSkip = { |day, k| if(leanHandAt == [day, k]) { leanHand.asArray.select { |i| (i < 7) or: { i == bassAt.() } }.sort } { [] } };
 			// Where the hand left a dial: its own value unless it leans.
 			// (A dial the conductor has borrowed is where it will be put
 			// back, not where the gesture has it: a wildcard's plot twist
@@ -2028,7 +2031,44 @@
 			// seven on which riddim.
 			ctx[\leanState] = {
 				var x = leanX.(), sk = if(leanHandAt.notNil) { leanSkip.(leanHandAt[0], leanHandAt[1]) } { [] };
-				if((x >= 0.025) and: { sk.notEmpty }) { [x, leanHandAt[0], leanHandAt[1], sk] } { [x, nil, nil, []] };
+				var on = (x >= 0.025) or: { (values[\x_bass_free] ? 0) > 0 } or: { (values[\x_wander] ? 0) >= 0.025 };
+				if(on and: { sk.notEmpty }) { [x, leanHandAt[0], leanHandAt[1], sk] } { [x, nil, nil, []] };
+			};
+			// The bass from track to track (Eli, 2027-01-01, q293 to q305:
+			// "c is cool but this should all also wander between tracks",
+			// "wander to 40 max"). Free bass (`x_bass_free`): a track
+			// takes a place between the preset's bass and a free one
+			// (Restless and Melodic full, no subject), as far along as the
+			// dial times the track's number. Wander (`x_wander`): Unlock
+			// and More notes are ceilings, and a track takes a place
+			// between nothing and where the hand left each. A hand that
+			// moves one of `bassKeys` on a riddim has that riddim's bass
+			// as the dials say. `bass_wander` in lean.rs.
+			bassAt = { leanKeys.size + wandKeys.size + wildKeys.size + poolKeys.size };
+			bassKeys = [\feel_restless, \feel_melodic, \x_subject, \x_bass_unlock, \x_bass_notes, \x_bass_turn];
+			bassWander = { |day, k, feel, ls|
+				var free = feel[\free] ? 0, w = feel[\wander] ? 0, out = feel;
+				var skip = if((ls[1] == day) and: { ls[2] == k }) { ls[3] } { [] };
+				if(skip.includes(bassAt.()).not and: { (free > 0) or: { w >= 0.025 } }) {
+					var mix = ctx[\seedMix], f = ctx[\rngMake].(mix.(mix.(mix.(day, 4242), k + 1), 86028121));
+					var u0 = f.value, u1 = f.value, u2 = f.value, u3 = f.value;
+					out = feel.copy;
+					if(free > 0) {
+						var a = free.clip(0, 1) * u0;
+						out[\restless] = (feel[\restless] + (a * (1 - feel[\restless]))).round(0.05);
+						out[\static] = (feel[\static] * (1 - a)).round(0.05);
+						out[\subject] = (feel[\subject] * (1 - a)).round(0.05);
+					};
+					if(w >= 0.025) {
+						w = w.clip(0, 1);
+						out[\unlock] = ((feel[\unlock] ? 0) * (1 - (w * (1 - u1)))).round(0.05);
+						out[\notes] = ((feel[\notes] ? 0) * (1 - (w * (1 - u2)))).round(0.05);
+						// (The turnaround bar does not scale: one track in
+						// three is without it.)
+						if(u3 < (w / 3)) { out[\turn] = 0 };
+					};
+				};
+				out;
 			};
 			// The feel of the k-th riddim of a day with its lean in.
 			ctx[\leanFeel] = { |day, k, feel, ls|
@@ -2045,7 +2085,7 @@
 					out[\sparse] = v[0]; out[\restless] = v[1]; out[\static] = flip.(v[2]).round(0.05);
 					out[\subject] = v[3]; out[\offbeat] = v[4]; out[\phrase4] = v[5]; out[\poly] = v[6];
 				};
-				out;
+				bassWander.(day, k, out, ls);
 			};
 			// ---- wander (`x_wander`, `x_wander_move`) ----
 			// Eli, 2026-12-30 (ab/THESES.md, T15): on the dials of tone he
@@ -2233,7 +2273,7 @@
 				var pj = poolKeys.detectIndex { |pk| pk[0] == key };
 				leanMap.removeAt(key);
 				wandMap.removeAt(key);
-				[i, wj !? { |j| leanKeys.size + j }, pj !? { |j| leanKeys.size + wandKeys.size + wildKeys.size + j }].do { |ix|
+				[i, wj !? { |j| leanKeys.size + j }, pj !? { |j| leanKeys.size + wandKeys.size + wildKeys.size + j }, if(bassKeys.includes(key)) { bassAt.() } { nil }].do { |ix|
 					if(ix.notNil and: { leanCur.notNil }) {
 						if(leanHandAt != leanCur) { leanHandAt = leanCur; leanHand = IdentitySet.new };
 						leanHand.add(ix);
@@ -2328,6 +2368,15 @@
 						if(v > c) { lk[3] } { lk[4] };
 					} } };
 				}.reject(_.isNil);
+				// (The bass's own wander, from the riddim as it was written.)
+				if(lean and: { pick[\dk].notNil } and: { pick[\riddim].notNil } and: { pick[\riddim][\feel].notNil }) {
+					var f = pick[\riddim][\feel], base = (ctx[\stationFeel] !? { |fn| fn.(pick[\start]) }) ? ctx[\feelNow].value;
+					if(((base[\free] ? 0) > 0) and: { f[4] >= (base[\restless] + 0.25) }) { words = words.add("a freer bass") };
+					if(((base[\wander] ? 0) >= 0.025) and: { (base[\unlock] ? 0) > 0 }) {
+						words = words.add(if(f[19] > 0) { "the bass unlocks" } { "the bass stays locked" }) };
+					if(((base[\wander] ? 0) >= 0.025) and: { (base[\notes] ? 0) > 0 }) {
+						words = words.add(if(f[20] > 0) { "extra bass notes" } { "no extra bass notes" }) };
+				};
 				words = words.inject([], { |acc, w| if(acc.includes(w)) { acc } { acc ++ [w] } });
 				if(lean and: { words.notEmpty } and: { words.join(", ") != leanText }) {
 					"DESK this track: % dials lean".format(words.size).postln;

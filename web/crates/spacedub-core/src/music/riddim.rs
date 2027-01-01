@@ -122,15 +122,22 @@ pub struct Feel {
     pub chords: f64,
     pub bass_b: f64,
     pub bass_c: f64,
+    /// A fourth (`feel_bass_d`: Eli, q313, "all! wander!" of three).
+    pub bass_d: f64,
+    /// The bass from track to track (`bass_wander` in lean.rs), which
+    /// the generator itself does not read: Free bass (`x_bass_free`),
+    /// and Wander (`x_wander`) for Unlock and More notes.
+    pub free: f64,
+    pub wander: f64,
 }
 impl Default for Feel {
     fn default() -> Feel {
-        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0, unlock: 0.0, notes: 0.0, notes_kind: 0.0, turn: 0.0, chords: 0.0, bass_b: 0.0, bass_c: 0.0 }
+        Feel { slow: 0.65, sparse: 0.65, static_: 0.7, bass: 0.0, restless: 0.5, phrygian: 0.2, offbeat: 0.0, phrase4: 0.0, poly: 0.0, four_floor: 0.0, fast: 0.0, dancehall: 0.0, short: 0.0, subject: 0.0, house_bpm: 0.0, gap: 1.0, major: 0.0, steppers: 0.0, ab: 0.0, unlock: 0.0, notes: 0.0, notes_kind: 0.0, turn: 0.0, chords: 0.0, bass_b: 0.0, bass_c: 0.0, bass_d: 0.0, free: 0.0, wander: 0.0 }
     }
 }
 impl Feel {
-    pub fn key(&self) -> [f64; 26] {
-        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast, self.dancehall, self.short, self.subject, self.house_bpm, self.gap, self.major, self.steppers, self.ab, self.unlock, self.notes, self.notes_kind, self.turn, self.chords, self.bass_b, self.bass_c]
+    pub fn key(&self) -> [f64; 29] {
+        [self.slow, self.sparse, self.static_, self.bass, self.restless, self.phrygian, self.offbeat, self.phrase4, self.poly, self.four_floor, self.fast, self.dancehall, self.short, self.subject, self.house_bpm, self.gap, self.major, self.steppers, self.ab, self.unlock, self.notes, self.notes_kind, self.turn, self.chords, self.bass_b, self.bass_c, self.free, self.wander, self.bass_d]
     }
 }
 
@@ -995,7 +1002,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     // twice, and the others that are up. From a generator of its own.
     let asked = {
         let mut pool = vec![preset_bass, preset_bass];
-        for v in [feel.bass_b, feel.bass_c] {
+        for v in [feel.bass_b, feel.bass_c, feel.bass_d] {
             let s = (round1(v) as i32).clamp(0, 20);
             if s > 0 {
                 pool.push(s);

@@ -161,7 +161,9 @@ fn the_flanger_sweeps_over_eight_bars() {
 fn solo(strip: &str, sets: &[(&str, f64)]) -> (Vec<f32>, Vec<f32>) {
     let mut m = repo("melodic");
     // (`melodic` has the chorus up since 2026-12-30: it starts from none.)
-    for (k, v) in [("cond_auto", 0.0), ("feel_sparse", 0.0), ("x_pad", 0.6), ("x_phase_chords", 0.0), ("x_chorus", 0.0)] {
+    // (And without the bass's wander, which it has since 2027-01-01: the
+    // riddim these levels were taken on.)
+    for (k, v) in [("cond_auto", 0.0), ("feel_sparse", 0.0), ("x_pad", 0.6), ("x_phase_chords", 0.0), ("x_chorus", 0.0), ("x_bass_free", 0.0), ("x_bass_turn", 0.0), ("x_bass_notes", 0.0)] {
         m.p(k, v);
     }
     for n in BAND.iter().chain(FX.iter()) {

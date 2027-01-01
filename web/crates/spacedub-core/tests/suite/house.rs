@@ -232,7 +232,9 @@ fn the_kicks_versions_are_all_dealt() {
 fn the_house_presets_play_house() {
     use spacedub_core::music::riddim::Skeleton;
     for (preset, style) in [("deep house", "deep sub"), ("tech house", "house roll"), ("piano house", "organ house")] {
-        let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
+        // (Without the styles a track may draw in the preset's place:
+        // tech house has two since 2027-01-01.)
+        let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0).with("feel_bass_b", 0.0).with("feel_bass_c", 0.0).with("feel_bass_d", 0.0);
         cfg.preset_name = Some(preset.to_string());
         let mut c = Controller::new(cfg);
         c.begin(0.0, 1798315200.0, 0.0);
@@ -259,4 +261,37 @@ fn the_house_presets_play_house() {
         );
         assert!(count(voice::KICK) >= 56 && count(voice::CLAP) >= 28 && count(voice::HOUSE_BASS) > 20);
     }
+}
+
+/// The bass from track to track (`bass_wander` in lean.rs): Free bass
+/// spreads the tracks between the preset's bass and a free one, and with
+/// Wander on Unlock and More notes are ceilings.
+#[test]
+fn the_bass_wanders_between_tracks() {
+    let day = |sets: &[(&str, f64)]| -> Vec<[f64; 25]> {
+        let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
+        for (k, v) in sets {
+            cfg = cfg.with(k, *v);
+        }
+        cfg.preset_name = Some("techno".to_string());
+        let mut c = Controller::new(cfg);
+        c.begin(0.0, 1798315200.0, 0.0);
+        c.day_list(1798315200.0).iter().map(|e| e.riddim.feel.unwrap()).collect()
+    };
+    let span = |d: &[[f64; 25]], i: usize| d.iter().fold((9.0f64, -9.0f64), |(a, b), f| (a.min(f[i]), b.max(f[i])));
+    let off = [("x_between", 0.0), ("x_wander", 0.0), ("x_bass_free", 0.0), ("x_bass_notes", 0.4), ("x_bass_unlock", 0.35)];
+    let d0 = day(&off);
+    // (4 Restless, 2 the generator's `static`, 13 the subject, 19 Unlock, 20 More notes.)
+    for i in [4, 2, 13, 19, 20] {
+        assert_eq!(span(&d0, i).0, span(&d0, i).1, "with both at 0 every track has the dials as they stand ({})", i);
+    }
+    let d1 = day(&[("x_between", 0.0), ("x_wander", 1.0), ("x_bass_free", 1.0), ("x_bass_notes", 0.4), ("x_bass_unlock", 0.35)]);
+    println!(
+        "{} tracks. Restless {:?} (as saved {}), static {:?} ({}), subject {:?} ({}), Unlock {:?}, More notes {:?}",
+        d1.len(), span(&d1, 4), d0[0][4], span(&d1, 2), d0[0][2], span(&d1, 13), d0[0][13], span(&d1, 19), span(&d1, 20)
+    );
+    assert!(span(&d1, 4).0 <= d0[0][4] + 0.1 && span(&d1, 4).1 >= 0.9, "Restless does not reach from the preset's to full");
+    assert!(span(&d1, 13).0 <= 0.1 && span(&d1, 13).1 >= d0[0][13] - 0.1, "the subject does not reach from the preset's to none");
+    assert!(span(&d1, 20).0 <= 0.05 && span(&d1, 20).1 >= 0.35 && span(&d1, 20).1 <= 0.4 + 1e-9, "More notes is not between nothing and its ceiling");
+    assert!(span(&d1, 19).0 <= 0.05 && span(&d1, 19).1 >= 0.3 && span(&d1, 19).1 <= 0.35 + 1e-9, "Unlock is not between nothing and its ceiling");
 }

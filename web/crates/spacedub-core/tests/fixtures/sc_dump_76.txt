@@ -308,37 +308,37 @@ DAY 305 +1419.9min 126.0 bpm 116 bars steppers in E minor (dorian) seed 19118246
 DAY 306 +1423.6min 135.0 bpm 196 bars steppers in D minor seed 960936932
 DAY 307 +1429.4min 123.0 bpm 164 bars steppers in A phrygian seed 1006768779
 DAY 308 +1434.7min 120.0 bpm 157 bars steppers in Eb minor (dorian) seed 2049320167
-DUMP riddim seed 1635178127 root 29 mode dorian bpm 148.0 bars 164 airlock 4 steppers swing 0.0 lag 0.0 chords [ [ 0, 3, 7, 10 ] ] [ 0, 0 ]
+DUMP riddim seed 1635178127 root 29 mode dorian bpm 148.0 bars 164 airlock 4 steppers swing 0.0 lag 0.0 chords [ [ 0, 3, 7, 10 ], [ 10, 14, 17, 21 ], [ 5, 9, 12, 15 ] ] [ 0, 0, 1, 2 ]
 DUMP kick 0.0:1.0 4.0:0.9 8.0:1.0 12.0:0.9
 DUMP snare 4.0:0.85:0.4 12.0:0.9:0.4 / 4.0:0.85:0.4 12.0:0.9:0.4 / 4.0:0.85:0.4 12.0:0.9:0.4 / 4.0:0.85:0.4 12.0:0.9:0.4 15.0:0.45:0.2
 DUMP hat 0.0:0.5:0.03 2.0:0.8:0.03 4.0:0.5:0.03 6.0:0.8:0.03 8.0:0.5:0.03 10.0:0.8:0.03 12.0:0.5:0.03 14.0:0.8:0.03 / 0.0:0.5:0.03 2.0:0.8:0.03 4.0:0.5:0.03 6.0:0.8:0.03 8.0:0.5:0.03 10.0:0.8:0.03 12.0:0.5:0.03 14.0:0.8:0.03 / 0.0:0.5:0.03 2.0:0.8:0.03 4.0:0.5:0.03 6.0:0.8:0.03 8.0:0.5:0.03 10.0:0.8:0.03 12.0:0.5:0.03 14.0:0.8:0.03 / 0.0:0.5:0.03 2.0:0.8:0.03 4.0:0.5:0.03 6.0:0.8:0.03 8.0:0.5:0.03 10.0:0.8:0.03 12.0:0.5:0.03 14.0:0.9:0.2
 DUMP skank 4.0:1.0:1.0 12.0:0.9:1.0
 DUMP organ 2.0:0.8:1.0 3.0:0.5:0.7 6.0:0.8:1.0 7.0:0.5:0.7 10.0:0.8:1.0 11.0:0.5:0.7 14.0:0.8:1.0 15.0:0.5:0.7
 DUMP stab 10.0:0.82:2.0 /  / 7.0:0.93:2.0 / 14.0:0.77:2.0
-DUMP plan 0 on the beat bass dyn 1 lean -1 off [  ] | 0.0:0.0:3.1:0.84:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.6:0.99:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.2:0.82:0.0 12.0:0.0:3.6:0.9:0.0 | mid 
-DUMP plan 1 on the beat bass dyn 1 lean -1 off [  ] | 0.0:0.0:3.1:0.84:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.6:0.99:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.2:0.82:0.0 12.0:0.0:3.6:0.9:0.0 | mid 
-DUMP plan 2 on the beat bass dyn 1 lean -1 off [ stab ] | 0.0:0.0:3.1:0.84:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.6:0.99:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.2:0.82:0.0 12.0:0.0:3.6:0.9:0.0 | mid 
-DUMP plan 3 on the beat bass dyn 1 lean -1 off [ stab ] | 0.0:0.0:3.1:0.84:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.6:0.99:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.2:0.82:0.0 12.0:0.0:3.6:0.9:0.0 | mid 
-DUMP plan 4 on the beat bass dyn 1 lean -1 off [ stab ] | 0.0:0.0:3.1:0.84:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.6:0.99:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.2:0.82:0.0 12.0:0.0:3.6:0.9:0.0 | mid 
-DUMP plan 5 on the beat bass dyn 1 lean 0 off [ stab ] | 0.0:0.0:3.1:0.84:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.6:0.99:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.2:0.82:0.0 12.0:0.0:3.6:0.9:0.0 | mid 
-DUMP plan 6 on the beat bass dyn 1 lean 0 off [ stab ] | 0.0:0.0:2.9:0.84:0.0 4.0:0.0:3.3:0.9:0.0 8.0:0.0:3.3:0.96:0.0 12.0:0.0:3.3:0.99:0.0 / 0.0:0.0:3.3:1.0:0.0 4.0:0.0:3.3:0.9:0.0 8.0:0.0:2.9:0.82:0.0 12.0:0.0:3.3:0.9:0.0 | mid 
-DUMP plan 7 on the beat bass dyn 0.88 lean 0 off [ stab ] | 0.0:0.0:2.9:0.84:0.0 4.0:0.0:3.3:0.9:0.0 8.0:0.0:3.3:0.96:0.0 12.0:0.0:3.3:0.99:0.0 / 0.0:0.0:3.3:1.0:0.0 4.0:0.0:3.3:0.9:0.0 8.0:0.0:2.9:0.82:0.0 12.0:0.0:3.3:0.9:0.0 | mid 
-DUMP plan 8 on the beat bass dyn 0.88 lean 0 off [ stab ] | 0.0:0.0:3.1:0.84:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.6:0.99:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.2:0.77:0.0 | mid 
-DUMP plan 9 on the beat bass dyn 0.88 lean 0 off [ stab, skank ] | 0.0:0.0:3.1:0.84:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.6:0.99:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.2:0.77:0.0 | mid 
-DUMP plan 10 on the beat bass dyn 0.88 lean 2 off [ stab, skank ] | 0.0:0.0:3.1:0.84:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.6:0.99:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.2:0.77:0.0 | mid 
-DUMP plan 11 on the beat bass dyn 1.05 lean 2 off [ stab, skank ] | 0.0:0.0:3.1:0.84:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.6:0.99:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.2:0.77:0.0 | mid 
-DUMP plan 12 on the beat bass dyn 1.05 lean 2 off [ stab, skank ] | 0.0:0.0:3.1:0.84:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.6:0.99:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.2:0.77:0.0 | mid 
-DUMP plan 13 on the beat bass dyn 1.05 lean 2 off [ stab, skank ] | 0.0:0.0:3.1:0.84:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.6:0.99:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.2:0.77:0.0 | mid 
-DUMP plan 14 on the beat bass dyn 1.05 lean 2 off [ stab, skank ] | 0.0:0.0:3.1:0.84:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.6:0.99:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.2:0.77:0.0 | mid 
-DUMP plan 15 on the beat bass, an old phrase back dyn 1.05 lean 2 off [ stab, skank ] | 0.0:0.0:3.1:0.84:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.6:0.99:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.2:0.82:0.0 12.0:0.0:3.6:0.9:0.0 | mid 
-DUMP plan 16 on the beat bass dyn 1.05 lean 2 off [ skank ] | 0.0:0.0:3.1:0.84:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.6:0.99:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.2:0.82:0.0 12.0:0.0:3.6:0.9:0.0 | mid 
-DUMP plan 17 on the beat bass dyn 1.05 lean 3 off [ skank ] | 0.0:0.0:3.1:0.84:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.6:0.99:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.2:0.82:0.0 12.0:0.0:3.6:0.9:0.0 | mid 
-DUMP plan 18 on the beat bass dyn 0.88 lean 3 off [ skank ] | 0.0:0.0:2.4:0.84:0.0 4.0:0.0:2.8:0.9:0.0 8.0:0.0:2.8:0.96:0.0 12.0:0.0:2.8:0.99:0.0 / 0.0:0.0:2.8:1.0:0.0 4.0:0.0:2.8:0.9:0.0 8.0:0.0:2.5:0.82:0.0 12.0:0.0:2.8:0.9:0.0 | mid 
-DUMP plan 19 on the beat bass dyn 0.88 lean 3 off [ skank ] | 0.0:0.0:2.4:0.84:0.0 4.0:0.0:2.8:0.9:0.0 8.0:0.0:2.8:0.96:0.0 12.0:0.0:2.8:0.99:0.0 / 0.0:0.0:2.8:1.0:0.0 4.0:0.0:2.8:0.9:0.0 8.0:0.0:2.5:0.82:0.0 12.0:0.0:2.8:0.9:0.0 | mid 
-DUMP plan 20 on the beat bass dyn 0.88 lean 3 off [ skank ] | 0.0:0.0:3.6:1.11:0.0 4.0:0.0:3.1:0.75:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.6:0.9:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.2:0.77:0.0 | mid 
-DUMP switch 0 | 0.0:0.0:3.1:0.84:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.6:0.99:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.2:0.82:0.0 12.0:7.0:3.6:0.9:0.0
-DUMP switch 1 | 0.0:0.0:3.1:0.84:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.6:0.99:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:3.0:3.2:0.77:0.0
-DUMP switch 2 | 0.0:0.0:3.6:1.11:0.0 4.0:0.0:3.1:0.75:0.0 8.0:0.0:3.6:0.96:0.0 12.0:0.0:3.6:0.9:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:7.0:3.2:0.77:0.0
+DUMP plan 0 on the beat bass dyn 1 lean -1 off [  ] | 0.0:0.0:3.3:0.91:0.0 4.0:10.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:3.0:3.6:0.95:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:3.0:3.4:0.88:0.0 12.0:12.0:3.6:0.9:0.0 / 0.0:-2.0:3.3:0.91:0.0 4.0:9.0:3.6:0.9:0.0 8.0:-2.0:3.6:0.96:0.0 12.0:2.0:3.6:0.95:0.0 / 0.0:5.0:3.6:1.0:0.0 4.0:5.0:3.6:0.9:0.0 8.0:9.0:3.4:0.88:0.0 12.0:5.0:3.6:0.9:0.0 | mid 
+DUMP plan 1 on the beat bass dyn 1 lean -1 off [  ] | 0.0:0.0:3.3:0.91:0.0 4.0:10.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:3.0:3.6:0.95:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:3.0:3.4:0.88:0.0 12.0:12.0:3.6:0.9:0.0 / 0.0:-2.0:3.3:0.91:0.0 4.0:9.0:3.6:0.9:0.0 8.0:-2.0:3.6:0.96:0.0 12.0:2.0:3.6:0.95:0.0 / 0.0:5.0:3.6:1.0:0.0 4.0:5.0:3.6:0.9:0.0 8.0:9.0:3.4:0.88:0.0 12.0:5.0:3.6:0.9:0.0 | mid 
+DUMP plan 2 on the beat bass, its end on another note dyn 1 lean -1 off [ stab ] | 0.0:0.0:2.0:0.91:0.0 2.0:5.0:1.0:0.59:0.0 4.0:10.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:3.0:3.6:0.95:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:3.0:3.4:0.88:0.0 12.0:7.0:3.6:0.9:0.0 / 0.0:-2.0:3.3:0.91:0.0 4.0:9.0:3.6:0.9:0.0 8.0:-2.0:3.6:0.96:0.0 12.0:2.0:3.6:0.95:0.0 / 0.0:5.0:3.6:1.0:0.0 4.0:5.0:3.6:0.9:0.0 8.0:9.0:3.4:0.88:0.0 12.0:12.0:3.6:0.9:0.0 | mid 
+DUMP plan 3 on the beat bass dyn 1 lean -1 off [ stab ] | 0.0:0.0:3.3:0.91:0.0 4.0:10.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:3.0:3.6:0.95:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:3.0:3.4:0.88:0.0 12.0:12.0:3.6:0.9:0.0 / 0.0:-2.0:3.3:0.91:0.0 4.0:9.0:3.6:0.9:0.0 8.0:-2.0:3.6:0.96:0.0 12.0:2.0:3.6:0.95:0.0 / 0.0:5.0:3.6:1.0:0.0 4.0:5.0:3.6:0.9:0.0 8.0:9.0:3.4:0.88:0.0 12.0:5.0:3.6:0.9:0.0 | mid 
+DUMP plan 4 on the beat bass dyn 1 lean -1 off [ stab ] | 0.0:0.0:3.3:0.91:0.0 4.0:10.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:3.0:3.6:0.95:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:3.0:3.4:0.88:0.0 12.0:12.0:3.6:0.9:0.0 / 0.0:-2.0:3.3:0.91:0.0 4.0:9.0:3.6:0.9:0.0 8.0:-2.0:3.6:0.96:0.0 12.0:2.0:3.6:0.95:0.0 / 0.0:5.0:3.6:1.0:0.0 4.0:5.0:3.6:0.9:0.0 8.0:9.0:3.4:0.88:0.0 12.0:5.0:3.6:0.9:0.0 | mid 
+DUMP plan 5 on the beat bass, its end on another note dyn 1 lean 0 off [ stab ] | 0.0:0.0:3.3:0.91:0.0 4.0:10.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:3.0:3.6:0.95:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:3.0:3.4:0.88:0.0 12.0:7.0:3.6:0.9:0.0 / 0.0:-2.0:3.3:0.91:0.0 4.0:9.0:3.6:0.9:0.0 8.0:-2.0:3.6:0.96:0.0 12.0:2.0:3.6:0.95:0.0 / 0.0:5.0:3.6:1.0:0.0 4.0:5.0:3.6:0.9:0.0 8.0:9.0:3.4:0.88:0.0 12.0:12.0:3.6:0.9:0.0 | mid 
+DUMP plan 6 on the beat bass, its end on another note dyn 1 lean 0 off [ stab, hat ] | 0.0:0.0:3.0:0.91:0.0 4.0:10.0:3.3:0.9:0.0 8.0:0.0:3.3:0.96:0.0 12.0:3.0:3.3:0.95:0.0 / 0.0:0.0:3.3:1.0:0.0 4.0:0.0:3.3:0.9:0.0 8.0:3.0:3.1:0.88:0.0 12.0:7.0:3.3:0.9:0.0 / 0.0:-2.0:3.0:0.91:0.0 4.0:9.0:3.3:0.9:0.0 8.0:-2.0:3.3:0.96:0.0 12.0:2.0:3.3:0.95:0.0 / 0.0:5.0:3.3:1.0:0.0 4.0:5.0:3.3:0.9:0.0 8.0:9.0:3.1:0.88:0.0 12.0:12.0:3.3:0.9:0.0 | mid 
+DUMP plan 7 on the beat bass dyn 1 lean 0 off [ stab, hat ] | 0.0:0.0:3.0:0.91:0.0 4.0:10.0:3.3:0.9:0.0 8.0:0.0:3.3:0.96:0.0 12.0:3.0:3.3:0.95:0.0 / 0.0:0.0:3.3:1.0:0.0 4.0:0.0:3.3:0.9:0.0 8.0:15.0:3.1:0.88:0.0 12.0:0.0:3.3:0.9:0.0 / 0.0:-2.0:3.0:0.91:0.0 4.0:9.0:3.3:0.9:0.0 8.0:-2.0:3.3:0.96:0.0 12.0:2.0:3.3:0.95:0.0 / 0.0:5.0:3.3:1.0:0.0 4.0:5.0:3.3:0.9:0.0 8.0:9.0:3.1:0.88:0.0 12.0:5.0:3.3:0.9:0.0 | mid 
+DUMP plan 8 on the beat bass dyn 1 lean 0 off [ stab, hat ] | 0.0:0.0:3.4:1.06:0.0 4.0:0.0:3.2:0.82:0.0 8.0:0.0:3.4:0.96:0.0 12.0:0.0:3.4:0.9:0.0 / 0.0:0.0:3.2:0.92:0.0 4.0:0.0:3.4:0.9:0.0 8.0:0.0:3.4:0.96:0.0 12.0:3.0:3.4:0.9:0.0 / 0.0:-2.0:3.4:1.06:0.0 4.0:-2.0:3.2:0.82:0.0 8.0:-2.0:3.4:0.96:0.0 12.0:-2.0:3.4:0.9:0.0 / 0.0:5.0:3.2:0.92:0.0 4.0:5.0:3.4:0.9:0.0 8.0:5.0:3.4:0.96:0.0 12.0:9.0:3.4:0.9:0.0 | mid 
+DUMP plan 9 on the beat bass dyn 0.95 lean 0 off [ stab, hat ] | 0.0:0.0:3.4:1.06:0.0 4.0:0.0:3.2:0.82:0.0 8.0:0.0:3.4:0.96:0.0 12.0:0.0:3.4:0.9:0.0 / 0.0:0.0:3.2:0.92:0.0 4.0:0.0:3.4:0.9:0.0 8.0:0.0:3.4:0.96:0.0 12.0:3.0:3.4:0.9:0.0 / 0.0:-2.0:3.4:1.06:0.0 4.0:-2.0:3.2:0.82:0.0 8.0:-2.0:3.4:0.96:0.0 12.0:-2.0:3.4:0.9:0.0 / 0.0:5.0:3.2:0.92:0.0 4.0:5.0:3.4:0.9:0.0 8.0:5.0:3.4:0.96:0.0 12.0:9.0:3.4:0.9:0.0 | mid 
+DUMP plan 10 on the beat bass, its end on another note dyn 0.95 lean 2 off [ stab, hat ] | 0.0:0.0:3.4:1.06:0.0 4.0:0.0:3.2:0.82:0.0 8.0:0.0:3.4:0.96:0.0 12.0:0.0:3.4:0.9:0.0 / 0.0:0.0:3.2:0.92:0.0 4.0:0.0:3.4:0.9:0.0 8.0:0.0:3.4:0.96:0.0 12.0:10.0:3.4:0.9:0.0 / 0.0:-2.0:3.4:1.06:0.0 4.0:-2.0:3.2:0.82:0.0 8.0:-2.0:3.4:0.96:0.0 12.0:-2.0:3.4:0.9:0.0 / 0.0:5.0:3.2:0.92:0.0 4.0:5.0:3.4:0.9:0.0 8.0:5.0:3.4:0.96:0.0 12.0:3.0:3.4:0.9:0.0 | mid 
+DUMP plan 11 on the beat bass, its end on another note dyn 0.95 lean 2 off [ stab, hat ] | 0.0:0.0:3.4:1.06:0.0 4.0:0.0:3.2:0.82:0.0 8.0:0.0:3.4:0.96:0.0 12.0:0.0:3.4:0.9:0.0 / 0.0:0.0:3.2:0.92:0.0 4.0:0.0:3.4:0.9:0.0 8.0:0.0:3.4:0.96:0.0 12.0:10.0:3.4:0.9:0.0 / 0.0:-2.0:3.4:1.06:0.0 4.0:-2.0:3.2:0.82:0.0 8.0:-2.0:3.4:0.96:0.0 12.0:-2.0:3.4:0.9:0.0 / 0.0:5.0:3.2:0.92:0.0 4.0:5.0:3.4:0.9:0.0 8.0:5.0:3.4:0.96:0.0 12.0:3.0:3.4:0.9:0.0 | mid 
+DUMP plan 12 on the beat bass dyn 0.95 lean 2 off [ stab, hat ] | 0.0:0.0:3.4:1.06:0.0 4.0:0.0:3.2:0.82:0.0 8.0:0.0:3.4:0.96:0.0 12.0:0.0:3.0:0.9:0.0 15.0:-1.0:0.75:0.64:0.0 / 0.0:0.0:3.2:0.92:0.0 4.0:0.0:3.4:0.9:0.0 8.0:0.0:3.4:0.96:0.0 12.0:3.0:3.4:0.9:0.0 / 0.0:-2.0:3.4:1.06:0.0 4.0:-2.0:3.2:0.82:0.0 8.0:-2.0:3.4:0.96:0.0 12.0:-2.0:3.4:0.9:0.0 / 0.0:5.0:3.2:0.92:0.0 4.0:5.0:3.4:0.9:0.0 8.0:5.0:3.4:0.96:0.0 12.0:9.0:3.4:0.9:0.0 | mid 
+DUMP plan 13 on the beat bass, its end on another note dyn 0.95 lean 2 off [ stab ] | 0.0:0.0:3.4:1.06:0.0 4.0:0.0:3.2:0.82:0.0 8.0:0.0:3.4:0.96:0.0 12.0:0.0:3.4:0.9:0.0 / 0.0:0.0:3.2:0.92:0.0 4.0:0.0:3.4:0.9:0.0 8.0:0.0:3.4:0.96:0.0 12.0:10.0:3.4:0.9:0.0 / 0.0:-2.0:3.4:1.06:0.0 4.0:-2.0:3.2:0.82:0.0 8.0:-2.0:3.4:0.96:0.0 12.0:-2.0:3.4:0.9:0.0 / 0.0:5.0:3.2:0.92:0.0 4.0:5.0:3.4:0.9:0.0 8.0:5.0:3.4:0.96:0.0 12.0:3.0:3.4:0.9:0.0 | mid 
+DUMP plan 14 on the beat bass dyn 0.8 lean 2 off [ stab ] | 0.0:0.0:3.4:1.06:0.0 4.0:0.0:3.2:0.82:0.0 8.0:0.0:3.4:0.96:0.0 12.0:0.0:3.4:0.9:0.0 / 0.0:0.0:3.2:0.92:0.0 4.0:0.0:3.4:0.9:0.0 8.0:0.0:3.4:0.96:0.0 12.0:3.0:3.4:0.9:0.0 / 0.0:-2.0:3.4:1.06:0.0 4.0:-2.0:3.2:0.82:0.0 8.0:-2.0:3.4:0.96:0.0 12.0:-2.0:3.4:0.9:0.0 / 0.0:5.0:3.2:0.92:0.0 4.0:5.0:3.4:0.9:0.0 8.0:5.0:3.4:0.96:0.0 12.0:9.0:3.4:0.9:0.0 | mid 
+DUMP plan 15 on the beat bass dyn 0.8 lean 0 off [ stab ] | 0.0:0.0:3.4:1.06:0.0 4.0:0.0:3.2:0.82:0.0 8.0:0.0:3.4:0.96:0.0 12.0:0.0:3.4:0.9:0.0 / 0.0:0.0:3.2:0.92:0.0 4.0:0.0:3.4:0.9:0.0 8.0:0.0:3.4:0.96:0.0 12.0:0.0:3.4:0.9:0.0 / 0.0:-2.0:3.4:1.06:0.0 4.0:-2.0:3.2:0.82:0.0 8.0:-2.0:3.4:0.96:0.0 12.0:-2.0:3.4:0.9:0.0 / 0.0:5.0:3.2:0.92:0.0 4.0:5.0:3.4:0.9:0.0 8.0:5.0:3.4:0.96:0.0 12.0:5.0:3.4:0.9:0.0 | mid 
+DUMP plan 16 on the beat bass, its end on another note dyn 0.8 lean 0 off [ stab ] | 0.0:0.0:3.4:1.06:0.0 4.0:0.0:3.2:0.82:0.0 8.0:0.0:3.4:0.96:0.0 12.0:0.0:3.4:0.9:0.0 / 0.0:0.0:3.2:0.92:0.0 4.0:0.0:3.4:0.9:0.0 8.0:0.0:3.4:0.96:0.0 12.0:7.0:3.4:0.9:0.0 / 0.0:-2.0:3.4:1.06:0.0 4.0:-2.0:3.2:0.82:0.0 8.0:-2.0:3.4:0.96:0.0 12.0:-2.0:3.4:0.9:0.0 / 0.0:5.0:3.2:0.92:0.0 4.0:5.0:3.4:0.9:0.0 8.0:5.0:3.4:0.96:0.0 12.0:12.0:3.4:0.9:0.0 | mid 
+DUMP plan 17 on the beat bass dyn 0.95 lean 0 off [ stab ] | 0.0:0.0:3.4:1.06:0.0 4.0:0.0:3.2:0.82:0.0 8.0:0.0:3.4:0.96:0.0 12.0:0.0:3.4:0.9:0.0 / 0.0:0.0:3.2:0.92:0.0 4.0:0.0:3.4:0.9:0.0 8.0:0.0:3.4:0.96:0.0 12.0:0.0:3.4:0.9:0.0 / 0.0:-2.0:3.4:1.06:0.0 4.0:-2.0:3.2:0.82:0.0 8.0:-2.0:3.4:0.96:0.0 12.0:-2.0:3.4:0.9:0.0 / 0.0:5.0:3.2:0.92:0.0 4.0:5.0:3.4:0.9:0.0 8.0:5.0:3.4:0.96:0.0 12.0:5.0:3.4:0.9:0.0 | mid 
+DUMP plan 18 on the beat bass, an old phrase back dyn 0.95 lean 0 off [ stab ] | 0.0:0.0:3.4:1.06:0.0 4.0:0.0:3.2:0.82:0.0 8.0:0.0:3.4:0.96:0.0 12.0:0.0:3.4:0.9:0.0 / 0.0:0.0:3.2:0.92:0.0 4.0:0.0:3.4:0.9:0.0 8.0:0.0:3.4:0.96:0.0 12.0:3.0:3.4:0.9:0.0 / 0.0:-2.0:3.4:1.06:0.0 4.0:-2.0:3.2:0.82:0.0 8.0:-2.0:3.4:0.96:0.0 12.0:-2.0:3.4:0.9:0.0 / 0.0:5.0:3.2:0.92:0.0 4.0:5.0:3.4:0.9:0.0 8.0:5.0:3.4:0.96:0.0 12.0:9.0:3.4:0.9:0.0 | mid 
+DUMP plan 19 on the beat bass dyn 0.95 lean 0 off [ stab ] | 0.0:0.0:3.4:1.0:0.0 4.0:3.0:3.4:0.95:0.0 8.0:10.0:3.2:0.88:0.0 12.0:3.0:3.4:0.9:0.0 / 0.0:0.0:3.4:1.0:0.0 4.0:10.0:3.4:0.9:0.0 8.0:10.0:3.4:0.96:0.0 12.0:12.0:3.0:0.83:0.0 15.0:-1.0:0.75:0.7:0.0 / 0.0:-2.0:3.4:1.0:0.0 4.0:2.0:3.4:0.95:0.0 8.0:9.0:3.2:0.88:0.0 12.0:2.0:3.4:0.9:0.0 / 0.0:5.0:3.4:1.0:0.0 4.0:3.0:3.4:0.9:0.0 8.0:3.0:3.4:0.96:0.0 12.0:5.0:3.2:0.83:0.0 | mid 
+DUMP plan 20 on the beat bass dyn 0.95 lean 1 off [ stab, skank ] | 0.0:0.0:3.4:1.0:0.0 4.0:3.0:3.4:0.95:0.0 8.0:10.0:3.2:0.88:0.0 12.0:3.0:3.4:0.9:0.0 / 0.0:0.0:3.4:1.0:0.0 4.0:10.0:3.4:0.9:0.0 8.0:10.0:3.4:0.96:0.0 12.0:12.0:3.2:0.83:0.0 / 0.0:-2.0:3.4:1.0:0.0 4.0:2.0:3.4:0.95:0.0 8.0:9.0:3.2:0.88:0.0 12.0:2.0:3.4:0.9:0.0 / 0.0:5.0:3.4:1.0:0.0 4.0:3.0:3.4:0.9:0.0 8.0:3.0:3.4:0.96:0.0 12.0:5.0:3.2:0.83:0.0 | mid 
+DUMP switch 0 | 0.0:0.0:3.3:0.91:0.0 4.0:10.0:3.6:0.9:0.0 8.0:0.0:3.6:0.96:0.0 12.0:3.0:3.6:0.95:0.0 / 0.0:0.0:3.6:1.0:0.0 4.0:0.0:3.6:0.9:0.0 8.0:3.0:3.4:0.88:0.0 12.0:0.0:3.6:0.9:0.0 / 0.0:-2.0:3.3:0.91:0.0 4.0:9.0:3.6:0.9:0.0 8.0:-2.0:3.6:0.96:0.0 12.0:2.0:3.6:0.95:0.0 / 0.0:5.0:3.6:1.0:0.0 4.0:5.0:3.6:0.9:0.0 8.0:9.0:3.4:0.88:0.0 12.0:5.0:3.6:0.9:0.0
+DUMP switch 1 | 0.0:0.0:3.4:1.06:0.0 4.0:0.0:3.2:0.82:0.0 8.0:0.0:3.4:0.96:0.0 12.0:12.0:3.4:0.9:0.0 / 0.0:0.0:3.2:0.92:0.0 4.0:0.0:3.4:0.9:0.0 8.0:0.0:3.4:0.96:0.0 12.0:3.0:3.4:0.9:0.0 / 0.0:-2.0:3.4:1.06:0.0 4.0:-2.0:3.2:0.82:0.0 8.0:-2.0:3.4:0.96:0.0 12.0:10.0:3.4:0.9:0.0 / 0.0:5.0:3.2:0.92:0.0 4.0:5.0:3.4:0.9:0.0 8.0:5.0:3.4:0.96:0.0 12.0:9.0:3.4:0.9:0.0
+DUMP switch 2 | 0.0:0.0:3.4:1.0:0.0 4.0:3.0:3.4:0.95:0.0 8.0:10.0:3.2:0.88:0.0 12.0:3.0:3.4:0.9:0.0 / 0.0:0.0:3.4:1.0:0.0 4.0:10.0:3.4:0.9:0.0 8.0:10.0:3.4:0.96:0.0 12.0:10.0:3.2:0.83:0.0 / 0.0:-2.0:3.4:1.0:0.0 4.0:2.0:3.4:0.95:0.0 8.0:9.0:3.2:0.88:0.0 12.0:2.0:3.4:0.9:0.0 / 0.0:5.0:3.4:1.0:0.0 4.0:3.0:3.4:0.9:0.0 8.0:3.0:3.4:0.96:0.0 12.0:3.0:3.2:0.83:0.0
 DUMP gesture arrive arrive  0-64    
 DUMP gesture mute intro  0-256 [ bass, growl, mid, snare ]   
 DUMP gesture mute intro layers  0-128 [ stab, skank, organ ]   
@@ -347,14 +347,14 @@ DUMP gesture throw mic to spring mic.throw_spring 52-64
 DUMP gesture mic recording  52-76   0.37522003910282 0.24650753207808
 DUMP gesture set kick thinned kick.hpf 175-181    
 DUMP gesture throw kick to chamber kick.throw_chamber 175-178    
-DUMP gesture reveal melodica  256-384   0.022074269141105 -1.0
 DUMP gesture swell cloud swell x_cloud 288-320  0.4  
 DUMP gesture throw roll to echo snare.throw_echo 316-321    
 DUMP gesture throw growl to spring growl.throw_spring 319-322    
 DUMP gesture recede sit out  320-448 [ snare ]   
 DUMP gesture set kick thinned kick.hpf 335-341    
 DUMP gesture throw kick to echo kick.throw_echo 335-338    
-DUMP gesture reveal horn  384-512   0.022074269141105 1.0
+DUMP gesture reveal melodica  384-512   0.022074269141105 1.0
+DUMP gesture hold the vocoder waits  384-512    
 DUMP gesture ghost hat ghost  385-390    
 DUMP gesture throw hat to echo hat.throw_echo 385-388    
 DUMP gesture set kick thinned kick.hpf 399-405    
@@ -365,22 +365,21 @@ DUMP gesture mic recording  488-512   0.57907910858238 0.72765038010089
 DUMP gesture ghost skank ghost  499-504    
 DUMP gesture throw skank to echo skank.throw_echo 499-502    
 DUMP gesture throw roll to echo snare.throw_echo 508-513    
-DUMP gesture reveal melodica  512-544   0.022074269141105 -1.0
 DUMP gesture set kick thinned kick.hpf 543-549    
 DUMP gesture throw kick to chamber kick.throw_chamber 543-546    
 DUMP gesture mute drumsonly  544-576 [ bass, growl, mid, stab, skank, organ ]   
-DUMP gesture reveal horn  544-576   0.022074269141105 1.0
+DUMP gesture reveal melodica  544-576   0.022074269141105 1.0
 DUMP gesture sweep sweep into the return  544-576  1458.6622315784  
+DUMP gesture hold the vocoder waits  544-576    
 DUMP gesture throw brake feed snare.throw_echo 556-564    
 DUMP gesture brake tape brake  560-576  1.944185923759  
-DUMP gesture reveal melodica  576-608   0.022074269141105 -1.0
 DUMP gesture set kick thinned kick.hpf 591-597    
 DUMP gesture throw kick to echo kick.throw_echo 591-594    
-DUMP gesture reveal horn  608-640   0.022074269141105 1.0
+DUMP gesture reveal melodica  608-640   0.022074269141105 1.0
 DUMP gesture stripsweep skank sweep skank.hpf 608-640  1408.6685180398  
+DUMP gesture hold the vocoder waits  608-640    
 DUMP gesture breakdown breakdown  640-768 [ kick, bass, growl, mid ]    build 704 flavor 0
-DUMP gesture reveal horn  640-704   0.022074269141105 1.0
-DUMP gesture reveal melodica  640-704   0.022074269141105 -1.0
+DUMP gesture reveal melodica  640-704   0.022074269141105 1.0
 DUMP gesture news headline  648-696   0.94527445870697 
 DUMP gesture ride room vacuum  704-768 [ echo, chamber ]   
 DUMP gesture throw growl to echo growl.throw_echo 735-738    
@@ -398,7 +397,7 @@ DUMP gesture throw mic to echo mic.throw_echo 908-920
 DUMP gesture mic recording  908-932   0.27315278596857 0.35813148895192
 DUMP gesture ghost skank ghost  947-952    
 DUMP gesture throw skank to echo skank.throw_echo 947-950    
-DUMP gesture throw hat to chamber hat.throw_chamber 977-980    
+DUMP gesture throw snare to chamber snare.throw_chamber 987-990    
 DUMP gesture throw skank to echo skank.throw_echo 995-998    
 DUMP gesture throw growl to echo growl.throw_echo 1023-1026    
 DUMP gesture catchcut catch cut  1024-1027    
@@ -414,7 +413,7 @@ DUMP gesture swell tunnel swell x_tunnel 1184-1216  0.42
 DUMP gesture set kick thinned kick.hpf 1199-1205    
 DUMP gesture throw kick to echo kick.throw_echo 1199-1202    
 DUMP gesture stripsweep stab sweep stab.hpf 1216-1280  1106.7860158913  
-DUMP gesture throw hat to echo hat.throw_echo 1217-1220    
+DUMP gesture throw skank to echo skank.throw_echo 1219-1222    
 DUMP gesture throw growl to echo growl.throw_echo 1231-1234    
 DUMP gesture breakdown breakdown  1280-1536 [ kick, bass, growl, mid ]    build 1408 flavor 0
 DUMP gesture ride cut  1280-1344 [ organ ]   
@@ -424,9 +423,9 @@ DUMP gesture set kick thinned kick.hpf 1311-1317
 DUMP gesture throw kick to echo kick.throw_echo 1311-1314    
 DUMP gesture reveal drone  1344-1472   0.95122681136766 
 DUMP gesture stripsweep skank sweep skank.hpf 1344-1408  1580.9053881635  
+DUMP gesture ghost skank ghost  1395-1400    
+DUMP gesture throw skank to echo skank.throw_echo 1395-1398    
 DUMP gesture throw snare to echo snare.throw_echo 1403-1406    
-DUMP gesture ghost hat ghost  1405-1410    
-DUMP gesture throw hat to echo hat.throw_echo 1405-1408    
 DUMP gesture swell echo phaser swell x_phase_echo 1408-1472  0.53  
 DUMP gesture throw snare to echo snare.throw_echo 1419-1422    
 DUMP gesture throw snare to echo snare.throw_echo 1435-1438    
@@ -446,10 +445,9 @@ DUMP gesture throw mc to echo news.throw_echo 1714-1728
 DUMP gesture throw snare to echo snare.throw_echo 1723-1726    
 DUMP gesture mic recording  1766-1790   0.57650572833442 0.50801243097894
 DUMP gesture throw snare to echo snare.throw_echo 1787-1790    
-DUMP gesture reveal melodica  1792-1920   0.13331557537118 -1.0
 DUMP gesture stripsweep organ sweep organ.hpf 1792-1856  534.83731341495  
 DUMP gesture strike strike  1792-1793    
-DUMP gesture throw hat to echo hat.throw_echo 1793-1796    
+DUMP gesture throw skank to echo skank.throw_echo 1795-1798    
 DUMP gesture smear smear  1840-1856  1.3333333333333  
 DUMP gesture ride room vacuum  1856-1920 [ echo, chamber ]   
 DUMP gesture mute subout  1856-1920 [ bass ]   
@@ -457,9 +455,10 @@ DUMP gesture reveal voice  1856-1920   0.057099930968648
 DUMP gesture sweep sweep into the return  1888-1920  2511.836612088  
 DUMP gesture throw growl to chamber growl.throw_chamber 1903-1906    
 DUMP gesture throw roll to echo snare.throw_echo 1918-1921    
-DUMP gesture reveal horn  1920-2048   0.13331557537118 1.0
+DUMP gesture reveal melodica  1920-2048   0.13331557537118 1.0
 DUMP gesture recede recede  1920-2048 [ stab, skank, organ, hat ]   
 DUMP gesture reveal sigh  1920-1984   0.3099963726988 
+DUMP gesture hold the vocoder waits  1920-2048    
 DUMP gesture set kick thinned kick.hpf 1935-1941    
 DUMP gesture throw kick to echo kick.throw_echo 1935-1938    
 DUMP gesture throw snare to echo snare.throw_echo 1947-1950    
@@ -467,33 +466,31 @@ DUMP gesture ride room vacuum  1984-2048 [ echo, chamber ]
 DUMP gesture stripsweep skank sweep skank.hpf 1984-2048  1104.494565735  
 DUMP gesture strike strike  1984-1985    
 DUMP gesture mute subout  1984-2048 [ bass ]   
-DUMP gesture throw hat to echo hat.throw_echo 1985-1988    
+DUMP gesture throw skank to echo skank.throw_echo 1987-1990    
 DUMP gesture throw feed snare.throw_echo 2032-2043    
 DUMP gesture runaway runaway into the return  2040-2048    
-DUMP gesture reveal melodica  2048-2080   0.13331557537118 -1.0
 DUMP gesture recede sit out  2048-2112 [ snare ]   
 DUMP gesture mic recording  2054-2078   0.20857959995446 0.34586940163088
-DUMP gesture reveal horn  2080-2112   0.13331557537118 1.0
+DUMP gesture reveal melodica  2080-2112   0.13331557537118 1.0
+DUMP gesture hold the vocoder waits  2080-2112    
 DUMP gesture throw roll to echo snare.throw_echo 2108-2113    
 DUMP gesture mute chordsout  2112-2176 [ stab, skank, organ ]   
 DUMP gesture freeze cloud freeze  2112-2176    
 DUMP gesture reveal drone  2112-2176   0.12297434225817 
 DUMP gesture news headline  2112-2160   0.70579604651118 
-DUMP gesture reveal melodica  2112-2144   0.13331557537118 -1.0
 DUMP gesture ride room vacuum  2112-2176 [ echo, chamber ]   
 DUMP gesture throw growl to spring growl.throw_spring 2143-2146    
-DUMP gesture reveal horn  2144-2176   0.13331557537118 1.0
+DUMP gesture reveal melodica  2144-2176   0.13331557537118 1.0
 DUMP gesture sweep sweep into the return  2144-2176  1499.9318184692  
+DUMP gesture hold the vocoder waits  2144-2176    
 DUMP gesture throw snare to echo snare.throw_echo 2155-2158    
-DUMP gesture reveal horn  2176-2240   0.13331557537118 1.0
-DUMP gesture reveal melodica  2176-2240   0.13331557537118 -1.0
+DUMP gesture reveal melodica  2176-2240   0.13331557537118 1.0
 DUMP gesture mute outro  2176-2432 [ bass, growl, mid ]   
 DUMP gesture throw snare to chamber snare.throw_chamber 2187-2190    
 DUMP gesture mic recording  2236-2260   0.61721241502893 0.46048586138547
 DUMP gesture reveal drone  2240-2368   0.85037114650494 
 DUMP gesture swell tunnel swell x_tunnel 2240-2304  0.54  
 DUMP gesture mute outro layers  2304-2432 [ stab, skank, organ, snare ]   
-DUMP gesture throw hat to echo hat.throw_echo 2321-2324    
 DUMP gesture news mc  2388-2424   0.03030033597271 0.62751773867175
 DUMP gesture throw hat to echo hat.throw_echo 2401-2404    
 DUMP gesture wash washout  2432-2560    
@@ -505,5 +502,5 @@ DUMP lean x_kit 0.693
 DUMP lean x_warm_crunch 0.364
 DUMP lean echo.pingpong 0.699
 DUMP lean x_space_chop 0.382
-DUMP this track: more machine in the drums, crunchier, warmer grit, more metal in the chords, more bass presence, more ping-pong, space chopped softer, the eski zap leads, a Gnawa lope
+DUMP this track: more machine in the drums, crunchier, warmer grit, more metal in the chords, more bass presence, more ping-pong, space chopped softer, the eski zap leads, a Gnawa lope, the bass unlocks, extra bass notes
 DUMP end

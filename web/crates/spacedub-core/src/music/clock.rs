@@ -8,7 +8,7 @@
 //! been playing, and two browsers on the same dials play the same music.
 
 use crate::controller::Controller;
-use crate::music::lean::{lean_feel, LEAN_OFF};
+use crate::music::lean::{track_feel, LEAN_OFF};
 use crate::music::riddim::{self, Feel, Riddim};
 use crate::prng::{feel_flip, round1, round_to, seed_mix, Rng};
 use std::rc::Rc;
@@ -138,6 +138,10 @@ impl Controller {
             chords: round_to(self.get("x_chords_more"), 0.05),
             bass_b: round1(self.get("feel_bass_b")),
             bass_c: round1(self.get("feel_bass_c")),
+            bass_d: round1(self.get("feel_bass_d")),
+            // (The bass from track to track: lean.rs, `bass_wander`.)
+            free: round_to(self.get("x_bass_free"), 0.05),
+            wander: round_to(self.get("x_wander"), 0.05),
             // (A tempo pin of 60 BPM or more rides in House tempo's slot.)
             house_bpm: if self.get("x_tempo_pin") >= 60.0 { round1(self.get("x_tempo_pin")) } else if self.get("x_house_bpm") > 0.5 { 1.0 } else { 0.0 },
         }
@@ -147,7 +151,7 @@ impl Controller {
         let feel = self.feel_now();
         let day = day_of(now, self.tz);
         let x = self.lean_x();
-        layout(day, self.tz, self.tint_now(), self.lowest, &|t, k| lean_feel(day, k, x, &self.lean_skip(day, k), &self.station_feel(t).unwrap_or(feel)))
+        layout(day, self.tz, self.tint_now(), self.lowest, &|t, k| track_feel(day, k, x, &self.lean_skip(day, k), &self.station_feel(t).unwrap_or(feel)))
     }
 
     /// The entry of the day's timetable that holds `now`.
@@ -177,7 +181,7 @@ impl Controller {
         key.push(x);
         if let Some((d, k)) = self.lean.hand_at {
             let skip = self.lean_skip(d, k);
-            if x >= LEAN_OFF && !skip.is_empty() {
+            if (x >= LEAN_OFF || feel.free > 0.0 || feel.wander >= LEAN_OFF) && !skip.is_empty() {
                 key.push(d as f64);
                 key.push(k as f64);
                 key.extend(skip.iter().map(|i| *i as f64));
@@ -198,7 +202,7 @@ impl Controller {
         }
         if !have || Some(&key) != self.clock.cache_key.as_ref() {
             // Keep today and drop the rest.
-            let list = layout(day, self.tz, tint, self.lowest, &|t, k| lean_feel(day, k, x, &self.lean_skip(day, k), &self.station_feel(t).unwrap_or(feel)));
+            let list = layout(day, self.tz, tint, self.lowest, &|t, k| track_feel(day, k, x, &self.lean_skip(day, k), &self.station_feel(t).unwrap_or(feel)));
             self.clock.cache_key = Some(key);
             self.clock.cache = Some((day, Rc::new(list)));
         }
