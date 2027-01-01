@@ -24,8 +24,10 @@ wherever it moves. `x_bass_within` is built and off everywhere: he
 took the ask back.
 
 **Next:** the A/B session prepared at the top of `ab/THESES.md`
-("Next session: start here"). Open with him: what else makes `jazz
-house` jazz; whether Dirt goes to `techstep` and `amapiano`.
+("Next session: start here"). Open with him: what makes `jazz house` jazz (2027-01-01: "the jazz
+house acid riff machine can be more melodic too"; the preset has no
+acid line, `x_seq` 0, so he was asked which part he means). Dirt
+does not go to `techstep` and `amapiano` ("nah maybe not").
 
 **Learned today, and easy to trip on:**
 

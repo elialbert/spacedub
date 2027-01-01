@@ -1163,8 +1163,8 @@ asks which. Both at 0 on every preset until he answers.
 - q348, the fakeout: "b sounds good yep". As built.
 - q349 to q351, Dirt: "all cool!" of 50 and 100 on dubstep, 60 on
   dubstep wobble, "in between" as saved and 100. Dirt 60% on both.
-  Not extended: `techstep` and `amapiano` have a reese layer too and
-  were not asked.
+  Not extended to `techstep` and `amapiano`, which have a reese layer
+  too: asked, he said "nah maybe not".
 - q352, q354, q355: Free bass on black ark, the three on melodic
   techno, the turnaround on lovers rock: as saved. q353, deep house:
   "for deep house it should be calmer than B. but jazz house would
