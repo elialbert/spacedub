@@ -1117,6 +1117,16 @@ dub plate, 40 for More notes from q300, though q305 said "wander to
 amounts. Not applied: "a or b" answers (acid throat's relay, just
 intonation on the swarm) stay as saved.
 
+**Asked of the extensions (q352 to q356, 2027-01-01).** Free bass
+on `black ark` and `deep house`; the turnaround, More notes and
+Unlock together on `melodic techno`; the turnaround and More notes
+on `lovers rock`; each "as it was" against "as saved now". And the
+chopper on techno (q356): steady at 40 against off, in to 50 and
+off again. Measured for it: a drift from 25 to 50 and back is 44 dB
+under the clip against a steady 40, so the movement inside a track
+that is built is next to nothing to hear, and the question is
+whether "could even change mid track" means stretches without it.
+
 **The fakeout, rebuilt 2027-01-01 (q348 asks).** Why q291's clips
 sounded the same: with the three bass strips left in, the bar of the
 fakeout was as loud below 120 Hz as the drop itself (-15 dB either

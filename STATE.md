@@ -8,9 +8,11 @@ Eli has heard and what to ask him is in
 ## Handoff (2027-01-01, midday)
 
 `main` is clean and pushed (`VISUALIZER_SPEC.md` is untracked and not
-an agent's of these sessions: Eli said to ignore it). Four questions
-wait on the A/B page: q348 (the fakeout) and q349 to q351 (dubstep's
-bass). The dev engine is stopped; the live engine is off (`state/off`,
+an agent's of these sessions: Eli said to ignore it). Nine questions
+wait on the A/B page: q348 (the fakeout), q349 to q351 (dubstep's
+bass), q352 to q355 (Free bass and the turnaround on presets that
+got them without his ear) and q356 (what the chopper changing mid
+track means: `ab/THESES.md`, "Asked of the extensions"). The dev engine is stopped; the live engine is off (`state/off`,
 his doing) and loads all of this when he starts it. Tests: 231 pass,
 parity and safety in them, and the extended bass limits.
 
@@ -28,13 +30,13 @@ Built this session, both engines, neither heard:
 **Next**, in the order he would feel it:
 
 1. Read his answers (`scripts/ab.py wait`) and act on them.
-2. Bass styles changing **within** a track (q314, tech house);
-   passing notes between chords that share a note (q310, dub plate);
-   the chopper's amount moving more inside a track (q319).
-3. A/B questions on what was extended to 37 presets without his ear
-   (`ab/THESES.md`, "Extended" and "Guesses"): the largest changes
-   first, which are Free bass at full on the roots dub list and the
-   turnaround every fourth bar.
+2. Bass styles changing **within** a track (q314, tech house) and
+   passing notes across a chord change where the bass repeats a note
+   (q310, dub plate). Both write the riddim, so each is a new member
+   of the feel (as `x_chords_more` is: `clock.rs`, `controller.rs`,
+   `riddim.rs`, and `clock.scd`, `desk.scd`, `riddim.scd`), and the
+   feel is in every dump: build both, then post all the fixtures once.
+3. The chopper inside a track waits on q356.
 
 **Learned today, and easy to trip on:**
 

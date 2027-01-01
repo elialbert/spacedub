@@ -36,7 +36,12 @@ A/B page ask: the reese gives its place to a driven voice that speaks,
 with a different gesture on every note. Say whether it is dirty or
 static, and whether the gestures are a riff or a mess.
 
-Not built yet: styles changing inside a track.
+q352 to q356 ask about what I extended to other presets without
+your ear (Free bass, the turnaround), and what you meant by the
+chopper changing mid track.
+
+Not built yet: styles changing inside a track, passing notes across
+a chord change.
 
 ## 2027-01-01: the bell, and a sweep for bugs
 
