@@ -89,6 +89,8 @@ e.fs.standby = q.get('stop') === '1' ? 1 : 0;
     : [[[2, 0.6, 0.2], [6, 0.7, 0.55], [10, 0.6, 0.2], [14, 0.7, 0.6]]] });
   e.setScore(Object.keys(o).length ? Object.assign({}, FIXTURE, o) : FIXTURE); }
 if (q.has('genre')) sig.world = q.get('genre');
+// (?night=0..1: the Station's hour, 0 its day and 1 its night.)
+if (q.has('night')) sig.night = +q.get('night');
 e.setWorld('optical_desk', sig);
 window.viz = e;
 // (For the harness: the frames owed have been drawn, and the picture is held.)

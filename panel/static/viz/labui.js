@@ -111,10 +111,31 @@ export function createLab(root, engine, opts) {
   });
   btn('Reset', 'Every dial to rest, and no sound soloed or cut', () => { mine = null; ab.setAttribute('aria-pressed', 'false'); ab.textContent = 'A/B'; engine.resetLab(); sync(); save(); });
   btn('Re-Bake', 'Paint this track\'s plate over again', () => engine.rebake());
-  btn('Next flow', 'The next of the five topologies', () => {
+  btn('Next flow', 'The next of the seven topologies', () => {
     const t = engine.telemetry(), now = lab.flowTopo !== 'auto' ? lab.flowTopo : t ? t.topo : 'drift';
     set('flowTopo', FLOW_TOPOS[(FLOW_TOPOS.indexOf(now) + 1) % FLOW_TOPOS.length]);
   });
+  // A picture of one's own as the plate (a photograph, a painting): the Desk finds its currents, its depth
+  // and its seams from it and plays over it. It never leaves this browser. Pressed again, the track's own plate.
+  const pick = el('input'); pick.type = 'file'; pick.accept = 'image/*'; pick.style.display = 'none';
+  const img = btn('Image', 'Play the Desk over a picture of your own (a photograph, a painting). Again: the track\'s own plate', () => {
+    if (img.getAttribute('aria-pressed') === 'true') { engine.setPlateImage(null); img.setAttribute('aria-pressed', 'false'); return; }
+    pick.value = ''; pick.click();
+  });
+  img.setAttribute('aria-pressed', 'false');
+  pick.onchange = async () => {
+    const f = pick.files && pick.files[0];
+    if (!f) return;
+    try {
+      // (No larger than a plate is painted: a phone's photograph is twelve million pixels.)
+      // (And the plate's own shape, sixteen by nine, filled: the middle of a tall picture, not the whole of it squeezed.)
+      const bmp = await createImageBitmap(f), c = document.createElement('canvas'), k = Math.max(1536 / bmp.width, 864 / bmp.height);
+      c.width = 1536; c.height = 864;
+      c.getContext('2d').drawImage(bmp, (1536 - bmp.width * k) / 2, (864 - bmp.height * k) / 2, bmp.width * k, bmp.height * k); if (bmp.close) bmp.close();
+      engine.setPlateImage(c); img.setAttribute('aria-pressed', 'true');
+    } catch (e) { img.textContent = 'Not a picture'; setTimeout(() => { img.textContent = 'Image'; }, 1400); }
+  };
+  head.appendChild(pick);
   const fold = btn('\u2013', 'Fold the drawer away, or open it', () => { box.classList.toggle('small'); });
   fold.setAttribute('aria-label', 'Fold the drawer');
   const shut = btn('\u00D7', 'Close the Lab', () => api.close());
@@ -135,7 +156,7 @@ export function createLab(root, engine, opts) {
     if (n++ % 3) return;
     const s = engine.stats(), g = s.gpuFrame;
     stat.textContent = (t.has ? 'heard' : 'no analyser (from the score)') + (t.note ? '  note ' + t.note + ' ' + Math.round(100 * t.conf) + '%' : '')
-      + '\n' + t.school + ' \u00B7 ' + t.mood + ' (act ' + (1 + Math.round(t.act)) + ')'
+      + '\n' + t.school + ' \u00B7 ' + t.mood + ' (act ' + (1 + Math.round(t.act)) + ')' + (t.family ? '\n' + t.family : '')
       + '\nsection ' + t.section + ' \u00B7 ' + (FLOW_NAMES[t.topo] || t.topo) + (t.kaleido > 0.02 ? ' \u00B7 fold ' + Math.round(100 * t.kaleido) + '%' : '')
       + '\nhats: ' + (HAT_NAMES[t.hatMode] || t.hatMode) + (t.cuts ? ' (' + t.cuts + ' in flight)' : '') + ' \u00B7 plates ' + t.bakes
       + (t.follow ? '\nfollowing the desk: ' + t.follow : '')

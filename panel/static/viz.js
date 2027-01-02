@@ -180,9 +180,11 @@ function choose() {
   if (stn.on && stn.day && stn.night) {
     const a = P.signatureOf(stn.day, inputs.desk, seed), b = P.signatureOf(stn.night, inputs.desk, seed), mix = Math.max(0, Math.min(1, +stn.mix || 0));
     sig = a.world === b.world ? P.mixSignatures(a, b, Math.round(mix * 50) / 50) : mix < 0.5 ? a : b;
+    // (And the hour itself, 0 the day and 1 the night: the Desk's colours go by it.)
+    sig = Object.assign({}, sig, { night: Math.round(mix * 50) / 50 });
   }
   const id = P.WORLDS[0].id;
-  const key = id + '|' + sig.world + '|' + sig.bg + sig.primary + sig.accent + '|' + (sig.mix || 0) + '|' + sig.twist;
+  const key = id + '|' + sig.world + '|' + sig.bg + sig.primary + sig.accent + '|' + (sig.mix || 0) + '|' + sig.twist + '|' + (sig.family ? sig.family.id : '') + '|' + (sig.night === undefined ? '' : sig.night);
   if (key === worldKey) return;
   worldKey = key;
   engine.setWorld(id, sig);
@@ -244,7 +246,18 @@ async function open() {
   document.body.appendChild(root);
   document.documentElement.classList.add('viz-open');
   root.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') wakeBar(); });
-  root.addEventListener('pointerup', e => { if (e.target.closest('#vizBar') || e.target.closest('#vizLab')) return; if (e.pointerType !== 'mouse' && bar.classList.contains('on')) bar.classList.remove('on'); else wakeBar(); });
+  // A finger in the dish: a drag across the picture (a finger, or the mouse held down) stirs the liquid
+  // where it goes. A tap is still a tap: it wakes the bar or puts it away.
+  let dragId = -1, dragX = 0, dragY = 0, dragFar = 0;
+  root.addEventListener('pointerdown', e => { if (e.target.closest('#vizBar') || e.target.closest('#vizLab')) return; dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY; dragFar = 0; });
+  root.addEventListener('pointermove', e => {
+    if (e.pointerId !== dragId || !engine || !engine.stir) return;
+    const w = root.clientWidth || 1, h = root.clientHeight || 1, dx = e.clientX - dragX, dy = e.clientY - dragY;
+    dragX = e.clientX; dragY = e.clientY; dragFar += Math.abs(dx) + Math.abs(dy);
+    if (dragFar > 10) engine.stir(e.clientX / w - 0.5, 0.5 - e.clientY / h, dx / w, -dy / h);
+  });
+  root.addEventListener('pointercancel', () => { dragId = -1; });
+  root.addEventListener('pointerup', e => { const dragged = e.pointerId === dragId && dragFar > 10; if (e.pointerId === dragId) dragId = -1; if (dragged || e.target.closest('#vizBar') || e.target.closest('#vizLab')) return; if (e.pointerType !== 'mouse' && bar.classList.contains('on')) bar.classList.remove('on'); else wakeBar(); });
   wakeBar();
   metersOn(true);
   document.addEventListener('visibilitychange', onVis);

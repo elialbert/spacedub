@@ -72,7 +72,7 @@ export async function createEngine(root, source, opts) {
   const ctx2d = renderer ? null : canvas.getContext('2d');
 
   let world = null, worldId = '', signature = null, switching = 0, exposure = 0, exposureTo = 1, gen = 0;
-  let paint = null, acc = 0, steps = 0;
+  let paint = null, acc = 0, steps = 0, plateTex = null;
   let W = 0, H = 0, SW = 0, SH = 0, sizedTier = -1, entryAt = 0, entryMs = 0;
   // The part of its buffer the world is drawn into (a share of each
   // side), and that part in pixels.
@@ -450,6 +450,16 @@ export async function createEngine(root, source, opts) {
     telemetry() { return world && world.telemetry ? world.telemetry() : null; },
     // Another plate for the same track, now.
     rebake() { if (world && world.rebake) world.rebake(); },
+    // A finger drawn across the picture (x, y: -0.5..0.5 of the frame, up positive; dx, dy: how far it just moved).
+    stir(x, y, dx, dy) { if (world && world.stir) world.stir(x, y, dx, dy); },
+    // A picture from a file as the plate of a world that has one (an image, a canvas; null: the track's own again).
+    setPlateImage(img) {
+      if (!world || !world.setPlateTexture) return;
+      if (plateTex) { plateTex.dispose(); plateTex = null; }
+      if (!img) { world.setPlateTexture(null); return; }
+      plateTex = new THREE.Texture(img); plateTex.wrapS = plateTex.wrapT = THREE.MirroredRepeatWrapping; plateTex.minFilter = THREE.LinearFilter; plateTex.generateMipmaps = false; plateTex.needsUpdate = true;
+      world.setPlateTexture(plateTex);
+    },
     sparks() { return world && world.sparks || 0; },
     worldState() { return world && world.state || null; },
     // Another mood and another scene, now (a world that reads it glides there).
@@ -473,6 +483,7 @@ export async function createEngine(root, source, opts) {
       if (ro) ro.disconnect(); else removeEventListener('resize', resize);
       if (world) { world.dispose(); world = null; }
       if (paint) { paint.dispose(); paint = null; }
+      if (plateTex) { plateTex.dispose(); plateTex = null; }
       if (post) post.dispose();
       if (renderer) {
         renderer.dispose();

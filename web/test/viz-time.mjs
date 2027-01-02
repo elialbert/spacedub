@@ -277,7 +277,7 @@ const even = (hz, offset, from, to) => { const out = []; for (let i = Math.round
   check(d0.bloomKnee === 0.85 && d0.bloomAmt === 0.22 && d0.wetDiff === 0.015 && d0.wetBlend === 'dye' && d0.hatMode === 'mercury' && d0.flowTopo === 'auto' && d0.plateSharp === 1 && d0.kaleido === 0, 'its resting values are the third pass\'s: a high bloom knee, a crisp dyed wet, mercury hats (his, 2027-01-01), the topology left to the sections');
   const l = labDefaults(); l.hatGain = 2; l.chHat_s = 1; l.flowTopo = 'vortex';
   check(labClean('hatMode', 'glass') === 'glass' && labClean('hatMode', 'rain') === undefined && labClean('bloomAmt', -3) === 0 && labClean('chKick_m', 'yes') === 0 && labClean('chKick_m', 1) === 1 && labClean('chKick_x', 1) === undefined
-    && JSON.stringify(labChanged(l)) === '{"hatGain":2,"flowTopo":"vortex","chHat_s":1}' && JSON.stringify(labChanged(d0)) === '{}' && HAT_MODES.length === 6 && FLOW_TOPOS.length === 5,
+    && JSON.stringify(labChanged(l)) === '{"hatGain":2,"flowTopo":"vortex","chHat_s":1}' && JSON.stringify(labChanged(d0)) === '{}' && HAT_MODES.length === 7 && FLOW_TOPOS.length === 7,
     'a value is held to its range or refused, and only what differs from rest is kept', JSON.stringify(labChanged(l)));
 }
 
