@@ -148,6 +148,10 @@ const CSS = `
 #vizOpen { font: 600 12px system-ui, sans-serif; letter-spacing: .08em; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line, #333); color: var(--dim, #999); background: none; cursor: pointer; margin-left: 6px; }
 #vizOpen:hover { color: #46c08a; border-color: #46c08a; }
 html.viz-open { overflow: hidden; }
+/* The page under the picture is not drawn while the picture is up. It went on lighting its steps and moving its
+   meters there, unseen, and the browser went on painting them: 20 to 30 ms at a time on the thread the picture's
+   own drawing waits for, a frame in fourteen lost on tech house on the desktop and one in five on Eli's Mac. */
+html.viz-open body > :not(#vizRoot) { visibility: hidden !important; }
 `;
 
 function wakeBar() {

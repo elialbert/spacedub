@@ -87,22 +87,26 @@ fixture's four hats a bar, and **2.5 to 2.9 ms with sixteenth hats**
 return where the plate is painted again. Nothing is measured on his
 Mac or phone: the Lab's readout and the top bar say it there.
 
-**His Mac, first numbers (2027-01-01, screens at 60 Hz)**: the Desk's
-pass 1.22 ms, every pixel kept, HIGH, and yet "20% late" (2% on dub
-plate, "north of 50%" on tech house); his phone none. The GPU is not
-short, so the count was looked at, and two things in it were wrong
-(`viz/engine.js`, "the governor"): a frame's time was taken when its
-callback began, and the cadence was the quickest tenth of frames, so a
-busy page's long-then-short frames could turn a 60 Hz screen into a
-"90 Hz" one and half its true frames into misses. A frame's time is now
-the browser's own (the screen's), and the cadence the quickest run of
-eight. **Not proved on the Mac**: it is what the numbers fit, and this
-desktop's frames went from 17.6/18.3 ms to 16.7/16.7 by the new clock.
-The Lab's readout has a new last line (frame p50 / p95 / p99 against
-the cadence, the page's own milliseconds, the worst run): if tech house
-is still late there, that line says whether frames are truly doubled
-(33 ms) and whether the page (not the GPU) is what is slow. Next after
-this: the kick as a ring near the frame's edge that pushes the liquid
+**The late frames on his Mac were the page under the picture
+(2027-01-01, screens at 60 Hz).** His numbers: the Desk's pass 1.22 ms,
+every pixel kept, the page's own frame 0.2 ms, and still frames of 50
+and 100 ms (p95 49.7, p99 100), 2% late on dub plate and far more on
+tech house. Found on this desktop with the real page played silently
+and Chrome traced: the board went on lighting its steps and moving its
+meters under the visualizer (a layout every frame, 11,000 paints in
+fifteen seconds), and Chrome's GPU thread spent 20 to 30 ms at a time
+painting it, which is the thread the picture's own drawing waits for.
+A busier preset moves more of the board. `viz.js` now hides everything
+under `#vizRoot` while it is open (`html.viz-open body > :not(#vizRoot)`).
+Here: tech house 7.2% late before, **0 of 2400 frames after**; dub
+plate 0.4% to 0. **Not yet seen on the Mac.**
+Two faults in the count itself were mended on the way
+(`viz/engine.js`, "the governor"): a frame's time is the browser's own
+and not the moment its callback began, and the cadence is the quickest
+run of eight frames and not the quickest tenth. The Lab's readout has a
+last line: frame p50 / p95 / p99 against the cadence, the page's
+milliseconds, the worst run.
+Next: the kick as a ring near the frame's edge that pushes the liquid
 inward (behind a Lab choice), then the audio board's wandering dials
 moving the Lab's (one "Wander follow" fader, 0 as now).
 
