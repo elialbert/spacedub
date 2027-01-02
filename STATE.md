@@ -59,17 +59,49 @@ the night are at the end of this section.
 5. **A bug hunt**, a session of its own.
 6. **Ready the branch for `main`.** `AGENTS.md` says to work on
    `main` with no branches; this branch is the exception he made.
-7. **Merge, tidy `main`, and hunt again.** NOT without his word on the
-   night it is done: the live engine loads `main`'s working tree
-   (memory: "live engine loads the working tree"), and a deploy of the
-   site is a change to something outside this machine.
+7. **Merge, tidy `main`, and hunt again.** He has given his word for
+   it (below). The live engine loads `main`'s working tree (memory:
+   "live engine loads the working tree"), so after the merge the `.scd`
+   files are checked on the dev engine and both live services are
+   restarted if they were running (memory: never switch on an engine
+   that is off). The main checkout is another worktree of this
+   repository: see what is in it before anything is moved.
 8. **VIZ is easy to find on the main page**, or the page opens on it,
-   so that spacedub.elialbert.com shows it off.
+   so that spacedub.elialbert.com shows it off; and the site is
+   deployed with it (`web/wrangler.jsonc`, `web/ci-build.sh`,
+   `web/README.md` say how).
 
-**Not to be done without him**: anything that makes a sound (his
-children were asleep, and the speakers are the house's), a deploy,
-the merge into `main`, and any judgement of how a thing looks moving
-(every picture of mine is a still).
+**His word on doing it alone (2027-01-02, past midnight), to be taken
+as given for this list and this night's run of it**: "you can most
+certainly do all of the things without me. all speakers in the house
+are off. nobody is using spacedub.elialbert.com. if you mess it up
+it's no big deal ... you will do my entire list as i planned it." So,
+for these eight items:
+
+- **All eight are to be done, in order, without stopping to ask**: the
+  merge into `main`, the tidying of `main`, and a deploy of the site
+  among them. (If the session's own check refuses a deploy because it
+  was not in that session that he said so, leave the deploy for him,
+  say so at the end of this section, and go on with the rest.)
+- **Sound may be made**: the dev engine and the live one may run and be
+  restarted. What `AGENTS.md` says of the subwoofer still holds and is
+  not his to have waived by this: the subsonic filter and the limiter's
+  ceiling are not touched, nothing system-wide is changed, and `sudo`
+  is his.
+- **How a thing looks moving is still only his to say.** Build each of
+  the three effects as laid out, take stills, and write at the end of
+  this section what he should look at in the morning and what to ask.
+  Do not wait for him.
+- **When an item is done**: commit and push, rebuild `web/dist`, and
+  put one line under "Done" below (what, the commit, what was not
+  checked). When the whole list is done, say so there and stop.
+
+**The command for a fresh session in this worktree**
+(`/home/eli/Projects/spacedub-visualizer`):
+
+    /loop Read STATE.md, "Handoff: the night's list". Do the first item that has no line under "Done", all of it, then commit, push, rebuild web/dist and add its line under "Done". Eli has said every item is to be done without him, the merge and the deploy too. Stop the loop when all eight have a line.
+
+**Done** (nothing yet):
 
 **Uncommitted work: none.** The last commit has all of the above
 sections' work. The long suite (`ONLY=desk node web/test/viz-harness.mjs`,
