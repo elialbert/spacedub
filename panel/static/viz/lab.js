@@ -14,6 +14,7 @@
 // and a kept value know nothing of groups. A dial he moves from there belongs above again.
 export const LAB_GROUPS = [
   ['new', 'New: try these'],
+  ['bars', 'The vocoder\'s bars'],
   ['colour', 'Colour'],
   ['hats', 'Wild hats'],
   ['kick', 'The kick\'s ring, and the snare'],
@@ -60,6 +61,17 @@ export const LAB = [
   { k: 'chroma', label: 'Saturation', g: 'archive', min: 0.5, max: 2, def: 1.25, tip: 'How rich the colour is' },
   { k: 'plateSharp', label: 'Crispness', g: 'archive', min: 0, max: 1, def: 1, tip: 'How sharp the painting is read (1: as sharp as it was painted)' },
   { k: 'grain', label: 'Mineral grain', g: 'motion', min: 0, max: 2, def: 2, tip: 'The pigment\'s sediment' },
+  // ---- the vocoder's bars (Eli, 2027-01-02: "they're good but i'd love to play with them in the lab a bit"); at rest they are as they were ----
+  { k: 'barsAmt', label: 'Bars strength', g: 'bars', min: 0, max: 2, def: 1, tip: 'How much of a bar there is at all (0: the vocoder stands none up)' },
+  { k: 'barsCount', label: 'Bars across', g: 'bars', min: 3, max: 24, def: 8, tip: 'How many bars across the frame. There are eight bands: more bars than that share them, fewer skip some' },
+  { k: 'barsWidth', label: 'Bar width', g: 'bars', min: 0.25, max: 3, def: 1, tip: 'How wide each bar is in its place: thin rods of glass, or slabs that touch' },
+  { k: 'barsHeight', label: 'Bar height', g: 'bars', min: 0.2, max: 2, def: 1, tip: 'How tall a bar stands for how loud its band is' },
+  { k: 'barsSoft', label: 'Bar ends', g: 'bars', min: 0.02, max: 0.8, def: 0.2, tip: 'How softly a bar ends, top and bottom (low: cut off; high: it fades away)' },
+  { k: 'barsBend', label: 'Bar refraction', g: 'bars', min: 0, max: 0.5, def: 0.13, tip: 'How far a bar bends the painting behind it' },
+  { k: 'barsHue', label: 'Bar colour turn', g: 'bars', min: -3.14, max: 3.14, def: 1.5, tip: 'How far round the wheel the painting is turned inside a bar (0: only bent, its own colour)' },
+  { k: 'barsRim', label: 'Bar rim shade', g: 'bars', min: 0, max: 0.6, def: 0.22, tip: 'How dark a bar\'s two edges are' },
+  { k: 'barsSway', label: 'Bar sway', g: 'bars', min: 0, max: 0.6, def: 0.1, tip: 'How far the bars lean and sway up their length (0: dead upright and still)' },
+  { k: 'barsDrift', label: 'Bar walk', g: 'bars', min: -2, max: 2, def: 0, tip: 'The bars walking across the frame, bars a second, either way (0: each stays over its band)' },
   // ---- colour ----
   { k: 'palette', label: 'Palette', g: 'colour', opts: ['auto', ...PALETTES.map((_, i) => String(i))], names: Object.assign({ auto: 'Auto (the track\'s own)' }, Object.fromEntries(PALETTES.map((n, i) => [String(i), n]))), def: 'auto', tip: 'The five tones the plate is painted in. Auto: the genre leans it, the track deals it, the key turns it' },
   { k: 'counterColour', label: 'Counter colour', g: 'colour', min: 0, max: 1.5, def: 1, tip: 'How rich the palette\'s colours far round the wheel from its wash are (0: one colour and its neutrals; 1: the mood as it was mixed)' },

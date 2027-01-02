@@ -45,6 +45,17 @@ file. In a few lines:
   with nothing said; 35 numbers seen, the bands moving. **Not run on
   the live engine.** The browser version needs none (its page has an
   analyser), so the two engines' meters differ by those eight.
+- **The vocoder's bars have ten dials** (his, mid-run: "they're good
+  but i'd love to play with them in the lab a bit"), a group of their
+  own; at rest the bars are as they were. His Copy JSON sets the rest.
+- **The bars and the iris stood with nobody speaking, and do not now**
+  (his: "are the bars just for the vocoder? they seem to show all the
+  time rn"). The script has `news` and `mic` passages whether or not a
+  headline or a recording is loaded, and each stood at a third to a
+  half through all of them. Measured on the real page: e1, the `news`
+  strip at nothing, bars at 0.49. Where there are meters the strip
+  decides now (above about -45 dB). **`main` and the site still have
+  the fault until this branch is merged.**
 - **The Lab**: eleven new dials in a first group ("New: try these"),
   each at 0 or its first choice as it was; 31 dials that never moved
   are in "Archive: never moved", folded, at the bottom.

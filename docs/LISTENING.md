@@ -32,6 +32,13 @@ was. Nothing here has been seen moving.
 - **Three-act arc**, **Ink craft**, **Station day and night**: slow
   ones; 0 against 2 late in a track.
 - Drag a finger across the picture. And LAB, **Image**: a photograph.
+- **The bars stood with no vocoder sounding** (the script's `news`
+  passages alone raised them, and the iris the same): mended here.
+  They should stand only while the `news` strip speaks. Say if not.
+- **The vocoder's bars** have a group of their own (ten dials: how
+  many, how wide, how tall, bend, colour turn, rim, sway, and a walk
+  across the frame). Copy JSON when you like them and they become
+  the resting values.
 - The Lab's old dials you never moved are in **Archive**, at the
   bottom. Say if one belongs back up.
 

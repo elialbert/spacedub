@@ -517,7 +517,7 @@ uniform float uAspect, uMix, uZoom, uLod, uGain, uDry, uWet, uSat, uRelief, uSwe
 uniform float uHeave, uLurch, uPhase, uSpan, uBody, uBlobH[6], uWetMode, uCon, uSplit, uHueA, uFlowA, uKickK;
 uniform vec4 uCrop, uBass, uKick[3], uSnare[3], uWave2, uBlob[6], uBlobV[6], uWarp[3], uDrop[8], uDropB[8], uTwist[2];
 uniform vec4 uHat, uGlass, uGlassN, uKal, uSplitA, uMoodM, uKR, uTide, uIris;
-uniform float uVoc[8]; uniform vec3 uVocK, uIrisR, uIrisA;
+uniform float uVoc[8], uVocR; uniform vec4 uVocP, uVocQ; uniform vec3 uVocK, uIrisR, uIrisA;
 uniform vec2 uKR2; uniform float uKHue, uSnK, uWetHue;
 uniform vec4 uMixD, uPerc, uKalP, uGP, uGQ, uSurf;
 uniform vec3 uCaus, uWarpD;
@@ -626,12 +626,15 @@ void main(){
   // in it has an edge) ----
   float voc = 0.0, vocE = 0.0;
   if (uVocK.x > 0.003) {
-    float fx = (sp.x / ext.x + 0.5) * 8.0 + 0.1 * sin(sp.y * 2.1 + uVocK.y), t = fract(fx), lv = uVoc[int(clamp(floor(fx), 0.0, 7.0))];
-    float w = sq(sin(3.14159265 * t)), tall = (0.12 + 0.88 * lv) * 0.5 * ext.y;
-    float open = uVocK.x * smoothstep(0.02, 0.3, lv) * smoothstep(tall, tall - 0.2, abs(sp.y - uVocK.z));
+    // (The Lab's Vocoder bars. uVocP: how many across (each reads the band it stands over), how far they sway
+    // and drift, how wide a bar is in its place, how tall. uVocQ: how far one bends what is behind it, how far
+    // it turns the colour, how dark its rim, how soft its ends.)
+    float fx = (sp.x / ext.x + 0.5) * uVocP.x + uVocP.y * sin(sp.y * 2.1 + uVocK.y), t = fract(fx + uVocR), lv = uVoc[int(clamp(floor((floor(fx + uVocR) + 0.5 - uVocR) / uVocP.x * 8.0), 0.0, 7.0))];
+    float w = pow(sq(sin(3.14159265 * t)), uVocP.z), tall = (0.12 + 0.88 * lv) * 0.5 * ext.y * uVocP.w;
+    float open = uVocK.x * smoothstep(0.02, 0.3, lv) * smoothstep(tall, tall - uVocQ.w, abs(sp.y - uVocK.z));
     voc = open * w;
-    vocE = open * sq(sin(6.2831853 * t));
-    d.x += 0.13 * open * sin(6.2831853 * t) / 8.0 * ext.x;
+    vocE = open * sq(sin(6.2831853 * t)) * uVocQ.z;
+    d.x += uVocQ.x * open * sin(6.2831853 * t) / uVocP.x * ext.x;
   }
   // ---- the rising wash into a drop: a tide's front that climbs the frame from the bottom over the build,
   // tighter as the drop nears. The painting is gathered at the front, and what is under it is lifted and
@@ -869,7 +872,7 @@ void main(){
   // (What the tide has covered is another colour, richer and a shade deeper, and its front is a deeper
   // band; inside the iris and inside a bar of the vocoder the painting is turned round the wheel, and
   // their rims are a shade. None of them lays a light on it.)
-  th += 1.0 * tideU + 0.5 * tideE - 1.7 * iris + 0.9 * irisE + 1.5 * voc + 0.55 * min(pcE, 1.2) + 0.55 * gp;
+  th += 1.0 * tideU + 0.5 * tideE - 1.7 * iris + 0.9 * irisE + uVocQ.y * voc + 0.55 * min(pcE, 1.2) + 0.55 * gp;
   c.yz *= 1.0 + 0.35 * tideU + 0.5 * iris + 0.5 * voc + 0.3 * irisE + 0.3 * min(pcE, 1.2) + 0.22 * gp;
   c.x *= (1.0 - 0.17 * gpE) * (1.0 + 0.05 * gp) * (1.0 + 0.11 * flu * uSurf.y);
   // (The Lab's Surface, a WET LITHOGRAPH: the paper's tooth, which stays where the frame is while the
@@ -879,7 +882,7 @@ void main(){
     c.x *= (1.0 + 0.11 * uSurf.y * tooth) * (1.0 - 0.13 * uSurf.y * seam);
     c.yz *= 1.0 + uSurf.y * (0.24 * seam - 0.12 * tooth);
   }
-  c.x *= (1.0 - 0.08 * tideU - 0.26 * tideE) * (1.0 - 0.24 * irisE) * (1.0 - 0.22 * vocE) * (1.0 + 0.07 * voc + 0.06 * iris);
+  c.x *= (1.0 - 0.08 * tideU - 0.26 * tideE) * (1.0 - 0.24 * irisE) * (1.0 - vocE) * (1.0 + 0.07 * voc + 0.06 * iris);
   // ---- the hats' colour: a spectrum across a cut, the wheel turned right round inside a ripple's crest,
   // the glass's ribs tinted one way and the other; and their shadows. No light is added ----
   float mrc = min(mr, 1.2), xs = clamp(prX / max(pr, 0.05), -1.6, 1.6), gla = abs(gl), prf = min(prF, 1.3);
@@ -1087,7 +1090,7 @@ function create() {
     uHeave: u(0), uLurch: u(0), uPhase: u(0), uSpan: u(SPAN), uBody: u(1), uWetMode: u(0), uCon: u(1.15), uSplit: u(0), uHueA: u(0), uFlowA: u(1), uKickK: u(0.05), uKR: u(new THREE.Vector4()), uKR2: u(new THREE.Vector2()), uKHue: u(1.15), uSnK: u(0.07), uWetHue: u(0), uClean: u(0),
     uDrop: u(v4s(DROPS)), uDropB: u(v4s(DROPS)), uBlobH: u(new Array(NB).fill(0)), uFine: u(new THREE.Vector3()), uIrid: u(new THREE.Vector2()), uRingK: u(new THREE.Vector2()),
     uHat: u(new THREE.Vector4(1, 1, 1, 0)), uGlass: u(new THREE.Vector4(0, 0, 26, 0)), uGlassN: u(new THREE.Vector4(1, 0, 0, 0.3)), uKal: u(new THREE.Vector4(3, 0, 1, 0)), uSplitA: u(new THREE.Vector4(0, 0, 1, 0)), uPerc: u(new THREE.Vector4()), uGP: u(new THREE.Vector4(0, 0, 1, 0)), uGQ: u(new THREE.Vector4(3, 0, 0, 0)), uSurf: u(new THREE.Vector4()), uCaus: u(new THREE.Vector3()), uWarpD: u(new THREE.Vector3()), uKalP: u(new THREE.Vector4(3, 0, 0, 0)),
-    uMixD: u(new THREE.Vector4(1, 0, 0.6, 0)), uMoodM: u(new THREE.Vector4(1, 0, 0, 0)), uMoodL: u(new THREE.Vector2(1, 0)), uTide: u(new THREE.Vector4(0, 0, 0.15, 1)), uIris: u(new THREE.Vector4(0, 0, 0.1, 0)), uIrisR: u(new THREE.Vector3()), uIrisA: u(new THREE.Vector3()), uVoc: u(new Array(8).fill(0)), uVocK: u(new THREE.Vector3()), uSol: u(new THREE.Vector2()), uWob: u(new THREE.Vector2()),
+    uMixD: u(new THREE.Vector4(1, 0, 0.6, 0)), uMoodM: u(new THREE.Vector4(1, 0, 0, 0)), uMoodL: u(new THREE.Vector2(1, 0)), uTide: u(new THREE.Vector4(0, 0, 0.15, 1)), uIris: u(new THREE.Vector4(0, 0, 0.1, 0)), uIrisR: u(new THREE.Vector3()), uIrisA: u(new THREE.Vector3()), uVoc: u(new Array(8).fill(0)), uVocK: u(new THREE.Vector3()), uVocP: u(new THREE.Vector4(8, 0.1, 1, 1)), uVocQ: u(new THREE.Vector4(0.13, 1.5, 0.22, 0.2)), uVocR: u(0), uSol: u(new THREE.Vector2()), uWob: u(new THREE.Vector2()),
     uBass: u(new THREE.Vector4()), uKick: u(v4s(3)), uSnare: u(v4s(3)), uWave2: u(new THREE.Vector4()), uWarp: u(v4s(3)), uWarpP: u(new THREE.Vector3()),
     uTone: u(v3s(5)), uSkank: u(new THREE.Vector3()), uOrgan: u(new THREE.Vector3()), uSpring: u(new THREE.Vector3()), uChop: u(new THREE.Vector3()), uOrganC: u(new THREE.Vector3(0.62, 0, 0)),
     uStabC: u(new THREE.Vector3(0.72, 0.08, 0.17)), uSkankC: u(new THREE.Vector3(0.66, 0, 0.2)),
@@ -1147,7 +1150,7 @@ function create() {
   // The currents as they are now: three waves (angle, how many across, how fast) and two eddies (how wide,
   // how fast round, how fast outward), each glided to what the topology asks.
   const flowP = new Float32Array(15), flowTo = new Float32Array(15), flowOut = new Float32Array(2);
-  let fs_skel = -1, foldNow = 0, unplate = false;
+  let fs_skel = -1, foldNow = 0, unplate = false, barsT = 0;
   let resec = false, topoNow = 0, topoBump = 0, topoWas = -1, kalAng = 0, filT = 0, hatIdx = 0, glassT = 0, glassTo = 0;
   // How busy the bass is in each of its phrases (notes a bar, 0..1), and two drops for hats nobody scored.
   const phraseBusy = new Float32Array(16), airDrops = [{ x: 0, y: 0, age: 9, amp: 0, step: 0 }, { x: 0, y: 0, age: 9, amp: 0, step: 0 }], noteC = new Float32Array(3), shardC = new Float32Array(3);
@@ -1761,8 +1764,14 @@ function create() {
     const lvSigh = Math.min(1.3, vlv('sigh') + vlv('drone') + 0.5 * X.swell * live * cVis);
     // (Two voices, each its own thing below: the recordings, and the vocoder, which is the headlines and
     // the vocoder as an instrument, both on the `news` strip.)
-    const lvMic = Math.min(1.3, Math.max(Vs.voice, X.micPresence * (fresh ? 0.35 + 0.65 * now('mic') : 1), now('mic')) * live * cVis);
-    const lvVoc = Math.min(1.3, Math.max(0.8 * X.newsPresence * (fresh ? 0.35 + 0.65 * now('news') : 1), now('news')) * live * cVis);
+    // (Where there are meters, it is the strip that says a voice is there, and the script only that one
+    // may be: the script has its `news` and `mic` passages whether or not a headline or a recording is
+    // loaded, and the bars stood at half their height through every one of them with nothing speaking
+    // (Eli, 2027-01-02: "are the bars just for the vocoder? they seem to show all the time"). A strip
+    // must be plainly sounding, too: above about -45 dB, not its floor.)
+    const heardV = n => fresh ? c01((S[n] - 0.16) * 3) : 0;
+    const lvMic = Math.min(1.3, (fresh ? heardV('mic') : Math.max(Vs.voice, X.micPresence)) * live * cVis);
+    const lvVoc = Math.min(1.3, (fresh ? heardV('news') : 0.8 * X.newsPresence) * live * cVis);
     const lvVoice = Math.max(lvMic, lvVoc);
     const tapeMel = Math.max(now('tvocals'), now('tother'), now('tape')) * live * cVis;
     const lead = Math.min(1.3, Math.max(lvMel, lvHorn, lvSiren, lvVoice, 0.7 * lvSigh, 0.8 * tapeMel));
@@ -2094,7 +2103,13 @@ function create() {
         const to = on * c01(b), k = 'voc' + i;
         U[i] = fol(k, to, to > (pose[k] || 0) ? 0.03 : 0.14);
       }
-      V.uVocK.value.set(on * mot, flowT * 0.6, cy);
+      // (The Lab's Vocoder bars: every number of them a dial. At rest they are as they were.)
+      const bs = LB.barsAmt === undefined ? 1 : LB.barsAmt;
+      V.uVocK.value.set(Math.min(1.3, on * mot * bs), flowT * 0.6, cy);
+      V.uVocP.value.set(LB.barsCount, LB.barsSway, 1 / Math.max(0.2, LB.barsWidth), LB.barsHeight);
+      V.uVocQ.value.set(LB.barsBend, LB.barsHue, LB.barsRim, LB.barsSoft);
+      // (Their walk across the frame: so many bars a second, one way; the band a bar reads goes with where it stands.)
+      barsT = (barsT + real * run * LB.barsDrift) % 64; V.uVocR.value = red ? 0 : barsT;
     }
     // ---- the rising wash into a drop: a tide's front, from under the frame to its top over the build,
     // narrower as the drop nears; on the drop it breaks (runs out over the top, wilder, and is gone) ----

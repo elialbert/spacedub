@@ -373,4 +373,8 @@ picture from a file (`engine.setPlateImage`); it never leaves the browser.
 **The Lab** has its new dials first and an **Archive** last, folded away: every dial that has
 rested where it was first put.
 
+**The vocoder's bars** have ten dials of their own (Eli, the same day: "i'd love to play with
+them in the lab a bit"): strength, how many across, width, height, ends, refraction, colour
+turn, rim shade, sway, and a walk across the frame. At rest they are as they were.
+
 **Cost**, on this desktop's RTX 2070 (`GPU=1 PERF=`): see `STATE.md` for the numbers of the day.
