@@ -11,7 +11,7 @@
 use std::f64::consts::TAU;
 use crate::controller::{jnum, jstr, Controller};
 use crate::events::{note_args, np, voice, Event, NoteArgs};
-use crate::music::conductor::Hook;
+use crate::music::conductor::{Hook, Story};
 use crate::music::riddim::{Bar, Mode, Pattern, Riddim, Skeleton, NOTE_NAMES};
 use crate::prng::{self, clip, dbamp, midicps, round_to, seed_mix, Rng};
 use std::rc::Rc;
@@ -819,6 +819,116 @@ impl Controller {
             i = (i + 1 + ((hash_m(seed, 2.0, 92.0) * (n - 1) as f64).floor() as usize).min(n - 2)) % n;
         }
         Some(list[i].iter().map(|bar| bar.iter().map(|e| [e[0], e[1], 0.0, 0.0, 0.0]).collect::<Bar>()).collect())
+    }
+
+    /// The drums of a bar as the sequencer plays them, for the visualizer's
+    /// score (VISUALIZER_SPEC.md, section 11.1, `drums`): the kick, the
+    /// snare and the hats, each a list of [step of the bar, level, and for
+    /// the snare its tone, for a hat its length]. It is `play_step`'s own
+    /// arithmetic on the dials as they stand, read and never played: this
+    /// third's kick (`kick_for`), the break in place of the written drums
+    /// (`break_bar`, with the boom bap's kick on the bass's notes), no
+    /// drums in a beatless line or the airlock, and the hits a half-time
+    /// peak keeps. `storied` is false where the script in hand is another
+    /// riddim's: then no bar is in a half-time peak or a switch-up, and
+    /// the break is cut as the dials say.
+    /// Not in it, and the score says of them what it said before: what the
+    /// plan has out of a block, a build's cut and its roll, the
+    /// conductor's mutes. And these, which are small or another voice's:
+    /// the ghost notes, the pocket's pickup and breath, the rolls into the
+    /// echo, the driving hats, the hats of a triplet bar, an 808 that has
+    /// a kick's place, the break's swing, its toms and its crash, and the
+    /// boom bap's kick under a bass that is on the echo's rhythm.
+    /// See `vizDrums` in `engine/seq.scd`.
+    pub fn drums_at(&self, r: &Riddim, bar: i64, storied: bool) -> [Vec<[f64; 3]>; 3] {
+        let mut out: [Vec<[f64; 3]>; 3] = Default::default();
+        if bar >= (r.bars - r.airlock) || self.beatless_at(r, bar) {
+            return out;
+        }
+        let story = if storied { self.story_at(r, bar) } else { Story::default() };
+        let x_break = self.get("x_break");
+        let half = self.get("x_half_drop") > 0.0 && story.half;
+        let (kick, snare, hat) = (r.pattern("kick"), r.pattern("snare"), r.pattern("hat"));
+        if x_break <= 0.0 {
+            let ver = self.kick_for(r, bar);
+            let kp: Option<&Pattern> = ver.as_ref().or(kick);
+            let keep = |pat: Option<&Pattern>, e: &[f64; 5], odd: i64| -> bool {
+                !half || {
+                    let evs: Vec<&[f64; 5]> = at(pat, bar).iter().filter(|x| odd == 0 || x[1] >= 0.75).collect();
+                    ((bar * evs.len() as i64) + evs.iter().filter(|x| x[0] < e[0]).count() as i64).rem_euclid(2) == odd
+                }
+            };
+            for e in at(kp, bar) {
+                if keep(kp, e, 0) {
+                    out[0].push([e[0], e[1], 0.0]);
+                }
+            }
+            for e in at(snare, bar) {
+                if e[1] < 0.75 || keep(snare, e, 1) {
+                    out[1].push([e[0], e[1], e[2]]);
+                }
+            }
+            for e in at(hat, bar) {
+                out[2].push([e[0], e[1], e[2]]);
+            }
+        } else {
+            let double = (self.get("x_break_double") > 0.5) != half;
+            let kind = next_break(break_kind(r.seed, self.get("x_break_kind"), self.get("x_break_set") > 0.5), story.switch.is_some());
+            let x_squash = self.get("x_break_squash");
+            let squash = 1.0 - (0.7 * x_squash);
+            let x_bclap = self.get("x_break_clap");
+            let (cycle, b0, span) = if double { (bar, 0.0, 2.0) } else { (bar.div_euclid(2), (bar.rem_euclid(2) * 16) as f64, 1.0) };
+            let mode = if storied { self.break_mode(r, bar, double) } else { 0 };
+            let mut bass_pat: Option<&Pattern> = Some(&r.bass);
+            if let Some(b) = r.block_at(bar) {
+                bass_pat = r.bass_phrases.get(b.bass);
+            }
+            if let Some(k) = story.switch {
+                bass_pat = r.switches.get(k);
+            }
+            let bass_on = |st: i64| at(bass_pat, bar).iter().any(|e| e[0] == st as f64);
+            let taken_at = |st: f64| -> bool {
+                let s0 = b0 + (st * span);
+                BREAKS[6].iter().any(|e| e[0] >= s0 && e[0] < (s0 + span) && (e[1] == 1.0 || (e[1] == 0.0 && e[2] >= 1.0)))
+            };
+            let lock_kick = kind == 6 && at(bass_pat, bar).iter().any(|e| !taken_at(e[0]));
+            for h in break_bar(r.seed, cycle, kind, x_break, self.get("x_break_chop"), mode) {
+                if h[0] < b0 || h[0] >= (b0 + (16.0 * span)) {
+                    continue;
+                }
+                let st = (h[0] - b0) / span;
+                let v = h[1] as i64;
+                let lv = if v >= 1 { h[2].powf(squash) } else { h[2] };
+                match v {
+                    0 => {
+                        if !(lock_kick && h[3] < 1.0) {
+                            out[0].push([st, lv, 0.0]);
+                        }
+                    }
+                    1 => out[1].push([st, lv, 0.85]),
+                    2 => out[1].push([st, lv, 0.2 + (0.3 * x_squash)]),
+                    3..=5 => out[2].push([st, lv, [0.03, 0.4, 0.16][(v - 3) as usize]]),
+                    7 => {
+                        if x_bclap > 0.0 {
+                            out[1].push([st, lv * x_bclap, 0.85]);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            if lock_kick && x_break >= 0.2 {
+                for st in 0..16 {
+                    if bass_on(st) && !bass_on(st - 1) && !taken_at(st as f64) {
+                        out[0].push([st as f64, 0.85, 0.0]);
+                    }
+                }
+            }
+        }
+        // (One order: by the step, then the level, then the third number.)
+        for v in out.iter_mut() {
+            v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        }
+        out
     }
 
     /// Each chord note, moved into the octave starting at `low_midi`.

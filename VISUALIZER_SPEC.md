@@ -1019,6 +1019,13 @@ at once on Start, Stop, Skip, Broadcast and a new riddim:
     "kick": [[[0,1.0]]], "snare": [[[4,0.85,0.5]]], "hat": [[[2,0.6,0.2]]],
     "stab": [[[0,0.8,2]]], "skank": [[[2,0.7,1]]], "organ": [[[1,0.5,1]]]
   },
+  "drums": {                      // the kick, the snare and the hats AS PLAYED (below)
+    "at": [0,0,0,1],              // for every bar of the riddim, its place in `bars`
+    "bars": [                     // the bars that differ, in the order they first come:
+      [ [[0,1.0]],                //   the kick: [step, level]
+        [[4,0.85,0.5]],           //   the snare: [step, level, tone]
+        [[2,0.6,0.2]] ] ]         //   the hats: [step, level, length in seconds]
+  },
   "builds": [                     // every target the conductor resolved, scripted or asked for by hand
     { "f": 512, "bf": 576, "to": 640, "pe": 896,   // breakdown from, build from, the return, the peak's end
       "gap": 4,                   // the breath: 0, 2, 4 or 8 steps before `to`, as the engine plays it
@@ -1045,6 +1052,39 @@ label, text, path or dial value goes in: the serializer writes from this
 list, never from a gesture's fields at large. Numbers are rounded to
 three places (seconds in `warp` to six).
 
+**`drums` is the drums as played, and `pat`'s kick, snare and hat are the
+drums as written** (2027-01-02; Eli, of the ring the kick draws:
+"sometimes when the kick stops i still see the ring and vice versa").
+The sequencer does not play the written drums as they are written, and a
+page that shows a drum reads `drums`: a step may be a half (a break at
+double time) or a third. It is the sequencer's own arithmetic on the
+dials as they stand, read and never played (`drums_at` in `seq.rs`,
+`drumsAt` in `engine/seq.scd`), and it carries:
+
+- **the kick of this third of the track** (`x_kick_ver`);
+- **the break in place of the written drums** (`x_break` and its dials:
+  the table, double time, the chop, the squash, the switch-up's next
+  table, how the builds cut it, the second set's clap on the snare's
+  line, and the boom bap's kick on the bass's notes);
+- **no drums in a beatless line** (`x_beatless`) **or in the airlock**;
+- **the hits a half-time peak keeps** (`x_half_drop`), and the break's
+  change of pace in one.
+
+What it does not carry is said elsewhere in the score, as before: a
+drum the plan has out of a block (`blocks`, the mask), a build's cut,
+its roll and the breath before the return (`builds`), the conductor's
+mutes (`gestures`). And these are in neither, being small or another
+voice's: the ghost notes, the pocket's pickup and breath, the rolls
+into the echo, the driving hats and the hats of a triplet bar, an 808
+that has a kick's place, the break's swing, its toms and its crash, the
+boom bap's kick under a bass on the echo's rhythm. A page that is given
+no `drums`, or one without a place for every bar, reads `pat`.
+
+`web/crates/spacedub-core/tests/suite/viz.rs` holds the score's kicks to
+the kicks the sequencer sends, bar by bar over eight whole tracks;
+`scripts/check-viz-score.py` holds the two engines' `drums` to each
+other; `web/test/viz-time.mjs` holds the director to reading them.
+
 ### 11.2 How it travels
 
 - **Browser engine.** The page sends the command `viz_get`; the
@@ -1068,7 +1108,8 @@ three places (seconds in `warp` to six).
 
 Whenever what a score would say has changed: another riddim or another
 start of one, a riddim written again, the conductor's script made again,
-a build asked for by hand taken or forgotten, the warp made again. The
+a build asked for by hand taken or forgotten, the warp made again, or a
+dial moved that a build, a key or the drums as played are read from. The
 engine keeps a cheap key of those and compares it where it reports the
 band. Making the score is not part of that.
 

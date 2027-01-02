@@ -3195,7 +3195,7 @@
 			{
 				var sess = ((((Date.getDate.rawSeconds * 1000).floor * 997) + (Main.elapsedTime * 1000000).floor) % 2147483646).asInteger + 1;
 				var rev = 0, lastKey = nil, lastWarp = nil;
-				var num, word, flag, list, bars, score, sendScore;
+				var num, word, flag, list, bars, score, sendScore, drumsAt, drums;
 				vizClock = {
 					if(riddim.notNil) {
 						var key = [riddim[\seed], riddim[\feel], riddim[\bars], riddimStart, ctx[\vizCondKey] !? { |f| f.value }];
@@ -3227,6 +3227,90 @@
 				list = { |xs, f| "[" ++ (xs ? []).asArray.collect { |x| f.(x) }.join(",") ++ "]" };
 				// A pattern: bars of events, each its first `n` numbers.
 				bars = { |pat, n| list.(pat, { |bar| list.(bar, { |e| list.(e.asArray.keep(n), { |x| num.(x) }) }) }) };
+				// The drums of a bar as `playStep` plays them, for the score's
+				// `drums`: [the kick, the snare, the hats], each a list of
+				// [step of the bar, level, and for the snare its tone, for a
+				// hat its length]. It is the step's own arithmetic on the
+				// dials as they stand, read and never played: this third's
+				// kick (`kickFor`), the break in place of the written drums
+				// (`breakBar`, with the boom bap's kick on the bass's notes),
+				// no drums in a beatless line or the airlock, and the hits a
+				// half-time peak keeps.
+				//   Not in it, and the score says of them what it said
+				// before: what the plan has out of a block, a build's cut and
+				// its roll, the conductor's mutes. And these, which are small
+				// or another voice's: the ghost notes, the pocket's pickup
+				// and breath, the rolls into the echo, the driving hats, the
+				// hats of a triplet bar, an 808 that has a kick's place, the
+				// break's swing, its toms and its crash, and the boom bap's
+				// kick under a bass that is on the echo's rhythm.
+				//   (`drums_at` in the browser engine's `seq.rs` is the same.)
+				drumsAt = { |r, bar|
+					var get = ctx[\deskGet], p = r[\patterns] ? (), out = [List.new, List.new, List.new];
+					if((bar < (r[\bars] - (r[\airlock] ? 0))) and: { ctx[\beatlessAt].(r, bar).not }) {
+						var story = (ctx[\storyAt] !? { |f| f.(r, bar) }) ? noStory;
+						var xBreak = get.(\x_break) ? 0, half = ((get.(\x_half_drop) ? 0) > 0) and: { story[\half] ? false };
+						if(xBreak <= 0) {
+							var kp = p[\kick];
+							var keep = { |pat, e, odd|
+								half.not or: {
+									var evs = at.(pat, bar).select { |x| (odd == 0) or: { x[1] >= 0.75 } };
+									(((bar * evs.size) + evs.count { |x| x[0] < e[0] }) % 2) == odd;
+								};
+							};
+							if(kp.notNil) { kickFor.(r, bar) !? { |kv| kp = kv } };
+							at.(kp, bar).do { |e| if(keep.(kp, e, 0)) { out[0].add([e[0], e[1], 0]) } };
+							at.(p[\snare], bar).do { |e| if((e[1] < 0.75) or: { keep.(p[\snare], e, 1) }) { out[1].add([e[0], e[1], e[2] ? 0]) } };
+							at.(p[\hat], bar).do { |e| out[2].add([e[0], e[1], e[2] ? 0]) };
+						} {
+							var double = ((get.(\x_break_double) ? 0) > 0.5) != half, seed = r[\seed] ? 0;
+							var kind = nextBreak.(breakKind.(seed, get.(\x_break_kind) ? 0), story[\sw].notNil);
+							var xSquash = get.(\x_break_squash) ? 0, squash = 1 - (0.7 * xSquash), xBclap = get.(\x_break_clap) ? 1;
+							var cycle = if(double) { bar } { bar div: 2 }, b0 = if(double) { 0 } { (bar % 2) * 16 }, span = if(double) { 2 } { 1 };
+							var blk = blockAt.(r, bar), bassPat = p[\bass], bassOn, takenAt, lockKick;
+							if(blk.notNil) { bassPat = r[\bassPhrases][blk[\bass]] };
+							if(story[\sw].notNil) { bassPat = r[\switches][story[\sw]] };
+							bassOn = { |st| at.(bassPat, bar).any { |e| e[0] == st } };
+							takenAt = { |st|
+								var s0 = b0 + (st * span);
+								breaks[6].any { |e| (e[0] >= s0) and: { e[0] < (s0 + span) } and: { (e[1] == 1) or: { (e[1] == 0) and: { e[2] >= 1 } } } };
+							};
+							lockKick = (kind == 6) and: { at.(bassPat, bar).any { |e| takenAt.(e[0]).not } };
+							breakBar.(seed, cycle, kind, xBreak, get.(\x_break_chop) ? 0, breakMode.(r, bar, double)).do { |h|
+								if((h[0] >= b0) and: { h[0] < (b0 + (16 * span)) }) {
+									var st = (h[0] - b0) / span, v = h[1].asInteger, lv = if(v >= 1) { h[2] ** squash } { h[2] };
+									case
+									{ v == 0 } { if((lockKick and: { h[3] < 1 }).not) { out[0].add([st, lv, 0]) } }
+									{ v == 1 } { out[1].add([st, lv, 0.85]) }
+									{ v == 2 } { out[1].add([st, lv, 0.2 + (0.3 * xSquash)]) }
+									{ v <= 5 } { out[2].add([st, lv, [0.03, 0.4, 0.16][v - 3]]) }
+									{ v == 7 } { if(xBclap > 0) { out[1].add([st, lv * xBclap, 0.85]) } };
+								};
+							};
+							if(lockKick and: { xBreak >= 0.2 }) {
+								16.do { |st| if(bassOn.(st) and: { bassOn.(st - 1).not } and: { takenAt.(st).not }) { out[0].add([st, 0.85, 0]) } };
+							};
+						};
+					};
+					// (One order: by the step, then the level, then the third
+					// number.)
+					out.collect { |v| v.asArray.sort { |a, b|
+						if(a[0] != b[0]) { a[0] < b[0] } { if(a[1] != b[1]) { a[1] < b[1] } { a[2] <= b[2] } } } };
+				};
+				// Every bar's place in a list of the bars that differ, in the
+				// order they first come.
+				drums = { |r|
+					var kinds = List.new, where = List.new;
+					r[\bars].do { |b|
+						var d = drumsAt.(r, b);
+						var text = "[" ++ list.(d[0], { |e| list.(e.keep(2), { |x| num.(x) }) }) ++ "," ++ list.(d[1], { |e| list.(e, { |x| num.(x) }) })
+							++ "," ++ list.(d[2], { |e| list.(e, { |x| num.(x) }) }) ++ "]";
+						var i = kinds.indexOfEqual(text);
+						if(i.isNil) { kinds.add(text); i = kinds.size - 1 };
+						where.add(i);
+					};
+					"{\"at\":[" ++ where.join(",") ++ "],\"bars\":[" ++ kinds.join(",") ++ "]}";
+				};
 				score = {
 					var r = riddim, w = warp, p = r[\patterns] ? (), plan = r[\plan] ? [];
 					var cv = (ctx[\vizCond] !? { |f| f.(r) }) ? (builds: [], gestures: [], keys: []);
@@ -3274,6 +3358,7 @@
 					++ ",\"pat\":{\"bass\":" ++ list.(r[\bassPhrases] ? [p[\bass] ? []], { |ph| bars.(ph, 5) })
 					++ ",\"kick\":" ++ bars.(p[\kick], 2) ++ ",\"snare\":" ++ bars.(p[\snare], 3) ++ ",\"hat\":" ++ bars.(p[\hat], 3)
 					++ ",\"stab\":" ++ bars.(p[\stab], 3) ++ ",\"skank\":" ++ bars.(p[\skank], 3) ++ ",\"organ\":" ++ bars.(p[\organ], 3) ++ "}"
+					++ ",\"drums\":" ++ drums.(r)
 					++ ",\"builds\":" ++ list.(cv[\builds], { |b|
 						"{\"f\":" ++ num.(b[\f]) ++ ",\"bf\":" ++ num.(b[\bf]) ++ ",\"to\":" ++ num.(b[\to]) ++ ",\"pe\":" ++ num.(b[\pe])
 						++ ",\"gap\":" ++ num.(b[\gap]) ++ ",\"fl\":" ++ num.(b[\fl] ? 0) ++ ",\"main\":" ++ flag.(b[\main]) ++ ",\"small\":" ++ flag.(b[\small])

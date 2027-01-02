@@ -146,7 +146,7 @@ fn parse(text: &str) -> J {
     v
 }
 
-const TOP: [&str; 19] = ["v", "s", "rev", "seed", "bpm", "bars", "airlock", "root", "mode", "skeleton", "swing", "hand", "chords", "chord_bars", "keys", "warp", "blocks", "pat", "builds"];
+const TOP: [&str; 20] = ["v", "s", "rev", "seed", "bpm", "bars", "airlock", "root", "mode", "skeleton", "swing", "hand", "chords", "chord_bars", "keys", "warp", "blocks", "pat", "drums", "builds"];
 const GKEYS: [&str; 10] = ["t", "f", "e", "v", "bf", "fl", "d", "m", "k", "n"];
 const BKEYS: [&str; 12] = ["f", "bf", "to", "pe", "gap", "fl", "main", "small", "manual", "intro", "half", "fake"];
 
@@ -165,9 +165,9 @@ fn words() -> Vec<&'static str> {
 
 fn check(score: &J) {
     let keys = score.keys();
-    assert_eq!(&keys[..19], &TOP[..], "the fields, in the section's order");
-    assert_eq!(keys[19], "gestures");
-    assert_eq!(keys.len(), 20);
+    assert_eq!(&keys[..20], &TOP[..], "the fields, in the section's order");
+    assert_eq!(keys[20], "gestures");
+    assert_eq!(keys.len(), 21);
     assert_eq!(score.get("v").unwrap().num(), 1.0);
     let s = score.get("s").unwrap().num();
     assert!(s >= 1.0 && s < 2147483648.0 && s.fract() == 0.0, "the session is a positive 31-bit integer: {}", s);
@@ -186,6 +186,23 @@ fn check(score: &J) {
     }
     assert!(at == 0.0 || at == bars, "the blocks end where the riddim does: {} of {}", at, bars);
     assert_eq!(score.get("pat").unwrap().keys(), ["bass", "kick", "snare", "hat", "stab", "skank", "organ"]);
+    // The drums as played: a place for every bar, every place a bar of
+    // three lists, no bar twice, and every hit inside its bar.
+    let drums = score.get("drums").unwrap();
+    assert_eq!(drums.keys(), ["at", "bars"]);
+    let kinds = drums.get("bars").unwrap().arr();
+    assert_eq!(drums.get("at").unwrap().arr().len() as f64, bars);
+    assert!(drums.get("at").unwrap().arr().iter().all(|i| i.num().fract() == 0.0 && i.num() >= 0.0 && (i.num() as usize) < kinds.len()));
+    for (i, k) in kinds.iter().enumerate() {
+        assert!(!kinds[..i].contains(k), "a bar of drums is in the list twice");
+        assert_eq!(k.arr().len(), 3);
+        for (voice, width) in [(0, 2), (1, 3), (2, 3)] {
+            for e in k.arr()[voice].arr() {
+                assert_eq!(e.arr().len(), width);
+                assert!(e.arr()[0].num() >= 0.0 && e.arr()[0].num() < 16.0 && e.arr()[1].num() > 0.0);
+            }
+        }
+    }
     for b in score.get("builds").unwrap().arr() {
         assert_eq!(b.keys(), BKEYS);
         let n = |k: &str| b.get(k).unwrap().num();
@@ -435,4 +452,57 @@ fn a_score_after_a_change_of_preset_is_all_one_riddims() {
         assert!(!last.get("warp").unwrap().arr().is_empty(), "{} to {}: the dials of time are up and the score has no map", from, to);
         assert!(!last.get("gestures").unwrap().arr().is_empty(), "{} to {}: the score has no script", from, to);
     }
+}
+
+/// The score's drums are the drums as played: over whole tracks, bar by
+/// bar, as many kicks as the sequencer sends (`perf`), where the score's
+/// own words for a bar say the kick plays. (Ghost notes and the 808 in a
+/// kick's place are not the score's: both dials are down here.)
+#[test]
+fn the_drums_of_the_score_are_the_drums_played() {
+    use spacedub_core::events::voice;
+    let (mut differ_from_written, mut bars_seen) = (0, 0);
+    for preset in ["dub plate", "dubstep", "techno", "hip hop", "ragga jungle", "halftime", "grime", "ambient dub"] {
+        let mut c = controller(preset, &[("x_ghosts", 0.0), ("x_808", 0.0), ("x_bass_alt", 0.0)]);
+        let text = c.viz_score_at_clock();
+        let score = parse(&text);
+        let r = c.seq.riddim.clone().unwrap();
+        let notes = c.perf(0, r.bars);
+        // (`perf` leaves the riddim and its map of time in hand.)
+        let t0 = c.time_of(0.0);
+        let edge: Vec<f64> = (0..=r.bars).map(|b| c.time_of((b * 16) as f64) - t0).collect();
+        let mut played = vec![0usize; r.bars as usize];
+        for (v, when, _) in notes.iter() {
+            if *v == voice::KICK {
+                let b = edge.iter().rposition(|e| *e <= *when + 0.02).unwrap_or(0).min(r.bars as usize - 1);
+                played[b] += 1;
+            }
+        }
+        let drums = score.get("drums").unwrap();
+        let (at, kinds) = (drums.get("at").unwrap().arr(), drums.get("bars").unwrap().arr());
+        assert_eq!(at.len(), r.bars as usize, "{}: a place for every bar", preset);
+        let written = score.get("pat").unwrap().get("kick").unwrap().arr();
+        let gaps: Vec<(f64, f64)> = score.get("builds").unwrap().arr().iter().map(|g| (g.get("to").unwrap().num() - g.get("gap").unwrap().num(), g.get("to").unwrap().num())).collect();
+        let mut bad = Vec::new();
+        for b in 0..r.bars as usize {
+            // (The breath before a drop is the builds', and the score has
+            // it there: `gap` steps of nothing before `to`.)
+            let hushed = |st: f64| gaps.iter().any(|(from, to)| (b as f64 * 16.0) + st >= *from && (b as f64 * 16.0) + st < *to);
+            let kick = kinds[at[b].num() as usize].arr()[0].arr().iter().filter(|e| !hushed(e.arr()[0].num())).count();
+            let off = r.block_at(b as i64).is_some_and(|k| k.off.iter().any(|o| *o == "kick"));
+            if !off && kick != played[b] {
+                bad.push((b, kick, played[b]));
+            }
+            if !off {
+                bars_seen += 1;
+                if !written.is_empty() && written[b % written.len()].arr().len() != played[b] {
+                    differ_from_written += 1;
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{}: (bar, the score's kicks, the kicks played) {:?}", preset, &bad[..bad.len().min(12)]);
+    }
+    // (And the test is of something: the kick as written is not the kick
+    // played in a good share of these bars.)
+    assert!(differ_from_written * 10 > bars_seen, "only {} of {} bars differ from the written kick", differ_from_written, bars_seen);
 }

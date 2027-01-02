@@ -121,7 +121,7 @@ export function createDirector() {
     wander: Object.assign({}, WANDER_KEYS),
     dna: { crunch: 0.5, deep: 0.65, synth: 0.3, sparse: 0.65, metal: 0, acid: 0, reese: 0, chop: 0, cloud: 0, tunnel: 0, ring: 0, pingpong: 0, drift: 0, chorus: 0, echoFb: 0.55, echoTime: 0 },
   };
-  let score = null, stepBase = 0.125, knots = null, airF = 0, airE = 0, lifeE = 0;
+  let score = null, drums = null, stepBase = 0.125, knots = null, airF = 0, airE = 0, lifeE = 0;
   const hueOf = k => ((((score.root + k) * 7) % 12 + 12) % 12 / 11 - 0.5) * 56;
   const on = n => (fs.off & OFF[n]) ? 0 : 1;
   let stripIx = null, stripNames = null, lastMeters = null, meterAt = 0;
@@ -156,6 +156,10 @@ export function createDirector() {
       if (end[0] !== all || Math.abs(end[1] / (all * stepBase) - 1) > 0.06) ok = false;
       if (ok) knots = w;
     }
+    // The drums as played (`drums`, VISUALIZER_SPEC.md 11.1): believed
+    // only whole, a place for every bar and a bar at every place.
+    const D = score.drums;
+    drums = D && Array.isArray(D.at) && Array.isArray(D.bars) && D.at.length === score.bars && D.at.every(i => Array.isArray(D.bars[i]) && D.bars[i].length === 3) ? D : null;
     lifeE = (score.bars - (score.airlock || 0)) * 16;
     airF = lifeE; airE = score.bars * 16;
     fs.bars = score.bars; fs.bpm = score.bpm; fs.seed = score.seed || 1;
@@ -209,6 +213,19 @@ export function createDirector() {
     return air < 0 ? 0 : smooth(air / 0.3) * (1 - 0.85 * smooth((air - 0.75) / 0.25));
   }
 
+  // A bar of the kick, the snare or the hats: as the engine plays it
+  // where the score says (this third's kick, a break in place of the
+  // written drums, no drums in a beatless line, what a half-time peak
+  // keeps), and as written where it does not (an engine from before
+  // `drums`, a fixture). Past the riddim's end, as played, there is none.
+  const DRUM = { kick: 0, snare: 1, hat: 2 };
+  function barOf(name, b) {
+    const k = DRUM[name];
+    if (drums && k !== undefined) { const row = drums.bars[drums.at[b]]; return row ? row[k] : null; }
+    const pat = score.pat && score.pat[name];
+    return pat && pat.length ? pat[b % pat.length] : null;
+  }
+
   // ---- the attacks ----
   const heardOf = voice => voice === KICK ? heard.kick : voice === SNARE ? heard.snare : voice === HAT ? heard.hat : voice === BASS ? heard.bass : 1;
   function note(id, voice, os, v, rel, natural, n, pan, src, dur, pitch) {
@@ -248,10 +265,9 @@ export function createDirector() {
     fs.stepSec = keepStepSec;
     const P = score.pat || {}, b0 = Math.floor(sLo / 16), b1 = Math.floor(s / 16);
     if (s >= 0) for (let k = 0; k < SOURCES.length; k++) {
-      const src = SOURCES[k], pat = P[src[0]];
-      if (!pat || !pat.length) continue;
+      const src = SOURCES[k];
       for (let b = b0; b <= b1; b++) {
-        const evs = pat[b % pat.length];
+        const evs = barOf(src[0], b);
         if (!evs) continue;
         for (let i = 0; i < evs.length; i++) {
           const os = b * 16 + evs[i][0];
@@ -294,15 +310,15 @@ export function createDirector() {
   // One voice's loop at a step: how hard the last hit still rings, and
   // how near the next is. Looks at this bar and the one before.
   let hitNext = 99;
-  function hit(pat, s, decay, col) {
+  function hit(name, s, decay, col) {
     hitNext = 99;
-    if (!pat || !pat.length || s < 0) return 0;
+    if (s < 0) return 0;
     const bar = Math.floor(s / 16);
     let env = 0;
     for (let k = -1; k <= 1; k++) {
       const b = bar + k;
       if (b < 0) continue;
-      const evs = pat[b % pat.length];
+      const evs = barOf(name, b);
       if (!evs) continue;
       for (let i = 0; i < evs.length; i++) {
         const age = s - (b * 16 + evs[i][0]);
@@ -610,12 +626,12 @@ export function createDirector() {
 
     // ---- the notes, as a forecast ----
     const P = score.pat || {}, quiet = 1 - Math.max(cut * 0.85, F.airlockVoid, fs.pending);
-    const kick = hit(P.kick, s, 1.1, 1) * on('kick') * quiet * heard.kick;
+    const kick = hit('kick', s, 1.1, 1) * on('kick') * quiet * heard.kick;
     N.kickAnticipate = hitNext < 0.6 ? smooth(1 - hitNext / 0.6) * on('kick') * quiet * heard.kick : 0;
     N.kickImpact = kick;
-    N.snareCrack = hit(P.snare, s, 0.7, 1) * on('snare') * quiet * heard.snare;
-    N.hatShimmer = hit(P.hat, s, 0.35, 1) * on('hat') * quiet * heard.hat;
-    N.chordBloom = Math.max(hit(P.stab, s, 2.4, 1) * on('stab'), hit(P.skank, s, 1.2, 1) * on('skank'), hit(P.organ, s, 1.6, 1) * on('organ') * 0.8) * quiet;
+    N.snareCrack = hit('snare', s, 0.7, 1) * on('snare') * quiet * heard.snare;
+    N.hatShimmer = hit('hat', s, 0.35, 1) * on('hat') * quiet * heard.hat;
+    N.chordBloom = Math.max(hit('stab', s, 2.4, 1) * on('stab'), hit('skank', s, 1.2, 1) * on('skank'), hit('organ', s, 1.6, 1) * on('organ') * 0.8) * quiet;
     // The bass: the note sounding, and a lean toward one it will slide to.
     let hold = 0, pitch = N.bassPitch, lean = 0, bSemi = N.bassSemi, bStep = N.bassStep;
     const ph = P.bass && P.bass.length ? P.bass[blk ? Math.min(blk[3], P.bass.length - 1) : 0] : null;

@@ -44,6 +44,16 @@ CASES = [
     ("deep house", 1798322400, FIX + ["x_plot_twist=1", "x_drop_gap=0.9", "x_breakdown=1"]),
     # (Another fakeout, and a key.)
     ("psydub", 1798322400, FIX + ["x_plot_twist=1", "x_drop_gap=0.9", "x_breakdown=1", "x_half_drop=1"]),
+    # (The drums as played, `drums`: a break in place of the written
+    # drums, at double time and chopped, the boom bap's kick on the bass's
+    # notes and its switch-up, the second set's clap, a break in a
+    # half-time peak, and a kick by version with beatless lines.)
+    ("dubstep", 1798315200, FIX),
+    ("ragga jungle", 1798315200, FIX),
+    ("hip hop", 1798315200, FIX + ["x_switch=1"]),
+    ("grime", 1798315200, FIX),
+    ("footwork", 1798322400, FIX + ["x_half_drop=1", "x_break_chop=0.8"]),
+    ("dub plate", 1798315200, FIX + ["x_kick_ver=1", "x_beatless=0.4", "x_half_drop=1"]),
 ]
 PANEL_OSC = 57152  # the dev panel's (config/system.yaml's, and ten)
 
@@ -164,9 +174,11 @@ def main():
         differ({k: v for k, v in sc.items() if k not in ("s", "rev")}, {k: v for k, v in rust.items() if k not in ("s", "rev", "frame")}, "", out)
         from collections import Counter
         kinds = Counter(g["t"] for g in sc["gestures"])
-        print("%s: %s (seed %d, %d gestures, %d builds, %d keys, %d warp points, fake %s, flip %d, hold %d)" % (
+        drums = sc.get("drums") or {"at": [], "bars": []}
+        print("%s: %s (seed %d, %d gestures, %d builds, %d keys, %d warp points, fake %s, flip %d, hold %d, %d kinds of bar, %d with no drums)" % (
             name, "the same" if not out else "%d places differ" % len(out), sc["seed"], len(sc["gestures"]), len(sc["builds"]),
-            len(sc["keys"]), len(sc["warp"]), [b["fake"] for b in sc["builds"] if b["fake"]], kinds["flip"], kinds["hold"]))
+            len(sc["keys"]), len(sc["warp"]), [b["fake"] for b in sc["builds"] if b["fake"]], kinds["flip"], kinds["hold"],
+            len(drums["bars"]), sum(1 for i in drums["at"] if not any(drums["bars"][i]))))
         for line in out[:30]:
             print("   " + line)
         if len(out) > 30:

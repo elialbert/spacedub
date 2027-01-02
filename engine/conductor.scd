@@ -2434,7 +2434,10 @@
 					\brake, \freeze, \auxcatch, \catchcut, \reveal, \mic, \news, \wash, \airlock, \breakdown, \peak, \ride, \flip, \hold];
 				var voiceOk = IdentitySet.newFrom(voices ++ [\mic, \news, \micinst]);
 				var buildKeys = [\x_snare_build, \x_build_filter, \x_pitch_riser, \x_drop_gap, \x_drop_impact];
-				var dialKeys = [\cond_auto, \x_dub_build, \x_once, \x_arc, \x_half_drop, \x_key, \x_brake_key, \x_hold_key, \x_key_move] ++ buildKeys;
+				// (And the dials the drums as played are read from: `drumsAt`
+				// in seq.scd.)
+				var drumKeys = [\x_kick_ver, \x_beatless, \x_switch, \x_break, \x_break_kind, \x_break_set, \x_break_double, \x_break_chop, \x_break_squash, \x_break_clap];
+				var dialKeys = [\cond_auto, \x_dub_build, \x_once, \x_arc, \x_half_drop, \x_key, \x_brake_key, \x_hold_key, \x_key_move] ++ buildKeys ++ drumKeys;
 				ctx[\vizCondKey] = { [scriptKey, manualBuilds.collect { |m| m[\from] }, dialKeys.collect { |k| get.(k) ? 0 }] };
 				ctx[\vizCond] = { |riddim|
 					var auto = isAuto.(), sc = if(auto) { script ? [] } { [] }, life = lifeEnd.(riddim);

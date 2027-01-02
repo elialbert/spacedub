@@ -181,6 +181,25 @@ const even = (hz, offset, from, to) => { const out = []; for (let i = Math.round
   for (let t = bar(16); t < bar(18); t += 1 / 60) f = d.frame(t, true, 1 / 60, { meters: quiet.slice(), strips });
   const late = f.events.filter(e => e.live && e.voice === KICK && e.age < 0.6);
   check(late.length > 0 && late.every(e => e.v < 0.1), 'a kick the plan has and nobody hears loses its mark within two hits');
+  // The drums as played (`drums`): where the score has them they are the
+  // kick, the snare and the hats, and the written patterns are not. Bar
+  // 16 a break's bar, bar 17 a beatless one, every other as written.
+  {
+    const W = [FIXTURE.pat.kick[0], FIXTURE.pat.snare[0], FIXTURE.pat.hat[0]];
+    const at = Array.from({ length: FIXTURE.bars }, (_, b) => b === 16 ? 1 : b === 17 ? 2 : 0);
+    const played = Object.assign({}, FIXTURE, { drums: { at, bars: [W, [[[0, 1], [10.5, 0.85]], [[4, 1, 0.85]], []], [[], [], []]] } });
+    const kicksIn = (score, b) => { const got = new Set(), dd = fresh(score); for (let t = bar(b) - 0.5; t < bar(b + 1) - 0.01; t += 1 / 60) for (const e of dd.frame(t, true, 1 / 60, {}).events) if (e.live && e.voice === KICK && e.step >= b * 16 && e.step < (b + 1) * 16) got.add(e.step - b * 16); return [...got].sort((x, y) => x - y).join(' '); };
+    check(kicksIn(played, 16) === '0 10.5' && kicksIn(played, 17) === '' && kicksIn(played, 18) === '0 4 8 12' && kicksIn(FIXTURE, 16) === '0 4 8 12',
+      'the kick is the kick as played where the score has it, and as written where it has not', `bar 16 "${kicksIn(played, 16)}", 17 "${kicksIn(played, 17)}", 18 "${kicksIn(played, 18)}"`);
+    {
+      const dd = fresh(played);
+      let peak = 0;
+      for (let t = bar(17) + 0.6; t < bar(18) - 0.05; t += 1 / 60) peak = Math.max(peak, dd.frame(t, true, 1 / 60, {}).notes.kickImpact);
+      check(peak < 0.3, 'and a bar with no drums has no kick in the numbers of the moment', peak.toFixed(2));
+    }
+    // (A `drums` that is not whole is not believed.)
+    check(kicksIn(Object.assign({}, FIXTURE, { drums: { at: [0, 1], bars: [W] } }), 16) === '0 4 8 12', 'a list of drums with no place for every bar is left alone');
+  }
   // How open a hat is, and how long a chord.
   f = fresh().frame(bar(16) + 0.45, true, 1 / 60, {});
   const hat = f.events.find(e => e.live && e.voice === 2), stab = f.events.find(e => e.live && e.voice === CHORD && e.sub === 0);

@@ -23,7 +23,11 @@ use std::rc::Rc;
 
 /// The dials a build, a key or a half-time peak is resolved from without
 /// the script being made again: a move of one is a new revision.
-const KEY_DIALS: [&str; 13] = ["x_snare_build", "x_build_filter", "x_pitch_riser", "x_drop_gap", "x_drop_impact", "x_dub_build", "x_once", "x_arc", "x_key", "x_brake_key", "x_hold_key", "x_key_move", "x_half_drop"];
+/// And the dials the drums as played are read from (`drums_at`).
+const KEY_DIALS: [&str; 23] = [
+    "x_snare_build", "x_build_filter", "x_pitch_riser", "x_drop_gap", "x_drop_impact", "x_dub_build", "x_once", "x_arc", "x_key", "x_brake_key", "x_hold_key", "x_key_move", "x_half_drop",
+    "x_kick_ver", "x_beatless", "x_switch", "x_break", "x_break_kind", "x_break_set", "x_break_double", "x_break_chop", "x_break_squash", "x_break_clap",
+];
 
 /// What a score would say, cheaply (section 11.3): the riddim and its
 /// start, and the riddim, the script and the map of time by identity
@@ -41,7 +45,7 @@ struct VizKey {
     script: Rc<Vec<Gesture>>,
     manual: Vec<(i64, i64, bool)>,
     warp: Option<Rc<Warp>>,
-    dials: [f64; 13],
+    dials: [f64; 23],
 }
 impl VizKey {
     fn same(&self, o: &VizKey) -> bool {
@@ -210,7 +214,7 @@ impl Controller {
     /// before a clock or a score goes out.
     pub(crate) fn viz_check(&mut self) {
         let Some(r) = self.seq.riddim.clone() else { return };
-        let mut dials = [0.0; 13];
+        let mut dials = [0.0; 23];
         for (i, k) in KEY_DIALS.iter().enumerate() {
             dials[i] = self.get(k);
         }
@@ -308,12 +312,27 @@ impl Controller {
                 b.from, b.build_from, b.to, b.peak_to, b.gap, b.flavor, b.main, b.small, b.manual, b.intro, b.half, b.fake
             )
         }));
+        // The drums as played (`drums_at`): every bar's place in a list of
+        // the bars that differ, in the order they first come.
+        let mut kinds: Vec<String> = Vec::new();
+        let mut at: Vec<String> = Vec::new();
+        for b in 0..r.bars {
+            let d = self.drums_at(r, b, !stale);
+            let ev = |v: &Vec<[f64; 3]>, w: usize| list(v.iter().map(|e| list(e[..w].iter().map(|x| n3(*x)))));
+            let text = format!("[{},{},{}]", ev(&d[0], 2), ev(&d[1], 3), ev(&d[2], 3));
+            let i = kinds.iter().position(|k| *k == text).unwrap_or_else(|| {
+                kinds.push(text);
+                kinds.len() - 1
+            });
+            at.push(i.to_string());
+        }
+        let drums = format!("{{\"at\":[{}],\"bars\":[{}]}}", at.join(","), kinds.join(","));
         let mut gs: Vec<(i64, i64, &'static str, &'static str, String)> = if scripted { self.cond.script.iter().filter_map(gesture_json).collect() } else { vec![] };
         // By f, then e, then t, then v (none first); and two that are the
         // same in all four by what is written of them.
         gs.sort();
         Some(format!(
-            "{{\"v\":1,\"s\":{},\"rev\":{},\"seed\":{},\"bpm\":{},\"bars\":{},\"airlock\":{},\"root\":{},\"mode\":{},\"skeleton\":\"{}\",\"swing\":{},\"hand\":{},\"chords\":{},\"chord_bars\":{},\"keys\":{},\"warp\":{},\"blocks\":{},\"pat\":{{\"bass\":{},\"kick\":{},\"snare\":{},\"hat\":{},\"stab\":{},\"skank\":{},\"organ\":{}}},\"builds\":{},\"gestures\":{}}}",
+            "{{\"v\":1,\"s\":{},\"rev\":{},\"seed\":{},\"bpm\":{},\"bars\":{},\"airlock\":{},\"root\":{},\"mode\":{},\"skeleton\":\"{}\",\"swing\":{},\"hand\":{},\"chords\":{},\"chord_bars\":{},\"keys\":{},\"warp\":{},\"blocks\":{},\"pat\":{{\"bass\":{},\"kick\":{},\"snare\":{},\"hat\":{},\"stab\":{},\"skank\":{},\"organ\":{}}},\"drums\":{},\"builds\":{},\"gestures\":{}}}",
             self.viz.session,
             self.viz.rev,
             r.seed as i64,
@@ -337,6 +356,7 @@ impl Controller {
             pat(&r.stab, 3),
             pat(&r.skank, 3),
             pat(&r.organ, 3),
+            drums,
             builds,
             list(gs.into_iter().map(|g| g.4))
         ))
