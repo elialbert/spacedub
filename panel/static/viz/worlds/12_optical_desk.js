@@ -520,7 +520,7 @@ uniform vec4 uHat, uGlass, uGlassN, uKal, uSplitA, uMoodM, uKR, uTide, uIris;
 uniform float uVoc[8]; uniform vec3 uVocK, uIrisR, uIrisA;
 uniform vec2 uKR2; uniform float uKHue, uSnK, uWetHue;
 uniform vec4 uMixD, uPerc, uKalP, uGP, uGQ, uSurf;
-uniform vec3 uCaus;
+uniform vec3 uCaus, uWarpD;
 uniform vec3 uFine; uniform vec2 uIrid, uRingK, uMoodL, uSol, uWob;
 uniform vec3 uTone[5], uJewelC, uSkank, uOrgan, uSpring, uChop, uWarpP, uOrganC, uStabC, uSkankC;
 uniform vec2 uCentre, uOrigin, uLight;
@@ -584,15 +584,16 @@ void main(){
   // (How far the liquid's surface gathers what is seen through it, or spreads it: the divergence of the
   // bend, which for the swells and the bodies' lenses is known exactly and costs no reading. Where it
   // gathers, light does: the caustics, below.)
-  float dv = 0.0;
-  if (uCaus.x > 0.001) dv = dot(uWarp[0].xy, uWarp[0].zw) * cos(dot(uWarp[0].xy, sp) + uWarpP.x) + dot(uWarp[1].xy, uWarp[1].zw) * cos(dot(uWarp[1].xy, sp) + uWarpP.y) + dot(uWarp[2].xy, uWarp[2].zw) * cos(dot(uWarp[2].xy, sp) + uWarpP.z);
+  // (uWarpD: each swell's wave number along its own push, found once a frame.)
+  float dv = dot(uWarpD, cos(vec3(dot(uWarp[0].xy, sp), dot(uWarp[1].xy, sp), dot(uWarp[2].xy, sp)) + uWarpP));
   for (int i = 0; i < 6; i++) {
     vec4 b = uBlob[i], bv = uBlobV[i];
     vec2 q = sb - b.xy; q.x *= bv.w;
-    float c = exp(-dot(q, q) * b.z);
+    float ee = dot(q, q) * b.z, c = exp(-ee);
     M += c; heat += c * b.w; note += c * uBlobH[i];
     lens -= q * (c * bv.z); carry += bv.xy * c; gM -= q * (c * b.z);
-    dv -= c * bv.z * (bv.w + 1.0 - 2.0 * b.z * (bv.w * q.x * q.x + q.y * q.y));
+    // (As for a round body: one drawn out tall is near enough.)
+    dv -= c * bv.z * (2.0 - 2.0 * ee);
   }
   vec2 d = sw + lens * (1.0 + uHeave);
   float body = smoothstep(0.3, 0.95, M), rim = smoothstep(0.2, 0.55, M) * smoothstep(1.05, 0.55, M);
@@ -1070,6 +1071,7 @@ const HAT_I = { prism: 0, mercury: 1, glass: 2, shards: 3, combo: 4, off: 5 }, F
 const TOPO_BASE = [0, 1, 2, 3, 5, 6];
 // The Lab's dials a family of music may lean (presets.js, FAMILIES), each glided to.
 const PF_KEYS = ['kickRing', 'kickPush', 'wetDecay', 'grain', 'hatWarp', 'hatGain', 'hatOpen', 'hatChroma', 'hatShiver', 'snarePunch', 'shoveAmt', 'curlAmt', 'contrast', 'chordColor', 'solarize', 'bodyLens', 'bodyVis', 'idleFlow'];
+const PF_POSE = PF_KEYS.map(k => 'pf_' + k);
 const NOTE_NAMES = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'];
 
 function create() {
@@ -1084,7 +1086,7 @@ function create() {
     uBreath: u(0), uFake: u(0), uFrost: u(0), uHeart: u(0), uResid: u(0), uStab: u(0), uGran: u(0.1), uDeepen: u(0), uOuter: u(0), uMove: u(1), uReese: u(0),
     uHeave: u(0), uLurch: u(0), uPhase: u(0), uSpan: u(SPAN), uBody: u(1), uWetMode: u(0), uCon: u(1.15), uSplit: u(0), uHueA: u(0), uFlowA: u(1), uKickK: u(0.05), uKR: u(new THREE.Vector4()), uKR2: u(new THREE.Vector2()), uKHue: u(1.15), uSnK: u(0.07), uWetHue: u(0), uClean: u(0),
     uDrop: u(v4s(DROPS)), uDropB: u(v4s(DROPS)), uBlobH: u(new Array(NB).fill(0)), uFine: u(new THREE.Vector3()), uIrid: u(new THREE.Vector2()), uRingK: u(new THREE.Vector2()),
-    uHat: u(new THREE.Vector4(1, 1, 1, 0)), uGlass: u(new THREE.Vector4(0, 0, 26, 0)), uGlassN: u(new THREE.Vector4(1, 0, 0, 0.3)), uKal: u(new THREE.Vector4(3, 0, 1, 0)), uSplitA: u(new THREE.Vector4(0, 0, 1, 0)), uPerc: u(new THREE.Vector4()), uGP: u(new THREE.Vector4(0, 0, 1, 0)), uGQ: u(new THREE.Vector4(3, 0, 0, 0)), uSurf: u(new THREE.Vector4()), uCaus: u(new THREE.Vector3()), uKalP: u(new THREE.Vector4(3, 0, 0, 0)),
+    uHat: u(new THREE.Vector4(1, 1, 1, 0)), uGlass: u(new THREE.Vector4(0, 0, 26, 0)), uGlassN: u(new THREE.Vector4(1, 0, 0, 0.3)), uKal: u(new THREE.Vector4(3, 0, 1, 0)), uSplitA: u(new THREE.Vector4(0, 0, 1, 0)), uPerc: u(new THREE.Vector4()), uGP: u(new THREE.Vector4(0, 0, 1, 0)), uGQ: u(new THREE.Vector4(3, 0, 0, 0)), uSurf: u(new THREE.Vector4()), uCaus: u(new THREE.Vector3()), uWarpD: u(new THREE.Vector3()), uKalP: u(new THREE.Vector4(3, 0, 0, 0)),
     uMixD: u(new THREE.Vector4(1, 0, 0.6, 0)), uMoodM: u(new THREE.Vector4(1, 0, 0, 0)), uMoodL: u(new THREE.Vector2(1, 0)), uTide: u(new THREE.Vector4(0, 0, 0.15, 1)), uIris: u(new THREE.Vector4(0, 0, 0.1, 0)), uIrisR: u(new THREE.Vector3()), uIrisA: u(new THREE.Vector3()), uVoc: u(new Array(8).fill(0)), uVocK: u(new THREE.Vector3()), uSol: u(new THREE.Vector2()), uWob: u(new THREE.Vector2()),
     uBass: u(new THREE.Vector4()), uKick: u(v4s(3)), uSnare: u(v4s(3)), uWave2: u(new THREE.Vector4()), uWarp: u(v4s(3)), uWarpP: u(new THREE.Vector3()),
     uTone: u(v3s(5)), uSkank: u(new THREE.Vector3()), uOrgan: u(new THREE.Vector3()), uSpring: u(new THREE.Vector3()), uChop: u(new THREE.Vector3()), uOrganC: u(new THREE.Vector3(0.62, 0, 0)),
@@ -1145,7 +1147,7 @@ function create() {
   // The currents as they are now: three waves (angle, how many across, how fast) and two eddies (how wide,
   // how fast round, how fast outward), each glided to what the topology asks.
   const flowP = new Float32Array(15), flowTo = new Float32Array(15), flowOut = new Float32Array(2);
-  let fs_skel = -1, foldNow = 0;
+  let fs_skel = -1, foldNow = 0, unplate = false;
   let resec = false, topoNow = 0, topoBump = 0, topoWas = -1, kalAng = 0, filT = 0, hatIdx = 0, glassT = 0, glassTo = 0;
   // How busy the bass is in each of its phrases (notes a bar, 0..1), and two drops for hats nobody scored.
   const phraseBusy = new Float32Array(16), airDrops = [{ x: 0, y: 0, age: 9, amp: 0, step: 0 }, { x: 0, y: 0, age: 9, amp: 0, step: 0 }], noteC = new Float32Array(3), shardC = new Float32Array(3);
@@ -1355,13 +1357,13 @@ function create() {
     const g = sig && sig.world || '';
     return sc.seed === id.seed && sc.root === id.root && sc.mode === id.mode && sc.skeleton === id.skel && (sc.chords ? sc.chords.length : 0) === id.chords && shift === id.shift && g === id.genre;
   }
-  function paintTrack(sc, fs, shift, snap, ev) {
+  function paintTrack(sc, fs, shift, snap, ev, same) {
     id.seed = sc.seed; id.root = sc.root; id.mode = sc.mode; id.skel = sc.skeleton; id.chords = sc.chords ? sc.chords.length : 0; id.shift = shift; id.genre = sig && sig.world || '';
     seed = sc.seed || 1; external = null; evolve = ev || 0; lastScore = sc; lastShift = shift; palWas = palKey();
     if (!evolve) { chapWas = -1; topoBump = 0; }
     fingerprint(sc, fs, shift, evolve);
     if (snap || !baked) { bakeInto(cur); fading = false; mixT = 0; }
-    else { bakeInto(1 - cur); fading = true; mixT = 0; fadeLen = ev ? FADE : FADE_TRACK; sweepTo = ev ? 0 : 1; }
+    else { bakeInto(1 - cur); fading = true; mixT = 0; fadeLen = ev || same ? FADE : FADE_TRACK; sweepTo = ev || same ? 0 : 1; }
     baked = true; bind();
   }
 
@@ -1439,7 +1441,7 @@ function create() {
   function lost() { if (fading) { cur = 1 - cur; fading = false; mixT = 0; } bakeInto(cur); bind(); reseed = true; }
   // Approach B's way in: any picture as the plate, its field found from it.
   function setPlateTexture(tex) {
-    if (!tex) { external = null; id.seed = -1; return; }
+    if (!tex) { if (external) unplate = true; external = null; id.seed = -1; return; }
     external = tex;
     bakeInto(1 - cur); fading = true; mixT = 0; fadeLen = FADE; sweepTo = 0; bind();
   }
@@ -1610,7 +1612,7 @@ function create() {
       }
       // (The family of the music, presets.js: each of these dials leaned its way, as far as Genre character says.)
       { const fam = sig && sig.family, g = LB0.genreChar === undefined ? 1 : LB0.genreChar, M = fam && g > 0 ? fam.m : null, Xf = fam && g > 0 ? fam.x : null;
-        for (let i = 0; i < PF_KEYS.length; i++) { const k = PF_KEYS[i], to = M && M[k] !== undefined ? Math.max(0.1, 1 + (M[k] - 1) * g) : 1; LB[k] *= fol('pf_' + k, to, 2.5); }
+        for (let i = 0; i < PF_KEYS.length; i++) { const k = PF_KEYS[i], to = M && M[k] !== undefined ? Math.max(0.1, 1 + (M[k] - 1) * g) : 1; LB[k] *= fol(PF_POSE[i], to, 2.5); }
         fol('px_lift', Xf && Xf.lift ? Xf.lift * g : 0, 2.5); fol('px_stab', Xf && Xf.stab ? 1 + (Xf.stab - 1) * g : 1, 2.5); fol('px_mist', Xf && Xf.mist ? Xf.mist * g : 0, 2.5);
         fol('px_rings', Xf && Xf.rings ? Xf.rings * g : 0, 2.5); fol('px_tunnel', Xf && Xf.tunnel ? Xf.tunnel * g : 0, 2.5); fol('px_fold', Xf && Xf.fold ? Xf.fold * g : 0, 2.5);
         tel.family = fam && g > 0 ? fam.name : ''; }
@@ -1645,7 +1647,7 @@ function create() {
 
     // ---- the track: a new one is painted into the other plate and faded to ----
     const sc = ctx.getScore ? ctx.getScore() : null;
-    if (sc && !external && !fading && !(K.pin && id.seed >= 0) && !sameTrack(sc, shift)) paintTrack(sc, fs, shift, first || id.seed < 0, 0);
+    if (sc && !external && !fading && !(K.pin && id.seed >= 0) && !sameTrack(sc, shift)) { paintTrack(sc, fs, shift, first || (id.seed < 0 && !unplate), 0, unplate); unplate = false; }
     // (And the same track painted over again, and faded to: at a main
     // return, a third of a second after it lands (never on its frame);
     // when the plan turns to another chapter; when the Lab asks.)
@@ -1655,7 +1657,7 @@ function create() {
       const ret = !K.pin && sj > 0 && dw >= 0.75 && ds >= 0.3 && dropWas < 0.3, chap = !K.pin && sj > 0 && Bk.chap !== chapWas && ds > 2 && F.returnIn > 4;
       if (evolveAsk || ret || chap) { evolveAsk = false; chapWas = Bk.chap; paintTrack(lastScore, fs, lastShift, false, evolve + 1); resec = true; }
       // (The Lab's palette moved: the same plate in its new colours, once the hand has been still a moment.)
-      else { if (palKey() !== palWas) { palT += real; if (palT > 0.35) { palT = 0; paintTrack(lastScore, fs, lastShift, false, evolve); } } else palT = 0; }
+      else { if (palKey() !== palWas) { palT += real; if (palT > 0.35) { palT = 0; paintTrack(lastScore, fs, lastShift, false, evolve, true); } } else palT = 0; }
     }
     if (fading) {
       mixT += real / fadeLen;
@@ -1820,6 +1822,7 @@ function create() {
       const th = driftA + [0.9, 2.75, 4.5][i] + 0.6 * hh(i, 60), kk = [2.5, 3.6, 5.2][i], am = [0.036, 0.027, 0.018][i] * wAmp, dir = th + 1.15;
       V.uWarp.value[i].set(kk * Math.cos(th), kk * Math.sin(th), am * Math.cos(dir), am * Math.sin(dir));
     }
+    { const W = V.uWarp.value; V.uWarpD.value.set(W[0].x * W[0].z + W[0].y * W[0].w, W[1].x * W[1].z + W[1].y * W[1].w, W[2].x * W[2].z + W[2].y * W[2].w); }
     V.uWarpP.value.set(0.9 * warpT + TAU * hh(1, 61), -0.72 * warpT + TAU * hh(2, 61), 1.13 * warpT + TAU * hh(3, 61));
 
     // ---- bass: the bend, and the weight of the two heavy bodies ----
@@ -1983,7 +1986,7 @@ function create() {
     { const bk = fol('brkK', D.brk > 0.3 ? c01(0.5 + D.brkChop) * re1 : 0, 0.5);
       if (bk > 0.02) for (let i = 0; i < 2; i++) {
         const e = picks.snare[i];
-        if (!e || e.age > 0.45 || e.v < 0.5) continue;
+        if (!e || e.age > 0.77 || e.v < 0.5) continue;
         const dv = V.uDrop.value[DROPS - 1 - i], db = V.uDropB.value[DROPS - 1 - i], an = 1.1 * side(e.step) + 2.4 * hh(e.step, 33);
         if (dv.w <= 0) inFlight++;
         dv.set(hitX(e.step, cx, ex) * 0.8, hitY(e.step, cy) + 0.3 * hy * (hh(e.step, 34) - 0.5), e.age, 1.1 * bk * e.v * snK * (red ? 0.5 : 1)); db.set(0, 0.3, Math.cos(an), Math.sin(an));
@@ -2176,6 +2179,16 @@ function create() {
     if (lvHorn > 0.02) steer(4, P[1].x - hornS * 0.1, P[1].y, 1.3 * lvHorn);
     if (lvVoice > 0.02) steer(5, P[5].x, P[5].y, 1.1 * lvVoice);
     if (tapeMel > 0.02) steer(2, styX, cy + 0.2 * hy, tapeMel);
+    // The tease: the next track's hook, heard over the last bars of this one's way out. A ribbon of ink
+    // in a colour from the far side of the wheel, drawn across the frame; and the whole wet lets go of
+    // the plate's hue while it plays (above), so that what is coming is seen in what is leaving.
+    if (teaseK > 0.01) {
+      const tv = F.teaseVoice, lvT = teaseK * (fresh && S[tv] !== undefined ? 0.3 + 0.7 * now(tv) : 0.65 + 0.35 * Math.sin(TAU * fs.stepF / 4)) * live * Math.min(1, cVis);
+      const a = heartA + hue + 2.6, tx = 0.72 * hx * Math.sin(TAU * fs.barF / 2 + 1.3), ty = cy + 0.5 * hy * Math.sin(TAU * fs.barF * 0.75);
+      labRgb(0.74, 0.25 * Math.cos(a), 0.25 * Math.sin(a), teaseC, 0);
+      deposit(4000001, tx, ty, 0.04, 3.2 * lvT * real, teaseC[0], teaseC[1], teaseC[2]);
+      steer(5, tx, ty, 1.2 * lvT);
+    }
     // (A chord's turn turns the drift; a flip turns it back the other way.)
     const turnTo = (F.flip > 0.5 ? -1 : 1) * (1 + 1.6 * F.chordTurn + 0.6 * F.chordApproach);
     circ = fol('turn', turnTo, 0.4);
@@ -2338,21 +2351,11 @@ function create() {
     // The hand drums: a cluster of dimples where the second heavy body is, a new one each time they
     // speak (their strip's meter rising where there are meters; the eighth notes where there are not).
     { const pv = now('perc'), st2 = Math.floor(fs.stepF / 2), hit = lvPerc > 0.12 && percAge > 0.16 && (fresh ? pv > 0.25 && pv > percWas + 0.04 : st2 !== percStep && N.hatShimmer > 0.5);
-      percWas += (pv - percWas) * (1 - Math.exp(-real / 0.08)); percStep = st2; percAge += real;
+      percWas += (pv - percWas) * (1 - Math.exp(-real / 0.08)); percStep = st2; percAge = snapNow ? 9 : percAge + real;
       if (hit && !snapNow && re > 0) { percAge = 0; percX = bodies[1].x + 0.5 * hx * (rand() - 0.5); percY = bodies[1].y + 0.28 * hy + 0.3 * hy * (rand() - 0.5); }
       const on = re > 0 && percAge < 1.2;
       V.uPerc.value.set(percX, percY, percAge, on ? Math.min(1.2, 0.4 + lvPerc) * (1 - Math.exp(-percAge / 0.015)) * Math.exp(-percAge / 0.3) * re1 * mot : 0);
       P[3].set(percX, percY, percAge, on ? 1 : 0); }
-    // The tease: the next track's hook, heard over the last bars of this one's way out. A ribbon of ink
-    // in a colour from the far side of the wheel, drawn across the frame; and the whole wet lets go of
-    // the plate's hue while it plays (above), so that what is coming is seen in what is leaving.
-    if (teaseK > 0.01) {
-      const tv = F.teaseVoice, lvT = teaseK * (fresh && S[tv] !== undefined ? 0.3 + 0.7 * now(tv) : 0.65 + 0.35 * Math.sin(TAU * fs.stepF / 4)) * live * Math.min(1, cVis);
-      const a = heartA + hue + 2.6, tx = 0.72 * hx * Math.sin(TAU * fs.barF / 2 + 1.3), ty = cy + 0.5 * hy * Math.sin(TAU * fs.barF * 0.75);
-      labRgb(0.74, 0.25 * Math.cos(a), 0.25 * Math.sin(a), teaseC, 0);
-      deposit(4000001, tx, ty, 0.04, 3.2 * lvT * real, teaseC[0], teaseC[1], teaseC[2]);
-      steer(5, tx, ty, 1.2 * lvT);
-    }
 
     // ---- the sparks the rest of the music throws ----
     if (!snapNow && live > 0.3) {

@@ -5,6 +5,36 @@ section here has been heard and answered, it moves to
 [`LISTENING_ARCHIVE.md`](LISTENING_ARCHIVE.md), which has everything up to
 2026-12-30.
 
+## 2027-01-02, later: the Desk's next steps, to look at
+
+On the branch `visualizer` only (not on the site yet). LAB, first
+group, "New: try these": each is 0, or its first choice, for how it
+was. Nothing here has been seen moving.
+
+- **Painting school**: hold each of the four new ones on a track you
+  know: Oil on glass, Mineral agate, Cymatic pools, Combed ebru. Is any
+  too hard-edged (agate's bands, ebru's combs)? Any you would drop?
+- **Genre character**: roots, then tech house, then jungle, then
+  dubstep, then ambient dub. Is the ring right for each now (house has
+  0.6 of yours, jungle 0.55, dubstep 1.15, ambient 0.25)? 0 to compare.
+- **New reactions**: a fakeout (the tide snaps down and waits), a
+  ghost throw (the plate goes dark, the echo stands), half-time
+  (heavier, lower), a breakdown (three kinds), a track mixed into the
+  next (no wash; a ribbon in a foreign colour under the tease). Which
+  is too much, which still too shy?
+- **Caustics** and **Rim light**: up to 2.5 each. Does either bring
+  the white back?
+- **Fold symmetry**: Three-fold, with Kaleido fold (Liquid group) up.
+  Does the middle hold?
+- **Flow topology** (Liquid group): Thermal columns, Spiral shear.
+- **Surface**: Wet lithograph, Fluted lens. Keep either?
+- **Drifting glass**: about one section in three. Noticed? Wanted?
+- **Three-act arc**, **Ink craft**, **Station day and night**: slow
+  ones; 0 against 2 late in a track.
+- Drag a finger across the picture. And LAB, **Image**: a photograph.
+- The Lab's old dials you never moved are in **Archive**, at the
+  bottom. Say if one belongs back up.
+
 ## 2027-01-02: the visualizer, to look at
 
 VIZ on either page (or V). It is the Optical Desk for every preset

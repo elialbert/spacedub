@@ -454,11 +454,12 @@ export async function createEngine(root, source, opts) {
     stir(x, y, dx, dy) { if (world && world.stir) world.stir(x, y, dx, dy); },
     // A picture from a file as the plate of a world that has one (an image, a canvas; null: the track's own again).
     setPlateImage(img) {
-      if (!world || !world.setPlateTexture) return;
+      if (!world || !world.setPlateTexture) return false;
       if (plateTex) { plateTex.dispose(); plateTex = null; }
-      if (!img) { world.setPlateTexture(null); return; }
+      if (!img) { world.setPlateTexture(null); return true; }
       plateTex = new THREE.Texture(img); plateTex.wrapS = plateTex.wrapT = THREE.MirroredRepeatWrapping; plateTex.minFilter = THREE.LinearFilter; plateTex.generateMipmaps = false; plateTex.needsUpdate = true;
       world.setPlateTexture(plateTex);
+      return true;
     },
     sparks() { return world && world.sparks || 0; },
     worldState() { return world && world.state || null; },

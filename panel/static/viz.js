@@ -252,6 +252,8 @@ async function open() {
   root.addEventListener('pointerdown', e => { if (e.target.closest('#vizBar') || e.target.closest('#vizLab')) return; dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY; dragFar = 0; });
   root.addEventListener('pointermove', e => {
     if (e.pointerId !== dragId || !engine || !engine.stir) return;
+    // (A mouse let go of over the Lab, or outside the window, never says so here: its button does.)
+    if (e.pointerType === 'mouse' && !(e.buttons & 1)) { dragId = -1; return; }
     const w = root.clientWidth || 1, h = root.clientHeight || 1, dx = e.clientX - dragX, dy = e.clientY - dragY;
     dragX = e.clientX; dragY = e.clientY; dragFar += Math.abs(dx) + Math.abs(dy);
     if (dragFar > 10) engine.stir(e.clientX / w - 0.5, 0.5 - e.clientY / h, dx / w, -dy / h);

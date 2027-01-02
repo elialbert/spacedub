@@ -179,5 +179,5 @@ export function mixSignatures(a, b, t) {
   if (!b || t <= 0) return a;
   if (t >= 1) return b;
   const m = (x, y) => x + (y - x) * t;
-  return Object.assign({}, a, { fog: m(a.fog, b.fog), pace: m(a.pace, b.pace), scale: m(a.scale, b.scale), bloom: m(a.bloom, b.bloom), grain: m(a.grain, b.grain), twist: t < 0.5 ? a.twist : b.twist, mixWith: b, mix: t });
+  return Object.assign({}, a, { fog: m(a.fog, b.fog), pace: m(a.pace, b.pace), scale: m(a.scale, b.scale), bloom: m(a.bloom, b.bloom), grain: m(a.grain, b.grain), twist: t < 0.5 ? a.twist : b.twist, family: t < 0.5 ? a.family : b.family, mixWith: b, mix: t });
 }

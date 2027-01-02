@@ -132,7 +132,7 @@ export function createLab(root, engine, opts) {
       const bmp = await createImageBitmap(f), c = document.createElement('canvas'), k = Math.max(1536 / bmp.width, 864 / bmp.height);
       c.width = 1536; c.height = 864;
       c.getContext('2d').drawImage(bmp, (1536 - bmp.width * k) / 2, (864 - bmp.height * k) / 2, bmp.width * k, bmp.height * k); if (bmp.close) bmp.close();
-      engine.setPlateImage(c); img.setAttribute('aria-pressed', 'true');
+      if (engine.setPlateImage(c)) img.setAttribute('aria-pressed', 'true');
     } catch (e) { img.textContent = 'Not a picture'; setTimeout(() => { img.textContent = 'Image'; }, 1400); }
   };
   head.appendChild(pick);
