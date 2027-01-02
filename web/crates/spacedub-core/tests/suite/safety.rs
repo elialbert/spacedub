@@ -30,6 +30,27 @@ fn each<T: Copy + Send + Sync>(items: &[T], f: impl Fn(T) + Sync) {
     });
 }
 
+/// Stop, and the loudest of the last second listened to, in dB: a second
+/// every five from the fifteenth, until one is under -80 dB or forty-five
+/// seconds have gone. (All forty-five were rendered for every preset and
+/// passage, two fifths of the safety tier's time, where the band is under
+/// -90 dB by twenty: 2027-01-02. A sound that has not died by forty-five
+/// fails as it did.)
+fn dies_away(m: &mut Machine) -> f64 {
+    m.cmd("show\tstop");
+    m.skip(14.0);
+    let mut at = 15.0;
+    loop {
+        let (l, r) = m.capture(1.0);
+        let pk = db(peak(&l).max(peak(&r)));
+        if pk < -80.0 || at >= 45.0 {
+            return pk;
+        }
+        m.skip(4.0);
+        at += 5.0;
+    }
+}
+
 fn hp_db(f: f64) -> f64 {
     let x12 = (f / SUBSONIC_HZ).powi(12);
     10.0 * (x12 / (1.0 + x12)).log10()
@@ -177,7 +198,13 @@ fn a_tone_stops_by_itself_and_calibrate_locks_again() {
     assert_eq!(m.c.cal.tone, "off");
     let v = step(&mut m, 1.0, 0.5);
     assert!(v.phone_pk() < SILENT);
-    m.skip(CAL_UNLOCK_S);
+    // (The lock is a clock's, and the clock is the count of frames: it is
+    // moved on to ten seconds short, with the tone off and silence
+    // measured, where a quarter of an hour of silence was rendered to
+    // reach it.)
+    assert!(m.c.cal.unlocked);
+    m.e.frame += ((CAL_UNLOCK_S - 10.0) * 48000.0) as u64;
+    m.skip(10.0);
     assert!(!m.c.cal.unlocked);
 }
 
@@ -382,10 +409,8 @@ fn the_band_stays_inside_the_limits() {
         assert!(db(b[0]) <= SUB_RMS_CEILING_DB + 1.0, "{}: under 160 Hz at {:.1} dB", preset, db(b[0]));
         assert!(db(b[1]) < db(b[2]) - 30.0, "{}: {:.1} dB below 25 Hz against {:.1} in the bass", preset, db(b[1]), db(b[2]));
         // Stop: it dies away.
-        m.cmd("show\tstop");
-        m.skip(45.0);
-        let (l, _) = m.capture(1.0);
-        assert!(db(peak(&l)) < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, db(peak(&l)));
+        let after = dies_away(&mut m);
+        assert!(after < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, after);
     });
 }
 
@@ -437,10 +462,8 @@ fn the_house_dials_at_their_most_stay_inside_the_limits() {
         println!("{} with the house dials at their most: peak {:.2}, under 160 Hz {:.1}, 5 to 25 Hz {:.1}", preset, pk, db(b[0]), db(b[1]));
         assert!(db(b[0]) <= SUB_RMS_CEILING_DB + 1.0, "{}: under 160 Hz at {:.1} dB", preset, db(b[0]));
         assert!(db(b[1]) < db(b[2]) - 30.0, "{}: {:.1} dB below 25 Hz against {:.1} in the bass", preset, db(b[1]), db(b[2]));
-        m.cmd("show\tstop");
-        m.skip(45.0);
-        let (l, _) = m.capture(1.0);
-        assert!(db(peak(&l)) < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, db(peak(&l)));
+        let after = dies_away(&mut m);
+        assert!(after < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, after);
     });
 }
 
@@ -556,10 +579,8 @@ fn the_break_at_its_most_stays_inside_the_limits() {
         // 30.3 before the squash. The filter, the limiter and the sub's
         // ceiling are as they were, and are held above.)
         assert!(db(b[1]) < db(b[2]) - 28.0, "{}: {:.1} dB below 25 Hz against {:.1} in the bass", preset, db(b[1]), db(b[2]));
-        m.cmd("show\tstop");
-        m.skip(45.0);
-        let (l, _) = m.capture(1.0);
-        assert!(db(peak(&l)) < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, db(peak(&l)));
+        let after = dies_away(&mut m);
+        assert!(after < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, after);
         (pk, db(b[0]), worst, db(b[1]))
     };
     // (Between tracks at 0, where the presets have it at 50%: what is
@@ -698,10 +719,8 @@ fn limits_all(preset: &str, dials: &[(&str, f64)], from_bar: i64, unix: f64, nee
             if seen.contains(&key) { false } else { seen.push(key); true }
         };
         if first {
-            m.cmd("show\tstop");
-            m.skip(45.0);
-            let (l, _) = m.capture(1.0);
-            assert!(db(peak(&l)) < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, db(peak(&l)));
+            let after = dies_away(&mut m);
+            assert!(after < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, after);
         }
         (db(b[0]), worst, db(b[1]))
     }
@@ -721,10 +740,8 @@ fn the_presets_of_batch_0_stay_inside_the_limits() {
         ("x_octave", 1.0), ("x_tail", 1.0), ("x_drop_impact", 1.0), ("x_pad", 1.0), ("x_drone", 1.0),
     ];
     let min: &[(&str, f64)] = &[("x_micro", 1.0), ("x_kick_punch", 1.0), ("x_bass_layer", 1.0), ("x_house_chords", 1.0), ("x_chord_fm", 1.0), ("x_drop_impact", 1.0), ("perc.fader", 6.0)];
-    each(&[20, 60], |bar| {
-        limits_of("trip hop", brk, bar, 1798315200.0, false);
-        limits_of("deep 140", brk, bar, 1798315200.0, false);
-        limits_of("minimal", min, bar, 1798315200.0, false);
+    each(&[("trip hop", brk, 20), ("trip hop", brk, 60), ("deep 140", brk, 20), ("deep 140", brk, 60), ("minimal", min, 20), ("minimal", min, 60)], |(preset, dials, bar)| {
+        limits_of(preset, dials, bar, 1798315200.0, false);
     });
 }
 
@@ -744,26 +761,31 @@ fn key_changes_and_major_keys_stay_inside_the_limits() {
     // is leaned on no harder for them (half a decibel, over the passage
     // and in its loudest second).
     let rest: Vec<(&str, f64)> = most.iter().map(|(k, v)| (*k, if k.starts_with("x_key") || *k == "x_major" { 0.0 } else { *v })).collect();
-    let both = |preset: &str, bar: i64, unix: f64| {
-        let (a, b) = (limits_of(preset, &rest, bar, unix, false), limits_of(preset, most, bar, unix, false));
+    let pair = |preset: &str, bar: i64, unix: f64| {
+        let (a, b) = crate::both(|| limits_of(preset, &rest, bar, unix, false), || limits_of(preset, most, bar, unix, false));
         // (0.6 since the drum bus, 2026-12-29: on `deep house` from bar 40
         // the loudest second was 0.4 dB over with Drum squash at 0 and is
         // 0.5 over with it at the preset's 20%, where both passages have
         // 0.2 to 0.3 dB less under 160 Hz than they had.)
         assert!(b.0 <= a.0 + 0.6 && b.1 <= a.1 + 0.6, "{} from bar {}: under 160 Hz {:.1} (loudest second {:.1}) with the key changes and major keys, {:.1} ({:.1}) without", preset, bar, b.0, b.1, a.0, a.1);
     };
-    each(&[20, 60], |bar| {
-        both("lovers rock", bar, 1798315200.0);
-        both("dub disco", bar, 1798315200.0);
-    });
-    // And on presets whose riddims are on the lowest root and the
-    // highest, with a build into every drop.
-    both("deep house", 40, 1798315200.0 + 4.0 * 3600.0);
-    both("tech house", 40, 1798315200.0);
-    // And two of the presets the retrofit turned the key change on for,
-    // across the drops their tracks change at.
-    both("piano house", 60, 1798315200.0 + 2.0 * 3600.0);
-    both("liquid", 80, 1798315200.0);
+    crate::par(
+        &[
+            ("lovers rock", 20, 1798315200.0),
+            ("lovers rock", 60, 1798315200.0),
+            ("dub disco", 20, 1798315200.0),
+            ("dub disco", 60, 1798315200.0),
+            // And on presets whose riddims are on the lowest root and the
+            // highest, with a build into every drop.
+            ("deep house", 40, 1798315200.0 + 4.0 * 3600.0),
+            ("tech house", 40, 1798315200.0),
+            // And two of the presets the retrofit turned the key change on
+            // for, across the drops their tracks change at.
+            ("piano house", 60, 1798315200.0 + 2.0 * 3600.0),
+            ("liquid", 80, 1798315200.0),
+        ],
+        |&(preset, bar, unix)| pair(preset, bar, unix),
+    );
 }
 
 /// `hip hop` and `chill hip hop` (made beside batch 2, from `trip hop`):
@@ -776,9 +798,8 @@ fn the_hip_hop_presets_stay_inside_the_limits() {
         ("x_break", 1.0), ("x_break_grit", 1.0), ("x_break_squash", 1.0), ("x_break_chop", 1.0), ("x_break_pitch", -12.0), ("feel_deep", 1.0),
         ("x_octave", 1.0), ("x_tail", 1.0), ("x_drop_impact", 1.0), ("x_pad", 1.0), ("x_console", 1.0), ("x_chorus", 1.0), ("x_chorus_kind", 1.0),
     ];
-    each(&[20, 60], |bar| {
-        limits_of("hip hop", most, bar, 1798315200.0, false);
-        limits_of("chill hip hop", most, bar, 1798315200.0, false);
+    each(&[("hip hop", 20), ("hip hop", 60), ("chill hip hop", 20), ("chill hip hop", 60)], |(preset, bar)| {
+        limits_of(preset, most, bar, 1798315200.0, false);
     });
 }
 
@@ -799,9 +820,9 @@ fn the_chorus_stays_inside_the_limits() {
                 ("skank.fader", 6.0), ("organ.fader", 6.0), ("x_melodica", 1.0),
             ]
         };
-        let rest = limits_of(preset, &with(0.0, 0.0), 20, 1798315200.0, false);
-        for (name, kind) in [("chorus", 0.0), ("ensemble", 0.5), ("flanger", 1.0)] {
-            let b = limits_of(preset, &with(1.0, kind), 20, 1798315200.0, false);
+        let kinds = [("chorus", 0.0), ("ensemble", 0.5), ("flanger", 1.0)];
+        let (rest, wet) = crate::both(|| limits_of(preset, &with(0.0, 0.0), 20, 1798315200.0, false), || crate::par(&kinds, |&(_, kind)| limits_of(preset, &with(1.0, kind), 20, 1798315200.0, false)));
+        for ((name, _), b) in kinds.into_iter().zip(wet) {
             println!("{} with the {} at 100%: under 160 Hz {:.1} dB (loudest second {:.1}); at rest {:.1} ({:.1})", preset, name, b.0, b.1, rest.0, rest.1);
             assert!(b.0 <= rest.0 + 0.5 && b.1 <= rest.1 + 0.5, "{} with the {}: under 160 Hz {:.1} ({:.1}), at rest {:.1} ({:.1})", preset, name, b.0, b.1, rest.0, rest.1);
         }
@@ -839,10 +860,8 @@ fn the_contemporary_dials_at_their_most_stay_inside_the_limits() {
         assert!(db(b[0]) <= SUB_RMS_CEILING_DB + 1.0, "shift {}: under 160 Hz at {:.1} dB", shift, db(b[0]));
         assert!(db(b[1]) < db(b[2]) - 30.0, "shift {}: {:.1} dB below 25 Hz against {:.1} in the bass", shift, db(b[1]), db(b[2]));
         // Stop lets go of the cloud, and it all dies away.
-        m.cmd("show\tstop");
-        m.skip(45.0);
-        let (l, _) = m.capture(1.0);
-        assert!(db(peak(&l)) < -80.0, "shift {}: still sounding a long while after Stop: {:.1}", shift, db(peak(&l)));
+        let after = dies_away(&mut m);
+        assert!(after < -80.0, "shift {}: still sounding a long while after Stop: {:.1}", shift, after);
     });
 }
 
@@ -863,9 +882,7 @@ fn the_supersaw_and_the_arpeggio_stay_inside_the_limits() {
                 ("organ.fader", 6.0), ("x_key", 1.0),
             ]
         };
-        for bar in [20, 60] {
-            let rest = limits_of(preset, &with(0.0), bar, 1798315200.0, false);
-            let b = limits_of(preset, &with(1.0), bar, 1798315200.0, false);
+        for (bar, (rest, b)) in [20, 60].into_iter().zip(crate::par(&[20, 60], |&bar| crate::both(|| limits_of(preset, &with(0.0), bar, 1798315200.0, false), || limits_of(preset, &with(1.0), bar, 1798315200.0, false)))) {
             println!("{} from bar {} with the supersaw and the arpeggio at 100%: under 160 Hz {:.1} dB (loudest second {:.1}); at rest {:.1} ({:.1})", preset, bar, b.0, b.1, rest.0, rest.1);
             assert!(b.0 <= rest.0 + 0.5 && b.1 <= rest.1 + 0.5, "{} from bar {}: under 160 Hz {:.1} ({:.1}), at rest {:.1} ({:.1})", preset, bar, b.0, b.1, rest.0, rest.1);
         }
@@ -890,9 +907,7 @@ fn the_machine_drums_and_the_gated_room_stay_inside_the_limits() {
                 ("x_octave", 1.0), ("perc.fader", 6.0), ("x_congas", 1.0), ("x_steppers", 1.0),
             ]
         };
-        for bar in [20, 60] {
-            let rest = limits_of(preset, &with(0.0), bar, 1798315200.0, false);
-            let b = limits_of(preset, &with(1.0), bar, 1798315200.0, false);
+        for (bar, (rest, b)) in [20, 60].into_iter().zip(crate::par(&[20, 60], |&bar| crate::both(|| limits_of(preset, &with(0.0), bar, 1798315200.0, false), || limits_of(preset, &with(1.0), bar, 1798315200.0, false)))) {
             println!("{} from bar {} with the kit, the machine percussion and the gated room at 100%: under 160 Hz {:.1} dB (loudest second {:.1}); at rest {:.1} ({:.1})", preset, bar, b.0, b.1, rest.0, rest.1);
             assert!(b.0 <= rest.0 + 0.5 && b.1 <= rest.1 + 0.5, "{} from bar {}: under 160 Hz {:.1} ({:.1}), at rest {:.1} ({:.1})", preset, bar, b.0, b.1, rest.0, rest.1);
         }
@@ -937,9 +952,8 @@ fn the_808_and_the_bass_layers_stay_inside_the_limits() {
             for bar in [20, 60] {
                 let (with, lines, bad) = (&with, &lines, &bad);
                 sc.spawn(move || {
-                    let rest = limits_all(preset, &with(0.0, 0.0, None), bar, 1798315200.0, false);
-                    for alt in [0.25, 0.75] {
-                        let b = limits_all(preset, &with(1.0, alt, None), bar, 1798315200.0, false);
+                    let (rest, alts) = crate::both(|| limits_all(preset, &with(0.0, 0.0, None), bar, 1798315200.0, false), || crate::par(&[0.25, 0.75], |&alt| limits_all(preset, &with(1.0, alt, None), bar, 1798315200.0, false)));
+                    for (alt, b) in [0.25, 0.75].into_iter().zip(alts) {
                         let line = format!(
                             "{} from bar {} with the 808 at 100% and the {}: under 160 Hz {:.1} dB (loudest second {:.1}), under 25 Hz {:.1}; with both at rest {:.1} ({:.1}), {:.1}",
                             preset, bar, if alt < 0.5 { "square" } else { "log drum" }, b.0, b.1, b.2, rest.0, rest.1, rest.2
@@ -1027,8 +1041,7 @@ fn more_bass_stays_inside_the_limits() {
             for bar in [20, 60] {
                 let (lines, bad) = (&lines, &bad);
                 sc.spawn(move || {
-                    let rest = limits_all(preset, off, bar, 1798315200.0, false);
-                    let b = limits_all(preset, on, bar, 1798315200.0, false);
+                    let (rest, b) = crate::both(|| limits_all(preset, off, bar, 1798315200.0, false), || limits_all(preset, on, bar, 1798315200.0, false));
                     let line = format!("{} from bar {} with {}: under 160 Hz {:.1} dB (loudest second {:.1}), under 25 Hz {:.1}; at rest {:.1} ({:.1}), {:.1}", preset, bar, what, b.0, b.1, b.2, rest.0, rest.1, rest.2);
                     if !(b.0 <= rest.0 + slack && b.1 <= rest.1 + slack && b.2 <= (rest.2 + 1.0).max(-50.0)) {
                         bad.lock().unwrap().push(line.clone());
@@ -1078,9 +1091,7 @@ fn the_last_batches_stay_inside_the_limits() {
         ("piano house", vec![("x_half_drop", 1.0), ("x_lift", 1.0), ("x_rit", 1.0), ("x_drop_impact", 1.0)]),
     ];
     each(&cases.iter().collect::<Vec<_>>(), |c| {
-        for bar in [20, 76] {
-            limits_all(c.0, &c.1, bar, 1798315200.0, false);
-        }
+        crate::par(&[20, 76], |&bar| limits_all(c.0, &c.1, bar, 1798315200.0, false));
     });
 }
 
@@ -1136,9 +1147,7 @@ fn between_tracks_at_its_most_stays_inside_the_limits() {
         assert!(pk <= LIM_DB + 0.01, "{}: the band peaks at {:.2}", preset, pk);
         assert!(db(b[0]) <= SUB_RMS_CEILING_DB + 1.0, "{}: under 160 Hz at {:.1} dB", preset, db(b[0]));
         assert!(db(b[1]) < db(b[2]) - 30.0, "{}: {:.1} dB below 25 Hz against {:.1} in the bass", preset, db(b[1]), db(b[2]));
-        m.cmd("show\tstop");
-        m.skip(45.0);
-        let (l, _) = m.capture(1.0);
-        assert!(db(peak(&l)) < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, db(peak(&l)));
+        let after = dies_away(&mut m);
+        assert!(after < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, after);
     });
 }

@@ -528,7 +528,7 @@ fn the_hiss_and_the_crackle_are_back_in_small_amounts() {
     }
     let fault = (room_alone("dub plate", -46.0, -80.0), room_alone("dub plate", -70.0, -14.0));
     println!("as they were when they were faults: a hiss of -46 has {:.1} dB above 10 kHz; a crackle of -14 has {:.1} dB from 500 Hz to 8 kHz and peaks at {:.1}", band_db(&fault.0, 10000.0, 20000.0), band_db(&fault.1, 500.0, 8000.0), pk(&fault.1));
-    for (name, h, c) in with {
+    crate::par(with, |(name, h, c)| {
         let was = room_alone(name, -70.0, -80.0);
         let now = room_alone(name, *h, *c);
         let music = {
@@ -564,5 +564,5 @@ fn the_hiss_and_the_crackle_are_back_in_small_amounts() {
         // Nothing more under 160 Hz, and far under the music.
         assert!((band_db(&now, 20.0, 160.0) - band_db(&was, 20.0, 160.0)).abs() < 0.3);
         assert!(lv(&now) < lv(&music) - 20.0);
-    }
+    });
 }

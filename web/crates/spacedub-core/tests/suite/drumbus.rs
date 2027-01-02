@@ -153,7 +153,7 @@ fn the_drive_flattens_the_hits_and_lifts_the_quiet() {
 #[test]
 #[ignore = "extended"]
 fn the_bus_at_its_most_gives_the_sub_no_more() {
-    for preset in ["hip hop", "jungle dub", "tech house", "grime"] {
+    crate::par(&["hip hop", "jungle dub", "tech house", "grime"], |&preset| {
         let play = |x: f64| {
             let mut cfg = crate::kept(&root(), SR, -21600.0).with("feel_gap", 1.0);
             cfg.preset_name = Some(preset.into());
@@ -171,11 +171,11 @@ fn the_bus_at_its_most_gives_the_sub_no_more() {
             let mono: Vec<f32> = l.iter().zip(r.iter()).map(|(a, b)| (a + b) * 0.5).collect();
             (db(band_rms(&mono, SR, &[(0.0, 160.0)])[0]), db(peak(&l).max(peak(&r))))
         };
-        let (rest, most) = (play(0.0), play(1.0));
+        let (rest, most) = crate::both(|| play(0.0), || play(1.0));
         println!("{} with the drums' faders at the top: under 160 Hz {:.1} dB with the bus at its most, {:.1} at rest; peaks {:.2} and {:.2}", preset, most.0, rest.0, most.1, rest.1);
         assert!(most.0 <= rest.0 + 0.5, "{}: under 160 Hz {:.1} dB with the bus, {:.1} without", preset, most.0, rest.0);
         assert!(most.1 <= spacedub_core::safety::LIM_DB + 0.01);
-    }
+    });
 }
 
 /// One note of the melodica, alone: a second of A4.

@@ -75,10 +75,13 @@ engine complained of as it loaded).
 of time it takes to do tests and safety tests is absurd for a fun toy
 project. if the bass is too loud i'll hear it"): one minute of safety
 checks, five of tests. `scripts/test.sh safety` (40 s: the limits, on
-every saved preset), `scripts/test.sh` (under two minutes, safety in
+every saved preset), `scripts/test.sh` (a minute and a half, safety in
 it), `scripts/test.sh NAME` for one test. `scripts/test.sh extended`
-is the long sweeps (`#[ignore = "extended"]`): run it only when there
-is a bug to hunt. A new test that takes more than a few seconds is
+is the long sweeps (`#[ignore = "extended"]`, four and a half
+minutes): run it only when there is a bug to hunt. A test that renders
+more than one thing renders them side by side (`par` and `both` in
+`tests/suite/main.rs`): the time is the rendering, and one after
+another holds the whole run up. A new test that takes more than a few seconds is
 marked extended unless it is the only thing standing between a change
 and the sub.
 

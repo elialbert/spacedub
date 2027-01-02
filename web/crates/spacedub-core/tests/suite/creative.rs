@@ -89,30 +89,46 @@ fn every_new_dial_at_full_keeps_the_sub_and_the_ceiling() {
         ("x_vocode_inst", 1.0), ("x_vocode_src", 0.5), ("x_spotlight", 1.0), ("x_relay", 1.0), ("x_volume_story", 1.0),
         ("x_plot_twist", 1.0), ("x_world_rhythm", 0.6), ("x_mutate", 1.0), ("x_exotic_scale", 0.33), ("x_wildcard", 1.0),
     ];
+    // (Every case side by side, and a preset at rest once for a rate: it
+    // was rendered again beside each of the six weird leads.)
+    let mut places: Vec<(&str, f64, f64)> = Vec::new();
+    let mut cases: Vec<(usize, f64)> = Vec::new();
     for (preset, bar) in [("techno", 24.0), ("dub plate", 40.0), ("jungle dub", 24.0), ("grime", 24.0)] {
         for sr in [48000.0, 44100.0] {
             if sr != 48000.0 && preset != "techno" {
                 continue;
             }
+            places.push((preset, bar, sr));
             for weird in [0.1, 0.25, 0.42, 0.58, 0.75, 0.95] {
                 if weird != 0.1 && preset != "techno" {
                     continue;
                 }
-                let mut sets = all.clone();
-                sets[0].1 = weird;
-                // (Twenty seconds after Stop where the other tests
-                // listen at twelve: the echo's tail after a hit of the
-                // world rhythm is at -70 dB after twelve, -93 after
-                // eighteen and nothing after forty-five, measured
-                // 2027-01-02 on `techno`. It is a tail dying away, and
-                // what is asked is that Stop ends in silence.)
-                let (rest, full) = crate::both(|| take_after(preset, &[], true, bar, 50.0, sr, 20.0), || take_after(preset, &sets, true, bar, 50.0, sr, 20.0));
-                println!("{} at {} Hz, weird lead {}: under 100 Hz {:.1} dB at full, {:.1} at rest; under 25 Hz {:.1} and {:.1}; peak {:.2}; after Stop {:.0} dB ({:.0} at rest)", preset, sr, weird, full.0, rest.0, full.1, rest.1, full.2, full.3, rest.3);
-                assert!(full.0 <= rest.0 + 1.0, "{} at {}: {:.1} dB under 100 Hz, {:.1} at rest", preset, sr, full.0, rest.0);
-                assert!(full.1 <= rest.1 + 1.0 || full.1 < -60.0, "{} at {}: {:.1} dB under 25 Hz, {:.1} at rest", preset, sr, full.1, rest.1);
-                assert!(full.2 <= spacedub_core::safety::LIM_DB + 0.01);
-                assert!(full.3 < -80.0 || full.3 <= rest.3 + 3.0, "{} at {}: {:.0} dB a while after Stop, {:.0} at rest", preset, sr, full.3, rest.3);
+                cases.push((places.len() - 1, weird));
             }
         }
+    }
+    // (Twenty seconds after Stop where the other tests listen at twelve:
+    // the echo's tail after a hit of the world rhythm is at -70 dB after
+    // twelve, -93 after eighteen and nothing after forty-five, measured
+    // 2027-01-02 on `techno`. It is a tail dying away, and what is asked
+    // is that Stop ends in silence.)
+    let (rests, fulls) = crate::both(
+        || crate::par(&places, |&(preset, bar, sr)| take_after(preset, &[], true, bar, 50.0, sr, 20.0)),
+        || {
+            crate::par(&cases, |&(place, weird)| {
+                let (preset, bar, sr) = places[place];
+                let mut sets = all.clone();
+                sets[0].1 = weird;
+                take_after(preset, &sets, true, bar, 50.0, sr, 20.0)
+            })
+        },
+    );
+    for ((place, weird), full) in cases.iter().zip(fulls) {
+        let ((preset, _, sr), rest) = (places[*place], rests[*place]);
+        println!("{} at {} Hz, weird lead {}: under 100 Hz {:.1} dB at full, {:.1} at rest; under 25 Hz {:.1} and {:.1}; peak {:.2}; after Stop {:.0} dB ({:.0} at rest)", preset, sr, weird, full.0, rest.0, full.1, rest.1, full.2, full.3, rest.3);
+        assert!(full.0 <= rest.0 + 1.0, "{} at {}: {:.1} dB under 100 Hz, {:.1} at rest", preset, sr, full.0, rest.0);
+        assert!(full.1 <= rest.1 + 1.0 || full.1 < -60.0, "{} at {}: {:.1} dB under 25 Hz, {:.1} at rest", preset, sr, full.1, rest.1);
+        assert!(full.2 <= spacedub_core::safety::LIM_DB + 0.01);
+        assert!(full.3 < -80.0 || full.3 <= rest.3 + 3.0, "{} at {}: {:.0} dB a while after Stop, {:.0} at rest", preset, sr, full.3, rest.3);
     }
 }

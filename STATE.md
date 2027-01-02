@@ -832,7 +832,14 @@ takes to do tests and safety tests is absurd for a fun toy project"),
 and the list it left is done:
 
 - **Tests in tiers** (`AGENTS.md`): `scripts/test.sh safety` 40 s,
-  `scripts/test.sh` 1:50, `scripts/test.sh extended` six minutes and
+  `scripts/test.sh` 1:25 and `scripts/test.sh extended` 4:25 since
+  2027-01-02 (they had grown to 3:10 and 8:34: a test's renders now run
+  side by side, `par` and `both` in `tests/suite/main.rs`, and the wait
+  after Stop ends when the sound has died). What is left is the
+  engine's own cost, a minute of music in five to nine seconds, spread
+  over the reverbs, the filters and the bass; `perf` is shut on this
+  machine (`kernel.perf_event_paranoid` 4) and gdb was used to sample.
+  It was `scripts/test.sh` 1:50, `scripts/test.sh extended` six minutes and
   passing (two bounds moved, below), `scripts/test.sh NAME` one test.
 - **One table of dials**: `config/dials.tsv`, read by both engines;
   `panel/static/dials.js` is the Dials tab for both pages. `AGENTS.md`

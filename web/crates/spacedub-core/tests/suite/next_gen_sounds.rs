@@ -422,11 +422,13 @@ fn the_machines_and_the_taps_are_left_alone() {
 #[test]
 #[ignore = "extended"]
 fn every_dial_at_full_keeps_the_sub_and_the_ceiling() {
-    for (preset, bar) in [("piano house", 24.0), ("hip hop", 20.0), ("jungle dub", 24.0), ("dub plate", 40.0), ("ukg bounce", 24.0), ("atmo dnb", 24.0)] {
-        for sr in [48000.0, 44100.0, 96000.0] {
-            if sr != 48000.0 && preset != "piano house" && preset != "jungle dub" {
-                continue;
-            }
+    let cases: Vec<(&str, f64, f64)> = [("piano house", 24.0), ("hip hop", 20.0), ("jungle dub", 24.0), ("dub plate", 40.0), ("ukg bounce", 24.0), ("atmo dnb", 24.0)]
+        .into_iter()
+        .flat_map(|(preset, bar)| [48000.0, 44100.0, 96000.0].into_iter().map(move |sr| (preset, bar, sr)))
+        .filter(|&(preset, _, sr)| sr == 48000.0 || preset == "piano house" || preset == "jungle dub")
+        .collect();
+    crate::par(&cases, |&(preset, bar, sr)| {
+        {
             let run = |on: f64| {
                 let mut cfg = crate::kept(&root(), sr, -21600.0).with("feel_gap", 1.0);
                 cfg.preset_name = Some(preset.into());
@@ -448,7 +450,7 @@ fn every_dial_at_full_keeps_the_sub_and_the_ceiling() {
                 let b = band_rms(&mono, sr, &[(0.0, 160.0), (0.0, 25.0)]);
                 (db(b[0]), db(b[1]), db(peak(&l).max(peak(&r))), cut, db(peak(&tl).max(peak(&tr))))
             };
-            let (rest, full) = (run(0.0), run(1.0));
+            let (rest, full) = crate::both(|| run(0.0), || run(1.0));
             println!("{} at {} Hz: under 160 Hz {:.1} dB at full, {:.1} at rest; under 25 Hz {:.1} and {:.1}; peak {:.2}; {} notes cut short; after Stop {:.0} dB ({:.0} at rest)", preset, sr, full.0, rest.0, full.1, rest.1, full.2, full.3, full.4, rest.4);
             assert!(full.0 <= rest.0 + 0.5, "{} at {}: {:.1} dB under 160 Hz, {:.1} at rest", preset, sr, full.0, rest.0);
             // (Under 25 Hz it is 60 dB down or more either way, after the
@@ -460,5 +462,5 @@ fn every_dial_at_full_keeps_the_sub_and_the_ceiling() {
             // for longer than this at rest too: no later than it did.)
             assert!(full.4 < -80.0 || full.4 <= rest.4 + 3.0, "{} at {}: {:.0} dB a while after Stop, {:.0} at rest", preset, sr, full.4, rest.4);
         }
-    }
+    });
 }

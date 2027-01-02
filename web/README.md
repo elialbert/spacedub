@@ -96,7 +96,7 @@ bundles, so notes land on their sample whatever the page is doing.
 
 ```sh
 cd web
-../scripts/test.sh                   # parity, safety, the spring: under two minutes (`safety` alone: 40 s; `extended`: the long sweeps)
+../scripts/test.sh                   # parity, safety, the spring: a minute and a half (`safety` alone: 40 s; `extended`: the long sweeps, four and a half)
 node test/smoke.mjs 30               # the module, and how long a block takes
 node test/smoke.mjs 30 x_cloud=1     # the same with a dial moved first
 node test/browser.mjs                # the page: Start, presets, Mark, mic, tape, offline

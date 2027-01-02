@@ -327,19 +327,21 @@ fn bass_alone(preset: &str, sets: &[(&str, f64)]) -> (Vec<f32>, Vec<f32>) {
 fn the_bass_layer_adds_to_the_bass_where_they_meet() {
     // (`BUGS.md`, 51: it took level away from 70 to 160 Hz, by 2.4 dB on
     // `deep house` with the organ at full.)
-    for preset in ["dub plate", "deep house", "tech house"] {
-        for (kind, name) in [(0.0, "organ"), (0.5, "pluck"), (1.0, "reese")] {
+    let cases: Vec<(&str, f64, &str)> = ["dub plate", "deep house", "tech house"].into_iter().flat_map(|preset| [(0.0, "organ"), (0.5, "pluck"), (1.0, "reese")].into_iter().map(move |(kind, name)| (preset, kind, name))).collect();
+    crate::par(&cases, |&(preset, kind, name)| {
+        {
             let at = |layer: f64| {
                 let x = bass_alone(preset, &[("x_bass_layer", layer), ("x_bass_kind", kind)]);
                 (band(&x, 35.0, 70.0), band(&x, 70.0, 160.0))
             };
-            let (none, a, b, c) = (at(0.0), at(0.3), at(0.6), at(1.0));
+            let four = crate::par(&[0.0, 0.3, 0.6, 1.0], |&layer| at(layer));
+            let (none, a, b, c) = (four[0], four[1], four[2], four[3]);
             println!("{} with the {} layer at 0, 30, 60 and 100%: 70 to 160 Hz {:.1}, {:.1}, {:.1}, {:.1} dB; 35 to 70 Hz {:.1} and {:.1}", preset, name, none.1, a.1, b.1, c.1, none.0, c.0);
             assert!(a.1 >= none.1 - 0.05 && b.1 >= a.1 - 0.05 && c.1 >= b.1 - 0.05, "{}: the {} layer takes level from the bass", preset, name);
             // And the sub is the body's: the layer puts nothing there.
             assert!((c.0 - none.0).abs() < 0.3, "{}: the {} layer moved the sub by {:.2} dB", preset, name, c.0 - none.0);
         }
-    }
+    });
 }
 
 #[test]

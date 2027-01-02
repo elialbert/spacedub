@@ -59,8 +59,8 @@ fn a_deal_is_a_preset_and_keeps_the_mix() {
 #[test]
 #[ignore = "extended"]
 fn whatever_is_dealt_the_limits_hold() {
-    let mut worst = (f64::MIN, f64::MIN);
-    for seed in 1..=8u64 {
+    let seeds: Vec<u64> = (1..=8).collect();
+    let peaks = crate::par(&seeds, |&seed| {
         let mut m = repo(seed);
         m.cmd("preset_random");
         m.cmd("show\tstart");
@@ -73,9 +73,10 @@ fn whatever_is_dealt_the_limits_hold() {
         let ph = db(peak(&pl).max(peak(&pr)));
         let level = db(rms(&pl).max(rms(&pr)));
         println!("deal {seed:2}: out peak {pk:6.2} dBFS, phone peak {ph:6.2}, phone rms {level:6.1}, tempo {:.0}", m.c.desk.get("tape_bpm"));
-        worst = (worst.0.max(pk), worst.1.max(ph));
         assert!(level > -60.0, "deal {seed} is silent");
-    }
+        (pk, ph)
+    });
+    let worst = peaks.iter().fold((f64::MIN, f64::MIN), |w, p| (w.0.max(p.0), w.1.max(p.1)));
     println!("worst: out {:.2} dBFS, phone {:.2}", worst.0, worst.1);
     assert!(worst.0 <= LIM_DB + 0.05 && worst.1 <= LIM_DB + 0.05);
 }
