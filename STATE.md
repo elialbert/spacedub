@@ -5,7 +5,7 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
-## Handoff: the night's list (branch `visualizer`, written 2027-01-02, past midnight)
+## Handoff: the night's list (written 2027-01-02, past midnight; all eight done the same night, on `main`)
 
 **Read this first.** Eli's list, in his order, for a fresh session. He
 has said of the whole: the Optical Desk "is the one". The sections
@@ -231,6 +231,24 @@ for these eight items:
    (`safety::key_changes_and_major_keys_...`, which failed before the
    merge, passes on the merged tree.) NOT checked: which of `main`'s
    sixteen commits each came with.
+
+8. VIZ is easy to find, `487962a`, and the site is deployed with it
+   (spacedub.elialbert.com says commit `487962a`; `VIZ_URL=https://spacedub.elialbert.com/
+   node web/test/viz.mjs` passes against it). On the board it is a bar
+   of the picture's own colours under the name, VISUALIZER; on a phone
+   and the classic page a pill of the same colours. **Mine to judge and
+   his to overrule: the page does not open on the visualizer by
+   itself** (his list allowed either): the machine is still what a
+   visitor meets first, and `/?viz` opens it with the page. NOT
+   checked: how the bar looks to him; it is larger than I set it (about
+   40 px tall, where I wrote 24), and it fits its plate on both pages.
+
+**All eight are done (2027-01-02).** What is left for him, in one
+place: look at the three new forms and the bar (`docs/LISTENING.md`,
+first section); `git -C ~/Projects/spacedub pull` and restart the
+panel, which this session could not do (item 7); and five of the
+extended sweeps of the sound's limits fail on `main`, three of them
+because the drops moved out of the tests' bars (item 7).
 
 **For Eli in the morning**: what to look at and what to say of it is
 in [`docs/LISTENING.md`](docs/LISTENING.md), its first section. The
