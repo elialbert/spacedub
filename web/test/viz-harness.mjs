@@ -295,7 +295,8 @@ try {
   }
   // ---- the Optical Desk: a plate painted from the track, a wet return, one transformation a channel ----
   if (!only || only === 'desk') {
-  const DESK = 'world=optical_desk&preset=dubstep';
+  // (The hats as they stood when these were written: combo, and the third pass's sizes. What the Lab rests at is Eli's to move.)
+  const DESK = 'world=optical_desk&preset=dubstep&hatMode=combo&hatGain=1.25&hatWarp=1.2&hatChroma=1.3&hatSpread=1&hatShiver=0.75&hatOpen=1.5';
   await open(DESK + '&bar=18.55&tier=2&stats=1');
   await frames(100);
   s = await stats(); l = await lit();
@@ -487,7 +488,7 @@ try {
   check(ws1.drops === 0 && muted < 0.8 && solo.stab === 0 && full.stab > 0.3, 'a hat cut in the Lab is the picture with no hats, and with the hats soloed a stab does nothing', `cut: ${muted.toFixed(2)} of 255 from no hats; the stab ${full.stab.toFixed(2)}, and ${solo.stab.toFixed(2)} under the solo`);
   const labOk = await js(`const e = window.viz, L = e.getLab(), same = L === e.knobs.lab; const a = e.setLab('bloomAmt', 99), b = e.setLab('hatMode', 'nonsense'), c = e.setLab('nothing', 1);
     const v = L.bloomAmt; e.setLab('chKick_m', 1); e.setLabAll({ hatGain: 2 }); const g = L.hatGain, m = L.chKick_m; e.resetLab();
-    return { same, a, b, c, v, g, m, back: L.hatGain === 1.25 && L.bloomAmt === 0.22 && L.hatMode === 'combo' && e.getLab() === L, n: e.labDefs.length };`);
+    return { same, a, b, c, v, g, m, back: L.hatGain === 0.62 && L.bloomAmt === 0.22 && L.hatMode === 'mercury' && e.getLab() === L, n: e.labDefs.length };`);
   check(labOk.same && labOk.a && !labOk.b && !labOk.c && labOk.v === 1.5 && labOk.g === 2 && labOk.m === 0 && labOk.back && labOk.n >= 36, 'the Lab\'s dials are one object of the engine\'s: kept within their ranges, set together, and put back', `${labOk.n} dials`);
   // The drawer: every dial drawn, A/B and Reset, a readout; and shut it is hidden with no timer left.
   await open(`${DESK}&tier=1&bar=18.55&lab=1&hatMode=glass&contrast=1.5`);
@@ -502,7 +503,7 @@ try {
     btn('Reset').click(); const z = L.hatMode + ' ' + L.hatGain + ' ' + L.chBass_s + ' ' + L.flowTopo;
     const shown = getComputedStyle(box).display; window.lab.close(); const hidden = getComputedStyle(box).display;
     return { rows, sm, hud, a, b, g, solo, flow, z, shown, hidden };`);
-  check(errors.length === 0 && dr.rows === (await js(`return window.viz.labDefs.length;`)) && dr.sm === 20 && /section \d/.test(dr.hud) && dr.b === 'combo 1.15' && dr.a === 'glass 1.5' && dr.g === 2 && dr.solo === 1 && dr.flow !== 'auto' && dr.z === 'combo 1.25 0 auto' && dr.shown === 'flex' && dr.hidden === 'none',
+  check(errors.length === 0 && dr.rows === (await js(`return window.viz.labDefs.length;`)) && dr.sm === 20 && /section \d/.test(dr.hud) && dr.b === 'mercury 1.15' && dr.a === 'glass 1.5' && dr.g === 2 && dr.solo === 1 && dr.flow !== 'auto' && dr.z === 'mercury 0.62 0 auto' && dr.shown === 'flex' && dr.hidden === 'none',
     'the Lab\'s drawer: every dial, solo and mute for each sound, A/B, Next flow, Reset, and a readout', `${dr.rows} dials, ${dr.sm / 2} channels; A/B: "${dr.a}" and "${dr.b}"; "${dr.hud.split('\n')[2] || ''}"` + (errors.length ? ' | ' + errors[0] : ''));
   await size(390, 844, 2, true);
   await open(DESK + '&bar=18.55&tier=1&soft=0.9&motion=0.4&detail=1.4&pin=1');

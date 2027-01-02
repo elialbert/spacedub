@@ -9,14 +9,18 @@
 //                                           (kept as k + '_s' and k + '_m', 0 or 1)
 export const LAB_GROUPS = [
   ['optics', 'Optics, clarity & fog'],
+  ['colour', 'Colour'],
   ['hats', 'Wild hats'],
-  ['kick', 'The kick\'s ring'],
+  ['kick', 'The kick\'s ring, and the snare'],
   ['motion', 'Liquid motion, marbling & topology'],
   ['sound', 'Sounds: gain, solo, mute'],
 ];
 export const HAT_MODES = ['prism', 'mercury', 'glass', 'shards', 'combo', 'off'];
 export const FLOW_TOPOS = ['drift', 'vortex', 'radial', 'cross', 'kaleido'];
 export const FLOW_NAMES = { drift: 'Marbling drift', vortex: 'Twin vortex', radial: 'Radial upwelling', cross: 'Cross-tide', kaleido: 'Kaleido-fold' };
+// (The sixteen moods of worlds/11_flow.js, MOODS, in its order.)
+export const PALETTES = ['Saffron and indigo', 'Velvet dusk', 'Biolume reef', 'Copper lagoon', 'Rose and obsidian', 'Polar aurora', 'Moss and honey', 'Volcanic plum', 'Glacial apricot', 'Smoked emerald',
+  'Twilight terracotta', 'Abyssal amethyst', 'Solar crimson', 'Midnight mint', 'Mercury violet', 'Ember and teal'];
 export const KICK_MODES = ['ring', 'bodies', 'both'];
 export const KICK_NAMES = { ring: 'A ring inside the frame', bodies: 'In the bodies (as it was)', both: 'Both' };
 export const HAT_NAMES = { prism: 'Prism cuts', mercury: 'Mercury ripples', glass: 'Stepped glass', shards: 'Chromatic shards', combo: 'Combo (prism + mercury)', off: 'Off' };
@@ -32,20 +36,28 @@ export const LAB = [
   { k: 'contrast', label: 'Contrast', g: 'optics', min: 0.6, max: 1.8, def: 1.15, tip: 'Punch in the middle tones, depth in the shadows' },
   { k: 'chroma', label: 'Saturation', g: 'optics', min: 0.5, max: 2, def: 1.25, tip: 'How rich the colour is' },
   { k: 'plateSharp', label: 'Crispness', g: 'optics', min: 0, max: 1, def: 1, tip: 'How sharp the painting is read (1: as sharp as it was painted)' },
-  { k: 'grain', label: 'Mineral grain', g: 'optics', min: 0, max: 2, def: 1, tip: 'The pigment\'s sediment' },
+  { k: 'grain', label: 'Mineral grain', g: 'optics', min: 0, max: 2, def: 2, tip: 'The pigment\'s sediment' },
+  // ---- colour ----
+  { k: 'palette', label: 'Palette', g: 'colour', opts: ['auto', ...PALETTES.map((_, i) => String(i))], names: Object.assign({ auto: 'Auto (the track\'s own)' }, Object.fromEntries(PALETTES.map((n, i) => [String(i), n]))), def: 'auto', tip: 'The five tones the plate is painted in. Auto: the genre leans it, the track deals it, the key turns it' },
+  { k: 'counterColour', label: 'Counter colour', g: 'colour', min: 0, max: 1.5, def: 1, tip: 'How rich the palette\'s colours far round the wheel from its wash are (0: one colour and its neutrals; 1: the mood as it was mixed)' },
+  { k: 'cleanMix', label: 'Clean seams', g: 'colour', min: 0, max: 1, def: 0.82, tip: 'Where two washes from opposite sides of the wheel meet. 0: they mix through olive and khaki over a wide band. 1: they meet in a narrow, darker seam of pigment' },
+  { k: 'wetHue', label: 'Wet in the plate\'s hue', g: 'colour', min: 0, max: 1, def: 1, tip: 'An ink of one hue over a plate of another makes a third (orange over green: olive). 0: the wet keeps its inks\' own colours. 1: it stains in the colour already there, only richer' },
+  { k: 'hueTurn', label: 'Sounds turn the colour', g: 'colour', min: 0, max: 2, def: 2, tip: 'How far a body\'s note, the chord\'s split and the kick\'s ring turn colours away from the palette (the hats have their own: Hat prism split)' },
+  { k: 'actDrift', label: 'Mood drift', g: 'colour', min: 0, max: 1, def: 0.75, tip: 'How far the track\'s second and third moods carry the colours from the first' },
   // ---- the hats ----
-  { k: 'hatMode', label: 'Hat style', g: 'hats', opts: HAT_MODES, names: HAT_NAMES, def: 'combo', tip: 'What a hat does to the picture' },
-  { k: 'hatGain', label: 'Hat punch', g: 'hats', min: 0, max: 2.5, def: 1.25, tip: 'How much a hat is seen at all' },
-  { k: 'hatWarp', label: 'Hat refraction', g: 'hats', min: 0, max: 2.5, def: 1.2, tip: 'How far a cut or a ripple bends the painting' },
-  { k: 'hatChroma', label: 'Hat prism split', g: 'hats', min: 0, max: 2.5, def: 1.3, tip: 'The spectrum in a cut, the turned colour in a ripple' },
-  { k: 'hatSpread', label: 'Hat scale', g: 'hats', min: 0.4, max: 2, def: 1, tip: 'How wide and how far a cut or a ripple reaches' },
-  { k: 'hatShiver', label: 'Surface step', g: 'hats', min: 0, max: 2.5, def: 0.75, tip: 'The whole surface shivering a step with each hat' },
-  { k: 'hatOpen', label: 'Open hat drama', g: 'hats', min: 0.5, max: 2.5, def: 1.5, tip: 'How much more an open hat is than a closed one' },
+  { k: 'hatMode', label: 'Hat style', g: 'hats', opts: HAT_MODES, names: HAT_NAMES, def: 'mercury', tip: 'What a hat does to the picture' },
+  { k: 'hatGain', label: 'Hat punch', g: 'hats', min: 0, max: 2.5, def: 0.62, tip: 'How much a hat is seen at all' },
+  { k: 'hatWarp', label: 'Hat refraction', g: 'hats', min: 0, max: 2.5, def: 0.6, tip: 'How far a cut or a ripple bends the painting' },
+  { k: 'hatChroma', label: 'Hat prism split', g: 'hats', min: 0, max: 2.5, def: 0.7, tip: 'The spectrum in a cut, the turned colour in a ripple' },
+  { k: 'hatSpread', label: 'Hat scale', g: 'hats', min: 0.4, max: 2, def: 0.65, tip: 'How wide and how far a cut or a ripple reaches' },
+  { k: 'hatShiver', label: 'Surface step', g: 'hats', min: 0, max: 2.5, def: 0.46, tip: 'The whole surface shivering a step with each hat' },
+  { k: 'hatOpen', label: 'Open hat drama', g: 'hats', min: 0.5, max: 2.5, def: 1.53, tip: 'How much more an open hat is than a closed one' },
   // ---- the kick ----
   { k: 'kickMode', label: 'Kick', g: 'kick', opts: KICK_MODES, names: KICK_NAMES, def: 'ring', tip: 'Where the kick is seen: a ring round the frame that pushes the liquid in, every body heaving as it did, or both' },
-  { k: 'kickRing', label: 'Ring depth', g: 'kick', min: 0, max: 2.5, def: 1, tip: 'How hard the ring bends and turns the painting' },
-  { k: 'kickPush', label: 'Ring push', g: 'kick', min: 0, max: 2.5, def: 1, tip: 'How far a kick pushes the liquid, the wet and the bodies in from the frame' },
-  { k: 'kickInset', label: 'Ring inset', g: 'kick', min: 0, max: 1, def: 0.35, tip: 'How far inside the frame the ring stands' },
+  { k: 'kickRing', label: 'Ring depth', g: 'kick', min: 0, max: 2.5, def: 0.84, tip: 'How hard the ring bends and turns the painting' },
+  { k: 'kickPush', label: 'Ring push', g: 'kick', min: 0, max: 2.5, def: 1.06, tip: 'How far a kick pushes the liquid, the wet and the bodies in from the frame' },
+  { k: 'kickInset', label: 'Ring inset', g: 'kick', min: 0, max: 1, def: 0.4, tip: 'How far inside the frame the ring stands' },
+  { k: 'snarePunch', label: 'Snare punch', g: 'kick', min: 0, max: 2.5, def: 1.5, tip: 'How hard a snare jolts the bodies and lurches the relief to its side (0: only its shear, as it was)' },
   // ---- the liquid ----
   { k: 'flowTopo', label: 'Flow topology', g: 'motion', opts: ['auto', ...FLOW_TOPOS], names: Object.assign({ auto: 'Auto (each section its own)' }, FLOW_NAMES), def: 'auto', tip: 'How the liquid runs' },
   { k: 'idleFlow', label: 'Idle drift', g: 'motion', min: 0, max: 2, def: 0.45, tip: 'How fast the liquid moves when nothing plays' },
@@ -70,7 +82,7 @@ export const LAB = [
   { k: 'pitchAmt', label: 'Pitch \u2192 place + hue', g: 'sound', min: 0, max: 2.5, def: 1, tip: 'How far a note moves its body and turns its colour' },
   { k: 'chordColor', label: 'Chord colour + mood drift', g: 'sound', min: 0, max: 2.5, def: 1, tip: 'The two washes turned apart by each chord, and the three moods of the track' },
   { k: 'solarize', label: 'Acid / growl oil-slick', g: 'sound', min: 0, max: 2.5, def: 1, tip: 'The soap-film colour along the folds' },
-  { k: 'wanderFollow', label: 'Wander follow', g: 'sound', min: 0, max: 2, def: 1, tip: 'How far the desk\'s wandering dials (Crunchier, Squelch, Reese movement, Machine drums and the rest) move the Lab\'s: more grit is more grain, more squelch more oil and curl. 0: the Lab\'s dials stay where they are put' },
+  { k: 'wanderFollow', label: 'Wander follow', g: 'sound', min: 0, max: 2, def: 2, tip: 'How far the desk\'s wandering dials (Crunchier, Squelch, Reese movement, Machine drums and the rest) move the Lab\'s: more grit is more grain, more squelch more oil and curl. 0: the Lab\'s dials stay where they are put' },
   { k: 'fftDrive', label: 'Live analyser drive', g: 'sound', min: 0, max: 2.5, def: 1, tip: 'How much the sound as heard (60 a second) moves it' },
 ];
 for (const d of LAB) if (d.ch) { d.min = 0; d.max = 2.5; d.def = 1; }

@@ -190,15 +190,15 @@ try {
   await js(`document.getElementById('vizLabBtn').click(); return true;`);
   await until(`${V}.lab && ${V}.lab.isOpen && !!document.getElementById('vizLab_hatMode')`, 15000, 'the Lab\'s drawer');
   await sleep(700);
-  await js(`const s = document.getElementById('vizLab_hatMode'); s.value = 'mercury'; s.onchange(); const r = document.getElementById('vizLab_bloomAmt'); r.value = '0.5'; r.oninput(); return true;`);
+  await js(`const s = document.getElementById('vizLab_hatMode'); s.value = 'glass'; s.onchange(); const r = document.getElementById('vizLab_bloomAmt'); r.value = '0.5'; r.oninput(); return true;`);
   await sleep(500);
   const labS = await js(`const L = ${E}.getLab(), t = ${E}.telemetry(); return { mode: L.hatMode, bloom: L.bloomAmt, kept: localStorage.getItem('sd_viz_lab_v3'), hud: document.querySelector('#vizLab .st').textContent, pressed: document.getElementById('vizLabBtn').getAttribute('aria-pressed'), tel: t && t.hatMode, spark: ${E}.knobs.spark };`);
-  check(labS.mode === 'mercury' && labS.bloom === 0.5 && labS.kept === '{"bloomAmt":0.5,"hatMode":"mercury"}' && labS.pressed === 'true' && labS.tel === 'mercury' && /Mercury/.test(labS.hud) && labS.spark === 'off',
+  check(labS.mode === 'glass' && labS.bloom === 0.5 && labS.kept === '{"bloomAmt":0.5,"hatMode":"glass"}' && labS.pressed === 'true' && labS.tel === 'glass' && /glass/i.test(labS.hud) && labS.spark === 'off',
     'the Optical Desk has its Lab: a dial moved is in the engine and is kept, the readout says what is up, and nothing floats over the picture unless chosen', `${labS.kept}; "${(labS.hud.split('\n')[3] || '').trim()}"`);
   await shot('desk-lab');
   await js(`[...document.querySelectorAll('#vizLab .lh button')].find(b => b.textContent === 'Reset').click(); return true;`);
   await sleep(400);
-  check(await js(`return ${E}.getLab().hatMode === 'combo' && localStorage.getItem('sd_viz_lab_v3') === '{}';`), 'and Reset puts it all back');
+  check(await js(`return ${E}.getLab().hatMode === 'mercury' && localStorage.getItem('sd_viz_lab_v3') === '{}';`), 'and Reset puts it all back');
   await js(`document.getElementById('vizLabBtn').click(); return true;`);
   check(await js(`return !${V}.lab.isOpen && getComputedStyle(document.getElementById('vizLab')).display === 'none';`), 'LAB again puts the drawer away');
   await js(`const sel = document.getElementById('vizWorld'); sel.value = 'auto'; sel.onchange(); return true;`);

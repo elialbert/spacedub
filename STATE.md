@@ -5,6 +5,96 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
+## Handoff: the night's list (branch `visualizer`, written 2027-01-02, past midnight)
+
+**Read this first.** Eli's list, in his order, for a fresh session. He
+has said of the whole: the Optical Desk "is the one". The sections
+under this one say what was built on 2027-01-01 and why; the tools of
+the night are at the end of this section.
+
+1. **The drums as played, in the score** (both engines). The score has
+   the kick as written (`pat(&r.kick)`, `web/crates/spacedub-core/src/viz.rs`)
+   and the sequencer does not play it so (`seq.rs`: `kick_for` and
+   `x_kick_ver` give a third of the track another kick; under a break
+   (`brk`) the written kick, snare and hats stand down and the break is
+   the drums; a `beatless` line has none; `half_keep`, `eight_now`).
+   Measured on the real page: on dubstep the ring fired 12% of the time
+   with no kick sounding, on dub plate the kick sounded through 60% of
+   frames with no event. The plan's blocks and a build's cut are
+   ALREADY right (`note()` in `viz/director.js`: do not mend them
+   again). The SuperCollider engine gives the same score
+   (`/api/viz-score`, `panel/server.py`; `engine/`), and
+   `scripts/check-viz-score.py` holds the two to each other.
+2. **Three sounds that cannot be told apart in the picture**, each to
+   have one thing of its own, in `viz/worlds/12_optical_desk.js`, with
+   **no new Lab dials** (his: "we have enough already"):
+   - the rising wash into a drop (`x_riser`, `x_pitch_riser`; the
+     score's builds, `F.buildTension`): a tide's front that climbs the
+     frame from the bottom over the build, tighter as the drop nears,
+     and breaks on the drop;
+   - the vocoder (`x_vocode_inst`, `x_vocode_src`; the vocoded
+     headlines, `x_mc`, the `news` strip): a row of soft upright bars
+     of glass across the frame that open and close as the bands speak
+     (the analyser's bands, `fs.audio`, where the page has them);
+   - the voice recordings (the `mic` strip; the score's `mic` and
+     `micinst`): an iris in one place that opens with the voice's
+     loudness and sends a ring out on a syllable.
+   Today all three voices are one thing (`uVoice`, rings of refraction
+   from one place) and the riser only lifts (`uSweep`, `lift`). Which
+   strip the vocoder as an instrument sounds on was not found yet.
+   Soft forms, no thin lines, no light laid on (his rule: memory,
+   "soft forms, never a white veil").
+3. **Every older world goes**: `viz/worlds/01` to `11`, what only they
+   use in `engine.js`, `post.js`, `presets.js`, `canvas.js`, the
+   selector's entries, their tests in `web/test/viz-harness.mjs`
+   (everything outside `ONLY=desk`) and the old specs' claims in
+   `spec.md`. Careful: the Desk imports `MOODS` and `LEAN` from
+   `11_flow.js`, and `presets.js` gives each preset the genre its
+   moods lean by.
+4. **The browser version's bar shows only what is needed** (`viz.js`:
+   BOARD, the world and look selectors, sparkles, soft, motion,
+   detail, pin, shift, LAB, the milliseconds). His dials of the first
+   three stay where he had them: soft all the way down, detail and
+   motion near the top.
+5. **A bug hunt**, a session of its own.
+6. **Ready the branch for `main`.** `AGENTS.md` says to work on
+   `main` with no branches; this branch is the exception he made.
+7. **Merge, tidy `main`, and hunt again.** NOT without his word on the
+   night it is done: the live engine loads `main`'s working tree
+   (memory: "live engine loads the working tree"), and a deploy of the
+   site is a change to something outside this machine.
+8. **VIZ is easy to find on the main page**, or the page opens on it,
+   so that spacedub.elialbert.com shows it off.
+
+**Not to be done without him**: anything that makes a sound (his
+children were asleep, and the speakers are the house's), a deploy,
+the merge into `main`, and any judgement of how a thing looks moving
+(every picture of mine is a still).
+
+**Uncommitted work: none.** The last commit has all of the above
+sections' work. The long suite (`ONLY=desk node web/test/viz-harness.mjs`,
+17 minutes in software: over his five-minute budget, so for the Desk's
+own changes only) was NOT finished against the last resting values:
+`viz-time.mjs` passes, and `viz.mjs` passed before the last three
+changes of resting values. Run it once before building on this.
+
+**Tools of the night** (none in the repository; the second is worth
+keeping if the hunt wants it):
+- `GPU=1 SHOTS=dir SIZE=640x360 STILLS="name|query;..." node web/test/viz-harness.mjs`
+  for stills; `?d.x_squelch=0.8` sets a dial of the desk, any Lab dial
+  by its name, `seed=`, `bar=`. `PERF=` in the same way for frame times.
+- The real page played silently in headless Chrome on this machine's
+  GPU, with long frames and a trace: it found the late frames (the
+  board being painted under the visualizer) and measured the ring
+  against the kick's meter. It was a script in the session's scratch
+  folder and is gone with it: `web/test/viz.mjs` is the place to start
+  one again (`--use-angle=gl --enable-gpu` in place of swiftshader,
+  `PerformanceObserver` of `long-animation-frame`, CDP `Tracing`).
+- The served copy is `web/dist`, rebuilt by
+  `SPACEDUB_NO_OFFLINE=1 web/build-web.sh`; his Mac and phone load it.
+  His browser keeps the Lab dials he has moved: Reset shows the
+  resting ones.
+
 ## The visualizer: the Optical Desk, v3 built (branch `visualizer`, 2027-01-01, late night)
 
 **All of [`VISUALIZER_OPTICAL_DESK_V3_SPEC.md`](VISUALIZER_OPTICAL_DESK_V3_SPEC.md)
@@ -132,6 +222,65 @@ Bass presence, which are never off, are level at their own mean over
 some minutes. The Lab's readout says what is moved and how far
 ("following the desk: grain +30% ..."). The weights are a first guess
 for his eye.
+
+**His word on all of it, 2027-01-01 night**: "looking fantastic", and
+"framerate issues seem to be totally solved" (on the Mac). Then:
+
+- **Resting values, his**: hats are mercury ripples, and punch 0.62,
+  refraction 0.6, prism split 0.7, scale 0.65, surface step 0.46, open
+  hat drama 1.53. The ring: depth 1.18, push 1.52, inset 0.5 (then
+  lower: see below). Wander
+  follow at its top (2). He wonders whether the ring should be half
+  that for some kinds of music, and whether a preset should have its own
+  Lab values one day: **not built, and the next thing to ask him**.
+- **The snare** ("what does the snare even do? on sections where theres
+  only snare, it seems weird how little moves"): it was a shear in one
+  patch and a nudge to the bodies, and with the kick gone to its ring a
+  bar of snare alone moved nothing in the middle. Now every body jolts
+  on it and the relief lurches to its side (Lab: Snare punch, 1; 0 is
+  as it was). Not seen by him yet.
+- **Colour** ("often they're great but sometimes they clash and get
+  muddy"): the Lab has a Colour group. Palette (auto, or any of the
+  sixteen moods by name: the plate is painted again in it), Counter
+  colour (how rich the tones far round the wheel from the wash are),
+  Clean seams (opposite washes meet in a narrow dark seam, not a wide
+  olive one), Wet in the plate's hue, Sounds turn the colour (the
+  bodies' notes, the chord's split, the ring), Mood drift (the second
+  and third acts). **They rest where he put them the same night**:
+  palette auto, counter colour 1, clean seams 0.82, wet in the plate's
+  hue 1, sounds turn the colour 2, mood drift 0.75; and Mineral grain
+  all the way up (2). What my stills had said before he chose (his
+  eye, in motion, went the other way on the wet): a mood whose two washes are neighbours
+  on the wheel holds together, and the ones built on opposites (teal
+  and orange) are where it clashes; the wet's warm stain pulls a frame
+  together (keeping the wet to the plate's hue showed the clash more,
+  so that dial rests at 0); muting the counter wash greys it. What
+  would settle it is which moods he dislikes pinned: then those are
+  mixed again or left out of what Auto deals.
+
+- **The ring and the kick do not always agree, and the score is why**
+  (his: "sometimes when the kick stops i still see the ring and vice
+  versa"). Measured on the real page, the kick strip's meter against
+  the kick's events: on dubstep the ring fired 12% of the time with no
+  kick sounding, and on dub plate the kick sounded through 60% of
+  frames that had no event. The score has the kick as WRITTEN
+  (`pat(&r.kick)` in `viz.rs`), and the sequencer does not play it as
+  written: a third of the track may have another kick (`kick_for`,
+  `x_kick_ver`), a break replaces the written drums, a beatless line
+  has none, half-time keeps some hits (`half_keep`). What the plan has
+  out of a block and a build's cut WERE already right (`note()` in
+  `director.js`; a change I made there in error was taken out again).
+  Mended tonight, the ring's side only: it stands only while a kick
+  has come in the last second and a half, and a return's wave is no
+  longer in it. **Not mended: the score must carry the kick as played**
+  (each third's version, the break's kicks, the beatless lines, the
+  half-time hits), in both engines, with `scripts/check-viz-score.py`
+  agreeing. Every world that shows a kick has this, and the snare and
+  the hats under a break too.
+- **Resting values moved again the same night**: ring depth 0.84, push
+  1.06, inset 0.4; snare punch 1.5.
+- **Asked for next**: the vocoder, the voice recordings and the rising
+  wash into a drop each want a visual that can be recognised.
 
 **Where he sees it**: `tailscale serve` of this worktree's `web/dist`
 on port 8452, rebuilt with `SPACEDUB_NO_OFFLINE=1 web/build-web.sh`

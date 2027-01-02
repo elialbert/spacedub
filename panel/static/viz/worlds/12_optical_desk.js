@@ -124,10 +124,20 @@ vec3 rgb(vec3 c){
 uniform float uTurn;
 vec2 toP(vec2 s){ return uTurn > 0.5 ? vec2(s.y, -s.x) : s; }
 vec2 fromP(vec2 v){ return uTurn > 0.5 ? vec2(-v.y, v.x) : v; }
+// Two colours mixed. Halfway between two from the same side of the wheel is a colour as rich as they are
+// (so the chroma the mixing lost is given back). Halfway between two from OPPOSITE sides is neither: a teal
+// and an orange met in olive and khaki over a wide band, and that was the mud. Those (the Lab's Clean
+// seams) meet in a narrower place, keep no borrowed chroma, and pool a little darker there: a seam of
+// pigment between two washes, and still a gradient.
+uniform float uClean;
 vec3 lmix(vec3 a, vec3 b, float t){
+  float la = length(a.yz), lb = length(b.yz);
+  float k = uClean * smoothstep(0.3, 0.85, 0.5 - 0.5 * dot(a.yz, b.yz) / max(la * lb, 1e-4)) * smoothstep(0.02, 0.06, min(la, lb));
+  float e = 0.3 * k; t = mix(t, smoothstep(e, 1.0 - e, t), step(0.001, k));
   vec3 c = mix(a, b, t);
-  float want = mix(length(a.yz), length(b.yz), t), got = length(c.yz);
-  c.yz *= mix(1.0, want / max(got, 0.03), 0.65 * step(0.0, want - got));
+  float want = mix(la, lb, t), got = length(c.yz);
+  c.yz *= mix(1.0, want / max(got, 0.03), 0.65 * (1.0 - k) * step(0.0, want - got));
+  c.x -= 0.26 * k * t * (1.0 - t);
   return c;
 }
 `;
@@ -388,7 +398,7 @@ uniform float uAspect, uMix, uZoom, uLod, uGain, uDry, uWet, uSat, uRelief, uSwe
 uniform float uHeave, uLurch, uPhase, uSpan, uBody, uBlobH[6], uWetMode, uCon, uSplit, uHueA, uFlowA, uKickK;
 uniform vec4 uCrop, uBass, uKick[3], uSnare[3], uWave2, uBlob[6], uBlobV[6], uWarp[3], uDrop[8], uDropB[8], uTwist[2];
 uniform vec4 uHat, uGlass, uGlassN, uKal, uSplitA, uMoodM, uVoice, uKR;
-uniform vec2 uKR2;
+uniform vec2 uKR2; uniform float uKHue, uSnK, uWetHue;
 uniform vec3 uFine; uniform vec2 uIrid, uRingK, uMoodL, uSol, uWob;
 uniform vec3 uTone[5], uJewelC, uSkank, uOrgan, uSpring, uChop, uWarpP, uOrganC, uStabC, uSkankC;
 uniform vec2 uCentre, uOrigin, uLight;
@@ -501,7 +511,7 @@ void main(){
     if (s.w == 0.0) continue;
     vec2 a = sp - s.xy;
     float g = exp(-dot(a, a) / 0.32), en = (1.0 - exp(-s.z / 0.02)) * exp(-s.z / 0.28) * g;
-    d += (fl + 0.7 * vec2(-a.y, a.x)) * (s.w * en * 0.07);
+    d += (fl + 0.7 * vec2(-a.y, a.x)) * (s.w * en * uSnK);
     sheen += abs(s.w) * g * (1.0 - exp(-s.z / 0.03)) * exp(-s.z / 0.28);
   }
   // ---- spring: a fine ripple across the tray ----
@@ -636,7 +646,7 @@ void main(){
   // ---- the hats' colour: a spectrum across a cut, the wheel turned right round inside a ripple's crest,
   // the glass's ribs tinted one way and the other; and their shadows. No light is added ----
   float mrc = min(mr, 1.2), xs = clamp(prX / max(pr, 0.05), -1.6, 1.6), gla = abs(gl), prf = min(prF, 1.3);
-  float ha = uHueA + th + uHat.z * (1.05 * prm + 2.1 * mrc + 1.3 * gl) + 1.15 * kc;
+  float ha = uHueA + th + uHat.z * (1.05 * prm + 2.1 * mrc + 1.3 * gl) + uKHue * kc;
   { float ca = cos(ha), sa = sin(ha); c.yz = vec2(c.y * ca - c.z * sa, c.y * sa + c.z * ca); }
   // (A cut's two edges are a spectrum whatever they cross: one edge warm and the other cool, as rich as a
   // jewel; between them the painting's own colour, a third of the wheel round. A ripple's crest the same, in one hue.)
@@ -675,6 +685,15 @@ void main(){
     // (Two inks laid over each other are a grey in the canvas: the pigment is read richer than it is kept.)
     vec3 pig = wet / max(wl, 1e-4);
     pig = max(mix(vec3(dot(pig, LUMA)), pig, 1.55), vec3(0.0));
+    // (The Lab's Wet in the plate's hue: an ink of one hue over a plate of another is a third that nobody
+    // chose, an orange over a green an olive. As far as the dial says, the wet stains in the colour that is
+    // already there, only richer, and the ink's own hue is kept for where it is thick.)
+    if (uWetHue > 0.001) {
+      vec3 own = col / max(max(col.r, max(col.g, col.b)), 1e-3);
+      own = max(mix(vec3(dot(own, LUMA)), own, 1.4), vec3(0.0));
+      float kh = uWetHue * (1.0 - 0.45 * smoothstep(0.5, 1.2, wl));
+      pig = mix(pig, own, kh); wet = mix(wet, own * wl, kh);
+    }
     float cov = (1.0 - exp(-2.2 * wl)) * min(1.0, wk);
     col = mix(col, pig * ((lc + 0.035) / max(dot(pig, LUMA), 0.22)), 0.8 * cov);
     col += wet * (0.3 * wk / (1.0 + 2.0 * lc));
@@ -818,7 +837,7 @@ function create() {
   const V = Object.assign({
     tPlateA: u(null), tPlateB: u(null), tGrain: u(null), uLod: u(0), uGain: u(1), uDry: u(1), uWet: u(1), uSat: u(1), uRelief: u(1), uSweep: u(0),
     uBreath: u(0), uFake: u(0), uFrost: u(0), uHeart: u(0), uResid: u(0), uStab: u(0), uGran: u(0.1), uDeepen: u(0), uOuter: u(0), uMove: u(1), uReese: u(0),
-    uHeave: u(0), uLurch: u(0), uPhase: u(0), uSpan: u(SPAN), uBody: u(1), uWetMode: u(0), uCon: u(1.15), uSplit: u(0), uHueA: u(0), uFlowA: u(1), uKickK: u(0.05), uKR: u(new THREE.Vector4()), uKR2: u(new THREE.Vector2()),
+    uHeave: u(0), uLurch: u(0), uPhase: u(0), uSpan: u(SPAN), uBody: u(1), uWetMode: u(0), uCon: u(1.15), uSplit: u(0), uHueA: u(0), uFlowA: u(1), uKickK: u(0.05), uKR: u(new THREE.Vector4()), uKR2: u(new THREE.Vector2()), uKHue: u(1.15), uSnK: u(0.07), uWetHue: u(0), uClean: u(0),
     uDrop: u(v4s(DROPS)), uDropB: u(v4s(DROPS)), uBlobH: u(new Array(NB).fill(0)), uFine: u(new THREE.Vector3()), uIrid: u(new THREE.Vector2()), uRingK: u(new THREE.Vector2()),
     uHat: u(new THREE.Vector4(1, 1, 1, 0)), uGlass: u(new THREE.Vector4(0, 0, 26, 0)), uGlassN: u(new THREE.Vector4(1, 0, 0, 0.3)), uKal: u(new THREE.Vector4(3, 0, 1, 0)), uSplitA: u(new THREE.Vector4(0, 0, 1, 0)),
     uMoodM: u(new THREE.Vector4(1, 0, 0, 0)), uMoodL: u(new THREE.Vector2(1, 0)), uVoice: u(new THREE.Vector4()), uSol: u(new THREE.Vector2()), uWob: u(new THREE.Vector2()),
@@ -835,7 +854,7 @@ function create() {
 
   // What the plate is painted from (one object, filled in place).
   const B = {
-    tPhrase: u(null), uTone: u(v3s(5)), uHarm: u(new THREE.Vector4(1, 1.2, 1.5, 1.8)), uN: u(new THREE.Vector4(1, 1, 2, 5)), uPh: u(new THREE.Vector4()),
+    tPhrase: u(null), uClean: u(0), uTone: u(v3s(5)), uHarm: u(new THREE.Vector4(1, 1.2, 1.5, 1.8)), uN: u(new THREE.Vector4(1, 1, 2, 5)), uPh: u(new THREE.Vector4()),
     uBassK: u(new THREE.Vector4()), uDna: u(new THREE.Vector4()), uFocal: u(new THREE.Vector2(0.5, 0.47)), uDirI: u(new THREE.Vector2(1, 1)), uPx: u(new THREE.Vector2()),
     uArch: u(0), uAsym: u(0), uPass: u(0), uBal: u(0),
   };
@@ -854,7 +873,7 @@ function create() {
   // [lightness by, lightness and, the colour plane turned and stretched by (re, im), and shifted by (x, y)].
   const acts = [0, 0, 0], actT = [new Float32Array([1, 0, 1, 0, 0, 0]), new Float32Array(6), new Float32Array(6)], moodNow = new Float32Array([1, 0, 1, 0, 0, 0]);
   let actF = 0, actTo = 0;
-  const pose = { kgap: 1.2, gain: 1, dry: 1, wet: 1, sat: 1, relief: 1, sweep: 0, frost: 0, heart: 0, outer: 0, chop: 0, hold: 0, grav: 0, lean: 0, reese: 0, zoomA: 1, zoom: 1, stab: 0, skank: 0, skSide: 1, organ: 0, spring: 0, crouch: 0, cx: 0, cy: 0, hue: 0, vis0: 0, vis1: 0, vis2: 0, vis3: 0, vis4: 0, vis5: 0, diff: 0,
+  const pose = { khere: 0, kgap: 1.2, gain: 1, dry: 1, wet: 1, sat: 1, relief: 1, sweep: 0, frost: 0, heart: 0, outer: 0, chop: 0, hold: 0, grav: 0, lean: 0, reese: 0, zoomA: 1, zoom: 1, stab: 0, skank: 0, skSide: 1, organ: 0, spring: 0, crouch: 0, cx: 0, cy: 0, hue: 0, vis0: 0, vis1: 0, vis2: 0, vis3: 0, vis4: 0, vis5: 0, diff: 0,
     mel: 0, lift: 0, ox: 0, oy: 0, heave: 0, melY: 0.1, turn: 1, body: 1, smear: 0,
     panX: 0, panY: 0, secZoom: 1, strainA: 0, hat: 0, irid: 0, ring: 0, tunnel: 0, hollow: 0, lim: 0, busy: 0.5,
     split: 0, sol: 0, wob: 0, kal: 0, flipS: 1, glass: 0, glassOpen: 0, glassPos: 0, act: 0, v1x: 0, v1y: 0, twist0: 0, twist1: 0, voice: 0, flowA: 0.03, growl: 0, swing: 0, hornIn: 0 };
@@ -899,8 +918,10 @@ function create() {
     school: '', mood: '', act: 0, section: 0, topo: 'drift', hatMode: 'combo', kaleido: 0, bakes: 0, cuts: 0, follow: '' };
 
   const hh = (n, k) => { const x = Math.sin((seed % 9973) * 0.731 + n * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
-  let kickAll = 0, telN = 0;
+  let kickAll = 0, telN = 0, palPick = -1, palWidth = 1, palWas = '', palT = 0;
   const labNow = labDefaults(), wfBase = {};
+  // (What the plate's colours were last painted by: the Lab's palette, its counter colour, its seams.)
+  const palKey = () => palPick + ' ' + palWidth.toFixed(2) + ' ' + B.uClean.value.toFixed(2);
   const fol = (k, to, tau) => { pose[k] = snapNow ? to : pose[k] + (to - pose[k]) * (1 - Math.exp(-realNow / tau)); return pose[k]; };
 
   function target(w, h, float) {
@@ -946,6 +967,10 @@ function create() {
     const m = MOODS[mi], turn = ((((sc.root || 0) * 7) % 12 + 12) % 12 / 11 - 0.5) * 36, mode = sc.mode || '', major = mode === 'ionian' || mode === 'mixolydian';
     for (let i = 0; i < 5; i++) {
       let [L2, C, H] = m[i + 1];
+      // (The Lab's Counter colour: how rich the tones far round the wheel from the wash are. 1 is the mood as it
+      // was mixed; at 0 the plate is one colour and its neutrals. Their hue is never moved: a complement
+      // pulled halfway to the wash is a third hue that belongs to neither.)
+      { const d = Math.abs(((H - m[2][2] + 540) % 360) - 180), far = c01((d - 40) / 70); C *= 1 + (palWidth - 1) * far * far * (3 - 2 * far); }
       H += turn; C *= i === 3 ? 1.15 : 1.5;
       if (mode === 'phrygian') { if (i === 0 || i === 4) L2 -= 0.025; if (i === 3) C *= 1.18; }
       else if (major) { if (i === 1 || i === 2) L2 += 0.04; if (i === 1) H += (80 - H) * 0.12; }
@@ -1049,7 +1074,8 @@ function create() {
     // more of the genre's (or of any), neither the first.
     const L = LEAN[genre] || null, r = h(20), pool = L && h(21) < 0.75 ? L.moods : null, n = pool ? pool.length : MOODS.length;
     const k0 = Math.floor(r * n) % n, pickM = k => pool ? pool[k % n] : k % n;
-    moodI = pickM(k0);
+    // (The Lab's Palette: a mood chosen by hand for the first act, or the music's own.)
+    moodI = palPick >= 0 && palPick < MOODS.length ? palPick : pickM(k0);
     acts[0] = moodI; acts[1] = pickM(k0 + 1 + Math.floor(h(22) * (n - 1)) % Math.max(1, n - 1)); acts[2] = pickM(k0 + 1 + (Math.floor(h(22) * (n - 1)) + 1 + Math.floor(h(23) * (n - 2))) % Math.max(1, n - 1));
     moodTones(moodI, sc, tonesB);
     for (let i = 0; i < 5; i++) B.uTone.value[i].set(tonesB[i * 3], tonesB[i * 3 + 1], tonesB[i * 3 + 2]);
@@ -1064,7 +1090,7 @@ function create() {
   }
   function paintTrack(sc, fs, shift, snap, ev) {
     id.seed = sc.seed; id.root = sc.root; id.mode = sc.mode; id.skel = sc.skeleton; id.chords = sc.chords ? sc.chords.length : 0; id.shift = shift; id.genre = sig && sig.world || '';
-    seed = sc.seed || 1; external = null; evolve = ev || 0; lastScore = sc; lastShift = shift;
+    seed = sc.seed || 1; external = null; evolve = ev || 0; lastScore = sc; lastShift = shift; palWas = palKey();
     if (!evolve) { chapWas = -1; topoBump = 0; }
     fingerprint(sc, fs, shift, evolve);
     if (snap || !baked) { bakeInto(cur); fading = false; mixT = 0; }
@@ -1269,6 +1295,9 @@ function create() {
     const LB0 = K.lab || LAB0, LB = labNow;
     if (real === undefined) real = dt;
     snapNow = first || !!fs.jump; realNow = real;
+    palPick = LB0.palette === 'auto' || LB0.palette === undefined ? -1 : +LB0.palette; palWidth = LB0.counterColour === undefined ? 1 : LB0.counterColour;
+    V.uWetHue.value = LB0.wetHue === undefined ? 0 : LB0.wetHue;
+    B.uClean.value = V.uClean.value = LB0.cleanMix === undefined ? 0 : LB0.cleanMix;
     // ---- the Lab as it stands this frame: where the hand left it, moved by the desk's wandering dials ----
     for (const k in LB0) LB[k] = LB0[k];
     { const W = fs.wander, f = W ? LB0.wanderFollow : 0;
@@ -1307,6 +1336,8 @@ function create() {
     if (sc && !external && !fading && !snapNow && id.seed >= 0 && lastScore) {
       const ret = !K.pin && sj > 0 && dw >= 0.75 && ds >= 0.3 && dropWas < 0.3, chap = !K.pin && sj > 0 && Bk.chap !== chapWas && ds > 2 && F.returnIn > 4;
       if (evolveAsk || ret || chap) { evolveAsk = false; chapWas = Bk.chap; paintTrack(lastScore, fs, lastShift, false, evolve + 1); resec = true; }
+      // (The Lab's palette moved: the same plate in its new colours, once the hand has been still a moment.)
+      else { if (palKey() !== palWas) { palT += real; if (palT > 0.35) { palT = 0; paintTrack(lastScore, fs, lastShift, false, evolve); } } else palT = 0; }
     }
     if (fading) {
       mixT += real / FADE;
@@ -1325,7 +1356,7 @@ function create() {
     if (!K.pin) { const ch3 = Bk.chap % 4; actTo = sc && sc.blocks && sc.blocks.length && sc.blocks[sc.blocks.length - 1][2] > 0 ? (ch3 === 3 ? 1 : ch3) : smooth((fs.trackProgress * 3 - 0.88) / 0.24) + smooth((fs.trackProgress * 3 - 1.88) / 0.24); }
     actF = fol('act', actTo, 3.5);
     {
-      const a = Math.min(1.999, Math.max(0, actF)), i0 = Math.floor(a), t = smooth(a - i0), w = Math.min(1, cc), k = snapNow ? 1 : 1 - Math.exp(-real / 1.2);
+      const a = Math.min(1.999, Math.max(0, actF)), i0 = Math.floor(a), t = smooth(a - i0), w = Math.min(1, cc * LB.actDrift), k = snapNow ? 1 : 1 - Math.exp(-real / 1.2);
       for (let j = 0; j < 6; j++) { const idn = j === 0 || j === 2 ? 1 : 0, v = actT[i0][j] + (actT[i0 + 1][j] - actT[i0][j]) * t; moodNow[j] += (idn + (v - idn) * w - moodNow[j]) * k; }
       V.uMoodL.value.set(moodNow[0], moodNow[1]); V.uMoodM.value.set(moodNow[2], moodNow[3], moodNow[4], moodNow[5]);
       for (let i = 0; i < 5; i++) {
@@ -1364,7 +1395,7 @@ function create() {
       const dx = tones[4] - tones[7], dy = tones[5] - tones[8], dd = Math.max(1e-4, dx * dx + dy * dy);
       V.uSplitA.value.set(tones[7], tones[8], dx / dd, dy / dd);
       const away = F.chordIndex > 0 ? (F.chordIndex % 2 ? 1 : -1) : 0;
-      V.uSplit.value = fol('split', cc * (F.major > 0.5 ? 0.75 : 1.2) * (0.42 * chF + 0.2 * away + 0.12 * F.chordTurn * (away || 1)), 0.35);
+      V.uSplit.value = LB.hueTurn * fol('split', cc * (F.major > 0.5 ? 0.75 : 1.2) * (0.42 * chF + 0.2 * away + 0.12 * F.chordTurn * (away || 1)), 0.35);
     }
     // The jewel: the light of everything that is lit here (a crest, a
     // sheen, the breath). The heart's hue, deep and rich: it was the
@@ -1497,17 +1528,29 @@ function create() {
     V.uKickK.value = 0.052;
     // (The ring: its swell, how deep, how far in it stands (drawn out a little just before the hit), how wide; and its push.)
     const kr = kRing ? LB.kickRing : 0, ke0 = 0.05 + 0.13 * LB.kickInset - 0.018 * crouch, kp = kRing ? LB.kickPush * kDeep : 0;
-    ringP = Math.min(1.5, ringP * kDeep + (ds < 2 ? 0.8 * dw * Math.exp(-ds / 0.4) : 0));
+    // (The kick's alone: a return's wave is not in it. And it stands only while there is a kick: it is
+    // there from the first one, and gone two or three seconds after the last.)
+    ringP = Math.min(1.5, ringP * kDeep);
+    const kHere = fol('khere', ka1 < 1.6 ? 1 : 0, ka1 < 1.6 ? 0.05 : 1.1);
     V.uKR.value.set(ringP, kr, ke0, 0.046);
-    V.uKR2.value.set(0.055 * kp, 0.13 * Math.min(1, gKick) * live);
+    V.uKR2.value.set(0.055 * kp, 0.13 * Math.min(1, gKick) * live * kHere); V.uKHue.value = 1.15 * LB.hueTurn;
     A.uKRw.value.set(0.55 * kp * Math.min(1.5, ringV) * run, 0.025 * kr * ringP, ke0 + 0.05 * ringP, 0.05);
     V.uWave2.value.set(ds < 6 ? ds : 0, ds >= 6 ? 0 : dw * (0.4 + 0.6 * Math.min(1, K.motion)), 0, 0);
     rings[2][0] = ds < 6 ? ds : 0; rings[2][1] = ds < 6 ? 0.7 * dw * Math.exp(-ds / 0.8) : 0;
-    const snK = gSnare * live;
+    const snK = gSnare * live, snP = LB.snarePunch * (red ? 0.5 : 1);
+    let snareNow = 0, snareSide = 0;
     for (let i = 0; i < 3; i++) {
       const e = picks.snare[i];
-      if (e) V.uSnare.value[i].set(hitX(e.step, cx, ex), hitY(e.step, cy), e.age, e.v * snK * side(e.step)); else V.uSnare.value[i].set(0, 0, 0, 0);
+      if (e) { V.uSnare.value[i].set(hitX(e.step, cx, ex), hitY(e.step, cy), e.age, e.v * snK * side(e.step)); const en = e.v * snK * (1 - Math.exp(-e.age / 0.008)) * Math.exp(-e.age / 0.15); snareNow += en; snareSide += en * side(e.step); } else V.uSnare.value[i].set(0, 0, 0, 0);
     }
+    // The snare's punch (the Lab's): with the kick gone to its ring, a bar of snare alone moved almost
+    // nothing. Every body jolts on it (the lens and the swell the kick had), the whole relief lurches
+    // to the snare's side and back, and its own shear is harder. At 0 it is as it was.
+    snareNow = Math.min(1.4, snareNow);
+    V.uSnK.value = 0.07 * (1 + 0.9 * snP);
+    V.uHeave.value += 0.5 * snP * snareNow;
+    V.uLurch.value += 0.045 * snP * Math.max(-1.4, Math.min(1.4, snareSide)) * mot;
+    kickNow += 0.8 * snP * snareNow;
 
     // ---- the chords, each instrument its own; what goes into the wet; and what the hats throw ----
     let stab = 0, skank = 0, organ = 0, skS = pose.skSide, skAge = 9, stabNew = 0, hat = 0, hatOpenNow = 0;
@@ -1764,7 +1807,7 @@ function create() {
         b.hue += (b.hueTo - b.hue) * (snapNow ? 1 : 1 - Math.exp(-real / 0.15));
       }
       blobU[i].set(b.x + b.nx + b.sx, b.y + b.ny + b.sy, 1 / (r * r), b.heat);
-      V.uBlobH.value[i] = b.hue;
+      V.uBlobH.value[i] = b.hue * LB.hueTurn;
       // (What it carries, as fast as it is seen to go; its lens; and drawn out tall as it rises.)
       blobV[i].set(b.vx * app, b.vy * app, (heavy ? 0.3 + 0.14 * hold : 0.27 + 0.1 * Math.min(1, b.tk)) * lensK, 1 + Math.min(0.45, 4 * Math.abs(b.vy) * app));
     }
