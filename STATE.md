@@ -180,6 +180,22 @@ for these eight items:
    touched. To be run again on `main` after the merge (item 7). NOT
    checked: whether those two failed where the branch left `main`.
 
+6. The branch is ready for `main`, `7a47893`: `main` is merged into it
+   (16 commits: the mix between tracks, drops on the phrase, bass styles
+   inside a track), so that the merge into `main` moves nothing. Two
+   conflicts, an import line and this file. **The mix's two gestures,
+   `mixout` and `mixin`, were in the browser engine's score and not in
+   SuperCollider's: both write them now** (the director does not read
+   them: a track mixed out of is drawn as one that ends in the wash,
+   which is for another day). The questions for his eye are in
+   `docs/LISTENING.md`; `AGENTS.md` has the visualizer's paragraph.
+   Checked on the merged tree: the quick tier (248), the harness (all
+   67, for the first time: item 5's mends), `viz.mjs`, `viz-time.mjs`,
+   `smoke.mjs`, `check-viz-score.py` on twelve cases, `check-dials.py`
+   (544 the same), the engine loading with nothing said. NOT checked:
+   `scripts/test.sh extended` on the merged tree (item 7 runs it),
+   `web/test/browser.mjs` (it wants the offline build).
+
 **For Eli in the morning**: what to look at and what to say of it is
 in [`docs/LISTENING.md`](docs/LISTENING.md), its first section. The
 numbers behind each question, in `12_optical_desk.js`'s view: the tide's
@@ -188,9 +204,7 @@ are `1.5 * voc` and `0.13`; the iris is `uIris` and its rings `uIrisR`.
 Stills: `GPU=1 SHOTS=dir SIZE=960x540 STILLS="voc|preset=dubstep&tier=2&bar=20.3&m.news=0.5;mic|preset=dubstep&tier=2&bar=56.9;tide|preset=dubstep&tier=2&bar=30.6" node web/test/viz-harness.mjs`
 (`m.NAME=level` holds a strip's meter on the dev page).
 
-**Uncommitted work: none.** The harness (`node web/test/viz-harness.mjs`,
-18 minutes in software) passed 66 of 67 before the last mend of item 5
-and is to pass all of them after it: see the line of item 6.
+**Uncommitted work: none.**
 
 **Tools of the night** (none in the repository; the second is worth
 keeping if the hunt wants it):
