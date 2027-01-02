@@ -31,6 +31,40 @@ Eli has heard and what to ask him is in
   has the rest. A line he says is wrong is mended or taken out of the
   file, and parity 115, passages 135 and 136 and the score's case are
   posted again.
+- **The thirteen lines were checked against the web again, for
+  rhythm** (his asking, 2027-01-02; catalog version 2). Twelve of the
+  thirteen were, note for note, the bass of one archive of hand-made
+  MIDI files, each made over a four-second sample of some cut: that
+  archive agreeing with a line is no second source. (No source is
+  named here, as the catalog's spec has it; he has them in the
+  session's answer.) What stands beside it:
+  - Rhythm on a second, separate source, slot for slot: Real Rock and
+    Sleng Teng (a paper's notation; Sleng Teng on a third), Stalag
+    17 (a notation),
+    Swing Easy (a score of the Skatalites' cut), Tempo (a gridded
+    tab of a live cut), Cuss Cuss (tabs: the grouping 4-2-1-3-3).
+  - **Satta Massagana was half a bar out, and is mended.** The
+    archive's Satta has its kick two beats from where its other files
+    have it: the loop was cut there. A gridded tab has the four notes
+    on 2&, 3, 3&, 4 (the second on the drop), which is where that
+    file's own kick puts them. The line is now that tab's last four
+    bars (i i V i), pitches too. The record's form is sixteen bars
+    with a iv in it (i i iv iv three times, then i i V i): over twenty
+    notes, so not in the catalog.
+  - **Tempo's last two notes were E, F and are F, G** (three sources
+    against the archive). Its rhythm stands.
+  - **Ba Ba Boom: the sources do not agree, and it is as it was.** A
+    notation of the 1967 record and a tab both have three even Bbs,
+    an F, the run of Abs, an F; ours (the archive's) has Bb long,
+    Bb, a ghost, Bb, F, seven Abs and no closing F. His ear, q406.
+  - One source only, the archive: Nanny Goat (its chords agree with
+    the paper's), Rougher Yet (a tab has bar 1 as 5 b7 1, not 1 6 1),
+    Mr Bassie, Shank I Sheck, Cherry Oh Baby (covers' tabs play the C
+    and the D twice or three times, not once).
+  - Swing Easy's sixth and seventh notes differ in three sources
+    (ours D Bb; Bb A; Bb D). Not changed.
+  Posted again with it: passage 136 (115 and 135 came back as they
+  were); q409's clips rendered again. 255 tests pass.
 - **Left out of the catalog**: Heavenless (a note off the sixteenths),
   Death in the Arena (an octave too wide for any root the sub has),
   I'm Still in Love (forty notes; only a cut-down form fits), Full Up,

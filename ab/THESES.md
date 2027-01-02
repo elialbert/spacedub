@@ -1258,4 +1258,7 @@ and the sources' light swing on the eighths is not played. A line he
 says is off is corrected or taken out of `config/riddims.tsv`; the
 six not asked (Nanny Goat, Rougher Yet, Mr Bassie, Shank I Sheck,
 Cherry Oh Baby, Satta Massagana) had one source each and are asked
-next, or go with what these say of that source.
+next, or go with what these say of that source. (2027-01-02, a
+check against the web: Tempo's last two notes changed and q409 was
+rendered again; Satta moved half a bar; Ba Ba Boom's sources disagree,
+which q406 may settle. `STATE.md`.)

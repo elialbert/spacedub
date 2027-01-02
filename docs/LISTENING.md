@@ -24,6 +24,11 @@ major. No dial: another category plays none.
 - Six were written from one source each and are not on /ab yet: Nanny
   Goat, Rougher Yet, Mr Bassie, Shank I Sheck, Cherry Oh Baby, Satta
   Massagana. Say if one comes by and is wrong.
+- Checked against the web for rhythm since (`STATE.md` has each):
+  Satta was half a bar out and is moved (its four notes now end on
+  the skank after the drop); Tempo now ends F, G. Ba Ba Boom (q406)
+  is the one whose sources disagree: should it be three even Bbs, an
+  F, the Abs, an F?
 
 ## 2027-01-02: the phone's first page, to try
 
