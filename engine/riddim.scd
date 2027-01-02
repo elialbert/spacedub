@@ -1374,14 +1374,16 @@
 				if((chords.size != bars) or: { chords.size != f[10].size }) { bad.("% is not a chord for each of % bars".format(f[10], bars)) };
 			};
 			f[11].split($ ).reject(_.isEmpty).do { |w|
-				var p = w.split($:), at, len, level;
-				if((p.size < 3) or: { p.size > 4 }) { bad.("% is not onset:length:pitch or onset:length:pitch:level".format(w)) } {
+				var p = w.split($:), at, len, level, slide;
+				if((p.size < 3) or: { p.size > 5 }) { bad.("% is not onset:length:pitch, with a level and a slide after it or neither".format(w)) } {
 					at = whole.(p[0]);
 					if((at < -16) or: { at >= span }) { bad.("the onset % is outside the loop".format(at)) };
 					len = num.(p[1]);
-					level = if(p.size == 4) { num.(p[3]) } { 0.9 };
+					level = if(p.size >= 4) { num.(p[3]) } { 0.9 };
+					slide = if(p.size == 5) { num.(p[4]) } { 0 };
 					if(((len > 0) and: { len <= span } and: { level >= 0.5 } and: { level <= 1 }).not) { bad.("%: a length over 0, a level from 0.5 to 1".format(w)) };
-					notes.add((onset: at % span.max(1), len: len, pitch: whole.(p[2]), level: level, pickup: at < 0));
+					if((slide < 0) or: { slide > 8 }) { bad.("%: a slide is 0 to 8 sixteenths".format(w)) };
+					notes.add((onset: at % span.max(1), len: len, pitch: whole.(p[2]), level: level, slide: slide, pickup: at < 0));
 				};
 			};
 			notes = notes.asArray.sort { |a, b| a[\onset] < b[\onset] };
@@ -1418,9 +1420,10 @@
 	};
 	// The phrase as the sequencer plays a bass pattern: a bar for each bar
 	// of the loop, each event [step, semitones above the root, length,
-	// level, no slide].
+	// level, slide]. (The slide is the file's, whole: the sequencer plays
+	// as much of it as `x_line_slide` says.)
 	catPattern = { |line|
-		line[\bars].collect { |b| line[\notes].select { |n| (n[\onset] div: 16) == b }.collect { |n| [n[\onset] % 16, n[\pitch], n[\len], n[\level], 0] } };
+		line[\bars].collect { |b| line[\notes].select { |n| (n[\onset] div: 16) == b }.collect { |n| [n[\onset] % 16, n[\pitch], n[\len], n[\level], n[\slide]] } };
 	};
 	// The root a line is played on, or nil where no root holds every note:
 	// the tonic it is known in where the sub allows it, and otherwise the

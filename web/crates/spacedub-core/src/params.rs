@@ -428,6 +428,8 @@ impl Desk {
             d.dial(k, Func::None);
         }
         d.dial("x_kick_ver", Func::None);
+        // Classic basslines: how much of a line's written slides is played.
+        d.dial("x_line_slide", Func::None);
         // The contemporary batch's: see `play_step`.
         for k in ["x_chord_fm", "x_micro", "x_fold", "x_stutter", "x_ext9", "x_b2_bass", "x_drive_hat", "x_seq", "x_squelch", "x_triplets", "x_pocket"] {
             d.dial(k, Func::None);

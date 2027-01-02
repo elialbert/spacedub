@@ -24,6 +24,12 @@ major. No dial: another category plays none.
 - Six were written from one source each and are not on /ab yet: Nanny
   Goat, Rougher Yet, Mr Bassie, Shank I Sheck, Cherry Oh Baby, Satta
   Massagana. Say if one comes by and is wrong.
+- New on /ab (q410 to q414): Bobby Babylon, from one tab (do you
+  know it?); Satta where it now sits; and Real Rock, Cuss Cuss and
+  Swing Easy struck and slid. The slides are mine, one or two to a
+  line on nine lines; **Line slides** in the Lab's bass dials is how
+  much of them is played (0: none). Too many, too long, in the wrong
+  places?
 - Checked against the web for rhythm since (`STATE.md` has each):
   Satta was half a bar out and is moved (its four notes now end on
   the skank after the drop); Tempo now ends F, G. Ba Ba Boom (q406)

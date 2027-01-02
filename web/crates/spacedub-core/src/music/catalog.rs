@@ -27,6 +27,9 @@ pub struct Note {
     pub pitch: i32,
     /// 1 an accent, under 0.8 a ghost.
     pub level: f64,
+    /// The glide into the note from the one before, in sixteenths; 0 is
+    /// a note that is struck.
+    pub slide: f64,
     /// Written before the top of the loop: it leads into the first bar.
     pub pickup: bool,
 }
@@ -119,19 +122,23 @@ impl Line {
         let mut notes = Vec::new();
         for w in f[11].split(' ').filter(|w| !w.is_empty()) {
             let p: Vec<&str> = w.split(':').collect();
-            if p.len() < 3 || p.len() > 4 {
-                return Err(format!("{:?} is not onset:length:pitch or onset:length:pitch:level", w));
+            if p.len() < 3 || p.len() > 5 {
+                return Err(format!("{:?} is not onset:length:pitch, with a level and a slide after it or neither", w));
             }
             let at = whole(p[0]).map_err(|e| format!("an onset off the sixteenths ({})", e))?;
             if at < -16 || at >= span {
                 return Err(format!("the onset {} is outside the loop", at));
             }
             let len = num(p[1])?;
-            let level = if p.len() == 4 { num(p[3])? } else { 0.9 };
+            let level = if p.len() >= 4 { num(p[3])? } else { 0.9 };
+            let slide = if p.len() == 5 { num(p[4])? } else { 0.0 };
             if !(len > 0.0 && len <= span as f64) || !(0.5..=1.0).contains(&level) {
                 return Err(format!("{:?}: a length over 0, a level from 0.5 to 1", w));
             }
-            notes.push(Note { onset: at.rem_euclid(span), len, pitch: whole(p[2])?, level, pickup: at < 0 });
+            if !(0.0..=8.0).contains(&slide) {
+                return Err(format!("{:?}: a slide is 0 to 8 sixteenths", w));
+            }
+            notes.push(Note { onset: at.rem_euclid(span), len, pitch: whole(p[2])?, level, slide, pickup: at < 0 });
         }
         notes.sort_by_key(|n| n.onset);
         if notes.len() < 3 || notes.len() > 20 {
@@ -149,11 +156,12 @@ impl Line {
 
     /// The phrase as the sequencer plays a bass pattern: a bar for each
     /// bar of the loop, each event [step, semitones above the root,
-    /// length, level, no slide].
+    /// length, level, slide]. (The slide is the file's, whole: the
+    /// sequencer plays as much of it as `x_line_slide` says.)
     pub fn pattern(&self) -> Pattern {
         let mut out: Pattern = vec![Bar::new(); self.bars];
         for n in &self.notes {
-            out[(n.onset / 16) as usize].push([(n.onset % 16) as f64, n.pitch as f64, n.len, n.level, 0.0]);
+            out[(n.onset / 16) as usize].push([(n.onset % 16) as f64, n.pitch as f64, n.len, n.level, n.slide]);
         }
         out
     }

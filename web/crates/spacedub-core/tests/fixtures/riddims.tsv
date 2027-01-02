@@ -8,9 +8,9 @@ preset	melodic
 preset	plain
 preset	dub plate
 preset	lovers rock
-riddim	syn-one	Synthetic One	C	ionian	1	16	4/4	60	200	-	0:3:0 4:2:4 8:2:7:1 12:3:12
+riddim	syn-one	Synthetic One	C	ionian	1	16	4/4	60	200	-	0:3:0 4:2:4 8:2:7:1:2 12:3:12
 riddim	syn-two	Synthetic Two	A	aeolian	2	32	4/4	60	200	-	-2:2:-5 0:4:0 6:2:3 8:4:7 16:6:5 24:2:3 28:2:-2:0.7
-riddim	syn-four	Synthetic Four	G	mixolydian	4	64	4/4	60	200	1174	0:4:0 8:4:4 16:4:0 24:4:7 32:6:10 40:2:9 48:4:5 56:4:7 59:1:9
+riddim	syn-four	Synthetic Four	G	mixolydian	4	64	4/4	60	200	1174	0:4:0 8:4:4 16:4:0 24:4:7:0.9:3 32:6:10 40:2:9 48:4:5 56:4:7 59:1:9
 riddim	syn-fast	Synthetic Fast	D	dorian	1	16	4/4	300	320	-	0:2:0 4:2:3 8:2:7
 riddim	syn-wide	Synthetic Wide	D	dorian	1	16	4/4	60	200	-	0:2:-12 4:2:3 8:2:12
 riddim	syn-off	Synthetic Off	D	dorian	1	16	4/4	60	200	-	0:2:0 2.5:2:3 8:2:7

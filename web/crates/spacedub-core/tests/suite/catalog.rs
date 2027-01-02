@@ -49,6 +49,9 @@ fn the_file_is_read_and_a_line_that_cannot_be_played_as_written_is_refused() {
     // A pickup is written before the loop and played at its end.
     let two = &c.lines[1];
     assert!(two.notes.last().map(|n| n.onset == 30 && n.pickup && n.pitch == -5).unwrap());
+    // A slide is the fifth number of a note, and few notes have one.
+    assert_eq!(c.lines[0].notes.iter().map(|n| n.slide).collect::<Vec<_>>(), [0.0, 0.0, 2.0, 0.0]);
+    assert!(Catalog::shipped().lines.iter().all(|l| l.notes.iter().filter(|n| n.slide > 0.0).count() <= 2));
     // What is played is what is written: every onset, length, pitch and
     // level, in its order, and nothing else.
     for cat in [c.clone(), Catalog::shipped()] {
@@ -57,7 +60,9 @@ fn the_file_is_read_and_a_line_that_cannot_be_played_as_written_is_refused() {
             assert_eq!(pat.len(), l.bars);
             let back: Vec<(i32, f64, i32, f64)> = pat.iter().enumerate().flat_map(|(b, bar)| bar.iter().map(move |e| ((b as i32 * 16) + e[0] as i32, e[2], e[1] as i32, e[3]))).collect();
             assert_eq!(back, l.notes.iter().map(|n| (n.onset, n.len, n.pitch, n.level)).collect::<Vec<_>>(), "{}", l.id);
-            assert!(pat.iter().flatten().all(|e| e[0] == e[0].floor() && e[4] == 0.0));
+            // (And its slides, which are the file's: no other note has one.)
+            assert!(pat.iter().flatten().all(|e| e[0] == e[0].floor()));
+            assert_eq!(pat.iter().flatten().map(|e| e[4]).collect::<Vec<_>>(), l.notes.iter().map(|n| n.slide).collect::<Vec<_>>(), "{}", l.id);
             assert_eq!(l.chord_plan().len(), l.bars);
         }
     }

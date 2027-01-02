@@ -103,6 +103,7 @@ function buildDials() {
   ctl('dBass', 'x_subject', 'Subject: a phrase keeps its first, last and longest notes while the rest changes one note at a time', 'pct');
   ctl('dBass', 'x_octave', 'Octave drops: how many phrases take their downbeat an octave down', 'pct');
   ctl('dBass', 'x_tail', 'Tails: long notes sink at the end, up to a semitone', 'pct');
+  ctl('dBass', 'x_line_slide', 'Line slides: how far a classic bass line slides into the notes written with a slide (0: every note struck)', 'pct');
   ctl('dBass', 'x_b2_bass', 'Flat second: the last note before a new phrase, on Phrygian riddims', 'pct');
   ctl('dBass', 'x_bass_layer', 'Bass layer: a keyboard over the bass, with no sub of its own', 'pct');
   ctl('dBass', 'x_bass_kind', 'Bass layer is: organ, pluck (from 25%), reese (from 75%)', 'pct');

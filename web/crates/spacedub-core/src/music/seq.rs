@@ -1697,6 +1697,7 @@ impl Controller {
         let x_stut = self.get("x_stutter");
         let x_ext = self.get("x_ext9");
         let x_b2 = self.get("x_b2_bass");
+        let x_line_slide = self.get("x_line_slide");
         let mut x_drive_hat = self.get("x_drive_hat");
         let mut x_seq = self.get("x_seq");
         let x_squelch = self.get("x_squelch");
@@ -2410,13 +2411,16 @@ impl Controller {
                     hz_s = hz / 2.0;
                 }
             }
-            // (The note after a flat second slides down from it.)
+            // (The note after a flat second slides down from it. A slide
+            // written in a line of the catalog is played by as much as
+            // `x_line_slide` says: at 0 every note of a line is struck.)
             let slide_next = self.seq.slide_next;
+            let sl = if lined { e[4] * x_line_slide } else { e[4] };
             let from = match self.seq.last_bass {
-                Some(l) if e[4] > 0.0 || slide_next => l,
+                Some(l) if sl > 0.0 || slide_next => l,
                 _ => hz,
             };
-            let slide = (e[4] * step_dur * 0.45 * (0.4 + (ch.glide * 2.2))).max(if slide_next { step_dur * 0.8 } else { 0.03 });
+            let slide = (sl * step_dur * 0.45 * (0.4 + (ch.glide * 2.2))).max(if slide_next { step_dur * 0.8 } else { 0.03 });
             let dur = e[2] * step_dur;
             let mut body_dur = dur;
             let mut rel = -1.0;

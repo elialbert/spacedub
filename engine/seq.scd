@@ -1768,9 +1768,12 @@
 				var tail = if(e[2] >= 4) { xTail } { 0 };
 				var rn = ctx[\rngMake].((seed * 3.0) + (n * 7919.0) + 17), soft = rn.value < ch[\attack];
 				var attack = if(soft) { 0.03 + (rn.value * 0.09) } { 0.004 };
-				// (The note after a flat second slides down from it.)
-				var from = if(((e[4] > 0) or: { slideNext }) and: { lastBass.notNil }) { lastBass } { hz };
-				var slide = (e[4] * stepDur * 0.45 * (0.4 + (ch[\glide] * 2.2))).max(if(slideNext) { stepDur * 0.8 } { 0.03 });
+				// (The note after a flat second slides down from it. A slide
+				// written in a line of the catalog is played by as much as
+				// `x_line_slide` says: at 0 every note of a line is struck.)
+				var sl = if(lined) { e[4] * (get.(\x_line_slide) ? 1) } { e[4] };
+				var from = if(((sl > 0) or: { slideNext }) and: { lastBass.notNil }) { lastBass } { hz };
+				var slide = (sl * stepDur * 0.45 * (0.4 + (ch[\glide] * 2.2))).max(if(slideNext) { stepDur * 0.8 } { 0.03 });
 				var dur = e[2] * stepDur, bodyDur = dur, rel = -1;
 				var effDyn, effLv, slam = 0, hzS = hz;
 				bassRet = bassOut.not and: { bassArmed };
@@ -3048,6 +3051,8 @@
 			[\x_voicing, \x_ghosts, \x_octave, \x_tail].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			// The third batch: the kick by version (see kickFor).
 			ctx[\deskAdd].(\x_kick_ver, 0, 1, 0, { });
+			// Classic basslines: how much of a line's written slides is played.
+			ctx[\deskAdd].(\x_line_slide, 0, 1, 1, { });
 			// The contemporary batch's: see playStep.
 			[\x_chord_fm, \x_micro, \x_fold, \x_stutter, \x_ext9, \x_b2_bass, \x_drive_hat, \x_seq, \x_squelch, \x_triplets, \x_pocket].do { |k| ctx[\deskAdd].(k, 0, 1, 0, { }) };
 			// House: see playStep.

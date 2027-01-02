@@ -1262,3 +1262,9 @@ next, or go with what these say of that source. (2027-01-02, a
 check against the web: Tempo's last two notes changed and q409 was
 rendered again; Satta moved half a bar; Ba Ba Boom's sources disagree,
 which q406 may settle. `STATE.md`.)
+
+**T17, slides.** A few notes of a line slid into (the slides are the
+agent's, not the records') are better than every note struck. q412
+Real Rock, q413 Cuss Cuss, q414 Swing Easy: the same eight bars with
+`x_line_slide` at 0 and at 1. q410 asks Bobby Babylon (one tab behind
+it) and q411 Satta Massagana where the check moved it.

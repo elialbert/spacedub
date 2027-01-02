@@ -14,8 +14,27 @@ Eli has heard and what to ask him is in
 - **Classic basslines are built** (`docs/ROOTS_RIDDIM_CATALOG_SPEC.md`,
   all of it; `spec.md`, section 9, "Classic basslines", says what
   stands): on a Roots dub preset one track in three plays one of
-  thirteen classic lines (nine major), in both engines, from
-  `config/riddims.tsv`. No dial, at the spec's word.
+  fourteen classic lines (ten major), in both engines, from
+  `config/riddims.tsv`. One dial, since: Line slides.
+- **Bobby Babylon is the fourteenth line, and a line may slide** (his
+  asking, 2027-01-02; catalog version 3). Bobby Babylon (One Step
+  Beyond; Jamaica Nice is on it, by one listing) is from one tab and
+  nothing else: G, G A B, then C, C D E and the G above. It is not
+  54-46 (Boops), which he asked: that line comes down from the octave.
+  A note of a line takes a fifth number, its slide in sixteenths, and
+  is slid into from the note before by the glide the bass had already
+  (`e[4]` of a bass pattern, which the catalog wrote as 0). Nine
+  lines have one or two, all mine: Real Rock (D up to F, twice), Ba
+  Ba Boom (F to Ab), Rougher Yet (into the long Bb), Mr Bassie (Eb to
+  F), Cuss Cuss (F to A), Swing Easy (down to the low D), Tempo (F to
+  G), Satta (B to E), Bobby Babylon (E to the octave). **Line
+  slides** (`x_line_slide`, bass section of the Lab, resting at 1) is
+  how much of each is played; at 0 every note is struck. The tests'
+  catalog has two slides, so parity has them: dumps 112 to 115 and
+  passages 131 to 136 posted again, 255 tests pass. /ab q410 to q414
+  ask: Bobby Babylon, Satta where it now is, and struck or slid on
+  three lines. (q403 to q408 are the clips rendered before: a render
+  of them now would have the slides.)
 - **Checked**: `scripts/test.sh` (255 pass, 1:36), with six new tests
   (`catalog::`) and a limit test of every line on its lowest root;
   the two engines agree note for note on the tests' own catalog and
