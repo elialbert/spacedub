@@ -10,12 +10,15 @@
 export const LAB_GROUPS = [
   ['optics', 'Optics, clarity & fog'],
   ['hats', 'Wild hats'],
+  ['kick', 'The kick\'s ring'],
   ['motion', 'Liquid motion, marbling & topology'],
   ['sound', 'Sounds: gain, solo, mute'],
 ];
 export const HAT_MODES = ['prism', 'mercury', 'glass', 'shards', 'combo', 'off'];
 export const FLOW_TOPOS = ['drift', 'vortex', 'radial', 'cross', 'kaleido'];
 export const FLOW_NAMES = { drift: 'Marbling drift', vortex: 'Twin vortex', radial: 'Radial upwelling', cross: 'Cross-tide', kaleido: 'Kaleido-fold' };
+export const KICK_MODES = ['ring', 'bodies', 'both'];
+export const KICK_NAMES = { ring: 'A ring inside the frame', bodies: 'In the bodies (as it was)', both: 'Both' };
 export const HAT_NAMES = { prism: 'Prism cuts', mercury: 'Mercury ripples', glass: 'Stepped glass', shards: 'Chromatic shards', combo: 'Combo (prism + mercury)', off: 'Off' };
 
 export const LAB = [
@@ -38,6 +41,11 @@ export const LAB = [
   { k: 'hatSpread', label: 'Hat scale', g: 'hats', min: 0.4, max: 2, def: 1, tip: 'How wide and how far a cut or a ripple reaches' },
   { k: 'hatShiver', label: 'Surface step', g: 'hats', min: 0, max: 2.5, def: 0.75, tip: 'The whole surface shivering a step with each hat' },
   { k: 'hatOpen', label: 'Open hat drama', g: 'hats', min: 0.5, max: 2.5, def: 1.5, tip: 'How much more an open hat is than a closed one' },
+  // ---- the kick ----
+  { k: 'kickMode', label: 'Kick', g: 'kick', opts: KICK_MODES, names: KICK_NAMES, def: 'ring', tip: 'Where the kick is seen: a ring round the frame that pushes the liquid in, every body heaving as it did, or both' },
+  { k: 'kickRing', label: 'Ring depth', g: 'kick', min: 0, max: 2.5, def: 1, tip: 'How hard the ring bends and turns the painting' },
+  { k: 'kickPush', label: 'Ring push', g: 'kick', min: 0, max: 2.5, def: 1, tip: 'How far a kick pushes the liquid, the wet and the bodies in from the frame' },
+  { k: 'kickInset', label: 'Ring inset', g: 'kick', min: 0, max: 1, def: 0.35, tip: 'How far inside the frame the ring stands' },
   // ---- the liquid ----
   { k: 'flowTopo', label: 'Flow topology', g: 'motion', opts: ['auto', ...FLOW_TOPOS], names: Object.assign({ auto: 'Auto (each section its own)' }, FLOW_NAMES), def: 'auto', tip: 'How the liquid runs' },
   { k: 'idleFlow', label: 'Idle drift', g: 'motion', min: 0, max: 2, def: 0.45, tip: 'How fast the liquid moves when nothing plays' },

@@ -286,6 +286,14 @@ vec2 flowV(vec2 q){
   for (int i = 0; i < 2; i++) { vec2 a = q - uVort[i].xy; v += (vec2(-a.y, a.x) * uVort[i].w + a * uVortK[i].x) * exp(-dot(a, a) * uVort[i].z); }
   return v;
 }
+// How far in from the frame's edge a place is (the frame with its corners rounded; h: half the frame),
+// and the way inward from there. (The way is only asked for near the edge, where it has no seam.)
+float edgeD(vec2 s, vec2 h, out vec2 n){
+  vec2 q = abs(s) - (h - 0.34), m = max(q, 0.0);
+  float l = length(m);
+  n = -sign(s) * (l > 1e-4 ? m / l : (q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0)));
+  return 0.34 - l - min(max(q.x, q.y), 0.0);
+}
 vec2 filV(vec2 q){
   float a = dot(q, vec2(6.1, 3.7)) + uFil.y, b = dot(q, vec2(-4.3, 7.9)) - uFil.z, c = dot(q, vec2(9.7, -5.2)) + 0.7 * uFil.y;
   a += 1.3 * sin(0.5 * b + uFil.z);
@@ -299,7 +307,7 @@ uniform sampler2D tPrev, tFieldA, tFieldB;
 uniform vec2 uTexel, uCentre, uOrigin;
 uniform float uDt, uFloor, uAsp, uMix, uZoom, uVel, uCurl, uKeep, uDiff, uCoolK, uClear, uT, uPercSeed, uCarry, uTunnel, uFlowK;
 uniform vec2 uPanV;
-uniform vec4 uCrop, uDep[8], uRing[3], uBlob[6], uBlobV[6], uVisP[6], uTwist[2];
+uniform vec4 uCrop, uDep[8], uRing[3], uBlob[6], uBlobV[6], uVisP[6], uTwist[2], uKRw;
 uniform vec3 uCool, uDepC[8], uVisC[6], uJewelC;
 uniform float uVis[6];
 ${LAB}
@@ -321,6 +329,13 @@ void main(){
   vel += uFlowK * flowV(sp) + uFil.w * filV(sp);
   // The stylus (the lead) and the siren stir it: a turn round where each is.
   for (int i = 0; i < 2; i++) { vec2 a = sp - uTwist[i].xy; vel += vec2(-a.y, a.x) * (uTwist[i].z * 2.5 * exp(-dot(a, a) * uTwist[i].w)); }
+  // The kick's ring (the Lab's): the wet is pushed in from the frame's edge on the hit, and the ring leaves a faint trace.
+  float kdep = 0.0;
+  if (uKRw.x + uKRw.y > 0.0) {
+    vec2 kn; float ke = edgeD(sp, 0.5 * ext, kn);
+    vel -= sp / (length(sp) + 0.3) * (uKRw.x * exp(-max(ke - uKRw.z, 0.0) / 0.35) * smoothstep(0.0, uKRw.z, ke));
+    kdep = uKRw.y * exp(-sq((ke - uKRw.z) / uKRw.w));
+  }
   vec2 src = vUv - vel * uDt / ext;
   vec4 c = texture2D(tPrev, src);
   if (uDiff > 0.001) {
@@ -335,7 +350,7 @@ void main(){
   float m = max(c.r, max(c.g, c.b));
   c.rgb = mix(c.rgb, m * uCool, uCoolK);
   c.rgb /= 1.0 + 0.16 * max(m - 0.75, 0.0);
-  vec3 add = vec3(0.0);
+  vec3 add = uJewelC * kdep;
   for (int i = 0; i < 8; i++) {
     vec4 d = uDep[i];
     if (d.w <= 0.0) continue;
@@ -372,7 +387,8 @@ uniform sampler2D tCanvas, tPlateA, tPlateB, tFieldA, tFieldB, tGrain;
 uniform float uAspect, uMix, uZoom, uLod, uGain, uDry, uWet, uSat, uRelief, uSweep, uBreath, uFake, uFrost, uHeart, uResid, uVel, uCurl, uStab, uGran, uDeepen, uOuter, uMove, uReese;
 uniform float uHeave, uLurch, uPhase, uSpan, uBody, uBlobH[6], uWetMode, uCon, uSplit, uHueA, uFlowA, uKickK;
 uniform vec4 uCrop, uBass, uKick[3], uSnare[3], uWave2, uBlob[6], uBlobV[6], uWarp[3], uDrop[8], uDropB[8], uTwist[2];
-uniform vec4 uHat, uGlass, uGlassN, uKal, uSplitA, uMoodM, uVoice;
+uniform vec4 uHat, uGlass, uGlassN, uKal, uSplitA, uMoodM, uVoice, uKR;
+uniform vec2 uKR2;
 uniform vec3 uFine; uniform vec2 uIrid, uRingK, uMoodL, uSol, uWob;
 uniform vec3 uTone[5], uJewelC, uSkank, uOrgan, uSpring, uChop, uWarpP, uOrganC, uStabC, uSkankC;
 uniform vec2 uCentre, uOrigin, uLight;
@@ -398,6 +414,9 @@ float toward(vec2 c, vec2 t){ return (c.x * t.y - c.y * t.x) / (max(length(c), 0
 void main(){
   vec2 ext = vec2(uAspect, 1.0) / min(uAspect, 1.0);
   vec2 sp = (vUv - 0.5) * ext;
+  // (The kick's ring is the frame's, so it is measured before anything folds the place.)
+  vec2 kn = vec2(0.0), ks = sp; float ke = 1.0;
+  if (uKR.y > 0.0) ke = edgeD(sp, 0.5 * ext, kn);
   // ---- the kaleido fold: a soft mirror whose (bent) axis comes in from beyond the frame; nothing is
   // ever cut, since the fold is sqrt(x*x + e), which has no corner ----
   if (uKal.x < 2.5) {
@@ -459,6 +478,18 @@ void main(){
     push += 1.7 * g * a; crest += 0.8 * g * a;
   }
   d -= po / ro * (push * uKickK * near * smoothstep(0.0, 0.12, ro));
+  // ---- the kick as a RING just inside the frame (the Lab's choice): a ridge of glass that follows the
+  // frame round, standing faintly and swelling inward on each kick, and the whole liquid pushed in from
+  // it on the hit and let back. It bends the painting and turns its colour; it is never a line and it
+  // lays no light of its own. The middle is left to the bass, the chords and the tune. ----
+  float kc = 0.0, kt = 0.0;
+  if (uKR.y > 0.0) {
+    float e0 = uKR.z + 0.05 * uKR.x, w = uKR.w * (1.0 + 0.45 * uKR.x), kx = (ke - e0) / w, kg = exp(-kx * kx), A = uKR.y * (uKR2.y + uKR.x);
+    d -= kn * (1.7 * A * w * kx * kg);
+    d += ks / (length(ks) + 0.3) * (uKR2.x * uKR.x * exp(-max(ke - e0, 0.0) / 0.42) * smoothstep(0.0, e0, ke));
+    kc = min(1.3, kg * A); kt = min(1.0, exp(-sq(kx + 1.7)) * A);
+    crest += 0.5 * kg * uKR.x * uKR.y;
+  }
   // (Across the strata: what is near comes nearer.)
   d += vec2(-fl.y, fl.x) * (uLurch * (f0.b - 0.45));
   // ---- bass: the plate bends along its own currents ----
@@ -605,15 +636,15 @@ void main(){
   // ---- the hats' colour: a spectrum across a cut, the wheel turned right round inside a ripple's crest,
   // the glass's ribs tinted one way and the other; and their shadows. No light is added ----
   float mrc = min(mr, 1.2), xs = clamp(prX / max(pr, 0.05), -1.6, 1.6), gla = abs(gl), prf = min(prF, 1.3);
-  float ha = uHueA + th + uHat.z * (1.05 * prm + 2.1 * mrc + 1.3 * gl);
+  float ha = uHueA + th + uHat.z * (1.05 * prm + 2.1 * mrc + 1.3 * gl) + 1.15 * kc;
   { float ca = cos(ha), sa = sin(ha); c.yz = vec2(c.y * ca - c.z * sa, c.y * sa + c.z * ca); }
   // (A cut's two edges are a spectrum whatever they cross: one edge warm and the other cool, as rich as a
   // jewel; between them the painting's own colour, a third of the wheel round. A ripple's crest the same, in one hue.)
   { float sa2 = uHat.w + 2.0 * xs + 2.4 * mrc, k = min(0.92, uHat.z * (0.8 * prf + 0.1 * prm + 0.5 * mrc));
     c.yz = mix(c.yz, 0.22 * vec2(cos(sa2), sin(sa2)), k);
     c.x += (0.68 - c.x) * 0.5 * k; }
-  c.yz *= 1.0 + uHat.z * 0.3 * (gla + mrc + 0.6 * prm);
-  c.x *= (1.0 - 0.4 * min(prS, 1.0)) * (1.0 - 0.36 * min(mrT, 1.0)) * (1.0 + 0.1 * gl + 0.05 * prm);
+  c.yz *= 1.0 + uHat.z * 0.3 * (gla + mrc + 0.6 * prm) + 0.45 * kc;
+  c.x *= (1.0 - 0.4 * min(prS, 1.0)) * (1.0 - 0.36 * min(mrT, 1.0)) * (1.0 + 0.1 * gl + 0.05 * prm) * (1.0 - 0.3 * kt) * (1.0 + 0.06 * kc);
   // The contrast: round the middle of the painting's own lightness.
   c.x = max(0.02, 0.53 + (c.x - 0.49) * uCon);
   vec3 col = rgbG(c) * (uDry * (1.0 - uOuter * smoothstep(0.1, 0.75, rp)));
@@ -752,7 +783,7 @@ const fifths = semi => { const f = ((((Math.round(semi) % 12) + 12) % 12) * 7) %
 // is put together in a frame).
 const LAB0 = labDefaults();
 const CH_S = LAB_CHANNELS.map(k => k + '_s'), CH_M = LAB_CHANNELS.map(k => k + '_m');
-const HAT_I = { prism: 0, mercury: 1, glass: 2, shards: 3, combo: 4, off: 5 }, WET_I = { dye: 0, screen: 1, add: 2 };
+const HAT_I = { prism: 0, mercury: 1, glass: 2, shards: 3, combo: 4, off: 5 }, WET_I = { dye: 0, screen: 1, add: 2 }, KICK_I = { bodies: 0, ring: 1, both: 2 };
 const NOTE_NAMES = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'];
 
 function create() {
@@ -765,7 +796,7 @@ function create() {
   const V = Object.assign({
     tPlateA: u(null), tPlateB: u(null), tGrain: u(null), uLod: u(0), uGain: u(1), uDry: u(1), uWet: u(1), uSat: u(1), uRelief: u(1), uSweep: u(0),
     uBreath: u(0), uFake: u(0), uFrost: u(0), uHeart: u(0), uResid: u(0), uStab: u(0), uGran: u(0.1), uDeepen: u(0), uOuter: u(0), uMove: u(1), uReese: u(0),
-    uHeave: u(0), uLurch: u(0), uPhase: u(0), uSpan: u(SPAN), uBody: u(1), uWetMode: u(0), uCon: u(1.15), uSplit: u(0), uHueA: u(0), uFlowA: u(1), uKickK: u(0.05),
+    uHeave: u(0), uLurch: u(0), uPhase: u(0), uSpan: u(SPAN), uBody: u(1), uWetMode: u(0), uCon: u(1.15), uSplit: u(0), uHueA: u(0), uFlowA: u(1), uKickK: u(0.05), uKR: u(new THREE.Vector4()), uKR2: u(new THREE.Vector2()),
     uDrop: u(v4s(DROPS)), uDropB: u(v4s(DROPS)), uBlobH: u(new Array(NB).fill(0)), uFine: u(new THREE.Vector3()), uIrid: u(new THREE.Vector2()), uRingK: u(new THREE.Vector2()),
     uHat: u(new THREE.Vector4(1, 1, 1, 0)), uGlass: u(new THREE.Vector4(0, 0, 26, 0)), uGlassN: u(new THREE.Vector4(1, 0, 0, 0.3)), uKal: u(new THREE.Vector4(3, 0, 1, 0)), uSplitA: u(new THREE.Vector4(0, 0, 1, 0)),
     uMoodM: u(new THREE.Vector4(1, 0, 0, 0)), uMoodL: u(new THREE.Vector2(1, 0)), uVoice: u(new THREE.Vector4()), uSol: u(new THREE.Vector2()), uWob: u(new THREE.Vector2()),
@@ -775,7 +806,7 @@ function create() {
     uLight: u(new THREE.Vector2(1, 0)),
   }, shared);
   const A = Object.assign({
-    uAsp: u(ASP), uKeep: u(0.98), uDiff: u(0), uCoolK: u(0), uClear: u(1), uT: u(0), uPercSeed: u(0), uCarry: u(0.8), uTunnel: u(0), uPanV: u(new THREE.Vector2()), uFlowK: u(1),
+    uAsp: u(ASP), uKeep: u(0.98), uDiff: u(0), uCoolK: u(0), uClear: u(1), uT: u(0), uPercSeed: u(0), uCarry: u(0.8), uTunnel: u(0), uPanV: u(new THREE.Vector2()), uFlowK: u(1), uKRw: u(new THREE.Vector4()),
     uDep: u(v4s(DEPS)), uRing: u(v4s(3)), uVisP: u(v4s(6)), uCool: u(new THREE.Vector3(1, 1, 1)), uDepC: u(v3s(DEPS)), uVisC: u(v3s(6)), uVis: u([0, 0, 0, 0, 0, 0]),
   }, shared);
   const paint = { size: [640, 360], rate: 60, advect: { fragment: ADVECT, uniforms: A }, view: { fragment: VIEW, uniforms: V } };
@@ -801,7 +832,7 @@ function create() {
   // [lightness by, lightness and, the colour plane turned and stretched by (re, im), and shifted by (x, y)].
   const acts = [0, 0, 0], actT = [new Float32Array([1, 0, 1, 0, 0, 0]), new Float32Array(6), new Float32Array(6)], moodNow = new Float32Array([1, 0, 1, 0, 0, 0]);
   let actF = 0, actTo = 0;
-  const pose = { gain: 1, dry: 1, wet: 1, sat: 1, relief: 1, sweep: 0, frost: 0, heart: 0, outer: 0, chop: 0, hold: 0, grav: 0, lean: 0, reese: 0, zoomA: 1, zoom: 1, stab: 0, skank: 0, skSide: 1, organ: 0, spring: 0, crouch: 0, cx: 0, cy: 0, hue: 0, vis0: 0, vis1: 0, vis2: 0, vis3: 0, vis4: 0, vis5: 0, diff: 0,
+  const pose = { kgap: 1.2, gain: 1, dry: 1, wet: 1, sat: 1, relief: 1, sweep: 0, frost: 0, heart: 0, outer: 0, chop: 0, hold: 0, grav: 0, lean: 0, reese: 0, zoomA: 1, zoom: 1, stab: 0, skank: 0, skSide: 1, organ: 0, spring: 0, crouch: 0, cx: 0, cy: 0, hue: 0, vis0: 0, vis1: 0, vis2: 0, vis3: 0, vis4: 0, vis5: 0, diff: 0,
     mel: 0, lift: 0, ox: 0, oy: 0, heave: 0, melY: 0.1, turn: 1, body: 1, smear: 0,
     panX: 0, panY: 0, secZoom: 1, strainA: 0, hat: 0, irid: 0, ring: 0, tunnel: 0, hollow: 0, lim: 0, busy: 0.5,
     split: 0, sol: 0, wob: 0, kal: 0, flipS: 1, glass: 0, glassOpen: 0, glassPos: 0, act: 0, v1x: 0, v1y: 0, twist0: 0, twist1: 0, voice: 0, flowA: 0.03, growl: 0, swing: 0, hornIn: 0 };
@@ -844,6 +875,7 @@ function create() {
     school: '', mood: '', act: 0, section: 0, topo: 'drift', hatMode: 'combo', kaleido: 0, bakes: 0, cuts: 0 };
 
   const hh = (n, k) => { const x = Math.sin((seed % 9973) * 0.731 + n * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+  let kickAll = 0;
   const fol = (k, to, tau) => { pose[k] = snapNow ? to : pose[k] + (to - pose[k]) * (1 - Math.exp(-realNow / tau)); return pose[k]; };
 
   function target(w, h, float) {
@@ -1403,18 +1435,36 @@ function create() {
     // ---- kick, snare: each by its age ----
     pick(fs, KICK, picks.kick, 1.6); pick(fs, SNARE, picks.snare, 1.6);
     const kamp = gKick * live * (1 - 0.3 * F.half) * (red ? 0.6 : 0.5 + 0.5 * Math.min(1.5, K.motion));
-    let kickNow = 0;
+    // (The Lab's choice: the kick in the bodies as it was, as a ring just inside the frame, or both.)
+    const kMode = KICK_I[LB.kickMode] === undefined ? 1 : KICK_I[LB.kickMode], kBody = kMode !== 1, kRing = kMode > 0;
+    // How close the kicks come: a sparse kick's ring is deep and slow, four to the floor's is tight and shallow.
+    let ka1 = 9, ka2 = 9;
+    for (let i = 0; i < 3; i++) { const e = picks.kick[i]; if (e) { if (e.age < ka1) { ka2 = ka1; ka1 = e.age; } else if (e.age < ka2) ka2 = e.age; } }
+    const kGap = fol('kgap', ka2 < 9 ? Math.min(1.6, ka2 - ka1) : 1.2, 0.8), kTau = Math.max(0.13, Math.min(0.34, 0.42 * kGap)), kDeep = 0.62 + 0.5 * c01((kGap - 0.4) / 0.8);
+    let kickNow = 0, ringP = 0, ringV = 0;
     for (let i = 0; i < 3; i++) {
-      const e = picks.kick[i];
-      if (e) { V.uKick.value[i].set(e.age, e.v * kamp, 0.95, 0); kickNow += e.v * kamp * (1 - Math.exp(-e.age / 0.012)) * Math.exp(-e.age / 0.2); } else V.uKick.value[i].set(0, 0, 0, 0);
-      if (i < 2) { rings[i][0] = e ? e.age : 0; rings[i][1] = e ? 0.2 * e.v * kamp * Math.exp(-e.age / 0.3) : 0; }
+      const e = picks.kick[i], ka = kBody && e ? e.v * kamp : 0;
+      if (e) {
+        V.uKick.value[i].set(e.age, ka, 0.95, 0);
+        const at = e.v * kamp * (1 - Math.exp(-e.age / 0.012));
+        kickNow += at * Math.exp(-e.age / 0.2); ringP += at * Math.exp(-e.age / kTau); ringV += e.v * kamp * Math.exp(-e.age / 0.09);
+      } else V.uKick.value[i].set(0, 0, 0, 0);
+      if (i < 2) { rings[i][0] = e ? e.age : 0; rings[i][1] = e ? 0.2 * ka * Math.exp(-e.age / 0.3) : 0; }
     }
+    kickAll = Math.min(1.4, kickNow);
+    if (!kBody) kickNow = 0;
     // Every body heaves on the kick and draws in a little just before it.
     const crouch = fol('crouch', 0.5 * N.kickAnticipate * gKick * live, 0.03);
     kickNow = Math.min(1.4, kickNow + (ds < 2 ? 1.2 * dw * Math.exp(-ds / 0.4) : 0));
     V.uHeave.value = 0.5 * kickNow - 0.35 * crouch;
     V.uLurch.value = 0.03 * kickNow * mot;
     V.uKickK.value = 0.052;
+    // (The ring: its swell, how deep, how far in it stands (drawn out a little just before the hit), how wide; and its push.)
+    const kr = kRing ? LB.kickRing : 0, ke0 = 0.05 + 0.13 * LB.kickInset - 0.018 * crouch, kp = kRing ? LB.kickPush * kDeep : 0;
+    ringP = Math.min(1.5, ringP * kDeep + (ds < 2 ? 0.8 * dw * Math.exp(-ds / 0.4) : 0));
+    V.uKR.value.set(ringP, kr, ke0, 0.046);
+    V.uKR2.value.set(0.055 * kp, 0.13 * Math.min(1, gKick) * live);
+    A.uKRw.value.set(0.55 * kp * Math.min(1.5, ringV) * run, 0.025 * kr * ringP, ke0 + 0.05 * ringP, 0.05);
     V.uWave2.value.set(ds < 6 ? ds : 0, ds >= 6 ? 0 : dw * (0.4 + 0.6 * Math.min(1, K.motion)), 0, 0);
     rings[2][0] = ds < 6 ? ds : 0; rings[2][1] = ds < 6 ? 0.7 * dw * Math.exp(-ds / 0.8) : 0;
     const snK = gSnare * live;
@@ -1456,7 +1506,12 @@ function create() {
         if (born) for (let b = 0; b < NB; b++) { const o = bodies[b], dx = o.x - sx, dy = o.y - sy, dd = Math.sqrt(dx * dx + dy * dy) + 0.05, j = 0.085 * e.v * snK * Math.exp(-dd * dd / 1.2) / dd; shove(b, dx * j, dy * j); }
       } else if (e.voice === KICK) {
         // (The kick: every body but the heaviest outward from it, and the heaviest down.)
-        if (born) { const j0 = 0.05 * e.v * gKick * (1 - 0.3 * F.half); shove(0, 0, -0.6 * j0); for (let b = 1; b < NB; b++) { const o = bodies[b], dx = o.x - bodies[0].x, dy = o.y - bodies[0].y, dd = Math.sqrt(dx * dx + dy * dy) + 0.05; shove(b, dx / dd * j0, dy / dd * j0); } }
+        if (born) {
+          const j0 = 0.05 * e.v * gKick * (1 - 0.3 * F.half), km = KICK_I[LB.kickMode] === undefined ? 1 : KICK_I[LB.kickMode];
+          if (km !== 1) { shove(0, 0, -0.6 * j0); for (let b = 1; b < NB; b++) { const o = bodies[b], dx = o.x - bodies[0].x, dy = o.y - bodies[0].y, dd = Math.sqrt(dx * dx + dy * dy) + 0.05; shove(b, dx / dd * j0, dy / dd * j0); } }
+          // (The ring: every body in from the frame, the ones nearest it the most.)
+          if (km > 0) for (let b = 0; b < NB; b++) { const o = bodies[b], j = 1.5 * j0 * LB.kickPush; shove(b, -o.x * j, -o.y * j); }
+        }
       } else if (e.voice === BASS) {
         // (A new note of the bass: the two lead bodies give way a little from where it is going.)
         if (born) { const j = 0.03 * e.v * bassK * (e.pitch >= bassSemiWas ? 1 : -1); bassSemiWas = e.pitch; shove(2, 0, j); shove(3, 0, j); }
@@ -1810,7 +1865,7 @@ function create() {
     // ---- what the Lab's readout is told (numbers into one object; nothing is made) ----
     tel.has = Au.has; tel.sub = Au.sub; tel.low = Au.low; tel.mid = Au.mid; tel.pres = Au.pres; tel.air = Au.air; tel.cent = Au.centroid; tel.conf = Au.conf;
     tel.note = Au.has && Au.conf > 0.25 ? NOTE_NAMES[((Math.round(Au.note) % 12) + 12) % 12] + (3 + Math.floor((Math.round(Au.note) + 9) / 12)) : '';
-    tel.bass = hold; tel.kick = Math.min(1, kickNow); tel.snare = c01(N.snareCrack * cSnare); tel.hat = hatLv; tel.stab = stabV; tel.skank = pose.skank; tel.organ = pose.organ;
+    tel.bass = hold; tel.kick = Math.min(1, kickAll); tel.snare = c01(N.snareCrack * cSnare); tel.hat = hatLv; tel.stab = stabV; tel.skank = pose.skank; tel.organ = pose.organ;
     tel.mel = Math.max(styLv, mel * 0.5); tel.horn = lvHorn; tel.siren = lvSiren; tel.sigh = lvSigh; tel.growl = growl;
     tel.school = external ? 'A picture from outside' : ARCHETYPES[arch]; tel.mood = MOODS[acts[Math.min(2, Math.round(actF))]][0]; tel.act = actF; tel.section = sec.i; tel.topo = FLOW_TOPOS[topoNow]; tel.hatMode = LB.hatMode; tel.bakes = bakes;
     tel.cuts = inFlight;
