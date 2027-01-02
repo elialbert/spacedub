@@ -225,6 +225,9 @@ export function createPost(renderer, samples) {
   const flat = rt();
   const black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true;
   let levels = 3, W = 4, H = 4, flip = 0, fresh = true, painted = false;
+  // How bright a place must be before the glow takes it (0.2, as every world has had it; the Optical Desk
+  // asks for a high one, so that only its hottest crests glow and no veil lies over its middle tones).
+  let bloomKnee = 0.2;
   // What the harness may leave out, one at a time, to see what each costs.
   const bypass = { trail: false, bloom: false, raw: false };
   // The engine's stopwatch (engine.js): a name for the passes that follow.
@@ -271,6 +274,7 @@ export function createPost(renderer, samples) {
     get flat() { return flat; },
     setPainted(on) { painted = !!on; this.resize(W, H, levels, U.uRes.value.x, U.uRes.value.y); },
     setDirect(on) { U.uDirect.value = on ? 1 : 0; },
+    setBloomKnee(v) { bloomKnee = v > 0.01 ? v : 0.01; },
     // The world was drawn into the lower left pw by ph pixels of its
     // buffer (the engine's way of drawing fewer pixels with nothing made
     // or thrown away): the passes that read it read that part.
@@ -295,7 +299,7 @@ export function createPost(renderer, samples) {
       let src = null;
       if (!bypass.bloom) {
         if (mark) mark('bloom');
-        mDown.uniforms.uKnee.value = 0.2;
+        mDown.uniforms.uKnee.value = bloomKnee;
         pass(mDown, soft3, chain[0]);
         mDown.uniforms.uKnee.value = 0;
         for (let i = 1; i < levels; i++) pass(mDown, chain[i - 1], chain[i]);

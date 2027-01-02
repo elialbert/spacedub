@@ -249,5 +249,18 @@ const even = (hz, offset, from, to) => { const out = []; for (let i = Math.round
   check(f.audio.has === 1 && f.audio.conf < 0.25, 'and a sound with no tone in it has no pitch', `${f.audio.conf.toFixed(2)}`);
 }
 
+
+// ---- the Lab's table (viz/lab.js): every dial rests inside its range, and a value is kept clean ----
+{
+  const { LAB, LAB_CHANNELS, labDefaults, labClean, labChanged, HAT_MODES, FLOW_TOPOS } = await import(pathToFileURL(path.join(viz, 'lab.js')));
+  const d0 = labDefaults(), bad = LAB.filter(x => x.opts ? !x.opts.includes(x.def) : !(x.def >= x.min && x.def <= x.max) || !x.label || !x.g);
+  check(bad.length === 0 && new Set(LAB.map(x => x.k)).size === LAB.length && LAB.length >= 36 && LAB_CHANNELS.length === 10, 'every dial of the Lab has a name, a group, and a resting value inside its range', `${LAB.length} dials, ${LAB_CHANNELS.length} with solo and mute` + (bad.length ? '; wrong: ' + bad.map(x => x.k).join(' ') : ''));
+  check(d0.bloomKnee === 0.85 && d0.bloomAmt === 0.22 && d0.wetDiff === 0.015 && d0.wetBlend === 'dye' && d0.hatMode === 'combo' && d0.flowTopo === 'auto' && d0.plateSharp === 1 && d0.kaleido === 0, 'its resting values are the third pass\'s: a high bloom knee, a crisp dyed wet, combo hats, the topology left to the sections');
+  const l = labDefaults(); l.hatGain = 2; l.chHat_s = 1; l.flowTopo = 'vortex';
+  check(labClean('hatMode', 'glass') === 'glass' && labClean('hatMode', 'rain') === undefined && labClean('bloomAmt', -3) === 0 && labClean('chKick_m', 'yes') === 0 && labClean('chKick_m', 1) === 1 && labClean('chKick_x', 1) === undefined
+    && JSON.stringify(labChanged(l)) === '{"hatGain":2,"flowTopo":"vortex","chHat_s":1}' && JSON.stringify(labChanged(d0)) === '{}' && HAT_MODES.length === 6 && FLOW_TOPOS.length === 5,
+    'a value is held to its range or refused, and only what differs from rest is kept', JSON.stringify(labChanged(l)));
+}
+
 console.log(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);

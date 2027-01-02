@@ -5,143 +5,151 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
-## The visualizer: the Optical Desk, its third pass & v3 spec (branch `visualizer`, 2027-01-01, night)
+## The visualizer: the Optical Desk, v3 built (branch `visualizer`, 2027-01-01, late night)
 
-**His word on the third pass (`4ac744a`) in motion, and the v3 spec
-([`VISUALIZER_OPTICAL_DESK_V3_SPEC.md`](VISUALIZER_OPTICAL_DESK_V3_SPEC.md)):**
-- **Diffuse white bloom over everything** ("too white, too diffuse") —
-  traced to a triple stack: `post.js`'s low `0.2` bloom knee (`uBloom
-  0.9`), `stab`/`organ`/`uHeartC` bleaching large regions toward pale
-  `L=0.86–0.90`, and `tCanvas` diffusing pale deposits 60×/sec and
-  adding linearly onto `col`. v3 raises bloom knee (`0.85`, `0.22`
-  amt), drops wet blur (`0.015`) with OKLab `Dye` compositing, and
-  turns chords into saturated raking chiaroscuro / jewel cores.
-- **Hats still not obvious enough** ("do something wild and obvious") —
-  v3 replaces polite `0.026` rain ripples with 4 switchable wild hat
-  optical modes (`Prism Cuts`, `Mercury Ripples`, `Stepped Glass`,
-  bold `Chromatic Shards`, and `Combo` default).
-- **Best look was `motion=1.5`, `detail=1.5`, `soft=0`, `Clear`, no
-  overlays** — v3 re-centers defaults around crispness, saturation,
-  and punchy musical motion, with sparks off by default.
-- **More creative motion/color/change from sound elements + lots of
-  debug dials** — v3 adds 2-octave curl marbling, Suminagashi lead
-  stylus wakes, 5 auto-morphing flow topologies (incl. smooth
-  `Kaleido-Fold`), 3-mood chapter color journeys + split-wheel chord
-  folding + acid/growl `solarize`, and a full collapsible **`LAB`
-  Debug & Tuning Drawer** (30+ dials, per-channel Solo/Mute, `A/B`,
-  `Copy JSON`, `Re-Bake`, `Next Flow`, and a 12 Hz live Signal HUD).
-**Next:** implement `VISUALIZER_OPTICAL_DESK_V3_SPEC.md` (keeping 60
-fps as an invariant).
+**All of [`VISUALIZER_OPTICAL_DESK_V3_SPEC.md`](VISUALIZER_OPTICAL_DESK_V3_SPEC.md)
+is built. Next is his word on it in motion**: every picture of mine is
+a still, and nobody has seen any of it move.
 
-**What pass 3 (`4ac744a`) built** (from his second-pass notes: "very
-cool stuff", "the movement is wonderful", bigger hat role, track-level
-section changes, way more pitch, motion dial tamed on idling):
+His words on the third pass (`4ac744a`), which the spec answers: "the
+white filter that sort of blooms over everything ... too white, too
+diffuse"; "the hats are still not obvious enough. do something wild and
+obvious with them"; "the best look was motion and detail all the way
+up, fully clear/soft all the way down, no overlays"; "there have got to
+be ways to carefully, intelligently bring more motion/color/change in
+with the changing sound elements".
 
 What changed (`viz/worlds/12_optical_desk.js`; its first lines have the
 whole table):
 
-- **Hats are rain.** Each one is a ring spreading through the painting
-  from where it fell, a dot of light ink in the wet, and three or four
-  sparks (it was a mote or two). An open hat is wider and slower, with
-  petals. They fall along a figure (a Lissajous across two bars) that
-  each section of the track chooses, so a hat pattern is seen as a
-  pattern. Under them the whole surface shivers finely, a step on with
-  each hat. A hat that is only heard (a break, a tape) falls too.
-- **Pitch is a place and a colour.** Across the frame by the circle of
-  fifths from the track's root, up the frame by height. The bass's
-  heavy body goes to each note's place as it sounds and the second
-  follows to where the last note was; the two chord bodies go to the
-  chord's root and its top; each body's colour is turned by its note,
-  and the plate's hue swings with the chord's root. **The tune's pitch
-  is heard, not read**: `fs.audio.note/semi/conf` is the strongest tone
-  from 230 Hz to 2.1 kHz in the page's own output (the browser version
-  only). The lead's bodies ride it up and down, the melodica's ribbon
-  sits at it, and every new note is a mote and a dot of ink at its
-  height, across the frame by where the two bars are, coloured by its
-  pitch class. On the panel there is no analyser, so none of the tune's
-  part; the bass's and the chords' are from the score on both.
-- **The track's sections move it.** Each block of the plan (eight bars)
-  looks at another part of the plate (a glide of a couple of seconds,
-  quicker at a return; the wet is carried with it) and a little nearer
-  or further; its bodies have other homes; its current is a turn one
-  way, the other, or none, with a strain whose axis every change of
-  chord swings a quarter round (it was one slow turn all track); its
-  hats' figure is another; and how busy the block's bass phrase is
-  hurries or slows the liquid.
-- **Every hit shoves the bodies**, in the music's own time (they come
-  back over half a second): the snare away from its side, the kick
-  outward from the heaviest, a stab along the chord's light, a skank
-  side to side, a new bass note up or down.
-- **The motion dial.** Past its middle it makes the hits, notes and
-  rain move the picture further, and the liquid's idling hardly faster
-  (it was the idling that made it busy).
-- **From the second pass's list**: the echo's own time and feedback
-  (the repeats' spacing, how long the wet stays), chorus and phaser
-  (the colour drifts along the bodies' rims), ring and resonator (the
-  wet stands in soft rings), the tunnel (the wet is drawn inward),
-  `hollow` (the bodies shrink and thin), the limiter (a little hotter),
-  the sub's meter, the bass phrase of each block.
-
-The signals (`viz/director.js`, checked in `web/test/viz-time.mjs`):
-bass notes are attacks now (`BASS`, with `e.pitch`), a chord's attack
-has its root, `fs.notes.bassSemi/bassStep`, `fs.future.chordRoot/
-chordSpan`, `fs.block` (which block of the plan, how far in),
-`fs.audio.note/semi/pitch/conf/noteAge/noteStep`, and `fs.dna.chorus/
-echoFb/echoTime`. The events list holds 96 (it was 64).
+- **No white.** The veil was three things stacked: the glow took
+  everything brighter than a fifth of white (now a world asks for its
+  own, `optics()`: knee 0.85, amount 0.22; every other world is as it
+  was); the chords and crests were mixed toward the plate's heart,
+  which is nearly white (now a chord *turns* colours toward its own
+  and makes them richer, and what is lit is lit by a jewel's colour);
+  and the wet was added as light (now it is a dye: it stains the
+  liquid toward the ink's hue at the liquid's own lightness, and it
+  hardly spreads). Colours too rich for the screen are drawn in toward
+  their own grey and not cut off. So yes: the chord sounds (stab,
+  organ) were a third of it.
+- **The hats, five styles** (Lab, "Hat style"; none lays light on the
+  picture): **prism cuts** (a slab of glass across the whole frame: the
+  painting jumps sideways inside it, its two edges are a spectrum, a
+  shadow follows; an open hat's is a curtain that crosses the frame),
+  **mercury ripples** (a crown whose crest turns the colour right round
+  the wheel; an open one folds the painting inside it), **stepped
+  glass** (fluted ribs that go on a notch a hat and melt when the hats
+  stop), **shards** (jewels with dark halos thrown over the picture),
+  and **combo**, the default: closed hats cut, open and accented ones
+  ripple. The old sparks are off unless chosen in the bar.
+- **The liquid runs five ways** (the topology; each section of the
+  track has one, a main return throws it into another, and the Lab can
+  hold one): marbling drift (rivers and counter rivers, the axis swung
+  a quarter by each chord), twin vortex, radial upwelling, cross-tide,
+  and the kaleido fold (a soft mirror that comes in from beyond the
+  frame; no seam). The currents carry the paint, the wet and the
+  bodies alike; finer filaments are folded into them in the tune's time.
+- **Colour moves with the harmony and the plan.** Each chord turns the
+  two washes apart round the wheel. A track has three moods, one an
+  act (the plan's chapters, or its thirds): the plate's colours are
+  carried there in the view, nothing painted again. A main return and
+  a new chapter paint the same track's plate over again and fade to it.
+  Acid and growl lay an oil-slick along the folds.
+- **Each sound its own thing**: the lead is a stylus drawn through the
+  water at the tune's height (it twists the painting and leaves a
+  ribbon the currents fold); the horn comes in from its flank and
+  swells what it crosses; the siren is a vortex going round; the voice
+  is rings of refraction; growl wobbles the bodies' edges; the stab is
+  a raking gold light with the far slopes deepened; the skank flares
+  the rims one colour and then its opposite; the organ is a glow
+  inside the bodies, which rise with it.
+- **Re-centred**: the middle of the motion dial is about what its top
+  was, the plate is read sharp until the softness dial passes its
+  middle, the bodies are plainly seen, and the plate is painted half
+  as large again each way on the top tier (it is seen magnified).
+- **The LAB** (a button in the bar; `/?vizlab` opens it with the
+  picture; `viz/lab.js` is the one table of its dials, `viz/labui.js`
+  the drawer): forty dials in four groups (optics, hats, liquid,
+  sounds), a fader with solo and mute for each of ten sounds, A/B,
+  Copy JSON (what differs from rest, with the bar's dials), Reset,
+  Re-Bake, Next flow, and a readout twelve times a second while it is
+  open (bands, channels, school, mood and act, section, topology, hats,
+  GPU time). Kept in `localStorage` (`sd_viz_lab_v3`). A double click
+  puts a dial back to rest. **He can paste its JSON back and the
+  resting values in `viz/lab.js` are changed to it.**
 
 **The frame rate, measured on this desktop's RTX 2070 only** (`GPU=1
-PERF=...`, 2231 by 1255): the Desk's pass is 1.65 to 1.9 ms (it was 1.3
-to 1.6), the wet's step 0.2. 0 to 0.3 per cent of frames late, never
-two in a row. Nothing is measured on his phone.
+PERF=...`, 2231 by 1255): the Desk's pass is 1.7 to 2.2 ms with the
+fixture's four hats a bar, and **2.5 to 2.9 ms with sixteenth hats**
+(prism or mercury; the spec hoped for 2.2). The wet's step 0.2. 0 to
+0.6 per cent of frames late, never two in a row, and none at the
+return where the plate is painted again. Nothing is measured on his
+Mac or phone: the Lab's readout and the top bar say it there.
 
 **Where he sees it**: `tailscale serve` of this worktree's `web/dist`
-on port 8452, rebuilt with `SPACEDUB_NO_OFFLINE=1 web/build-web.sh`.
-VIZ, then "Optical Desk" in the selector.
+on port 8452, rebuilt with `SPACEDUB_NO_OFFLINE=1 web/build-web.sh`
+(done for this commit). VIZ, "Optical Desk" in the selector, then LAB.
 
-**Checked**: `node web/test/viz-time.mjs`; `ONLY=desk node
-web/test/viz-harness.mjs` (the Desk's section alone; the other worlds'
-checks were not run after this change, and the director's change to
-the echo's repeats reaches them: 0.71 a repeat where it was 0.72, and
-the desk's echo time where the desk gives one).
+**Checked**: `node web/test/viz-time.mjs`; `GPU=1 ONLY=desk node
+web/test/viz-harness.mjs` (59 checks, two and a half minutes; in
+software the same section now takes over a quarter of an hour, and a
+software run passed everything up to the wet's blends before I stopped
+it); `node web/test/viz.mjs` on the built page. **The other worlds'
+sections of the harness were not run**: what reaches them is the
+glow's knee, which is 0.2 for every world that does not ask otherwise.
 
 **Not done, or not sure:**
 
-- Nobody has seen this pass move. How far a body goes for a note, how
-  hard a hit shoves, how strong the rain is: guesses from stills.
-- The heard pitch is the loudest tone, whoever plays it: a stab or the
-  bass's overtones can take it from the lead. Exact notes for the
-  visitors would need both engines to put them in the score.
-- The dev page's `?tone=1` is a made tune (one clear tone), for seeing
-  the heard pitch's path with no sound; a real mix was not tried.
-- A second tap for the panel's speakers (the v2 spec's Phase 2) is not
-  built: he watches the browser version.
-- The analyser hears the sound a moment before the speaker plays it.
-  Not corrected.
+- Nobody has seen it move. How wide a cut is, how long it stays, how
+  fast the currents run, how far a chord turns the colour: guesses
+  from stills, and every one is a dial in the Lab.
+- **Sixteenth hats may be too much**: eight slabs can overlap. "Hat
+  punch" and "Hat scale" are the dials; a cut that all but died away
+  is not drawn.
+- The stab's light can be garish on a plate whose heart is green (its
+  hue is the heart's drawn half way to amber).
+- The plate is carried at under half the currents' speed (two readings
+  of it are laid over each other, and carried further they are seen
+  as two); the wet goes at all of it.
+- The fold is a mirror, and a second across it: two-fold and four-fold.
+  The spec's three-fold is not built.
+- The eddy's plate still crinkles toward its corners (see below).
+- The heard pitch is the loudest tone, whoever plays it. A second tap
+  for the panel's speakers is not built. The analyser hears the sound
+  a moment before the speaker plays it.
 
 **Easy to trip on here:**
 
+- **`flat` is a word GLSL keeps** (so are `sample`, `filter`, `input`,
+  `output`): a variable of that name is a syntax error in WebGL2 only.
+- **A mix of two colours across the wheel is a grey.** Chords turn the
+  hue (`toward`) and never mix; two inks in the wet are read richer
+  than they are kept.
+- **Nothing is thresholded on the field's slope**: it is rough, and a
+  threshold on it is a scatter of islands. The stab's light is laid
+  widely for that.
+- **No direction is snapped to** (`gM / (0.6 + |gM|)`, never
+  normalised): a normalised direction flips where two bodies meet.
+- **The currents change slowly** (their numbers are glided over a
+  second and more): the paint is carried along them for four seconds.
 - **The eddy's plate may not be crossed**: its chart meets at a point
-  at the plate's corners (hard angles), so its sections stay near the
-  eye and change how near they look instead. A picture from outside is
-  not crossed at all (it has an edge). `newSection` has the rule.
+  at the plate's corners, so its sections stay near the eye.
 - **The paint carried by a body goes by its slow drift only**
-  (`uBlobV`): a body's quick moves (its note's place, a shove) are in
-  `uBlob` alone. Carried four seconds, a quick move would tear the plate.
-- **Everything in the plate's shader must close over the plate**:
-  whole numbers of waves along a chart that is periodic.
+  (`uBlobV`); a body's quick moves are in `uBlob` alone.
+- **Everything in the plate's shader must close over the plate.**
 - **Nothing that bends the plate may be rough**: a bend along the
-  plate's current crinkles wherever the current turns quickly.
-- **The bass contour is blurred nine times before it is painted.**
-- **The current is the relief turned a quarter**; upright, both go
-  through `toP`/`fromP`.
+  plate's own current crinkles wherever the current turns quickly
+  (the bass's is small for that).
+- **`fol(name, ...)` needs `name` in `pose`** from the start, or it is
+  NaN for ever.
 - The harness holds time still, so a fade to a new plate never ends
-  there and a shove has died away: play it (`?play=1`, with `?hz=` for
-  frames of a fixed length).
+  there and a shove has died away: play it (`?play=1`, with `?hz=`).
 
-The harness: `?world=optical_desk&seed=N&preset=...&skel=onedrop|rockers&mode=ionian&spark=bokeh&tone=1`.
-`SAY=1` with `STILLS=` prints the school and the mood of each picture;
-`window.viz.worldState()` says the section, the view, the rings in
-flight and where each body is drawn.
+The harness: `?world=optical_desk&seed=N&preset=...&hats=open|busy&lab=1`
+and any Lab dial by name (`&hatMode=mercury&flowTopo=vortex&chHat_s=1`).
+`window.viz.worldState()` says the section, the topology, the fold, the
+act, the cuts and ripples in flight and where each body is drawn.
 
 ## The visualizer before it: Flow (2027-01-01, late)
 

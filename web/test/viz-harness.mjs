@@ -105,6 +105,15 @@ const lit = () => js(`const c = document.querySelector('canvas'), t = document.c
   let sum = 0, max = 0; for (let i = 0; i < d.length; i += 4) { const v = d[i] + d[i + 1] + d[i + 2]; sum += v; if (v > max) max = v; }
   return { mean: sum / (64 * 36 * 3), max: max / 3 };`);
 
+// The picture as 64 by 36 colours (for telling two pictures apart), and how much of it is pale: a place
+// that is bright in all three of its colours at once (a white veil is that, and a jewel's colour is not).
+const grab = () => js(`const c = document.querySelector('canvas'), t = document.createElement('canvas'); t.width = 64; t.height = 36;
+  await new Promise(r => requestAnimationFrame(r));
+  const g = t.getContext('2d'); g.drawImage(c, 0, 0, 64, 36); return Array.from(g.getImageData(0, 0, 64, 36).data);`);
+const pale = d => { let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.min(d[i], d[i + 1], d[i + 2]) > 150) n++; return n / (d.length / 4); };
+const rich = d => { let s = 0; for (let i = 0; i < d.length; i += 4) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]); s += mx ? (mx - mn) / mx : 0; } return s / (d.length / 4); };
+const differ = (a, b) => { let s = 0; for (let i = 0; i < a.length; i += 4) s += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); return s / (a.length / 4) / 3; };
+
 // STILLS="name|query;name|query" SHOTS=folder [SIZE=1280x720]: only
 // pictures, each played into its bar and held (scripts/viz-shot.sh).
 if (process.env.STILLS) {
@@ -292,7 +301,7 @@ try {
   s = await stats(); l = await lit();
   check(errors.length === 0 && s.world === 'optical_desk' && s.direct, 'the Optical Desk loads and every shader compiles', errors.slice(0, 2).join(' | '));
   check(s.field && s.field[0] === 640 && s.field[1] === 360, 'its wet return is 640 by 360', s.field && s.field.join('x'));
-  check(s.calls > 0 && s.calls <= 13 && s.looks[0] === 'Clear', 'a frame of it is at most thirteen draws (the sparks are one), and no look is laid on it until one is chosen', `${s.calls} draws`);
+  check(s.calls > 0 && s.calls <= 13 && s.looks[0] === 'Clear', 'a frame of it is at most thirteen draws (the sparks and shards are one), and no look is laid on it until one is chosen', `${s.calls} draws`);
   check(l.mean > 30 && l.mean < 150 && l.max < 252, 'the whole frame is colour, never black and nothing glaring', `mean ${l.mean.toFixed(1)}, brightest ${l.max.toFixed(0)} of 255`);
   check(s.plateBakes === 1, 'the plate was painted once, before the first frame', `${s.plateBakes}`);
   await shot('desk');
@@ -343,11 +352,11 @@ try {
     check(errors.length === 0 && (want ? n > 3 : n === 0), `sparks, ${kind}`, `${n} in the air` + (errors.length ? ' | ' + errors[0] : ''));
     await shot('desk-sparks-' + kind);
   }
-  // The hats are rain: one just fallen is a ring in flight, and the fixture's four a bar keep two or three going.
+  // The hats: one just fallen is a cut in flight, and the one before it is still fading.
   await open(`${DESK}&tier=1&bar=17.17`);
   await frames(95);
   let ws1 = await js(`return window.viz.worldState();`);
-  check(errors.length === 0 && ws1.drops >= 2 && ws1.section === 2, 'a hat that has just fallen is a ring on the liquid', `${ws1.drops} rings in flight, section ${ws1.section}`);
+  check(errors.length === 0 && ws1.drops >= 2 && ws1.section === 2, 'a hat that has just fallen is a cut across the liquid, and the one before it has not gone', `${ws1.drops} in flight, section ${ws1.section}`);
   // Pitch is a place: the bass's heavy body is somewhere else for another note, and its colour is turned.
   const b0 = async q => (await open(`${DESK}&tier=1&${q}`), await frames(95), (await js(`return window.viz.worldState();`)).bodies[0]);
   const lowNote = await b0('bar=16.2'), highNote = await b0('bar=16.62');
@@ -378,6 +387,123 @@ try {
     await shot('desk-track-' + sd);
   }
   check(errors.length === 0 && new Set(plates).size === 4, 'four tracks of one preset are four paintings', plates.join(', '));
+  // ---- the third pass (VISUALIZER_OPTICAL_DESK_V3_SPEC.md) ----
+  // No white veil: at a stab, at the return and in the groove, hardly any of the picture is pale, and it is rich.
+  for (const [name, q] of [['groove', 'bar=18.55'], ['stab', 'bar=16.06'], ['return', 'bar=32.3'], ['peak', 'bar=36.4']]) {
+    await open(`${DESK}&tier=1&${q}`);
+    await frames(95);
+    const d = await grab(), sst = await stats();
+    check(errors.length === 0 && pale(d) < 0.04 && rich(d) > 0.45 && sst.looks[0] === 'Clear', `no white veil at the ${name}: the picture is colour`, `${(100 * pale(d)).toFixed(1)}% of it pale, richness ${rich(d).toFixed(2)}` + (errors.length ? ' | ' + errors[0] : ''));
+  }
+  // The glow is the world's to ask for: a high knee and little of it here, and the old ones as they were elsewhere.
+  await open(`${DESK}&tier=1&bar=18.55&bloomAmt=1.2&bloomKnee=0.2`);
+  await frames(95);
+  const glowy = await lit();
+  await open(`${DESK}&tier=1&bar=18.55`);
+  await frames(95);
+  l = await lit();
+  check(glowy.mean > l.mean + 6, 'the Lab\'s bloom dials reach the optics (the old low knee and a lot of it is a lighter picture)', `mean ${l.mean.toFixed(1)} at rest, ${glowy.mean.toFixed(1)} with the old glow`);
+  // The hats: every style is a picture, is not the picture without hats, and is the thing it says it is.
+  await open(`${DESK}&tier=1&bar=17.17&hatMode=off`);
+  await frames(95);
+  const noHat = await grab();
+  ws1 = await js(`return window.viz.worldState();`);
+  check(errors.length === 0 && ws1.drops === 0 && ws1.glass < 0.01 && await js(`return window.viz.sparks();`) === 0, 'hats off: nothing of them in the painting and nothing over it');
+  for (const [mode, q, ok, say] of [
+    ['prism', 'bar=17.17', w => w.drops >= 1 && w.ripples === 0, w => `${w.drops} cuts`],
+    ['mercury', 'bar=17.17', w => w.ripples >= 1 && w.ripples === w.drops, w => `${w.ripples} ripples`],
+    ['glass', 'bar=17.17', w => w.glass > 0.1 && w.drops === 0, w => `ribs ${w.glass.toFixed(2)}`],
+    ['shards', 'bar=17.17', (w, n) => n >= 3 && w.drops === 0, (w, n) => `${n} shards`],
+    ['combo', 'bar=17.17', w => w.drops >= 1 && w.ripples === 0, w => `${w.drops} cuts for closed hats`],
+    ['combo', 'bar=17.42&hats=open', w => w.ripples >= 1 && w.drops > w.ripples, w => `${w.ripples} ripple for the open hat, ${w.drops - w.ripples} cuts`],
+  ]) {
+    await open(`${DESK}&tier=1&${q}&hatMode=${mode}`);
+    await frames(95);
+    const d = await grab(), w = await js(`return window.viz.worldState();`), n = await js(`return window.viz.sparks();`);
+    const far = q === 'bar=17.17' ? differ(d, noHat) : 9;
+    check(errors.length === 0 && ok(w, n) && far > 0.8 && pale(d) < 0.05, `hats, ${mode}${q.includes('open') ? ' with open hats' : ''}: seen, and never white`, `${say(w, n)}; ${far === 9 ? '' : 'the picture differs from no hats by ' + far.toFixed(1) + ' of 255; '}${(100 * pale(d)).toFixed(1)}% pale` + (errors.length ? ' | ' + errors[0] : ''));
+    await shot('desk-hat-' + mode + (q.includes('open') ? '-open' : ''));
+  }
+  // The five topologies: each is what the liquid runs as when asked for, and a picture; the fold folds.
+  const flows = [];
+  for (const t of ['drift', 'vortex', 'radial', 'cross', 'kaleido']) {
+    await open(`${DESK}&tier=1&bar=18.55&flowTopo=${t}`);
+    await frames(95);
+    const w = await js(`return window.viz.worldState();`);
+    l = await lit();
+    flows.push(w.flow.map(v => v.toFixed(2)).join(','));
+    check(errors.length === 0 && w.topo === t && l.mean > 25 && (t === 'kaleido' ? w.kaleido > 0.5 : w.kaleido < 0.01), `flow, ${t}`, `mean ${l.mean.toFixed(1)}` + (t === 'kaleido' ? `, folded ${w.kaleido.toFixed(2)}` : '') + (errors.length ? ' | ' + errors[0] : ''));
+    await shot('desk-flow-' + t);
+  }
+  check(new Set(flows).size === 5, 'the five are five different currents');
+  // Auto: played through three sections, the liquid has run more than one way.
+  await size(480, 270);
+  await open(`${DESK}&tier=0&bar=15&play=1&hz=15`);
+  const topos = new Set();
+  for (let n = 0; n < 30; n++) { await frames((await stats()).drawn + 12); topos.add((await js(`return window.viz.worldState();`)).topo); }
+  check(errors.length === 0 && topos.size >= 2, 'left to itself, the topology changes with the sections', [...topos].join(', '));
+  // A main return paints the track's plate over again (a third of a second after it lands), and Re-Bake does when asked.
+  await open(`${DESK}&tier=0&bar=31.6&play=1&hz=15`);
+  const bakes0 = (await stats()).plateBakes;
+  await until(`window.viz.fs.barF > 33.2`, 120000, 'the return to be played through');
+  const bakes1 = (await stats()).plateBakes;
+  await js(`window.viz.rebake(); return true;`);
+  await until(`window.viz.fs.barF > 35.5`, 120000, 'a fade to end');
+  const bakes2 = (await stats()).plateBakes;
+  check(errors.length === 0 && bakes1 === bakes0 + 1 && bakes2 === bakes1 + 1, 'the return paints the plate over again, and Re-Bake does', `${bakes0}, then ${bakes1}, then ${bakes2}`);
+  await size(960, 540);
+  // The track's three moods: three of them, and the act follows the plan's chapters.
+  await open(`${DESK}&tier=1&bar=20`);
+  await frames(95);
+  const act0 = await js(`return window.viz.worldState();`), col0 = await grab();
+  await open(`${DESK}&tier=1&bar=52`);
+  await frames(95);
+  const act2 = await js(`return window.viz.worldState();`);
+  await open(`${DESK}&tier=1&bar=20&chordColor=0`);
+  await frames(95);
+  const flatC = await js(`return window.viz.worldState();`);
+  check(new Set(act0.acts).size === 3 && act0.act < 0.1 && act2.act > 1.9 && flatC.split === 0, 'a track has three moods, the third chapter is in the third, and the chord-colour dial at nothing turns nothing', `${act0.acts.join(' > ')}; act ${act0.act.toFixed(2)} at bar 20, ${act2.act.toFixed(2)} at bar 52`);
+  // The wet: crisp at rest (hardly any spread), and each of the three blends is a picture.
+  check(act0.wetDiff < 0.03, 'the wet hardly spreads at rest', `${act0.wetDiff.toFixed(3)} a step`);
+  const blends = {};
+  for (const bl of ['dye', 'screen', 'add']) {
+    await open(`${DESK}&tier=1&bar=19.3&wetBlend=${bl}&wetMix=1.4`);
+    await frames(95);
+    blends[bl] = (await lit()).mean;
+    check(errors.length === 0 && blends[bl] > 25, `the wet laid on as ${bl}`, `mean ${blends[bl].toFixed(1)}` + (errors.length ? ' | ' + errors[0] : ''));
+  }
+  check(blends.add > blends.dye + 1, 'a dye stains where adding lit: the dyed picture is the darker', `${blends.dye.toFixed(1)} against ${blends.add.toFixed(1)}`);
+  // The Lab: a sound cut does nothing, a sound soloed leaves only itself, and the engine keeps and resets the dials.
+  await open(`${DESK}&tier=1&bar=17.17&chHat_m=1`);
+  await frames(95);
+  ws1 = await js(`return window.viz.worldState();`);
+  const muted = differ(await grab(), noHat);
+  await open(`${DESK}&tier=1&bar=16.06&chHat_s=1`);
+  await frames(95);
+  const solo = await js(`return window.viz.worldState();`);
+  await open(`${DESK}&tier=1&bar=16.06`);
+  await frames(95);
+  const full = await js(`return window.viz.worldState();`);
+  check(ws1.drops === 0 && muted < 0.8 && solo.stab === 0 && full.stab > 0.3, 'a hat cut in the Lab is the picture with no hats, and with the hats soloed a stab does nothing', `cut: ${muted.toFixed(2)} of 255 from no hats; the stab ${full.stab.toFixed(2)}, and ${solo.stab.toFixed(2)} under the solo`);
+  const labOk = await js(`const e = window.viz, L = e.getLab(), same = L === e.knobs.lab; const a = e.setLab('bloomAmt', 99), b = e.setLab('hatMode', 'nonsense'), c = e.setLab('nothing', 1);
+    const v = L.bloomAmt; e.setLab('chKick_m', 1); e.setLabAll({ hatGain: 2 }); const g = L.hatGain, m = L.chKick_m; e.resetLab();
+    return { same, a, b, c, v, g, m, back: L.hatGain === 1.25 && L.bloomAmt === 0.22 && L.hatMode === 'combo' && e.getLab() === L, n: e.labDefs.length };`);
+  check(labOk.same && labOk.a && !labOk.b && !labOk.c && labOk.v === 1.5 && labOk.g === 2 && labOk.m === 0 && labOk.back && labOk.n >= 36, 'the Lab\'s dials are one object of the engine\'s: kept within their ranges, set together, and put back', `${labOk.n} dials`);
+  // The drawer: every dial drawn, A/B and Reset, a readout; and shut it is hidden with no timer left.
+  await open(`${DESK}&tier=1&bar=18.55&lab=1&hatMode=glass&contrast=1.5`);
+  await until(`window.lab && window.lab.isOpen`, 15000, 'the drawer');
+  await frames(95);
+  await sleep(400);
+  const dr = await js(`const box = document.getElementById('vizLab'), L = window.viz.getLab(), btn = t => [...box.querySelectorAll('.lh button')].find(b => b.textContent.startsWith(t));
+    const rows = box.querySelectorAll('.row').length, sm = box.querySelectorAll('.sm').length, hud = box.querySelector('.st').textContent;
+    btn('A/B').click(); const b = L.hatMode + ' ' + L.contrast; btn('B').click(); const a = L.hatMode + ' ' + L.contrast;
+    const r = document.getElementById('vizLab_hatGain'); r.value = '2'; r.oninput(); const g = L.hatGain;
+    box.querySelector('.sm.s').click(); const solo = L.chBass_s; btn('Next').click(); const flow = L.flowTopo;
+    btn('Reset').click(); const z = L.hatMode + ' ' + L.hatGain + ' ' + L.chBass_s + ' ' + L.flowTopo;
+    const shown = getComputedStyle(box).display; window.lab.close(); const hidden = getComputedStyle(box).display;
+    return { rows, sm, hud, a, b, g, solo, flow, z, shown, hidden };`);
+  check(errors.length === 0 && dr.rows === (await js(`return window.viz.labDefs.length;`)) && dr.sm === 20 && /section \d/.test(dr.hud) && dr.b === 'combo 1.15' && dr.a === 'glass 1.5' && dr.g === 2 && dr.solo === 1 && dr.flow !== 'auto' && dr.z === 'combo 1.25 0 auto' && dr.shown === 'flex' && dr.hidden === 'none',
+    'the Lab\'s drawer: every dial, solo and mute for each sound, A/B, Next flow, Reset, and a readout', `${dr.rows} dials, ${dr.sm / 2} channels; A/B: "${dr.a}" and "${dr.b}"; "${dr.hud.split('\n')[2] || ''}"` + (errors.length ? ' | ' + errors[0] : ''));
   await size(390, 844, 2, true);
   await open(DESK + '&bar=18.55&tier=1&soft=0.9&motion=0.4&detail=1.4&pin=1');
   await frames(95);

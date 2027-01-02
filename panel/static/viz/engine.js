@@ -12,6 +12,7 @@ import { createDirector } from './director.js';
 import { createPost, LOOKS } from './post.js';
 import { worldById } from './presets.js';
 import { createCanvas } from './canvas.js';
+import { LAB, labDefaults, labClean } from './lab.js';
 
 // The quality tiers: the cap on the device's pixel ratio and on the
 // pixels of the last pass (the look, the grain), the pixels a WORLD of
@@ -56,7 +57,9 @@ export async function createEngine(root, source, opts) {
   // how much fine detail, how soft the forms, and whether the composition
   // is held where it is.
   // (spark: what the Optical Desk floats over itself: mix, motes, bokeh, petals, off.)
-  const knobs = { motion: 1, detail: 1, soft: 0.5, pin: false, spark: 'mix' };
+  // (lab: the Optical Desk's tuning drawer, viz/lab.js: one flat object, kept for the engine's whole life,
+  // so a dial moved is read on the next frame with nothing made.)
+  const knobs = { motion: 1, detail: 1, soft: 0.5, pin: false, spark: 'off', lab: labDefaults() };
   let canvas = document.createElement('canvas');
   canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
   root.appendChild(canvas);
@@ -369,6 +372,10 @@ export async function createEngine(root, source, opts) {
       U.uWarm.value = 0.5 * X.tapeBrake;
       U.uSlice.value = reduced || !debug.slice ? 0 : X.glitchCatch;
       U.uBloom.value = (sig.bloom === undefined ? 1 : sig.bloom) * (steady ? 0.9 : (1.15 + 0.6 * F.dropImpact + 0.4 * X.runaway + 0.3 * F.washDissolve) * (1 - 0.5 * F.preDropBreath));
+      // (A world with optics of its own says how much glow and from how bright: the Desk's, from its Lab.)
+      const op = world.optics ? world.optics() : null;
+      if (op) U.uBloom.value = op.bloomAmt;
+      post.setBloomKnee(op ? op.bloomKnee : 0.2);
       U.uFlow.value = fs.t; U.uDrift.value = (steady ? 0.3 : 0.75) * (1 - 0.6 * F.airlockVoid);
     }
     U.uExposure.value = exposure * (mod0 && mod0.steady ? 1 : 1 - 0.1 * F.preDropBreath);
@@ -465,7 +472,17 @@ export async function createEngine(root, source, opts) {
     setMotion(v) { knobs.motion = Math.max(0, Math.min(1.5, v)); },
     setDetail(v) { knobs.detail = Math.max(0, Math.min(1.5, v)); },
     setPin(on) { knobs.pin = !!on; },
-    setSpark(v) { knobs.spark = String(v || 'mix'); },
+    setSpark(v) { knobs.spark = String(v || 'off'); },
+    // The Lab (viz/lab.js): one dial, all of them from an object, all back to rest; and what they are.
+    labDefs: LAB,
+    setLab(k, v) { const c = labClean(k, v); if (c === undefined) return false; knobs.lab[k] = c; return true; },
+    setLabAll(o) { labDefaults(knobs.lab); if (o) for (const k in o) this.setLab(k, o[k]); },
+    resetLab() { labDefaults(knobs.lab); },
+    getLab() { return knobs.lab; },
+    // What a world says of itself for the Lab's readout (one object of its own, filled in place), or null.
+    telemetry() { return world && world.telemetry ? world.telemetry() : null; },
+    // Another plate for the same track, now.
+    rebake() { if (world && world.rebake) world.rebake(); },
     sparks() { return world && world.sparks || 0; },
     worldState() { return world && world.state || null; },
     // Another mood and another scene, now (a world that reads it glides there).

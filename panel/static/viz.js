@@ -117,12 +117,17 @@ function metersOn(on) {
 
 // ---- the layer ----
 let isOpen = false, gen = 0, root = null, engine = null, lib = null, bar = null, hideT = 0, wake = null, poll = 0, focusWas = null, worldKey = '';
-let pin = 'auto', lookPin = 'auto', softPin = 0.5, motionPin = 1, detailPin = 1, compPin = false, sparkPin = 'mix';
+let pin = 'auto', lookPin = 'auto', softPin = 0.5, motionPin = 1, detailPin = 1, compPin = false, sparkPin = 'off', lab = null, labStored = null;
+// The Lab (viz/lab.js, viz/labui.js): the Optical Desk's tuning drawer. Its values are kept here and given to the
+// engine when it starts, whether or not the drawer is ever opened; /?vizlab opens it with the visualizer.
+const LAB_KEY = 'sd_viz_lab_v3', LAB_OPEN = /[?&]vizlab(=1|&|$)/.test(location.search);
 const STATS = /[?&]vizstats(=1|&|$)/.test(location.search);
 try { pin = localStorage.getItem('sd_viz_world') || 'auto'; lookPin = localStorage.getItem('sd_viz_look') || 'auto'; const sv = localStorage.getItem('sd_viz_soft2'); if (sv !== null && isFinite(+sv)) softPin = +sv;
   const mv = localStorage.getItem('sd_viz_motion'), dv = localStorage.getItem('sd_viz_detail');
   if (mv !== null && isFinite(+mv)) motionPin = +mv; if (dv !== null && isFinite(+dv)) detailPin = +dv;
-  sparkPin = localStorage.getItem('sd_viz_spark') || 'mix'; } catch (e) {}
+  // (His best look had nothing floating over it: the sparks are off until chosen. A new name, so the old choice is not kept.)
+  sparkPin = localStorage.getItem('sd_viz_spark3') || 'off';
+  labStored = JSON.parse(localStorage.getItem(LAB_KEY) || 'null'); } catch (e) {}
 
 const CSS = `
 #vizRoot { position: fixed; inset: 0; z-index: 50; background: #030505; touch-action: none; overflow: hidden; }
@@ -239,10 +244,14 @@ async function open() {
   // What floats over the Optical Desk on the hats (his: "sparkles? confetti?",
   // and "try a few things and see what works"): each kind, to be compared.
   const spark = el('select'); spark.id = 'vizSpark'; spark.setAttribute('aria-label', 'Sparkles'); spark.title = 'What the hats throw over the Optical Desk';
-  for (const [v, n] of [['mix', 'Sparks: motes + petals'], ['motes', 'Sparks: motes'], ['bokeh', 'Sparks: bokeh'], ['petals', 'Sparks: petals'], ['off', 'Sparks: none']]) spark.appendChild(new Option(n, v));
-  spark.value = sparkPin; if (spark.value !== sparkPin) { sparkPin = 'mix'; spark.value = 'mix'; }
-  spark.onchange = () => { sparkPin = spark.value; try { localStorage.setItem('sd_viz_spark', sparkPin); } catch (x) {} if (engine) engine.setSpark(sparkPin); spark.blur(); wakeBar(); };
-  bar.appendChild(back); bar.appendChild(sel); bar.appendChild(lsel); bar.appendChild(spark); bar.appendChild(softL); bar.appendChild(motion); bar.appendChild(detail); bar.appendChild(pinB); bar.appendChild(shiftB); const ms = el('span', 'ms'); ms.id = 'vizMs'; ms.title = 'The quality tier, and a frame\'s milliseconds (16.7 is sixty a second)';
+  for (const [v, n] of [['off', 'Sparks: none'], ['mix', 'Sparks: motes + petals'], ['motes', 'Sparks: motes'], ['bokeh', 'Sparks: bokeh'], ['petals', 'Sparks: petals']]) spark.appendChild(new Option(n, v));
+  spark.value = sparkPin; if (spark.value !== sparkPin) { sparkPin = 'off'; spark.value = 'off'; }
+  spark.onchange = () => { sparkPin = spark.value; try { localStorage.setItem('sd_viz_spark3', sparkPin); } catch (x) {} if (engine) engine.setSpark(sparkPin); spark.blur(); wakeBar(); };
+  // LAB: the Optical Desk's tuning drawer, beside the picture (his: "a bunch of debug dials"). Its module
+  // is fetched the first time it is opened.
+  const labB = el('button', '', 'LAB'); labB.id = 'vizLabBtn'; labB.title = 'The Optical Desk\'s tuning dials'; labB.setAttribute('aria-pressed', 'false');
+  labB.onclick = () => { openLab(); wakeBar(); };
+  bar.appendChild(back); bar.appendChild(sel); bar.appendChild(lsel); bar.appendChild(spark); bar.appendChild(softL); bar.appendChild(motion); bar.appendChild(detail); bar.appendChild(pinB); bar.appendChild(shiftB); bar.appendChild(labB); const ms = el('span', 'ms'); ms.id = 'vizMs'; ms.title = 'The quality tier, and a frame\'s milliseconds (16.7 is sixty a second)';
   bar.appendChild(el('span', 'sp')); bar.appendChild(ms); bar.appendChild(play);
   if (root.requestFullscreen) bar.appendChild(full);
   root.appendChild(bar);
@@ -252,7 +261,7 @@ async function open() {
   document.body.appendChild(root);
   document.documentElement.classList.add('viz-open');
   root.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') wakeBar(); });
-  root.addEventListener('pointerup', e => { if (e.target.closest('#vizBar')) return; if (e.pointerType !== 'mouse' && bar.classList.contains('on')) bar.classList.remove('on'); else wakeBar(); });
+  root.addEventListener('pointerup', e => { if (e.target.closest('#vizBar') || e.target.closest('#vizLab')) return; if (e.pointerType !== 'mouse' && bar.classList.contains('on')) bar.classList.remove('on'); else wakeBar(); });
   wakeBar();
   metersOn(true);
   document.addEventListener('visibilitychange', onVis);
@@ -276,12 +285,26 @@ async function open() {
     const setLook = () => e.setLook(lookPin === 'auto' ? -1 : +lookPin);
     lsel.onchange = () => { lookPin = lsel.value; try { localStorage.setItem('sd_viz_look', lookPin); } catch (x) {} setLook(); lsel.blur(); };
     setLook(); e.setSoft(softPin); e.setMotion(motionPin); e.setDetail(detailPin); e.setPin(compPin); e.setSpark(sparkPin);
+    if (labStored && typeof labStored === 'object') e.setLabAll(labStored);
     engine = e; worldKey = ''; scoreShown = null; scoreDirty = true;
     window.spacedubViz.engine = e;
     tick();
+    if (LAB_OPEN) openLab();
   } catch (e) {
     console.info('spacedub visualizer: could not start', e && e.message);
   }
+}
+// The Lab's drawer: made when first asked for, then shown and hidden.
+async function openLab() {
+  if (!engine || !root) return;
+  if (lab) { lab.toggle(); return; }
+  const mine = gen, e = engine;
+  try {
+    const m = await import('./viz/labui.js');
+    if (mine !== gen || !isOpen || e !== engine || lab) return;
+    lab = m.createLab(root, e, { store: LAB_KEY, onToggle: on => { const b = document.getElementById('vizLabBtn'); if (b) b.setAttribute('aria-pressed', String(on)); } });
+    lab.open();
+  } catch (x) { console.info('spacedub visualizer: no Lab', x && x.message); }
 }
 function close() {
   if (!isOpen) return;
@@ -293,6 +316,8 @@ function close() {
   document.removeEventListener('visibilitychange', onVis);
   if (wake) { wake.release().catch(() => {}); wake = null; }
   if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
+  // (What the Lab holds now is what the next opening starts from.)
+  if (lab) { lab.dispose(); lab = null; try { labStored = JSON.parse(localStorage.getItem(LAB_KEY) || 'null'); } catch (x) {} }
   if (engine) { engine.dispose(); engine = null; }
   window.spacedubViz.engine = null;
   if (root) root.remove();
@@ -319,7 +344,7 @@ const css = el('style'); css.textContent = CSS; document.head.appendChild(css);
 const header = document.querySelector('header');
 if (header) { const b = el('button', '', 'VIZ'); b.id = 'vizOpen'; b.title = 'The visualizer (V)'; b.onclick = open; header.appendChild(b); }
 
-window.spacedubViz = { open, close, toggle: () => isOpen ? close() : open(), get isOpen() { return isOpen; }, engine: null, tracks, now: () => source.now() };
+window.spacedubViz = { open, close, toggle: () => isOpen ? close() : open(), get isOpen() { return isOpen; }, engine: null, tracks, now: () => source.now(), openLab, get lab() { return lab; } };
 // /?viz and /#viz open it with the page: a spare screen left running.
 if (/[?&]viz(&|=|$)/.test(location.search) || location.hash === '#viz') setTimeout(open, 0);
 })();

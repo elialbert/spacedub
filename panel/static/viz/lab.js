@@ -1,0 +1,93 @@
+// The Lab: every dial of the Optical Desk's tuning drawer, written once
+// (VISUALIZER_OPTICAL_DESK_V3_SPEC.md, section 5). The engine keeps their
+// values (knobs.lab, one flat object, never replaced), the Desk reads them
+// each frame, and the drawer (labui.js) is drawn from this list.
+//
+//   { k, label, g, min, max, def, tip }     a fader
+//   { k, label, g, opts, def, tip }         a choice
+//   ch: true                                a sound's channel: it has Solo and Mute beside it
+//                                           (kept as k + '_s' and k + '_m', 0 or 1)
+export const LAB_GROUPS = [
+  ['optics', 'Optics, clarity & fog'],
+  ['hats', 'Wild hats'],
+  ['motion', 'Liquid motion, marbling & topology'],
+  ['sound', 'Sounds: gain, solo, mute'],
+];
+export const HAT_MODES = ['prism', 'mercury', 'glass', 'shards', 'combo', 'off'];
+export const FLOW_TOPOS = ['drift', 'vortex', 'radial', 'cross', 'kaleido'];
+export const FLOW_NAMES = { drift: 'Marbling drift', vortex: 'Twin vortex', radial: 'Radial upwelling', cross: 'Cross-tide', kaleido: 'Kaleido-fold' };
+export const HAT_NAMES = { prism: 'Prism cuts', mercury: 'Mercury ripples', glass: 'Stepped glass', shards: 'Chromatic shards', combo: 'Combo (prism + mercury)', off: 'Off' };
+
+export const LAB = [
+  // ---- optics, clarity and fog: the cure for the white bloom ----
+  { k: 'bloomAmt', label: 'Bloom amount', g: 'optics', min: 0, max: 1.5, def: 0.22, tip: 'The glow laid over the picture (0: none)' },
+  { k: 'bloomKnee', label: 'Bloom knee', g: 'optics', min: 0.1, max: 2, def: 0.85, tip: 'How bright a place must be before it glows' },
+  { k: 'wetMix', label: 'Wet return', g: 'optics', min: 0, max: 1.5, def: 0.75, tip: 'How much of the wet (echoes, inks, trails) is seen' },
+  { k: 'wetDiff', label: 'Wet blur', g: 'optics', min: 0, max: 0.5, def: 0.015, tip: 'How far the wet spreads each step (0: crisp marbling)' },
+  { k: 'wetDecay', label: 'Wet trail life', g: 'optics', min: 0.2, max: 3.5, def: 1.1, tip: 'How long the wet stays' },
+  { k: 'wetBlend', label: 'Wet blend', g: 'optics', opts: ['dye', 'screen', 'add'], def: 'dye', tip: 'Dye stains the liquid; screen and add lay light on it (add is how it was)' },
+  { k: 'contrast', label: 'Contrast', g: 'optics', min: 0.6, max: 1.8, def: 1.15, tip: 'Punch in the middle tones, depth in the shadows' },
+  { k: 'chroma', label: 'Saturation', g: 'optics', min: 0.5, max: 2, def: 1.25, tip: 'How rich the colour is' },
+  { k: 'plateSharp', label: 'Crispness', g: 'optics', min: 0, max: 1, def: 1, tip: 'How sharp the painting is read (1: as sharp as it was painted)' },
+  { k: 'grain', label: 'Mineral grain', g: 'optics', min: 0, max: 2, def: 1, tip: 'The pigment\'s sediment' },
+  // ---- the hats ----
+  { k: 'hatMode', label: 'Hat style', g: 'hats', opts: HAT_MODES, names: HAT_NAMES, def: 'combo', tip: 'What a hat does to the picture' },
+  { k: 'hatGain', label: 'Hat punch', g: 'hats', min: 0, max: 2.5, def: 1.25, tip: 'How much a hat is seen at all' },
+  { k: 'hatWarp', label: 'Hat refraction', g: 'hats', min: 0, max: 2.5, def: 1.2, tip: 'How far a cut or a ripple bends the painting' },
+  { k: 'hatChroma', label: 'Hat prism split', g: 'hats', min: 0, max: 2.5, def: 1.3, tip: 'The spectrum in a cut, the turned colour in a ripple' },
+  { k: 'hatSpread', label: 'Hat scale', g: 'hats', min: 0.4, max: 2, def: 1, tip: 'How wide and how far a cut or a ripple reaches' },
+  { k: 'hatShiver', label: 'Surface step', g: 'hats', min: 0, max: 2.5, def: 0.75, tip: 'The whole surface shivering a step with each hat' },
+  { k: 'hatOpen', label: 'Open hat drama', g: 'hats', min: 0.5, max: 2.5, def: 1.5, tip: 'How much more an open hat is than a closed one' },
+  // ---- the liquid ----
+  { k: 'flowTopo', label: 'Flow topology', g: 'motion', opts: ['auto', ...FLOW_TOPOS], names: Object.assign({ auto: 'Auto (each section its own)' }, FLOW_NAMES), def: 'auto', tip: 'How the liquid runs' },
+  { k: 'idleFlow', label: 'Idle drift', g: 'motion', min: 0, max: 2, def: 0.45, tip: 'How fast the liquid moves when nothing plays' },
+  { k: 'melFlow', label: 'Melody speed', g: 'motion', min: 0, max: 3, def: 1.5, tip: 'How much the tune and the chords hurry it' },
+  { k: 'curlAmt', label: 'Marbling curl', g: 'motion', min: 0, max: 2.5, def: 1.15, tip: 'The currents and the fine filaments folded into them' },
+  { k: 'bodyVis', label: 'Body contrast', g: 'motion', min: 0, max: 2.5, def: 1.2, tip: 'How plainly the six bodies are seen' },
+  { k: 'bodyLens', label: 'Body lens', g: 'motion', min: 0, max: 2.5, def: 1.2, tip: 'How far a body bends the painting under it' },
+  { k: 'shoveAmt', label: 'Hit shoves', g: 'motion', min: 0, max: 2.5, def: 1.2, tip: 'How far a drum or a chord throws the bodies' },
+  { k: 'kaleido', label: 'Kaleido fold', g: 'motion', min: 0, max: 1, def: 0, tip: 'A soft mirror across the picture (the kaleido topology folds it by itself)' },
+  { k: 'sectionJump', label: 'Section morph', g: 'motion', min: 0, max: 2, def: 1, tip: 'How much each eight bars moves the view and changes the flow' },
+  // ---- the sounds ----
+  { k: 'chBass', label: 'Bass + sub', g: 'sound', ch: true },
+  { k: 'chKick', label: 'Kick', g: 'sound', ch: true },
+  { k: 'chSnare', label: 'Snare + clap', g: 'sound', ch: true },
+  { k: 'chHat', label: 'Hats + air', g: 'sound', ch: true },
+  { k: 'chStab', label: 'Chord stab', g: 'sound', ch: true },
+  { k: 'chSkank', label: 'Chord skank', g: 'sound', ch: true },
+  { k: 'chOrgan', label: 'Organ', g: 'sound', ch: true },
+  { k: 'chVis', label: 'Visitors + leads', g: 'sound', ch: true },
+  { k: 'chEcho', label: 'Echo + runaway', g: 'sound', ch: true },
+  { k: 'chFx', label: 'Spring, chorus, ring, tunnel, sweep', g: 'sound', ch: true },
+  { k: 'pitchAmt', label: 'Pitch \u2192 place + hue', g: 'sound', min: 0, max: 2.5, def: 1, tip: 'How far a note moves its body and turns its colour' },
+  { k: 'chordColor', label: 'Chord colour + mood drift', g: 'sound', min: 0, max: 2.5, def: 1, tip: 'The two washes turned apart by each chord, and the three moods of the track' },
+  { k: 'solarize', label: 'Acid / growl oil-slick', g: 'sound', min: 0, max: 2.5, def: 1, tip: 'The soap-film colour along the folds' },
+  { k: 'fftDrive', label: 'Live analyser drive', g: 'sound', min: 0, max: 2.5, def: 1, tip: 'How much the sound as heard (60 a second) moves it' },
+];
+for (const d of LAB) if (d.ch) { d.min = 0; d.max = 2.5; d.def = 1; }
+export const LAB_BY = Object.fromEntries(LAB.map(d => [d.k, d]));
+export const LAB_CHANNELS = LAB.filter(d => d.ch).map(d => d.k);
+
+export function labDefaults(into) {
+  const o = into || {};
+  for (const d of LAB) { o[d.k] = d.def; if (d.ch) { o[d.k + '_s'] = 0; o[d.k + '_m'] = 0; } }
+  return o;
+}
+// A value as the Lab may hold it, or undefined where it may not.
+export function labClean(k, v) {
+  if (/_[sm]$/.test(k) && LAB_BY[k.slice(0, -2)] && LAB_BY[k.slice(0, -2)].ch) return +v ? 1 : 0;
+  const d = LAB_BY[k];
+  if (!d) return undefined;
+  if (d.opts) return d.opts.includes(String(v)) ? String(v) : undefined;
+  v = +v;
+  return isFinite(v) ? Math.max(d.min, Math.min(d.max, v)) : undefined;
+}
+// Only what differs from the resting values (for Copy JSON and for keeping).
+export function labChanged(lab) {
+  const o = {};
+  for (const d of LAB) {
+    if (d.opts ? lab[d.k] !== d.def : Math.abs(lab[d.k] - d.def) > 1e-6) o[d.k] = d.opts ? lab[d.k] : Math.round(lab[d.k] * 1000) / 1000;
+    if (d.ch) { if (lab[d.k + '_s']) o[d.k + '_s'] = 1; if (lab[d.k + '_m']) o[d.k + '_m'] = 1; }
+  }
+  return o;
+}

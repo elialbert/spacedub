@@ -14,7 +14,12 @@
      ?stop=1          the band stopped (standby)
      ?preset=NAME ?world=ID (test_card too) ?look=0..5 ?tier=0..2 (locked there)
      ?soft= ?motion= ?detail= (0..1, 0..1.5, 0..1.5) ?pin=1 ?gray=1
-     ?spark=mix|motes|bokeh|petals|off   what the Optical Desk floats over itself
+     ?spark=mix|motes|bokeh|petals|off   what the Optical Desk floats over itself (off, unless asked)
+     ?lab=1           the Optical Desk's Lab drawer, open (viz/labui.js)
+     ?hatMode=prism|mercury|glass|shards|combo|off ?flowTopo=auto|drift|vortex|radial|cross|kaleido
+     ?wetBlend=dye|screen|add ?bloomAmt=0.22 ?chHat_s=1 ...
+                      any dial of the Lab by its name (viz/lab.js has them all;
+                      NAME_s=1 solos a sound's channel and NAME_m=1 cuts it)
      ?tone=1          a tune for the page to hear (there is no sound here): one tone
                       stepping up and down five notes, a note every two steps, so that
                       what goes by the heard pitch (fs.audio) can be seen
@@ -25,6 +30,7 @@
      ?genre=ID        the old world whose genre leans Flow (zion_orbital...)
      ?world=optical_desk  the Optical Desk; ?seed=N is another track, so
                       another plate (with ?genre= or ?preset= leaning it)
+     ?hats=open|busy  the fixture's hats with every other one open, or sixteenths with an open one each bar
      ?skel=onedrop|steppers|rockers ?mode=ionian|dorian|...   the fixture as another kind of track (the Desk's schools go by them)
      ?scale=0.5..1    a direct world drawn at that share of each side
      ?off=trail,bloom,raw,field,slice,msaa   one stage or several left out
@@ -80,6 +86,9 @@ e = await createEngine(document.getElementById('root'), source, {
 // A still begins as the band in full flight, not easing out of standby.
 e.fs.standby = q.get('stop') === '1' ? 1 : 0;
 { const o = {}; if (q.has('seed')) o.seed = +q.get('seed'); if (q.has('skel')) o.skeleton = q.get('skel'); if (q.has('mode')) o.mode = q.get('mode');
+  if (q.has('hats')) o.pat = Object.assign({}, FIXTURE.pat, { hat: q.get('hats') === 'busy'
+    ? [Array.from({ length: 16 }, (_, i) => [i, i % 4 === 2 ? 0.7 : i === 14 ? 0.95 : 0.45, i === 14 ? 0.6 : 0.2])]
+    : [[[2, 0.6, 0.2], [6, 0.7, 0.55], [10, 0.6, 0.2], [14, 0.7, 0.6]]] });
   e.setScore(Object.keys(o).length ? Object.assign({}, FIXTURE, o) : FIXTURE); }
 if (q.has('move')) e.knobs.move = q.get('move');
 if (q.has('genre')) sig.world = q.get('genre');
@@ -90,6 +99,9 @@ if (q.has('motion')) e.setMotion(+q.get('motion'));
 if (q.has('detail')) e.setDetail(+q.get('detail'));
 if (q.get('pin') === '1') e.setPin(true);
 if (q.has('spark')) e.setSpark(q.get('spark'));
+// Any dial of the Lab by its name; and the drawer itself.
+for (const [k, v] of q) if (k !== 'lab') e.setLab(k, v);
+if (q.get('lab') === '1') { const { createLab } = await import('./labui.js'); window.lab = createLab(document.getElementById('root'), e, { store: 'sd_viz_lab_dev', fromUrl: true }); window.lab.open(); }
 if (q.has('form')) e.knobs.form = +q.get('form');
 if (q.get('gray') === '1') e.setGray(true);
 for (const k of ['trail', 'bloom', 'raw']) if (off.includes(k)) e.bypass[k] = true;
