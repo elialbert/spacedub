@@ -1,0 +1,18 @@
+# Dirt (`x_bass_dirt`, 2027-01-01): the reese layer's driven voice, one note
+# of each gesture, against the moving reese it takes the place of.
+# name | voice | seconds | dials | arguments [| like OTHER]
+reese        | houseBass | 2.5 | | freq=98 dur=1.7 amp=0.6 kind=2 crunch=0.45 deep=0.2 move=0.45 shape=3 rate=2.33
+reese_hi     | houseBass | 2.5 | | freq=147 dur=1.7 amp=0.6 kind=2 crunch=0.45 deep=0.2 move=0.45 shape=3 rate=2.33
+reese_short  | houseBass | 1.0 | | freq=98 dur=0.2 amp=0.6 kind=2 crunch=0.45 deep=0.2 move=0.45 shape=0 rate=2.33
+yoi          | houseBass | 2.5 | | freq=98 dur=1.7 amp=0.6 kind=2 crunch=0.45 deep=0.2 dirt=1 dart=0 dvow=1 drate=2.33 | like reese
+wub          | houseBass | 2.5 | | freq=98 dur=1.7 amp=0.6 kind=2 crunch=0.45 deep=0.2 dirt=1 dart=1 dvow=0 drate=2.33 | like reese
+growl        | houseBass | 2.5 | | freq=98 dur=1.7 amp=0.6 kind=2 crunch=0.45 deep=0.2 dirt=1 dart=2 dvow=2 drate=2.33 | like reese
+rise         | houseBass | 2.5 | | freq=98 dur=1.7 amp=0.6 kind=2 crunch=0.45 deep=0.2 dirt=1 dart=3 dvow=3 drate=2.33 | like reese
+fall         | houseBass | 2.5 | | freq=98 dur=1.7 amp=0.6 kind=2 crunch=0.45 deep=0.2 dirt=1 dart=4 dvow=1 drate=2.33 | like reese
+stutter      | houseBass | 2.5 | | freq=98 dur=1.7 amp=0.6 kind=2 crunch=0.45 deep=0.2 dirt=1 dart=5 dvow=0 drate=2.33 | like reese
+wub_half     | houseBass | 2.5 | | freq=98 dur=1.7 amp=0.6 kind=2 crunch=0.45 deep=0.2 dirt=0.5 dart=1 dvow=0 drate=2.33 | like reese
+growl_low    | houseBass | 2.5 | | freq=98 dur=1.7 amp=0.6 kind=2 crunch=0.45 deep=0.2 dirt=0.2 dart=2 dvow=2 drate=2.33 | like reese
+yoi_hi       | houseBass | 2.5 | | freq=147 dur=1.7 amp=0.6 kind=2 crunch=0.45 deep=0.2 dirt=1 dart=0 dvow=1 drate=2.33 | like reese_hi
+growl_hi     | houseBass | 2.5 | | freq=147 dur=1.7 amp=0.6 kind=2 crunch=0.45 deep=0.2 dirt=1 dart=2 dvow=2 drate=2.33 | like reese_hi
+fall_short   | houseBass | 1.0 | | freq=98 dur=0.2 amp=0.6 kind=2 crunch=0.45 deep=0.2 dirt=1 dart=4 dvow=1 drate=2.33 | like reese_short
+slide        | houseBass | 2.5 | | freq=98 from=147 slide=0.2 dur=1.7 amp=0.6 kind=2 crunch=0.45 deep=0.2 dirt=1 dart=3 dvow=1 drate=2.33 | like reese

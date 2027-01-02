@@ -29,6 +29,20 @@ decides, and turns the physical knobs.
   everything he heard before. The plans and reviews of earlier work are
   in `docs/` too.
 
+- [`VISUALIZER_SPEC.md`](VISUALIZER_SPEC.md) is the visualizer (VIZ on
+  either page; `panel/static/viz.js` and `panel/static/viz/`, copied
+  into the browser version by `web/build-web.sh`). Its section 11 is
+  the score both engines give it, and is kept the same in both as the
+  music is (`scripts/check-viz-score.py`, on the dev engine); section
+  15 says what there is now: one world, the Optical Desk
+  ([`VISUALIZER_OPTICAL_DESK_V3_SPEC.md`](VISUALIZER_OPTICAL_DESK_V3_SPEC.md)).
+  Its checks are outside `scripts/test.sh`: `node web/test/viz-time.mjs`
+  (seconds), `node web/test/viz.mjs` (the real page, two minutes, after
+  `web/build-web.sh`), `node web/test/viz-harness.mjs` (eighteen
+  minutes in software: for a change to the Desk itself). How it looks
+  moving is Eli's to say, as the sound is: an agent judges by stills
+  and says so.
+
 - [`ab/THESES.md`](ab/THESES.md) is what is being asked of his ear
   through the A/B page (`/ab` on the panel), and what his answers have
   settled. `scripts/ab.py` (its first lines say how) makes a question

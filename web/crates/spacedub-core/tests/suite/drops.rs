@@ -391,7 +391,7 @@ fn a_build_asked_for_by_hand_comes_and_goes() {
     // (Without the effects' colour, which moves the chamber's filter by itself.)
     let mut s = Sim::new("e1", &[("x_fx_colour", 0.0), ("x_versions", 0.0)]);
     let rest = (s.c.get("snare.send_chamber"), s.c.get("melodica.send_chamber"), s.c.get("chamber.lpf"));
-    s.c.goto_bar(40.0);
+    s.c.goto_bar(43.0);
     s.cmd("show\tstart");
     s.run(1.0);
     s.cmd("p\tbuild_now\t1");
@@ -423,6 +423,24 @@ fn a_build_asked_for_by_hand_comes_and_goes() {
 }
 const FLOOR: [&str; 4] = ["kick", "bass", "growl", "mid"];
 
+/// The button's drop is on a four-bar line, wherever in the four it is
+/// pressed: the floor goes at the next bar line, and the build is the
+/// last four bars before the first such line that leaves it room.
+#[test]
+fn a_build_asked_for_by_hand_drops_on_a_four_bar_line() {
+    for (at, from, to) in [(40.0, 41, 48), (41.0, 42, 48), (42.0, 43, 48), (43.0, 44, 48)] {
+        let mut s = Sim::new("e1", &[]);
+        s.c.goto_bar(at);
+        s.cmd("show\tstart");
+        s.run(1.0);
+        s.cmd("p\tbuild_now\t1");
+        let m = &s.c.cond.manual_builds[0];
+        assert_eq!((m.from, m.to), (from * 16, to * 16), "pressed in bar {}", at);
+        let r = s.c.seq.riddim.clone().unwrap();
+        assert!(!s.c.build_info(&r, (to - 5) * 16).in_build && s.c.build_info(&r, (to - 4) * 16).in_build, "the build is not the last four bars");
+    }
+}
+
 /// Stopped, switched off, reset or swapped for another preset in the
 /// middle of a breath, the returns are not left pulled down, and no build
 /// asked for by hand is left waiting.
@@ -430,7 +448,7 @@ const FLOOR: [&str; 4] = ["kick", "bass", "growl", "mid"];
 fn nothing_sticks_when_a_build_is_cut_short() {
     for how in ["band\tstop", "p\tcond_auto\t0", "desk_reset", "preset_load\te1", "preset_load\tdeep house", "show\tstop"] {
         let mut s = Sim::new("tech house", &[("x_drop_gap", 1.0), ("x_build_filter", 1.0)]);
-        s.c.goto_bar(40.0);
+        s.c.goto_bar(43.0);
         s.cmd("show\tstart");
         s.run(1.0);
         s.cmd("p\tbuild_now\t1");
@@ -673,7 +691,7 @@ fn the_rewind_brakes_the_tape_into_the_drop() {
     let mut most = [0.0f64; 2];
     for (i, rw) in [0.0, 1.0].into_iter().enumerate() {
         let mut s = Sim::new("e1", &[("x_fx_colour", 0.0), ("x_versions", 0.0), ("x_rewind", rw), ("x_brake", 0.0)]);
-        s.c.goto_bar(40.0);
+        s.c.goto_bar(43.0);
         s.cmd("show\tstart");
         s.run(1.0);
         s.cmd("p\tbuild_now\t1");
@@ -714,7 +732,8 @@ fn the_rewind_brakes_the_tape_into_the_drop() {
 /// the beat). The desk's filter takes 80 ms to come down, and let go on
 /// the step it took the front off that beat's kick and bass: the first
 /// sixteenth was 8 dB under the same sixteenth a bar later. Here: `dark
-/// dancehall`, a sweep into the return at bar 84.
+/// dancehall`, a sweep into the return at bar 96
+/// (bar 84 until the drops were put on the phrase, 2027-01-01).
 #[test]
 fn the_sweep_lets_go_before_the_one() {
     // (The preset's own Gap between tracks: the riddim was found with it.)
@@ -725,9 +744,9 @@ fn the_sweep_lets_go_before_the_one() {
     let mut m = Machine::new(cfg, 1798551841.0);
     let r = m.c.seq.riddim.clone().unwrap();
     let sc = m.c.make_script(&r, m.c.seq.riddim_start);
-    assert!(sc.iter().any(|g| g.typ == GType::Sweep && g.to == 84 * 16 && g.to - g.from >= 32), "the riddim's sweep has moved");
+    assert!(sc.iter().any(|g| g.typ == GType::Sweep && g.to == 96 * 16 && g.to - g.from >= 32), "the riddim's sweep has moved");
     let (bar, step) = (240.0 / r.bpm, 15.0 / r.bpm);
-    m.c.goto_bar(81.0);
+    m.c.goto_bar(93.0);
     m.cmd("show\tstart");
     // (Under 110 Hz by a filter: a sixteenth is too short for `band`.)
     let mut lp = [spacedub_core::dsp::ugens::Biquad::new(spacedub_core::dsp::ugens::lpf(110.0, SR as f32)); 2];

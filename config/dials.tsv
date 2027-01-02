@@ -151,6 +151,14 @@ x_fast	0	1	0	time
 x_dancehall	0	1	0	riddim,snap
 feel_short	0	1	1	time
 feel_gap	0	1	0.4	time
+# ---- Mix between tracks: off at 0, which is the wash after every track
+x_mix	0	1	0	time
+x_mix_kind	0	4	0	time
+x_mix_bars	4	16	8	time
+x_mix_glide	0	30	6	time
+x_mix_set	0	12	0	time
+x_mix_echo	0	1	0	-
+x_mix_tease	0	1	0	-
 x_subject	0	1	0	riddim
 x_grime_ab	0	1	0	riddim,snap
 # ---- BASSLINE_VARIETY.md: every one rests at 0, which is as before
@@ -163,6 +171,8 @@ feel_bass_b	0	20	0	riddim,snap
 feel_bass_c	0	20	0	riddim,snap
 feel_bass_d	0	20	0	riddim,snap
 x_bass_free	0	1	0	riddim
+x_bass_within	0	1	0	riddim
+x_bass_join	0	1	0	riddim
 x_house_bpm	0	1	0	time,snap
 x_tempo_pin	0	180	0	time,snap
 x_major	0	1	0	riddim
@@ -218,6 +228,7 @@ x_break_grit	0	1	0	-
 x_break_squash	0	1	0	-
 x_break_pitch	-12	12	0	-
 x_reese_move	0	1	0	-
+x_bass_dirt	0	1	0	-
 x_pad	0	1	0	riddim
 x_rave	0	1	0	riddim,snap
 x_super	0	1	0	-

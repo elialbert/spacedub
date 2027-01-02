@@ -533,6 +533,7 @@ Their defaults are those amounts.
 | One bass note at a time | `x_mono_bass` | off | A bass note that would still sound when the next begins is cut to end there, with a 30 ms release. |
 | Phaser on the hat | `x_phaser` | 0 | Four all-pass stages mixed with the dry hat. The notches move from note to note, over six bars. |
 | Effects change colour | `x_fx_colour` | 0 | The conductor moves `echo.hi`, `echo.lo`, `echo.wow`, `echo.flutter`, `spring.decay` and `chamber.lpf` around wherever the hand left them: darker at night, brighter with tension, and a runaway opens as it goes. Since 2026-12-29 (Eli's ask: more of the effects should change as a track goes) it also moves the phasers (`x_phase_hat`, `x_phase_chords`, `x_phase_echo`, `x_phase_fb`), the tunnel, the cloud, the ring modulator, the chorus and the second echo head (`x_tunnel`, `x_cloud`, `x_ring`, `x_chorus`, `echo.head2`), each up to 40% either way on a slow noise of its own, and the phasers' speed from half to twice; and now and then one of them **swells**: over two or four bars into a line of four it rides up, 40 to 90% of the way from where the hand left it to full, and drops back (more often with the dial and with tension, never two within sixteen bars, "hat phaser swell" and so on in "Doing now"). Only where a hand has that effect up (a twentieth or more): one that is off stays off. All of them are dials of sound ("The kinds of dial", section 10). At 0, and on Stop, they go back to the hand's values. |
+| Mix between tracks | `x_mix` | 0 | The band does not stop between two tracks: the share of the boundaries inside a set that are mixed. 0 is the wash after every track. With dials of its own (`x_mix_kind`, `x_mix_bars`, `x_mix_glide`, `x_mix_set`, `x_mix_echo` for more echo over every mix, and `x_mix_tease` for the next track's hook over a drum bridge, both on in the same presets). On at 100% in 34 dance presets since 2027-01-01. Section 9, "Mix between tracks". |
 | Between tracks | `x_between` | 0 (50% in the presets) | Each riddim leans a few of the preset's dials one way or the other when it starts, and the next leans a different few: two at a touch of the dial, four at half, six at full. A dial that is off stays off; the tempo, the scale, the pickers, the switches and the levels never lean. "Now playing" says "This track: crunchier, more ghost notes, less melodica" and the board marks the dials in amber. Section 9, "Between tracks", has the list and the rules. At 0, and on Stop, every dial is where the hand left it. |
 | Wander | `x_wander` | 0 | Seven dials of tone take a new place each track, all of them every track: Machine drums, Squelch, Reese movement, Crunchier, Warm grit, Break grit, Metal chords. Each goes as far as 45% of its range under where the hand left it and 25% over, never under 8% and never over the dial's top for a whole track (90% for Squelch, 80% for Reese movement, Crunchier, Break grit and Metal chords). A dial at the bottom stays there: a preset opts a dial in by having it up at all. Where it wanders, a dial is not one of Between tracks' few. "Now playing" says which way each went. Made from Eli's answers on the A/B page (`ab/THESES.md`, T15). Section 9, "Wander". |
 | Wander inside the track | `x_wander_move` | 0 | The same seven leave their place for the track and come back while it plays, there and back in sixteen bars (Squelch, Reese movement, Break grit, Metal chords) or thirty-two (Machine drums, Crunchier, Warm grit), by up to 45% of the dial either way and as far as its ends. Not all track long: a dial moves on six tracks in ten, and on those in one stretch out of two. Works with Wander at 0, around where the hand left the dial. |
@@ -988,7 +989,7 @@ the dub presets", below). Every dial rests at
 | Drop impact | `x_drop_impact` | 0 to 1. On the drop: a downward sweep with a splash of cymbal on its front (a bar long, a bar and a half over 50%), and from 15% a heavier kick: the one kick on the drop is up to 45% longer, falls from up to 25% higher and has a thump in it (180 to 65 Hz in 90 ms). It is the same drum on the same note, ahead of the same clipper, so its peak and its lowest note are what they always are. Over 25% the congas and the sixteenths of the driving hats are held back through the breakdown, and come in on the drop. And the first bass note after the drop is up to half as loud again (the body, the character and the layer), its body deeper with more of its harmonics on the front, and from 50% an octave down where the sub is allowed the note (Eli, hearing it: "extra attack extra deep and loud"). Where the bass's phrase has no note on the downbeat of the bar the drop lands in (a house roll plays between the kicks), the drop is given one: the phrase's lowest note, two and a half steps long, in place of what the phrase had before its third step, and that is the note made heavier. (Eli's mark of 2026-12-28, `tech house`, tagged "thin": the first bass note after the drop at bar 48 was a tenth of a second long and a sixteenth late. With the note on the downbeat, 35 to 100 Hz in the drop's first beat with the kick's fader down is 7.9 dB up, `tests/drops.rs`.) In the peak the vocal chops come more often (by 20% of the dial), over 50% nothing is played under 104% of its weight, and over 30% the spring is not struck on a drop that has this crash. |
 | Crash bell | `x_crash_bell` | 0 to 1, resting at 1. The share of drops whose crash has the cymbal's four ringing tones under its noise (`sdCrashO`, `CrashO`: 1.4 to 5.3 kHz, which is heard as a bell). One draw a drop (the sequencer's `hash` of the bar, salt 977, times 29.3); where it is not taken the sweep is sent with `bell 0` and only the layer is left out: the crash's noise, the heavier kick and the bass note are on every drop as before. Every drop at 1, as it was. Eli, 2027-01-01: "the bell sound at the peak of drops in eg house genres is too common". 0.25 in the 61 presets that have a drop impact (not `biokinetics`). |
 | Dub hand on the builds | `x_dub_build` | 0 to 1. The same builds, played the dub way. The breath keeps its echo: the returns are pulled down by so much less (not at all at full), and from 50% the echo is not emptied before the drop, so the band is cut and its tail hangs in the silence. On a share of the builds equal to the dial, the last beat before the breath is thrown into the echo (the snare, the stab and the skank; three times in ten the snare into the spring as well): "Now playing" says "throw into the breath". The crash on the drop is taken down by the dial, to nothing at full, and from 50% the spring is struck on a drop as the script has it, whatever Drop impact says. The roll climbs in pitch by so much less (not at all at full), and from 50% it never ends in thirty-second notes and ends in triplets six times in ten. And from 50% the sub's own return (`subout` of four bars or more, which leaves the kick and the bass's character in) is a drop a build leads out of, like the three that took the bass or the drums away. It does nothing alone: it needs one of the five dials above it. |
-| Build & drop now | `build_now` | A button (the conductor's group on the Dials tab, and beside Strike on the Dub pads). Four bars of breakdown and build from the next bar line, the breath, the drop and eight bars of peak, played with the dials as they stand. With the snare build, the filter build, the breath and the riser all at 0 it plays a build of its own (snare build and filter build at 60%, the breath at 50%, drop impact at 60%), so that it does something on any preset. It needs the band playing, does not start over one that is going, and does not go into the wash. With the conductor off only the notes of it are played (the roll, the riser, the crash): the cuts and the rides are the conductor's. Not saved. |
+| Build & drop now | `build_now` | A button (the conductor's group on the Dials tab, and beside Strike on the Dub pads). The floor goes at the next bar line, the build is the last four bars before the drop, and the drop is on a four-bar line of the track: the first that leaves the build its four bars, so the floor is out for four to seven bars (it was always four, and the drop fell in whatever bar that made it). Then the breath, the drop and eight bars of peak, played with the dials as they stand. With the snare build, the filter build, the breath and the riser all at 0 it plays a build of its own (snare build and filter build at 60%, the breath at 50%, drop impact at 60%), so that it does something on any preset. It needs the band playing, does not start over one that is going, and does not go into the wash. With the conductor off only the notes of it are played (the roll, the riser, the crash): the cuts and the rides are the conductor's. Not saved. |
 
 How it is put together:
 
@@ -1008,6 +1009,25 @@ How it is put together:
   kick and the bass in (`chordsout`, `subout`, `drumsbass`) never is.
   (Later batches added two: the sub's own return, `subout`, from half the
   dub hand without crisp returns, and the intro.)
+- **On a dance preset a drop comes back on an eight-bar line** (Eli,
+  2027-01-01: "the _beat_ is right but sometimes it feels like they don't
+  line up inside the 4 or 8 or 16 bars i would expect"). The plan's blocks
+  are eight bars: the bass's phrase, who sits out and the dynamics change
+  there. Breakdowns always came back on a sixteen-bar line, but the
+  script's own drops began wherever the conductor stood on its walk of
+  four bars at a time, so half of those with a build came back at the
+  fifth bar of a block, and under the break a sub that had been out 5, 6,
+  9 or 10 bars came back on any bar, with the roll and the crash. Now,
+  where the returns are crisp (`x_tight_drops`, Four on the floor,
+  Dancehall) or the break plays (`x_break`), a `bassdrop`, `bassroom`,
+  `drumsonly` or `subout` of four bars or more is eight bars long from a
+  line, and from the middle of a block four (twelve where nine or ten
+  were drawn). No switch, at his word, and no number drawn for it. Drops
+  of two bars, and those that leave the kick and the bass in
+  (`chordsout`, `drumsbass`), are where they were; so is every drop of
+  the dub presets. Over 60 tracks each of `tech house`, `techno`,
+  `dubstep`, `grime`, `liquid` and `techstep`: every one of 1,209 drops
+  with a build on an eight-bar line, half of them on a sixteen.
 - **Breakdowns are a pass of their own at the end of the script**, with a
   generator of their own (three numbers for every sixteen-bar line and two
   more), so at 0 nothing is drawn. A breakdown has the script to itself
@@ -3685,6 +3705,8 @@ moves what another chose or the riddim's length, tempo, key or drums.
 | `x_chords_more` (More chords) | The share of riddims with three or four chords over four bars where Melodic had given one or two (with Melodic low, as on techno, nine riddims in ten are one chord). Four progressions a mode, none with a diminished chord: the minors to the sixth and seventh or the fourth and fifth, the dorian to its major fourth and flat seventh, the phrygian to its flat second, the majors to the fourth and fifth. The bass, the chords and the leads follow. |
 | `feel_bass_b`, `feel_bass_c` | Two more bass styles on `feel_bass`'s scale, 0 not in the draw. A riddim draws among the preset's style, which counts twice, and those that are up, before anything is written from the style. The plan's labels name the style ("Now playing"); the Bass buttons stay the preset's. |
 | `feel_bass_d` | A third such style, as the two above (2027-01-01, q313: "all! wander!" of three). |
+| `x_bass_within` (Styles inside a track) | 2027-01-01, q314, of tech house's three styles: "wander between and also within". The share of the tracks with styles to draw from (`feel_bass_b`, `c`, `d`) on which the style changes as the track goes. On such a track the first chapter is the style the track drew, every chapter after it draws another of the preset's styles than the one before (the preset's own counts twice), and a chapter is four to six blocks of eight bars where it was six to twelve, so a track has three or four. The riddim's length, tempo, key and drums do not move; the plan's own changes (who sits out, how hard) fall where the new chapters put them. What the sequencer does by the track's style (the wobble's shape under `feel_bass` 16, deep space's harmonics under 20) goes by the style the track drew, not the chapter's. At 0 on every preset. |
+| `x_bass_join` (Joined across the bar line) | 2027-01-01, q310: "maybe passing notes when the end of one is the same as the start of the next?". Read as: where a bar's last note is the note the next bar starts on (on its one, not slid into), the share of such places that get an approach note on the last sixteenth, a semitone from the note (a tone under it on the dub and dubstep styles, three times in ten), with all of More notes' rules for making room and for what a locked style allows. It is part of the same pass and needs nothing of More notes up. Such a place is six bar lines in a hundred, and one in 45 of those where the chord changes. The reading is the agent's: q359 asks. At 0 on every preset. |
 | `x_bass_free` (Free bass) | From track to track. A riddim takes a place between the preset's bass and a free one (Restless 100%, Melodic 100%, Subject 0), as far along as the dial times the riddim's own number: at 100% the day's tracks are spread evenly from the preset's bass to the free one. (2027-01-01, q293: "c is cool but this should all also wander between tracks".) |
 | Wander (`x_wander`) on these | With Wander up, Unlock and More notes are ceilings: a riddim has each anywhere from nothing to where the dial is ("wander to 40 max"), and one riddim in three has no turnaround bar. At 0 every riddim has the dials as they stand. |
 
@@ -3699,7 +3721,8 @@ notes" or "no extra bass notes". Test:
 
 The plan's label says ", its end on another note" and ", a turnaround
 bar" on the blocks that have them. Tests: `tests/suite/bassline.rs`;
-`parity.rs` cases 84 to 93 and passages 117 to 119.
+`parity.rs` cases 84 to 93 and 102 to 104, passages 117 to 119, 122
+and 123.
 
 ### The five the creative batch had left (2027-01-01)
 
@@ -3716,6 +3739,53 @@ is built, with a dial that rests at 0, where everything is as it was.
 
 Tests: `tests/suite/leftovers.rs`; `parity.rs` cases 99 to 101 and
 passage 120 (the relay's script and the sequence waiting).
+
+### Dirt: the reese's place taken by a voice that speaks (2027-01-01)
+
+Eli, of `dubstep` (q311): "cheesy regardless. the bass needs an
+overhaul. more driven and dirty without being overdriven to static.
+more complex." Built in both engines behind one dial, `x_bass_dirt`
+(Dials, Bass, "Dirt"), at 0 on every preset: there the reese is as it
+was, sample for sample. Heard only in A/B clips (q349 to q351).
+
+With the bass layer a reese and the dial up, every note of the layer is
+another voice (`sdHouseBass` in `band.scd`, `HouseBass` in
+`dsp/band.rs`):
+
+- **Driven twice, and its top taken off.** Two sines, the note and its
+  octave, a hair apart on the two sides (0.4% each way), bent by a
+  third sine at the note. Driven to one side, through two formants and
+  a low-pass for the chest, driven again, then a low-pass at 5.2 kHz
+  (lower with Deeper) so that the drive is grit and not hiss. It takes a
+  fifth of Crunchier where the reese takes a half: held samples over
+  the drive are the static he did not want. The dial is how hard both
+  drives push and how far the sines are bent.
+- **It speaks.** The two formants move between two vowels as a mouth
+  opens, one pair of four for the note.
+- **More complex: a gesture a note.** How the mouth moves is one of
+  six: out and part of the way back (a "yoi"), a wobble in time (a
+  quarter, an eighth, or their triplets), held and slowly opening with
+  the octave below roughening it (a growl), opening, closing, and a
+  stutter at twice the wobble's rate. A note draws its gesture, vowels
+  and rate from where it is in four bars, so the four bars are a riff
+  that comes round, and the last bar of every eight draws its own. A
+  note under two sixteenths has one of the three gestures that need no
+  time. The reese's own movement and the wobble's score are not used
+  on such a note.
+
+Measured, one note of each gesture against the moving reese at the same
+arguments (`scripts/voices/batch8.txt`, both engines offline): the two
+engines within 0.2 dB in every band; the peak within 1 dB of the
+reese's; under 160 Hz never more than the reese (-29 to -38 dB against
+-29.2), so nothing more for the sub, and it goes through the layer's
+two high-passes at 85 Hz and its clip as the reese does; 1 to 2.5 kHz
+20 dB over the reese, and 6 kHz up under it. In 16 bars of `dubstep`
+the mix under 70 Hz is the same to 0.1 dB with the dial at full.
+
+Tests: `bass::dirt_is_on_every_reese_note_as_a_riff_and_moves_nothing_else`;
+`parity.rs` passage 121 (the notes from both engines); and Dirt at
+full with everything heavy on `dubstep` and `dubstep wobble` in
+`more_bass_stays_inside_the_limits` (extended; it passes).
 
 ## 7. The riddim
 
@@ -3891,6 +3961,93 @@ it was.
 - It is remembered across restarts (`state/station.txt`). A preset saved
   over is played as saved from the next riddim.
 
+### Mix between tracks
+
+Eli, 2027-01-01: "song transitions are perfect for dub tracks but not
+for dance genres ... ideally the beat doesn't stop". One dial, **Mix**
+(`x_mix`, 0 to 1, in Form), off at 0, where every track washes out and
+leaves the echo alone in its airlock as before.
+
+In both engines (`mix_between` and `layout` in `music/clock.rs`,
+`warp_for` in `music/seq.rs`, `MixOut` / `MixIn` and `mix_mute` in
+`music/conductor.rs`; `mixBetween` and `layout` in `engine/clock.scd`,
+`warpFor` in `engine/seq.scd`, `mixout` / `mixin` and `mixMute` in
+`engine/conductor.scd`), and on at 100% in the 34 presets with four on
+the floor or a break, less the hip hop ones, dancehall and `gnawa sub`.
+He heard one question of it (q360, tech house, clips): the drum bridge
+"is great", the echo over the beat "is great", build and drop "can
+work occasionally", the wash "works sometimes"; "my answer is same for
+all of them". Not heard in the room.
+
+One band hands over; there are not two decks. The day is in **sets** of
+4 to 7 tracks (`x_mix_set` fixes the number). Inside a set a track has
+no airlock and no wash: its last bars are a way out and the next one's
+first bars a way in (`x_mix_bars`, 4 to 16, 8 at rest; they are added
+to each track, so a track's own bars are not spent on them). A set's
+last track washes out. The planner picks the kind (`x_mix_kind` 0)
+by his answer: nine boundaries in twenty are a drum bridge, nine the
+echo over the beat, two a build and drop; or one kind is forced:
+
+| | Kind | Way out | Way in |
+|---|---|---|---|
+| 1 | Drum bridge | The bass is cut at once, the chords after two bars in which they are thrown into the echo; the rest is drums and hand drums, in no key, with the mix's high-pass climbing to 300 Hz over the second half | Drums from the one, the chords from half way, the bass at the end |
+| 2 | Build and drop | A build of the kind the breakdowns have (roll, riser, filter, breath, by the preset's build dials, or the button's where they are all at 0) over the last four bars, the bass out for all of it and the kick playing | The next track's first step is the drop, with its impact and peak; nothing is cut |
+| 3 | Echo over the beat | What plays a tune goes further into the returns and the echo is held at 0.9, the bass leaves half way and the chords at three quarters; the drums stay dry and play on | Nothing pitched for half the bars while the echo is let down |
+| 4 | Stop and jump (any tempo change over the glide's limit) | High-pass to 500 Hz over two bars, the last beat thrown into the echo, then half a bar of silence with the echo ringing | The drop, as for 2 |
+
+**Tempo.** A change of `x_mix_glide` percent or less (6 at rest) glides:
+the sixteenths of the way out go in a straight line from this track's
+length to the next one's, the echo's time following bar by bar, and the
+track is that much longer or shorter (`Riddim::seconds`; the timetable
+is laid out by it, so it is still a function of the time alone). A
+bigger change jumps on the line, and the planner makes it a stop and
+jump. The key changes on the line; in kinds 1 and 3 nothing pitched of
+either track is playing there.
+
+The sequencer sets its clock by the wall clock at a change of riddim
+only where the track before washed out: inside a set there is no
+airlock to hide the grid moving in, and the set's wash sets it.
+
+**More echo** (`x_mix_echo`, 0 to 1, off at 0; Eli, 2027-01-01, with
+the mixes playing: "some of the new transition styles could still use a
+bit of an increase in echo just to help cover up the transition ... or
+maybe, most of them"). On every kind's way out the echo's feedback
+climbs over the first half to 0.55 at the least and 0.9 at full (never
+under what the kind itself asks), and the snare and hat of the last
+beat are thrown into it, and from half the dial those of the last beat
+of every fourth bar (not on the stop and jump, which has its own
+throw); over the way in it is let down to where the track has it. A
+build still lets the echo down for its drop. At 60% in the 34 presets
+that mix: the amount is the agent's, not heard.
+
+**Hold** on a track that is mixed into or out of loops the track as it
+is with no mix: its own bars from the same start, its wash and its
+airlock (`plain` on the timetable's entry, `clock_hold` / `hold:`). The
+steps are the same steps, so the band plays on in place and what a way
+in or out had cut comes back; pressed past the end of the track's own
+bars, it is at the top of the loop. Letting go is the broadcast, which
+has moved on.
+
+**The tease** (`x_mix_tease`, 0 to 1, off at 0; at 1 in the 34
+presets that mix since 2027-01-01, his choice on q399 to q402). In the last four bars of a drum bridge
+(the last half of a shorter one) the next track's first hook is heard
+over this track's drums: the first visitor of the next track's script
+that plays a tune of its own (a melodica, a horn or a sigh, of two bars
+or more), from the next track's own record and in its key, note for
+note as that track will play it when the visitor comes, under the
+bridge's high-pass. The dial is how loud. It is written on the way out
+when the script is (`tease_into` / `teaseInto`; "Now playing" and a
+dump name it: "mix out: drum bridge, and the next track's melodica"),
+played by the visitors' own code (`visit`) and let through the cut of
+that one strip (`mix_mute`). Only the drum bridge has it: it is the one
+way out with nothing pitched of the old track left to clash, in the
+echo or out of it. After the line the way in is as it was, so the hook
+is gone again until the track brings it. Where the next track has no
+such visitor nothing is teased.
+
+Not done: the next track's drums, bass or chords before the line. That
+needs the sequencer to play two tracks' parts at once.
+
 ### Between tracks
 
 Built on 2026-12-29, Eli's ask: "it would be nice if a bit more could
@@ -4036,6 +4193,13 @@ shouldn't be swinging around all track long". `music/lean.rs` and
   a raised cosine: at its place when the stretch begins and ends.
   Rounded to a hundredth of the range. The Rust engine sets it every
   tick and SuperCollider four times a second.
+- **The chopper rests** (2027-01-01, q356: "off, in to 50, and off
+  again" over a steady 40; the drift from 25 to 50 measured as next
+  to nothing). `x_space_chop` alone: a stretch that goes down goes
+  `x_wander_move` of the way to 0, under its own floor of 25, on a
+  wider curve that is at the bottom for the middle two fifths of the
+  16 bars. About one stretch in four on a track where it moves. Test:
+  `between::the_chopper_rests_at_nothing_for_a_stretch`.
 - **The numbers** are from the day, the riddim's place in it, the
   dial's place in the list and the stretch: nothing remembered, so the
   same day is the same day and joining late lands on the same value.

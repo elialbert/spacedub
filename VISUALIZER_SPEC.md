@@ -1050,6 +1050,13 @@ at once on Start, Stop, Skip, Broadcast and a new riddim:
 }
 ```
 
+(Since the mix between tracks, 2027-01-01, a script may have a `mixout`
+over its last bars and a `mixin` over its first: the next track coming
+in under this one, and this one over the last. Both engines write them
+as any other gesture, with `v` where one voice has the tease. The
+director does not read them yet: a track that is mixed out of is drawn
+as one that ends in the wash.)
+
 Gestures carry `t` (the type's name), `f`, `e`, and only these others:
 `v` a strip's or a visitor's name out of the engine's own fixed list (one
 voice only; a gesture with several has none); `bf` and `fl` on a

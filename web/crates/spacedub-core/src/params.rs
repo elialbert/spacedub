@@ -400,10 +400,14 @@ impl Desk {
         d.dial("feel_short", Func::None);
         // Gap between tracks (riddim.rs, conductor.rs): as it was at 1.
         d.dial("feel_gap", Func::None);
+        // Mix between tracks (`mix_between` in music/clock.rs): off at 0.
+        for k in ["x_mix", "x_mix_kind", "x_mix_bars", "x_mix_glide", "x_mix_set", "x_mix_echo", "x_mix_tease"] {
+            d.dial(k, Func::None);
+        }
         d.dial("x_subject", Func::None);
         // Grime in eight-bar A and B (`music/riddim.rs`): off at 0.
         d.dial("x_grime_ab", Func::None);
-        for k in ["x_bass_unlock", "x_bass_notes", "x_bass_notes_kind", "x_bass_turn", "x_chords_more", "feel_bass_b", "feel_bass_c", "feel_bass_d", "x_bass_free"] {
+        for k in ["x_bass_unlock", "x_bass_notes", "x_bass_notes_kind", "x_bass_turn", "x_chords_more", "feel_bass_b", "feel_bass_c", "feel_bass_d", "x_bass_free", "x_bass_within", "x_bass_join"] {
             d.dial(k, Func::None);
         }
         d.dial("x_house_bpm", Func::None);
@@ -451,6 +455,7 @@ impl Desk {
         }
         d.dial("x_break_pitch", Func::None);
         d.dial("x_reese_move", Func::None);
+        d.dial("x_bass_dirt", Func::None);
         // The pad and the rave stabs: see `play_step`.
         d.dial("x_pad", Func::None);
         d.dial("x_rave", Func::None);

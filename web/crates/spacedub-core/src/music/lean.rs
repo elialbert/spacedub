@@ -323,15 +323,19 @@ pub struct WanderDial {
     /// Whether the movement inside a track stays between `floor` and
     /// `top` too.
     pub keep: bool,
+    /// Whether a stretch that moves down goes all the way to the bottom
+    /// of the dial and stays there a while (the chopper: Eli, q356, "off,
+    /// in to 50, and off again").
+    pub rest: bool,
 }
 
 const fn wd(key: &'static str, gate: Option<&'static str>, top: f64, bars: f64, more: &'static str, less: &'static str) -> WanderDial {
-    WanderDial { key, gate, top, bars, more, less, floor: 0.08, some: 1.0, keep: false }
+    WanderDial { key, gate, top, bars, more, less, floor: 0.08, some: 1.0, keep: false, rest: false }
 }
 /// A dial with a range of its own that the movement keeps to, on a share
 /// of the tracks.
 const fn wr(key: &'static str, floor: f64, top: f64, bars: f64, some: f64, more: &'static str, less: &'static str) -> WanderDial {
-    WanderDial { key, gate: None, top, bars, more, less, floor, some, keep: true }
+    WanderDial { key, gate: None, top, bars, more, less, floor, some, keep: true, rest: false }
 }
 
 /// The dials that wander. A new one goes at the end, in both engines.
@@ -358,7 +362,7 @@ pub const WANDER: [WanderDial; WANDER_N] = [
     // range of its own that the movement keeps to; the last two are on
     // one track in two.)
     wr("echo.pingpong", 0.5, 0.8, 16.0, 1.0, "more ping-pong", "less ping-pong"),
-    wr("x_space_chop", 0.25, 0.5, 16.0, 1.0, "space chopped harder", "space chopped softer"),
+    WanderDial { rest: true, ..wr("x_space_chop", 0.25, 0.5, 16.0, 1.0, "space chopped harder", "space chopped softer") },
     wr("x_fx_listen", 0.25, 0.4, 32.0, 0.5, "the effects listen more", "the effects listen less"),
     wr("x_resonator", 0.25, 0.6, 32.0, 0.5, "the drums sing more", "the drums sing less"),
 ];
@@ -448,11 +452,15 @@ pub fn wander_place_in(c: f64, lo: f64, hi: f64, floor: f64, top: f64, x: f64, u
 /// way out and back within one stretch of `len` bars.
 #[allow(clippy::too_many_arguments)]
 pub fn wander_at(place: f64, lo: f64, hi: f64, x: f64, len: f64, bar: f64, day: i64, k: usize, j: usize) -> f64 {
-    wander_at_in(place, lo, hi, x, len, bar, day, k, j, None)
+    wander_at_in(place, lo, hi, x, len, bar, day, k, j, None, false)
 }
 /// The same, kept between two places of the dial where `within` gives them.
 #[allow(clippy::too_many_arguments)]
-pub fn wander_at_in(place: f64, lo: f64, hi: f64, x: f64, len: f64, bar: f64, day: i64, k: usize, j: usize, within: Option<(f64, f64)>) -> f64 {
+/// With `rest`, a stretch that goes down goes `x` of the way to the
+/// bottom of the dial, whatever `within` is, and is there for the middle
+/// two fifths of the stretch.
+#[allow(clippy::too_many_arguments)]
+pub fn wander_at_in(place: f64, lo: f64, hi: f64, x: f64, len: f64, bar: f64, day: i64, k: usize, j: usize, within: Option<(f64, f64)>, rest: bool) -> f64 {
     let r = hi - lo;
     let block = (bar.max(0.0) / len).floor();
     let ph = (bar.max(0.0) / len) - block;
@@ -465,6 +473,10 @@ pub fn wander_at_in(place: f64, lo: f64, hi: f64, x: f64, len: f64, bar: f64, da
     let down = low.max(place - (0.45 * r));
     let up = high.min(place + (0.45 * r));
     // Toward the side the draw says, unless there is next to no room there.
+    if rest && dir < 0.5 {
+        let t = place + (x * (lo - place));
+        return round_to(place + ((t - place) * (0.8 * (1.0 - (2.0 * std::f64::consts::PI * ph).cos())).min(1.0)), 0.01 * r);
+    }
     let end = if (dir < 0.5 && (place - down) >= 0.1 * r) || (up - place) < 0.1 * r { down } else { up };
     let t = place + (x * (0.5 + (0.5 * depth)) * (end - place));
     round_to(place + ((t - place) * 0.5 * (1.0 - (2.0 * std::f64::consts::PI * ph).cos())), 0.01 * r)
@@ -710,7 +722,7 @@ impl Controller {
             if moves {
                 let (lo, hi) = (self.desk.params[id].lo, self.desk.params[id].hi);
                 let w = &WANDER[j];
-                let v = wander_at_in(place, lo, hi, xm, w.bars, bar, day, k, j, if w.keep { Some((lo + (w.floor * (hi - lo)), lo + (w.top * (hi - lo)))) } else { None });
+                let v = wander_at_in(place, lo, hi, xm, w.bars, bar, day, k, j, if w.keep { Some((lo + (w.floor * (hi - lo)), lo + (w.top * (hi - lo)))) } else { None }, w.rest);
                 self.lean_put(id, v);
             }
         }

@@ -25,7 +25,7 @@ pub struct Args {
     pub rest: Vec<String>,
 }
 
-const FLAGS: [&str; 24] = ["bar", "bars", "by", "count", "day", "mic", "no-conductor", "out", "preset", "ramp", "ramp-after", "root", "seconds", "seed", "set", "skip", "sr", "station", "tz", "unix", "visit", "visit-bars", "voice", "help"];
+const FLAGS: [&str; 26] = ["bar", "bar-end", "track", "bars", "by", "count", "day", "mic", "no-conductor", "out", "preset", "ramp", "ramp-after", "root", "seconds", "seed", "set", "skip", "sr", "station", "tz", "unix", "visit", "visit-bars", "voice", "help"];
 
 /// A `--set key=value`: the dial's name and the number, or the run ends
 /// there. (A dial misspelt, or a value that was no number, was passed
@@ -128,9 +128,25 @@ pub fn controller(args: &Args, sr: f64) -> Controller {
     c
 }
 
+/// `--track K`: the moment the K-th track of the day of `--unix` begins,
+/// with the dials as the arguments have them. A dial that moves the
+/// timetable (the mix between tracks, the gap) moves every track's start,
+/// so two renders at one `--unix` are not of the same track; two at one
+/// `--track` are.
+fn unix_of(args: &Args) -> f64 {
+    let unix = args.num("unix", 1798315200.0);
+    let Some(k) = args.one("track").and_then(|k| k.parse::<usize>().ok()) else { return unix };
+    let mut c = controller(args, 48000.0);
+    c.begin(0.0, unix, 0.0);
+    c.send_band();
+    c.mono = 5.0;
+    let list = c.day_list(unix);
+    list.get(k).unwrap_or_else(|| list.last().unwrap()).start + 0.001
+}
+
 fn dump(args: &Args) {
     let mut c = controller(args, 48000.0);
-    let unix = args.num("unix", 0.0);
+    let unix = unix_of(args);
     c.begin(0.0, unix, 0.0);
     // As the engine does every half second: this deals the day.
     c.send_band();
@@ -195,7 +211,7 @@ fn machine(args: &Args) -> Machine {
     cfg.preset_name = Some(c.preset_name.clone());
     cfg.last = c.last.clone();
     cfg.seed = args.num("seed", 1.0) as u64;
-    let mut m = Machine::new(cfg, args.num("unix", 1798315200.0));
+    let mut m = Machine::new(cfg, unix_of(args));
     if let Some(sets) = args.flags.get("set") {
         for s in sets {
             let (k, v) = set_of(s, &m.c.desk.index);
@@ -266,6 +282,13 @@ fn render(args: &Args) {
     if let Some(b) = args.one("bar") {
         m.c.goto_bar(b.parse().unwrap_or(0.0));
     }
+    // `--bar-end B`: B bars before the track's last bar line (its airlock
+    // is after that line), for a clip of how one track leaves and the
+    // next comes in.
+    if let Some(b) = args.one("bar-end") {
+        let pk = m.c.schedule(m.c.seq_now());
+        m.c.goto_bar((pk.riddim.bars - pk.riddim.airlock) as f64 - b.parse().unwrap_or(0.0));
+    }
     if args.one("no-conductor").is_some() {
         m.p("cond_auto", 0.0);
         m.cmd("band\tplay");
@@ -281,6 +304,12 @@ fn render(args: &Args) {
             m.p(&format!("visit_{}", name), 1.0);
         }
     }
+    let place = |m: &mut Machine| {
+        let now = m.c.seq_now();
+        let pk = m.c.schedule(now);
+        format!("{} ({} bpm), {:.1} s in of {:.1}", pk.riddim.name, pk.riddim.bpm, now - pk.start, pk.riddim.seconds())
+    };
+    let began = place(&mut m);
     let t0 = std::time::Instant::now();
     // `--ramp key=a:b` moves a dial while the render plays: at `a` until
     // `--ramp-after` seconds, then to `b` and back over what is left (so
@@ -324,6 +353,8 @@ fn render(args: &Args) {
         std::fs::write(out, spacedub_core::wav::encode(&l, &r, sr as u32)).expect("could not write the file");
     }
     report(args.one("out").unwrap_or("render"), &l, &r, sr);
+    say!("  from {}", began);
+    say!("  to   {}", place(&mut m));
     say!("  rendered in {:.2} s: {:.0} times real time", took, seconds / took);
 }
 

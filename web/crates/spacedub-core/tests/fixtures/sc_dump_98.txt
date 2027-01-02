@@ -317,31 +317,31 @@ DUMP organ 2.0:0.8:1.0 6.0:0.8:1.0 10.0:0.8:1.0 14.0:0.8:1.0
 DUMP stab 7.0:0.88:2.0 /  /  / 
 DUMP kick in third 2 0.0:1.0 4.0:0.9 7.0:0.5 8.0:1.0 12.0:0.9
 DUMP kick in third 3 0.0:1.0 4.0:0.9 8.0:1.0 12.0:0.9 / 0.0:1.0 4.0:0.9 8.0:1.0 11.0:0.55 12.0:0.9
-DUMP plan 0 sub roller bass, a turnaround bar dyn 1 lean -1 off [  ] | 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.78:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.78:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
-DUMP plan 1 sub roller bass, a turnaround bar dyn 1 lean -1 off [  ] | 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.78:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.78:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
-DUMP plan 2 sub roller bass, a turnaround bar dyn 1 lean -1 off [  ] | 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.78:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.78:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
-DUMP plan 3 sub roller bass, its end on another note, a turnaround bar dyn 0.8 lean -1 off [  ] | 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.78:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:0.0:3.5:0.95:0.0 / 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.78:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
-DUMP plan 4 sub roller bass, its end on another note, a turnaround bar dyn 0.8 lean 0 off [  ] | 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.78:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:0.0:3.5:0.95:0.0 / 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.78:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
-DUMP plan 5 sub roller bass, a turnaround bar dyn 0.8 lean 0 off [  ] | 0.0:0.0:3.4:1.07:1.0 4.0:0.0:7.4:0.78:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.2:0.9:1.0 4.0:10.0:7.5:0.88:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.4:1.07:1.0 4.0:0.0:7.4:0.78:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.2:0.9:1.0 4.0:10.0:7.5:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
-DUMP plan 6 sub roller bass, a turnaround bar dyn 0.8 lean 0 off [ stab ] | 0.0:0.0:3.4:1.07:1.0 4.0:0.0:7.4:0.78:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.2:0.9:1.0 4.0:10.0:7.5:0.88:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.4:1.07:1.0 4.0:0.0:7.4:0.78:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.2:0.9:1.0 4.0:10.0:7.5:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
-DUMP plan 7 sub roller bass, its end on another note, a turnaround bar dyn 1.05 lean 0 off [ stab ] | 0.0:0.0:3.4:1.07:1.0 4.0:0.0:7.4:0.78:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.2:0.9:1.0 4.0:10.0:7.5:0.88:0.0 12.0:3.0:4.0:0.95:0.0 / 0.0:0.0:3.4:1.07:1.0 4.0:0.0:7.4:0.78:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.2:0.9:1.0 4.0:10.0:7.5:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
-DUMP plan 8 sub roller bass, its end on another note, a turnaround bar dyn 1.05 lean 3 off [ stab ] | 0.0:0.0:3.4:1.07:1.0 4.0:0.0:7.4:0.78:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.2:0.9:1.0 4.0:10.0:7.5:0.88:0.0 12.0:3.0:4.0:0.95:0.0 / 0.0:0.0:3.4:1.07:1.0 4.0:0.0:7.4:0.78:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.2:0.9:1.0 4.0:10.0:7.5:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
-DUMP plan 9 sub roller bass, a turnaround bar dyn 1.05 lean 3 off [ stab ] | 0.0:0.0:3.4:1.07:1.0 4.0:0.0:7.4:0.78:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.2:0.9:1.0 4.0:10.0:7.5:0.88:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.4:1.07:1.0 4.0:0.0:7.4:0.78:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.2:0.9:1.0 4.0:10.0:7.5:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
-DUMP plan 10 sub roller bass, a turnaround bar dyn 1.05 lean 3 off [ stab, organ ] | 0.0:0.0:3.4:1.07:1.0 4.0:0.0:7.4:0.78:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.2:0.9:1.0 4.0:10.0:7.5:0.88:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.4:1.07:1.0 4.0:0.0:7.4:0.78:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.2:0.9:1.0 4.0:10.0:7.5:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
-DUMP plan 11 sub roller bass, a turnaround bar dyn 1.05 lean 3 off [ stab, organ ] | 0.0:0.0:7.0:1.07:1.0 10.0:0.0:5.0:0.78:0.0 / 0.0:0.0:6.5:0.9:1.0 10.0:0.0:5.5:0.88:0.0 / 0.0:0.0:7.0:1.07:1.0 10.0:0.0:5.0:0.78:0.0 / 0.0:0.0:6.5:0.9:1.0 10.0:0.0:2.0:0.88:0.0 12.0:0.0:0.8:0.7:0.0 13.0:12.0:0.8:0.62:0.0 14.0:0.0:0.8:0.75:0.0 | mid 
-DUMP plan 12 sub roller bass, a turnaround bar dyn 0.88 lean 2 off [ stab, organ ] | 0.0:0.0:7.0:1.07:1.0 10.0:0.0:5.0:0.78:0.0 / 0.0:0.0:6.5:0.9:1.0 10.0:0.0:5.5:0.88:0.0 / 0.0:0.0:7.0:1.07:1.0 10.0:0.0:5.0:0.78:0.0 / 0.0:0.0:6.5:0.9:1.0 10.0:0.0:2.0:0.88:0.0 12.0:0.0:0.8:0.7:0.0 13.0:12.0:0.8:0.62:0.0 14.0:0.0:0.8:0.75:0.0 | mid 
-DUMP plan 13 sub roller bass, a turnaround bar dyn 0.88 lean 2 off [ stab, organ ] | 0.0:0.0:7.0:1.07:1.0 10.0:0.0:5.0:0.78:0.0 / 0.0:0.0:6.5:0.9:1.0 10.0:0.0:5.5:0.88:0.0 / 0.0:0.0:7.0:1.07:1.0 10.0:0.0:5.0:0.78:0.0 / 0.0:0.0:6.5:0.9:1.0 10.0:0.0:2.0:0.88:0.0 12.0:0.0:0.8:0.7:0.0 13.0:12.0:0.8:0.62:0.0 14.0:0.0:0.8:0.75:0.0 | mid 
-DUMP plan 14 sub roller bass, its end on another note, a turnaround bar dyn 1.05 lean 2 off [ stab, organ ] | 0.0:0.0:7.5:1.07:1.0 10.0:0.0:5.8:0.78:0.0 / 0.0:0.0:7.5:0.9:1.0 10.0:7.0:6.3:0.88:0.0 / 0.0:0.0:7.5:1.07:1.0 10.0:0.0:5.8:0.78:0.0 / 0.0:0.0:7.5:0.9:1.0 10.0:7.0:2.0:0.88:0.0 12.0:7.0:0.8:0.7:0.0 13.0:19.0:0.8:0.62:0.0 14.0:7.0:0.8:0.75:0.0 | mid 
-DUMP plan 15 sub roller bass, a turnaround bar dyn 1.05 lean 2 off [ stab, organ ] | 0.0:0.0:7.5:1.07:1.0 10.0:0.0:5.8:0.78:0.0 / 0.0:0.0:7.5:0.9:1.0 10.0:0.0:6.3:0.88:0.0 / 0.0:0.0:7.5:1.07:1.0 10.0:0.0:5.8:0.78:0.0 / 0.0:0.0:7.5:0.9:1.0 10.0:0.0:2.0:0.88:0.0 12.0:0.0:0.8:0.7:0.0 13.0:12.0:0.8:0.62:0.0 14.0:0.0:0.8:0.75:0.0 | mid 
-DUMP plan 16 sub roller bass, an old phrase back, a turnaround bar dyn 1.05 lean 2 off [ stab, organ ] | 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.78:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.78:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
-DUMP plan 17 sub roller bass, a turnaround bar dyn 1.05 lean 0 off [ stab, organ ] | 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.93:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.0:0.9:1.0 2.0:5.0:1.0:0.57:0.0 4.0:10.0:7.0:0.88:0.0 12.0:19.0:3.5:0.95:0.0 / 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.93:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.0:0.9:1.0 2.0:5.0:1.0:0.57:0.0 4.0:10.0:7.0:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
-DUMP plan 18 sub roller bass, its end on another note, a turnaround bar dyn 0.88 lean 0 off [ stab, organ ] | 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.93:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:10.0:3.5:0.95:0.0 / 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.93:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
-DUMP plan 19 sub roller bass, a turnaround bar dyn 0.88 lean 0 off [ stab, organ ] | 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.93:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:0.0:3.5:0.95:0.0 / 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.93:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
-DUMP plan 20 sub roller bass, a turnaround bar dyn 0.88 lean 2 off [ stab, organ ] | 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.93:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:0.0:3.5:0.95:0.0 / 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.93:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
-DUMP plan 21 sub roller bass, an old phrase back, a turnaround bar dyn 0.88 lean 2 off [ stab, organ ] | 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.78:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.78:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
-DUMP plan 22 sub roller bass, its end on another note, a turnaround bar dyn 0.88 lean 0 off [ stab, organ ] | 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.93:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:10.0:3.5:0.95:0.0 / 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.93:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
-DUMP switch 0 | 0.0:0.0:3.0:1.07:1.0 4.0:0.0:6.4:0.78:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.8:0.9:1.0 4.0:10.0:7.0:0.88:0.0
-DUMP switch 1 | 0.0:0.0:7.0:1.07:1.0 10.0:0.0:5.0:0.78:0.0 / 0.0:0.0:6.5:0.9:1.0 10.0:7.0:5.5:0.88:0.0
+DUMP plan 0 sub roller bass, a turnaround bar dyn 1 lean -1 off [  ] | 0.0:0.0:3.0:1.1:1.0 4.0:0.0:6.1:0.74:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.7:0.86:1.0 4.0:10.0:7.0:0.88:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:3.0:1.1:1.0 4.0:0.0:6.1:0.74:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.7:0.86:1.0 4.0:10.0:7.0:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
+DUMP plan 1 sub roller bass, a turnaround bar dyn 1 lean -1 off [  ] | 0.0:0.0:3.0:1.1:1.0 4.0:0.0:6.1:0.74:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.7:0.86:1.0 4.0:10.0:7.0:0.88:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:3.0:1.1:1.0 4.0:0.0:6.1:0.74:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.7:0.86:1.0 4.0:10.0:7.0:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
+DUMP plan 2 sub roller bass, a turnaround bar dyn 1 lean -1 off [  ] | 0.0:0.0:3.0:1.1:1.0 4.0:0.0:6.1:0.74:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.7:0.86:1.0 4.0:10.0:7.0:0.88:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:3.0:1.1:1.0 4.0:0.0:6.1:0.74:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.7:0.86:1.0 4.0:10.0:7.0:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
+DUMP plan 3 sub roller bass, its end on another note, a turnaround bar dyn 0.8 lean -1 off [  ] | 0.0:0.0:3.0:1.1:1.0 4.0:0.0:6.1:0.74:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.7:0.86:1.0 4.0:10.0:7.0:0.88:0.0 12.0:0.0:3.5:0.95:0.0 / 0.0:0.0:3.0:1.1:1.0 4.0:0.0:6.1:0.74:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.7:0.86:1.0 4.0:10.0:7.0:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
+DUMP plan 4 sub roller bass, its end on another note, a turnaround bar dyn 0.8 lean 0 off [  ] | 0.0:0.0:3.0:1.1:1.0 4.0:0.0:6.1:0.74:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.7:0.86:1.0 4.0:10.0:7.0:0.88:0.0 12.0:0.0:3.5:0.95:0.0 / 0.0:0.0:3.0:1.1:1.0 4.0:0.0:6.1:0.74:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.7:0.86:1.0 4.0:10.0:7.0:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
+DUMP plan 5 sub roller bass, a turnaround bar dyn 0.8 lean 0 off [  ] | 0.0:0.0:3.4:1.1:1.0 4.0:0.0:7.0:0.74:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.1:0.86:1.0 4.0:10.0:7.5:0.88:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.4:1.1:1.0 4.0:0.0:7.0:0.74:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.1:0.86:1.0 4.0:10.0:7.5:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
+DUMP plan 6 sub roller bass, a turnaround bar dyn 0.8 lean 0 off [ stab ] | 0.0:0.0:3.4:1.1:1.0 4.0:0.0:7.0:0.74:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.1:0.86:1.0 4.0:10.0:7.5:0.88:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.4:1.1:1.0 4.0:0.0:7.0:0.74:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.1:0.86:1.0 4.0:10.0:7.5:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
+DUMP plan 7 sub roller bass, its end on another note, a turnaround bar dyn 1.05 lean 0 off [ stab ] | 0.0:0.0:3.4:1.1:1.0 4.0:0.0:7.0:0.74:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.1:0.86:1.0 4.0:10.0:7.5:0.88:0.0 12.0:12.0:4.0:0.95:0.0 / 0.0:0.0:3.4:1.1:1.0 4.0:0.0:7.0:0.74:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.1:0.86:1.0 4.0:10.0:7.5:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
+DUMP plan 8 sub roller bass, its end on another note, a turnaround bar dyn 1.05 lean 3 off [ stab ] | 0.0:0.0:3.4:1.1:1.0 4.0:0.0:7.0:0.74:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.1:0.86:1.0 4.0:10.0:7.5:0.88:0.0 12.0:12.0:4.0:0.95:0.0 / 0.0:0.0:3.4:1.1:1.0 4.0:0.0:7.0:0.74:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.1:0.86:1.0 4.0:10.0:7.5:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
+DUMP plan 9 sub roller bass, a turnaround bar dyn 1.05 lean 3 off [ stab ] | 0.0:0.0:3.4:1.1:1.0 4.0:0.0:7.0:0.74:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.1:0.86:1.0 4.0:10.0:7.5:0.88:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.4:1.1:1.0 4.0:0.0:7.0:0.74:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.1:0.86:1.0 4.0:10.0:7.5:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
+DUMP plan 10 sub roller bass, a turnaround bar dyn 1.05 lean 3 off [ stab, organ ] | 0.0:0.0:3.4:1.1:1.0 4.0:0.0:7.0:0.74:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.1:0.86:1.0 4.0:10.0:7.5:0.88:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.4:1.1:1.0 4.0:0.0:7.0:0.74:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.1:0.86:1.0 4.0:10.0:7.5:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
+DUMP plan 11 sub roller bass, a turnaround bar dyn 1.05 lean 3 off [ stab, organ ] | 0.0:0.0:7.0:1.1:1.0 10.0:0.0:4.8:0.74:0.0 / 0.0:0.0:6.3:0.86:1.0 10.0:0.0:5.5:0.88:0.0 / 0.0:0.0:7.0:1.1:1.0 10.0:0.0:4.8:0.74:0.0 / 0.0:0.0:6.3:0.86:1.0 10.0:0.0:2.0:0.88:0.0 12.0:0.0:0.8:0.7:0.0 13.0:12.0:0.8:0.62:0.0 14.0:0.0:0.8:0.75:0.0 | mid 
+DUMP plan 12 sub roller bass, a turnaround bar dyn 0.88 lean 2 off [ stab, organ ] | 0.0:0.0:7.0:1.1:1.0 10.0:0.0:4.8:0.74:0.0 / 0.0:0.0:6.3:0.86:1.0 10.0:0.0:5.5:0.88:0.0 / 0.0:0.0:7.0:1.1:1.0 10.0:0.0:4.8:0.74:0.0 / 0.0:0.0:6.3:0.86:1.0 10.0:0.0:2.0:0.88:0.0 12.0:0.0:0.8:0.7:0.0 13.0:12.0:0.8:0.62:0.0 14.0:0.0:0.8:0.75:0.0 | mid 
+DUMP plan 13 sub roller bass, a turnaround bar dyn 0.88 lean 2 off [ stab, organ ] | 0.0:0.0:7.0:1.1:1.0 10.0:0.0:4.8:0.74:0.0 / 0.0:0.0:6.3:0.86:1.0 10.0:0.0:5.5:0.88:0.0 / 0.0:0.0:7.0:1.1:1.0 10.0:0.0:4.8:0.74:0.0 / 0.0:0.0:6.3:0.86:1.0 10.0:0.0:2.0:0.88:0.0 12.0:0.0:0.8:0.7:0.0 13.0:12.0:0.8:0.62:0.0 14.0:0.0:0.8:0.75:0.0 | mid 
+DUMP plan 14 sub roller bass, its end on another note, a turnaround bar dyn 1.05 lean 2 off [ stab, organ ] | 0.0:0.0:7.5:1.1:1.0 10.0:0.0:5.5:0.74:0.0 / 0.0:0.0:7.2:0.86:1.0 10.0:7.0:6.3:0.88:0.0 / 0.0:0.0:7.5:1.1:1.0 10.0:0.0:5.5:0.74:0.0 / 0.0:0.0:7.2:0.86:1.0 10.0:7.0:2.0:0.88:0.0 12.0:7.0:0.8:0.7:0.0 13.0:19.0:0.8:0.62:0.0 14.0:7.0:0.8:0.75:0.0 | mid 
+DUMP plan 15 sub roller bass, a turnaround bar dyn 1.05 lean 2 off [ stab, organ ] | 0.0:0.0:7.5:1.1:1.0 10.0:0.0:5.5:0.74:0.0 / 0.0:0.0:7.2:0.86:1.0 10.0:0.0:6.3:0.88:0.0 / 0.0:0.0:7.5:1.1:1.0 10.0:0.0:5.5:0.74:0.0 / 0.0:0.0:7.2:0.86:1.0 10.0:0.0:2.0:0.88:0.0 12.0:0.0:0.8:0.7:0.0 13.0:12.0:0.8:0.62:0.0 14.0:0.0:0.8:0.75:0.0 | mid 
+DUMP plan 16 sub roller bass, a turnaround bar dyn 1.05 lean 4 off [ stab, organ ] | 0.0:0.0:7.5:1.1:1.0 10.0:0.0:5.5:0.74:0.0 / 0.0:0.0:7.2:0.86:1.0 10.0:0.0:6.3:0.88:0.0 / 0.0:0.0:7.5:1.1:1.0 10.0:0.0:5.5:0.74:0.0 / 0.0:0.0:7.2:0.86:1.0 10.0:0.0:2.0:0.88:0.0 12.0:0.0:0.8:0.7:0.0 13.0:12.0:0.8:0.62:0.0 14.0:0.0:0.8:0.75:0.0 | mid 
+DUMP plan 17 sub roller bass, a turnaround bar dyn 1.05 lean 4 off [ stab, organ ] | 0.0:0.0:7.5:1.1:1.0 10.0:0.0:5.5:0.74:0.0 / 0.0:0.0:5.0:0.86:1.0 5.0:5.0:1.0:0.57:0.0 10.0:12.0:6.3:0.88:0.0 / 0.0:0.0:7.5:1.1:1.0 10.0:0.0:5.5:0.74:0.0 / 0.0:0.0:5.0:0.86:1.0 5.0:5.0:1.0:0.57:0.0 10.0:12.0:2.0:0.88:0.0 12.0:12.0:0.8:0.7:0.0 13.0:12.0:0.8:0.62:0.0 14.0:12.0:0.8:0.75:0.0 | mid 
+DUMP plan 18 sub roller bass, its end on another note, a turnaround bar dyn 1.05 lean 4 off [ stab, organ ] | 0.0:0.0:7.5:1.1:1.0 10.0:0.0:5.5:0.74:0.0 / 0.0:0.0:7.2:0.86:1.0 10.0:0.0:6.3:0.88:0.0 / 0.0:0.0:7.5:1.1:1.0 10.0:0.0:5.5:0.74:0.0 / 0.0:0.0:7.2:0.86:1.0 10.0:0.0:2.0:0.88:0.0 12.0:0.0:0.8:0.7:0.0 13.0:12.0:0.8:0.62:0.0 14.0:0.0:0.8:0.75:0.0 | mid 
+DUMP plan 19 sub roller bass, a turnaround bar dyn 0.95 lean 4 off [ stab, organ ] | 0.0:0.0:7.5:1.1:1.0 10.0:0.0:5.5:0.74:0.0 / 0.0:0.0:7.2:0.86:1.0 10.0:10.0:6.3:0.88:0.0 / 0.0:0.0:7.5:1.1:1.0 10.0:0.0:5.5:0.74:0.0 / 0.0:0.0:7.2:0.86:1.0 10.0:10.0:2.0:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
+DUMP plan 20 sub roller bass, an old phrase back, a turnaround bar dyn 0.95 lean 4 off [ stab, organ ] | 0.0:0.0:3.4:1.1:1.0 4.0:0.0:7.0:0.74:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.1:0.86:1.0 4.0:10.0:7.5:0.88:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.4:1.1:1.0 4.0:0.0:7.0:0.74:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.1:0.86:1.0 4.0:10.0:7.5:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
+DUMP plan 21 sub roller bass, a turnaround bar dyn 0.95 lean 3 off [ stab ] | 0.0:0.0:3.4:1.1:1.0 4.0:0.0:7.0:0.89:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.1:0.86:1.0 4.0:10.0:7.5:0.88:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.4:1.1:1.0 4.0:0.0:7.0:0.89:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.1:0.86:1.0 4.0:10.0:7.5:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
+DUMP plan 22 sub roller bass, its end on another note, a turnaround bar dyn 0.95 lean 3 off [ stab ] | 0.0:0.0:3.4:1.1:1.0 4.0:0.0:7.0:0.89:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.1:0.86:1.0 4.0:10.0:7.5:0.88:0.0 12.0:0.0:4.0:0.95:0.0 / 0.0:0.0:3.4:1.1:1.0 4.0:0.0:7.0:0.89:0.0 12.0:7.0:4.0:0.95:0.0 / 0.0:0.0:3.1:0.86:1.0 4.0:10.0:7.5:0.88:0.0 12.0:10.0:0.8:0.7:0.0 13.0:10.0:0.8:0.62:0.0 14.0:10.0:0.8:0.75:0.0 | mid 
+DUMP switch 0 | 0.0:0.0:3.0:1.1:1.0 4.0:0.0:6.1:0.74:0.0 12.0:7.0:3.5:0.95:0.0 / 0.0:0.0:2.7:0.86:1.0 4.0:10.0:7.0:0.88:0.0
+DUMP switch 1 | 0.0:0.0:7.0:1.1:1.0 10.0:0.0:4.8:0.74:0.0 / 0.0:0.0:6.3:0.86:1.0 10.0:7.0:5.5:0.88:0.0
 DUMP gesture arrive arrive  0-64    
 DUMP gesture mute intro  0-256 [ bass, growl, mid, snare ]   
 DUMP gesture mute intro layers  0-128 [ stab, skank, organ ]   
@@ -354,87 +354,87 @@ DUMP gesture throw signature: stab to echo stab.throw_echo 306-309
 DUMP gesture strike strike  320-321    
 DUMP gesture mic recording  384-408   0.23153090487771 0.2283093520572
 DUMP gesture stripsweep stab sweep stab.hpf 384-448  1793.7152116606  
-DUMP gesture ghost snare ghost  491-496    
-DUMP gesture throw snare to chamber snare.throw_chamber 491-494    
+DUMP gesture sweep sweep  416-448  1401.1836674824  
+DUMP gesture ghost hat ghost  445-450    
+DUMP gesture throw hat to echo hat.throw_echo 445-448    
 DUMP gesture ghost stab ghost  498-503    
 DUMP gesture throw stab to chamber stab.throw_chamber 498-501    
+DUMP gesture strike strike  512-513    
 DUMP gesture throw snare to spring snare.throw_spring 539-542    
-DUMP gesture throw feed snare.throw_echo 560-571    
-DUMP gesture runaway runaway  568-576    
 DUMP gesture swell chorus swell x_chorus 576-640  0.78  
 DUMP gesture breakdown breakdown  640-768 [ kick, bass, growl, mid ]    build 704 flavor 0
 DUMP gesture news headline  648-696   0.81656582924377 
 DUMP gesture mic recording  688-712   0.78430364783122 0.12138446100121
-DUMP gesture throw snare to echo snare.throw_echo 731-734    
 DUMP gesture peak drop peak  768-1024    
-DUMP gesture throw hat to echo hat.throw_echo 829-832    
-DUMP gesture ghost skank ghost  835-840    
-DUMP gesture throw skank to chamber skank.throw_chamber 835-838    
 DUMP gesture throw skank to echo skank.throw_echo 899-902    
 DUMP gesture stripsweep organ sweep organ.hpf 960-1024  874.86274474037  
 DUMP gesture mic recording  1048-1072   0.25236576714197 0.94794571024736
+DUMP gesture throw growl to echo growl.throw_echo 1071-1074    
+DUMP gesture throw snare to chamber snare.throw_chamber 1083-1086    
 DUMP gesture throw skank to echo skank.throw_echo 1091-1094    
 DUMP gesture ride bass and voice  1152-1216 [ kick, snare, hat, perc, stab, skank, organ ]   
 DUMP gesture stripsweep organ sweep organ.hpf 1152-1216  765.46062933309  
 DUMP gesture swell second head swell echo.head2 1152-1216  0.84  
 DUMP gesture reveal voice  1152-1216   0.45701053713309 
+DUMP gesture sweep sweep  1184-1216  1289.8362732973  
 DUMP gesture news mc  1192-1228   0.18315902966222 0.26952082490061
-DUMP gesture smear smear  1232-1248  0.5  
 DUMP gesture stripsweep snare sweep snare.hpf 1280-1344  2855.3414360652  
-DUMP gesture throw skank to spring skank.throw_spring 1283-1286    
-DUMP gesture throw feed snare.throw_echo 1328-1339    
-DUMP gesture runaway runaway  1336-1344    
-DUMP gesture ghost snare ghost  1355-1360    
-DUMP gesture throw snare to echo snare.throw_echo 1355-1358    
+DUMP gesture throw snare to echo snare.throw_echo 1339-1342    
+DUMP gesture throw feed snare.throw_echo 1392-1403    
 DUMP gesture throw roll to echo snare.throw_echo 1406-1409    
 DUMP gesture reveal sigh  1408-1472   0.60660874778713 
 DUMP gesture stripsweep skank sweep skank.hpf 1408-1472  1614.7023883897  
+DUMP gesture throw skank to chamber skank.throw_chamber 1427-1430    
 DUMP gesture swell hat phaser swell x_phase_hat 1440-1472  0.67  
+DUMP gesture ghost skank ghost  1459-1464    
 DUMP gesture throw skank to chamber skank.throw_chamber 1459-1462    
 DUMP gesture throw hat to echo hat.throw_echo 1505-1508    
 DUMP gesture throw mic to echo mic.throw_echo 1528-1540    
 DUMP gesture mic recording  1528-1552   0.32743031267423 0.38862309762678
-DUMP gesture ghost hat ghost  1533-1538    
-DUMP gesture throw hat to chamber hat.throw_chamber 1533-1536    
 DUMP gesture breakdown breakdown  1536-1792 [ kick, bass, growl, mid, hat ]    build 1664 flavor 1
-DUMP gesture reveal drone  1536-1600   0.042840112020653 
 DUMP gesture stripsweep organ sweep organ.hpf 1536-1600  1430.389616958  
+DUMP gesture ghost skank ghost  1539-1544    
+DUMP gesture throw skank to echo skank.throw_echo 1539-1542    
+DUMP gesture throw skank to echo skank.throw_echo 1539-1542    
 DUMP gesture news mc  1544-1592   0.86628181993323 0.28972999671927
-DUMP gesture ghost snare ghost  1579-1584    
-DUMP gesture throw snare to echo snare.throw_echo 1579-1582    
 DUMP gesture throw roll to echo snare.throw_echo 1596-1601    
-DUMP gesture ghost hat ghost  1697-1702    
-DUMP gesture throw hat to spring hat.throw_spring 1697-1700    
-DUMP gesture throw snare to spring snare.throw_spring 1771-1774    
 DUMP gesture peak drop peak  1792-2048    
 DUMP gesture reveal sigh  1792-1856   0.70101729068021 
 DUMP gesture stripsweep skank sweep skank.hpf 1792-1856  1474.0997213876  
+DUMP gesture ghost snare ghost  1835-1840    
+DUMP gesture throw snare to spring snare.throw_spring 1835-1838    
 DUMP gesture stripsweep snare sweep snare.hpf 1920-1984  688.33771415852  
+DUMP gesture throw growl to spring growl.throw_spring 1983-1986    
 DUMP gesture swell cloud swell x_cloud 1984-2048  0.78  
 DUMP gesture mic recording  2000-2024   0.3745372823321 0.28915545264685
-DUMP gesture throw growl to echo growl.throw_echo 2031-2034    
-DUMP gesture throw skank to spring skank.throw_spring 2035-2038    
-DUMP gesture throw snare to echo snare.throw_echo 2075-2078    
+DUMP gesture throw skank to spring skank.throw_spring 2099-2102    
+DUMP gesture throw snare to echo snare.throw_echo 2107-2110    
+DUMP gesture throw snare to echo snare.throw_echo 2139-2142    
+DUMP gesture throw hat to chamber hat.throw_chamber 2173-2176    
 DUMP gesture reveal sigh  2176-2240   0.11422794876351 
-DUMP gesture throw skank to echo skank.throw_echo 2179-2182    
+DUMP gesture news headline  2192-2240   0.50468288851189 
 DUMP gesture throw mic to spring mic.throw_spring 2212-2224    
 DUMP gesture mic recording  2212-2236   0.7548451776406 0.13156988943534
-DUMP gesture throw snare to spring snare.throw_spring 2251-2254    
 DUMP gesture swell cloud swell x_cloud 2304-2368  0.5  
-DUMP gesture ghost snare ghost  2315-2320    
+DUMP gesture mute subout  2304-2432 [ bass ]   
 DUMP gesture throw snare to echo snare.throw_echo 2315-2318    
 DUMP gesture smear smear  2320-2336  0.5  
 DUMP gesture stripsweep stab sweep stab.hpf 2336-2368  2857.5586848021  
-DUMP gesture mute bassroom  2368-2432 [ kick, snare, hat, stab, skank, organ ]   
-DUMP gesture news headline  2368-2416   0.50468288851189 
-DUMP gesture sweep sweep into the return  2400-2432  1537.1895879961  
+DUMP gesture sweep sweep into the return  2400-2432  1684.4446832593  
 DUMP gesture mic recording  2406-2430   0.62544023134999 0.62540749536148
-DUMP gesture brake tape brake  2416-2432  1.2738242378802  
+DUMP gesture throw snare to chamber snare.throw_chamber 2411-2414    
+DUMP gesture throw brake feed snare.throw_echo 2412-2420    
+DUMP gesture brake tape brake  2416-2432  1.5646495924167  
 DUMP gesture news mc  2432-2468   0.42044002396075 0.060396609390339
 DUMP gesture mute outro  2432-2688 [ bass, growl, mid ]   
+DUMP gesture ghost snare ghost  2443-2448    
+DUMP gesture throw snare to echo snare.throw_echo 2443-2446    
 DUMP gesture mic recording  2444-2468   0.53070546199135 0.68335578436188
-DUMP gesture throw snare to chamber snare.throw_chamber 2555-2558    
+DUMP gesture throw snare to echo snare.throw_echo 2555-2558    
+DUMP gesture throw hat to chamber hat.throw_chamber 2557-2560    
 DUMP gesture mute outro layers  2560-2688 [ stab, skank, organ, snare ]   
+DUMP gesture ghost hat ghost  2561-2566    
+DUMP gesture throw hat to chamber hat.throw_chamber 2561-2564    
 DUMP gesture throw mic to echo mic.throw_echo 2656-2668    
 DUMP gesture mic recording  2656-2680   0.56935463732544 0.31769833635432
 DUMP gesture wash washout  2688-2816    

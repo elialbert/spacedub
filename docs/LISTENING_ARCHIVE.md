@@ -267,3 +267,26 @@ files**, and choose the audio files on that device. They stay in that
 browser; the site is public, so they are never sent through it.
 
 (Answered 2027-01-01, q286 to q347: `ab/THESES.md`.)
+
+
+## 2027-01-01, evening: the mixes, with more echo
+
+You asked for more echo over the transitions. Every mix now turns the
+echo up as the track leaves, throws the last beat's snare and hat into
+it (and the last beat of every fourth bar), and lets it down under the
+next track. It is at 60% in the 34 presets that mix; the dial is
+**Mix, more echo** in Form. The engine was off when it went in, and
+loads it when you switch it on.
+
+- Is 60% enough to cover the join, or too much anywhere? The
+  questions on `/ab` have 0, 60 and 100% side by side.
+- **Hold** on a mixed track now loops the track by itself, with its
+  own ending, and not its way in and out.
+- New and off everywhere: **Mix, tease**. Over the last four bars of a
+  drum bridge you hear the next track's first hook (melodica, horn or
+  sigh), in its key. The `/ab` questions ask whether you want it and
+  how loud. Presets with no such voice (tech house) have nothing to
+  tease.
+- The board's top row is taller. Does the first screen still cut off?
+
+(Answered 2027-01-01, q397 to q402: 60% echo, the tease at 100%. `ab/THESES.md`, T16.)

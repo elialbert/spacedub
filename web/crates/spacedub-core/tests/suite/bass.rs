@@ -244,6 +244,58 @@ fn wobble_phrasing_is_a_share_of_the_phrases_and_moves_nothing_else() {
     assert!(still.iter().filter(|n| n.0 == voice::HOUSE_BASS).all(|n| n.2[np::R_SHAPE].is_nan() && n.2[np::R_FIG].is_nan()));
 }
 
+/// `dubstep` with Dirt: every reese note carries it, with a gesture, a
+/// pair of vowels and a rate; the notes of four bars have more than
+/// two gestures among them and the four bars come round again, but for
+/// the eighth bar; a note under two sixteenths has a gesture that needs
+/// no time; and nothing else that is played moves at all.
+#[test]
+fn dirt_is_on_every_reese_note_as_a_riff_and_moves_nothing_else() {
+    // (The preset has Dirt since 2027-01-01: at 0 here.)
+    let (off, step) = perf("dubstep", 24, 16, &[("x_bass_dirt", 0.0)]);
+    let (on, _) = perf("dubstep", 24, 16, &[("x_bass_dirt", 0.7)]);
+    let t0 = off.iter().map(|n| n.1).fold(f64::MAX, f64::min);
+    assert_eq!(off.len(), on.len());
+    let mut by_place: std::collections::BTreeMap<(i64, i64), Vec<(i64, i32)>> = Default::default();
+    let (mut layers, mut arts) = (0, std::collections::BTreeSet::new());
+    for (a, b) in off.iter().zip(on.iter()) {
+        assert_eq!((a.0, a.1), (b.0, b.1));
+        if a.0 != voice::HOUSE_BASS {
+            assert!(a.2.iter().zip(b.2.iter()).all(|(x, y)| x.to_bits() == y.to_bits()));
+            continue;
+        }
+        layers += 1;
+        assert!(a.2[np::D_AMT].is_nan() && a.2[np::D_ART].is_nan());
+        assert!((b.2[np::D_AMT] - 0.7).abs() < 1e-6);
+        let (art, vow) = (b.2[np::D_ART] as i32, b.2[np::D_VOW] as i32);
+        assert!((0..6).contains(&art) && (0..4).contains(&vow) && b.2[np::D_RATE] > 0.5);
+        if (b.2[np::DUR] as f64) < 1.5 * step {
+            assert!([0, 3, 4].contains(&art), "a short note has gesture {}", art);
+        }
+        arts.insert(art);
+        let at = ((b.1 - t0) / step).round() as i64;
+        let (bar, st) = (at.div_euclid(16), at.rem_euclid(16));
+        if bar % 8 != 7 {
+            by_place.entry((bar % 4, st)).or_default().push((bar, art * 10 + vow));
+        }
+        for (k, (x, y)) in a.2.iter().zip(b.2.iter()).enumerate() {
+            if ![np::D_AMT, np::D_ART, np::D_VOW, np::D_RATE].contains(&k) {
+                assert_eq!(x.to_bits(), y.to_bits());
+            }
+        }
+    }
+    println!("dubstep, 16 bars: {} reese notes, gestures {:?}", layers, arts);
+    assert!(layers >= 12 && arts.len() >= 3);
+    // (A long note and a short one at the same place may differ: the
+    // short one's gesture is folded into three.)
+    let same = by_place.values().filter(|v| v.len() > 1).filter(|v| v.iter().all(|x| x.1 == v[0].1)).count();
+    let many = by_place.values().filter(|v| v.len() > 1).count();
+    assert!(many >= 3 && same * 10 >= many * 8, "{} of {} places say the same thing each time", same, many);
+    // Without the reese there is no Dirt.
+    let (organ, _) = perf("dubstep", 24, 8, &[("x_bass_dirt", 1.0), ("x_bass_kind", 0.0)]);
+    assert!(organ.iter().filter(|n| n.0 == voice::HOUSE_BASS).all(|n| n.2[np::D_AMT].is_nan()));
+}
+
 /// The score in the sound, a bar-long note against the steady wobble it
 /// replaces at the same Reese movement: it peaks no higher, it has no
 /// more under 110 Hz, and its gaps are gaps: from 500 Hz to 2 kHz the

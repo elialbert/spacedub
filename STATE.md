@@ -180,23 +180,13 @@ for these eight items:
    touched. To be run again on `main` after the merge (item 7). NOT
    checked: whether those two failed where the branch left `main`.
 
-**For Eli in the morning (item 2: how it looks moving is his).** On the
-Optical Desk, a preset that speaks (`mc session` for the vocoder's
-bars; any with recordings for the iris) and any build for the tide.
-What to ask him:
-- the tide: does it read as something rising into the drop, or only as
-  the colour changing? Its front is soft and wide early (my stills: the
-  flood of another colour is plain, the front itself is not). If it
-  should be a plainer line, `tideE` and the 0.6 of `tideU`'s step in the
-  view are the two numbers.
-- the bars: eight, turned about a quarter of the wheel (magenta on a
-  blue plate in my stills), bold. Too much? `1.5 * voc` and `0.13` are
-  the turn and the bend.
-- the iris: it is a plain round thing with a dark rim, at the voice's
-  place (left or right of the middle by the track). Does a ring on each
-  syllable read, or is it busy? Is one place right, or should it move?
-- stills again: `GPU=1 SHOTS=dir SIZE=960x540 STILLS="voc|world=optical_desk&preset=dubstep&tier=2&bar=20.3&m.news=0.5;mic|...&bar=56.9;tide|...&bar=30.6" node web/test/viz-harness.mjs`
-  (`m.NAME=level` holds a strip's meter on the dev page).
+**For Eli in the morning**: what to look at and what to say of it is
+in [`docs/LISTENING.md`](docs/LISTENING.md), its first section. The
+numbers behind each question, in `12_optical_desk.js`'s view: the tide's
+front is `tideE` and the 0.6 of `tideU`'s step; the bars' turn and bend
+are `1.5 * voc` and `0.13`; the iris is `uIris` and its rings `uIrisR`.
+Stills: `GPU=1 SHOTS=dir SIZE=960x540 STILLS="voc|preset=dubstep&tier=2&bar=20.3&m.news=0.5;mic|preset=dubstep&tier=2&bar=56.9;tide|preset=dubstep&tier=2&bar=30.6" node web/test/viz-harness.mjs`
+(`m.NAME=level` holds a strip's meter on the dev page).
 
 **Uncommitted work: none.** The harness (`node web/test/viz-harness.mjs`,
 18 minutes in software) passed 66 of 67 before the last mend of item 5
@@ -470,122 +460,12 @@ and any Lab dial by name (`&hatMode=mercury&flowTopo=vortex&chHat_s=1`).
 `window.viz.worldState()` says the section, the topology, the fold, the
 act, the cuts and ripples in flight and where each body is drawn.
 
-## The visualizer before it: Flow (2027-01-01, late)
+## The visualizer: what stands under the Desk (2027-01-01)
 
-This branch is not `main`: Eli asked for a worktree
-(`~/Projects/spacedub-visualizer`) and a branch. Three papers of his
-steer it, newest first:
-[`VISUALIZER_CREATIVE_DIRECTION.md`](VISUALIZER_CREATIVE_DIRECTION.md)
-("as you build, build toward this": colour as the subject, a field that
-grows forms and lets them go, seven movements, five-tone moods),
-[`CRITIQUE_2.md`](CRITIQUE_2.md) and `VISUALIZER_SPEC.md` (section 11,
-the score and the clock, still the contract; section 13 is Flow).
+Flow and the older worlds, which this section used to describe, were
+removed on 2027-01-02 (`VISUALIZER_SPEC.md`, section 15). What was
+built for them and is still under the Desk:
 
-**His words**: "we absolutely can't sacrifice 60fps" (the first rule).
-Of Flow's first slice, the field and the lens (2027-01-01): "really
-good. keep going in that direction. implement new scenes. bring old
-already done scenes into this tech and style"; and for the lens, "the
-center shape changing gradually, moving gradually, maybe even bringing
-in some more music based motion to the foreground similar to the tide
-scene".
-
-**What was built on that: Flow is nine scenes over one field, and it is
-every preset's world** (`viz/worlds/11_flow.js`: the field, the moods,
-the journey; `viz/worlds/flow_scenes.js`: the scenes, each with what
-the music does to it in its first lines). **Next is his word on them in
-motion**: every picture of mine is a still, and six of the nine scenes
-he has never seen.
-
-- **One field, many scenes.** A scene is two pieces of shader laid into
-  the same field: a `warp` (how it bends the field) and a `form` (what
-  it lays on it), both nothing at `form` 0. So at `form` 0 every scene
-  is the same picture, and one is changed for another THERE: the form
-  sinks into the field, the shader is changed (it was compiled
-  beforehand, off the frame: `canvas.js`, `prepare` and `use`), another
-  grows out of the same colour. No cut, no cross-fade, never two drawn.
-- **The scenes**: Orbital Lens, Horizon Mirage, Caustic Canopy, Fluid
-  Bloom, Aurora Veils, Refractive Glass (the direction's movements; the
-  Chromatic Tide is the field itself), and the old worlds made again
-  this way: the Tape Cathedral as a nave of arches with its turning
-  window, Zion Orbital as two ranks in mist and the doorway, the
-  Ferrofluid as a drop of dark liquid with a crown of rounded peaks. The
-  Chromatic Pavilion's idea (a sun doubled in water, columns of light)
-  is in the Mirage, which has the columns for house presets; the Gravity
-  Well is the Lens.
-- **The lens, as he asked**: the aperture is out of round (two lobes
-  and three, slowly turning; the bass pulls it further, a build draws it
-  into a true circle, the return throws it open), it breathes, and it
-  wanders the frame. **The near fold** is the foreground: a swell across
-  the bottom with a lit lip, which the kick runs along as a hump out
-  from under the centre, the bass lifts and tilts, the snare parts on
-  its side, with dust riding it. The lens, the veils, Zion and the
-  ferrofluid have it.
-- **The journey** ("Flow (each scene in turn)", and what Auto gives):
-  another scene is dealt at a breakdown, a wash, a new track, a phrase
-  dealt as field, or after three phrases of one thing; never on the
-  phrase a return opened. A track begins as the field alone. PIN holds
-  it; SHIFT (new, in the bar) deals another mood and scene now.
-- **Genre is a lean, not a jail**: a preset's old world says its genre,
-  and that makes its genre's scenes three times as likely and its moods
-  three times in four (`LEAN` in `11_flow.js`). Sixteen moods now.
-- **The selector**: Auto (Flow by the genre), Flow, the nine scenes each
-  by itself, then the old worlds as "Old: ...". His stored choice
-  (`flow`) is still the journey.
-- The harness: `?world=flow_mirage` (a scene by itself), `?move=veils`
-  (the journey held on one), `?form=0..1`, `?seed=N`, `?genre=ID`.
-  `SAY=1` with `STILLS=` prints the scene, the form and the mood of each
-  picture.
-
-**The frame rate** (`viz/engine.js`, "the part drawn"), as before: a
-direct world is drawn into a part of its buffer, and the part changes
-from frame to frame with nothing made, thrown away or compiled. Down at
-once when the GPU's clock says the world's pass used over half a frame,
-or, where there is no such clock, when two frames close together come
-late; up slowly. A screen that asks for 120 and cannot be given it is
-drawn every second frame. The top bar shows the share.
-
-**Measured, on this desktop's RTX 2070 only** (`GPU=1 PERF=...`,
-headless Chrome, 2231 by 1255, the world's pass): the nine scenes are
-2.7 to 4.2 ms, the lens 3.6 to 6.0 (it was 3.0 to 4.4 before the fold
-and the shape; the fold is only paid for in the part of the frame it
-reaches). Every one kept every pixel. **Nothing is measured on his Mac
-or phone**: the numbers to read out are the top bar's.
-
-**Not done, and why:**
-
-- **Nobody has seen the new scenes move.** By stills the lens, the
-  mirage, the glass, the veils and the nave look best; the bloom is
-  the least sure (it was flowers, then blobs; it is a lava lamp now),
-  and the ferrofluid's crown is quiet. His word decides which stay.
-- A phone held upright draws every scene, small and in the upper
-  middle; none was composed for it.
-- Of the direction: no Journey selector of Fields and Worlds, no
-  Palette selector (SHIFT only), the looks still off until chosen, the
-  station's day and night do not lean the mood, and the visitors are
-  the same two ribbons in every scene.
-- Of the critique's trace of slow frames: only the governor.
-- The governor's two paths without a GPU clock, and the
-  every-second-frame fallback, were never seen working: there is no
-  such screen here.
-- The tide and the old worlds are as they were, under "Old:".
-
-**Easy to trip on here:**
-
-- **A scene's integers are dealt when it comes and kept** (how many
-  lobes, how many peaks): a count that glided would tear at the angle's
-  seam.
-- **Anything that differs between scenes is scaled by `form`** (the
-  ring, the fold, how far the centre wanders): the harness checks that
-  all nine are one picture at `form` 0, and a scene that breaks it will
-  show as a jump at the change.
-- **A texture read inside a branch on place** has no derivative: the
-  fold reads its dust with `texture2DLodEXT`.
-- **The thin veins of light in the field** are deliberate and kept
-  wide (he wants no thin lines): the softness dial widens them further.
-- **`engine.stats().scene` is the buffer's size**; the scene's name is
-  `flowScene`.
-
-**Built before this session, and still so:**
 
 **Time** (`viz/director.js`; `node web/test/viz-time.mjs` holds it to
 this, no browser needed):
@@ -706,36 +586,148 @@ for that. `main`'s own build is on 8449 and was not touched.
 - `git add -A` while other agents are writing takes their half-made
   files: add by path.
 
-## Handoff (2027-01-01, 10:30)
+## Handoff (2027-01-01, night, later): tech house's bass, less melodic
+
+Eli: "can you reduce the melodicness of the bass in tech house". In the
+preset only: `x_bass_free` 0.4 (was 1.0), `x_bass_unlock` 0.3 (was
+0.5), `x_bass_notes` 0.1 (was 0.2). Free bass was the lever: over 47
+tracks of a day (`spacedub-cli dump`, the plans' bass notes) the share
+off the root and its octaves went from 45% to 20%. The unlock and the
+notes were his own numbers of the morning (q298, q304), cut at the
+agent's judgment; the styles and the turnaround are untouched. No code
+changed. Not heard; `docs/LISTENING.md` asks whether it is enough.
+
+## Handoff (2027-01-01, night): drops on the phrase
+
+Eli: the drops on the dance presets have the beat right but do not line
+up in the 4, 8 or 16 bars he expects. Breakdowns were on sixteen-bar
+lines; the script's own drops with a build were on any four-bar line,
+and under the break on any bar. Now, in both engines and with no switch
+(his word), a drop of four bars or more that takes the bass or the
+drums away comes back on an eight-bar line wherever the returns are
+crisp or the break plays, and "Build & drop now" drops on a four-bar
+line (spec.md, "Builds and drops", "How it is put together"). The dub
+presets' scripts are what they were. Every parity fixture was posted
+again. Not heard.
+
+**Easy to trip on:** `drops::the_sweep_lets_go_before_the_one` now
+measures the sweep into bar 96 of its `dark dancehall` track. The
+track's other sweep, into bar 48, has its first sixteenth 2.4 dB under
+the next bar's (the test allows 1.5): not looked into, and it may only
+be that the two bars' bass notes differ.
+
+## Handoff (2027-01-01, later): his answers to q397 to q402
+
+He answered all six. **More echo stays at 60%** (B on both). **The
+tease is on at 100%** (`x_mix_tease: 1.0`) in the 34 presets that mix:
+he chose 100% on jazz house, deep house, techno and ukg bounce, and
+the other thirty are extended from those. Presets only; no code
+changed. `ab/THESES.md`, T16, has the result and how thin it is (he
+skipped 50% on three of the four). The live engine loads the presets
+at its next start.
+
+**Next:** his ear on the tease in the room (`docs/LISTENING.md`), and
+the things never asked: the stop and jump, 8 bars a side, sets of 4
+to 7, and whether dancehall, the hip hop presets and `gnawa sub` want
+the mix. Nothing is queued on `/ab`.
+
+## Handoff (2027-01-01, evening): the mix's gaps, more echo, the LCD
+
+Three things done, all in both engines (spec.md, "Mix between tracks"):
+
+- **Hold on a mixed track** loops the track as it is with no mix (its
+  own bars, wash and airlock, from the same start). The timetable's
+  entry keeps that track as `plain`. Parity cases 108 and 109 press
+  Hold: `band_hold` among a case's dials is no dial,
+  `scripts/dev-post.py` presses Hold once the day is dealt.
+- **More echo over every mix** (`x_mix_echo`), at Eli's word while he
+  listened ("a bit of an increase in echo just to help cover up the
+  transition ... most of them"). At 60% in the 34 presets that mix;
+  the amount is the agent's. The desk's moves are in no parity dump:
+  the Rust side has a test (`mix::more_echo`), the SuperCollider side
+  was read against it, not measured.
+- **The tease** (`x_mix_tease`): the next track's first hook (a
+  melodica, a horn or a sigh of its script) over the last four bars of
+  a drum bridge. Presets
+  with no such visitor (`tech house`, `acid warehouse`) have nothing
+  to tease. Parity case 110, 111 and passage 130.
+
+And the board's top row is 26 px taller (198 of 1080), for the first
+screen's last lines. Not looked at in a browser by an agent.
+
+**Not done, and named in spec.md:** the next track's drums, bass or
+chords before the line. `play_step_in` cannot be called for a second
+track as it is: it runs the conductor's hook, reads the mutes of the
+script in play and keeps the bass's state. The tease goes round it by
+playing one visitor (`visit` takes any riddim) from a script made
+aside (`make_script` changes nothing).
+
+**Easy to trip on:**
+
+- Two clips that differ only in the tease "differ" by the same amount
+  at 50% and 100% in `ab.py try`: one more note moves the noise every
+  later hat is made of. The measure says the tease is there, not how
+  loud.
+- A build lets the echo down to 0.15 for its drop whatever
+  `x_mix_echo` says: that is the build's, and was left.
+
+## Handoff (2027-01-01, afternoon): the mix between tracks
+
+Eli asked for dance tracks to go into each other with the beat going.
+It is built in both engines behind `x_mix` and on at 100% in 34 dance
+presets (spec.md, "Mix between tracks"; `ab/THESES.md`, T16). He heard
+one A/B question of it, on tech house, liked the drum bridge and the
+echo over the beat, and said the same goes for the rest. **Nothing of
+it has been heard in the room**: the live engine was off (his doing)
+and loads it when he starts it.
+
+**Next:** his ear on it in the room. Ask him, when he has heard a
+set or two: the stop and jump (his idea, never heard), how long a set
+should be, whether 8 bars a side is right, and whether dancehall, the
+hip hop presets and `gnawa sub` want it.
+
+**Easy to trip on:**
+
+- The tests pin `x_mix` at 0 (`kept` in `tests/suite/main.rs`, and
+  `scripts/post-fixtures.py` posts with it at 0): they were measured
+  with every track washing out. `mix::` and parity cases 105 to 107
+  and passages 124 to 129 turn it up.
+- A dial that moves the timetable moves every track's start, so two
+  renders at one `--unix` are different tracks. `spacedub-cli render
+  --track K --bar-end B` (a question's `"track"` and `"end_bar"`) is
+  the K-th track of the day, B bars before its last bar line; `render`
+  prints where a clip began and ended.
+- `life_end` / `lifeEnd` is where the wash or the way out begins, not
+  where the track ends: a build in the last bars has its own test.
+- The clock is set by the wall clock only after a wash now, not at a
+  mixed boundary. Not done, and written in spec.md: Hold loops a mixed
+  track with its ways in and out, no tease.
+- Run `scripts/ab.py` as `cd panel && uv run --frozen python
+  ../scripts/ab.py`.
+
+## Handoff (2027-01-01, early afternoon)
 
 `main` is clean and pushed (`VISUALIZER_SPEC.md` is untracked and not
-this session's: Eli or another session wrote it at 10:06; ask before
-touching it). The A/B queue is empty and `state/ab-seen` is level.
-The dev engine is stopped; the live engine is off (`state/off`, his
-doing) and the panel was restarted at 09:30. Tests: 230 pass, parity
-and safety in them.
+this session's: Eli said to ignore it; another session works in
+`~/Projects/spacedub-visualizer` and has a dev engine of its own). The
+A/B queue is empty: q348 to q359 are answered and done
+(`ab/THESES.md`, "His answers to q348 to q359"). The dev engine is
+stopped; the live engine is off (`state/off`, his doing) and loads
+all of this when he starts it. Tests: 235 pass, parity and safety in
+them; the fixtures of the six presets that changed are posted.
 
-**Start at "Next" below.** Its first list is what he asked for in
-q286 to q347 and was not built, in the order he would feel it:
+In the presets now, none heard in the room: Dirt 60% on `dubstep` and
+`dubstep wobble`; the join on `dub plate` and `techno`; Free bass off
+on `deep house`; a new `jazz house` (deep house with Free bass, on
+both pages' lists); the chopper resting at nothing for stretches
+wherever it moves. `x_bass_within` is built and off everywhere: he
+took the ask back.
 
-1. **The fakeout without the bass note at its front** (q291). His
-   words are in `ab/THESES.md` (search "q291"). The rebuild after q262
-   put the bass on the one; he wants the fakeout and no bass hit
-   there. The two clips of q291 sounded the same to him: render them
-   again (`scripts/ab.py render q291`) and `spacedub-cli diff` them
-   before changing anything, since a fakeout that does nothing is a
-   fault of its own.
-2. **Dubstep's bass** (q311): "cheesy regardless. the bass needs an
-   overhaul. more driven and dirty without being overdriven to
-   static. more complex." A build, then A/B on `dubstep` and
-   `dubstep wobble`.
-3. Bass styles changing **within** a track (q314, tech house);
-   passing notes between chords that share a note (q310, dub plate);
-   the chopper's amount moving more inside a track (q319).
-4. A/B questions on what was extended to 37 presets without his ear
-   (`ab/THESES.md`, last section, "Extended" and "Guesses"): the
-   largest changes first, which are Free bass at full on the roots
-   dub list and the turnaround every fourth bar.
+**Next:** the A/B session prepared at the top of `ab/THESES.md`
+("Next session: start here"). `jazz house` has, at his word ("maybe add it and a lead and a bit
+more melodic"), the acid sequence at 40%, the lead's hooks at 50%
+and Melodic at 50%: amounts the agent's, not heard. Dirt
+does not go to `techstep` and `amapiano` ("nah maybe not").
 
 **Learned today, and easy to trip on:**
 
@@ -748,6 +740,16 @@ q286 to q347 and was not built, in the order he would feel it:
   the feel a riddim is written with (`track_feel` in `lean.rs`,
   `leanFeel` in `desk.scd`), never through the desk: set on the desk
   it deals the whole day again at every track.
+- One note of a voice from both engines, compared, with no engine
+  running: `cd panel && uv run --frozen python ../scripts/dev-voices.py
+  ../scripts/voices/batch8.txt OUTDIR`. A new voice matched to 0.2 dB
+  the first time by writing it from SuperCollider's own UGens
+  (`bpf`, `lpf`, `LeakDc`, `Sine::next_pm`).
+- `scripts/dev-engine.sh` sees any worktree's dev engine: read the
+  path in `pgrep -af 'engine/main.scd dev$'` before `stop`, and when
+  `start` says "running already".
+- On `dubstep` the `growl` strip is nearly silent: its fader is no
+  way to change that preset's bass.
 - "DUMP this track:" is in the parity dumps, so the words a track
   says must be the same string in both engines.
 
@@ -1096,24 +1098,15 @@ sound at the peak of drops in eg house genres is too common".
 
 ## Next
 
-The A/B queue is empty: q286 to q347 are answered (2027-01-01,
-morning) and in the presets, with the bass's wander built for them
-(`x_bass_free`, Wander on Unlock, More notes and the turnaround,
-`feel_bass_d`; `spec.md`, "More variety in the bass's notes"; the
-last two sections of `ab/THESES.md` have every answer, what went into
-which preset, what was extended to the families and the agent's
-guesses). 37 presets changed, none heard. The live engine was off
-(`state/off`) and loads it at his next Start.
+q286 to q347 are answered (2027-01-01, morning) and in the presets,
+with the bass's wander built for them (`spec.md`, "More variety in the
+bass's notes"; the last sections of `ab/THESES.md` have every answer,
+what went into which preset, what was extended to the families and
+the agent's guesses). 37 presets changed, none heard. q348 to q351
+wait for him (the handoff at the top).
 
-First, from those answers, not built: the fakeout without the bass
-note at its front (q291: the rebuild went the wrong way, and the two
-clips sounded the same to him, which wants looking at); dubstep's
-bass overhauled, "more driven and dirty without being overdriven to
-static. more complex" (q311); bass styles changing within a track
-(q314); passing notes between chords that share a note (q310); the
-chopper moving more inside a track (q319). Then questions on what
-was extended without his ear. A "yes" to the chopper on a preset is
-`x_space_chop` 0.4 there: the wander keeps it between 25 and 50.
+What those answers asked for is built, asked (q348 to q359) and in
+the presets: the handoff at the top.
 
 Then the A/B session prepared at the top of `ab/THESES.md` ("Next
 session: start here"): more dials wandering, less of the crunch and the

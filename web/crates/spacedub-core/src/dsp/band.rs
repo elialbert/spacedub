@@ -1444,8 +1444,54 @@ pub struct HouseBass {
     // a held note.
     art: u8,
     sq_cut: Env,
+    // Dirt (`x_bass_dirt`): the reese's place taken by a driven voice that
+    // speaks. How much, which gesture, which pair of vowels, and the
+    // gesture's rate in Hz.
+    dirt: f32,
+    d_art: u8,
+    d_vow: u8,
+    d_rate: f32,
+    d_m: f32,
+    d_osc: [Sine; 6],
+    d_leak: [LeakDc; 2],
+    d_f1: [Biquad; 2],
+    d_f2: [Biquad; 2],
+    d_lo: [Biquad; 2],
+    d_lp: [Biquad; 2],
 }
+/// Dirt's vowels: the first and second formant where the mouth is shut,
+/// and where it is open. (`dirtVowels` in `engine/band.scd`.)
+pub const DIRT_VOWELS: [[f32; 4]; 4] = [[320.0, 800.0, 750.0, 1200.0], [450.0, 850.0, 300.0, 2300.0], [700.0, 1100.0, 520.0, 1850.0], [480.0, 1350.0, 850.0, 1600.0]];
+/// How much of the sub-octave roughens each gesture, and how far each
+/// gesture's level follows its mouth.
+pub const DIRT_ROUGH: [f32; 6] = [0.0, 0.0, 1.0, 0.3, 0.3, 0.0];
+pub const DIRT_PULSE: [f32; 6] = [0.2, 0.5, 0.0, 0.3, 0.3, 0.7];
+pub const DIRT_LEVEL: f32 = 0.36;
 impl HouseBass {
+    /// Dirt: how open the mouth is now, 0 to 1, by the note's gesture:
+    /// 0 out and part of the way back ("yoi"), 1 a wobble in time, 2 held
+    /// and slowly opening (the growl), 3 opening, 4 closing, 5 a stutter
+    /// at twice the wobble's rate.
+    fn dirt_mouth(&self, sr: f32) -> f32 {
+        let t = self.h.k as f32 / sr;
+        let ph = (t / self.hold).min(1.0);
+        let sm = |x: f32| x * x * (3.0 - 2.0 * x);
+        match self.d_art {
+            0 => sm((ph / 0.35).min(1.0)) * (1.0 - 0.6 * sm(clipf((ph - 0.45) / 0.55, 0.0, 1.0))),
+            1 => 0.5 - 0.5 * (std::f32::consts::TAU * self.d_rate * t).cos(),
+            2 => 0.45 + 0.2 * ph,
+            3 => ph * ph,
+            4 => (1.0 - ph) * (1.0 - ph),
+            _ => sm(0.5 - 0.5 * (std::f32::consts::TAU * 2.0 * self.d_rate * t).cos()),
+        }
+    }
+    /// Dirt's three filters for where the mouth is.
+    fn dirt_coefs(&self, sr: f32) -> [Coefs; 3] {
+        let v = DIRT_VOWELS[self.d_vow as usize];
+        let m = self.d_m;
+        [bpf(v[0] * (v[2] / v[0]).powf(m), 0.3, sr), bpf(v[1] * (v[3] / v[1]).powf(m), 0.2, sr), lpf(240.0 + 500.0 * m, sr)]
+    }
+
     /// Where the reese's low-pass is now. At rest it follows the note, as
     /// it did. Moving, it rides from 180 Hz up by as much as three and a
     /// half octaves, over the note: opening, closing, one swell, or a
@@ -1540,6 +1586,20 @@ impl HouseBass {
         self.ans_hp = Biquad::new(hpf(220.0, cx.sr));
         self.hold = hold;
         self.gain = 1.0;
+        self.dirt = if self.kind == 2 { clipf(arg(p[np::D_AMT], 0.0), 0.0, 1.0) } else { 0.0 };
+        if self.dirt > 0.0 {
+            self.d_art = clipf(arg(p[np::D_ART], 0.0).round(), 0.0, 5.0) as u8;
+            self.d_vow = clipf(arg(p[np::D_VOW], 0.0).round(), 0.0, 3.0) as u8;
+            self.d_rate = arg(p[np::D_RATE], 2.0);
+            self.d_m = self.dirt_mouth(cx.sr);
+            self.d_osc = [Sine::new(0.0); 6];
+            self.d_leak = [LeakDc::new(0.995, cx.sr); 2];
+            let c = self.dirt_coefs(cx.sr);
+            self.d_f1 = [Biquad::new(c[0]); 2];
+            self.d_f2 = [Biquad::new(c[1]); 2];
+            self.d_lo = [Biquad::new(c[2]); 2];
+            self.d_lp = [Biquad::new(lpf(5200.0 * self.dark, cx.sr)); 2];
+        }
         if self.kind == 2 {
             let c = rlpf(self.reese_cut(cx.sr), self.reese_rq(), cx.sr);
             self.rl_l = Biquad::new(c);
@@ -1551,7 +1611,9 @@ impl HouseBass {
         self.hp2l = Biquad::new(hp);
         self.hp2r = Biquad::new(hp);
         // (The square articulated takes less of the crunch.)
-        let crunch = arg(p[np::CRUNCH], 0.0) * if self.art > 0 { 0.15 } else { 0.5 };
+        // (And so does Dirt, which has its own drive: held samples on
+        // top of it are the static he did not want.)
+        let crunch = arg(p[np::CRUNCH], 0.0) * if self.art > 0 { 0.15 } else if self.dirt > 0.0 { 0.2 } else { 0.5 };
         self.cl = Crunch::new(crunch, 4000.0, cx.sr);
         self.cr = Crunch::new(crunch, 4000.0, cx.sr);
         self.amp = arg(p[np::AMP], 1.0);
@@ -1562,7 +1624,17 @@ impl HouseBass {
         for i in std::mem::take(&mut self.h.wait)..SUB {
             if self.h.k % SUB as u64 == 0 {
                 self.fnow = (self.line.next() * (1.0 - self.tail * 0.06 * self.bend.next(kr))).max(lo_f);
-                if self.kind == 2 && self.h.k > 0 {
+                if self.dirt > 0.0 {
+                    if self.h.k > 0 {
+                        self.d_m = self.dirt_mouth(cx.sr);
+                        let c = self.dirt_coefs(cx.sr);
+                        for j in 0..2 {
+                            self.d_f1[j].target(c[0]);
+                            self.d_f2[j].target(c[1]);
+                            self.d_lo[j].target(c[2]);
+                        }
+                    }
+                } else if self.kind == 2 && self.h.k > 0 {
                     let c = rlpf(self.reese_cut(cx.sr), self.reese_rq(), cx.sr);
                     self.rl_l.target(c);
                     self.rl_r.target(c);
@@ -1624,6 +1696,31 @@ impl HouseBass {
                     }
                     let v = v * LOG_LEVEL;
                     (v, v)
+                }
+                // (Dirt: two sines, the note and its octave, a hair apart
+                // on the two sides and bent by a third at the note, more
+                // as the mouth opens and roughened by the octave below;
+                // driven to one side; through two formants that move with
+                // the mouth and a low-pass for its chest; driven again,
+                // and its top taken off at 5.2 kHz so that the drive is
+                // grit and not hiss.)
+                _ if self.dirt > 0.0 => {
+                    let (d, m, a) = (self.dirt, self.d_m, self.d_art as usize);
+                    let md = self.d_osc[0].next(f, cx.isr);
+                    let sub = self.d_osc[1].next(f * 0.5, cx.isr);
+                    let idx = (0.8 + 2.2 * d) * (0.3 + 0.7 * m) * (1.0 + DIRT_ROUGH[a] * 0.6 * sub);
+                    let pm = md * idx;
+                    let lvl = (1.0 - DIRT_PULSE[a] * (1.0 - m)) * DIRT_LEVEL;
+                    let mut o = [0.0f32; 2];
+                    for j in 0..2 {
+                        let fj = f * if j == 0 { 0.996 } else { 1.004 };
+                        let car = self.d_osc[2 + j * 2].next_pm(fj, pm, cx.isr) + self.d_osc[3 + j * 2].next_pm(fj * 2.0, pm * 0.6, cx.isr) * 0.5;
+                        let t = (car * (1.0 + 3.0 * d)).tanh();
+                        let y = self.d_leak[j].next(t + 0.25 * t * t);
+                        let filt = self.d_f1[j].next(y) * 1.6 + self.d_f2[j].next(y) * 1.2 + self.d_lo[j].next(y) * 0.6;
+                        o[j] = self.d_lp[j].next((filt * (1.5 + 3.5 * d)).tanh()) * lvl;
+                    }
+                    (o[0], o[1])
                 }
                 _ => {
                     let s_lo = self.saws[0].next(f * 0.989, cx.isr);

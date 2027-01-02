@@ -49,6 +49,11 @@ pub enum GType {
     /// A relay's part that always plays waits here (`x_relay_wide`; `val`
     /// 1 the acid line, 2 the vocoder as an instrument).
     Hold,
+    /// Mix (`x_mix`): the way out of a track into the next with the band
+    /// going, and the way in from the one before. `val` is the kind
+    /// (`Mix` in riddim.rs).
+    MixOut,
+    MixIn,
 }
 impl GType {
     pub fn name(self) -> &'static str {
@@ -79,6 +84,8 @@ impl GType {
             GType::Ride => "ride",
             GType::Flip => "flip",
             GType::Hold => "hold",
+            GType::MixOut => "mixout",
+            GType::MixIn => "mixin",
         }
     }
 }
@@ -136,6 +143,9 @@ pub struct CondState {
     pub restoring: BTreeMap<usize, f64>,
     /// The lean from outside, as it stood when the script was written.
     pub lean_snap: (f64, f64, f64),
+    /// The tease (`x_mix_tease`): the track after the one the script is
+    /// of, where its hook is heard before the line. See `tease_into`.
+    pub tease_next: Option<Rc<Riddim>>,
     /// Lose the gestures the SuperCollider conductor loses (`make_script`).
     pub sc_array_quirk: bool,
     /// The builds asked for by hand ("Build & drop now").
@@ -306,6 +316,53 @@ struct Target {
     voices: Vec<&'static str>,
     flavor: usize,
     intro: bool,
+    /// The build out of a track into the next, or the drop a track
+    /// begins on (`x_mix`): never the track's main drop, always a full
+    /// build.
+    mix: bool,
+}
+
+/// The visitors that play notes: out where a mix has nothing pitched.
+const PITCHED: [&str; 5] = ["melodica", "sigh", "siren", "horn", "drone"];
+const MIX_NAMES: [&str; 5] = ["", "drum bridge", "build and drop", "echo over the beat", "stop and jump"];
+
+/// The visitors whose first hook of the next track a drum bridge can
+/// tease (`x_mix_tease`): the ones that play a tune of the track's own.
+const TEASED: [&str; 3] = ["melodica", "horn", "sigh"];
+
+/// Where the tease begins in a way out: its last four bars, or its last
+/// half where it has fewer than eight.
+pub fn tease_from(g: &Gesture) -> i64 {
+    g.to - ((g.to - g.from).div_euclid(32).clamp(1, 4) * 16)
+}
+
+/// Whether a mix's gesture has a strip cut at step n (`x_mix`).
+///   The drum bridge: on the way out the bass is gone at once and the
+/// chords after two bars (they are thrown into the echo for those two),
+/// so that the last bars are the drums and the hand drums alone, in no
+/// key; on the way in the drums are there from the one, the chords from
+/// half way and the bass at the end.
+///   The echo over the beat: on the way out the bass leaves half way and
+/// the chords at three quarters, into an echo that is held; on the way in
+/// nothing pitched plays until the echo has been let down.
+///   The stop and jump: the last half bar is silence with the echo
+/// ringing in it.
+///   (Build and drop is a build: `build_info` has its cuts.)
+///   (The tease, `x_mix_tease`: in the bridge's last bars the strip of
+/// the next track's hook is let through.)
+fn mix_mute(g: &Gesture, voice: &str, n: i64) -> bool {
+    let x = (n - g.from) as f64 / ((g.to - g.from).max(1)) as f64;
+    let bass = BASSES.contains(&voice);
+    let tune = CHORDS.contains(&voice) || PITCHED.contains(&voice);
+    let teased = g.voice == Some(voice) && n >= tease_from(g);
+    match (g.typ, g.val as u8) {
+        (GType::MixOut, 1) => bass || (PITCHED.contains(&voice) && !teased) || (CHORDS.contains(&voice) && (n - g.from) >= 32),
+        (GType::MixOut, 3) => (bass && x >= 0.5) || (tune && x >= 0.75),
+        (GType::MixOut, 4) => (g.to - n) <= 8,
+        (GType::MixIn, 1) => bass || (tune && x < 0.5),
+        (GType::MixIn, 3) => bass || tune,
+        _ => false,
+    }
 }
 
 /// The track's main drop, of its targets: the step the band is back on.
@@ -387,7 +444,8 @@ pub fn key_fit(root: i32, low: i32, i: usize) -> Option<i32> {
 /// from there on.
 pub fn life_end(r: &Riddim) -> i64 {
     let total = r.bars - r.airlock;
-    (total - 8.min(total.div_euclid(4))) * 16
+    // (Or the way out into the next track, `x_mix`, where the wash was.)
+    (total - r.mix_out.map_or(8, |m| m.bars).min(total.div_euclid(4))) * 16
 }
 impl Default for CondState {
     fn default() -> Self {
@@ -403,6 +461,7 @@ impl Default for CondState {
             base: BTreeMap::new(),
             restoring: BTreeMap::new(),
             lean_snap: (0.0, 0.0, 0.0),
+            tease_next: None,
             sc_array_quirk: SC_ARRAY_QUIRK,
             manual_builds: vec![],
         }
@@ -567,7 +626,12 @@ impl Controller {
         let mut out: Vec<Gesture> = Vec::new();
         let mut rnd = Rng::new((s_seed * 7.0) + 101.0);
         let total = r.bars - r.airlock;
-        let wash_bars = 8.min(total.div_euclid(4));
+        // (Mix, `x_mix`: the bars of the way out are where the wash was,
+        // and the script keeps out of them as it kept out of the wash.)
+        let wash_bars = match r.mix_out {
+            Some(m) => m.bars.min(total.div_euclid(4)),
+            None => 8.min(total.div_euclid(4)),
+        };
         let wash_start = total - wash_bars;
         let mut drop_end: i64 = 0;
         let (mut cool_strike, mut cool_runaway, mut cool_smear, mut cool_sweep) = (0i64, 0i64, 0i64, 0i64);
@@ -626,6 +690,8 @@ impl Controller {
         // (The MC's fast cadence by itself, `x_mc_fast`: from half way the
         // lines come as close together as under the dembow.)
         let x_dh = self.get("x_dancehall") > 0.5 || self.get("x_mc_fast") >= 0.5;
+        // Drops on the phrase: see the arrangement, below.
+        let x_phrase = x_tight || self.get("x_break") > 0.0;
         let mut bar0: i64 = 0;
         let mut cap = usize::MAX;
 
@@ -703,7 +769,10 @@ impl Controller {
         };
 
         // Arrive: the echo of the riddim before is still turning.
-        out.push(gesture(GType::Arrive, "arrive", 0, stp(4.min(wash_start), 0)));
+        // (Not after a mix: there was no airlock, and the way in is its own.)
+        if r.mix_in.is_none() {
+            out.push(gesture(GType::Arrive, "arrive", 0, stp(4.min(wash_start), 0)));
+        }
 
         while bar0 < wash_start {
             let v = self.vars_at(r, start, bar0);
@@ -730,6 +799,16 @@ impl Controller {
                     if typ == "subout" {
                         from = bar0;
                         len = if x_tight { pick(&mut rnd, &[4, 4, 4, 8, 8]) } else { pick(&mut rnd, &[5, 6, 6, 9, 10]) };
+                    }
+                    // On the phrase: where the returns are crisp or the
+                    // break plays (the dance presets), a drop of four bars
+                    // or more that takes the bass or the drums away comes
+                    // back on an eight-bar line, which is where the plan's
+                    // blocks change. From a line it is eight bars long;
+                    // from the middle of a block four, or twelve where
+                    // nine or ten were drawn. No number is drawn for it.
+                    if x_phrase && len >= 4 && ["bassdrop", "bassroom", "drumsonly", "subout"].contains(&typ) {
+                        len = if from.rem_euclid(8) == 0 { 8 } else if len >= 9 { 12 } else { 4 };
                     }
                     let who: Vec<&'static str> = match typ {
                         "bassdrop" => BASSES.to_vec(),
@@ -1532,7 +1611,7 @@ impl Controller {
         // bars after, are taken out.
         {
             let x_in = self.get("x_intro");
-            if x_in > 0.0 && total >= 48 {
+            if x_in > 0.0 && total >= 48 && r.mix_in.is_none() {
                 let mut len: i64 = if x_in < 0.35 { 4 } else if x_in < 0.75 || total < 96 { 8 } else { 16 };
                 let first_bd = out.iter().filter(|g| g.typ == GType::Breakdown).map(|g| g.from).min();
                 while len >= 4 && first_bd.map(|f| f < stp(len + 8, 0)).unwrap_or(false) {
@@ -1563,7 +1642,7 @@ impl Controller {
         // breakdown or its peak.
         {
             let x_out = self.get("x_outro");
-            if x_out > 0.0 && total >= 64 {
+            if x_out > 0.0 && total >= 64 && r.mix_out.is_none() {
                 let mut len: i64 = if x_out >= 0.75 && total >= 96 { 16 } else { 8 };
                 let busy = |out: &[Gesture], len: i64| out.iter().any(|g| (g.typ == GType::Breakdown || g.typ == GType::Peak) && g.to > stp(wash_start - len, 0));
                 if len == 16 && busy(&out, len) {
@@ -1982,8 +2061,26 @@ impl Controller {
 
         // Wash out, then the airlock: the band is gone and the echo is left
         // turning until the next riddim comes in under it.
-        out.push(gesture(GType::Wash, "washout", stp(wash_start, 0), stp(total, 0)));
-        out.push(gesture(GType::Airlock, "airlock", stp(total, 0), stp(r.bars, 0)));
+        // Mix (`x_mix`): in place of them, the way out into the next track
+        // with the band going; and at the top, the way in from the last.
+        match r.mix_out {
+            Some(m) => {
+                let mut g = gesture(GType::MixOut, &format!("mix out: {}", MIX_NAMES[(m.kind as usize).min(4)]), stp(wash_start, 0), stp(total, 0));
+                g.val = m.kind as f64;
+                out.push(g);
+            }
+            None => {
+                out.push(gesture(GType::Wash, "washout", stp(wash_start, 0), stp(total, 0)));
+                out.push(gesture(GType::Airlock, "airlock", stp(total, 0), stp(r.bars, 0)));
+            }
+        }
+        if let Some(m) = r.mix_in {
+            // (The echo is let down over half the bars; the rest take all.)
+            let len = (if m.kind == 3 { m.bars / 2 } else { m.bars }).min(wash_start).max(1);
+            let mut g = gesture(GType::MixIn, &format!("mix in: {}", MIX_NAMES[(m.kind as usize).min(4)]), 0, stp(len, 0));
+            g.val = m.kind as f64;
+            out.push(g);
+        }
         out.truncate(cap);
         for g in out.iter_mut() {
             if g.id == 0 {
@@ -2015,12 +2112,30 @@ impl Controller {
         let any = raw.iter().any(|x| *x > 0.0);
         let auto = self.auto();
         let xd = self.get("x_dub_build");
-        let has_bd = || self.cond.script.iter().any(|g| g.typ == GType::Breakdown);
+        let has_bd = || self.cond.script.iter().any(|g| g.typ == GType::Breakdown || ((g.typ == GType::MixOut && g.val == 2.0) || (g.typ == GType::MixIn && (g.val == 2.0 || g.val == 4.0))));
         if self.cond.manual_builds.is_empty() && (!auto || (!any && !has_bd())) {
             return BuildInfo::default();
         }
         let life = life_end(r);
-        let cands: Vec<Target> = if n < life { self.targets(&self.cond.script, r, true) } else { vec![] };
+        let mut cands: Vec<Target> = if n < life { self.targets(&self.cond.script, r, true) } else { vec![] };
+        let main_to = main_of(&cands, life, self.get("x_arc") >= 0.5);
+        // Mix (`x_mix`): build and drop is a build out of this track's
+        // last bars whose drop is the next track's first step, and that
+        // track (and one come into by a stop and jump) begins on a drop
+        // with its peak. The kick plays through the build: the beat does
+        // not stop. With every build dial at rest they are the builds a
+        // hand's button plays.
+        // (The way out is after the track's life: where the wash was.)
+        if n < (r.bars - r.airlock) * 16 && auto {
+            for g in self.cond.script.iter() {
+                if g.typ == GType::MixOut && g.val == 2.0 {
+                    cands.insert(0, Target { from: g.from, to: g.to, build_from: (g.to - 64).max(g.from), peak_to: g.to, is_floor: true, manual: false, demo: !any, voices: BASSES.to_vec(), flavor: 0, intro: false, mix: true });
+                }
+                if g.typ == GType::MixIn && (g.val == 2.0 || g.val == 4.0) {
+                    cands.insert(0, Target { from: -(g.to - g.from), to: 0, build_from: -64, peak_to: 128.min(life), is_floor: true, manual: false, demo: !any, voices: BASSES.to_vec(), flavor: 0, intro: false, mix: true });
+                }
+            }
+        }
         let t = cands.iter().find(|c| n >= c.from && n < c.to).or_else(|| cands.iter().find(|c| n >= c.to && n < c.peak_to));
         let t_drop = cands.iter().find(|c| c.to == n);
         let Some(c) = t.or(t_drop) else { return BuildInfo::default() };
@@ -2038,7 +2153,7 @@ impl Controller {
         // build at half its depth, no climbing tone, a breath of half a
         // beat with nothing alone in it; and in the sequencer the roll
         // without its ending, the noise riser and the crash down.
-        let main = c.manual || (!c.intro && main_of(&cands, life, self.get("x_arc") >= 0.5) == Some(c.to));
+        let main = c.manual || c.mix || (!c.intro && main_to == Some(c.to));
         let x_once = self.get("x_once");
         let small = !main && x_once > 0.0 && ((hb * 47.9) % 1.0) < x_once;
         if small {
@@ -2133,19 +2248,19 @@ impl Controller {
         let mut cands: Vec<Target> = Vec::new();
         if with_manual {
             for m in &self.cond.manual_builds {
-                cands.push(Target { from: m.from, to: m.to, build_from: m.from, peak_to: (m.to + 128).min(life), is_floor: true, manual: true, demo: m.demo, voices: FLOOR.to_vec(), flavor: 0, intro: false });
+                cands.push(Target { from: m.from, to: m.to, build_from: m.to - 64, peak_to: (m.to + 128).min(life), is_floor: true, manual: true, demo: m.demo, voices: FLOOR.to_vec(), flavor: 0, intro: false, mix: false });
             }
         }
         if self.auto() {
             let bds: Vec<&Gesture> = script.iter().filter(|g| g.typ == GType::Breakdown).collect();
             for g in &bds {
-                cands.push(Target { from: g.from, to: g.to, build_from: g.build_from.unwrap_or(g.from), peak_to: (g.to + 256).min(life), is_floor: true, manual: false, demo: false, voices: g.voices.clone(), flavor: g.flavor, intro: false });
+                cands.push(Target { from: g.from, to: g.to, build_from: g.build_from.unwrap_or(g.from), peak_to: (g.to + 256).min(life), is_floor: true, manual: false, demo: false, voices: g.voices.clone(), flavor: g.flavor, intro: false, mix: false });
             }
             if any {
                 for g in script.iter().filter(|g| g.typ == GType::Mute && secs.contains(&g.name.as_str()) && (g.to - g.from) >= 64) {
                     // (Not within sixteen bars of a breakdown.)
                     if g.to < life && bds.iter().all(|b| g.to <= (b.from - 256) || g.from >= (b.to + 256)) {
-                        cands.push(Target { from: g.from, to: g.to, build_from: g.to - 64, peak_to: if raw[4] > 0.0 { (g.to + 128).min(life) } else { g.to }, is_floor: false, manual: false, demo: false, voices: vec![], flavor: 0, intro: g.name == "intro" });
+                        cands.push(Target { from: g.from, to: g.to, build_from: g.to - 64, peak_to: if raw[4] > 0.0 { (g.to + 128).min(life) } else { g.to }, is_floor: false, manual: false, demo: false, voices: vec![], flavor: 0, intro: g.name == "intro", mix: false });
                     }
                 }
             }
@@ -2449,17 +2564,21 @@ impl Controller {
         self.build_info(r, n)
     }
 
-    /// "Build & drop now": four bars of breakdown and build from the next
-    /// bar line, the breath, the drop, and eight bars of peak. With every
+    /// "Build & drop now": a breakdown from the next bar line, four bars
+    /// of build, the breath, the drop on a four-bar line, and eight bars
+    /// of peak. With every
     /// build dial at rest it plays a build of its own (see `build_info`).
     /// Not where one is already going, nor into the wash.
     pub fn cond_build_now(&mut self, x: f64) {
         if x > 0.5 && self.seq.running {
             let Some(r) = self.seq.riddim.clone() else { return };
             let from = ((self.seq.next_step + 1) as f64 / 16.0).ceil() as i64 * 16;
-            if (from + 64) <= life_end(&r) && self.cond.manual_builds.iter().all(|m| from >= (m.to + 128)) {
+            // The drop is on a four-bar line: the first that leaves the
+            // build its four bars, so the floor is out for four to seven.
+            let to = ((from + 64) as f64 / 64.0).ceil() as i64 * 64;
+            if to <= life_end(&r) && self.cond.manual_builds.iter().all(|m| from >= (m.to + 128)) {
                 let demo = ["x_snare_build", "x_build_filter", "x_pitch_riser", "x_riser", "x_drop_gap"].iter().all(|k| self.get(k) <= 0.0);
-                self.cond.manual_builds.push(ManualBuild { from, to: from + 64, demo });
+                self.cond.manual_builds.push(ManualBuild { from, to, demo });
             }
         }
     }
@@ -2485,6 +2604,16 @@ impl Controller {
     /// A dial a hand has up: under a twentieth it is off, and stays off.
     fn wander_on(&self, key: &str) -> bool {
         self.base_of(key) >= 0.05
+    }
+
+    /// Where the conductor wants a control at a step of the riddim the
+    /// sequencer has (for tests).
+    pub fn want_at(&mut self, key: &str, n: i64) -> f64 {
+        let r = self.seq.riddim.clone().unwrap();
+        let start = self.seq.riddim_start;
+        self.ensure(&r, start);
+        let id = self.desk.id(key);
+        self.desired(&r, start, n).get(&id).copied().unwrap_or(f64::NAN)
     }
 
     /// Every control the conductor plays, and what it should be at step n.
@@ -2726,6 +2855,91 @@ impl Controller {
                     let cur = out[&fb];
                     out.insert(fb, round_to(lerp(0.94, cur, x * x), 0.02));
                 }
+                // Mix (`x_mix`): the cuts are `mix_mute`'s. Besides them:
+                GType::MixOut | GType::MixIn => {
+                    for vc in BAND {
+                        if mix_mute(g, vc, n) {
+                            out.insert(id(self, &format!("{}.mute", vc)), 1.0);
+                        }
+                    }
+                    let left = g.to - n;
+                    let fb_was = out[&fb];
+                    match (g.typ, g.val as u8) {
+                        // The bridge: the chords go into the echo for
+                        // their two bars, and over the second half the
+                        // mix's high-pass climbs to 300 Hz. It lets go a
+                        // step before the next track's first, which is
+                        // the time the filter takes to come down.
+                        (GType::MixOut, 1) => {
+                            if (n - g.from) < 32 {
+                                for k in ["stab.throw_echo", "skank.throw_echo"] {
+                                    out.insert(id(self, k), 1.0);
+                                }
+                            }
+                            if x >= 0.5 && left > 1 {
+                                out.insert(sweep, round_to(60.0 * 5f64.powf(((x - 0.5) * 2.0).powf(1.35)), 1.0));
+                            }
+                        }
+                        // The echo over the beat: what plays a tune goes
+                        // further into the returns and the echo is held,
+                        // as in the wash; the drums stay dry and play on.
+                        (GType::MixOut, 3) => {
+                            for (i, sid) in send_ids.iter().enumerate() {
+                                if !SEND_KEYS[i].0.starts_with("snare") && !SEND_KEYS[i].0.starts_with("hat") {
+                                    let cur = out[sid];
+                                    out.insert(*sid, round_to(lerp(cur, -8.0, (x * 2.0).min(1.0)), 1.0));
+                                }
+                            }
+                            let cur = out[&fb];
+                            out.insert(fb, round_to(lerp(cur, cur.max(0.9), (x * 2.0).min(1.0)), 0.02));
+                        }
+                        // And let down under the next track's drums.
+                        (GType::MixIn, 3) => {
+                            let cur = out[&fb];
+                            out.insert(fb, round_to(lerp(0.9, cur, x * x), 0.02));
+                        }
+                        // The stop and jump: the high-pass climbs to 500 Hz
+                        // over the two bars before the stop, the last beat
+                        // before it is thrown into the echo, and the echo
+                        // rings through the half bar of silence.
+                        (GType::MixOut, 4) => {
+                            if left > 8 && left <= 40 {
+                                out.insert(sweep, round_to(60.0 * (500f64 / 60.0).powf(((40 - left) as f64 / 32.0).powf(1.35)), 1.0));
+                            }
+                            if left > 8 && left <= 12 {
+                                for k in ["snare.throw_echo", "stab.throw_echo", "skank.throw_echo"] {
+                                    out.insert(id(self, k), 1.0);
+                                }
+                            }
+                            if left <= 12 {
+                                let cur = out[&fb];
+                                out.insert(fb, cur.max(0.8));
+                            }
+                        }
+                        _ => {}
+                    }
+                    // More echo over a mix (`x_mix_echo`; Eli, 2027-01-01:
+                    // "a bit of an increase in echo just to help cover up
+                    // the transition"), whatever its kind. On the way out
+                    // the echo's feedback climbs over the first half to
+                    // 0.55 at the least and 0.9 at the most, and the last
+                    // beat's snare and hat are thrown into it (from half
+                    // the dial, the last beat of every fourth bar too); on
+                    // the way in it is let down under the next track.
+                    let x_echo = self.get("x_mix_echo").clamp(0.0, 1.0);
+                    if x_echo > 0.0 {
+                        let top = fb_was.max(0.55 + (0.35 * x_echo));
+                        let lift = if g.typ == GType::MixOut { lerp(fb_was, top, (x * 2.0).min(1.0)) } else { lerp(top, fb_was, x * x) };
+                        let cur = out[&fb];
+                        out.insert(fb, cur.max(round_to(lift, 0.02)));
+                        let last_beat = left <= 4 || (x_echo >= 0.5 && (n - g.from).rem_euclid(64) >= 60);
+                        if g.typ == GType::MixOut && g.val as u8 != 4 && last_beat {
+                            for k in ["snare.throw_echo", "hat.throw_echo"] {
+                                out.insert(id(self, k), 1.0);
+                            }
+                        }
+                    }
+                }
                 // The band is out and the echo carries what the wash left,
                 // into the chamber and across the gap. It never goes quiet.
                 GType::Airlock => {
@@ -2876,6 +3090,12 @@ impl Controller {
             round_to(self.get("feel_sparse"), 0.05),
         ];
         key.extend(r.feel.unwrap_or([-1.0; 25]));
+        for m in [r.mix_in, r.mix_out] {
+            key.extend(match m {
+                Some(m) => [m.kind as f64, m.bars as f64, m.bpm, if m.glide { 1.0 } else { 0.0 }],
+                None => [0.0; 4],
+            });
+        }
         for k in ["x_bass_throw", "x_kick_throw", "x_strip_sweep", "x_recede", "x_causal", "x_news_drops", "x_melodica", "x_perc", "x_sigh", "x_siren", "x_brake", "x_versions", "x_horn", "x_freeze", "x_drone", "x_stutter", "x_aux_catch", "x_mc", "x_mic_more", "x_tight_drops", "x_triplets", "x_house_chords", "x_riff_busy", "x_breakdown", "x_break", "x_break_double", "x_break_kind", "x_break_chop", "x_rave", "x_mc_fast", "x_break_set", "x_mic_inst", "x_sit_out", "x_horn_alone", "x_spotlight", "x_relay", "x_volume_story", "x_plot_twist"] {
             key.push(round_to(self.get(k), 0.02));
         }
@@ -2901,10 +3121,15 @@ impl Controller {
         } else {
             key.push(0.0);
         }
+        // (The tease: whether it is up, which is written into the script.
+        // How loud is read as it plays.)
+        key.push(if self.get("x_mix_tease") > 0.0 { 1.0 } else { 0.0 });
         if Some(&key) != self.cond.script_key.as_ref() {
             // The lean is read here and held for the life of the script.
             self.cond.lean_snap = if self.get("lean_on") > 0.5 { (self.get("lean_density"), self.get("lean_wetness"), self.get("lean_tension")) } else { (0.0, 0.0, 0.0) };
-            self.cond.script = Rc::new(self.make_script(r, start));
+            let mut script = self.make_script(r, start);
+            self.cond.tease_next = self.tease_into(&mut script, r, start);
+            self.cond.script = Rc::new(script);
             self.cond.script_key = Some(key);
         }
     }
@@ -3080,11 +3305,51 @@ impl Controller {
             let x = (n - g.from) as f64 / ((g.to - g.from).max(1)) as f64;
             match g.typ {
                 GType::Mute => g.voices.iter().any(|v| *v == voice),
+                GType::MixOut | GType::MixIn => mix_mute(g, voice, n),
                 GType::Wash => x >= 1.0 - (0.25 * self.get("feel_gap").clamp(0.0, 1.0)) || (x >= 0.5 && ["bass", "growl", "mid", "kick"].contains(&voice)),
                 GType::Airlock => true,
                 _ => false,
             }
         })
+    }
+
+    /// The tease (`x_mix_tease`; spec.md, "Mix between tracks"): where a
+    /// track leaves by a drum bridge, the next track's first hook (the
+    /// first reveal of its script that is a melodica, a horn or a sigh,
+    /// and two bars or more) is written on the way out: which voice, its
+    /// `a`, and the step of the next track it begins on (the gesture's
+    /// `b`). The sequencer plays it over the bridge's last bars
+    /// (`tease_from`) from the next track's own record, in its key, and
+    /// `mix_mute` lets that voice's strip through there. Answers the next
+    /// track, or None where nothing is teased: the dial at rest, another
+    /// kind of mix, a next track with no such visitor.
+    pub fn tease_into(&mut self, script: &mut [Gesture], r: &Riddim, start: f64) -> Option<Rc<Riddim>> {
+        if self.get("x_mix_tease") <= 0.0 || !r.mix_out.is_some_and(|m| m.kind == 1) {
+            return None;
+        }
+        let end = start + r.seconds();
+        let e = self.find(end + 1.0);
+        if e.riddim.mix_in.is_none() || (e.start - end).abs() > 0.5 {
+            return None;
+        }
+        let theirs = self.make_script(&e.riddim, e.start);
+        let hook = theirs.iter().filter(|g| g.typ == GType::Reveal && g.voice.is_some_and(|v| TEASED.contains(&v)) && (g.to - g.from) >= 32).min_by_key(|g| (g.from, g.id))?;
+        let g = script.iter_mut().find(|g| g.typ == GType::MixOut)?;
+        g.voice = hook.voice;
+        g.a = hook.a;
+        g.b = Some(hook.from as f64);
+        g.name = format!("{}, and the next track's {}", g.name, hook.voice.unwrap_or(""));
+        Some(e.riddim.clone())
+    }
+    /// The tease at step n: the way out that has one, where n is in its
+    /// bars, and the next track.
+    pub fn tease_at(&self, n: i64) -> Option<(Gesture, Rc<Riddim>)> {
+        if !self.auto() || self.get("x_mix_tease") <= 0.0 {
+            return None;
+        }
+        let next = self.cond.tease_next.clone()?;
+        let g = self.cond.script.iter().find(|g| g.typ == GType::MixOut && g.voice.is_some() && n >= tease_from(g) && n < g.to)?;
+        Some((g.clone(), next))
     }
 
     /// The script for the riddim in play, without playing the desk.
@@ -3293,7 +3558,8 @@ impl Controller {
         // (Between tracks: the riddim's lean goes on the desk for the dump,
         // as it does when the riddim starts, and is posted at the end.)
         self.riddim_dials(&pick, true, false);
-        let sc = self.make_script(&r, pick.start);
+        let mut sc = self.make_script(&r, pick.start);
+        self.tease_into(&mut sc, &r, pick.start);
         let mut out = Vec::new();
         let fmt = |pat: Option<&Pattern>, w: usize| -> String {
             match pat {

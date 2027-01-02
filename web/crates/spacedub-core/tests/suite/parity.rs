@@ -210,6 +210,21 @@ const CASES: &[Case] = &[
     Case { n: 99, preset: "techno", unix: 1798315200.0, sets: &[("x_relay", 1.0), ("x_relay_wide", 1.0), ("x_seq", 0.8)], station: None },
     Case { n: 100, preset: "techno", unix: 1798315200.0, sets: &[("x_relay", 1.0), ("x_relay_wide", 1.0), ("x_seq", 0.0), ("x_vocode_inst", 0.5)], station: None },
     Case { n: 101, preset: "acid throat", unix: 1798329600.0, sets: &[("x_relay", 1.0), ("x_relay_wide", 1.0)], station: None },
+    // Styles inside a track and the join across a bar line.
+    Case { n: 102, preset: "tech house", unix: 1798315200.0, sets: &[("x_bass_within", 1.0), ("x_bass_join", 1.0)], station: None },
+    Case { n: 103, preset: "dub plate", unix: 1798401600.0, sets: &[("x_bass_within", 0.5), ("x_bass_join", 0.5), ("x_chords_more", 1.0)], station: None },
+    Case { n: 104, preset: "techno", unix: 1798322400.0, sets: &[("x_bass_within", 1.0), ("x_bass_join", 1.0), ("x_bass_notes", 0.0)], station: None },
+    // Mix between tracks (`x_mix`): the day in sets, the planner's kinds,
+    // a track that is come into and left, and the stop and jump.
+    Case { n: 105, preset: "tech house", unix: 1798315200.0, sets: &[("x_mix", 1.0)], station: None },
+    Case { n: 106, preset: "techno", unix: 1798322400.0, sets: &[("x_mix", 1.0), ("x_mix_glide", 3.0)], station: None },
+    Case { n: 107, preset: "tech house", unix: 1798315500.0, sets: &[("x_mix", 1.0), ("x_mix_kind", 2.0), ("x_mix_bars", 16.0)], station: None },
+    // Hold on a mixed track: the track with no mix (`clock_hold`).
+    Case { n: 108, preset: "tech house", unix: 1798315800.0, sets: &[("x_mix", 1.0), ("band_hold", 1.0)], station: None },
+    Case { n: 109, preset: "techno", unix: 1798323600.0, sets: &[("x_mix", 1.0), ("x_mix_glide", 3.0), ("band_hold", 1.0)], station: None },
+    // The tease (`x_mix_tease`): the next track's hook written on a drum bridge.
+    Case { n: 110, preset: "tech house", unix: 1798315200.0, sets: &[("x_mix", 1.0), ("x_mix_kind", 1.0), ("x_melodica", 0.6), ("x_mix_tease", 1.0)], station: None },
+    Case { n: 111, preset: "deep house", unix: 1798322400.0, sets: &[("x_mix", 1.0), ("x_mix_kind", 1.0), ("x_mix_tease", 0.5)], station: None },
 ];
 
 /// The repository's config with the presets as they were when the
@@ -229,7 +244,11 @@ fn dump(case: &Case) -> Vec<String> {
     let mut cfg = posted().with("feel_gap", 1.0).with("x_between", 0.0);
     cfg.preset_name = Some(case.preset.to_string());
     let mut c = Controller::new(cfg);
-    for (k, v) in case.sets {
+    // (`band_hold` is no dial: Hold is pressed once the dials are set, as
+    // `setup` in scripts/dev-post.py does.)
+    let hold = case.sets.iter().any(|(k, v)| *k == "band_hold" && *v > 0.5);
+    let sets: Vec<(&str, f64)> = case.sets.iter().filter(|(k, _)| *k != "band_hold").cloned().collect();
+    for (k, v) in &sets {
         c.p(k, *v);
     }
     c.begin(0.0, case.unix, 0.0);
@@ -248,13 +267,16 @@ fn dump(case: &Case) -> Vec<String> {
             c.mono = 5.0 * (k + 1) as f64;
             c.send_band();
             c.station_set(true, day, night, 86400.0);
-            for (k, v) in case.sets {
+            for (k, v) in &sets {
                 c.p(k, *v);
             }
         }
     }
     // The dials have rested: a changed day is dealt again.
     c.mono += 5.0;
+    if hold {
+        c.band_op("hold");
+    }
     let list = c.day_list(case.unix);
     let mut out = vec![format!("DAY {} riddims", list.len())];
     for (i, e) in list.iter().enumerate() {
@@ -690,6 +712,21 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 119, preset: "dubstep", unix: 1798315200.0, bar: 16, bars: 48, sets: &[("x_bass_notes", 1.0), ("x_chords_more", 1.0), ("x_bass_unlock", 0.8), ("x_key", 1.0)] },
     // The acid line waiting its turns in a wide relay.
     Passage { n: 120, preset: "techno", unix: 1798315200.0, bar: 16, bars: 48, sets: &[("x_relay", 1.0), ("x_relay_wide", 1.0), ("x_seq", 0.8), ("x_melodica", 1.0)] },
+    // Dirt: a gesture, a pair of vowels and a rate on every reese note.
+    Passage { n: 121, preset: "dubstep", unix: 1798315200.0, bar: 24, bars: 16, sets: &[("x_bass_dirt", 0.7)] },
+    // Styles inside a track, and the join, as the notes are played.
+    Passage { n: 122, preset: "tech house", unix: 1798315200.0, bar: 24, bars: 56, sets: &[("x_bass_within", 1.0), ("x_bass_join", 1.0)] },
+    Passage { n: 123, preset: "dub plate", unix: 1798401600.0, bar: 76, bars: 24, sets: &[("x_chords_more", 1.0), ("x_bass_join", 1.0)] },
+    // Mix between tracks: each kind's way out of the track
+    // it plays at that moment, and two ways into the next.
+    Passage { n: 124, preset: "tech house", unix: 1798315200.0, bar: 116, bars: 12, sets: &[("x_mix", 1.0), ("x_mix_kind", 1.0)] },
+    Passage { n: 125, preset: "tech house", unix: 1798315200.0, bar: 116, bars: 12, sets: &[("x_mix", 1.0), ("x_mix_kind", 2.0)] },
+    Passage { n: 126, preset: "tech house", unix: 1798315200.0, bar: 116, bars: 12, sets: &[("x_mix", 1.0), ("x_mix_kind", 3.0)] },
+    Passage { n: 127, preset: "tech house", unix: 1798315200.0, bar: 116, bars: 12, sets: &[("x_mix", 1.0), ("x_mix_kind", 4.0)] },
+    Passage { n: 128, preset: "tech house", unix: 1798315500.0, bar: 0, bars: 12, sets: &[("x_mix", 1.0), ("x_mix_kind", 3.0)] },
+    Passage { n: 129, preset: "tech house", unix: 1798315500.0, bar: 0, bars: 12, sets: &[("x_mix", 1.0), ("x_mix_kind", 2.0)] },
+    // The tease: the next track's hook over the bridge's last four bars.
+    Passage { n: 130, preset: "tech house", unix: 1798315200.0, bar: 116, bars: 12, sets: &[("x_mix", 1.0), ("x_mix_kind", 1.0), ("x_melodica", 0.6), ("x_mix_tease", 1.0)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.

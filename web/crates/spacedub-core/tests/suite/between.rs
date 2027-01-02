@@ -402,6 +402,37 @@ fn wander_gives_every_dial_of_its_list_that_is_up_a_place_for_the_track() {
     }
 }
 
+/// The chopper rests (q356): on a stretch that goes down it is at its
+/// place when the stretch begins and ends and at nothing in the middle,
+/// in about a quarter of the stretches; and no other dial goes under its
+/// own floor.
+#[test]
+fn the_chopper_rests_at_nothing_for_a_stretch() {
+    use spacedub_core::music::lean::wander_at_in;
+    let j = WANDER.iter().position(|w| w.key == "x_space_chop").unwrap();
+    assert!(WANDER[j].rest && WANDER.iter().filter(|w| w.rest).count() == 1);
+    let (mut rests, mut all) = (0, 0);
+    for k in 0..60 {
+        for block in 0..8 {
+            let at = |ph: f64| wander_at_in(0.4, 0.0, 1.0, 1.0, 16.0, (block as f64 + ph) * 16.0, 20850, k, j, Some((0.25, 0.5)), true);
+            assert_eq!(at(0.0), 0.4);
+            let mid = at(0.5);
+            all += 1;
+            if mid < 0.2 {
+                rests += 1;
+                assert_eq!((mid, at(0.35), at(0.65)), (0.0, 0.0, 0.0));
+                assert!(at(0.1) > 0.2 && at(0.9) > 0.2);
+            } else {
+                assert!((0.25..=0.5).contains(&mid), "{}", mid);
+            }
+            // (Without the rest, as every other dial has it: never under the floor.)
+            assert!(wander_at_in(0.4, 0.0, 1.0, 1.0, 16.0, (block as f64 + 0.5) * 16.0, 20850, k, j, Some((0.25, 0.5)), false) >= 0.25);
+        }
+    }
+    println!("{} of {} stretches rest", rests, all);
+    assert!(rests * 100 >= all * 15 && rests * 100 <= all * 35);
+}
+
 #[test]
 fn a_dial_moves_inside_the_track_and_comes_back_and_not_all_the_time() {
     // The numbers themselves: out and back within a stretch, never past

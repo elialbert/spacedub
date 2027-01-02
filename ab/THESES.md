@@ -102,6 +102,58 @@ forward (others 5 to 9 dB down); steps of 5 dB or 30% of a dial, he
 does not separate less; `try` before `add`; a wander clip needs a track
 on which the dial does move (check the dump, q101 had none).
 
+## The mix between tracks: q360 to q396 (asked 2027-01-01, afternoon)
+
+**T16.** Dance genres want the band to keep going from one track into
+the next; the wash is right for dub and as a set's end. His words: "song
+transitions are perfect for dub tracks but not for dance genres ...
+i'm fine with changes in bpm and key ... ideally the beat doesn't
+stop"; and on a big tempo change, "can have a stop-jump, i think it's
+possible to make it sound good". What was built to ask it is in
+spec.md, "Mix between tracks": browser engine only, off everywhere.
+
+Every clip is the end of one track and the start of the next
+(`"track"` and `"end_bar"` in a question: `scripts/ab.py` says how),
+the conductor on, the set fixed at 12 so the boundary is never a set's
+end. Nothing of it was heard before it was asked.
+
+**Result (2027-01-01, headphones not said).** He answered q360 (tech
+house: wash, drum bridge, build and drop, echo over the beat) in
+words, "A works sometimes. B is great. D is great. C can work
+occassionally.", and then: "you can skip the other answers about
+transitions, my answer is same for all of them". q361 to q396 were
+retired unheard. So T16 holds, and:
+
+- the planner mixes 45% drum bridge, 45% echo over the beat, 10% build
+  and drop; the wash is a set's end ("works sometimes");
+- it is in SuperCollider too, and `x_mix` is 1 in 34 dance presets
+  (spec.md, "Mix between tracks", says which);
+- never asked, and at the agent's guesses: the stop and jump on a big
+  tempo change (he proposed it, has not heard it), the glide and its 6%
+  limit, 8 bars a side, sets of 4 to 7, and whether dancehall and the
+  hip hop presets want it (they have the wash).
+
+**Asked 2027-01-01, evening: q397 to q402.** With the mixes
+playing he said "some of the new transition styles could still use a
+bit of an increase in echo just to help cover up the transition ... or
+maybe, most of them". So `x_mix_echo` is built and at 60% in the 34
+presets (the amount the agent's), and q397 (drum bridge) and q398
+(build and drop) put 0, 60 and 100% side by side on tech house. q399
+to q402 ask the tease (`x_mix_tease`, off everywhere: the next
+track's hook over the last four bars of a drum bridge) at 0, 50 and
+100% on jazz house, deep house, techno and ukg bounce. `try` measures
+50% and 100% as differing from none by the same amount: one more note
+moves the noise the later hats are made of, so the measure says the
+hook is there and not how loud.
+
+**Result (2027-01-01, what he listened on not said).** More echo: B,
+60%, on both (q397, q398), so the presets stay as they are. The
+tease: C, 100%, on all four (q399 to q402), so `x_mix_tease` is 1 in
+the 34 presets that mix, thirty of them extended from the four. On
+q400 to q402 he went from none to 100% and did not play 50% (and on
+q402 heard 2 s of C), so "100% over 50%" rests on jazz house alone:
+if it is too loud in the room, 50% is the next thing to try.
+
 ## How to read an answer
 
 - **A, B, C**: that clip, as it is.
@@ -133,6 +185,7 @@ on which the dial does move (check the dump, q101 had none).
 | T12 | The kick is the same kick everywhere but for two dials; the four-on-the-floor presets want more punch than they have. | never asked |
 | T13 | Tone: crunch, squelch, metal chords, the piano's dirt, the chorus's kind. | `docs/LISTENING.md` 1.2 (the piano) and never asked |
 | T14 | The break's grit, pitch and squash per preset. | `docs/LISTENING_ARCHIVE.md` (trip hop) |
+| T16 | Dance genres want one track mixed into the next with the beat going (a drum bridge, a build and drop, the echo over the beat, a stop and jump on a big tempo change); the wash stays for dub and for the end of a set. | Eli, 2027-01-01, in chat |
 
 ## Results
 
@@ -1042,6 +1095,12 @@ it should wander between tracks, up to a ceiling he named.
 | More notes (q304) | tech house | "wander to 20%" |
 | More notes, which kinds (q305) | dub plate | no kind chosen, "wander to 15%" |
 
+(Tech house, the same night, where he heard it not said: "can you
+reduce the melodicness of the bass in tech house". Free bass went from
+100% to 40%, Unlock from 50 to 30, More notes from 20 to 10; the
+amounts are the agent's. So q295's "the fullest" and q298's and q304's
+ceilings were more than he wants on it.)
+
 **What that asks for, not built.** Wander's between-tracks draw reaches
 none of these dials: Restless, Melodic and Subject are generator
 inputs (`feel_*`, `x_subject`), and `x_bass_unlock` and `x_bass_notes`
@@ -1117,6 +1176,16 @@ dub plate, 40 for More notes from q300, though q305 said "wander to
 amounts. Not applied: "a or b" answers (acid throat's relay, just
 intonation on the swarm) stay as saved.
 
+**Asked of the extensions (q352 to q356, 2027-01-01).** Free bass
+on `black ark` and `deep house`; the turnaround, More notes and
+Unlock together on `melodic techno`; the turnaround and More notes
+on `lovers rock`; each "as it was" against "as saved now". And the
+chopper on techno (q356): steady at 40 against off, in to 50 and
+off again. Measured for it: a drift from 25 to 50 and back is 44 dB
+under the clip against a steady 40, so the movement inside a track
+that is built is next to nothing to hear, and the question is
+whether "could even change mid track" means stretches without it.
+
 **The fakeout, rebuilt 2027-01-01 (q348 asks).** Why q291's clips
 sounded the same: with the three bass strips left in, the bar of the
 fakeout was as loud below 120 Hz as the drop itself (-15 dB either
@@ -1127,7 +1196,46 @@ with it, from one step before the drop (a ride of shape 4): the bar
 measures -45 dB below 120 Hz where the drop is -14, the one included,
 and the band lands a bar late.
 
-**Asked for and not built**: dubstep's bass overhauled (q311); bass styles
-changing within a track (q314); passing notes between chords that
-share a note (q310); the chopper's amount moving more inside a track
-(q319).
+**Dubstep's bass, built 2027-01-01 (q349 to q351 ask).** `x_bass_dirt`
+("Dirt", at 0 everywhere): the reese layer's notes become a driven
+voice through moving vowel filters, a different gesture on each note
+in a riff of four bars (`spec.md`, "Dirt"). Asked on `dubstep` at 50%,
+100% and 100% with the layer at full; on `dubstep wobble` at 60% and
+100%; and on another day's `dubstep` track at 100%. Found on the way:
+on `dubstep` the older character strip (`growl`) is nearly silent
+(30 dB off its fader moves the mix by -48 dB), so what he called
+cheesy was the body and the reese. If he picks one, it goes into both
+presets and the question of the wobble's score under it is next.
+
+**Styles inside a track and the join, built 2027-01-01 (q357 to
+q359 ask).** `x_bass_within`: on a share of tracks every chapter
+draws another of the preset's styles, chapters of 32 to 48 bars
+(q314; asked on tech house and techno, each with the change eight
+bars into the clip). `x_bass_join`: a short note into the new bar
+where the bass ends a bar on the note the next starts on (q310). His
+words could also mean only where the chord changes, which is one bar
+line in 45, or something about the chords and not the bass: q359
+asks which. Both at 0 on every preset until he answers.
+
+**His answers to q348 to q359 (2027-01-01, 11:20), and what was done.**
+
+- q348, the fakeout: "b sounds good yep". As built.
+- q349 to q351, Dirt: "all cool!" of 50 and 100 on dubstep, 60 on
+  dubstep wobble, "in between" as saved and 100. Dirt 60% on both.
+  Not extended to `techstep` and `amapiano`, which have a reese layer
+  too: asked, he said "nah maybe not".
+- q352, q354, q355: Free bass on black ark, the three on melodic
+  techno, the turnaround on lovers rock: as saved. q353, deep house:
+  "for deep house it should be calmer than B. but jazz house would
+  fit great". Deep house has Free bass at 0 again, and a new preset,
+  `jazz house`, is deep house with it; then, at his word ("maybe add
+  it and a lead and a bit more melodic"), the acid sequence at 40%,
+  the lead's hooks at 50% and Melodic at 50%. Amounts the agent's.
+- q356, the chopper: B, off, in and off again. Built: a stretch of
+  its movement that goes down goes to nothing and rests there
+  (`spec.md`, "Wander"). Not heard as built.
+- q357, q358, styles inside a track: "no i take it back, just the
+  change we already have after the drop sometimes." `x_bass_within`
+  stays at 0 everywhere; the dial is left in, off.
+- q359, the join: B. On at 100% on dub plate, and on techno by the
+  agent (it has More chords too).

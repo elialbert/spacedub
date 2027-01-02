@@ -5,6 +5,76 @@ section here has been heard and answered, it moves to
 [`LISTENING_ARCHIVE.md`](LISTENING_ARCHIVE.md), which has everything up to
 2026-12-30.
 
+## 2027-01-02: the visualizer, to look at
+
+VIZ on either page (or V). It is the Optical Desk for every preset
+now; the other worlds are gone, and the bar has BOARD, SHIFT, LAB, play
+and full screen. Three sounds have a thing of their own, and how they
+look moving is yours to say:
+
+- **A build into a drop: a tide rising.** The frame floods from the
+  bottom in another colour, and on the drop it runs out over the top.
+  Does it read as rising, or only as the colour changing? Its front is
+  soft; it can be a plainer line.
+- **The vocoder** (`mc session`, or any preset that speaks): eight
+  upright bars of glass across the frame, each as tall as its band.
+  Bold: too much?
+- **A voice recording: an iris** in one place, as wide as the voice is
+  loud, with a ring out on each syllable. Does the ring read, or is it
+  busy? Should it stay in one place?
+- **The kick's ring**: it goes by the kick as played now. Does it still
+  stand with no kick, or miss one? (Where: the preset, and about when.)
+- **The bar**: I kept SHIFT and took PIN off, and set motion and detail
+  to 1.3 of 1.5 with soft at 0 for a browser that never moved them.
+  Say if either is wrong.
+
+## 2027-01-01, night: tech house's bass, less melodic
+
+You asked for less melody in tech house's bass. **Free bass** is at
+40% (was 100%), **Unlock** at 30 (was 50) and **More notes** at 10
+(was 20). Counted over 47 of a day's tracks, the notes off the root go
+from 45% to 20%, and no track is the wholly free one any more. The
+three styles (house roll, organ house, deep sub) and the turnaround
+bar are as they were. The amounts are mine. It is in the preset when
+you next load it.
+
+- Enough, or further? Next down is Free bass at 0 (13% off the root).
+- If one kind of track still sings too much, it is likely organ house
+  (one track in four): say so and it comes out of the draw.
+
+## 2027-01-01, night: drops on the phrase
+
+You said the drops on the dance presets have the beat right but do not
+sit in the 4, 8 or 16 bars you expect. The big breakdowns were on
+sixteen-bar lines; the smaller drops with a build were not. Now a drop
+that takes the bass or the drums away comes back on an eight-bar line
+on every dance preset, and **Build & drop now** drops on a four-bar
+line (the floor is out four to seven bars, by where you press). The
+dub presets are as they were. The engine loads it at its next start.
+
+- Do the drops land where you expect now? Say which preset if one
+  still does not.
+- Should they be stricter: sixteen-bar lines only?
+
+## 2027-01-01, evening: the tease is on, the echo stays
+
+From your answers to q397 to q402: the echo over a mix stays at 60%,
+and **Mix, tease** is at 100% in the 34 presets that mix. Over the
+last four bars of a drum bridge you hear the next track's first hook
+(melodica, horn or sigh), in its key. You heard it as clips on jazz
+house, deep house, techno and ukg bounce; the other thirty are
+extended from those. The engine loads it at its next start.
+
+- In the room, over a set or two: is the tease too loud anywhere, or
+  does it clash on a preset? (Tech house and acid warehouse have no
+  such voice, so nothing is teased there.)
+- **Hold** on a mixed track loops the track by itself, with its own
+  ending, and not its way in and out.
+- The board's top row is taller. Does the first screen still cut off?
+- Still never asked: the stop and jump on a big tempo change, 8 bars
+  a side, sets of 4 to 7 tracks, and whether dancehall, the hip hop
+  presets and `gnawa sub` want the mix.
+
 ## 2027-01-01: the bass from track to track (after q286 to q347)
 
 Your answers are in the presets, and the wandering you asked for is
@@ -27,11 +97,15 @@ stayed locked or has none.
   dubstep lists: Free bass, the turnaround, More notes to 15, Unlock
   to 20. Say if any of it is too much anywhere.
 
-The fakeout is rebuilt (q348 on the A/B page): the whole band waits
-the bar, the bass with it, and nothing plays on the one at its front.
-
-Not built yet: dubstep's bass overhaul, styles changing inside a
-track.
+From your answers to q348 to q359 (2027-01-01): Dirt is at 60% on
+`dubstep` and `dubstep wobble`. Deep house is calmer again, and there
+is a new preset, `jazz house`: deep house with the free bass, an acid
+line (40%), a lead playing hooks (a mallet) and Melodic at 50%. The
+amounts are mine: say what is too much or too little. The joining
+note is on `dub plate` and `techno`. Styles changing inside a track
+stays off. And the chopper now drops out for a stretch and comes back
+on some tracks (techno, tech house, psydub and the rest that have it):
+say if the gaps are too long or too few.
 
 ## 2027-01-01: the bell, and a sweep for bugs
 

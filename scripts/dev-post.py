@@ -9,7 +9,7 @@ log is state/dev.log; SPACEDUB_DEV_LOG names another).
     scripts/dev-post.py dump OUT.txt PRESET UNIX [key=value ...]
     scripts/dev-post.py send /address [argument ...]
 
-`perf` is a passage as played (`/sd/dev/perf`), `dump` the day and
+`band_hold=1` among the dials presses Hold once they are set. `perf` is a passage as played (`/sd/dev/perf`), `dump` the day and
 everything decided ahead for the riddim at that moment (`/sd/dev/day`
 and `/sd/dev/dump`). The preset is loaded, the clock set and the dials
 set; the engine deals the day for the dials as they stand when it is
@@ -100,6 +100,7 @@ def setup(preset, unix, sets, station=None):
     pos = log_size()
     name = clean_name(preset)
     send("/sd/band", "stop")
+    send("/sd/band", "unhold")
     send("/sd/preset/load", preset)
     data = wait_for(pos, ["DESK preset %s loaded" % name, "DESK no preset %s" % name], "loading " + preset)
     if "DESK no preset %s" % name in data.splitlines():
@@ -107,6 +108,9 @@ def setup(preset, unix, sets, station=None):
     send("/sd/dev/clock", float(unix) - time.time())
     # (A dev panel gives the dev engine today's lean on the keys.)
     pairs = [("lean_warm", -1.0), ("lean_light", -1.0)] + [kv.split("=") if isinstance(kv, str) else kv for kv in sets]
+    # (`band_hold=1` is no dial: Hold is pressed once the dials are set.)
+    hold = any(k == "band_hold" and float(v) > 0.5 for k, v in pairs)
+    pairs = [(k, v) for k, v in pairs if k != "band_hold"]
     for k, v in pairs:
         send("/sd/p", k, float(v))
     if station:
@@ -129,6 +133,14 @@ def setup(preset, unix, sets, station=None):
             for k, v in pairs:
                 send("/sd/p", k, float(v))
         time.sleep(0.6)
+    if hold:
+        # (Hold keeps the riddim of the day as it is dealt, and the day
+        # is dealt again only once the clock has been asked and the dials
+        # have then rested a quarter of a second: the first press asks.)
+        send("/sd/band", "hold")
+        time.sleep(0.4)
+        send("/sd/band", "hold")
+        time.sleep(0.1)
 
 
 def errors(data):

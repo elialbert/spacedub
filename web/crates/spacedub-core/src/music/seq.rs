@@ -11,7 +11,7 @@
 use std::f64::consts::TAU;
 use crate::controller::{jnum, jstr, Controller};
 use crate::events::{note_args, np, voice, Event, NoteArgs};
-use crate::music::conductor::{Hook, Story};
+use crate::music::conductor::{tease_from, Hook, Story};
 use crate::music::riddim::{Bar, Mode, Pattern, Riddim, Skeleton, NOTE_NAMES};
 use crate::prng::{self, clip, dbamp, midicps, round_to, seed_mix, Rng};
 use std::rc::Rc;
@@ -261,6 +261,8 @@ pub struct Warp {
     pub main: Option<i64>,
     pub d1: f64,
     pub d: f64,
+    /// The step a glide into the next track's tempo begins on (`x_mix`).
+    pub glide_from: Option<i64>,
 }
 
 #[derive(Default)]
@@ -279,7 +281,7 @@ pub struct SeqState {
     /// None with `x_rit` and `x_lift` at rest: then a step's time is the
     /// step times `base_dur`, as it always was.
     pub warp: Option<Rc<Warp>>,
-    warp_key: Option<[f64; 9]>,
+    warp_key: Option<[f64; 11]>,
     warp_made: Option<Rc<Warp>>,
     pub next_step: i64,
     wall0: f64,
@@ -599,7 +601,12 @@ impl Controller {
     /// `engine/seq.scd`.
     fn warp_for(&mut self, r: &Rc<Riddim>) -> Option<Rc<Warp>> {
         let (x_l, x_r) = (self.get("x_lift"), self.get("x_rit"));
-        if x_l <= 0.0 && x_r <= 0.0 {
+        // Mix (`x_mix`): the tempo glides to the next track's over the
+        // last bars of this one, a straight line from step to step, and
+        // the track is as much longer or shorter as that makes it
+        // (`Riddim::seconds`, which the timetable is laid out by).
+        let glide = r.mix_out.filter(|m| m.glide && r.airlock == 0);
+        if x_l <= 0.0 && x_r <= 0.0 && glide.is_none() {
             return None;
         }
         let base = 60.0 / r.bpm / 4.0;
@@ -614,7 +621,7 @@ impl Controller {
         // (The wash is the conductor's. With it off the slowing runs into
         // the airlock: see `warpFor` in `engine/seq.scd`.)
         let auto = self.get("cond_auto") > 0.5;
-        let key = [r.seed, r.bpm, r.bars as f64, r.airlock as f64, x_l, x_r, main.map(|m| m as f64).unwrap_or(-1.0), gap, if auto { 1.0 } else { 0.0 }];
+        let key = [r.seed, r.bpm, r.bars as f64, r.airlock as f64, x_l, x_r, main.map(|m| m as f64).unwrap_or(-1.0), gap, if auto { 1.0 } else { 0.0 }, glide.map(|m| m.bpm).unwrap_or(0.0), glide.map(|m| m.bars as f64).unwrap_or(0.0)];
         if self.seq.warp_key != Some(key) {
             let (mut d1, mut d) = (base, base);
             let mut pts: Vec<(f64, f64)> = vec![(0.0, 0.0)];
@@ -652,11 +659,24 @@ impl Controller {
                     go(r0 + i + 1, d * slow(x, i), &mut pts);
                 }
             }
+            let mut glide_from = None;
+            if let Some(m) = glide {
+                // (From this part of the track's sixteenth to the next
+                // track's, less what the lift has this part off by: the
+                // bars of the glide last what the timetable says.)
+                let n = (m.bars * 16).min(end - at_n);
+                let to = d + (15.0 / m.bpm) - base;
+                glide_from = Some(end - n);
+                go(end - n, d, &mut pts);
+                for i in 0..n {
+                    go(end - n + i + 1, d + ((to - d) * (i as f64 + 0.5) / n as f64), &mut pts);
+                }
+            }
             go(end, d, &mut pts);
             if all > end {
                 pts.push((all as f64, all as f64 * base));
             }
-            self.seq.warp_made = Some(Rc::new(Warp { pts, base, main, d1, d }));
+            self.seq.warp_made = Some(Rc::new(Warp { pts, base, main, d1, d, glide_from }));
             self.seq.warp_key = Some(key);
         }
         self.seq.warp_made.clone()
@@ -711,6 +731,11 @@ impl Controller {
         match &self.seq.warp {
             None => self.seq.base_dur,
             Some(w) => {
+                // (Through a glide into the next track, `x_mix`, the bar's.)
+                if let Some(g) = w.glide_from.filter(|g| n >= *g) {
+                    let b = n.max(g).div_euclid(16) * 16;
+                    return self.time_of((b + 1) as f64) - self.time_of(b as f64);
+                }
                 if w.main.map(|m| n < m).unwrap_or(false) {
                     w.d1
                 } else {
@@ -1585,6 +1610,21 @@ impl Controller {
             self.seq.keyed.as_ref().unwrap().2.clone()
         };
         self.play_step_in(r, n, when);
+        // The tease (`x_mix_tease`): over the last bars of a drum bridge
+        // the next track's first hook, from its own record and in its
+        // key, as that track will play it from the step the hook begins
+        // on. The dial is how loud.
+        if let Some((g, next)) = self.tease_at(n) {
+            let from = g.b.unwrap_or(0.0) as i64;
+            let at = tease_from(&g);
+            let vz = Visit { voice: voice::of(g.voice.unwrap_or("")).unwrap_or(voice::MELODICA), from, to: from + (g.to - at), a: g.a.unwrap_or(0.5) };
+            let n2 = from + (n - at);
+            let chord = next.chord_at(n2.div_euclid(16)).clone();
+            let trim = dbamp(self.get("band_trim")) * self.get("x_mix_tease").clamp(0.0, 1.0);
+            let (crunch, deep) = (self.get("feel_crunch"), self.get("feel_deep"));
+            let t = when + if n % 2 == 1 { self.seq.swing_odd } else { 0.0 };
+            self.visit(&vz, n2, t, &next, &chord, trim, crunch, deep);
+        }
         if self.seq.trace.is_none() && k != self.seq.tuned_key {
             self.seq.tuned_key = k;
             self.ctl(crate::events::ctl::TN_ROOT, midicps((home.root + k) as f64));
@@ -1794,6 +1834,9 @@ impl Controller {
         let wob_fm = wob_on && share(x_wob_fm, 8, 347.0);
         let wob_fig = ((hash_m(r.seed, 0.0, 349.0) * 3.0).floor() as usize).min(2);
         let sq_art = x_layer > 0.0 && x_kind == 3.0 && share(x_sq_art, 2, 353.0);
+        // Dirt (`x_bass_dirt`): the reese layer's notes are a driven voice
+        // that speaks (`engine/seq.scd` says what is drawn for a note).
+        let x_dirt = if x_layer > 0.0 && x_kind == 2.0 { self.get("x_bass_dirt") } else { 0.0 };
         // (Deep space, `feel_bass` 20: the answers have more of their
         // harmonics than the anchor.)
         let space_bass = r.feel.map(|f| f[3] == 20.0).unwrap_or(false);
@@ -2464,6 +2507,19 @@ impl Controller {
                 }
                 if sq_art {
                     p[np::SQ_ART] = if stab { 1.0 } else { 2.0 };
+                }
+                if x_dirt > 0.0 {
+                    let key = (if bar.rem_euclid(8) == 7 { 7 } else { bar.rem_euclid(4) } * 16) as f64 + e[0];
+                    let h = hash_m(r.seed, key, 367.0);
+                    let mut art = ((h * 6.0).floor() as usize).min(5);
+                    if e[2] < 2.0 {
+                        art = [0, 3, 4][art % 3];
+                    }
+                    let per = [4.0, 2.0, 8.0 / 3.0, 4.0 / 3.0][((((h * 377.3) % 1.0) * 4.0).floor() as usize).min(3)];
+                    p[np::D_AMT] = x_dirt as f32;
+                    p[np::D_ART] = art as f32;
+                    p[np::D_VOW] = ((((h * 61.7) % 1.0) * 4.0).floor() as usize).min(3) as f32;
+                    p[np::D_RATE] = (1.0 / (per * step_dur)) as f32;
                 }
                 self.note(voice::HOUSE_BASS, t, p);
             }
@@ -3997,6 +4053,9 @@ impl Controller {
         // step, and whoever a hand has asked for.
         self.seq.manual.retain(|m| n < m.to);
         if !in_lock {
+            // (Not this track's own where the next one's is teased,
+            // `x_mix_tease`: the strip is let through for that one.)
+            let teased = self.tease_at(n).and_then(|(g, _)| voice::of(g.voice?));
             let mut all: Vec<Visit> = self
                 .reveals_at(n)
                 .iter()
@@ -4004,7 +4063,7 @@ impl Controller {
                 .collect();
             all.extend(self.seq.manual.iter().cloned());
             for vz in all {
-                if n >= vz.from && n < vz.to && !(beatless && vz.voice == voice::PERC) {
+                if n >= vz.from && n < vz.to && !(beatless && vz.voice == voice::PERC) && Some(vz.voice) != teased {
                     self.visit(&vz, n, t, &r, &chord, trim, crunch, deep);
                 }
             }
@@ -4034,7 +4093,12 @@ impl Controller {
         if fresh {
             // A new riddim, which begins in the quiet of the airlock: the
             // moment to set this clock by the wall clock again.
-            self.seq_sync();
+            // (Not where the last track was mixed into this one, `x_mix`:
+            // there is no airlock to hide the grid moving in. See `tick`
+            // in `engine/seq.scd`.)
+            if pick.riddim.mix_in.is_none() {
+                self.seq_sync();
+            }
             now = self.seq_now();
             pick = self.schedule(now);
             // Steps of the riddim that is going are already on their way,
@@ -4048,7 +4112,7 @@ impl Controller {
             // (From the first sixteenth, where this tick is no later for
             // it than a step may be: see `tick` in `engine/seq.scd`.)
             self.seq.next_step = (self.step_at(now - LATE - self.seq.riddim_start).ceil() as i64).max(0);
-        } else if pick.riddim.feel != cur.feel {
+        } else if pick.riddim.feel != cur.feel || pick.riddim.mix_in != cur.mix_in || pick.riddim.mix_out != cur.mix_out || pick.riddim.bars != cur.bars {
             // The same riddim written again in place: the steps already
             // sent stay sent, or they would sound twice.
             self.set_riddim(pick.riddim.clone(), pick.start, false);

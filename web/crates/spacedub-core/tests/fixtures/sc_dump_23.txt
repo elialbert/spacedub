@@ -397,7 +397,7 @@ DUMP gesture mic recording  1248-1272   0.63642875227911 0.052301264858014
 DUMP gesture stripsweep snare sweep snare.hpf 1280-1344  622.94236527603  
 DUMP gesture throw stab to echo stab.throw_echo 1286-1289    
 DUMP gesture reveal sigh  1344-1408   0.27538891894528 
-DUMP gesture mute subout  1344-1504 [ bass ]   
+DUMP gesture mute subout  1344-1536 [ bass ]   
 DUMP gesture set kick thinned kick.hpf 1391-1397    
 DUMP gesture throw kick to chamber kick.throw_chamber 1391-1394    
 DUMP gesture set kick thinned kick.hpf 1407-1413    
@@ -405,18 +405,17 @@ DUMP gesture set kick thinned kick.hpf 1407-1413
 DUMP gesture throw kick to echo kick.throw_echo 1407-1410    
 DUMP gesture throw kick to spring kick.throw_spring 1407-1410    
 DUMP gesture strike strike  1440-1441    
-DUMP gesture sweep sweep into the return  1472-1504  822.75549855263  
-DUMP gesture throw brake feed snare.throw_echo 1484-1492    
-DUMP gesture brake tape brake  1488-1504  1.1930114506711  
-DUMP gesture mute clearsub  1504-1536 [ growl, mid ]   
+DUMP gesture sweep sweep into the return  1472-1536  1110.1067374896  
+DUMP gesture throw brake feed snare.throw_echo 1516-1524    
+DUMP gesture brake tape brake  1520-1536  1.1930114506711  
+DUMP gesture mute clearsub  1536-1568 [ growl, mid ]   
 DUMP gesture stripsweep stab sweep stab.hpf 1536-1600  833.91049865618  
-DUMP gesture mute subout  1600-1744 [ bass ]   
-DUMP gesture sweep sweep into the return  1680-1744  1110.1067374896  
+DUMP gesture mute subout  1600-1792 [ bass ]   
 DUMP gesture stripsweep hat sweep hat.hpf 1696-1728  918.66445800746  
 DUMP gesture reveal sigh  1728-1792   0.65595859366281 
-DUMP gesture mute clearsub  1744-1776 [ growl, mid ]   
-DUMP gesture strike strike  1744-1745    
 DUMP gesture throw skank to echo skank.throw_echo 1747-1750    
+DUMP gesture sweep sweep into the return  1760-1792  1397.7128608331  
+DUMP gesture mute clearsub  1792-1824 [ growl, mid ]   
 DUMP gesture swell hat phaser swell x_phase_hat 1792-1856  0.76  
 DUMP gesture mute outro  1792-1920 [ bass, growl, mid ]   
 DUMP gesture throw snare to echo snare.throw_echo 1825-1828    
@@ -425,7 +424,6 @@ DUMP gesture ghost skank ghost  1891-1896
 DUMP gesture throw skank to chamber skank.throw_chamber 1891-1894    
 DUMP gesture wash washout  1920-2048    
 DUMP gesture airlock airlock  2048-2096    
-DUMP key bar 94 semis 2
 DUMP lean feel_crunch 0.329
 DUMP lean bass_presence 0.543
 DUMP lean x_break_grit 0.374

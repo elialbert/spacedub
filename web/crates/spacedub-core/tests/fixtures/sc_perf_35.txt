@@ -31,8 +31,8 @@ PERF 1.04651 organ amp 0.26523 dur 0.08372 freqs 220.0/261.62557/391.99544 crunc
 PERF 1.22093 hat amp 0.20462 decay 0.31552 pan -0.2 ring 0.85 tune 1.0 phaser 0.154 phHz 6607.11787 crunch 0.88793 deep 0.6724 organic 0.36717
 PERF 1.31395 snare amp 0.17015 tone 0.38 decay 0.05275 pitch 1.0 crunch 0.88793 deep 0.6724
 PERF 1.22422 hat amp 0.04163 decay 0.03 pan -0.38 crunch 0.53593 deep 0.6724 organic 1.0
-PERF 1.22093 stab amp 0.17141 decay 0.4186 freqs 220.0/261.62557/329.62756/391.99544 cutoff 1112.27581 crunch 0.53593 deep 0.6724 organic 0.36717
-PERF 1.22093 piano amp 0.11083 decay 0.67814 freqs 220.0/261.62557/329.62756/391.99544 bright 0.75061 crunch 0.53593 deep 0.6724
+PERF 1.22093 stab amp 0.17141 decay 0.4186 freqs 220.0/261.62557/329.62756/391.99544 cutoff 1225.17884 crunch 0.53593 deep 0.6724 organic 0.36717
+PERF 1.22093 piano amp 0.11083 decay 0.67814 freqs 220.0/261.62557/329.62756/391.99544 bright 0.80629 crunch 0.53593 deep 0.6724
 PERF 1.39535 kick amp 0.30842 freq 74.66667 crunch 0.88786 deep 0.67238 decay 0.12305
 PERF 1.39535 hat amp 0.23588 decay 0.31552 pan -0.2 ring 0.85 tune 1.0 phaser 0.154 phHz 6904.34006 crunch 0.88786 deep 0.67238 organic 0.36705
 PERF 1.39587 hat amp 0.05511 decay 0.03 pan -0.38 crunch 0.53586 deep 0.67238 organic 1.0
@@ -166,8 +166,8 @@ PERF 7.15252 hat amp 0.03311 decay 0.03 pan -0.38 crunch 0.53434 deep 0.67213 or
 PERF 7.32558 snare amp 0.34205 tone 0.85 decay 0.09797 pitch 1.0 crunch 0.88632 deep 0.67212
 PERF 7.32558 hat amp 0.23588 decay 0.31552 pan -0.2 ring 0.85 tune 1.0 phaser 0.154 phHz 6313.56691 crunch 0.88632 deep 0.67212 organic 0.36248
 PERF 7.32577 hat amp 0.06476 decay 0.05 pan -0.38 crunch 0.53432 deep 0.67212 organic 1.0
-PERF 7.32558 stab amp 0.16242 decay 0.4186 freqs 220.0/261.62557/329.62756/391.99544 cutoff 1294.06584 crunch 0.53432 deep 0.67212 organic 0.36248
-PERF 7.32558 piano amp 0.10502 decay 0.67814 freqs 220.0/261.62557/329.62756/391.99544 bright 0.83543 crunch 0.53432 deep 0.67212
+PERF 7.32558 stab amp 0.16242 decay 0.4186 freqs 220.0/261.62557/329.62756/391.99544 cutoff 1317.03335 crunch 0.53432 deep 0.67212 organic 0.36248
+PERF 7.32558 piano amp 0.10502 decay 0.67814 freqs 220.0/261.62557/329.62756/391.99544 bright 0.84679 crunch 0.53432 deep 0.67212
 PERF 7.32558 organ amp 0.26523 dur 0.08372 freqs 220.0/261.62557/391.99544 crunch 0.53432 deep 0.67212 organic 0.36248
 PERF 7.5 hat amp 0.20462 decay 0.31552 pan -0.2 ring 0.85 tune 1.0 phaser 0.154 phHz 6025.52495 crunch 0.88631 deep 0.67212 organic 0.36234
 PERF 7.59302 snare amp 0.18296 tone 0.38 decay 0.05275 pitch 1.0 crunch 0.88631 deep 0.67212

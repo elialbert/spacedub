@@ -155,7 +155,7 @@ const BKEYS: [&str; 12] = ["f", "bf", "to", "pe", "gap", "fl", "main", "small", 
 fn words() -> Vec<&'static str> {
     let types = [
         GType::Arrive, GType::Mute, GType::Throw, GType::Strike, GType::Runaway, GType::Smear, GType::Sweep, GType::StripSweep, GType::Swell, GType::Recede, GType::Ghost, GType::Brake, GType::Freeze,
-        GType::AuxCatch, GType::CatchCut, GType::Reveal, GType::Mic, GType::News, GType::Wash, GType::Airlock, GType::Breakdown, GType::Peak, GType::Ride, GType::Flip, GType::Hold,
+        GType::AuxCatch, GType::CatchCut, GType::Reveal, GType::Mic, GType::News, GType::Wash, GType::Airlock, GType::Breakdown, GType::Peak, GType::Ride, GType::Flip, GType::Hold, GType::MixOut, GType::MixIn,
     ];
     let mut w: Vec<&'static str> = types.iter().map(|t| t.name()).collect();
     w.extend(["aeolian", "dorian", "phrygian", "ionian", "mixolydian", "onedrop", "rockers", "steppers", "micinst"]);

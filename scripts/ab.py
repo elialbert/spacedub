@@ -46,6 +46,13 @@ A question, in FILE.json (one object or a list of them):
      "variants": [{"label": "Gated room 18%", "set": {"x_gated": 0.18}},
                   {"label": "Gated room 40%", "set": {"x_gated": 0.4}}]}
 
+How one track leaves and the next comes in: "track": 3 in place of a
+moment inside "unix"'s day is the day's fourth track wherever the dials
+put its start (the mix between tracks and the gap move every start, so
+two variants at one "unix" are not of one track), and "end_bar": 10 in
+place of "bar" starts the clip ten bars before the track's last bar
+line. "bars" are then bars at that track's tempo.
+
 A variant's "ramp": {"x_squelch": [0.35, 1]} moves a dial through the
 clip, from the first value to the second and back, to ask what a dial
 moving inside a track would be like. A variant may also give "preset", "unix", "bar", "conductor" or "visit"
@@ -122,6 +129,10 @@ def moment(q: dict, v: dict) -> list[str]:
             "--preset", str(get("preset", "e1"))]
     for k, val in {**q.get("set", {}), **v.get("set", {})}.items():
         args += ["--set", f"{k}={val}"]
+    # "track": K is the K-th track of the day of "unix", whenever the
+    # dials have it start: see "end_bar".
+    if get("track") is not None:
+        args += ["--track", str(int(get("track")))]
     return args
 
 
@@ -135,7 +146,8 @@ def render_variant(q: dict, i: int) -> dict:
         raise RuntimeError(f"{q['id']} {LETTERS[i]}: {dump.stderr.strip() or 'no riddim in the dump'}")
     bpm, riddim_bars = float(m.group(1)), int(m.group(2))
     bar_s = 240.0 / bpm
-    lead_bars = min(float(get("lead", 2)), float(get("bar", 16)))
+    end_bar = get("end_bar")
+    lead_bars = float(get("lead", 2)) if end_bar is not None else min(float(get("lead", 2)), float(get("bar", 16)))
     lead = lead_bars * bar_s
     # (By the bars where the question has them: `render` below writes the
     # first clip's seconds into every question, and a question made again
@@ -146,8 +158,9 @@ def render_variant(q: dict, i: int) -> dict:
     else:
         seconds = float(get("seconds", 0)) or 4 * bar_s
     raw = CLIPS / f"{q['id']}-{LETTERS[i]}.raw.wav"
-    cmd = [str(CLI), "render", "--out", str(raw), "--seconds", f"{lead + seconds:.4f}",
-           "--bar", str(float(get("bar", 16)) - lead_bars), *args]
+    cmd = [str(CLI), "render", "--out", str(raw), "--seconds", f"{lead + seconds:.4f}", *args]
+    cmd += (["--bar-end", str(float(end_bar) + lead_bars)] if end_bar is not None
+            else ["--bar", str(float(get("bar", 16)) - lead_bars)])
     # A dial that moves through the clip, there and back: {"x_squelch": [0.35, 1]}.
     for k, (lo, hi) in (v.get("ramp") or {}).items():
         cmd += ["--ramp", f"{k}={lo}:{hi}"]
