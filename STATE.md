@@ -139,6 +139,19 @@ for these eight items:
    stills with and without a look. `spec.md` had nothing of the worlds
    to change. NOT checked: on his Mac or his phone.
 
+4. The bar has what is needed, `28de1b6` (`viz.js`, both pages; section 15
+   of VISUALIZER_SPEC.md): BOARD, SHIFT, LAB, play, full screen. Gone
+   from it: the world and look selectors, the sparkles, soft, motion,
+   detail, PIN; the milliseconds only with `/?vizstats`. **Two things
+   were mine to judge and are his to overrule**: that SHIFT is needed
+   and PIN is not; and "near the top" as 1.3 of 1.5 for motion and
+   detail (soft is 0). His own browsers keep the values he left the
+   dials at, since those are still read from where they were stored.
+   The looks and the sparkles are still in the engine for the dev page
+   (`look=`, `spark=`): nothing on the page reaches them. Checked:
+   `viz.mjs` (the bar's buttons, the three resting values).
+   NOT checked: the bar on his phone.
+
 **For Eli in the morning (item 2: how it looks moving is his).** On the
 Optical Desk, a preset that speaks (`mc session` for the vocoder's
 bars; any with recordings for the iris) and any build for the tide.
