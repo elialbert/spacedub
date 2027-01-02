@@ -63,7 +63,16 @@
 //              leaves a ribbon of ink that the currents fold
 //     horn     a warm swell coming in from its flank, warming and swelling the bodies it crosses
 //     siren    a vortex going round, twisting what it passes
-//     voice    rings of refraction from where it speaks
+//     voice    (a recording: the `mic` strip, the score's `mic` and `micinst`) an iris in one place: a
+//              round lens that opens as wide as the voice is loud, turned another colour, with a soft
+//              dark rim; and a ring leaves it on each syllable
+//     vocoder  (the `news` strip: the vocoded headlines and the vocoder as an instrument) a row of eight
+//              upright bars of glass across the frame, each as tall and as thick as its band speaks
+//              (low to high across the frame, by the analyser where the page has one; in turn, in
+//              time, where it has not)
+//     riser    (a build: the score's, `x_riser`, `x_pitch_riser`) a tide's front that climbs the frame
+//              from under it over the build, narrower as the drop nears, what it has covered another
+//              colour; on the drop it breaks over the top and is gone
 //     echo     the wet itself: repeats stepping inward, and how long it stays
 //     spring   a fine ripple, like a struck tray of water
 //     chamber  the wet spreads to mist; a freeze holds it, frosted
@@ -397,7 +406,8 @@ uniform sampler2D tCanvas, tPlateA, tPlateB, tFieldA, tFieldB, tGrain;
 uniform float uAspect, uMix, uZoom, uLod, uGain, uDry, uWet, uSat, uRelief, uSweep, uBreath, uFake, uFrost, uHeart, uResid, uVel, uCurl, uStab, uGran, uDeepen, uOuter, uMove, uReese;
 uniform float uHeave, uLurch, uPhase, uSpan, uBody, uBlobH[6], uWetMode, uCon, uSplit, uHueA, uFlowA, uKickK;
 uniform vec4 uCrop, uBass, uKick[3], uSnare[3], uWave2, uBlob[6], uBlobV[6], uWarp[3], uDrop[8], uDropB[8], uTwist[2];
-uniform vec4 uHat, uGlass, uGlassN, uKal, uSplitA, uMoodM, uVoice, uKR;
+uniform vec4 uHat, uGlass, uGlassN, uKal, uSplitA, uMoodM, uKR, uTide, uIris;
+uniform float uVoc[8]; uniform vec3 uVocK, uIrisR, uIrisA;
 uniform vec2 uKR2; uniform float uKHue, uSnK, uWetHue;
 uniform vec3 uFine; uniform vec2 uIrid, uRingK, uMoodL, uSol, uWob;
 uniform vec3 uTone[5], uJewelC, uSkank, uOrgan, uSpring, uChop, uWarpP, uOrganC, uStabC, uSkankC;
@@ -470,8 +480,42 @@ void main(){
   d += gM * (rim * uWob.x / (0.6 + length(gM)) * sin(dot(sp, vec2(13.0, 9.0)) + uWob.y));
   // ---- the lead's stylus and the siren: the painting is twisted round where each is ----
   for (int i = 0; i < 2; i++) { vec2 a = sp - uTwist[i].xy; d += vec2(-a.y, a.x) * (uTwist[i].z * exp(-dot(a, a) * uTwist[i].w)); }
-  // ---- the voice: rings of refraction leaving where it speaks ----
-  if (uVoice.z > 0.003) { vec2 a = sp - uVoice.xy; float ra = max(length(a), 1e-4); d += a / ra * (uVoice.z * 0.012 * sin(ra * 30.0 - uVoice.w) * exp(-ra * 2.6) * smoothstep(0.0, 0.05, ra)); }
+  // ---- a voice recording: an iris in one place. A round lens that opens with the voice's loudness (the
+  // painting under it is seen nearer, and in another colour), a soft dark rim, and a ring sent out on
+  // each syllable ----
+  float iris = 0.0, irisE = 0.0;
+  if (uIris.w > 0.003) {
+    vec2 a = sp - uIris.xy; float ra = max(length(a), 1e-4), R = uIris.z;
+    iris = uIris.w * exp(-sq(ra / R) * 1.4);
+    d -= a * (0.75 * iris);
+    float u = (ra - R) / (0.3 * R + 0.02);
+    irisE = uIris.w * exp(-u * u);
+    d += a / ra * (uIris.w * 0.03 * u * exp(-u * u));
+    for (int i = 0; i < 3; i++) { float v = (ra - uIrisR[i]) / 0.05, e = uIrisA[i] * exp(-v * v); d += a / ra * (0.06 * v * e); irisE += 0.7 * e; }
+  }
+  // ---- the vocoder: a row of upright bars of glass across the frame, each a rod that stands as tall
+  // and as thick as its band speaks and is gone when it is quiet (a rod of glass, so rounded: nothing
+  // in it has an edge) ----
+  float voc = 0.0, vocE = 0.0;
+  if (uVocK.x > 0.003) {
+    float fx = (sp.x / ext.x + 0.5) * 8.0 + 0.1 * sin(sp.y * 2.1 + uVocK.y), t = fract(fx), lv = uVoc[int(clamp(floor(fx), 0.0, 7.0))];
+    float w = sq(sin(3.14159265 * t)), tall = (0.12 + 0.88 * lv) * 0.5 * ext.y;
+    float open = uVocK.x * smoothstep(0.02, 0.3, lv) * smoothstep(tall, tall - 0.2, abs(sp.y - uVocK.z));
+    voc = open * w;
+    vocE = open * sq(sin(6.2831853 * t));
+    d.x += 0.13 * open * sin(6.2831853 * t) / 8.0 * ext.x;
+  }
+  // ---- the rising wash into a drop: a tide's front that climbs the frame from the bottom over the build,
+  // tighter as the drop nears. The painting is gathered at the front, and what is under it is lifted and
+  // is another colour ----
+  float tideU = 0.0, tideE = 0.0;
+  if (uTide.y > 0.003) {
+    float yf = uTide.x + uTide.w * (0.05 * sin(sp.x * 4.3 + uPhase * 6.2831853) + 0.028 * sin(sp.x * 9.1 - 2.0 * uPhase * 6.2831853));
+    float u = (sp.y - yf) / uTide.z;
+    tideU = uTide.y * smoothstep(0.6, -0.6, u);
+    tideE = uTide.y * exp(-u * u);
+    d.y += uTide.y * (0.2 * uTide.z + 0.02) * 2.0 * u * exp(-u * u) - 0.035 * tideU * (1.0 + 0.6 * sin(sp.y * 9.0 + sp.x * 3.0 + uPhase * 12.566));
+  }
 
   // ---- kick: the whole relief heaves at once (above), and a refracting ring leaves the heaviest body ----
   vec2 po = sp - uOrigin; float ro = max(length(po), 1e-4);
@@ -643,6 +687,12 @@ void main(){
   c.x *= 1.0 - 0.06 * uDeepen * (1.0 - B);
   c.x += 0.1 * uSweep * (1.0 - B);
   c.yz *= (1.0 - 0.25 * uSweep * (1.0 - B)) * uSat;
+  // (What the tide has covered is another colour, richer and a shade deeper, and its front is a deeper
+  // band; inside the iris and inside a bar of the vocoder the painting is turned round the wheel, and
+  // their rims are a shade. None of them lays a light on it.)
+  th += 1.0 * tideU + 0.5 * tideE - 1.7 * iris + 0.9 * irisE + 1.5 * voc;
+  c.yz *= 1.0 + 0.35 * tideU + 0.5 * iris + 0.5 * voc + 0.3 * irisE;
+  c.x *= (1.0 - 0.08 * tideU - 0.26 * tideE) * (1.0 - 0.24 * irisE) * (1.0 - 0.22 * vocE) * (1.0 + 0.07 * voc + 0.06 * iris);
   // ---- the hats' colour: a spectrum across a cut, the wheel turned right round inside a ripple's crest,
   // the glass's ribs tinted one way and the other; and their shadows. No light is added ----
   float mrc = min(mr, 1.2), xs = clamp(prX / max(pr, 0.05), -1.6, 1.6), gla = abs(gl), prf = min(prF, 1.3);
@@ -840,7 +890,7 @@ function create() {
     uHeave: u(0), uLurch: u(0), uPhase: u(0), uSpan: u(SPAN), uBody: u(1), uWetMode: u(0), uCon: u(1.15), uSplit: u(0), uHueA: u(0), uFlowA: u(1), uKickK: u(0.05), uKR: u(new THREE.Vector4()), uKR2: u(new THREE.Vector2()), uKHue: u(1.15), uSnK: u(0.07), uWetHue: u(0), uClean: u(0),
     uDrop: u(v4s(DROPS)), uDropB: u(v4s(DROPS)), uBlobH: u(new Array(NB).fill(0)), uFine: u(new THREE.Vector3()), uIrid: u(new THREE.Vector2()), uRingK: u(new THREE.Vector2()),
     uHat: u(new THREE.Vector4(1, 1, 1, 0)), uGlass: u(new THREE.Vector4(0, 0, 26, 0)), uGlassN: u(new THREE.Vector4(1, 0, 0, 0.3)), uKal: u(new THREE.Vector4(3, 0, 1, 0)), uSplitA: u(new THREE.Vector4(0, 0, 1, 0)),
-    uMoodM: u(new THREE.Vector4(1, 0, 0, 0)), uMoodL: u(new THREE.Vector2(1, 0)), uVoice: u(new THREE.Vector4()), uSol: u(new THREE.Vector2()), uWob: u(new THREE.Vector2()),
+    uMoodM: u(new THREE.Vector4(1, 0, 0, 0)), uMoodL: u(new THREE.Vector2(1, 0)), uTide: u(new THREE.Vector4(0, 0, 0.15, 1)), uIris: u(new THREE.Vector4(0, 0, 0.1, 0)), uIrisR: u(new THREE.Vector3()), uIrisA: u(new THREE.Vector3()), uVoc: u(new Array(8).fill(0)), uVocK: u(new THREE.Vector3()), uSol: u(new THREE.Vector2()), uWob: u(new THREE.Vector2()),
     uBass: u(new THREE.Vector4()), uKick: u(v4s(3)), uSnare: u(v4s(3)), uWave2: u(new THREE.Vector4()), uWarp: u(v4s(3)), uWarpP: u(new THREE.Vector3()),
     uTone: u(v3s(5)), uSkank: u(new THREE.Vector3()), uOrgan: u(new THREE.Vector3()), uSpring: u(new THREE.Vector3()), uChop: u(new THREE.Vector3()), uOrganC: u(new THREE.Vector3(0.62, 0, 0)),
     uStabC: u(new THREE.Vector3(0.72, 0.08, 0.17)), uSkankC: u(new THREE.Vector3(0.66, 0, 0.2)),
@@ -866,6 +916,7 @@ function create() {
   let cur = 0, mixT = 0, fading = false, baked = false, external = null, arch = 0, moodI = 0, lightSpread = 0, bakes = 0, granBase = 0.1;
   // The track whose plate is up; and how many times it has been painted over again (a return, a chapter, Re-Bake).
   const id = { seed: -1, root: -1, mode: '', skel: '', chords: -1, shift: -1, genre: '' };
+  let irisGap = 0, irisStep = 0, irisN = 0, tideY = 0, tideA = 0, tideW = 0.15, tideAt = 9; const irisR = [9, 9, 9], irisA = [0, 0, 0];
   let evolve = 0, evolveAsk = false, chapWas = -1, lastScore = null, lastShift = 0;
   // The five tones: as the plate was painted (tonesB), as the act of the track has carried them (tonesT), and as they are followed (tones).
   const tones = new Float32Array(15), tonesT = new Float32Array(15), tonesB = new Float32Array(15), tmp = new Float32Array(3), tonesAct = new Float32Array(15);
@@ -1431,7 +1482,11 @@ function create() {
     // ---- who is playing the tune, and how hard the liquid is driven by it ----
     const lvMel = vlv('melodica'), lvHorn = vlv('horn'), lvSiren = vlv('siren');
     const lvSigh = Math.min(1.3, vlv('sigh') + vlv('drone') + 0.5 * X.swell * live * cVis);
-    const lvVoice = Math.min(1.3, Math.max(Vs.voice, X.micPresence, 0.8 * X.newsPresence, now('mic'), now('news')) * live * cVis);
+    // (Two voices, each its own thing below: the recordings, and the vocoder, which is the headlines and
+    // the vocoder as an instrument, both on the `news` strip.)
+    const lvMic = Math.min(1.3, Math.max(Vs.voice, X.micPresence * (fresh ? 0.35 + 0.65 * now('mic') : 1), now('mic')) * live * cVis);
+    const lvVoc = Math.min(1.3, Math.max(0.8 * X.newsPresence * (fresh ? 0.35 + 0.65 * now('news') : 1), now('news')) * live * cVis);
+    const lvVoice = Math.max(lvMic, lvVoc);
     const tapeMel = Math.max(now('tvocals'), now('tother'), now('tape')) * live * cVis;
     const lead = Math.min(1.3, Math.max(lvMel, lvHorn, lvSiren, lvVoice, 0.7 * lvSigh, 0.8 * tapeMel));
     const chordE = Math.min(1, pose.stab + 0.8 * pose.skank + pose.organ);
@@ -1690,8 +1745,53 @@ function create() {
     P[5].set(cx - 0.55 * hx * hornS * 0.6, cy + 0.1, 0, 0);
     twistU[0].set(styX, melY, fol('twist0', 0.75 * styLv * styDir * mot, 0.2), 1 / (0.17 * 0.17));
     twistU[1].set(P[2].x, P[2].y, fol('twist1', 0.85 * c01(lvSiren) * mot, 0.2), 1 / (0.2 * 0.2));
-    // (The voice: rings of refraction from where it speaks, as loud as the middle of the sound is just now.)
-    V.uVoice.value.set(P[5].x, P[5].y, fol('voice', lvVoice * (Au.has ? 0.5 + 0.9 * Au.mid : 0.8) * mot, 0.08), flowT * 5);
+    // ---- a voice recording: an iris where the voice is, as wide as it is loud, and a ring on a syllable ----
+    {
+      // (How loud: the middle of the sound where it can be heard, else the strip's meter, else the script's word.)
+      const loud = lvMic * (Au.has ? 0.35 + 0.9 * Math.max(Au.mid, Au.pres) : 0.8), was = pose.irisL || 0;
+      const lv = fol('irisL', loud, loud > was ? 0.04 : 0.22), slow = fol('irisS', loud, 0.35);
+      const I = V.uIris.value, R = V.uIrisR.value, Am = V.uIrisA.value;
+      const rad = (0.07 + 0.15 * Math.min(1.2, lv)) * Math.min(1, hy / 0.5);
+      I.set(P[5].x, P[5].y, rad, c01(1.6 * lv) * mot);
+      // (A syllable: the loudness leaving its own slow average behind; where nothing can be heard, the eighth notes.)
+      irisGap += real;
+      const syl = Au.has || fresh ? lv - slow > 0.14 && irisGap > 0.17 : lvMic > 0.3 && Math.floor(fs.stepF / 2) !== irisStep;
+      irisStep = Math.floor(fs.stepF / 2);
+      if (snapNow) { irisR[0] = irisR[1] = irisR[2] = 9; irisGap = 0; }
+      else if (syl && lvMic > 0.05) { irisN = (irisN + 1) % 3; irisR[irisN] = rad; irisA[irisN] = Math.min(1.2, 0.5 + lv) * mot; irisGap = 0; }
+      for (let i = 0; i < 3; i++) { irisR[i] += 0.5 * real * (red ? 0.4 : 1); irisA[i] *= Math.exp(-real / 0.55); }
+      R.set(irisR[0], irisR[1], irisR[2]); Am.set(irisA[0], irisA[1], irisA[2]);
+    }
+    // ---- the vocoder: eight bars of glass, each as open as its band (low to high across the frame) ----
+    {
+      const U = V.uVoc.value, on = fol('vocOn', c01(1.5 * lvVoc), lvVoc > (pose.vocOn || 0) ? 0.06 : 0.3);
+      for (let i = 0; i < 8; i++) {
+        let b;
+        if (Au.has) { const x = 1 + 3 * i / 7, k = Math.min(3, Math.floor(x)), t = x - k, q = [Au.sub, Au.low, Au.mid, Au.pres, Au.air]; b = 0.2 + 1.1 * (q[k] * (1 - t) + q[k + 1] * t); }
+        // (Nothing to hear with: the bars speak in turn, in time, each by its own count.)
+        else b = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(TAU * (fs.stepF / (2 + (i * 3) % 5)) + i * 2.4), 2);
+        const to = on * c01(b), k = 'voc' + i;
+        U[i] = fol(k, to, to > (pose[k] || 0) ? 0.03 : 0.14);
+      }
+      V.uVocK.value.set(on * mot, flowT * 0.6, cy);
+    }
+    // ---- the rising wash into a drop: a tide's front, from under the frame to its top over the build,
+    // narrower as the drop nears; on the drop it breaks (runs out over the top, wilder, and is gone) ----
+    {
+      const T = V.uTide.value, p = Math.pow(c01(F.buildTension), 0.476);
+      // (As strong as the riser is: the desk's dial where it says, the sigh's strip where that is heard.)
+      const riser = 0.55 + 0.45 * c01(Math.max(1.5 * (D.riser || 0), fresh ? 2 * now('sigh') : 0));
+      if (p > 0 && !F.fakeHold) {
+        tideY = -hy - 0.12 + (1.8 * hy + 0.12) * p; tideA = smooth(p * 5) * riser * live * fx1; tideW = 0.2 - 0.13 * p; tideAt = 0;
+        T.set(tideY, tideA * mot, tideW, 1 + 0.6 * p);
+      } else {
+        // (After it: the front goes on up and out in two thirds of a second, breaking as it goes.)
+        tideAt = snapNow ? 9 : tideAt + real;
+        const b = c01(tideAt / 0.65), br = ds < 2 ? 1 : 0.3;
+        T.set(tideY + (hy + 0.4 - tideY) * smooth(b), tideA * (1 - smooth(b)) * mot, tideW + 0.1 * b, 1.6 + 4 * br * Math.sin(Math.PI * b));
+        if (b >= 1) tideA = 0;
+      }
+    }
 
     // ---- the currents: what the topology asks of the three waves and the two eddies, glided to ----
     // (All of it slowly: the paint is carried along these for four seconds, and a current that jumped would tear it.)
@@ -1991,7 +2091,8 @@ function create() {
     get moodName() { const a = Math.min(2, Math.round(actF)); return MOODS[acts[a]][0] + (a ? ' (act ' + (a + 1) + ')' : ''); }, get sceneName() { return external ? 'A picture from outside' : ARCHETYPES[arch]; }, get sceneId() { return external ? 'external' : ['horizon', 'eddy', 'braid', 'veils'][arch]; }, get bakes() { return bakes; }, get sparks() { return sparkLive; },
     // (For the checks: the section it is in, where it looks, the hats' cuts and ripples in flight, each body as it is drawn, the topology, the fold, the act.)
     get state() { return { section: sec.i, pan: [pose.panX, pose.panY], zoom: pose.secZoom, drops: V.uDrop.value.filter(d => d.w > 0).length, ripples: V.uDrop.value.filter((d, i) => d.w > 0 && V.uDropB.value[i].y > 0.5).length, glass: V.uGlass.value.x, bodies: blobU.map((b, i) => [b.x, b.y, V.uBlobH.value[i]]), half: [hx, hy],
-      topo: FLOW_TOPOS[topoNow], kaleido: pose.kal, act: actF, acts: acts.map(a => MOODS[a][0]), split: pose.split, wetDiff: A.uDiff.value, stab: pose.stab, flow: Array.from(flowP) }; },
+      topo: FLOW_TOPOS[topoNow], kaleido: pose.kal, act: actF, acts: acts.map(a => MOODS[a][0]), split: pose.split, wetDiff: A.uDiff.value, stab: pose.stab, flow: Array.from(flowP),
+      tide: [V.uTide.value.x, V.uTide.value.y, V.uTide.value.z], iris: [V.uIris.value.z, V.uIris.value.w], voc: V.uVocK.value.x, bars: Array.from(V.uVoc.value) }; },
     dispose() {
       for (const p of plates) if (p) { p.color.dispose(); p.field.dispose(); }
       if (grain) grain.dispose(); if (phrase) phrase.dispose(); if (mBake) mBake.dispose(); if (mDerive) mDerive.dispose(); if (quad) quad.geometry.dispose();

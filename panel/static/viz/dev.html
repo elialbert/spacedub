@@ -103,6 +103,11 @@ if (q.has('spark')) e.setSpark(q.get('spark'));
 for (const [k, v] of q) if (k !== 'lab') e.setLab(k, v);
 // A dial of the desk, as the page would have it (?d.x_squelch=0.8): for what follows the wandering dials.
 for (const [k, v] of q) if (k.startsWith('d.')) inp.desk[k.slice(2)] = +v;
+// (m.news=0.3: a strip's meter, held there, as the engines send them ten times a second.)
+{ const ms = [...q].filter(([k]) => k.startsWith('m.'));
+  if (ms.length) { const { STRIPS } = await import('./director.js'); const v = new Array(6 + STRIPS.length).fill(0); v[3] = 1;
+    for (const [k, x] of ms) { const i = STRIPS.indexOf(k.slice(2)); if (i >= 0) v[6 + i] = +x; }
+    inp.strips = STRIPS; const tick = () => { inp.meters = v.slice(); }; tick(); setInterval(tick, 100); } }
 if (q.get('lab') === '1') { const { createLab } = await import('./labui.js'); window.lab = createLab(document.getElementById('root'), e, { store: 'sd_viz_lab_dev', fromUrl: true }); window.lab.open(); }
 if (q.has('form')) e.knobs.form = +q.get('form');
 if (q.get('gray') === '1') e.setGray(true);

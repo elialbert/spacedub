@@ -119,7 +119,7 @@ export function createDirector() {
     // seek, another score): a world clears what it kept.
     jump: 0,
     wander: Object.assign({}, WANDER_KEYS),
-    dna: { crunch: 0.5, deep: 0.65, synth: 0.3, sparse: 0.65, metal: 0, acid: 0, reese: 0, chop: 0, cloud: 0, tunnel: 0, ring: 0, pingpong: 0, drift: 0, chorus: 0, echoFb: 0.55, echoTime: 0 },
+    dna: { crunch: 0.5, deep: 0.65, synth: 0.3, sparse: 0.65, metal: 0, acid: 0, reese: 0, chop: 0, cloud: 0, tunnel: 0, ring: 0, pingpong: 0, drift: 0, riser: 0, chorus: 0, echoFb: 0.55, echoTime: 0 },
   };
   let score = null, drums = null, stepBase = 0.125, knots = null, airF = 0, airE = 0, lifeE = 0;
   const hueOf = k => ((((score.root + k) * 7) % 12 + 12) % 12 / 11 - 0.5) * 56;
@@ -339,6 +339,7 @@ export function createDirector() {
     D.chop = num(d.x_space_chop, 0); D.cloud = num(d.x_cloud, 0); D.tunnel = num(d.x_tunnel, 0);
     D.ring = num(d.x_ring, 0); D.metal = num(d.x_resonator, 0); D.pingpong = num(d['echo.pingpong'], 0);
     D.drift = num(d.x_drift, 0);
+    D.riser = Math.max(num(d.x_riser, 0), num(d.x_pitch_riser, 0));
     D.chorus = Math.max(num(d.x_chorus, 0), num(d.x_phaser, 0)); D.echoFb = num(d['echo.fb'], 0.55); D.echoTime = num(d['echo.time'], 0);
     // The meters: ten a second at best, so they only ever breathe. Element
     // 3 is the limiter's gain, and unity is no reduction (board.js).

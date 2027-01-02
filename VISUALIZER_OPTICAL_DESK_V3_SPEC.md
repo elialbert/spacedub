@@ -152,7 +152,9 @@ Never stay locked to one static 5-tone tint for 5 minutes:
 | **`horn`** | Broad, warm molten-copper swelling current sweeping from flank to center, expanding and warming every body it crosses. |
 | **`siren`** | Sweeping curved orbital vortex that twists nearby marbling veins into bright spirals. |
 | **`sigh` / `drone` / `swell`** | Buoyant weightless uplift + deep atmospheric twilight veil (saturated translucent tint, never milky white!). |
-| **`voice` / `mic` / `micinst` / `news`** | Rhythmic syllabic concentric refractive rings pulsing with vocal envelope + warm inner halo. |
+| **a voice recording: `mic` / `micinst`** (as built, 2027-01-02) | **An iris in one place.** A round lens that opens as wide as the voice is loud, the painting inside it seen nearer and turned another colour, with a soft dark rim; a ring leaves it on each syllable (the loudness leaving its own slow average behind; on the eighth notes where nothing can be heard). |
+| **the vocoder: `news`** (the vocoded headlines, `x_mc`; and the vocoder as an instrument, `x_vocode_inst`, which sounds on the same strip) | **A row of eight upright bars of glass across the frame**, each a rounded rod as tall and as thick as its band speaks, turned another colour, flat when it is quiet. Low to high across the frame by the analyser's bands where the page has one (`fs.audio`); in turn, in time, where it has not. |
+| **the rising wash into a drop** (the score's builds, `F.buildTension`; stronger where `x_riser` or `x_pitch_riser` is up or the sigh's strip is heard) | **A tide's front** that climbs the frame from under it over the build, narrower as the drop nears; what it has covered is lifted and another colour. On the drop it breaks: it runs out over the top, wilder, in two thirds of a second. |
 | **`echo` / `runaway` / `spring` / `chamber` / `cloud.freeze` / `glitchCatch`** | Echo = crisp receding marbled repeats (runaway curls into jewel vortex); Spring = standing liquid water-tray ripple; Chamber/Cloud = smooth transition from crisp marbling to atmospheric mist (Freeze crystallizes mid-motion); Glitch = crisp horizontal row-cut. |
 
 ---

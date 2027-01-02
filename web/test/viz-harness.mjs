@@ -474,6 +474,18 @@ try {
     check(errors.length === 0 && blends[bl] > 25, `the wet laid on as ${bl}`, `mean ${blends[bl].toFixed(1)}` + (errors.length ? ' | ' + errors[0] : ''));
   }
   check(blends.add > blends.dye + 1, 'a dye stains where adding lit: the dyed picture is the darker', `${blends.dye.toFixed(1)} against ${blends.add.toFixed(1)}`);
+  // Three sounds, each a thing of its own: the tide of a build, the vocoder's bars, the iris of a recording.
+  {
+    const at = async q => { await open(`${DESK}&tier=1&${q}`); await frames(95); return { st: await js(`return window.viz.worldState();`), px: await grab() }; };
+    const quiet = await at('bar=20.3&m.hat=0.001'), news = await at('bar=20.3&m.news=0.5'), mic = await at('bar=20.3&m.mic=0.5'), cutV = await at('bar=20.3&m.news=0.5&m.mic=0.5&chVis_m=1');
+    check(quiet.st.voc < 0.01 && quiet.st.iris[1] < 0.01 && quiet.st.tide[1] < 0.01, 'with no voice and no build there is no bar of glass, no iris and no tide', `${quiet.st.voc.toFixed(2)} ${quiet.st.iris[1].toFixed(2)} ${quiet.st.tide[1].toFixed(2)}`);
+    check(news.st.voc > 0.4 && news.st.iris[1] < 0.01 && Math.max(...news.st.bars) > 0.3 && differ(news.px, quiet.px) > 2, 'the vocoder stands its bars of glass up, and opens no iris', `bars ${news.st.voc.toFixed(2)}, the tallest ${Math.max(...news.st.bars).toFixed(2)}, ${differ(news.px, quiet.px).toFixed(1)} of 255 from the picture without`);
+    check(mic.st.iris[1] > 0.4 && mic.st.voc < 0.01 && mic.st.iris[0] > 0.07 && differ(mic.px, quiet.px) > 0.6, 'a recording opens the iris, and stands no bar up', `iris ${mic.st.iris[1].toFixed(2)}, ${mic.st.iris[0].toFixed(3)} wide, ${differ(mic.px, quiet.px).toFixed(1)} of 255 from the picture without`);
+    check(cutV.st.voc < 0.01 && cutV.st.iris[1] < 0.01, 'and both are the visitors\' channel of the Lab: cut, neither is there');
+    const early = await at('bar=29'), late = await at('bar=31.3'), cutF = await at('bar=31.3&chFx_m=1'), after = await at('bar=33.5');
+    check(early.st.tide[1] > 0.3 && late.st.tide[1] > 0.3 && late.st.tide[0] > early.st.tide[0] + 0.2 && late.st.tide[2] < early.st.tide[2] - 0.02, 'over a build the tide\'s front climbs the frame and narrows', `at ${early.st.tide[0].toFixed(2)} then ${late.st.tide[0].toFixed(2)}, ${early.st.tide[2].toFixed(3)} wide then ${late.st.tide[2].toFixed(3)}`);
+    check(cutF.st.tide[1] < 0.01 && differ(late.px, cutF.px) > 1.5 && after.st.tide[1] < 0.01, 'it is the effects\' channel of the Lab, and after the drop it is gone', `${differ(late.px, cutF.px).toFixed(1)} of 255 from the picture without`);
+  }
   // The Lab: a sound cut does nothing, a sound soloed leaves only itself, and the engine keeps and resets the dials.
   await open(`${DESK}&tier=1&bar=17.17&chHat_m=1`);
   await frames(95);
