@@ -59,6 +59,11 @@ export function createDirector() {
       breakdownApproach: 0, inBreakdown: 0, breakdownFlavor: 0, buildTension: 0, preDropBreath: 0,
       dropImpact: 0, dropAge: 1e9, dropSecs: 1e9, dropW: 0, returnIn: 1e9, fakeSecs: 1e9, peak: 0, half: 0, fakeHold: 0, flip: 0, small: 0,
       washDissolve: 0, airlockVoid: 0, arrive: 0, hollow: 0,
+      // The mix between tracks (the script's `mixout` and `mixin`): how far through the way out (0: not
+      // in one), how much of the way in is still to come (1 at the track's first step, 0 past it), and
+      // the tease: 1 over the last bars of a way out in which one voice plays the NEXT track's hook
+      // (`teaseVoice`: which, or '').
+      mixOut: 0, mixIn: 0, tease: 0, teaseVoice: '',
       harmonicHue: 0, keySemi: 0, chordTurn: 0, chordApproach: 0, chordIndex: 0, tension: 0, major: 0,
       // The chord of this bar: its root in semitones above the track's root (the key with it), and how wide it is.
       chordRoot: 0, chordSpan: 7,
@@ -68,6 +73,8 @@ export function createDirector() {
       echoThrow: 0, echoPan: 0, echoAge: 1e9, ghostThrow: 0, springStrike: 0, springRing: 0, runaway: 0,
       tapeBrake: 0, brakeSnap: 0, cloudFreeze: 0, sweep: 0, recede: 0, spaceChop: 0, glitchCatch: 0,
       micPresence: 0, newsPresence: 0, smear: 0, swell: 0,
+      // The high-pass as it stands (`bus_sweep`: the script's sweeps, a build's, and a hand on the dial), 0..1.
+      sweepNow: 0,
     },
     notes: {
       kickImpact: 0, kickAnticipate: 0, snareCrack: 0, hatShimmer: 0,
@@ -102,7 +109,10 @@ export function createDirector() {
     // stands out of the rest (0: nothing to go by, and always 0 with no
     // analyser); `noteAge`: seconds since it last moved to another note;
     // `noteStep`: how many semitones that move was, up or down.
-    audio: { has: 0, sub: 0, low: 0, mid: 0, pres: 0, air: 0, centroid: 0.5, flux: 0, melFlux: 0, airFlux: 0, semi: 12, note: 12, pitch: 0.3, conf: 0, noteAge: 9, noteStep: 0 },
+    // `b8`: eight bands a little under an octave and a half each, 90 Hz to 9 kHz (where a voice's formants
+    // are), each against its own recent loudest: the vocoder's eight bars. Filled from the five where
+    // nothing is heard.
+    audio: { has: 0, sub: 0, low: 0, mid: 0, pres: 0, air: 0, centroid: 0.5, flux: 0, melFlux: 0, airFlux: 0, semi: 12, note: 12, pitch: 0.3, conf: 0, noteAge: 9, noteStep: 0, b8: new Float32Array(8) },
     // The attacks of the last seconds. live: in use. at: the second of the
     // track it is heard at. age: seconds since, now. a0: its age a frame
     // ago (0 where it began inside this frame; its age where it is first
@@ -119,7 +129,13 @@ export function createDirector() {
     // seek, another score): a world clears what it kept.
     jump: 0,
     wander: Object.assign({}, WANDER_KEYS),
-    dna: { crunch: 0.5, deep: 0.65, synth: 0.3, sparse: 0.65, metal: 0, acid: 0, reese: 0, chop: 0, cloud: 0, tunnel: 0, ring: 0, pingpong: 0, drift: 0, riser: 0, chorus: 0, echoFb: 0.55, echoTime: 0 },
+    dna: { crunch: 0.5, deep: 0.65, synth: 0.3, sparse: 0.65, metal: 0, acid: 0, reese: 0, chop: 0, cloud: 0, tunnel: 0, ring: 0, pingpong: 0, drift: 0, riser: 0, chorus: 0, echoFb: 0.55, echoTime: 0,
+      // (More of the desk, 2027-01-02: the pump (0..1), the recordings played backwards, how far the cloud is
+      // pitched from where it was (-1 an octave down, 1 an octave up), the break and how hard it is cut,
+      // a beatless line, four to the floor, and the echo a mix is thrown into.)
+      pump: 0, reverse: 0, cloudPitch: 0, brk: 0, brkChop: 0, beatless: 0, four: 0, mixEcho: 0 },
+    // The riddim's swing (0 to about 0.16) and its skeleton (0 one drop, 1 rockers, 2 steppers, -1 none said).
+    swing: 0, skel: -1,
   };
   let score = null, drums = null, stepBase = 0.125, knots = null, airF = 0, airE = 0, lifeE = 0;
   const hueOf = k => ((((score.root + k) * 7) % 12 + 12) % 12 / 11 - 0.5) * 56;
@@ -136,6 +152,8 @@ export function createDirector() {
   // The analyser's own numbers (made when one is first given).
   let bins = null, binsWas = null, anNode = null, anHeard = 0;
   const bandTop = [0.2, 0.2, 0.2, 0.2, 0.2], bandNow = [0, 0, 0, 0, 0], fluxTop = [0.02, 0.02, 0.02];
+  // The eight bands' edges (Hz), and each one's recent loudest.
+  const EDGE8 = [90, 160, 285, 507, 900, 1600, 2850, 5070, 9000], top8 = new Float32Array(8).fill(0.2);
 
   function setScore(s) {
     score = s && s.v === 1 && s.bpm > 0 && s.bars > 0 ? s : null;
@@ -163,6 +181,7 @@ export function createDirector() {
     lifeE = (score.bars - (score.airlock || 0)) * 16;
     airF = lifeE; airE = score.bars * 16;
     fs.bars = score.bars; fs.bpm = score.bpm; fs.seed = score.seed || 1;
+    fs.swing = num(score.swing, 0); fs.skel = ['onedrop', 'rockers', 'steppers'].indexOf(score.skeleton);
   }
 
   // Seconds into the track to steps, by the engine's arithmetic: straight
@@ -340,7 +359,9 @@ export function createDirector() {
     D.ring = num(d.x_ring, 0); D.metal = num(d.x_resonator, 0); D.pingpong = num(d['echo.pingpong'], 0);
     D.drift = num(d.x_drift, 0);
     D.riser = Math.max(num(d.x_riser, 0), num(d.x_pitch_riser, 0));
-    D.chorus = Math.max(num(d.x_chorus, 0), num(d.x_phaser, 0)); D.echoFb = num(d['echo.fb'], 0.55); D.echoTime = num(d['echo.time'], 0);
+    D.chorus = Math.max(num(d.x_chorus, 0), num(d.x_phaser, 0), 0.8 * num(d.x_phase_chords, 0), 0.8 * num(d.x_phase_echo, 0), 0.6 * num(d.x_phase_hat, 0));
+    D.pump = c01(num(d.x_pump, 0) / 6); D.reverse = num(d.x_reverse, 0); D.cloudPitch = num(d.x_cloud, 0) > 0.02 ? clamp(2 * (num(d.x_cloud_pitch, 0.5) - 0.5), -1, 1) : 0;
+    D.brk = num(d.x_break, 0); D.brkChop = num(d.x_break_chop, 0); D.beatless = num(d.x_beatless, 0); D.four = num(d.x_four_floor, 0); D.mixEcho = num(d.x_mix_echo, 0); D.echoFb = num(d['echo.fb'], 0.55); D.echoTime = num(d['echo.time'], 0);
     // The meters: ten a second at best, so they only ever breathe. Element
     // 3 is the limiter's gain, and unity is no reduction (board.js).
     const v = inp && inp.meters, names = inp && inp.strips;
@@ -420,6 +441,15 @@ export function createDirector() {
       binsWas.set(bins);
       anHeard = any > 0.02 ? 1 : Math.max(0, anHeard - dt);
       if (anHeard > 0) {
+        for (let b = 0; b < 8; b++) {
+          const i0 = Math.max(1, Math.round(EDGE8[b] / hz)), i1 = Math.min(n, Math.max(i0 + 1, Math.round(EDGE8[b + 1] / hz)));
+          let sum = 0;
+          for (let i = i0; i < i1; i++) sum += bins[i];
+          const lvl = sum / ((i1 - i0) * 255);
+          top8[b] = Math.max(0.12, lvl, top8[b] * Math.exp(-dt / 10));
+          const x = c01((lvl / top8[b] - 0.35) / 0.65);
+          A.b8[b] += (x - A.b8[b]) * (1 - Math.exp(-dt / (x > A.b8[b] ? 0.012 : 0.12)));
+        }
         A.has = 1; A.sub = bandNow[0]; A.low = bandNow[1]; A.mid = bandNow[2]; A.pres = bandNow[3]; A.air = bandNow[4];
         if (cw > 0) { const c = c01((cs / cw - 7.23) / 5.32); A.centroid += (c - A.centroid) * (1 - Math.exp(-dt / 0.09)); }
         const fl = [fAll / 5, fMel / 2, fAir];
@@ -460,6 +490,7 @@ export function createDirector() {
     A.air += (Math.max(N.hatShimmer, S.perc) - A.air) * k;
     A.centroid += (0.35 + 0.3 * N.bassPitch + 0.25 * fs.fx.sweep - A.centroid) * k;
     A.flux = 0; A.melFlux = 0; A.airFlux = 0;
+    for (let b = 0; b < 8; b++) { const x = 0.4 + 3.2 * b / 7, i = Math.min(3, Math.floor(x)), t = x - i, q0 = i === 0 ? A.sub : i === 1 ? A.low : i === 2 ? A.mid : A.pres, q1 = i === 0 ? A.low : i === 1 ? A.mid : i === 2 ? A.pres : A.air; A.b8[b] = q0 + (q1 - q0) * t; }
     // (No pitch is heard: where the chord stands is the nearest thing.)
     A.conf = 0; A.noteAge = 9; A.noteStep = 0; pNote = -1; pCand = -1;
     A.semi += (12 + ((fs.future.chordRoot % 12) + 12) % 12 - A.semi) * k; A.pitch = c01(A.semi / 39);
@@ -550,7 +581,7 @@ export function createDirector() {
 
     // ---- the script ----
     let thr = 0, thrAge = 1e9, gho = 0, strike = 0, ring = 0, run = 0, brake = 0, snap = 0, frz = 0, swp = 0, rec = 0;
-    let glitch = 0, mic = 0, news = 0, smear = 0, swell = 0, wash = 0, air = -1, flip = 0, arrive = 0, hollow = 0;
+    let glitch = 0, mic = 0, news = 0, smear = 0, swell = 0, wash = 0, air = -1, flip = 0, arrive = 0, hollow = 0, mixOut = 0, mixIn = 0, tease = 0, teaseV = '';
     const V = F.visitors;
     for (let i = 0; i < VISITORS.length; i++) V[VISITORS[i]] = 0;
     const gs = score.gestures || [];
@@ -577,6 +608,11 @@ export function createDirector() {
         case 'flip': flip = Math.max(flip, gate(s, f, e, 1, 4)); break;
         case 'arrive': if (s >= f && s < e) arrive = Math.max(arrive, 1 - p); break;
         case 'mute': if (s >= f && s < e) hollow += (g.n || 1); break;
+        // The way out into the next track, and the tease in its last four bars (or its last half, where
+        // it is shorter than eight: the engines' `tease_from`); and the way in from the last.
+        case 'mixout': if (s >= f) { mixOut = Math.max(mixOut, 0.02 + 0.98 * p);
+          if (g.v) { const tf = e - clamp(Math.floor((e - f) / 32), 1, 4) * 16; if (s >= tf - 4) { tease = Math.max(tease, smooth((s - tf + 4) / 4) * (s < e ? 1 : 0)); teaseV = g.v; } } } break;
+        case 'mixin': if (s < e) mixIn = Math.max(mixIn, s < f ? 1 : 1 - p); break;
         case 'reveal':
           // (`micinst` is the voice played as an instrument: the voice's visitor.)
           { const vn = g.v === 'micinst' ? 'voice' : g.v;
@@ -592,6 +628,7 @@ export function createDirector() {
     F.airlockVoid = air < 0 ? 0 : smooth(air / 0.3) * (1 - 0.85 * smooth((air - 0.75) / 0.25));
     if (air >= 0) wash = 1;
     F.washDissolve = wash; F.flip = flip; F.arrive = arrive; F.hollow = c01(hollow / 7);
+    F.mixOut = mixOut; F.mixIn = mixIn; F.tease = tease; F.teaseVoice = teaseV;
 
     const d = inp && inp.desk || {};
     if (d['cloud.freeze'] > 0.5 || d.cloud_freeze_now > 0.5) frz = 1;
@@ -599,6 +636,8 @@ export function createDirector() {
     X.echoThrow = thr; X.echoAge = thrAge; X.ghostThrow = gho; X.springStrike = strike; X.springRing = ring; X.runaway = run;
     X.tapeBrake = brake; X.brakeSnap = snap; X.cloudFreeze = frz; X.sweep = swp; X.recede = rec; X.glitchCatch = glitch;
     X.micPresence = mic; X.newsPresence = news; X.smear = smear; X.swell = swell;
+    // (20 Hz is the filter open; 2 kHz is as far as anything is told apart.)
+    X.sweepNow = c01(Math.log2(Math.max(20, num(d.bus_sweep, 20)) / 20) / 6.64);
     X.echoPan = fs.dna.pingpong > 0 ? Math.sin(s * Math.PI / 3) : 0;
     // The chopped space gates on the sixteenth.
     X.spaceChop = fs.dna.chop > 0 && running ? fs.dna.chop * (fs.stepPhase < 0.5 ? 1 : 0) : 0;

@@ -8,6 +8,7 @@
 //   ch: true                                a sound's channel: it has Solo and Mute beside it
 //                                           (kept as k + '_s' and k + '_m', 0 or 1)
 export const LAB_GROUPS = [
+  ['new', 'New: try these'],
   ['optics', 'Optics, clarity & fog'],
   ['colour', 'Colour'],
   ['hats', 'Wild hats'],
@@ -15,17 +16,25 @@ export const LAB_GROUPS = [
   ['motion', 'Liquid motion, marbling & topology'],
   ['sound', 'Sounds: gain, solo, mute'],
 ];
+// (Groups that open folded away.)
+export const LAB_FOLDED = {};
 export const HAT_MODES = ['prism', 'mercury', 'glass', 'shards', 'combo', 'off'];
 export const FLOW_TOPOS = ['drift', 'vortex', 'radial', 'cross', 'kaleido'];
 export const FLOW_NAMES = { drift: 'Marbling drift', vortex: 'Twin vortex', radial: 'Radial upwelling', cross: 'Cross-tide', kaleido: 'Kaleido-fold' };
 // (The sixteen moods of viz/moods.js, MOODS, in its order.)
 export const PALETTES = ['Saffron and indigo', 'Velvet dusk', 'Biolume reef', 'Copper lagoon', 'Rose and obsidian', 'Polar aurora', 'Moss and honey', 'Volcanic plum', 'Glacial apricot', 'Smoked emerald',
   'Twilight terracotta', 'Abyssal amethyst', 'Solar crimson', 'Midnight mint', 'Mercury violet', 'Ember and teal'];
+// (The eight schools a plate is painted in: worlds/12_optical_desk.js, ARCH_ID and ARCHETYPES, in their order.)
+export const SCHOOLS = ['horizon', 'eddy', 'braid', 'veils', 'cells', 'agate', 'cymatic', 'ebru'];
+export const SCHOOL_NAMES = { auto: 'Auto (the track\'s own)', horizon: 'Stratified horizon', eddy: 'Tidal eddy', braid: 'Braided currents', veils: 'Layered veils', cells: 'Oil on glass', agate: 'Mineral agate', cymatic: 'Cymatic pools', ebru: 'Combed ebru' };
 export const KICK_MODES = ['ring', 'bodies', 'both'];
 export const KICK_NAMES = { ring: 'A ring inside the frame', bodies: 'In the bodies (as it was)', both: 'Both' };
 export const HAT_NAMES = { prism: 'Prism cuts', mercury: 'Mercury ripples', glass: 'Stepped glass', shards: 'Chromatic shards', combo: 'Combo (prism + mercury)', off: 'Off' };
 
 export const LAB = [
+  // ---- new on 2027-01-02 (VISUALIZER_NEXT_STEPS.md): each is an experiment with a dial, and 0 or the first choice is as it was ----
+  { k: 'plateSchool', label: 'Painting school', g: 'new', opts: ['auto', ...SCHOOLS], names: SCHOOL_NAMES, def: 'auto', tip: 'The medium the plate is painted in. Auto: the music and its genre lean it, the track deals it. The last four are new: oil pools, a cut agate, rings in water, combed marbling' },
+  { k: 'react', label: 'New reactions', g: 'new', min: 0, max: 1.5, def: 1, tip: 'What the picture newly answers: the mix between tracks and its tease, a breakdown\'s three flavours, half-time\'s weight, a fakeout, the ghost throw, the recede, the tape brake, the intro unfolding, a hand on the sweep, the pump, a break\'s slits, the hand drums\' dimples, swing, and the tune drawing the stylus. 0: as it was' },
   // ---- optics, clarity and fog: the cure for the white bloom ----
   { k: 'bloomAmt', label: 'Bloom amount', g: 'optics', min: 0, max: 1.5, def: 0.22, tip: 'The glow laid over the picture (0: none)' },
   { k: 'bloomKnee', label: 'Bloom knee', g: 'optics', min: 0.1, max: 2, def: 0.85, tip: 'How bright a place must be before it glows' },
