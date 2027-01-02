@@ -165,12 +165,12 @@ try {
   await shot('techno');
   // ---- drawn once, at the pixels it is shown at ----
   const ts = await js(`return ${E}.stats();`);
-  check(ts.drawn_at[0] <= ts.out[0] && ts.drawn_at[0] >= 0.5 * ts.out[0] - 8 && ts.field && ts.looks[0] === 'Clear' && await js(`return document.getElementById('vizWorld').options.length === 1;`), 'it is drawn at the pixels it is shown at (or a part of them, when frames are late), with no look laid on it, and it is the only world there is', `${ts.drawn_at.join('x')} of ${ts.out.join('x')}, canvas ${ts.field.join('x')}, ${ts.calls} draws`);
-  check(await js(`return !!document.getElementById('vizMotion') && !!document.getElementById('vizDetail') && !!document.getElementById('vizPin');`), 'the bar has motion, detail and PIN beside softness');
-  await js(`document.getElementById('vizPin').click(); const m = document.getElementById('vizMotion'); m.value = '0.5'; m.oninput(); return true;`);
-  check(await js(`return ${E}.knobs.pin === true && ${E}.knobs.motion === 0.5;`), 'and they reach the engine');
-  await js(`const m = document.getElementById('vizMotion'); m.value = '1'; m.oninput(); return true;`);
-  await shot('dials');
+  check(ts.drawn_at[0] <= ts.out[0] && ts.drawn_at[0] >= 0.5 * ts.out[0] - 8 && ts.field && ts.looks[0] === 'Clear', 'it is drawn at the pixels it is shown at (or a part of them, when frames are late), with no look laid on it', `${ts.drawn_at.join('x')} of ${ts.out.join('x')}, canvas ${ts.field.join('x')}, ${ts.calls} draws`);
+  // ---- the bar: what is needed and no more ----
+  const barS = await js(`const k = ${E}.knobs; return { ids: [...document.querySelectorAll('#vizBar button, #vizBar select, #vizBar input')].map(b => b.id || b.textContent.trim() || b.getAttribute('aria-label')), soft: k.soft, motion: k.motion, detail: k.detail, pin: k.pin, spark: k.spark };`);
+  check(/^BOARD vizShift vizLabBtn vizPlay( \u26F6)?$/.test(barS.ids.join(' ')), 'the bar has the way back, SHIFT, LAB, play and full screen, and nothing else', barS.ids.join(', '));
+  check(barS.soft === 0 && barS.motion === 1.3 && barS.detail === 1.3 && barS.pin === false && barS.spark === 'off', 'the three dials that left it rest where he had them: soft all the way down, motion and detail near the top', `soft ${barS.soft}, motion ${barS.motion}, detail ${barS.detail}`);
+  await shot('bar');
   // ---- the Optical Desk and its Lab: the drawer opens on the picture, a dial reaches the engine and is kept ----
   await js(`document.getElementById('vizLabBtn').click(); return true;`);
   await until(`${V}.lab && ${V}.lab.isOpen && !!document.getElementById('vizLab_hatMode')`, 15000, 'the Lab\'s drawer');

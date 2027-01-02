@@ -117,16 +117,18 @@ function metersOn(on) {
 
 // ---- the layer ----
 let isOpen = false, gen = 0, root = null, engine = null, lib = null, bar = null, hideT = 0, wake = null, poll = 0, focusWas = null, worldKey = '';
-let lookPin = 'auto', softPin = 0.5, motionPin = 1, detailPin = 1, compPin = false, sparkPin = 'off', lab = null, labStored = null;
+let lab = null, labStored = null;
+// Three dials that were on the bar and are not: how soft the forms, how much moves, how much fine detail.
+// They rest where Eli had them (2027-01-02: "soft all the way down, detail and motion near the top"), and a
+// browser that moved them while they were there keeps what it had.
+let softPin = 0, motionPin = 1.3, detailPin = 1.3;
 // The Lab (viz/lab.js, viz/labui.js): the Optical Desk's tuning drawer. Its values are kept here and given to the
 // engine when it starts, whether or not the drawer is ever opened; /?vizlab opens it with the visualizer.
 const LAB_KEY = 'sd_viz_lab_v3', LAB_OPEN = /[?&]vizlab(=1|&|$)/.test(location.search);
+// /?vizstats: what a frame costs, on the bar and on the picture.
 const STATS = /[?&]vizstats(=1|&|$)/.test(location.search);
-try { lookPin = localStorage.getItem('sd_viz_look') || 'auto'; const sv = localStorage.getItem('sd_viz_soft2'); if (sv !== null && isFinite(+sv)) softPin = +sv;
-  const mv = localStorage.getItem('sd_viz_motion'), dv = localStorage.getItem('sd_viz_detail');
-  if (mv !== null && isFinite(+mv)) motionPin = +mv; if (dv !== null && isFinite(+dv)) detailPin = +dv;
-  // (His best look had nothing floating over it: the sparks are off until chosen. A new name, so the old choice is not kept.)
-  sparkPin = localStorage.getItem('sd_viz_spark3') || 'off';
+try { const sv = localStorage.getItem('sd_viz_soft2'), mv = localStorage.getItem('sd_viz_motion'), dv = localStorage.getItem('sd_viz_detail');
+  if (sv !== null && isFinite(+sv)) softPin = +sv; if (mv !== null && isFinite(+mv)) motionPin = +mv; if (dv !== null && isFinite(+dv)) detailPin = +dv;
   labStored = JSON.parse(localStorage.getItem(LAB_KEY) || 'null'); } catch (e) {}
 
 const CSS = `
@@ -134,15 +136,11 @@ const CSS = `
 #vizBar { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: calc(10px + env(safe-area-inset-top)) 12px 18px;
   opacity: 0; pointer-events: none; transition: opacity .22s; background: linear-gradient(#000a, #0000); z-index: 2; }
 #vizBar.on, #vizBar:focus-within { opacity: 1; pointer-events: auto; }
-#vizBar button, #vizBar select { font: 600 11px/1 system-ui, sans-serif; letter-spacing: .1em; color: #dfe6e0; background: #ffffff14; border: 1px solid #ffffff2e; border-radius: 99px;
+#vizBar button { font: 600 11px/1 system-ui, sans-serif; letter-spacing: .1em; color: #dfe6e0; background: #ffffff14; border: 1px solid #ffffff2e; border-radius: 99px;
   padding: 9px 13px; min-height: 34px; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-#vizBar select { max-width: 24vw; text-overflow: ellipsis; letter-spacing: .04em; }
-#vizBar select option { background: #0b0d0c; color: #dfe6e0; }
-#vizBar button:hover, #vizBar select:hover { background: #ffffff26; }
+#vizBar button:hover { background: #ffffff26; }
 #vizBar .sp { flex: 1; }
 #vizBar .ms { font: 500 10px/1 ui-monospace, monospace; color: #dfe6e099; white-space: nowrap; }
-#vizBar input[type=range] { width: 14vw; max-width: 96px; min-width: 48px; accent-color: #9fc9b4; }
-#vizBar label { display: flex; gap: 5px; align-items: center; font: 600 9px/1 system-ui, sans-serif; letter-spacing: .1em; color: #dfe6e0aa; text-transform: uppercase; }
 #vizBar button[aria-pressed=true] { background: #9fc9b455; border-color: #9fc9b4; }
 #vizStats { position: absolute; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); margin: 0; font: 10px/1.35 ui-monospace, monospace; color: #cde; background: #0009; padding: 6px 8px; border-radius: 6px; white-space: pre-wrap; pointer-events: none; z-index: 2; max-width: 94vw; }
 #vizOpen { font: 600 12px system-ui, sans-serif; letter-spacing: .08em; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line, #333); color: var(--dim, #999); background: none; cursor: pointer; margin-left: 6px; }
@@ -197,7 +195,7 @@ function tick() {
   if (engine && active) held(active);
   choose();
   const pb = document.getElementById('vizPlay');
-  // What a frame costs here, for saying so: nothing of it was ever measured on his screens.
+  // What a frame costs here (/?vizstats).
   const ms = document.getElementById('vizMs');
   if (ms && engine && engine.webgl) {
     // The middle frame and the slow one in twenty, and the share that came late.
@@ -211,50 +209,32 @@ function tick() {
 
 async function open() {
   if (isOpen) return;
-  isOpen = true; compPin = false;
+  isOpen = true;
   const mine = ++gen;
   focusWas = document.activeElement;
   root = el('div'); root.id = 'vizRoot';
   root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'Visualizer');
   bar = el('div'); bar.id = 'vizBar';
   const back = el('button', '', 'BOARD'); back.onclick = close; back.setAttribute('aria-label', 'Back to the board');
-  const sel = el('select'); sel.id = 'vizWorld'; sel.setAttribute('aria-label', 'World');
   const play = el('button'); play.id = 'vizPlay';
   // The page's own button, with whatever it asks before it starts.
   play.onclick = () => { const b = document.getElementById('show'); if (b) b.click(); wakeBar(); };
   const full = el('button', '', '\u26F6'); full.setAttribute('aria-label', 'Full screen');
   full.onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen().catch(() => {}); };
-  const lsel = el('select'); lsel.id = 'vizLook'; lsel.setAttribute('aria-label', 'Look');
-  const soft = el('input'); soft.id = 'vizSoft'; soft.type = 'range'; soft.min = '0'; soft.max = '1'; soft.step = '0.05'; soft.value = String(softPin); soft.setAttribute('aria-label', 'Softness'); soft.title = 'Softness';
-  soft.oninput = () => { softPin = +soft.value; try { localStorage.setItem('sd_viz_soft2', String(softPin)); } catch (x) {} if (engine) engine.setSoft(softPin); wakeBar(); };
-  // Three dials that are three decisions: how soft the forms, how much
-  // moves, how much fine detail. And PIN, which holds the composition
-  // (where the eye stands, what fills the frame) where it is.
-  const dial = (id, name, min, max, get, set) => {
-    const l = el('label', '', name), r = el('input'); r.id = id; r.type = 'range'; r.min = String(min); r.max = String(max); r.step = '0.05'; r.value = String(get()); r.setAttribute('aria-label', name); r.title = name;
-    r.oninput = () => { set(+r.value); wakeBar(); };
-    l.appendChild(r); return l;
-  };
-  const softL = el('label', '', 'soft'); softL.appendChild(soft);
-  const motion = dial('vizMotion', 'motion', 0, 1.5, () => motionPin, v => { motionPin = v; try { localStorage.setItem('sd_viz_motion', String(v)); } catch (x) {} if (engine) engine.setMotion(v); });
-  const detail = dial('vizDetail', 'detail', 0, 1.5, () => detailPin, v => { detailPin = v; try { localStorage.setItem('sd_viz_detail', String(v)); } catch (x) {} if (engine) engine.setDetail(v); });
-  const pinB = el('button', '', 'PIN'); pinB.id = 'vizPin'; pinB.title = 'Hold this composition'; pinB.setAttribute('aria-pressed', 'false');
-  pinB.onclick = () => { compPin = !compPin; pinB.setAttribute('aria-pressed', String(compPin)); if (engine) engine.setPin(compPin); wakeBar(); };
-  // SHIFT: another mood and another scene, glided to from here.
-  const shiftB = el('button', '', 'SHIFT'); shiftB.id = 'vizShift'; shiftB.title = 'Another mood and another scene';
+  // SHIFT: another mood and another plate, glided to from here.
+  const shiftB = el('button', '', 'SHIFT'); shiftB.id = 'vizShift'; shiftB.title = 'Another mood and another painting';
   shiftB.onclick = () => { if (engine && engine.shift) engine.shift(); wakeBar(); };
-  // What floats over the Optical Desk on the hats (his: "sparkles? confetti?",
-  // and "try a few things and see what works"): each kind, to be compared.
-  const spark = el('select'); spark.id = 'vizSpark'; spark.setAttribute('aria-label', 'Sparkles'); spark.title = 'What the hats throw over the Optical Desk';
-  for (const [v, n] of [['off', 'Sparks: none'], ['mix', 'Sparks: motes + petals'], ['motes', 'Sparks: motes'], ['bokeh', 'Sparks: bokeh'], ['petals', 'Sparks: petals']]) spark.appendChild(new Option(n, v));
-  spark.value = sparkPin; if (spark.value !== sparkPin) { sparkPin = 'off'; spark.value = 'off'; }
-  spark.onchange = () => { sparkPin = spark.value; try { localStorage.setItem('sd_viz_spark3', sparkPin); } catch (x) {} if (engine) engine.setSpark(sparkPin); spark.blur(); wakeBar(); };
-  // LAB: the Optical Desk's tuning drawer, beside the picture (his: "a bunch of debug dials"). Its module
-  // is fetched the first time it is opened.
-  const labB = el('button', '', 'LAB'); labB.id = 'vizLabBtn'; labB.title = 'The Optical Desk\'s tuning dials'; labB.setAttribute('aria-pressed', 'false');
+  // LAB: the tuning drawer, beside the picture (his: "a bunch of debug dials"). Its module is fetched the
+  // first time it is opened.
+  const labB = el('button', '', 'LAB'); labB.id = 'vizLabBtn'; labB.title = 'The tuning dials'; labB.setAttribute('aria-pressed', 'false');
   labB.onclick = () => { openLab(); wakeBar(); };
-  bar.appendChild(back); bar.appendChild(sel); bar.appendChild(lsel); bar.appendChild(spark); bar.appendChild(softL); bar.appendChild(motion); bar.appendChild(detail); bar.appendChild(pinB); bar.appendChild(shiftB); bar.appendChild(labB); const ms = el('span', 'ms'); ms.id = 'vizMs'; ms.title = 'The quality tier, and a frame\'s milliseconds (16.7 is sixty a second)';
-  bar.appendChild(el('span', 'sp')); bar.appendChild(ms); bar.appendChild(play);
+  // The bar has what is needed and no more (Eli, 2027-01-02): the way back, another painting, the Lab,
+  // play and full screen. The world and look selectors, the sparkles, the three dials and PIN are gone
+  // from it; the milliseconds are there with /?vizstats.
+  bar.appendChild(back); bar.appendChild(shiftB); bar.appendChild(labB);
+  bar.appendChild(el('span', 'sp'));
+  if (STATS) { const ms = el('span', 'ms'); ms.id = 'vizMs'; ms.title = 'The quality tier, and a frame\'s milliseconds (16.7 is sixty a second)'; bar.appendChild(ms); }
+  bar.appendChild(play);
   if (root.requestFullscreen) bar.appendChild(full);
   root.appendChild(bar);
   // /?vizstats: what is drawn at what size and what it costs, left on the
@@ -274,16 +254,10 @@ async function open() {
     const [eng, presets] = await Promise.all([import('./viz/engine.js'), import('./viz/presets.js')]);
     if (mine !== gen || !isOpen) return;                    // shut while it loaded
     lib = { presets };
-    for (const w of presets.WORLDS) sel.appendChild(new Option(w.name, w.id));
     const q = new URLSearchParams(location.search);
     const e = await eng.createEngine(root, source, { stats: STATS, forceFallback: q.get('vizfallback') === '1', tier: q.has('viztier') ? +q.get('viztier') : undefined, maxTier: q.has('viztier') ? +q.get('viztier') : undefined });
     if (mine !== gen || !isOpen) { e.dispose(); return; }   // a late engine is nobody's: let go of it
-    lsel.appendChild(new Option('Look: none', 'auto'));
-    e.looks.forEach((n, i) => lsel.appendChild(new Option(n, String(i))));
-    lsel.value = lookPin; if (lsel.value !== lookPin) { lookPin = 'auto'; lsel.value = 'auto'; }
-    const setLook = () => e.setLook(lookPin === 'auto' ? -1 : +lookPin);
-    lsel.onchange = () => { lookPin = lsel.value; try { localStorage.setItem('sd_viz_look', lookPin); } catch (x) {} setLook(); lsel.blur(); };
-    setLook(); e.setSoft(softPin); e.setMotion(motionPin); e.setDetail(detailPin); e.setPin(compPin); e.setSpark(sparkPin);
+    e.setSoft(softPin); e.setMotion(motionPin); e.setDetail(detailPin); e.setPin(false); e.setSpark('off');
     if (labStored && typeof labStored === 'object') e.setLabAll(labStored);
     engine = e; worldKey = ''; scoreShown = null; scoreDirty = true;
     window.spacedubViz.engine = e;

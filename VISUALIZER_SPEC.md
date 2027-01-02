@@ -1261,8 +1261,20 @@ The Optical Desk is every preset's world and the only one. What went:
 - **A preset's signature** (`viz/presets.js`) still names the world it
   had, and that name is its genre now: it leans the plate's moods and
   nothing else. `classify` gives a genre to a preset in no list.
-- **The page** (`viz.js`) asks for the Desk whatever the preset; the
-  selector has the one entry. A look is none until one is chosen.
+- **The page** (`viz.js`) asks for the Desk whatever the preset.
+- **The bar has what is needed and no more** (the same day; it
+  replaces what section 6.2 lists): BOARD (the way back), SHIFT (another
+  mood and another painting), LAB (the tuning drawer), play, and full
+  screen where the browser has it. Gone from it: the world selector and
+  the look selector, the sparkles, the three dials (soft, motion,
+  detail) and PIN. The three dials rest where Eli had them, soft at 0
+  and motion and detail at 1.3 of 1.5, and a browser that moved them
+  while they were on the bar keeps what it had (`sd_viz_soft2`,
+  `sd_viz_motion`, `sd_viz_detail`). No look is laid on, nothing floats
+  over the picture and the composition is not pinned; the dev page
+  (`viz/dev.html`) can still ask for each (`look=`, `spark=`, `pin=1`,
+  `soft=`, `motion=`, `detail=`). A frame's milliseconds are on the bar
+  with `/?vizstats`.
 - **The tests**: `web/test/viz-harness.mjs` is the Desk's section and no
   other (`ONLY=desk` is gone); `web/test/viz.mjs` holds the real page to
   the one world.
