@@ -12,7 +12,8 @@
 The cases are read out of the test itself (`Case` and `Passage` in
 web/crates/spacedub-core/tests/suite/parity.rs, with its named lists of
 dials), and posted as the test's `Config` has them: `feel_gap` at 1 and
-`x_between` and `x_mix` at 0 unless the case says otherwise. Each answer is looked
+`x_between` and `x_mix` at 0 and no catalog of classic basslines (`catalog`,
+which is no dial: 2 is the tests' own) unless the case says otherwise. Each answer is looked
 at before it is kept (a whole day, a whole dump, no error in the log),
 and the list at the end says which fixtures changed.
 
@@ -132,7 +133,7 @@ def main():
             if (station is not None) != (gap_rests == 1.0):
                 gap_rests = 1.0 if station else 0.4
                 dp.send("/sd/dev/rest", "feel_gap", gap_rests)
-            dp.setup(preset, unix, [("feel_gap", 1.0), ("x_between", 0.0), ("x_mix", 0.0)] + sets, station)
+            dp.setup(preset, unix, [("feel_gap", 1.0), ("x_between", 0.0), ("x_mix", 0.0), ("catalog", 0.0)] + sets, station)
             lines, errs = dp.take_dump() if kind == "dump" else dp.take_perf(bar, bars)
         except RuntimeError as e:
             # (The engine did not answer in time. Its answer may still

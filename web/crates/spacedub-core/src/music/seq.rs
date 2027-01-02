@@ -328,7 +328,7 @@ pub struct SeqState {
     /// For tests and for comparing the engines: notes are kept here, with
     /// their time in seconds, and not sent (see `perf`).
     pub trace: Option<Vec<(u8, f64, NoteArgs)>>,
-    sent_key: Option<(f64, Option<[f64; 25]>, i64, i64)>,
+    sent_key: Option<(f64, Option<[f64; 26]>, i64, i64)>,
     /// In the breath before a drop (`x_drop_gap`) nothing is played but
     /// the one sound that has it to itself: a note begun there on a cut
     /// strip would ring on over the drop when the strip opened.
@@ -1525,7 +1525,9 @@ impl Controller {
             f.push(format!("\"block\":{}", jstr(&b.label)));
         }
         if let Some(feel) = r.feel {
-            f.push(format!("\"feel\":[{}]", feel.iter().map(|x| num(*x)).collect::<Vec<_>>().join(",")));
+            // (The last number is the catalog's, and is sent only where
+            // the track has a line: `catApply` in `engine/riddim.scd`.)
+            f.push(format!("\"feel\":[{}]", feel.iter().take(if feel[25] > 0.0 { 26 } else { 25 }).map(|x| num(*x)).collect::<Vec<_>>().join(",")));
         }
         if r.mode != Mode::None {
             f.push(format!("\"mode\":{}", jstr(r.mode.name())));
@@ -1868,6 +1870,8 @@ impl Controller {
             }
         };
         let in_triplet = trip_gallop || (x_trip > 0.0 && !in_lock && (x_trip >= 0.99 || hash(seed, bar.div_euclid(4) as f64, 211.0) < (x_trip * 0.85)) && !drop_beat(self));
+        // (Not under a line of the catalog, whose rhythm is its own: see `lined`.)
+        let in_triplet = in_triplet && r.catalog.is_none();
         // (One number for the block, and the kind made out of one for the
         // sixteen bars: see `ext`. Triplet bars are left alone.)
         let turn: i64 = if x_pocket > 0.0 && !in_triplet && bar.rem_euclid(8) == 7 && hash(seed, bar.div_euclid(8) as f64, 227.0) < x_pocket { ((hash(seed, bar.div_euclid(16) as f64, 229.0) * 3.0).floor() as i64).min(2) } else { -1 };
@@ -1934,6 +1938,13 @@ impl Controller {
         let off: &[&str] = blk.map(|b| b.off.as_slice()).unwrap_or(&[]);
         let dyn_ = blk.map(|b| b.dyn_).unwrap_or(1.0);
         let ch = self.character(&r, pos, blk.map(|b| b.lean).unwrap_or(-1), wander, crunch, deep);
+        // Classic basslines (music/catalog.rs): the track plays a line of
+        // the catalog. Whatever would put another note, another moment or
+        // another phrase in its place stands down below: the triplets, the
+        // octave under a downbeat, the flat second, the note a drop is
+        // given and its octave, the echo's rhythm and the change of key
+        // (those two in conductor.rs).
+        let lined = r.catalog.is_some();
         let mut bass_pat: Option<&Pattern> = Some(&r.bass);
         let mut mid_pat: Option<&Pattern> = None;
         if let Some(b) = blk {
@@ -2294,7 +2305,7 @@ impl Controller {
         // Triplet drop, the broad kind: six notes to the bar, each on the
         // note the phrase would be holding there. In the drop's own bar
         // the first beat is the phrase's.
-        if story.trip && !in_lock && !trip_four && !bass_evs.is_empty() {
+        if story.trip && !in_lock && !trip_four && !bass_evs.is_empty() && !lined {
             let src = bass_evs.clone();
             bass_evs = if story.trip_first { src.iter().filter(|e| e[0] < 4.0).cloned().collect() } else { vec![] };
             for k in 0..6 {
@@ -2306,7 +2317,7 @@ impl Controller {
                 bass_evs.push([st, semi, 2.2, 0.95, 0.0]);
             }
         }
-        if bi.in_peak && bi.since_drop < 16 && bi.xi > 0.0 && !bass_evs.is_empty() && bass_evs.iter().all(|x| x[0] != 0.0) {
+        if bi.in_peak && bi.since_drop < 16 && bi.xi > 0.0 && !bass_evs.is_empty() && bass_evs.iter().all(|x| x[0] != 0.0) && !lined {
             let low = bass_evs.iter().map(|x| x[1]).fold(f64::INFINITY, f64::min);
             bass_evs.retain(|x| x[0] >= 3.0);
             bass_evs.insert(0, [0.0, low, 2.5, 1.0, 0.0]);
@@ -2370,11 +2381,11 @@ impl Controller {
             self.seq.bass_armed = self.seq.bass_armed && bass_out;
             // The flat second (`x_b2_bass`): the last note of a bar, where
             // it is late in the bar, in the octave it was in.
-            let b2 = x_b2 > 0.0 && r.mode == Mode::Phrygian && e[0] >= 10.0 && bass_evs.iter().all(|x| x[0] <= e[0]) && hash(seed, bar.div_euclid(2) as f64, 179.0) < (x_b2 * 0.5);
+            let b2 = x_b2 > 0.0 && !lined && r.mode == Mode::Phrygian && e[0] >= 10.0 && bass_evs.iter().all(|x| x[0] <= e[0]) && hash(seed, bar.div_euclid(2) as f64, 179.0) < (x_b2 * 0.5);
             let hz0 = self.safe_hz(midicps(r.root as f64 + if b2 { (e[1] - e[1].rem_euclid(12.0)) + 1.0 } else { e[1] }));
             // The phrase's downbeat an octave down, where the sub is
             // allowed the note.
-            let hz = if x_oct > 0.0 && e[0] == 0.0 && bar % 2 == 0 && (hz0 / 2.0) >= (self.lowest * 0.995) && hash(seed, bar.div_euclid(8) as f64, 3.0) < (x_oct * 0.6) { hz0 / 2.0 } else { hz0 };
+            let hz = if x_oct > 0.0 && !lined && e[0] == 0.0 && bar % 2 == 0 && (hz0 / 2.0) >= (self.lowest * 0.995) && hash(seed, bar.div_euclid(8) as f64, 3.0) < (x_oct * 0.6) { hz0 / 2.0 } else { hz0 };
             let tail = if e[2] >= 4.0 { x_tail } else { 0.0 };
             let mut rn = Rng::new((seed * 3.0) + (n as f64 * 7919.0) + 17.0);
             let soft = rn.next() < ch.attack;
@@ -2395,7 +2406,7 @@ impl Controller {
                 slam = bi.xi;
                 eff_lv *= 1.0 + (0.5 * slam);
                 attack = 0.003;
-                if slam >= 0.5 && (hz / 2.0) >= (self.lowest * 0.995) {
+                if slam >= 0.5 && !lined && (hz / 2.0) >= (self.lowest * 0.995) {
                     hz_s = hz / 2.0;
                 }
             }

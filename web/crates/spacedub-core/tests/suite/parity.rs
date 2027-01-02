@@ -225,6 +225,19 @@ const CASES: &[Case] = &[
     // The tease (`x_mix_tease`): the next track's hook written on a drum bridge.
     Case { n: 110, preset: "tech house", unix: 1798315200.0, sets: &[("x_mix", 1.0), ("x_mix_kind", 1.0), ("x_melodica", 0.6), ("x_mix_tease", 1.0)], station: None },
     Case { n: 111, preset: "deep house", unix: 1798322400.0, sets: &[("x_mix", 1.0), ("x_mix_kind", 1.0), ("x_mix_tease", 0.5)], station: None },
+    // Classic basslines, from the tests' own catalog (`catalog` 2, which is
+    // no dial: every track draws a line): the day and a track with a line,
+    // at three moments, one of them mixed into the next. (A station's
+    // two presets are the tests' in this engine and the repository's in
+    // the other, which `feel_gap` at 1 makes two timetables: the station
+    // is in `catalog.rs`, and was looked at on the dev engine by hand.)
+    Case { n: 112, preset: "steppers", unix: 1798315200.0, sets: &[("catalog", 2.0)], station: None },
+    Case { n: 113, preset: "lovers rock", unix: 1798322400.0, sets: &[("catalog", 2.0), ("x_switch", 1.0), ("x_echo_bass", 1.0), ("x_key", 1.0)], station: None },
+    Case { n: 114, preset: "dub plate", unix: 1798336800.0, sets: &[("catalog", 2.0), ("x_mix", 1.0)], station: None },
+    // And from the repository's (`catalog` 1), at the first track of a
+    // day, which draws a line. A line added to `config/riddims.tsv` or
+    // taken out deals these again: they are posted again with it.
+    Case { n: 115, preset: "steppers", unix: 1798315200.0, sets: &[("catalog", 1.0)], station: None },
 ];
 
 /// The repository's config with the presets as they were when the
@@ -234,6 +247,18 @@ const CASES: &[Case] = &[
 /// about it.
 fn posted() -> Config {
     crate::kept(&root(), 48000.0, TZ)
+}
+
+/// `catalog` among a case's dials is no dial: it is which catalog of
+/// classic basslines the case draws from, as `setup` in
+/// scripts/dev-post.py has it. None unless the case says (`posted`), 1
+/// the repository's, 2 the tests' own.
+fn catalog_of(c: &mut Controller, sets: &[(&str, f64)]) {
+    match sets.iter().filter(|(k, _)| *k == "catalog").last().map(|(_, v)| *v as i64) {
+        Some(1) => c.catalog = spacedub_core::music::catalog::Catalog::shipped(),
+        Some(2) => c.catalog = crate::catalog::synthetic(),
+        _ => {}
+    }
 }
 
 // (Every fixture is posted with Between tracks at 0, which the presets
@@ -247,7 +272,8 @@ fn dump(case: &Case) -> Vec<String> {
     // (`band_hold` is no dial: Hold is pressed once the dials are set, as
     // `setup` in scripts/dev-post.py does.)
     let hold = case.sets.iter().any(|(k, v)| *k == "band_hold" && *v > 0.5);
-    let sets: Vec<(&str, f64)> = case.sets.iter().filter(|(k, _)| *k != "band_hold").cloned().collect();
+    let sets: Vec<(&str, f64)> = case.sets.iter().filter(|(k, _)| *k != "band_hold" && *k != "catalog").cloned().collect();
+    catalog_of(&mut c, case.sets);
     for (k, v) in &sets {
         c.p(k, *v);
     }
@@ -482,6 +508,7 @@ struct Passage {
     sets: &'static [(&'static str, f64)],
 }
 
+const LINED: &[(&str, f64)] = &[("catalog", 2.0), ("x_octave", 1.0), ("x_b2_bass", 1.0), ("x_drop_trip", 1.0), ("x_echo_bass", 1.0), ("x_switch", 1.0), ("x_key", 1.0), ("x_drop_impact", 1.0), ("x_arc", 1.0)];
 const STORY: &[(&str, f64)] = &[("x_arc", 1.0), ("x_switch", 1.0), ("x_drop_trip", 1.0), ("x_once", 1.0), ("x_saved", 1.0)];
 const STORY_INTRO: &[(&str, f64)] = &[("x_intro", 0.5), ("x_arc", 1.0), ("x_switch", 1.0), ("x_drop_trip", 1.0), ("x_once", 1.0), ("x_saved", 1.0)];
 
@@ -727,6 +754,16 @@ const PASSAGES: &[Passage] = &[
     Passage { n: 129, preset: "tech house", unix: 1798315500.0, bar: 0, bars: 12, sets: &[("x_mix", 1.0), ("x_mix_kind", 2.0)] },
     // The tease: the next track's hook over the bridge's last four bars.
     Passage { n: 130, preset: "tech house", unix: 1798315200.0, bar: 116, bars: 12, sets: &[("x_mix", 1.0), ("x_mix_kind", 1.0), ("x_melodica", 0.6), ("x_mix_tease", 1.0)] },
+    // Classic basslines, from the tests' own catalog: a line under every
+    // dial that would put another note, moment or phrase under a bass,
+    // through a track's first bars, its middle, and one joined late.
+    Passage { n: 131, preset: "steppers", unix: 1798315200.0, bar: 0, bars: 24, sets: LINED },
+    Passage { n: 132, preset: "steppers", unix: 1798315200.0, bar: 56, bars: 40, sets: LINED },
+    Passage { n: 133, preset: "lovers rock", unix: 1798322400.0, bar: 30, bars: 40, sets: LINED },
+    Passage { n: 134, preset: "dub plate", unix: 1798336800.0, bar: 64, bars: 32, sets: &[("catalog", 2.0), ("x_mix", 1.0)] },
+    // The repository's catalog: two of its lines as the presets play them.
+    Passage { n: 135, preset: "dub plate", unix: 1798284834.0, bar: 8, bars: 32, sets: &[("catalog", 1.0)] },
+    Passage { n: 136, preset: "lovers rock", unix: 1798288920.0, bar: 8, bars: 32, sets: &[("catalog", 1.0)] },
 ];
 
 /// Where SuperCollider's argument `name` is in this engine's note, for a voice.
@@ -748,7 +785,8 @@ fn played_notes_match_supercollider() {
         let mut cfg = posted().with("feel_gap", 1.0).with("x_between", 0.0);
         cfg.preset_name = Some(ps.preset.to_string());
         let mut c = Controller::new(cfg);
-        for (k, v) in ps.sets {
+        catalog_of(&mut c, ps.sets);
+        for (k, v) in ps.sets.iter().filter(|(k, _)| *k != "catalog") {
             c.p(k, *v);
         }
         c.begin(0.0, ps.unix, 0.0);

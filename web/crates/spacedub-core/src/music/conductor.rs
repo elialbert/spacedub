@@ -2294,7 +2294,7 @@ impl Controller {
                 && script.iter().any(|g| is_sec(g) && g.to == to)
                 && script.iter().any(|g| g.typ == GType::Throw && g.key.as_deref().map(|k| k.ends_with("throw_echo")).unwrap_or(false) && g.from >= (to - 32) && g.from < to)
         };
-        if x_eb > 0.0 {
+        if x_eb > 0.0 && r.catalog.is_none() {
             for g in script.iter().filter(|g| is_sec(g)) {
                 let tb = g.to.div_euclid(16);
                 if g.to < life && bar >= tb && bar < (tb + 8) && eb_at(g.to) {
@@ -2478,7 +2478,9 @@ impl Controller {
     /// The key a bar of the riddim in play is in, in semitones from the
     /// riddim's own (`x_key`). At rest, 0.
     pub fn key_at(&self, r: &Riddim, bar: i64) -> i32 {
-        if (self.get("x_key") <= 0.0 && self.get("x_brake_key") <= 0.0) || !self.auto() {
+        // (A line of the catalog stays in the key it was given: a copy with
+        // its root moved may have a note the sub is not allowed.)
+        if (self.get("x_key") <= 0.0 && self.get("x_brake_key") <= 0.0) || !self.auto() || r.catalog.is_some() {
             return 0;
         }
         self.key_of(&self.targets(&self.cond.script, r, true), r, bar, &Self::brakes_of(&self.cond.script))
@@ -3089,7 +3091,7 @@ impl Controller {
             self.get("lean_on"),
             round_to(self.get("feel_sparse"), 0.05),
         ];
-        key.extend(r.feel.unwrap_or([-1.0; 25]));
+        key.extend(r.feel.unwrap_or([-1.0; 26]));
         for m in [r.mix_in, r.mix_out] {
             key.extend(match m {
                 Some(m) => [m.kind as f64, m.bars as f64, m.bpm, if m.glide { 1.0 } else { 0.0 }],

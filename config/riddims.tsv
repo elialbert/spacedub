@@ -1,0 +1,69 @@
+# Classic basslines for Roots dub: the catalog both engines read
+# (engine/catalog.scd, web/crates/spacedub-core/src/music/catalog.rs;
+# spec.md, "Classic basslines"). Tabs between fields. Four kinds of line:
+#
+# version N
+#     Goes into the clock's key. Raise it when a line's notes change.
+# odds A B
+#     A catalog track A times in B, where the preset may draw one.
+# preset NAME
+#     A preset that may draw a line: the Roots dub category of the two
+#     pages (panel/static/index.html, web/app/index.html; a test says
+#     when the three lists differ). By the name a preset is loaded under.
+# riddim ID TITLE TONIC MODE BARS LOOP METER BPM_LO BPM_HI CHORDS EVENTS
+#     ID      never changes once a line is in.
+#     TITLE   what Now playing says.
+#     TONIC   the key it is known in: C C# D Eb E F F# G Ab A Bb B. It is
+#             played there where the sub allows, and otherwise moved, all
+#             of it by the same interval.
+#     MODE    ionian mixolydian aeolian dorian phrygian. The track is in it.
+#     BARS    the phrase's length: 1, 2, 4 or 8.
+#     LOOP    the sixteenth the loop turns at: BARS times 16.
+#     METER   4/4, the one the band plays.
+#     BPM     the tempos it may be played at, counted with the drop on the
+#             third beat and the skank on two and four.
+#     CHORDS  a degree of the scale for each bar (1144), or - for the chord
+#             most of each bar's notes are in.
+#     EVENTS  onset:length:pitch or onset:length:pitch:level, a space
+#             between two. The onset is in sixteenths from the top of the
+#             loop, a whole number: a line with a note off the sixteenths
+#             is refused, never rounded. Under 0 is a pickup into the first
+#             bar, played at the end of the loop. The length is in
+#             sixteenths. The pitch is in semitones from the tonic, under
+#             0 below it. The level is 0.5 to 1: 1 an accent, 0.9 where
+#             there is none.
+#     A line is 3 to 20 notes, no two on one sixteenth, and 19 semitones
+#     at the most from its lowest to its highest. One that is not is left
+#     out, and the engine says so as it loads.
+#
+# No recording and no source is kept here or anywhere in the repo: both
+# engines play every note on the bass they have.
+version	1
+odds	1	3
+preset	dub plate
+preset	black ark
+preset	nyabinghi
+preset	on-u live
+preset	mc session
+preset	call and answer
+preset	melodic
+preset	phrygian
+preset	odd time
+preset	plain
+preset	bare
+preset	lovers rock
+preset	steppers
+preset	digital dub
+riddim	real-rock	Real Rock	Bb	mixolydian	4	64	4/4	70	180	1717	8:4:0:1 14:2:0 16:2:4 18:2:7 20:2:7 22:2:7 24:2:7 26:2:7 28:2:7 30:2:7 40:4:0:1 46:2:4 48:2:7 50:2:7 52:2:7 54:2:7 56:2:7 58:2:7 60:2:7
+riddim	sleng-teng	Sleng Teng	D	mixolydian	2	32	4/4	70	180	11	0:2:-1 2:2:0 4:2:0 6:2:0 8:2:-1 10:2:0 12:2:0 14:2:0 16:2:-1 18:2:0 20:2:0 22:2:0 24:4:5 28:4:4
+riddim	stalag	Stalag 17	C	mixolydian	2	32	4/4	70	180	11	0:2:0:1 4:3:0 14:2:7 16:2:10 18:2:7 20:2:-2 24:4:-2
+riddim	ba-ba-boom	Ba Ba Boom	Bb	mixolydian	2	32	4/4	70	180	11	0:5:0:1 8:4:0 12:1:0:0.7 14:2:0 16:2:7 18:2:10 20:2:10 22:2:10 24:2:10 26:2:10 28:2:10 30:2:10
+riddim	nanny-goat	Nanny Goat	E	ionian	4	64	4/4	70	180	1141	4:2:0 8:5:-5 16:2:0 20:2:0 24:5:-5 36:2:5 40:2:-5 42:2:-5 44:2:-5 48:2:0 52:2:0 56:5:-5
+riddim	rougher-yet	Rougher Yet	Bb	ionian	4	64	4/4	70	180	1545	0:2:0 2:2:-3 4:2:0 6:2:-3 8:2:0 10:2:-3 12:4:0 18:2:-5 20:2:-5 24:4:-5 30:2:-5 32:4:-7 40:4:-7 46:2:-7 48:2:-5 50:2:-5 52:2:-5 56:4:-5 62:2:-5
+riddim	mr-bassie	Mr Bassie	Bb	ionian	4	64	4/4	70	180	1141	4:2:7 6:2:12 8:2:7 10:2:12 12:2:7 16:3:12 20:4:12 24:6:7 36:2:5 38:2:7 40:2:5 42:2:7 44:3:5 48:2:0 52:4:0 56:4:7
+riddim	shank-i-sheck	Shank I Sheck	E	ionian	2	32	4/4	70	180	11	0:2:0 4:2:0 8:5:0 14:2:0 16:2:-8 18:2:-5 24:2:-3 26:2:-5 28:2:-3 30:2:-5
+riddim	cherry-oh-baby	Cherry Oh Baby	G	ionian	4	64	4/4	70	180	1111	4:2:0 6:2:0 8:2:0 10:2:0 12:2:0 20:2:5 24:2:0 26:2:0 28:2:0 36:2:0 38:2:0 40:2:0 42:2:0 44:2:0 52:2:7 56:2:0 58:2:0 60:2:0
+riddim	cuss-cuss	Cuss Cuss	D	aeolian	2	32	4/4	70	180	11	0:2:0 2:2:0 4:2:0 6:2:0 8:2:3 10:2:3 12:3:7 16:2:0 18:2:0 20:2:0 24:2:-5 26:2:-5 28:2:-5
+riddim	swing-easy	Swing Easy	G	aeolian	2	32	4/4	70	180	11	0:4:0:1 4:2:7 6:2:5 8:2:7 10:2:5 12:2:7 14:2:3 16:3:-5 20:4:-5 24:4:-5
+riddim	tempo	Tempo	A	aeolian	2	32	4/4	70	180	16	0:2:0 4:2:0 14:2:-5 16:2:-4 18:2:-5 20:2:-4 24:2:-4 28:2:-5 30:2:-4
+riddim	satta	Satta Massagana	A	aeolian	4	64	4/4	70	180	1151	0:2:0 2:2:0 4:4:0 14:2:0 16:2:2 18:2:0 20:4:0 30:2:0 32:2:2 34:2:7 36:4:7 46:2:7 48:2:2 50:2:0 52:4:0 62:2:2

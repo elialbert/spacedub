@@ -1428,7 +1428,7 @@
 		var ebAt = { |to| (xEb > 0) and: { ((hbOf.(to) * 47.3) % 1) < xEb }
 			and: { secList.any { |g| (g[\to] == to) and: { g[\name] != \intro } } }
 			and: { script.any { |g| (g[\type] == \throw) and: { g[\key].asString.endsWith("throw_echo") } and: { g[\from] >= (to - 32) } and: { g[\from] < to } } } };
-		if(xEb > 0) {
+		if((xEb > 0) and: { riddim[\catalog].isNil }) {
 			secList.do { |g|
 				var tb = g[\to] div: 16;
 				if((g[\to] < life) and: { bar >= tb } and: { bar < (tb + 8) } and: { ebAt.(g[\to]) }) { st[\eb] = tb };
@@ -2426,7 +2426,10 @@
 			// The key a bar of the riddim in play is in, in semitones from
 			// the riddim's own (`x_key`): see `keyOf`. At rest, 0.
 			ctx[\keyAt] = { |riddim, bar|
-				if((((get.(\x_key) ? 0) <= 0) and: { (get.(\x_brake_key) ? 0) <= 0 }) or: { isAuto.().not } or: { script.isNil }) { 0 } {
+				if((((get.(\x_key) ? 0) <= 0) and: { (get.(\x_brake_key) ? 0) <= 0 }) or: { isAuto.().not } or: { script.isNil }
+					// (A line of the catalog stays in the key it was given: a copy
+					// with its root moved may have a note the sub is not allowed.)
+					or: { riddim[\catalog].notNil }) { 0 } {
 					keyOf.(candsOf.(riddim, bdList, if((get.(\x_dub_build) ? 0) >= 0.5) { subList } { secList }, true), riddim, bar, brakeList);
 				};
 			};

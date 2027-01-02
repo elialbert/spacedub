@@ -3,6 +3,7 @@
 mod bass;
 mod bassline;
 mod between;
+mod catalog;
 mod contemporary;
 mod creative;
 mod dials;
@@ -89,7 +90,12 @@ pub fn kept(root: &std::path::Path, sr: f64, tz: f64) -> spacedub_core::controll
     if let Some(c) = read.iter().find(|c| c.0 == key) {
         return c.1.clone();
     }
-    let cfg = spacedub_core::controller::Config::from_repo_with(root, &root.join("web/crates/spacedub-core/tests/fixtures/presets"), sr, tz).with("x_mix", 0.0);
+    let mut cfg = spacedub_core::controller::Config::from_repo_with(root, &root.join("web/crates/spacedub-core/tests/fixtures/presets"), sr, tz).with("x_mix", 0.0);
+    // (Classic basslines: one track in three of a Roots dub preset plays
+    // a line of the catalog since 2027-01-02. The tests were measured
+    // with every track the generator's: a test of the catalog brings
+    // its own, `catalog.rs`.)
+    cfg.catalog = Some(std::sync::Arc::new(spacedub_core::music::catalog::Catalog::default()));
     read.push((key, cfg.clone()));
     cfg
 }

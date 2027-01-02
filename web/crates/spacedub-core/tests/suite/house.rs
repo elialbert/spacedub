@@ -268,7 +268,7 @@ fn the_house_presets_play_house() {
 /// Wander on Unlock and More notes are ceilings.
 #[test]
 fn the_bass_wanders_between_tracks() {
-    let day = |sets: &[(&str, f64)]| -> Vec<[f64; 25]> {
+    let day = |sets: &[(&str, f64)]| -> Vec<[f64; 26]> {
         let mut cfg = crate::kept(&root(), SR, TZ).with("feel_gap", 1.0);
         for (k, v) in sets {
             cfg = cfg.with(k, *v);
@@ -278,7 +278,7 @@ fn the_bass_wanders_between_tracks() {
         c.begin(0.0, 1798315200.0, 0.0);
         c.day_list(1798315200.0).iter().map(|e| e.riddim.feel.unwrap()).collect()
     };
-    let span = |d: &[[f64; 25]], i: usize| d.iter().fold((9.0f64, -9.0f64), |(a, b), f| (a.min(f[i]), b.max(f[i])));
+    let span = |d: &[[f64; 26]], i: usize| d.iter().fold((9.0f64, -9.0f64), |(a, b), f| (a.min(f[i]), b.max(f[i])));
     let off = [("x_between", 0.0), ("x_wander", 0.0), ("x_bass_free", 0.0), ("x_bass_notes", 0.4), ("x_bass_unlock", 0.35)];
     let d0 = day(&off);
     // (4 Restless, 2 the generator's `static`, 13 the subject, 19 Unlock, 20 More notes.)

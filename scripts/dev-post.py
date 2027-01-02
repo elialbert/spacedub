@@ -110,7 +110,11 @@ def setup(preset, unix, sets, station=None):
     pairs = [("lean_warm", -1.0), ("lean_light", -1.0)] + [kv.split("=") if isinstance(kv, str) else kv for kv in sets]
     # (`band_hold=1` is no dial: Hold is pressed once the dials are set.)
     hold = any(k == "band_hold" and float(v) > 0.5 for k, v in pairs)
-    pairs = [(k, v) for k, v in pairs if k != "band_hold"]
+    # (Nor is `catalog`: which catalog of classic basslines the engine
+    # draws from. 1, the repository's, unless the caller says: 0 none,
+    # 2 the tests' own. The last one named counts.)
+    send("/sd/dev/catalog", int(float(([v for k, v in pairs if k == "catalog"] or [1])[-1])))
+    pairs = [(k, v) for k, v in pairs if k not in ("band_hold", "catalog")]
     for k, v in pairs:
         send("/sd/p", k, float(v))
     if station:

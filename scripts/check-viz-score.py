@@ -54,6 +54,10 @@ CASES = [
     ("grime", 1798315200, FIX),
     ("footwork", 1798322400, FIX + ["x_half_drop=1", "x_break_chop=0.8"]),
     ("dub plate", 1798315200, FIX + ["x_kick_ver=1", "x_beatless=0.4", "x_half_drop=1"]),
+    # (A line of the catalog of classic basslines, config/riddims.tsv:
+    # Stalag 17, as the score has its key, its chords and its bass. A line
+    # added or taken out moves the day: find another moment then.)
+    ("dub plate", 1798288206, FIX),
 ]
 PANEL_OSC = 57152  # the dev panel's (config/system.yaml's, and ten)
 

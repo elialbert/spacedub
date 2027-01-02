@@ -2,6 +2,7 @@
 //! day, the sequencer that plays them and the conductor that dubs them.
 //! Each file is a port of the SuperCollider file of the same name.
 
+pub mod catalog;
 pub mod clock;
 pub mod conductor;
 pub mod lean;

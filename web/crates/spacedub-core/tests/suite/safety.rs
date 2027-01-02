@@ -1151,3 +1151,51 @@ fn between_tracks_at_its_most_stays_inside_the_limits() {
         assert!(after < -80.0, "{}: still sounding a long while after Stop: {:.1}", preset, after);
     });
 }
+
+/// Classic basslines (`music/catalog.rs`): every line of the catalog, on
+/// the lowest root it may be given (its lowest note on the lowest note
+/// the sub is allowed), on a Roots dub preset with the low shelf and the
+/// makeup up: the limits hold, nothing is under the filter, and no note
+/// is under the lowest. Forty bars from the sixteenth.
+#[test]
+fn every_line_of_the_catalog_at_its_lowest_stays_inside_the_limits() {
+    use spacedub_core::music::catalog::Catalog;
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let shipped = Catalog::shipped();
+    let ids: Vec<usize> = (0..shipped.lines.len()).collect();
+    assert!(!ids.is_empty());
+    each(&ids, |i| {
+        let shipped = Catalog::shipped();
+        let mut line = shipped.lines[i].clone();
+        let low = spacedub_core::prng::cpsmidi(LOWEST_HZ).ceil() as i32;
+        let at = (low - line.notes.iter().map(|n| n.pitch).min().unwrap()).max(low);
+        // (A catalog of this line alone, known in the key that puts it
+        // lowest, which every track draws.)
+        line.tonic = at.rem_euclid(12);
+        let id = line.id.clone();
+        let cat = Catalog { version: 1.0, odds: (1.0, 1.0), presets: vec!["dub plate".into()], lines: vec![line], refused: vec![] };
+        let mut cfg = Config::from_repo(&root, 48000.0, -21600.0).with("feel_gap", 1.0);
+        cfg.preset_name = Some("dub plate".into());
+        cfg.catalog = Some(std::sync::Arc::new(cat));
+        let mut m = Machine::new(cfg, 1798315200.0);
+        m.p("bass_shelf_db", 6.0);
+        m.p("bus_makeup", 6.0);
+        m.c.goto_bar(16.0);
+        m.cmd("show\tstart");
+        let r = m.c.seq.riddim.clone().unwrap();
+        assert_eq!((r.catalog, r.root), (Some(0), at), "{}", id);
+        assert!(r.bass.iter().flatten().all(|e| spacedub_core::prng::midicps(r.root as f64 + e[1]) >= LOWEST_HZ * 0.995), "{}: a note under the lowest", id);
+        let (l, rr) = m.capture(40.0 * 240.0 / r.bpm);
+        assert!(l.iter().chain(rr.iter()).all(|x| x.is_finite()));
+        let pk = db(peak(&l).max(peak(&rr)));
+        assert!(pk <= LIM_DB + 0.01, "{}: the band peaks at {:.2}", id, pk);
+        let mono: Vec<f32> = l.iter().zip(rr.iter()).map(|(a, b)| (a + b) * 0.5).collect();
+        let b = band_rms(&mono, 48000.0, &[(0.0, 160.0), (5.0, 25.0), (35.0, 160.0)]);
+        let worst = mono.chunks(48000).filter(|c| c.len() == 48000).map(|c| sub_rms(c, 48000.0)).fold(f64::MIN, f64::max);
+        println!("{} on root {}: peak {:.2}, under 160 Hz {:.1} (its loudest second {:.1}), 5 to 25 Hz {:.1}", id, at, pk, db(b[0]), worst, db(b[1]));
+        assert!(db(b[0]) > -40.0, "{}: no bass to speak of: {:.1} dB under 160 Hz", id, db(b[0]));
+        assert!(db(b[0]) <= SUB_RMS_CEILING_DB + 1.0, "{}: under 160 Hz at {:.1} dB", id, db(b[0]));
+        assert!(worst <= SUB_RMS_CEILING_DB + 1.5, "{}: a second with {:.1} dB under 160 Hz", id, worst);
+        assert!(db(b[1]) < db(b[2]) - 29.0, "{}: {:.1} dB below 25 Hz against {:.1} in the bass", id, db(b[1]), db(b[2]));
+    });
+}

@@ -5,6 +5,48 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
+## 2027-01-02, later: the visualizer merged, and classic basslines for Roots dub
+
+- **`visualizer` is merged into `main`** (his word). Two files had a
+  section from each side, `STATE.md` and `docs/LISTENING.md`: both
+  kept. The section below, "The visualizer: the next steps", has what
+  it brought.
+- **Classic basslines are built** (`docs/ROOTS_RIDDIM_CATALOG_SPEC.md`,
+  all of it; `spec.md`, section 9, "Classic basslines", says what
+  stands): on a Roots dub preset one track in three plays one of
+  thirteen classic lines (nine major), in both engines, from
+  `config/riddims.tsv`. No dial, at the spec's word.
+- **Checked**: `scripts/test.sh` (255 pass, 1:36), with six new tests
+  (`catalog::`) and a limit test of every line on its lowest root;
+  the two engines agree note for note on the tests' own catalog and
+  on the repository's (parity 112 to 115, passages 131 to 136, posted
+  from the dev engine); `scripts/check-viz-score.py` on a catalog
+  track; the station's rule looked at on the dev engine by hand.
+- **NOT checked, and his to say**: whether any line is known for its
+  riddim. They were written from transcriptions found on the web (two
+  agreeing sources for seven, one for six), not from the records, and
+  nobody has heard them. They play at the presets' 84 to 132 BPM;
+  the records are at 140 to 180 in this counting. The sources' light
+  swing is not played. /ab q403 to q409 ask seven; `docs/LISTENING.md`
+  has the rest. A line he says is wrong is mended or taken out of the
+  file, and parity 115, passages 135 and 136 and the score's case are
+  posted again.
+- **Left out of the catalog**: Heavenless (a note off the sixteenths),
+  Death in the Arena (an octave too wide for any root the sub has),
+  I'm Still in Love (forty notes; only a cut-down form fits), Full Up,
+  Answer, Queen Majesty, Rockfort Rock (no two sources agree, or over
+  twenty notes), and twelve with one weak source.
+- **The live engine was off and is off**: it reads the new `.scd`
+  files when he next starts it (they load on the dev engine with
+  nothing said). `web/dist` is rebuilt.
+- **Found, not mended**: the visualizer's score differs between the
+  engines on a track with a plot twist (SuperCollider's score lacks
+  the flip or the acts' swells its own dump has): `dub plate` at
+  1798284834 and 1798282260, `feel_gap=1 x_between=0`. Not the
+  catalog's: the second is a track with no line.
+- The tests' copy of `tech house` was brought up to the preset as
+  saved (posting a case of it brings the preset), 37 fixtures with it.
+
 ## 2027-01-02, morning: tidied after the night, the tests in half the time, the phone's first page
 
 - **The night's loose ends are done** (item 7 below has each): the main

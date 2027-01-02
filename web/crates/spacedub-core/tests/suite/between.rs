@@ -56,7 +56,7 @@ impl Sim {
 }
 
 /// The clock's seven as dials, from the feel a riddim was written with.
-fn seven(f: [f64; 25]) -> [f64; 7] {
+fn seven(f: [f64; 26]) -> [f64; 7] {
     [f[1], f[4], ((1.0 - f[2]) * 10000.0).round() / 10000.0, f[13], f[6], f[7], f[8]]
 }
 

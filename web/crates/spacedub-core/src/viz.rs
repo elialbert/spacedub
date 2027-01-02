@@ -40,7 +40,7 @@ struct VizKey {
     start: f64,
     bars: i64,
     bpm: f64,
-    feel: Option<[f64; 25]>,
+    feel: Option<[f64; 26]>,
     auto: bool,
     script: Rc<Vec<Gesture>>,
     manual: Vec<(i64, i64, bool)>,

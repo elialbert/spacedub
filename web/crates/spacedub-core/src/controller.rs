@@ -29,6 +29,9 @@ pub struct Config {
     pub custom: Vec<String>,
     /// The preset loaded when the machine last ran.
     pub preset_name: Option<String>,
+    /// Classic basslines: another catalog than `config/riddims.tsv`, for
+    /// the tests (an empty one is none).
+    pub catalog: Option<std::sync::Arc<crate::music::catalog::Catalog>>,
     /// Where the dials were last left by hand.
     pub last: Tuning,
     /// The station's switch, its two presets and how long a turn takes
@@ -40,7 +43,7 @@ pub struct Config {
 
 impl Config {
     pub fn new(sr: f64, tz: f64) -> Config {
-        Config { sr, tz, desk_yaml: Tuning::new(), presets: BTreeMap::new(), custom: vec![], preset_name: None, last: Tuning::new(), station: None, seed: 1 }
+        Config { sr, tz, desk_yaml: Tuning::new(), presets: BTreeMap::new(), custom: vec![], preset_name: None, catalog: None, last: Tuning::new(), station: None, seed: 1 }
     }
     /// The machine as the repository's config has it: `config/desk.yaml`
     /// and every preset in `config/presets`. For the CLI and the tests.
@@ -141,6 +144,8 @@ pub struct Controller {
     pub sr: f64,
     pub tz: f64,
     pub lowest: f64,
+    /// Classic basslines (music/catalog.rs): `config/riddims.tsv`.
+    pub catalog: std::sync::Arc<crate::music::catalog::Catalog>,
     pub desk: Desk,
     /// The saved tuning: what Reset goes back to.
     pub preset: Tuning,
@@ -263,6 +268,7 @@ impl Controller {
             sr: cfg.sr,
             tz: cfg.tz,
             lowest: clip(safety::LOWEST_HZ, safety::SUBSONIC_HZ, 80.0),
+            catalog: cfg.catalog.clone().unwrap_or_else(crate::music::catalog::Catalog::shipped),
             desk: Desk::new(),
             desk_yaml: cfg.desk_yaml.clone(),
             preset: cfg.desk_yaml.clone(),

@@ -8,6 +8,7 @@
 //! been playing, and two browsers on the same dials play the same music.
 
 use crate::controller::Controller;
+use crate::music::catalog::Catalog;
 use crate::music::lean::{track_feel, LEAN_OFF};
 use crate::music::riddim::{self, Feel, Mix, Riddim};
 use crate::prng::{feel_flip, round1, round_to, seed_mix, Rng};
@@ -58,7 +59,21 @@ pub fn day_seed(day: i64) -> f64 {
 
 /// The k-th riddim of a day. About one in seven is a recut of a riddim
 /// from one of the fortnight before.
-pub fn riddim_for(day: i64, k: usize, tint: Option<[f64; 2]>, feel: &Feel, lowest: f64) -> Riddim {
+///
+/// Classic basslines (`cat`: the catalog, where the preset may draw from
+/// it, and the line the day's last catalog track played): the track is
+/// written as it would be, and then may be given a line (music/catalog.rs).
+pub fn riddim_for(day: i64, k: usize, tint: Option<[f64; 2]>, feel: &Feel, lowest: f64, cat: Option<(&Catalog, Option<usize>)>) -> Riddim {
+    let seed = seed_mix(day_seed(day), k as f64 + 1.0);
+    let mut r = riddim_plain(day, k, tint, feel, lowest);
+    if let Some((c, last)) = cat {
+        if let Some((i, root)) = c.pick(seed, r.bpm, r.root, lowest, last) {
+            c.apply(&mut r, i, root);
+        }
+    }
+    r
+}
+fn riddim_plain(day: i64, k: usize, tint: Option<[f64; 2]>, feel: &Feel, lowest: f64) -> Riddim {
     let seed = seed_mix(day_seed(day), k as f64 + 1.0);
     let mut f = Rng::new(seed + 99.0);
     if f.next() < 0.14 {
@@ -158,7 +173,7 @@ pub fn mix_between(day: i64, k: usize, a: &Riddim, b: &Riddim, d: &MixDials) -> 
 /// bars of the mix are added to each (the way out to the one, the way in
 /// to the other: a track's own bars are not spent on them), and the
 /// first's last bars are as long as the glide of the tempo makes them.
-pub fn layout(day: i64, tz: f64, tint: Option<[f64; 2]>, lowest: f64, mix: &MixDials, feel_at: &dyn Fn(f64, usize) -> Feel) -> Vec<Entry> {
+pub fn layout(day: i64, tz: f64, tint: Option<[f64; 2]>, lowest: f64, mix: &MixDials, cat: Option<&Catalog>, feel_at: &dyn Fn(f64, usize) -> Feel) -> Vec<Entry> {
     let start = (day as f64 * 86400.0) + 14400.0 - tz;
     let end = start + 86400.0;
     let mut t = start;
@@ -170,12 +185,15 @@ pub fn layout(day: i64, tz: f64, tint: Option<[f64; 2]>, lowest: f64, mix: &MixD
     // that move with the moment, and it is written again if they have.)
     let mut ahead: Option<(Vec<f64>, Riddim)> = None;
     let mut mix_in: Option<Mix> = None;
+    // (The line the day's last catalog track played: not the next one's.)
+    let mut last: Option<usize> = None;
     while t < end {
         let f = feel_at(t, k);
         let mut r = match ahead.take() {
             Some((key, r)) if key == f.key() => r,
-            _ => riddim_for(day, k, tint, &f, lowest),
+            _ => riddim_for(day, k, tint, &f, lowest, cat.map(|c| (c, last))),
         };
+        last = r.catalog.or(last);
         // (The track with no mix, for Hold: kept only where it is mixed.)
         let mut plain = mix_in.map(|_| r.clone());
         r.mix_in = mix_in.take();
@@ -190,7 +208,7 @@ pub fn layout(day: i64, tz: f64, tint: Option<[f64; 2]>, lowest: f64, mix: &MixD
             len = end - t;
         } else if mix.on > 0.0 {
             let f2 = feel_at(t + len, k + 1);
-            let b = riddim_for(day, k + 1, tint, &f2, lowest);
+            let b = riddim_for(day, k + 1, tint, &f2, lowest, cat.map(|c| (c, last)));
             let b_len = (b.bars + mix.bars) as f64 * 240.0 / b.bpm;
             if let Some(m) = mix_between(day, k, &r, &b, mix) {
                 // (Not into the day's last track, which is cut to the day.)
@@ -272,6 +290,17 @@ impl Controller {
         }
     }
 
+    /// Classic basslines: the catalog, where what is loaded may draw from
+    /// it. That is by the preset's name: a preset of the catalog's list
+    /// (the Roots dub category), or a station between two of them. A
+    /// preset of another category, one of the user's own, and a session
+    /// with none are the generator's alone.
+    pub fn catalog_now(&self) -> Option<std::sync::Arc<Catalog>> {
+        let c = &self.catalog;
+        let ok = if self.station.on && self.station.a.is_some() && self.station.b.is_some() { c.eligible(&self.station.day) && c.eligible(&self.station.night) } else { c.eligible(&self.preset_name) };
+        if ok && !c.lines.is_empty() { Some(c.clone()) } else { None }
+    }
+
     /// The dials of the mix between tracks.
     pub fn mix_dials(&self) -> MixDials {
         MixDials {
@@ -287,7 +316,8 @@ impl Controller {
         let feel = self.feel_now();
         let day = day_of(now, self.tz);
         let x = self.lean_x();
-        layout(day, self.tz, self.tint_now(), self.lowest, &self.mix_dials(), &|t, k| track_feel(day, k, x, &self.lean_skip(day, k), &self.station_feel(t).unwrap_or(feel)))
+        let cat = self.catalog_now();
+        layout(day, self.tz, self.tint_now(), self.lowest, &self.mix_dials(), cat.as_deref(), &|t, k| track_feel(day, k, x, &self.lean_skip(day, k), &self.station_feel(t).unwrap_or(feel)))
     }
 
     /// The entry of the day's timetable that holds `now`.
@@ -312,6 +342,14 @@ impl Controller {
             key.extend(feel.key());
         }
         key.extend(self.mix_dials().key());
+        // Classic basslines: whether the preset may draw from the catalog,
+        // and which catalog. (A preset left for one outside Roots dub is a
+        // day dealt again, with no line in it: the track in play is then
+        // the generator's own, by the way any track written again is
+        // taken up, and a mix into or out of it is between the tracks
+        // that are there now.)
+        let cat = self.catalog_now();
+        key.push(cat.as_ref().map(|c| 1.0 + c.version).unwrap_or(0.0));
         // Between tracks: each riddim's feel has its lean in, less what a
         // hand has taken on one of them.
         let x = self.lean_x();
@@ -339,7 +377,7 @@ impl Controller {
         }
         if !have || Some(&key) != self.clock.cache_key.as_ref() {
             // Keep today and drop the rest.
-            let list = layout(day, self.tz, tint, self.lowest, &self.mix_dials(), &|t, k| track_feel(day, k, x, &self.lean_skip(day, k), &self.station_feel(t).unwrap_or(feel)));
+            let list = layout(day, self.tz, tint, self.lowest, &self.mix_dials(), cat.as_deref(), &|t, k| track_feel(day, k, x, &self.lean_skip(day, k), &self.station_feel(t).unwrap_or(feel)));
             self.clock.cache_key = Some(key);
             self.clock.cache = Some((day, Rc::new(list)));
         }

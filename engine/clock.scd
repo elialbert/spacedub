@@ -19,7 +19,7 @@
 	var riddims = ctx[\riddims], mix = ctx[\seedMix];
 	var tz, dayOf, layout, cache = IdentityDictionary.new, held = nil, epochHand = 1767225600;
 	var mixNow, seconds, mixBetween;
-	var daySeed, riddimFor, find, tintNow, feelNow, cacheKey = nil, pendKey = nil, pendAt = 0;
+	var daySeed, riddimFor, catNow, find, tintNow, feelNow, cacheKey = nil, pendKey = nil, pendAt = 0;
 	// A day being dealt behind the band: its key, and a count that says
 	// which deal is the one wanted (see `find`).
 	var dealKey = nil, dealGen = 0;
@@ -89,8 +89,12 @@
 
 	// The k-th riddim of a day. About one in seven is a recut of a riddim
 	// from one of the fortnight before.
-	riddimFor = { |day, k, tint, feel|
-		var seed = mix.(daySeed.(day), k + 1), f = ctx[\rngMake].(seed + 99), r;
+	//   Classic basslines (`cat`: the catalog, where the preset may draw
+	// from it; `last`: the line the day's last catalog track played): the
+	// track is written as it would be, and then may be given a line
+	// (riddim.scd).
+	riddimFor = { |day, k, tint, feel, cat, last|
+		var seed = mix.(daySeed.(day), k + 1), f = ctx[\rngMake].(seed + 99), r, got;
 		if(f.value < 0.14) {
 			var back = 1 + (f.value * 14).floor.asInteger, kk = (f.value * 40).floor.asInteger;
 			r = riddims[\make].(nil, mix.(daySeed.(day - back), kk + 1), tint, feel);
@@ -99,7 +103,23 @@
 		} {
 			r = riddims[\make].(nil, seed, tint, feel);
 		};
+		if(cat.notNil) {
+			got = riddims[\catPick].(nil, cat, seed, r[\bpm], r[\root], last);
+			if(got.notNil) { riddims[\catApply].(nil, cat, r, got[0], got[1]) };
+		};
 		r;
+	};
+	// Classic basslines: the catalog, where what is loaded may draw from
+	// it. That is by the preset's name: a preset of the catalog's list
+	// (the Roots dub category), or a station between two of them. A preset
+	// of another category, one of the user's own, and a session with none
+	// are the generator's alone.
+	catNow = {
+		var c = ctx[\catalog] !? { |fn| fn.value }, st = ctx[\stationKey] !? { |fn| fn.value }, has;
+		if(c.isNil or: { c[\lines].isEmpty }) { nil } {
+			has = { |name| c[\presets].any { |p| p == name.asString } };
+			if(if(st.notNil) { has.(st[0]) and: { has.(st[1]) } } { has.((ctx[\presetName] !? { |fn| fn.value }) ? "") }) { c } { nil };
+		};
 	};
 
 	// Mix between tracks (`x_mix` and its four; spec.md, "Mix between
@@ -167,6 +187,8 @@
 	layout = { |day, tint, feel, pause, ls|
 		var start = (day * 86400) + 14400 - tz, end = start + 86400, t = start, k = 0, out = List.new;
 		var md = mixNow.(), ahead = nil, mixIn = nil;
+		// (The line the day's last catalog track played: not the next one's.)
+		var cat = catNow.(), last = nil;
 		// With the station on (desk.scd), each riddim is written with
 		// the dials as the two presets mix at the moment it starts, so
 		// the timetable is still a function of the time alone.
@@ -175,9 +197,10 @@
 			if(ls.notNil and: { ctx[\leanFeel].notNil }) { ctx[\leanFeel].(day, k, f0, ls) } { f0 };
 		};
 		while { t < end } {
-			var r = if(ahead.notNil and: { ctx[\stationFeel].isNil }) { ahead } { riddimFor.(day, k, tint, feelAt.(t, k)) };
+			var r = if(ahead.notNil and: { ctx[\stationFeel].isNil }) { ahead } { riddimFor.(day, k, tint, feelAt.(t, k), cat, last) };
 			var barDur, len, plain = nil;
 			ahead = nil;
+			last = r[\catalog] ? last;
 			// (The track with no mix, for Hold: kept only where it is mixed.)
 			if(mixIn.notNil) { plain = r.copy };
 			if(mixIn.notNil) { r[\mixIn] = mixIn; r[\bars] = r[\bars] + mixIn[\bars]; mixIn = nil };
@@ -189,7 +212,7 @@
 				len = end - t;
 			} {
 				if(md[0] > 0) {
-					var b = riddimFor.(day, k + 1, tint, feelAt.(t + len, k + 1));
+					var b = riddimFor.(day, k + 1, tint, feelAt.(t + len, k + 1), cat, last);
 					var bLen = (b[\bars] + md[2]) * 240 / b[\bpm], m = mixBetween.(day, k, r, b, md);
 					if(m.notNil) {
 						var a = r.copy, aLen;
@@ -227,7 +250,14 @@
 		// does not depend on where they stand, and is not dealt again.)
 		var key = (if(stKey.notNil) { [tint, stKey] } { [tint, feel[\slow], feel[\sparse], feel[\static], feel[\bass], feel[\restless],
 			feel[\phrygian], feel[\offbeat], feel[\phrase4], feel[\poly], feel[\fourFloor], feel[\fast], feel[\dancehall], feel[\short], feel[\subject], feel[\houseBpm], feel[\gap], feel[\major], feel[\steppers], feel[\ab],
-			feel[\unlock], feel[\notes], feel[\notesKind], feel[\turn], feel[\chords], feel[\bassB], feel[\bassC], feel[\free], feel[\wander], feel[\bassD], feel[\within], feel[\join]] }) ++ [ls, mixNow.()];
+			feel[\unlock], feel[\notes], feel[\notesKind], feel[\turn], feel[\chords], feel[\bassB], feel[\bassC], feel[\free], feel[\wander], feel[\bassD], feel[\within], feel[\join]] }) ++ [ls, mixNow.(),
+			// Classic basslines: whether the preset may draw from the catalog,
+			// and which catalog. (A preset left for one outside Roots dub is
+			// a day dealt again, with no line in it: the track in play is
+			// then the generator's own, by the way any track written again
+			// is taken up, and a mix into or out of it is between the
+			// tracks that are there now.)
+			catNow.() !? { |c| 1 + c[\version] } ? 0];
 		// A dial being dragged crosses many steps, and dealing a day is
 		// some sixty riddims of work on the thread that plays the notes.
 		// So the old day plays on until the dial has rested a moment.

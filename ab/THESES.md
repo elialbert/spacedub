@@ -1239,3 +1239,23 @@ asks which. Both at 0 on every preset until he answers.
   stays at 0 everywhere; the dial is left in, off.
 - q359, the join: B. On at 100% on dub plate, and on techno by the
   agent (it has More chords too).
+
+## 2027-01-02: classic basslines (q403 to q409 ask)
+
+**T17.** A Roots dub track that plays a classic riddim's bass line,
+as it is written, under the generated band is known for that riddim
+and sits well (`spec.md`, "Classic basslines"; his asking,
+`docs/ROOTS_RIDDIM_CATALOG_SPEC.md`). Seven of the thirteen lines are
+asked, the seven whose transcriptions had two sources that agree:
+Real Rock (q403), Sleng Teng (q404), Stalag 17 (q405), Ba Ba Boom
+(q406), Cuss Cuss (q407), Swing Easy (q408), Tempo (q409). Each is
+eight bars from the sixteenth with no conductor, on `dub plate` and on
+`steppers`: the same track of the same day. What may be against it,
+and is the agent's to say: the lines were written from transcriptions
+nobody here has heard against the records; the presets play them at
+95 to 117 BPM, where the records are at 140 to 180 in this counting;
+and the sources' light swing on the eighths is not played. A line he
+says is off is corrected or taken out of `config/riddims.tsv`; the
+six not asked (Nanny Goat, Rougher Yet, Mr Bassie, Shank I Sheck,
+Cherry Oh Baby, Satta Massagana) had one source each and are asked
+next, or go with what these say of that source.

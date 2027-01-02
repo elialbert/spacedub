@@ -5,6 +5,26 @@ section here has been heard and answered, it moves to
 [`LISTENING_ARCHIVE.md`](LISTENING_ARCHIVE.md), which has everything up to
 2026-12-30.
 
+## 2027-01-02: classic basslines, to judge
+
+On a Roots dub preset about one track in three now plays a classic
+riddim's bass line under the generated band, and Now playing names it
+("Real Rock: one-drop in Bb major (mixolydian)"). Thirteen lines, nine
+major. No dial: another category plays none.
+
+- **/ab, q403 to q409**: seven of them, eight bars each, on dub plate
+  and on steppers. Do you know the riddim? Is a note or the rhythm
+  off? Does the band fit under it?
+- They play at the presets' tempos, 84 to 132, slower than the
+  records (140 to 180 counted this way). Too slow to be themselves?
+  The answer is a faster Roots preset or a narrower tempo for a line.
+- In normal play on a Roots preset: is one track in three too many,
+  too few? Are the keys right (a line is in its own key where the sub
+  allows)?
+- Six were written from one source each and are not on /ab yet: Nanny
+  Goat, Rougher Yet, Mr Bassie, Shank I Sheck, Cherry Oh Baby, Satta
+  Massagana. Say if one comes by and is wrong.
+
 ## 2027-01-02: the phone's first page, to try
 
 On a phone spacedub.elialbert.com opens on the visualizer now, with no

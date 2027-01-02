@@ -1432,7 +1432,9 @@
 		var dropBeat = { (step < 4) and: { var b = (ctx[\buildInfo] !? { |f| f.(riddim, n) }) ? noBi;
 			b[\inPeak] and: { b[\sinceDrop] < 4 } and: { b[\xi] > 0 } } };
 		var inTriplet = tripGallop or: { (xTrip > 0) and: { inLock.not } and: { (xTrip >= 0.99) or: { hash.(seed, bar div: 4, 211) < (xTrip * 0.85) } }
-			and: { dropBeat.value.not } };
+			and: { dropBeat.value.not } }
+			// (Not under a line of the catalog, whose rhythm is its own: see `lined`.)
+			and: { riddim[\catalog].isNil };
 		// (One number for the block, and the kind made out of one for the
 		// sixteen bars. Triplet bars are left alone.)
 		var turn = if((xPocket > 0) and: { inTriplet.not } and: { (bar % 8) == 7 } and: { hash.(seed, bar div: 8, 227) < xPocket }) {
@@ -1511,7 +1513,7 @@
 		//   x_drop_impact   a crash and a heavier kick on the drop, and the
 		//                   congas and the top hats held back until it
 		var bi = noBi, rollOn = false, holdBack = false, peakVox = 0, cutMul = 1, brightAdd = 0, acidMul = 1, acidRes = 0;
-		var riserNew = ((get.(\x_breakdown) ? 0) > 0) or: { (get.(\x_pitch_riser) ? 0) > 0 }, bassEvs = [];
+		var riserNew = ((get.(\x_breakdown) ? 0) > 0) or: { (get.(\x_pitch_riser) ? 0) > 0 }, bassEvs = [], lined = false;
 		if(blk.notNil) {
 			off = blk[\off];
 			dyn = blk[\dyn];
@@ -1726,10 +1728,17 @@
 		// phrase had before its third step. It is the first note after the
 		// drop, so it is the one made heavier below.
 		bassEvs = at.(bassPat, bar);
+		// Classic basslines (riddim.scd): the track plays a line of the
+		// catalog. Whatever would put another note, another moment or
+		// another phrase in its place stands down: the triplets, the
+		// octave under a downbeat, the flat second, the note a drop is
+		// given and its octave, the echo's rhythm and the change of key
+		// (those two in conductor.scd).
+		lined = riddim[\catalog].notNil;
 		// Triplet drop, the broad kind: six notes to the bar, each on the
 		// note the phrase would be holding there. In the drop's own bar
 		// the first beat is the phrase's.
-		if(story[\trip] and: { inLock.not } and: { tripFour.not } and: { bassEvs.notEmpty }) {
+		if(story[\trip] and: { inLock.not } and: { tripFour.not } and: { bassEvs.notEmpty } and: { lined.not }) {
 			var src = bassEvs, first = story[\tripFirst];
 			bassEvs = if(first) { src.select { |e| e[0] < 4 } } { [] };
 			6.do { |k|
@@ -1739,7 +1748,7 @@
 				};
 			};
 		};
-		if(bi[\inPeak] and: { bi[\sinceDrop] < 16 } and: { bi[\xi] > 0 } and: { bassEvs.notEmpty } and: { bassEvs.every { |x| x[0] != 0 } }) {
+		if(bi[\inPeak] and: { bi[\sinceDrop] < 16 } and: { bi[\xi] > 0 } and: { bassEvs.notEmpty } and: { bassEvs.every { |x| x[0] != 0 } } and: { lined.not }) {
 			bassEvs = [[0, bassEvs.collect { |x| x[1] }.minItem, 2.5, 1, 0]] ++ bassEvs.select { |x| x[0] >= 3 };
 		};
 		bassEvs.do { |e|
@@ -1749,12 +1758,12 @@
 				var t = if(e[0] > e[0].floor) { when + ((e[0] - e[0].floor) * stepDur) } { tOuter };
 				// The flat second (`x_b2_bass`): the last note of a bar, where
 				// it is late in the bar, in the octave it was in.
-				var b2 = (xB2 > 0) and: { riddim[\mode] == \phrygian } and: { e[0] >= 10 }
+				var b2 = (xB2 > 0) and: { lined.not } and: { riddim[\mode] == \phrygian } and: { e[0] >= 10 }
 					and: { bassEvs.every { |x| x[0] <= e[0] } } and: { hash.(seed, bar div: 2, 179) < (xB2 * 0.5) };
 				var hz0 = band.safeHz((riddim[\root] + if(b2) { (e[1] - (e[1] % 12)) + 1 } { e[1] }).midicps);
 				// The phrase's downbeat an octave down, where the sub is
 				// allowed the note (`x_octave`).
-				var hz = if((xOct > 0) and: { e[0] == 0 } and: { bar.even } and: { (hz0 / 2) >= (band[\lowest] * 0.995) }
+				var hz = if((xOct > 0) and: { lined.not } and: { e[0] == 0 } and: { bar.even } and: { (hz0 / 2) >= (band[\lowest] * 0.995) }
 					and: { hash.(seed, bar div: 8, 3) < (xOct * 0.6) }) { hz0 / 2 } { hz0 };
 				var tail = if(e[2] >= 4) { xTail } { 0 };
 				var rn = ctx[\rngMake].((seed * 3.0) + (n * 7919.0) + 17), soft = rn.value < ch[\attack];
@@ -1779,7 +1788,7 @@
 					slam = bi[\xi];
 					effLv = effLv * (1 + (0.5 * slam));
 					attack = 0.003;
-					if((slam >= 0.5) and: { (hz / 2) >= (band[\lowest] * 0.995) }) { hzS = hz / 2 };
+					if((slam >= 0.5) and: { lined.not } and: { (hz / 2) >= (band[\lowest] * 0.995) }) { hzS = hz / 2 };
 				};
 				// One bass note at a time (`x_mono_bass`): a note that would
 				// still be sounding when the next begins, its release
@@ -3144,6 +3153,9 @@
 			if(ctx[\speakersLinked].not) {
 				// /sd/dev/clock seconds: shift the clock, to visit another moment.
 				ctx[\onDesk].('/sd/dev/clock', { |msg| offset = msg[1].asFloat });
+				// /sd/dev/catalog n: the catalog of classic basslines (riddim.scd).
+				// 0 none, 1 the file's, 2 the tests' own.
+				ctx[\onDesk].('/sd/dev/catalog', { |msg| ctx[\catalogSet].((msg[1] ? 1).asInteger) });
 				// /sd/dev/day: post today's riddims. /sd/dev/gen n: make n
 				// riddims and post the lowest bass note of any of them.
 				ctx[\onDesk].('/sd/dev/day', {

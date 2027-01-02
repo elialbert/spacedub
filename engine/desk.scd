@@ -1870,6 +1870,8 @@
 				} { nil };
 			};
 			ctx[\stationKey] = { if(stOn) { [stDay, stNight, stRev, stPeriod] } { nil } };
+			// (For the clock: the catalog of classic basslines goes by it.)
+			ctx[\presetName] = { presetName };
 			ctx[\stationApply] = { |t| stApply.(t) };
 			// ---- between tracks -------------------------------------------
 			// One dial, Between tracks (`x_between`, the conductor adds it):

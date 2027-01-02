@@ -191,7 +191,12 @@ pub struct Riddim {
     pub switches: Vec<Pattern>,
     /// What the dials were, so the sequencer can tell a riddim that has
     /// been written again from the one it is playing. None for the hand's.
-    pub feel: Option<[f64; 25]>,
+    pub feel: Option<[f64; 26]>,
+    /// Classic basslines (music/catalog.rs): the line of the catalog the
+    /// track plays, where it drew one. The last number of `feel` is this
+    /// and one more, so that a track that gains or loses its line is
+    /// known for another.
+    pub catalog: Option<usize>,
     /// The bass style the track drew (`feel_bass_b`, `feel_bass_c`),
     /// where it is not the preset's.
     pub bass_drawn: Option<i32>,
@@ -863,6 +868,26 @@ fn turn_bar(pat: &Pattern, len: usize, kind: usize, floor_of: f64, ceil_of: f64)
     Some(out)
 }
 
+/// What a riddim is called: its drums, its key and its mode.
+pub fn name_of(skeleton: Skeleton, root: i32, mode: Mode) -> String {
+    format!(
+        "{} in {} {}",
+        match skeleton {
+            Skeleton::Onedrop => "one-drop",
+            Skeleton::Rockers => "rockers",
+            Skeleton::Steppers => "steppers",
+        },
+        NOTE_NAMES[root.rem_euclid(12) as usize],
+        match mode {
+            Mode::Dorian => "minor (dorian)",
+            Mode::Phrygian => "phrygian",
+            Mode::Ionian => "major",
+            Mode::Mixolydian => "major (mixolydian)",
+            _ => "minor",
+        }
+    )
+}
+
 /// Make a riddim from a seed. `tint` is None, or [warm, light], each 0 to
 /// 1: a lean on the key from outside. `lowest_hz` is the lowest note the
 /// sub is allowed.
@@ -1185,22 +1210,7 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
     let airlock = ((((5.0 + (rnd.next() * 4.0)) * clip(feel.gap, 0.0, 1.0)) / bar_dur).ceil() as i64).max(1);
     let life_bars = round1((minutes * 60.0 / bar_dur) / 16.0) as i64 * 16;
     let bars = life_bars + airlock;
-    let name = format!(
-        "{} in {} {}",
-        match skeleton {
-            Skeleton::Onedrop => "one-drop",
-            Skeleton::Rockers => "rockers",
-            Skeleton::Steppers => "steppers",
-        },
-        NOTE_NAMES[root.rem_euclid(12) as usize],
-        match mode {
-            Mode::Dorian => "minor (dorian)",
-            Mode::Phrygian => "phrygian",
-            Mode::Ionian => "major",
-            Mode::Mixolydian => "major (mixolydian)",
-            _ => "minor",
-        }
-    );
+    let name = name_of(skeleton, root, mode);
 
     // ---- the plan ----------------------------------------------------
     // The riddim is planned in blocks of eight bars: the machine's model of
@@ -1958,7 +1968,8 @@ pub fn generate(seed: f64, tint: Option<[f64; 2]>, feel: &Feel, lowest_hz: f64) 
         bass_phrases: phrases,
         mid_phrases: mids,
         switches,
-        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }, x_short, x_subj, if pin > 0.0 { pin } else if x_house_bpm { 1.0 } else { 0.0 }, clip(feel.gap, 0.0, 1.0), x_major, x_steppers, if x_ab { 1.0 } else { 0.0 }, x_unlock, x_notes, x_kind, x_turn, x_chords, preset_bass as f64]),
+        feel: Some([slow, sparse, still, asked as f64, feel.restless, x_phryg, x_off, x_four, x_poly, if x_four_floor { 1.0 } else { 0.0 }, x_fast, if x_dancehall { 1.0 } else { 0.0 }, x_short, x_subj, if pin > 0.0 { pin } else if x_house_bpm { 1.0 } else { 0.0 }, clip(feel.gap, 0.0, 1.0), x_major, x_steppers, if x_ab { 1.0 } else { 0.0 }, x_unlock, x_notes, x_kind, x_turn, x_chords, preset_bass as f64, 0.0]),
+        catalog: None,
         hand: false,
     }
 }
@@ -2003,6 +2014,7 @@ pub fn hand() -> Riddim {
         mid_phrases: vec![],
         switches: vec![],
         feel: None,
+        catalog: None,
         bass_drawn: None,
         hand: true,
     }

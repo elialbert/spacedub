@@ -4207,6 +4207,79 @@ shouldn't be swinging around all track long". `music/lean.rs` and
   riddim, as with a lean. What is saved, and what a preset holds, is
   where the hand left the dial, never where it wandered to.
 
+### Classic basslines
+
+On a Roots dub preset about one track in three plays the bass line of a
+classic riddim (2027-01-02; `docs/ROOTS_RIDDIM_CATALOG_SPEC.md` is what
+was asked for). The band, the key's other voices, the dubbing and the
+track's length are the generator's; the bass is the line, as written.
+`music/catalog.rs` and `engine/riddim.scd` ("classic basslines") have
+the same code, and both read `config/riddims.tsv`, whose first lines
+say how a line is written down. There is no dial.
+
+- **The catalog** is thirteen lines, nine of them major (four
+  mixolydian, five ionian) and four minor: Real Rock, Sleng Teng,
+  Stalag 17, Ba Ba Boom, Nanny Goat, Rougher Yet, Mr Bassie, Shank I
+  Sheck, Cherry Oh Baby; Cuss Cuss, Swing Easy, Tempo, Satta
+  Massagana. Each is 7 to 19 notes over two or four bars, every onset
+  on a sixteenth (all of them on an eighth). A line with a note off
+  the sixteenths, more than 20 notes, or more than 19 semitones from
+  its lowest note to its highest is refused as the file is read, and
+  the engine says so. No recording and no source is in the repo.
+- **Who draws one**: a preset whose name is in the file's list, which
+  is the Roots dub category of the two pages (a test says when the
+  three differ), or a station between two such presets. A preset of
+  another category, one of the user's own, a session with none, and a
+  station with one foot outside the category play the generator's
+  tracks alone. It goes by the name a preset was loaded under.
+- **Which**: from the track's seed (the day's and the track's place in
+  it), by a generator of its own. One number says whether: one time in
+  three (`odds` in the file). The next says which, with the same
+  weight on every line the track's tempo and the sub allow, less the
+  line the day's last catalog track played where there is another.
+  Nothing is remembered: the same day is the same day, and joining
+  late lands on the same track, the same line and the same place in
+  its loop. Every line is allowed from 70 to 180 BPM, which is every
+  tempo a Roots dub preset plays (84 to 132): most of them are known
+  faster, at 140 to 180 in this counting.
+- **The key** is the one the line is known in where that puts every
+  note inside the bass's span over the sub's lowest note, and
+  otherwise the nearest root that does to the one the track had drawn:
+  the whole line moves by one interval, and a line that would need a
+  note of its own moved is not played. The mode is the line's. A root
+  may be up to eleven semitones over the lowest: the generator's own
+  roots stop at A.
+- **The chords** are one for each bar of the phrase, the file's where
+  it has them and otherwise the chord most of the bar's bass is in,
+  built on the line's scale as the generator builds its own.
+- **What stands down** on a catalog track, so that the line is what is
+  heard: the generator's phrases and their development, two basses,
+  Switch-up's second phrase, the bass on the echo's rhythm, the
+  triplet drop's six notes and triplet bars, the octave under a
+  downbeat, the flat second, the note a drop is given and its octave,
+  and a change of key. What stays: the track's length, the drums,
+  swing, the chords' rhythms, the plan's layers and levels, drops and
+  returns (a return is still the loud, crisp note), the mix between
+  tracks, the 808's share, one note at a time, and the whole signal
+  chain. A muted bass comes back where the track's clock has the loop.
+- **Now playing** has the riddim's title in front of the track's name
+  ("Real Rock: one-drop in Bb major (mixolydian)"), and the
+  visualizer's score has the line as the track's bass.
+- **Leaving Roots dub** deals the day again with no line in it: the
+  track in play is then the generator's own, taken up as any track
+  written again is.
+- **Tests**: `catalog::` (the file, who draws, which, the line played
+  under every dial that would change a bass, leaving and coming
+  back), `safety::every_line_of_the_catalog_at_its_lowest_stays_inside_the_limits`,
+  parity cases 112 to 115 and passages 131 to 136 (the tests' own
+  catalog, `tests/fixtures/riddims.tsv`, and the repository's), and a
+  case of `scripts/check-viz-score.py`. Every other test plays with no
+  catalog (`kept` in `tests/suite/main.rs`), as it was measured. A
+  line added or taken out moves which track draws which: parity case
+  115, passages 135 and 136 and the score's case are posted again
+  then (`catalog` among a case's dials is no dial: 0 none, 1 the
+  repository's, 2 the tests'; `/sd/dev/catalog` on the dev engine).
+
 ## 10. The panel and phone listening
 
 One static web page, reachable only over Tailscale, built for a phone and
@@ -4698,7 +4771,8 @@ panel/              Python: panel server, stream relay, the web page
 config/             safety.yaml (limits), system.yaml (names, ports),
                     calibration.yaml (results), desk.yaml (saved tuning),
                     local.yaml (this machine's sources, gitignored;
-                    local.example.yaml shows the keys)
+                    local.example.yaml shows the keys), dials.tsv
+                    (every dial), riddims.tsv (the classic basslines)
 recordings/         phone recordings (gitignored)
 state/              the day's latched lean (gitignored)
 reference/          records for tape in (gitignored)

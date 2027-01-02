@@ -37,6 +37,8 @@
 	var lowest = ctx[\lowestHz] ? 36.7;
 	var names = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 	var rngMake, bassRhythms, generate;
+	// Classic basslines (below, after the generator).
+	var catScale, catLine, catRead, catRoot, catChords, catPattern, catPick, catApply, catShipped, catUse = 1, catOther = nil;
 
 	// The generator's own random numbers (Park-Miller, exact in floats).
 	// Never the language's global generator: that would not repeat.
@@ -1329,8 +1331,195 @@
 		r;
 	};
 
+	// ---- classic basslines ------------------------------------------------
+	// The catalog (`config/riddims.tsv`, whose first lines say how a line
+	// is written down), who may draw from it, and what a track that has
+	// drawn a line is made of. `music/catalog.rs` in the browser engine is
+	// the same; spec.md, "Classic basslines", says what is heard.
+	//   A line is an approved phrase: its notes, their order, their rhythm
+	// and the place the loop turns are played as they are written, moved
+	// as one to a key the sub is allowed. A line that would need a note of
+	// its own moved to fit is not played.
+	catScale = { |mode|
+		switch(mode,
+			\dorian, { [0, 2, 3, 5, 7, 9, 10] },
+			\phrygian, { [0, 1, 3, 5, 7, 8, 10] },
+			\ionian, { [0, 2, 4, 5, 7, 9, 11] },
+			\mixolydian, { [0, 2, 4, 5, 7, 9, 10] },
+			{ [0, 2, 3, 5, 7, 8, 10] });
+	};
+	// One line of the file, or a string that says why it is not played.
+	// The events are checked as they are read: an onset that is not a
+	// whole sixteenth cannot be written in a pattern as it is, so the line
+	// is refused and never rounded.
+	catLine = { |f|
+		var err = nil, bad = { |why| if(err.isNil) { err = why } };
+		var num = { |s| s = s.stripWhiteSpace; if("^-?[0-9]+(\\.[0-9]+)?$".matchRegexp(s)) { s.asFloat } { bad.("% is not a number".format(s)); 0.0 } };
+		var whole = { |s| var v = num.(s); if(v != v.floor) { bad.("% is not whole".format(s)) }; v.floor.asInteger };
+		var tonic, mode, bars = 0, span = 0, bpm, chords = nil, notes = List.new, lo, hi;
+		if(f.size != 12) { bad.("% fields, not 12".format(f.size)) } {
+			tonic = names.indexOfEqual(f[3]);
+			if(tonic.isNil) { bad.("% is not a note".format(f[3])) };
+			mode = [\ionian, \mixolydian, \aeolian, \dorian, \phrygian].detect { |m| m.asString == f[4] };
+			if(mode.isNil) { bad.("% is not a mode".format(f[4])) };
+			bars = whole.(f[5]);
+			if([1, 2, 4, 8].includes(bars).not) { bad.("% bars: a phrase is 1, 2, 4 or 8, which a block of eight holds whole".format(bars)) };
+			span = bars * 16;
+			if(whole.(f[6]) != span) { bad.("the loop turns at % and the phrase is % sixteenths".format(f[6], span)) };
+			if(f[7] != "4/4") { bad.("% is not a meter the band plays".format(f[7])) };
+			bpm = [num.(f[8]), num.(f[9])];
+			if(((bpm[0] > 0) and: { bpm[0] <= bpm[1] }).not) { bad.("the tempos are not a range") };
+			if(f[10] != "-") {
+				chords = f[10].as(Array).select { |c| c.isDecDigit and: { (c.digit >= 1) and: { c.digit <= 7 } } }.collect { |c| c.digit - 1 };
+				if((chords.size != bars) or: { chords.size != f[10].size }) { bad.("% is not a chord for each of % bars".format(f[10], bars)) };
+			};
+			f[11].split($ ).reject(_.isEmpty).do { |w|
+				var p = w.split($:), at, len, level;
+				if((p.size < 3) or: { p.size > 4 }) { bad.("% is not onset:length:pitch or onset:length:pitch:level".format(w)) } {
+					at = whole.(p[0]);
+					if((at < -16) or: { at >= span }) { bad.("the onset % is outside the loop".format(at)) };
+					len = num.(p[1]);
+					level = if(p.size == 4) { num.(p[3]) } { 0.9 };
+					if(((len > 0) and: { len <= span } and: { level >= 0.5 } and: { level <= 1 }).not) { bad.("%: a length over 0, a level from 0.5 to 1".format(w)) };
+					notes.add((onset: at % span.max(1), len: len, pitch: whole.(p[2]), level: level, pickup: at < 0));
+				};
+			};
+			notes = notes.asArray.sort { |a, b| a[\onset] < b[\onset] };
+			if((notes.size < 3) or: { notes.size > 20 }) { bad.("% notes: a line is 3 to 20".format(notes.size)) } {
+				if((notes.size - 1).collect { |i| notes[i][\onset] == notes[i + 1][\onset] }.includes(true)) { bad.("two notes on one sixteenth") };
+				lo = notes.collect { |n| n[\pitch] }.minItem; hi = notes.collect { |n| n[\pitch] }.maxItem;
+				if((hi - lo) > 19) { bad.("% semitones from its lowest note to its highest: the bass has 19".format(hi - lo)) };
+			};
+		};
+		err ? (id: f[1], title: f[2], tonic: tonic, mode: mode, bars: bars, bpm: bpm, chords: chords, notes: notes);
+	};
+	catRead = { |path|
+		var c = (version: 0, odds: [1, 3], presets: List.new, lines: List.new, refused: List.new);
+		if(File.exists(path)) {
+			File.readAllString(path).split($\n).do { |line|
+				var f = line.split($\t);
+				if(line.stripWhiteSpace.notEmpty and: { line[0] != $# }) {
+					switch(f[0],
+						"version", { c[\version] = (f[1] ? "0").asFloat },
+						"odds", { if(f.size >= 3) { var a = f[1].asFloat, b = f[2].asFloat; if((a >= 0) and: { b > 0 }) { c[\odds] = [a, b] } } },
+						"preset", { if(f.size > 1) { c[\presets].add(f[1].stripWhiteSpace) } },
+						"riddim", {
+							var l = catLine.(f);
+							if(l.isString) { c[\refused].add("%: %".format(f[1] ? "?", l)) } {
+								if(c[\lines].any { |x| x[\id] == l[\id] }) { c[\refused].add("%: named twice".format(l[\id])) } { c[\lines].add(l) } };
+						},
+						{ c[\refused].add("% is not a kind of line".format(f[0])) });
+				};
+			};
+		} { "CATALOG: % is not there: every track is the generator's".format(path).postln };
+		c[\refused].do { |why| ("CATALOG: left out: " ++ why).postln };
+		"CATALOG % lines, version %, for % presets".format(c[\lines].size, c[\version], c[\presets].size).postln;
+		c;
+	};
+	// The phrase as the sequencer plays a bass pattern: a bar for each bar
+	// of the loop, each event [step, semitones above the root, length,
+	// level, no slide].
+	catPattern = { |line|
+		line[\bars].collect { |b| line[\notes].select { |n| (n[\onset] div: 16) == b }.collect { |n| [n[\onset] % 16, n[\pitch], n[\len], n[\level], 0] } };
+	};
+	// The root a line is played on, or nil where no root holds every note:
+	// the tonic it is known in where the sub allows it, and otherwise the
+	// nearest allowed to the root the track had drawn.
+	catRoot = { |line, drawn|
+		var low = lowest.cpsmidi.ceil.asInteger, ps = line[\notes].collect { |n| n[\pitch] };
+		var a = (low - ps.minItem).max(low), b = (low + 19 - ps.maxItem).min(low + 11);
+		if(a > b) { nil } { (a .. b).detect { |r| (r % 12) == line[\tonic] } ? drawn.clip(a, b) };
+	};
+	// A chord for each bar of the phrase, as degrees of the scale: the
+	// file's, or for each bar the chord most of its bass is in (a note on
+	// the chord's root counts twice its length, one on its third or fifth
+	// once; the first of I, IV, V, VI, II, VII, III to score the most; a
+	// chord with a flat fifth is never chosen; an empty bar keeps the
+	// chord before it).
+	catChords = { |line|
+		if(line[\chords].notNil) { line[\chords] } {
+			var scale = catScale.(line[\mode]), was = 0;
+			line[\bars].collect { |bar|
+				var here = line[\notes].select { |n| (n[\onset] div: 16) == bar }, best = was, top = -1;
+				if(here.notEmpty) {
+					[0, 3, 4, 5, 1, 6, 2].do { |d|
+						var tri = [scale[d], scale[(d + 2) % 7], scale[(d + 4) % 7]], s = 0;
+						if(((tri[2] - tri[0]) % 12) != 6) {
+							here.do { |n|
+								var pc = n[\pitch] % 12;
+								if(pc == (tri[0] % 12)) { s = s + (2 * n[\len]) } {
+									if((pc == (tri[1] % 12)) or: { pc == (tri[2] % 12) }) { s = s + n[\len] } };
+							};
+							if(s > top) { top = s; best = d };
+						};
+					};
+				};
+				was = best;
+				best;
+			};
+		};
+	};
+	// The line a track draws and the root it is played on, as [line, root],
+	// or nil for a track of the generator's own. From the track's seed, by
+	// a generator of its own: one number says whether (one time in three),
+	// the next which, with the same weight on every line the track's tempo
+	// and the sub allow, less the one the day's last catalog track played
+	// where there is another.
+	catPick = { |c, seed, bpm, drawn, last|
+		var h = rngMake.(ctx[\seedMix].(seed, 7117)), u0 = h.value, u1 = h.value, can = List.new;
+		if((u0 * c[\odds][1]) >= c[\odds][0]) { nil } {
+			c[\lines].do { |l, i|
+				if((bpm >= l[\bpm][0]) and: { bpm <= l[\bpm][1] }) { var r = catRoot.(l, drawn); if(r.notNil) { can.add([i, r]) } };
+			};
+			if(can.size > 1) { can = can.reject { |x| x[0] == last } };
+			if(can.isEmpty) { nil } { can[(u1 * can.size).floor.asInteger.min(can.size - 1)] };
+		};
+	};
+	// A riddim as the generator wrote it, made the catalog track: the
+	// line's key and mode, a chord for each bar of the phrase, and the
+	// phrase in place of every phrase the bass had, the one it might have
+	// come back from a drop with among them. The tempo, the drums, the
+	// chords' rhythms, the plan's layers and levels and the track's length
+	// are the generator's. The last number of `feel` is the line's and one
+	// more, so that a track that gains or loses its line is known for
+	// another.
+	catApply = { |c, r, i, root|
+		var line = c[\lines][i], scale = catScale.(line[\mode]), plan = catChords.(line), degs = [0], pat = catPattern.(line), bars;
+		plan.do { |d| if(degs.includes(d).not) { degs = degs.add(d) } };
+		r[\chords] = degs.collect { |d| 4.collect { |k| var idx = d + (k * 2); scale[idx % 7] + (12 * (idx div: 7)) } };
+		bars = plan.collect { |d| degs.indexOf(d) };
+		if(bars.size == 1) { bars = bars ++ bars };
+		r[\chordBars] = bars;
+		r[\root] = root;
+		r[\mode] = line[\mode];
+		r[\patterns] = r[\patterns].copy;
+		r[\patterns][\bass] = pat;
+		r[\bassPhrases] = r[\bassPhrases].collect { pat };
+		r[\midPhrases] = r[\midPhrases].collect { nil };
+		r[\switches] = [];
+		r[\plan] = r[\plan].collect { |b| b = b.copy; b[\mid] = 0; b[\label] = "the riddim's own bass line"; b };
+		r.removeAt(\bassDrawn);
+		r[\name] = line[\title] ++ ": " ++ "% in % %".format(
+			(onedrop: "one-drop", rockers: "rockers", steppers: "steppers")[r[\skeleton]],
+			names[root % 12], (dorian: "minor (dorian)", phrygian: "phrygian", ionian: "major", mixolydian: "major (mixolydian)")[line[\mode]] ? "minor")
+			++ if(r[\scriptSeed].notNil) { ", recut" } { "" };
+		r[\catalog] = i;
+		r[\feel] = r[\feel] ++ [i + 1];
+		r;
+	};
+	catShipped = catRead.(ctx[\root] +/+ "config/riddims.tsv");
+	// The catalog in use: the file's. (The dev engine may be given none,
+	// or the tests' own: `/sd/dev/catalog` in seq.scd.)
+	ctx[\catalog] = { switch(catUse, 0, { nil }, 2, { catOther }, { catShipped }) };
+	ctx[\catalogSet] = { |v|
+		catUse = v;
+		if((v == 2) and: { catOther.isNil }) { catOther = catRead.(ctx[\root] +/+ "web/crates/spacedub-core/tests/fixtures/riddims.tsv") };
+	};
+
 	(
 		make: { |self, seed, tint, feel| generate.(seed, tint, feel) },
+		catPick: { |self, c, seed, bpm, drawn, last| catPick.(c, seed, bpm, drawn, last) },
+		catApply: { |self, c, r, i, root| catApply.(c, r, i, root) },
 		hand: {
 			(
 				name: "hand one-drop in G minor",
