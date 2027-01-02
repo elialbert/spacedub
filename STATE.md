@@ -114,15 +114,55 @@ for these eight items:
    again (the script is gone), and only the count of kicks in a bar is
    tested against the sequencer, not each one's step.
 
+2. Three sounds, each its own thing on the Optical Desk, `a648874`: a
+   tide's front for the riser, eight bars of glass for the vocoder, an
+   iris for a recording (the table in VISUALIZER_OPTICAL_DESK_V3_SPEC.md
+   says each; the Desk's header too). No Lab dial added: the recordings
+   and the vocoder are the visitors' channel, the tide the effects'.
+   **Found: the vocoder as an instrument sounds on the `news` strip**,
+   as the headlines do (`VocodeInst`, `dsp/creative.rs`), so the bars
+   follow that strip. Checked: six new checks in the harness's Desk
+   section, `viz-time.mjs`, `viz.mjs`, stills; frame time on this
+   machine's GPU could not be told from the timer's noise (60 a second
+   held). NOT checked: any of it moving, by an eye; the bars by a real
+   analyser with a real vocoder sounding (the harness's tone and a held
+   meter only); the iris's syllables on real speech.
+
+**For Eli in the morning (item 2: how it looks moving is his).** On the
+Optical Desk, a preset that speaks (`mc session` for the vocoder's
+bars; any with recordings for the iris) and any build for the tide.
+What to ask him:
+- the tide: does it read as something rising into the drop, or only as
+  the colour changing? Its front is soft and wide early (my stills: the
+  flood of another colour is plain, the front itself is not). If it
+  should be a plainer line, `tideE` and the 0.6 of `tideU`'s step in the
+  view are the two numbers.
+- the bars: eight, turned about a quarter of the wheel (magenta on a
+  blue plate in my stills), bold. Too much? `1.5 * voc` and `0.13` are
+  the turn and the bend.
+- the iris: it is a plain round thing with a dark rim, at the voice's
+  place (left or right of the middle by the track). Does a ring on each
+  syllable read, or is it busy? Is one place right, or should it move?
+- stills again: `GPU=1 SHOTS=dir SIZE=960x540 STILLS="voc|world=optical_desk&preset=dubstep&tier=2&bar=20.3&m.news=0.5;mic|...&bar=56.9;tide|...&bar=30.6" node web/test/viz-harness.mjs`
+  (`m.NAME=level` holds a strip's meter on the dev page).
+
 **Uncommitted work: none.** The long suite
-(`ONLY=desk node web/test/viz-harness.mjs`, 17 minutes in software) was
-run on `8bf4e03`: 57 pass and **two fail, and did before item 1** (the same
-two with the director of `6de6c13`): "the plate was painted once,
-before the first frame: 2" and "a new revision of the same track does
-not repaint the plate". Something paints the plate a second time at
-the start (the palette's key or a resting value moved on 2027-01-01 is
-the first place to look, `palKey` and `evolveAsk` in
-`12_optical_desk.js`). For the bug hunt, item 5.
+(`ONLY=desk node web/test/viz-harness.mjs`, 18 minutes in software) on
+`a648874`: 62 pass, three fail, none of them from tonight's items. For the
+bug hunt, item 5:
+- "the plate was painted once, before the first frame: 2" and "a new
+  revision of the same track does not repaint the plate": both fail
+  with the director of `6de6c13` too. Something paints the plate a
+  second time at the start (`palKey` and `evolveAsk` in
+  `12_optical_desk.js`, and the resting values moved on 2027-01-01, are
+  the first places to look).
+- "a hat cut in the Lab is the picture with no hats" failed once at
+  0.89 against 0.8 and passed (0.00) the run before: the harness grabs
+  at "95 frames or more", and the same page grabbed twice differs by
+  0.88 when one is a frame later. The test's, not the Desk's.
+- `web/test/viz.mjs`, "the Optical Desk has its Lab": failed once (the
+  readout still said the old hat style half a second after the change)
+  and passed on the next run. A wait that is too short in software.
 
 **Tools of the night** (none in the repository; the second is worth
 keeping if the hunt wants it):
