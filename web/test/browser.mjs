@@ -168,7 +168,8 @@ try {
     const r = [n('.dial.k2'), n('.dial.k1'), n('#board .bd-k.k2'), n('#board .bd-k.k1'), sorted(ord('dForm')) && sorted(ord('dBass')) && sorted(ord('dBreak')), ord('dForm').slice(0, 5).join(''),
       ['x_phase_hat', 'x_cloud', 'x_ring', 'echo.head2'].every(k => !SD.st.kinds[k]), n('#board .bd-bpm'), document.getElementById('dTone').querySelectorAll('.k1, .k2').length];
     spacedubBoard(false); return r;`);
-  check(kd[0] === 6 && kd[1] >= 40 && kd[2] >= 6 && kd[3] >= 40 && kd[4] && kd[5] === '22222' && kd[6] && kd[7] === 1 && kd[8] === 0, 'the dials are marked by kind and put in that order, on the page and on the board', JSON.stringify(kd));
+  // (Eleven of the timetable's: the six, and the five of the mix between tracks, 2027-01-01.)
+  check(kd[0] === 11 && kd[1] >= 40 && kd[2] >= 6 && kd[3] >= 40 && kd[4] && kd[5] === '22222' && kd[6] && kd[7] === 1 && kd[8] === 0, 'the dials are marked by kind and put in that order, on the page and on the board', JSON.stringify(kd));
   const gl = await js(`return [document.querySelectorAll('#pList h3').length, [...document.querySelectorAll('#pList button, #stDay option')].some(b => b.textContent === 'e1'), document.getElementById('pNow').textContent];`);
   // (The board's bass key above was a hand on a dial: the preset has changes since.)
   check(gl[0] >= 7 && !gl[1] && gl[2].startsWith('Preset: the starting tuning'), 'the presets are under genres, and the starting tuning is in no list', JSON.stringify(gl));

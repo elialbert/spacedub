@@ -196,6 +196,42 @@ for these eight items:
    `scripts/test.sh extended` on the merged tree (item 7 runs it),
    `web/test/browser.mjs` (it wants the offline build).
 
+7. Merged: `main` is `a60848a` on GitHub (a fast-forward: item 6 had
+   `main` in the branch already), and **the site built itself from it**
+   (spacedub.elialbert.com serves `viz/moods.js` and says commit
+   `a60848a`; `SPACEDUB_URL=https://spacedub.elialbert.com/ node
+   web/test/browser.mjs` passes, once its count of the timetable's dials
+   was brought from 6 to the 11 the mix made them).
+   **NOT done, and it is his or another session's: the main checkout
+   (`~/Projects/spacedub`) is still at `a6b0ceb`.** This session is held
+   to its own worktree and may not run git in another, so nothing was
+   looked at or moved there. The live panel runs from that checkout and
+   was left running as it was; the live engine was off and was left off.
+   To bring it over: `git -C ~/Projects/spacedub pull`, then restart the
+   panel (the engine loads the new `.scd` files when it is next switched
+   on; they were checked on the dev engine, item 6). The branch
+   `visualizer` is left on GitHub and here.
+   **The hunt again, on the merged tree: `scripts/test.sh extended`
+   fails five of its twenty-four, all in the sound's limits and none in
+   anything this branch wrote (it changed no sound). NOT mended: they
+   are for a session on the sound, with him.** No limit, threshold or
+   filter was touched. The hard ceiling held in every run (peak -1.00).
+   - `safety::the_dub_hand_...` and `safety::the_story_...`: "no drop in
+     the forty bars" on `pressure`, `dubstep` and `tech house`: the
+     drops moved to the eight-bar line (`a935bab`) and the tests' forty
+     bars no longer have one, so **those limits are not being tested**.
+   - `safety::the_break_at_its_most_...`: `jungle dub`, double time, the
+     break's loudest second under 160 Hz 0.7 to 0.9 dB over the written
+     drums' (0.5 allowed).
+   - `safety::the_808_and_the_bass_layers_...`: `halftime`, "more for
+     the sub than at rest" (under 25 Hz -50.2 against -51.8 from bar 60,
+     -51.6 against -55.0 from bar 20).
+   - `creative::every_new_dial_at_full_...`: techno at 48000, -70 dB a
+     while after Stop against -83 at rest.
+   (`safety::key_changes_and_major_keys_...`, which failed before the
+   merge, passes on the merged tree.) NOT checked: which of `main`'s
+   sixteen commits each came with.
+
 **For Eli in the morning**: what to look at and what to say of it is
 in [`docs/LISTENING.md`](docs/LISTENING.md), its first section. The
 numbers behind each question, in `12_optical_desk.js`'s view: the tide's
