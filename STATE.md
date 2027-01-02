@@ -128,6 +128,17 @@ for these eight items:
    analyser with a real vocoder sounding (the harness's tone and a held
    meter only); the iris's syllables on real speech.
 
+3. Every older world is gone, `4ef4baa` (VISUALIZER_SPEC.md, section 15,
+   says what went and what was kept): `viz/worlds/00` to `11` and
+   `flow_scenes.js`, the engine's scene path, the optics' scene pass and
+   steepness rule, the canvas's several views. `MOODS` and `LEAN` are in
+   `viz/moods.js`. **Every preset opens on the Desk now** (Auto used to
+   mean Flow). The world selector has its one entry left, and a look is
+   none until chosen: both are item 4's. Checked: the harness (64 pass;
+   the same three fail as before, below), `viz.mjs`, `viz-time.mjs`,
+   stills with and without a look. `spec.md` had nothing of the worlds
+   to change. NOT checked: on his Mac or his phone.
+
 **For Eli in the morning (item 2: how it looks moving is his).** On the
 Optical Desk, a preset that speaks (`mc session` for the vocoder's
 bars; any with recordings for the iris) and any build for the tide.
@@ -147,7 +158,8 @@ What to ask him:
   (`m.NAME=level` holds a strip's meter on the dev page).
 
 **Uncommitted work: none.** The long suite
-(`ONLY=desk node web/test/viz-harness.mjs`, 18 minutes in software) on
+(`node web/test/viz-harness.mjs`, 18 minutes in software; `ONLY=desk` is
+gone with the other worlds' sections) on
 `a648874`: 62 pass, three fail, none of them from tonight's items. For the
 bug hunt, item 5:
 - "the plate was painted once, before the first frame: 2" and "a new
