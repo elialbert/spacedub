@@ -5,6 +5,20 @@ section here has been heard and answered, it moves to
 [`LISTENING_ARCHIVE.md`](LISTENING_ARCHIVE.md), which has everything up to
 2026-12-30.
 
+## 2027-01-01, night: tech house's bass, less melodic
+
+You asked for less melody in tech house's bass. **Free bass** is at
+40% (was 100%), **Unlock** at 30 (was 50) and **More notes** at 10
+(was 20). Counted over 47 of a day's tracks, the notes off the root go
+from 45% to 20%, and no track is the wholly free one any more. The
+three styles (house roll, organ house, deep sub) and the turnaround
+bar are as they were. The amounts are mine. It is in the preset when
+you next load it.
+
+- Enough, or further? Next down is Free bass at 0 (13% off the root).
+- If one kind of track still sings too much, it is likely organ house
+  (one track in four): say so and it comes out of the draw.
+
 ## 2027-01-01, night: drops on the phrase
 
 You said the drops on the dance presets have the beat right but do not

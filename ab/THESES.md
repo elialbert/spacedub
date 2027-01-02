@@ -1095,6 +1095,12 @@ it should wander between tracks, up to a ceiling he named.
 | More notes (q304) | tech house | "wander to 20%" |
 | More notes, which kinds (q305) | dub plate | no kind chosen, "wander to 15%" |
 
+(Tech house, the same night, where he heard it not said: "can you
+reduce the melodicness of the bass in tech house". Free bass went from
+100% to 40%, Unlock from 50 to 30, More notes from 20 to 10; the
+amounts are the agent's. So q295's "the fullest" and q298's and q304's
+ceilings were more than he wants on it.)
+
 **What that asks for, not built.** Wander's between-tracks draw reaches
 none of these dials: Restless, Melodic and Subject are generator
 inputs (`feel_*`, `x_subject`), and `x_bass_unlock` and `x_bass_notes`

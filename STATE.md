@@ -5,6 +5,17 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
+## Handoff (2027-01-01, night, later): tech house's bass, less melodic
+
+Eli: "can you reduce the melodicness of the bass in tech house". In the
+preset only: `x_bass_free` 0.4 (was 1.0), `x_bass_unlock` 0.3 (was
+0.5), `x_bass_notes` 0.1 (was 0.2). Free bass was the lever: over 47
+tracks of a day (`spacedub-cli dump`, the plans' bass notes) the share
+off the root and its octaves went from 45% to 20%. The unlock and the
+notes were his own numbers of the morning (q298, q304), cut at the
+agent's judgment; the styles and the turnaround are untouched. No code
+changed. Not heard; `docs/LISTENING.md` asks whether it is enough.
+
 ## Handoff (2027-01-01, night): drops on the phrase
 
 Eli: the drops on the dance presets have the beat right but do not line

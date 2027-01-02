@@ -24,6 +24,7 @@
 # Mix between tracks at 100% (2027-01-01, Eli on tech house, q360: the drum bridge "is great", the echo over the beat "is great", build and drop "can work occasionally", the wash "works sometimes"; "my answer is same for all of them"): inside a set of 4 to 7 tracks the band does not stop, and the set's last track washes out. Heard on tech house only, as clips.
 # More echo over the mixes at 60% (2027-01-01, Eli, with the mixes playing: "some of the new transition styles could still use a bit of an increase in echo just to help cover up the transition ... or maybe, most of them"): on every way out the echo climbs to 0.76, the last beat of every fourth bar is thrown into it, and it is let down under the next track. He chose 60% over none and 100% on tech house (q397, q398).
 # 2027-01-01: the tease at 100% (q399 to q402, C each time).
+# A less melodic bass (2027-01-01, night, Eli: "can you reduce the melodicness of the bass in tech house"): Free bass 40% (was 100%), Unlock to 30 (was 50), More notes to 10 (was 20). Over 47 of a day's tracks the bass's notes off the root go from 45% to 20%, and no track is over 60% (some were near 80%). The three styles and the turnaround bar are as they were. The amounts are the agent's; not heard.
 band_hand: 0.0
 band_trim: -8.0
 bass.fader: 1.71
@@ -242,13 +243,13 @@ tvocals.send_spring: -60.0
 x_arc: 0.8
 x_aux_catch: 0.3
 x_b2_bass: 0.0
-x_bass_free: 1.0
+x_bass_free: 0.4
 x_bass_kind: 0.5
 x_bass_layer: 0.75
-x_bass_notes: 0.2
+x_bass_notes: 0.1
 x_bass_throw: 0.14
 x_bass_turn: 1.0
-x_bass_unlock: 0.5
+x_bass_unlock: 0.3
 x_between: 0.5
 x_brake: 0.2
 x_breakdown: 0.5
