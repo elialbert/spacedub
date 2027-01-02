@@ -283,3 +283,94 @@ Baseline Pass 3 on RTX 2070 (2231×1255): `VIEW` = `1.65–1.9 ms`, `ADVECT` = `
    - Run `node web/test/viz-time.mjs`, `ONLY=desk node web/test/viz-harness.mjs`, and `node web/test/viz.mjs`.
    - Benchmark GPU pass timing (`GPU=1 PERF=...`, verify `< 2.2 ms` and `< 1%` late frames).
    - Rebuild served bundle (`SPACEDUB_NO_OFFLINE=1 web/build-web.sh`) so Eli can jump straight in, play with the `LAB` dials, and paste back his favorite tuning JSON!
+
+---
+
+## 8. After v3: the next steps, built (2027-01-02)
+
+[`VISUALIZER_NEXT_STEPS.md`](VISUALIZER_NEXT_STEPS.md) is the brief. What stands, by file:
+
+**The plate** (`worlds/12_optical_desk.js`, `BAKE`). Eight schools: the four of waves, and four
+that are each another medium, which take the place of most of the waves (`own`, `a1`..`a4`):
+**oil on glass** (a soft partition of the plate into pools of many sizes, pigment in the
+membranes between), **mineral agate** (bands round the hills of a slow land), **cymatic pools**
+(rings from three places in the ratios of the track's chord), **combed ebru** (stripes combed
+one way and the other, then across, then pinned). Every count in a school is a whole number of
+turns round the plate: a half turn is a seam. The eddy's corners and the middles of its edges
+are calm washes, so a section may cross its plate. The music leans the school a little, the
+preset's family more, the seed decides; the Lab's **Painting school** holds one.
+
+**Between two plates** there is no fade. Painted over again, the new plate wells up through
+the old one's deep ground; a new track's sweeps in along the first river's way (`uMixD`), with
+the pigment gathered along the front.
+
+**The director** (`director.js`) reads the mix between tracks (`mixOut`, `mixIn`, `tease`,
+`teaseVoice`), eight bands (`audio.b8`: the analyser's, or the panel's meters'), the swing and
+the skeleton, the high-pass as it stands (`fx.sweepNow`), and of the desk the pump, the three
+phasers, the cloud's pitch, the recordings played backwards, the break, a beatless line.
+
+**What the Desk answers** (the Lab's **New reactions**; 0 is as it was):
+
+| The music | The picture |
+| --- | --- |
+| a breakdown, open | drawn back a little, the wet a mist |
+| a breakdown, filtered | deeper and richer, the bodies and the wet floating up |
+| a breakdown, stripped | the dry plate down to velvet, sharp, and the wet standing out |
+| half-time | the bodies lower, wider and larger, the ring slower and deeper (it was fainter) |
+| a fakeout | the tide flashes to the top, snaps down and stands low and narrow; the ring stands tight to the frame with no kick; the true return breaks it |
+| a ghost throw | the dry plate to a third, the wet crisp and strong |
+| a recede | drawn back, misted, the edges of the frame deeper |
+| the tape brake | the wet pulled down as the tape slows, sprung back on the snap, the bodies with it |
+| the intro | begun near and calm with no bodies to speak of, opened over its bars |
+| a way out into the next track | no wash; the trails longer; in the tease a ribbon of ink from the far side of the wheel, and the whole wet lets go of the plate's hue |
+| a way in | no dip to the dark |
+| a hand on the sweep | the liquid lifts, as for the script's sweep |
+| the pump | the bodies duck on the kick |
+| recordings backwards | the currents run the other way |
+| a pitched cloud | the wet rises, or sinks |
+| a chopped break | each accented hit a slit: a short bent cut of glass |
+| the hand drums | a cluster of three dimples by the second heavy body, and their ink there |
+| swing | the hats' figure lopes; a shove comes back slower |
+| the skeleton | a one drop's snare sinks the bodies and they live lower; rockers rock them sideways; steppers step them up |
+| the tune, heard | each new note takes the stylus on, right for up and left for down, further for a leap |
+| the vocoder | its eight bars are the sound's own eight bands |
+
+**Families** (`presets.js`, `FAMILIES`, `TWISTS`; the Lab's **Genre character**). Eleven, by
+genre and for a few presets by name; a beatless line is ambient. Each multiplies some of the
+Lab's dials under the hand (the ring 1 for roots, 0.75 for deep and techno, 0.6 for house, 0.55
+for jungle, 1.15 for dubstep, 0.25 for ambient), favours two or three schools, names a hat
+style for the Lab's new **Auto** choice, and has a few leans with no dial. A preset's `twist`
+is laid over its family. Nothing is kept per preset and Reset is still Reset.
+
+**Acts** (**Three-act arc**): the first is tight (less wet, more grain, smaller bodies), the
+second dubby (more wet, more lens, the chords turn the colour further, more caustics), the
+third deep (nearer, an oil-slick on the seams, more relief, the fold more willing at a return).
+
+**Colour.** Twenty-four moods (`moods.js`); the three on a teal and an orange have a redder
+orange, so that half way between is nearer nothing than olive. The Station's hour reaches the
+colours (**Station day and night**): day lighter and a little gold, night deeper, richer, bluer.
+
+**Currents.** Seven topologies: thermal columns (a wave whose crests stand upright: up in one
+column and down in the next) and spiral shear (one wide eddy and a tight fast core at the
+middle, drawn in). An eddy's place is glided as its strength is. **Fold symmetry**: the fold
+may be a rosette of three or six (the angle folded by a rounded triangle wave; the middle left
+as it is, so nothing is pinched).
+
+**The bench.** **Caustics**: the divergence of the swells and of the bodies' lenses is known
+exactly, and where the surface gathers, the colour is richer and a shade lighter (never white:
+the lightness gives way where the picture is light already). **Rim light**: a second light
+opposite the chord's, turning the far rim toward the counter wash. **Ink craft**: a deposit is
+a stroke (`uDepD`: its way, how far drawn out, how bent, whether tapered), and a crisp wet is
+read as threads. (Sharpening the wet in its own canvas was not done: it is fed back sixty
+times a second and would ring.) **Drifting glass**: in about a third of sections one band or
+one magnifier, flat whenever the bars, the iris, the tide or the fold is up. **Surface**:
+liquid glass, a wet lithograph, a fluted lens.
+
+**Hands.** A drag across the picture stirs it (the siren's twist, borrowed while the siren
+is silent) and leaves ink; a tap is still a tap. The Lab's **Image** plays the Desk over a
+picture from a file (`engine.setPlateImage`); it never leaves the browser.
+
+**The Lab** has its new dials first and an **Archive** last, folded away: every dial that has
+rested where it was first put.
+
+**Cost**, on this desktop's RTX 2070 (`GPU=1 PERF=`): see `STATE.md` for the numbers of the day.

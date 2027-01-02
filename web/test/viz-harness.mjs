@@ -352,6 +352,42 @@ try {
     check(early.st.tide[1] > 0.3 && late.st.tide[1] > 0.3 && late.st.tide[0] > early.st.tide[0] + 0.2 && late.st.tide[2] < early.st.tide[2] - 0.02, 'over a build the tide\'s front climbs the frame and narrows', `at ${early.st.tide[0].toFixed(2)} then ${late.st.tide[0].toFixed(2)}, ${early.st.tide[2].toFixed(3)} wide then ${late.st.tide[2].toFixed(3)}`);
     check(cutF.st.tide[1] < 0.01 && differ(late.px, cutF.px) > 1.5 && after.st.tide[1] < 0.01, 'it is the effects\' channel of the Lab, and after the drop it is gone', `${differ(late.px, cutF.px).toFixed(1)} of 255 from the picture without`);
   }
+  // ---- 2027-01-02 (VISUALIZER_NEXT_STEPS.md): eight schools, seven currents, a rosette, and what each new dial does ----
+  {
+    const at = async q => { await open(`${DESK}&tier=1&${q}`); await frames(95); return { st: await js(`return window.viz.worldState();`), px: await grab(), err: errors.slice(0, 2).join(' | ') }; };
+    // Every school paints a plate of its own, with no error (the whole plate, still).
+    const ids = ['horizon', 'eddy', 'braid', 'veils', 'cells', 'agate', 'cymatic', 'ebru'], pl = {};
+    for (const id of ids) pl[id] = await at(`bar=20.3&flat=1&plateSchool=${id}`);
+    let least = 1e9, which = '';
+    for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) { const dd = differ(pl[ids[i]].px, pl[ids[j]].px); if (dd < least) { least = dd; which = ids[i] + ' and ' + ids[j]; } }
+    check(ids.every(id => pl[id].st.school === id && !pl[id].err) && least > 6, 'each of the eight schools paints its own plate', `the two most alike, ${which}: ${least.toFixed(1)} of 255 apart` + ids.map(id => pl[id].err).filter(Boolean).join(' | '));
+    // The two new currents, and a rosette in place of the mirror.
+    const th = await at('bar=20.3&flowTopo=thermal'), sp = await at('bar=20.3&flowTopo=spiral'), dr = await at('bar=20.3&flowTopo=drift');
+    check(th.st.topo === 'thermal' && sp.st.topo === 'spiral' && !th.err && !sp.err && differ(th.px, dr.px) > 0.8 && differ(sp.px, dr.px) > 0.8 && Math.abs(sp.st.flow[10]) > 3 && th.st.flow[10] === 0, 'thermal columns and a spiral shear are two more ways for the liquid to run',
+      `${differ(th.px, dr.px).toFixed(1)} and ${differ(sp.px, dr.px).toFixed(1)} of 255 from the drift` + th.err + sp.err);
+    const mir = await at('bar=20.3&kaleido=1&foldSym=mirror'), three = await at('bar=20.3&kaleido=1&foldSym=three'), six = await at('bar=20.3&kaleido=1&foldSym=six');
+    check(mir.st.fold === 0 && three.st.fold === 3 && six.st.fold === 6 && !three.err && !six.err && differ(three.px, mir.px) > 3 && differ(six.px, three.px) > 3, 'the fold may be a mirror, or a rosette of three or of six',
+      `${differ(three.px, mir.px).toFixed(1)} and ${differ(six.px, three.px).toFixed(1)} of 255 apart`);
+    // Each new dial at nothing is a different picture from it at rest, and the family is the preset's.
+    const rest = await at('bar=36.4&glassPiece=0'), noC = await at('bar=36.4&glassPiece=0&caustics=0'), noR = await at('bar=36.4&glassPiece=0&rimLight=0'), noG = await at('bar=36.4&glassPiece=0&genreChar=0'), gl = await at('bar=36.4');
+    check(rest.st.caus[0] > 0.3 && noC.st.caus[0] === 0 && differ(rest.px, noC.px) > 0.4 && rest.st.caus[1] > 0.3 && noR.st.caus[1] === 0 && differ(rest.px, noR.px) > 0.3, 'the caustics and the rim light are each seen, and each is its own dial',
+      `${differ(rest.px, noC.px).toFixed(2)} and ${differ(rest.px, noR.px).toFixed(2)} of 255 from the picture without`);
+    check(rest.st.family === 'dubstep' && differ(rest.px, noG.px) > 0.3, 'the preset\'s family leans the Desk, and Genre character at nothing takes the lean away', `${rest.st.family}; ${differ(rest.px, noG.px).toFixed(2)} of 255 apart`);
+    check(gl.st.glassPiece[0] > 0 && gl.st.glassPiece[1] > 0.5 && rest.st.glassPiece[1] === 0 && differ(gl.px, rest.px) > 0.3, 'a section that has a piece of glass shows it, and the dial at nothing puts it away', `kind ${gl.st.glassPiece[0]}, ${differ(gl.px, rest.px).toFixed(2)} of 255 apart`);
+    for (const sf of ['litho', 'fluted']) { const x = await at(`bar=36.4&glassPiece=0&surface=${sf}`); check(!x.err && differ(x.px, rest.px) > 0.5, `the surface as ${sf}`, `${differ(x.px, rest.px).toFixed(2)} of 255 from liquid glass` + x.err); }
+    // The fakeout: the tide stands low and narrow while the band is held out; at nothing, it has broken and gone as it did.
+    const fk = await at('bar=44.4'), fk0 = await at('bar=44.4&react=0');
+    check(fk.st.tide[1] > 0.2 && fk.st.tide[0] < -0.15 && fk.st.tide[2] < 0.09 && fk0.st.tide[1] < 0.01, 'through a fakeout the tide stands low and narrow; with New reactions at nothing it is gone, as it was', `front at ${fk.st.tide[0].toFixed(2)}, ${fk.st.tide[2].toFixed(3)} wide, ${fk.st.tide[1].toFixed(2)} strong; ${fk0.st.tide[1].toFixed(2)} without`);
+    // A finger drawn across the picture stirs it, and a picture from a file is the plate until it is let go.
+    await open(`${DESK}&tier=1&bar=20.3&play=1&hz=60`);
+    await frames(30);
+    const before = await grab();
+    await js(`for (let i = 0; i < 30; i++) { window.viz.stir(-0.2 + 0.012 * i, 0.1 * Math.sin(i / 5), 0.012, 0.003); await new Promise(r => requestAnimationFrame(r)); } return true;`);
+    check(errors.length === 0 && differ(await grab(), before) > 0.5, 'a finger drawn across the picture stirs it', errors.slice(0, 1).join(''));
+    const img = await js(`const c = document.createElement('canvas'); c.width = 256; c.height = 144; const g = c.getContext('2d'); g.fillStyle = '#204080'; g.fillRect(0, 0, 256, 144); g.fillStyle = '#e09030'; g.fillRect(40, 30, 120, 80);
+      window.viz.setPlateImage(c); await new Promise(r => setTimeout(r, 300)); const a = window.viz.stats().plate; window.viz.setPlateImage(null); await new Promise(r => setTimeout(r, 300)); return [a, window.viz.stats().plate];`);
+    check(img[0] === 'external' && img[1] !== 'external' && errors.length === 0, 'a picture from a file is the plate, and let go of, the track\'s own is painted again', img.join(' then ') + errors.slice(0, 1).join(''));
+  }
   // The Lab: a sound cut does nothing, a sound soloed leaves only itself, and the engine keeps and resets the dials.
   await open(`${DESK}&tier=1&bar=17.17&chHat_m=1`);
   await frames(95);

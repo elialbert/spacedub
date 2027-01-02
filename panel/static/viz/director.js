@@ -112,7 +112,9 @@ export function createDirector() {
     // `b8`: eight bands a little under an octave and a half each, 90 Hz to 9 kHz (where a voice's formants
     // are), each against its own recent loudest: the vocoder's eight bars. Filled from the five where
     // nothing is heard.
-    audio: { has: 0, sub: 0, low: 0, mid: 0, pres: 0, air: 0, centroid: 0.5, flux: 0, melFlux: 0, airFlux: 0, semi: 12, note: 12, pitch: 0.3, conf: 0, noteAge: 9, noteStep: 0, b8: new Float32Array(8) },
+    // `b8Live`: 1 where the eight are the sound's own (an analyser, or the panel's meters, which carry them
+    // ten times a second after the strips' levels: engine/main.scd, sdBands).
+    audio: { b8Live: 0, has: 0, sub: 0, low: 0, mid: 0, pres: 0, air: 0, centroid: 0.5, flux: 0, melFlux: 0, airFlux: 0, semi: 12, note: 12, pitch: 0.3, conf: 0, noteAge: 9, noteStep: 0, b8: new Float32Array(8) },
     // The attacks of the last seconds. live: in use. at: the second of the
     // track it is heard at. age: seconds since, now. a0: its age a frame
     // ago (0 where it began inside this frame; its age where it is first
@@ -153,7 +155,8 @@ export function createDirector() {
   let bins = null, binsWas = null, anNode = null, anHeard = 0;
   const bandTop = [0.2, 0.2, 0.2, 0.2, 0.2], bandNow = [0, 0, 0, 0, 0], fluxTop = [0.02, 0.02, 0.02];
   // The eight bands' edges (Hz), and each one's recent loudest.
-  const EDGE8 = [90, 160, 285, 507, 900, 1600, 2850, 5070, 9000], top8 = new Float32Array(8).fill(0.2);
+  const EDGE8 = [90, 160, 285, 507, 900, 1600, 2850, 5070, 9000], top8 = new Float32Array(8).fill(0.2), met8 = new Float32Array(8);
+  let met8On = 0;
 
   function setScore(s) {
     score = s && s.v === 1 && s.bpm > 0 && s.bars > 0 ? s : null;
@@ -380,6 +383,13 @@ export function createDirector() {
       const i = stripIx ? stripIx[n] : -1;
       L.strip[n] = follow(L.strip[n], fresh && i >= 0 && 6 + i < v.length ? lv(v[6 + i]) : 0, k, fall);
     }
+    // (The panel's meters end in eight bands of the whole sound: each against its own recent loudest, as the analyser's are.)
+    met8On = fresh && names && v.length >= 6 + names.length + 8 ? 1 : 0;
+    if (met8On) for (let b = 0; b < 8; b++) {
+      const x = lv(v[6 + names.length + b]);
+      top8[b] = Math.max(0.12, x, top8[b] * Math.exp(-dt / 10));
+      met8[b] = c01((x / top8[b] - 0.35) / 0.65);
+    }
     // The desk's own word on each strip, at once: its cut, and where its
     // fader stands (decibels; 0 is 1, and 50 down is a tenth).
     const gk = 1 - Math.exp(-dt / 0.04);
@@ -450,7 +460,7 @@ export function createDirector() {
           const x = c01((lvl / top8[b] - 0.35) / 0.65);
           A.b8[b] += (x - A.b8[b]) * (1 - Math.exp(-dt / (x > A.b8[b] ? 0.012 : 0.12)));
         }
-        A.has = 1; A.sub = bandNow[0]; A.low = bandNow[1]; A.mid = bandNow[2]; A.pres = bandNow[3]; A.air = bandNow[4];
+        A.has = 1; A.b8Live = 1; A.sub = bandNow[0]; A.low = bandNow[1]; A.mid = bandNow[2]; A.pres = bandNow[3]; A.air = bandNow[4];
         if (cw > 0) { const c = c01((cs / cw - 7.23) / 5.32); A.centroid += (c - A.centroid) * (1 - Math.exp(-dt / 0.09)); }
         const fl = [fAll / 5, fMel / 2, fAir];
         for (let k = 0; k < 3; k++) { fluxTop[k] = Math.max(0.012, fl[k], fluxTop[k] * Math.exp(-dt / 6)); fl[k] = c01(fl[k] / fluxTop[k]); }
@@ -490,7 +500,9 @@ export function createDirector() {
     A.air += (Math.max(N.hatShimmer, S.perc) - A.air) * k;
     A.centroid += (0.35 + 0.3 * N.bassPitch + 0.25 * fs.fx.sweep - A.centroid) * k;
     A.flux = 0; A.melFlux = 0; A.airFlux = 0;
-    for (let b = 0; b < 8; b++) { const x = 0.4 + 3.2 * b / 7, i = Math.min(3, Math.floor(x)), t = x - i, q0 = i === 0 ? A.sub : i === 1 ? A.low : i === 2 ? A.mid : A.pres, q1 = i === 0 ? A.low : i === 1 ? A.mid : i === 2 ? A.pres : A.air; A.b8[b] = q0 + (q1 - q0) * t; }
+    A.b8Live = met8On;
+    if (met8On) for (let b = 0; b < 8; b++) A.b8[b] += (met8[b] - A.b8[b]) * (1 - Math.exp(-dt / (met8[b] > A.b8[b] ? 0.03 : 0.12)));
+    else for (let b = 0; b < 8; b++) { const x = 0.4 + 3.2 * b / 7, i = Math.min(3, Math.floor(x)), t = x - i, q0 = i === 0 ? A.sub : i === 1 ? A.low : i === 2 ? A.mid : A.pres, q1 = i === 0 ? A.low : i === 1 ? A.mid : i === 2 ? A.pres : A.air; A.b8[b] = q0 + (q1 - q0) * t; }
     // (No pitch is heard: where the chord stands is the nearest thing.)
     A.conf = 0; A.noteAge = 9; A.noteStep = 0; pNote = -1; pCand = -1;
     A.semi += (12 + ((fs.future.chordRoot % 12) + 12) % 12 - A.semi) * k; A.pitch = c01(A.semi / 39);

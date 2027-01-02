@@ -2,6 +2,14 @@
 
 Written 2027-01-02 after a full creative and technical sweep of the live Optical Desk implementation (`panel/static/viz/worlds/12_optical_desk.js`, `director.js`, `engine.js`, `post.js`, `canvas.js`, `lab.js`, `moods.js`, `presets.js`, `viz.js`, and `web/crates/spacedub-core/src/viz.rs`).
 
+> **Built on 2027-01-02, the same day, on the branch `visualizer`** (what stands is in
+> `VISUALIZER_OPTICAL_DESK_V3_SPEC.md`, section 8, and `STATE.md`). Everything below is built
+> except: the bundled gallery of plates (7.3: there are no pictures to bundle; the Lab's **Image**
+> button takes any picture from a file), and the panel's meters are still ten a second (4.4: the
+> eight bands are in them, a higher rate is not). Section 1's fourth guardrail gave way to Eli's
+> word of the same day ("be sparing on the new lab dials but add them when you need my input"):
+> each new thing has one dial in the Lab's first group, and at nothing is as it was.
+
 > **Core thesis:** The Optical Desk is already the right foundation — a bespoke track painting (`tPlate` + `tField`), a dyed pigment wet return (`tCanvas`), and channel-by-channel optical operators running at a rock-solid 60 fps. We do **not** need new 3D worlds, new UI clutter, or another twenty Lab sliders. We can unlock dramatically more **creative variety, musical reactivity, and visual surprise** by deepening the optical-bench physics we already have and wiring the rich musical signals the engine is *already* emitting.
 
 ---

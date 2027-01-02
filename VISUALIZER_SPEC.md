@@ -1054,8 +1054,20 @@ at once on Start, Stop, Skip, Broadcast and a new riddim:
 over its last bars and a `mixin` over its first: the next track coming
 in under this one, and this one over the last. Both engines write them
 as any other gesture, with `v` where one voice has the tease. The
-director does not read them yet: a track that is mixed out of is drawn
-as one that ends in the wash.)
+director reads them since 2027-01-02: `future.mixOut` (how far through
+the way out), `future.mixIn` (how much of the way in is to come),
+`future.tease` and `future.teaseVoice` (the last four bars of a way
+out that has a voice, by the engines' `tease_from`). The kind of mix
+is not in the score. A track that is mixed out of has no wash and no
+airlock, and the Desk draws it so.)
+
+(The meters, on the panel: after the six numbers and the strips'
+levels, eight bands of the whole sound from 90 Hz to 9 kHz
+(`engine/main.scd`, `sdBands`: a synth that only listens to the
+limiter's output). The director reads them where there is no analyser
+(`audio.b8`, `audio.b8Live`). The browser version's meters have no
+bands: its page has an analyser, which gives the same eight sixty
+times a second.)
 
 Gestures carry `t` (the type's name), `f`, `e`, and only these others:
 `v` a strip's or a visitor's name out of the engine's own fixed list (one

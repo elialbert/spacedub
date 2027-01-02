@@ -103,6 +103,18 @@
 //   every frame: the optics, the hats, the liquid, and a fader with solo
 //   and mute for each sound. `telemetry()` is what its readout shows.
 //
+//   SINCE 2027-01-02 (VISUALIZER_NEXT_STEPS.md; VISUALIZER_OPTICAL_DESK_V3_SPEC.md, section 8, has the
+//   whole of it). Eight schools of plate, four of them another medium each (oil on glass, agate, cymatic
+//   pools, combed ebru); a new plate comes in as a liquid and never as a fade; seven topologies (thermal
+//   columns, spiral shear) and a fold that may be a rosette of three or six; the preset's FAMILY leans
+//   the Lab's dials under the hand (presets.js); the track's material has three acts; the Station's hour
+//   reaches the colours; caustics, a second light, strokes for dots, a piece of glass now and then, two
+//   more surfaces; and the arrangement's own moments each have an answer (`re`, the Lab's New
+//   reactions): the mix between tracks and its tease, a breakdown's three flavours, half-time, a
+//   fakeout, the ghost throw, the recede, the brake, the intro, a hand on the sweep, the pump, a break's
+//   slits, the hand drums' dimples, swing, the skeleton, and the tune drawing the stylus. Each is a dial
+//   in the Lab's first group, and at nothing is as it was.
+//
 // The frame rate is the first rule. The view is a handful of texture
 // reads (two more inside a prism cut and nowhere else), loops of six and
 // eight with no texture in them; the plate is painted once a track (and
@@ -2072,7 +2084,8 @@ function create() {
       for (let i = 0; i < 8; i++) {
         let b;
         // (Eight bands of the sound itself, 90 Hz to 9 kHz: a bar for each. They were five, drawn out to eight.)
-        if (Au.has) b = 0.2 + 1.1 * Au.b8[i];
+        // (Or, on the panel, of its meters: ten times a second, the same eight.)
+        if (Au.b8Live) b = 0.2 + 1.1 * Au.b8[i];
         // (Nothing to hear with: the bars speak in turn, in time, each by its own count.)
         else b = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(TAU * (fs.stepF / (2 + (i * 3) % 5)) + i * 2.4), 2);
         const to = on * c01(b), k = 'voc' + i;

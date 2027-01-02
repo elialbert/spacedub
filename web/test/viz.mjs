@@ -176,10 +176,10 @@ try {
   await until(`${V}.lab && ${V}.lab.isOpen && !!document.getElementById('vizLab_hatMode')`, 15000, 'the Lab\'s drawer');
   await sleep(700);
   await js(`const s = document.getElementById('vizLab_hatMode'); s.value = 'glass'; s.onchange(); const r = document.getElementById('vizLab_bloomAmt'); r.value = '0.5'; r.oninput(); return true;`);
-  // (The readout is written a few times a second: until it says so, and not for half a second.)
-  await until(`/glass/i.test(document.querySelector('#vizLab .st').textContent) && localStorage.getItem('sd_viz_lab_v3') === '{"bloomAmt":0.5,"hatMode":"glass"}'`, 8000, 'the readout to say glass');
+  // (The readout is written a few times a second: until it says so, and not for half a second. "Stepped glass", the hats' style by name: a school and a surface have glass in their names too.)
+  await until(`/Stepped glass/i.test(document.querySelector('#vizLab .st').textContent) && localStorage.getItem('sd_viz_lab_v3') === '{"bloomAmt":0.5,"hatMode":"glass"}'`, 8000, 'the readout to say glass');
   const labS = await js(`const L = ${E}.getLab(), t = ${E}.telemetry(); return { mode: L.hatMode, bloom: L.bloomAmt, kept: localStorage.getItem('sd_viz_lab_v3'), hud: document.querySelector('#vizLab .st').textContent, pressed: document.getElementById('vizLabBtn').getAttribute('aria-pressed'), tel: t && t.hatMode, spark: ${E}.knobs.spark };`);
-  check(labS.mode === 'glass' && labS.bloom === 0.5 && labS.kept === '{"bloomAmt":0.5,"hatMode":"glass"}' && labS.pressed === 'true' && labS.tel === 'glass' && /glass/i.test(labS.hud) && labS.spark === 'off',
+  check(labS.mode === 'glass' && labS.bloom === 0.5 && labS.kept === '{"bloomAmt":0.5,"hatMode":"glass"}' && labS.pressed === 'true' && labS.tel === 'glass' && /Stepped glass/i.test(labS.hud) && labS.spark === 'off',
     'the Optical Desk has its Lab: a dial moved is in the engine and is kept, the readout says what is up, and nothing floats over the picture unless chosen', `${labS.kept}; "${(labS.hud.split('\n')[3] || '').trim()}"`);
   await shot('desk-lab');
   await js(`[...document.querySelectorAll('#vizLab .lh button')].find(b => b.textContent === 'Reset').click(); return true;`);

@@ -15,7 +15,7 @@
 //   Next flow  the next of the five topologies
 // The readout under the buttons is filled twelve times a second, and only
 // while the drawer is open.
-import { LAB, LAB_GROUPS, labChanged, FLOW_TOPOS, FLOW_NAMES, HAT_NAMES } from './lab.js';
+import { LAB, LAB_GROUPS, LAB_FOLDED, labChanged, FLOW_TOPOS, FLOW_NAMES, HAT_NAMES } from './lab.js';
 
 const CSS = `
 #vizLab { position: absolute; top: 0; right: 0; bottom: 0; width: 290px; max-width: 92vw; z-index: 3; display: none; flex-direction: column;
@@ -167,7 +167,8 @@ export function createLab(root, engine, opts) {
   // ---- the dials ----
   for (const [gid, gname] of LAB_GROUPS) {
     const det = el('details'), sum = el('summary', '', gname);
-    det.open = gid !== 'sound' || innerWidth > 640;
+    // (The archive is folded away until it is asked for; on a phone, so is everything but the newest.)
+    det.open = !LAB_FOLDED[gid] && (gid === 'new' || innerWidth > 640);
     det.appendChild(sum);
     for (const d of LAB) {
       if (d.g !== gid) continue;
