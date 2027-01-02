@@ -152,6 +152,34 @@ for these eight items:
    `viz.mjs` (the bar's buttons, the three resting values).
    NOT checked: the bar on his phone.
 
+5. A bug hunt, `a37a5eb`. Found and mended: **the plate was painted
+   twice at every opening**, with a fade a third of a second in (the
+   first painting had no palette, the first frame read the Lab's: the
+   two harness checks that had failed since the resting values moved);
+   **a still was not the same still twice** (the engine gave a frame a
+   sixtieth whenever its clock read nothing, as the harness's does
+   while a page loads: this was the "hat cut in the Lab" check failing
+   one run in two); the Lab's readout waited for by the clock in
+   `viz.mjs`; the iris flat in its middle at full. Made: the drums test
+   holds every kick to its step; `web/test/viz-kick.mjs` measures the
+   score's kicks against the kick strip on the real page (SuperCollider:
+   none of 42 and 41 kicks of the score's unheard on dubstep and dub
+   plate, none of 21 and 23 heard without one; the browser engine: 1 of
+   45 and 5 of 35 unheard, the five across a change of track, 1 of 32
+   and 1 of 27 heard without one; the old 12% and 60% were measured
+   another way by a script that is lost). `viz.mjs` passes against the
+   dev panel and the dev engine too. **Found and NOT mended, since it
+   is the sound's and this branch has changed none of the sound**: two
+   of `scripts/test.sh extended` fail,
+   `creative::every_new_dial_at_full_keeps_the_sub_and_the_ceiling`
+   (techno at 48000: -71 dB a while after Stop, -84 at rest) and
+   `safety::key_changes_and_major_keys_stay_inside_the_limits` (deep
+   house from bar 40: the loudest second under 160 Hz at -8.5 dB with
+   the key changes and -9.1 without, where 0.6 more is allowed: at the
+   line, and over it by the rounding). No limit was
+   touched. To be run again on `main` after the merge (item 7). NOT
+   checked: whether those two failed where the branch left `main`.
+
 **For Eli in the morning (item 2: how it looks moving is his).** On the
 Optical Desk, a preset that speaks (`mc session` for the vocoder's
 bars; any with recordings for the iris) and any build for the tide.
@@ -170,24 +198,9 @@ What to ask him:
 - stills again: `GPU=1 SHOTS=dir SIZE=960x540 STILLS="voc|world=optical_desk&preset=dubstep&tier=2&bar=20.3&m.news=0.5;mic|...&bar=56.9;tide|...&bar=30.6" node web/test/viz-harness.mjs`
   (`m.NAME=level` holds a strip's meter on the dev page).
 
-**Uncommitted work: none.** The long suite
-(`node web/test/viz-harness.mjs`, 18 minutes in software; `ONLY=desk` is
-gone with the other worlds' sections) on
-`a648874`: 62 pass, three fail, none of them from tonight's items. For the
-bug hunt, item 5:
-- "the plate was painted once, before the first frame: 2" and "a new
-  revision of the same track does not repaint the plate": both fail
-  with the director of `6de6c13` too. Something paints the plate a
-  second time at the start (`palKey` and `evolveAsk` in
-  `12_optical_desk.js`, and the resting values moved on 2027-01-01, are
-  the first places to look).
-- "a hat cut in the Lab is the picture with no hats" failed once at
-  0.89 against 0.8 and passed (0.00) the run before: the harness grabs
-  at "95 frames or more", and the same page grabbed twice differs by
-  0.88 when one is a frame later. The test's, not the Desk's.
-- `web/test/viz.mjs`, "the Optical Desk has its Lab": failed once (the
-  readout still said the old hat style half a second after the change)
-  and passed on the next run. A wait that is too short in software.
+**Uncommitted work: none.** The harness (`node web/test/viz-harness.mjs`,
+18 minutes in software) passed 66 of 67 before the last mend of item 5
+and is to pass all of them after it: see the line of item 6.
 
 **Tools of the night** (none in the repository; the second is worth
 keeping if the hunt wants it):
