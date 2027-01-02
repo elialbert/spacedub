@@ -138,7 +138,8 @@ export function createLab(root, engine, opts) {
       + '\n' + t.school + ' \u00B7 ' + t.mood + ' (act ' + (1 + Math.round(t.act)) + ')'
       + '\nsection ' + t.section + ' \u00B7 ' + (FLOW_NAMES[t.topo] || t.topo) + (t.kaleido > 0.02 ? ' \u00B7 fold ' + Math.round(100 * t.kaleido) + '%' : '')
       + '\nhats: ' + (HAT_NAMES[t.hatMode] || t.hatMode) + (t.cuts ? ' (' + t.cuts + ' in flight)' : '') + ' \u00B7 plates ' + t.bakes
-      + '\n' + (g === null || g === undefined ? 'no GPU clock' : 'GPU ' + g.toFixed(2) + ' ms') + ' \u00B7 ' + Math.round(100 * s.scale) + '% a side \u00B7 ' + s.tier + ' \u00B7 ' + (100 * s.missedShare).toFixed(1) + '% late';
+      + '\n' + (g === null || g === undefined ? 'no GPU clock' : 'GPU ' + g.toFixed(2) + ' ms') + ' \u00B7 ' + Math.round(100 * s.scale) + '% a side \u00B7 ' + s.tier + ' \u00B7 ' + (100 * s.missedShare).toFixed(1) + '% late'
+      + '\nframe ' + s.p50.toFixed(1) + ' / ' + s.p95.toFixed(1) + ' / ' + s.p99.toFixed(1) + ' ms against ' + s.cadence.toFixed(1) + ' \u00B7 page ' + s.cpuMs.toFixed(1) + ' ms \u00B7 worst run ' + s.worstStreak;
   }
 
   // ---- the dials ----

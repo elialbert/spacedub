@@ -188,7 +188,16 @@ export async function createEngine(root, source, opts) {
   // is a frame half as long again. Down after four seconds with a tenth
   // of frames missed; up only after a long clean spell, twice as long
   // after each step down.
-  const RING = 240, ring = new Float32Array(RING), sorted = new Float32Array(RING);
+  //   (Eli's Mac, 2027-01-01: screens at 60, the world's pass 1.2 ms, and
+  // "20% late", "north of 50%" on a busy preset. Two things were wrong
+  // with the count and neither with the picture. A frame's time was read
+  // when its callback began, so a busy page made a long frame and then a
+  // short one with nothing late on the glass: it is the browser's own
+  // time for the frame now, which is the screen's. And the cadence was
+  // the quickest tenth of frames, so those short ones made a 60 Hz screen
+  // a 90 Hz one and every second true frame a miss: it is the quickest
+  // RUN of frames now, which no screen can give faster than it turns.)
+  const RING = 240, RUN = 8, ring = new Float32Array(RING), sorted = new Float32Array(RING);
   let ringN = 0, ringI = 0, cadence = 16.7, sinceCad = 0, winMs = 0, winN = 0, winMiss = 0, bad = 0, goodFor = 0, probeAfter = 20, lastT = 0, fpsEma = 16.7;
   let wallT = 0, drawn = 0, streak = 0, worstStreak = 0, missed = 0, frames = 0, stalls = 0, wantTier = -1, cpuEma = 0;
   function pct(q) { return ringN ? sorted[Math.min(ringN - 1, Math.floor(q * ringN))] : 0; }
@@ -198,8 +207,14 @@ export async function createEngine(root, source, opts) {
     fpsEma += (ms - fpsEma) * 0.05;
     ring[ringI] = ms; ringI = (ringI + 1) % RING; if (ringN < RING) ringN++;
     if (++sinceCad >= 30 && ringN >= 30) {
-      sinceCad = 0; sortRing();
-      const q = pct(0.1);
+      sinceCad = 0;
+      let q = 1e9, sum = 0;
+      for (let i = 0; i < ringN; i++) {
+        sum += ring[(ringI - ringN + i + RING) % RING];
+        if (i >= RUN) sum -= ring[(ringI - ringN + i - RUN + RING) % RING];
+        if (i >= RUN - 1 && sum < q) q = sum;
+      }
+      q /= RUN;
       cadence = q < 7.6 ? 6.94 : q < 9.7 ? 8.33 : q < 13 ? 11.1 : 16.7;
     }
     frames++;
@@ -337,14 +352,16 @@ export async function createEngine(root, source, opts) {
     const U = post.uniforms;
     U.uLookA.value = lookA; U.uLookB.value = lookB; U.uLookMix.value = lookMix <= 0 ? 0 : lookMix * lookMix * (3 - 2 * lookMix);
   }
-  function frame() {
+  function frame(ts) {
     raf = requestAnimationFrame(frame);
     if (halfRate && (tick++ & 1)) return;
     const now = clockT(), ms = lastT ? now - lastT : 16.7, cpu0 = performance.now();
     lastT = now;
-    // (The governor goes by the wall's clock, whatever clock the picture is given.)
-    const wallWas = wallT || cpu0 - 16.7;
-    govern(wallT ? cpu0 - wallT : 16.7); wallT = cpu0;
+    // (The governor goes by the screen's clock, whatever clock the picture
+    // is given: the time the browser says this frame is for, and not the
+    // moment the page got round to it.)
+    const wall = typeof ts === 'number' && ts > 0 ? ts : cpu0, wallWas = wallT || wall - 16.7;
+    govern(wallT ? wall - wallT : 16.7); wallT = wall;
     // dt is for decoration and is kept short; `real` is the time that
     // passed, for what must keep up with the clock (a canvas's steps).
     const dt = Math.min(0.05, Math.max(0, ms / 1000)), real = Math.min(0.25, Math.max(0, ms / 1000));
@@ -354,7 +371,7 @@ export async function createEngine(root, source, opts) {
     decor += dt;
     if (!renderer) return plain(fs, decor);
     renderer.info.reset();
-    governScale(cpu0 - wallWas, !(fs.future.returnIn < 2 || fs.future.dropSecs < 1));
+    governScale(wall - wallWas, !(fs.future.returnIn < 2 || fs.future.dropSecs < 1));
     // A change of quality the governor asked for, at a quiet moment.
     if (wantTier >= 0 && !switching && !(fs.future.returnIn < 4 || fs.future.dropSecs < 2)) { const n = wantTier; wantTier = -1; setTier(n); }
     exposure += (exposureTo - exposure) * (1 - Math.exp(-dt / (exposureTo > exposure ? 0.32 : 0.14)));

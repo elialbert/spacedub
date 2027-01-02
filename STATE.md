@@ -87,6 +87,25 @@ fixture's four hats a bar, and **2.5 to 2.9 ms with sixteenth hats**
 return where the plate is painted again. Nothing is measured on his
 Mac or phone: the Lab's readout and the top bar say it there.
 
+**His Mac, first numbers (2027-01-01, screens at 60 Hz)**: the Desk's
+pass 1.22 ms, every pixel kept, HIGH, and yet "20% late" (2% on dub
+plate, "north of 50%" on tech house); his phone none. The GPU is not
+short, so the count was looked at, and two things in it were wrong
+(`viz/engine.js`, "the governor"): a frame's time was taken when its
+callback began, and the cadence was the quickest tenth of frames, so a
+busy page's long-then-short frames could turn a 60 Hz screen into a
+"90 Hz" one and half its true frames into misses. A frame's time is now
+the browser's own (the screen's), and the cadence the quickest run of
+eight. **Not proved on the Mac**: it is what the numbers fit, and this
+desktop's frames went from 17.6/18.3 ms to 16.7/16.7 by the new clock.
+The Lab's readout has a new last line (frame p50 / p95 / p99 against
+the cadence, the page's own milliseconds, the worst run): if tech house
+is still late there, that line says whether frames are truly doubled
+(33 ms) and whether the page (not the GPU) is what is slow. Next after
+this: the kick as a ring near the frame's edge that pushes the liquid
+inward (behind a Lab choice), then the audio board's wandering dials
+moving the Lab's (one "Wander follow" fader, 0 as now).
+
 **Where he sees it**: `tailscale serve` of this worktree's `web/dist`
 on port 8452, rebuilt with `SPACEDUB_NO_OFFLINE=1 web/build-web.sh`
 (done for this commit). VIZ, "Optical Desk" in the selector, then LAB.
