@@ -101,14 +101,28 @@ for these eight items:
 
     /loop Read STATE.md, "Handoff: the night's list". Do the first item that has no line under "Done", all of it, then commit, push, rebuild web/dist and add its line under "Done". Eli has said every item is to be done without him, the merge and the deploy too. Stop the loop when all eight have a line.
 
-**Done** (nothing yet):
+**Done**:
 
-**Uncommitted work: none.** The last commit has all of the above
-sections' work. The long suite (`ONLY=desk node web/test/viz-harness.mjs`,
-17 minutes in software: over his five-minute budget, so for the Desk's
-own changes only) was NOT finished against the last resting values:
-`viz-time.mjs` passes, and `viz.mjs` passed before the last three
-changes of resting values. Run it once before building on this.
+1. The drums as played, `8bf4e03`: the score's new `drums` in both engines
+   (VISUALIZER_SPEC.md 11.1 says what it carries and what it does not:
+   ghost notes, the pocket's pickup, rolls into the echo, driving hats
+   and an 808 in a kick's place are not in it), and the director reads
+   it. Checked: the quick tier, a new test of the score's kicks against
+   the kicks sent over eight tracks, `check-viz-score.py` on twelve
+   cases, `viz-time.mjs`, `viz.mjs` on the real page. NOT checked: the
+   ring against the kick's meter on the real page was not measured
+   again (the script is gone), and only the count of kicks in a bar is
+   tested against the sequencer, not each one's step.
+
+**Uncommitted work: none.** The long suite
+(`ONLY=desk node web/test/viz-harness.mjs`, 17 minutes in software) was
+run on `8bf4e03`: 57 pass and **two fail, and did before item 1** (the same
+two with the director of `6de6c13`): "the plate was painted once,
+before the first frame: 2" and "a new revision of the same track does
+not repaint the plate". Something paints the plate a second time at
+the start (the palette's key or a resting value moved on 2027-01-01 is
+the first place to look, `palKey` and `evolveAsk` in
+`12_optical_desk.js`). For the bug hunt, item 5.
 
 **Tools of the night** (none in the repository; the second is worth
 keeping if the hunt wants it):
