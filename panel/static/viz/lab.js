@@ -70,6 +70,7 @@ export const LAB = [
   { k: 'pitchAmt', label: 'Pitch \u2192 place + hue', g: 'sound', min: 0, max: 2.5, def: 1, tip: 'How far a note moves its body and turns its colour' },
   { k: 'chordColor', label: 'Chord colour + mood drift', g: 'sound', min: 0, max: 2.5, def: 1, tip: 'The two washes turned apart by each chord, and the three moods of the track' },
   { k: 'solarize', label: 'Acid / growl oil-slick', g: 'sound', min: 0, max: 2.5, def: 1, tip: 'The soap-film colour along the folds' },
+  { k: 'wanderFollow', label: 'Wander follow', g: 'sound', min: 0, max: 2, def: 1, tip: 'How far the desk\'s wandering dials (Crunchier, Squelch, Reese movement, Machine drums and the rest) move the Lab\'s: more grit is more grain, more squelch more oil and curl. 0: the Lab\'s dials stay where they are put' },
   { k: 'fftDrive', label: 'Live analyser drive', g: 'sound', min: 0, max: 2.5, def: 1, tip: 'How much the sound as heard (60 a second) moves it' },
 ];
 for (const d of LAB) if (d.ch) { d.min = 0; d.max = 2.5; d.def = 1; }

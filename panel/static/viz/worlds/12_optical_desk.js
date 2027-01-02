@@ -782,6 +782,28 @@ const fifths = semi => { const f = ((((Math.round(semi) % 12) + 12) % 12) * 7) %
 // their place, and each one's solo and mute by name (made once: nothing
 // is put together in a frame).
 const LAB0 = labDefaults();
+// The desk's wandering dials, and the Lab's dials that follow them (the Lab's Wander follow says how
+// far): each of the Lab's is multiplied by 1 + the sum of (the desk's dial, less the place it is taken
+// to be level at) times a weight. A dial of the desk that is off (at 0) moves nothing. The two that are
+// never off (the last number: Crunchier, Bass presence) are level wherever they have lately been (their
+// own mean over some minutes), since a preset that keeps its bass bare would else have faint bodies for
+// good. So the picture changes when the sound's character does, from track to track and inside one, and
+// never by itself. (A dial that is on but low takes away less than a high one adds: a preset is not to
+// dull the hats.)
+const WF = [
+  ['grain', [['feel_crunch', 0.5, 1.4, 1], ['x_warm_crunch', 0.4, 1.0], ['x_break_grit', 0.4, 0.5]], 'grain'],
+  ['solarize', [['x_squelch', 0.4, 1.2]], 'oil'],
+  ['curlAmt', [['x_squelch', 0.4, 0.6]], 'curl'],
+  ['bodyLens', [['x_reese_move', 0.4, 1.0]], 'lens'],
+  ['bodyVis', [['bass_presence', 0.7, 1.0, 1]], 'bodies'],
+  ['hatChroma', [['x_kit', 0.4, 1.0]], 'prism'],
+  ['contrast', [['x_chord_fm', 0.4, 0.25]], 'contrast'],
+  ['wetDecay', [['x_gate', 0.2, -1.2]], 'trails'],
+  ['hatShiver', [['x_space_chop', 0.3, 1.5]], 'shiver'],
+  ['chroma', [['x_super', 0.4, 0.35]], 'colour'],
+  ['fftDrive', [['x_fx_listen', 0.3, 1.0]], 'analyser'],
+  ['kickRing', [['x_resonator', 0.4, 0.8]], 'ring'],
+];
 const CH_S = LAB_CHANNELS.map(k => k + '_s'), CH_M = LAB_CHANNELS.map(k => k + '_m');
 const HAT_I = { prism: 0, mercury: 1, glass: 2, shards: 3, combo: 4, off: 5 }, WET_I = { dye: 0, screen: 1, add: 2 }, KICK_I = { bodies: 0, ring: 1, both: 2 };
 const NOTE_NAMES = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'];
@@ -836,6 +858,8 @@ function create() {
     mel: 0, lift: 0, ox: 0, oy: 0, heave: 0, melY: 0.1, turn: 1, body: 1, smear: 0,
     panX: 0, panY: 0, secZoom: 1, strainA: 0, hat: 0, irid: 0, ring: 0, tunnel: 0, hollow: 0, lim: 0, busy: 0.5,
     split: 0, sol: 0, wob: 0, kal: 0, flipS: 1, glass: 0, glassOpen: 0, glassPos: 0, act: 0, v1x: 0, v1y: 0, twist0: 0, twist1: 0, voice: 0, flowA: 0.03, growl: 0, swing: 0, hornIn: 0 };
+  for (const w of WF) pose["wf_" + w[0]] = 1;
+  pose.wf_kal = 0;
   // The aux strips only: a send is there all the time, so its meter can be
   // believed. (Every other channel goes by the desk's own fader and cut,
   // fs.live.gate: a stab every four seconds was choked waiting on a meter.)
@@ -872,10 +896,11 @@ function create() {
   // and what the Lab's readout is told: three objects, made once and filled in place.
   const optics = { bloomAmt: 0.22, bloomKnee: 0.85 }, chG = new Float32Array(LAB_CHANNELS.length);
   const tel = { has: 0, sub: 0, low: 0, mid: 0, pres: 0, air: 0, cent: 0, note: '', conf: 0, bass: 0, kick: 0, snare: 0, hat: 0, stab: 0, skank: 0, organ: 0, mel: 0, horn: 0, siren: 0, sigh: 0, growl: 0,
-    school: '', mood: '', act: 0, section: 0, topo: 'drift', hatMode: 'combo', kaleido: 0, bakes: 0, cuts: 0 };
+    school: '', mood: '', act: 0, section: 0, topo: 'drift', hatMode: 'combo', kaleido: 0, bakes: 0, cuts: 0, follow: '' };
 
   const hh = (n, k) => { const x = Math.sin((seed % 9973) * 0.731 + n * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
-  let kickAll = 0;
+  let kickAll = 0, telN = 0;
+  const labNow = labDefaults(), wfBase = {};
   const fol = (k, to, tau) => { pose[k] = snapNow ? to : pose[k] + (to - pose[k]) * (1 - Math.exp(-realNow / tau)); return pose[k]; };
 
   function target(w, h, float) {
@@ -1241,9 +1266,20 @@ function create() {
   function update(fs, dt, knobs, real) {
     const F = fs.future, X = fs.fx, N = fs.notes, Vs = F.visitors, L = fs.live, D = fs.dna, Au = fs.audio, G = L.gate, S = L.strip, red = !!ctx.reduced;
     const K = knobs || { motion: 1, detail: 1, soft: 0.5, pin: false };
-    const LB = K.lab || LAB0;
+    const LB0 = K.lab || LAB0, LB = labNow;
     if (real === undefined) real = dt;
     snapNow = first || !!fs.jump; realNow = real;
+    // ---- the Lab as it stands this frame: where the hand left it, moved by the desk's wandering dials ----
+    for (const k in LB0) LB[k] = LB0[k];
+    { const W = fs.wander, f = W ? LB0.wanderFollow : 0;
+      for (let i = 0; i < WF.length; i++) {
+        const w = WF[i]; let m = 1;
+        if (f > 0) for (let j = 0; j < w[1].length; j++) { const a = w[1][j], v = W[a[0]]; if (a[3]) { const b = wfBase[a[0]] === undefined ? v : wfBase[a[0]] + (v - wfBase[a[0]]) * (1 - Math.exp(-real / 240)); wfBase[a[0]] = b; m += f * a[2] * (v - b); } else if (v > 0.001) m += f * a[2] * (v - a[1]) * (v < a[1] && a[2] > 0 ? 0.4 : 1); }
+        m = fol('wf_' + w[0], Math.max(0.35, Math.min(2.2, m)), 1.5);
+        LB[w[0]] = LB0[w[0]] * m;
+      }
+      // (The ping-pong: a little of the soft mirror.)
+      LB.kaleido = Math.min(1, LB0.kaleido + fol('wf_kal', f > 0 ? f * 0.35 * Math.max(0, W['echo.pingpong'] - 0.5) : 0, 2)); }
     const live = 1 - fs.standby, motion = red ? 0 : K.motion, shift = K.shift || 0;
     const ten = smooth(F.buildTension), breath = F.preDropBreath, washed = Math.max(0, (F.washDissolve - 0.4) / 0.6);
     const ds = F.dropSecs, dw = ds < 60 ? F.dropW : 0, third = fs.thirdF;
@@ -1869,6 +1905,14 @@ function create() {
     tel.mel = Math.max(styLv, mel * 0.5); tel.horn = lvHorn; tel.siren = lvSiren; tel.sigh = lvSigh; tel.growl = growl;
     tel.school = external ? 'A picture from outside' : ARCHETYPES[arch]; tel.mood = MOODS[acts[Math.min(2, Math.round(actF))]][0]; tel.act = actF; tel.section = sec.i; tel.topo = FLOW_TOPOS[topoNow]; tel.hatMode = LB.hatMode; tel.bakes = bakes;
     tel.cuts = inFlight;
+    // (What the wandering dials have moved, for the Lab's readout: the four furthest, now and then.)
+    if (!(telN++ % 20)) {
+      const a = [];
+      for (let i = 0; i < WF.length; i++) { const m = pose['wf_' + WF[i][0]]; if (Math.abs(m - 1) > 0.04) a.push([Math.abs(m - 1), WF[i][2] + (m > 1 ? ' +' : ' \u2212') + Math.round(100 * Math.abs(m - 1)) + '%']); }
+      if (pose.wf_kal > 0.01) a.push([pose.wf_kal, 'fold +' + Math.round(100 * pose.wf_kal) + '%']);
+      a.sort((x, y) => y[0] - x[0]);
+      tel.follow = a.slice(0, 4).map(x => x[1]).join(' \u00B7 ');
+    }
     if (fs.jump || first) reseed = true;
     first = false;
   }

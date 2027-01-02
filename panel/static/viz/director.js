@@ -40,6 +40,10 @@ export const STRIPS = ['bass', 'growl', 'mid', 'kick', 'snare', 'hat', 'perc', '
 const zeros = () => { const o = {}; for (const n of STRIPS) o[n] = 0; return o; };
 const ones = () => { const o = {}; for (const n of STRIPS) o[n] = 1; return o; };
 const OFF = { bass: 1, kick: 2, snare: 4, hat: 8, stab: 16, skank: 32, organ: 64 };
+// The desk's dials that wander from track to track and inside one (lean.rs, WANDER), and where each rests.
+// A world may follow them (the Optical Desk's Lab does): fs.wander has each as it stands now.
+export const WANDER_KEYS = { x_kit: 0, x_squelch: 0, x_reese_move: 0, feel_crunch: 0.5, x_warm_crunch: 0, x_break_grit: 0, x_chord_fm: 0, x_gate: 0, bass_presence: 0.7, x_super: 0,
+  'echo.pingpong': 0, x_space_chop: 0, x_fx_listen: 0, x_resonator: 0 };
 const num = (v, z) => typeof v === 'number' && isFinite(v) ? v : z;
 const lv = x => c01((20 * Math.log10(Math.max(x || 0, 1e-6)) + 54) / 54);
 const follow = (was, x, k, fall) => x > was ? was + (x - was) * k : was + (x - was) * fall;
@@ -114,6 +118,7 @@ export function createDirector() {
     // 1 on a frame that does not follow the one before (a first frame, a
     // seek, another score): a world clears what it kept.
     jump: 0,
+    wander: Object.assign({}, WANDER_KEYS),
     dna: { crunch: 0.5, deep: 0.65, synth: 0.3, sparse: 0.65, metal: 0, acid: 0, reese: 0, chop: 0, cloud: 0, tunnel: 0, ring: 0, pingpong: 0, drift: 0, chorus: 0, echoFb: 0.55, echoTime: 0 },
   };
   let score = null, stepBase = 0.125, knots = null, airF = 0, airE = 0, lifeE = 0;
@@ -311,6 +316,7 @@ export function createDirector() {
   function live(inp, dt) {
     const L = fs.live, d = inp && inp.desk || {}, c = inp && inp.cond || {};
     L.density = num(c.density, 0.5); L.wetness = num(c.wetness, 0.5); L.tension = num(c.tension, 0.5);
+    for (const k in WANDER_KEYS) fs.wander[k] = num(d[k], WANDER_KEYS[k]);
     const D = fs.dna;
     D.crunch = num(d.feel_crunch, 0.5); D.deep = num(d.feel_deep, 0.65); D.synth = num(d.feel_synth, 0.3);
     D.sparse = num(d.feel_sparse, 0.65); D.acid = num(d.x_squelch, 0); D.reese = num(d.x_reese_move, 0);

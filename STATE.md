@@ -106,9 +106,32 @@ and not the moment its callback began, and the cadence is the quickest
 run of eight frames and not the quickest tenth. The Lab's readout has a
 last line: frame p50 / p95 / p99 against the cadence, the page's
 milliseconds, the worst run.
-Next: the kick as a ring near the frame's edge that pushes the liquid
-inward (behind a Lab choice), then the audio board's wandering dials
-moving the Lab's (one "Wander follow" fader, 0 as now).
+**The kick is a ring inside the frame now** (his idea; the Lab's new
+group "The kick's ring"): a ridge of glass that follows the frame round,
+standing faintly and swelling inward on each kick, and the plate, the
+wet and the bodies pushed in from it on the hit. Deep and slow on a
+sparse kick, tight and shallow on four to the floor. Kick: ring (the
+resting choice) / in the bodies as it was / both; Ring depth, Ring
+push, Ring inset. Seen by me in stills only, never moving: **his eye has
+not judged it**, and what to ask is whether the middle reads as a hole
+on the push, and how it sits on the phone held upright.
+
+**The desk's wandering dials move the Lab's** ("Wander follow" in the
+Lab's sounds, 1 at rest, 0 is as before; `WF` in the Desk,
+`fs.wander` in `director.js`). Crunchier, Warm grit and Break grit:
+grain. Squelch: the oil-slick and the curl. Reese movement: the body
+lens. Bass presence: body contrast. Machine drums: the hats' prism
+split. Metal chords: contrast. Gated room: shorter wet trails.
+Ping-pong: a little of the kaleido fold. Chopped space: the surface
+step. Supersaw: saturation. Effects that listen: the analyser's drive.
+Singing drums: the ring's depth. The page has the dials as they stand
+(the engines set the desk's own values as they wander) but not where
+they rest, so a dial is level at a fixed place (0.4 of its range, and
+takes away less below it than it adds above), off at 0; Crunchier and
+Bass presence, which are never off, are level at their own mean over
+some minutes. The Lab's readout says what is moved and how far
+("following the desk: grain +30% ..."). The weights are a first guess
+for his eye.
 
 **Where he sees it**: `tailscale serve` of this worktree's `web/dist`
 on port 8452, rebuilt with `SPACEDUB_NO_OFFLINE=1 web/build-web.sh`
