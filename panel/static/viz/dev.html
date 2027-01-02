@@ -90,6 +90,8 @@ e.fs.standby = q.get('stop') === '1' ? 1 : 0;
 if (q.has('genre')) sig.world = q.get('genre');
 e.setWorld('optical_desk', sig);
 window.viz = e;
+// (For the harness: the frames owed have been drawn, and the picture is held.)
+window.vizHeld = () => !playing && left === 0;
 if (q.has('soft')) e.setSoft(+q.get('soft'));
 if (q.has('motion')) e.setMotion(+q.get('motion'));
 if (q.has('detail')) e.setDetail(+q.get('detail'));

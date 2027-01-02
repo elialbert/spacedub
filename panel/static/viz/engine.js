@@ -165,7 +165,7 @@ export async function createEngine(root, source, opts) {
   // a 90 Hz one and every second true frame a miss: it is the quickest
   // RUN of frames now, which no screen can give faster than it turns.)
   const RING = 240, RUN = 8, ring = new Float32Array(RING), sorted = new Float32Array(RING);
-  let ringN = 0, ringI = 0, cadence = 16.7, sinceCad = 0, winMs = 0, winN = 0, winMiss = 0, bad = 0, goodFor = 0, probeAfter = 20, lastT = 0, fpsEma = 16.7;
+  let ringN = 0, ringI = 0, cadence = 16.7, sinceCad = 0, winMs = 0, winN = 0, winMiss = 0, bad = 0, goodFor = 0, probeAfter = 20, lastT = -1, fpsEma = 16.7;
   let wallT = 0, drawn = 0, streak = 0, worstStreak = 0, missed = 0, frames = 0, stalls = 0, wantTier = -1, cpuEma = 0;
   function pct(q) { return ringN ? sorted[Math.min(ringN - 1, Math.floor(q * ringN))] : 0; }
   function sortRing() { for (let i = 0; i < ringN; i++) sorted[i] = ring[i]; sorted.subarray(0, ringN).sort(); }
@@ -307,7 +307,11 @@ export async function createEngine(root, source, opts) {
   function frame(ts) {
     raf = requestAnimationFrame(frame);
     if (halfRate && (tick++ & 1)) return;
-    const now = clockT(), ms = lastT ? now - lastT : 16.7, cpu0 = performance.now();
+    // (The first frame, and the first after a pause, is given a sixtieth. Said by a mark and not by the
+    // clock reading nothing: a clock that stands at nothing while a page gets ready, as the harness's does,
+    // gave every frame until then a sixtieth, so the same still had a frame or two more of grain and of
+    // the wet in it on one loading than on the next.)
+    const now = clockT(), ms = lastT >= 0 ? now - lastT : 16.7, cpu0 = performance.now();
     lastT = now;
     // (The governor goes by the screen's clock, whatever clock the picture
     // is given: the time the browser says this frame is for, and not the
@@ -386,7 +390,7 @@ export async function createEngine(root, source, opts) {
     g.globalAlpha = 0.16 + 0.12 * beat; g.fillStyle = grad; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
   }
 
-  const onVis = () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf && !dead) { lastT = 0; wallT = 0; raf = requestAnimationFrame(frame); } };
+  const onVis = () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf && !dead) { lastT = -1; wallT = 0; raf = requestAnimationFrame(frame); } };
   document.addEventListener('visibilitychange', onVis);
   const onLost = e => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; };
   // A context that came back has nothing in its buffers: the canvas is
@@ -395,7 +399,7 @@ export async function createEngine(root, source, opts) {
   const onBack = () => {
     if (dead) return;
     if (paint) { paint.clear(); acc = 0; if (world && world.lost) world.lost(); }
-    if (!raf) { lastT = 0; raf = requestAnimationFrame(frame); }
+    if (!raf) { lastT = -1; raf = requestAnimationFrame(frame); }
   };
   canvas.addEventListener('webglcontextlost', onLost);
   canvas.addEventListener('webglcontextrestored', onBack);

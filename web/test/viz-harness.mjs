@@ -93,7 +93,10 @@ const open = async query => {
   await cdp('Page.navigate', { url: base + '?ui=0&' + query });
   await until(`window.viz && window.viz.ready`, 40000, 'the harness: ' + query);
 };
-const frames = n => until(`window.viz.stats().drawn >= ${n}`, 240000, n + ' frames');
+// (And, where the page holds its picture, until it is held: a world that took a few frames to be ready
+// had drawn its ninety-fifth before the ninety it was owed, and a picture grabbed then was one frame's
+// grain from the same picture grabbed a moment later.)
+const frames = n => until(`window.viz.stats().drawn >= ${n} && (!/[?&]bar=/.test(location.search) || /[?&]play=1/.test(location.search) || window.vizHeld())`, 240000, n + ' frames');
 const stats = () => js(`return window.viz.stats();`);
 // How much of the picture is lit, and whether it is all one value: read
 // from a screenshot's bytes would need a decoder, so the page reads its

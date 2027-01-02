@@ -472,10 +472,14 @@ fn the_drums_of_the_score_are_the_drums_played() {
         let t0 = c.time_of(0.0);
         let edge: Vec<f64> = (0..=r.bars).map(|b| c.time_of((b * 16) as f64) - t0).collect();
         let mut played = vec![0usize; r.bars as usize];
+        // (And where in its bar each fell, in steps: a hit is on its step
+        // or a little after it, by the swing and the lag.)
+        let mut played_at: Vec<Vec<f64>> = vec![Vec::new(); r.bars as usize];
         for (v, when, _) in notes.iter() {
             if *v == voice::KICK {
                 let b = edge.iter().rposition(|e| *e <= *when + 0.02).unwrap_or(0).min(r.bars as usize - 1);
                 played[b] += 1;
+                played_at[b].push(c.step_at(*when + t0) - (b as f64 * 16.0));
             }
         }
         let drums = score.get("drums").unwrap();
@@ -484,14 +488,25 @@ fn the_drums_of_the_score_are_the_drums_played() {
         let written = score.get("pat").unwrap().get("kick").unwrap().arr();
         let gaps: Vec<(f64, f64)> = score.get("builds").unwrap().arr().iter().map(|g| (g.get("to").unwrap().num() - g.get("gap").unwrap().num(), g.get("to").unwrap().num())).collect();
         let mut bad = Vec::new();
+        let mut late: Vec<(usize, f64, f64)> = Vec::new();
         for b in 0..r.bars as usize {
             // (The breath before a drop is the builds', and the score has
             // it there: `gap` steps of nothing before `to`.)
             let hushed = |st: f64| gaps.iter().any(|(from, to)| (b as f64 * 16.0) + st >= *from && (b as f64 * 16.0) + st < *to);
-            let kick = kinds[at[b].num() as usize].arr()[0].arr().iter().filter(|e| !hushed(e.arr()[0].num())).count();
+            let steps: Vec<f64> = kinds[at[b].num() as usize].arr()[0].arr().iter().map(|e| e.arr()[0].num()).filter(|st| !hushed(*st)).collect();
+            let kick = steps.len();
             let off = r.block_at(b as i64).is_some_and(|k| k.off.iter().any(|o| *o == "kick"));
             if !off && kick != played[b] {
                 bad.push((b, kick, played[b]));
+            }
+            if !off && kick == played[b] {
+                let mut heard = played_at[b].clone();
+                heard.sort_by(|x, y| x.partial_cmp(y).unwrap());
+                for (st, h) in steps.iter().zip(heard.iter()) {
+                    if h - st < -0.05 || h - st > 0.45 {
+                        late.push((b, *st, (*h * 100.0).round() / 100.0));
+                    }
+                }
             }
             if !off {
                 bars_seen += 1;
@@ -501,6 +516,7 @@ fn the_drums_of_the_score_are_the_drums_played() {
             }
         }
         assert!(bad.is_empty(), "{}: (bar, the score's kicks, the kicks played) {:?}", preset, &bad[..bad.len().min(12)]);
+        assert!(late.is_empty(), "{}: (bar, the score's step, where it was played) {:?}", preset, &late[..late.len().min(12)]);
     }
     // (And the test is of something: the kick as written is not the kick
     // played in a good share of these bars.)

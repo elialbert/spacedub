@@ -487,7 +487,8 @@ void main(){
   if (uIris.w > 0.003) {
     vec2 a = sp - uIris.xy; float ra = max(length(a), 1e-4), R = uIris.z;
     iris = uIris.w * exp(-sq(ra / R) * 1.4);
-    d -= a * (0.75 * iris);
+    // (Never so strong that the middle of it is one point of the painting, which was a flat disc.)
+    d -= a * (0.6 * min(iris, 0.9));
     float u = (ra - R) / (0.3 * R + 0.02);
     irisE = uIris.w * exp(-u * u);
     d += a / ra * (uIris.w * 0.03 * u * exp(-u * u));
@@ -1186,6 +1187,12 @@ function create() {
     // the track's own if the score is here already.
     const sc = c.getScore && c.getScore();
     DV.tSrc.value = grain; draw(mDerive, plates[1].field);
+    // (With the Lab's palette as it stands: painted with the values the first frame will read, and not
+    // with none and then again a third of a second later, which was a second painting and a fade at
+    // every opening once the Lab's resting values were not the painter's own.)
+    { const L0 = c.knobs && c.knobs.lab || LAB0;
+      palPick = L0.palette === 'auto' || L0.palette === undefined ? -1 : +L0.palette; palWidth = L0.counterColour === undefined ? 1 : L0.counterColour;
+      B.uClean.value = V.uClean.value = L0.cleanMix === undefined ? 0 : L0.cleanMix; }
     paintTrack(sc || { seed, root: 0, mode: '', skeleton: '', chords: [] }, null, c.knobs && c.knobs.shift || 0, true, 0);
     tonesT.set(tonesB); tones.set(tonesB);
     if (!sc) id.seed = -1;
