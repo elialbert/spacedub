@@ -8,8 +8,9 @@
 Each case (a preset, a moment, dials) is set up on the dev engine as a
 parity fixture is (`setup` in scripts/dev-post.py; most with `feel_gap` 1
 and `x_between` 0 as scripts/post-fixtures.py has them), the engine is asked
-for its score over OSC (`/sd/viz/get`, VISUALIZER_SPEC.md section 11),
-and `scripts/cli.sh viz-score` is run for the same case. Everything but
+for its score over OSC (`/sd/dev/viz`: `/sd/viz/get`, VISUALIZER_SPEC.md
+section 11, with the track's lean on the desk as it is with the band
+playing, which a stopped engine has not), and `scripts/cli.sh viz-score` is run for the same case. Everything but
 `s` and `rev` is compared: whole numbers and words exactly, other numbers
 within 0.002, the seconds of `warp` within 0.0001. Only the places that
 differ are printed, never a score. It ends 1 if any case differs.
@@ -58,6 +59,10 @@ CASES = [
     # Stalag 17, as the score has its key, its chords and its bass. A line
     # added or taken out moves the day: find another moment then.)
     ("dub plate", 1798288206, FIX),
+    # (A plot twist that no hand asked for: the track's own lean, the
+    # wildcard's, which a stopped engine has not. Three acts, and a flip.)
+    ("dub plate", 1798284834, FIX),
+    ("dub plate", 1798282260, FIX),
 ]
 PANEL_OSC = 57152  # the dev panel's (config/system.yaml's, and ten)
 
@@ -94,7 +99,7 @@ def sc_score(sock, secs=3.0):
             sock.recv(65536)
     except OSError:
         pass
-    dp.send("/sd/viz/get")
+    dp.send("/sd/dev/viz")
     end, parts, n = time.time() + secs, {}, None
     while time.time() < end:
         try:

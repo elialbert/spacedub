@@ -3450,6 +3450,21 @@
 					};
 				};
 				ctx[\onDesk].('/sd/viz/get', { sendScore.() });
+				// /sd/dev/viz: the score as it would be with the band playing,
+				// which is what `spacedub-cli viz-score` prints
+				// (`viz_score_at_clock`): with the band stopped no dial
+				// leans, and a track whose lean writes the script (the
+				// wildcard's plot twist, a relay) had a score without it.
+				// This riddim's lean goes on the desk for the score, as it
+				// does for a dump and a passage, and comes off after.
+				if(ctx[\speakersLinked].not) {
+					ctx[\onDesk].('/sd/dev/viz', {
+						if(running) { sendScore.() } {
+							ctx[\riddimDials] !? { |f| f.(ctx[\schedule].(wallNow.(), true), true, false) };
+							protect { sendScore.() } { ctx[\leanClear] !? { |f| f.value } };
+						};
+					});
+				};
 			}.value;
 			SystemClock.sched(0, { tick.(); 0.03 });
 			SystemClock.sched(0, { sendBand.(); 0.5 });

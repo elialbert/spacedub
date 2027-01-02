@@ -39,11 +39,17 @@ Eli has heard and what to ask him is in
 - **The live engine was off and is off**: it reads the new `.scd`
   files when he next starts it (they load on the dev engine with
   nothing said). `web/dist` is rebuilt.
-- **Found, not mended**: the visualizer's score differs between the
-  engines on a track with a plot twist (SuperCollider's score lacks
-  the flip or the acts' swells its own dump has): `dub plate` at
-  1798284834 and 1798282260, `feel_gap=1 x_between=0`. Not the
-  catalog's: the second is a track with no line.
+- **The visualizer's score on a track with a plot twist: mended, and
+  it was the check's** (found with the catalog, at `dub plate`
+  1798284834 and 1798282260). The engines never differed. A stopped
+  engine leans no dial, so SuperCollider's stopped score had no twist
+  where the track's own lean (the wildcard's "a plot twist") gave it
+  one, and `spacedub-cli viz-score` scores a track as playing, lean
+  on. `/sd/dev/viz` (dev engine only, `engine/seq.scd`) answers the
+  score with the lean on the desk, as a dump has it, and
+  `scripts/check-viz-score.py` asks that; both moments are cases now
+  (fifteen, all the same). Left as it is: a stopped engine's score is
+  without the lean in both engines, until Start.
 - The tests' copy of `tech house` was brought up to the preset as
   saved (posting a case of it brings the preset), 37 fixtures with it.
 
