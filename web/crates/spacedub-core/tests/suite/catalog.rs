@@ -51,7 +51,7 @@ fn the_file_is_read_and_a_line_that_cannot_be_played_as_written_is_refused() {
     assert!(two.notes.last().map(|n| n.onset == 30 && n.pickup && n.pitch == -5).unwrap());
     // A slide is the fifth number of a note, and few notes have one.
     assert_eq!(c.lines[0].notes.iter().map(|n| n.slide).collect::<Vec<_>>(), [0.0, 0.0, 2.0, 0.0]);
-    assert!(Catalog::shipped().lines.iter().all(|l| l.notes.iter().filter(|n| n.slide > 0.0).count() <= 2));
+    assert!(Catalog::shipped().lines.iter().all(|l| l.notes.iter().filter(|n| n.slide > 0.0).count() <= 3));
     // What is played is what is written: every onset, length, pitch and
     // level, in its order, and nothing else.
     for cat in [c.clone(), Catalog::shipped()] {

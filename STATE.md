@@ -14,7 +14,7 @@ Eli has heard and what to ask him is in
 - **Classic basslines are built** (`docs/ROOTS_RIDDIM_CATALOG_SPEC.md`,
   all of it; `spec.md`, section 9, "Classic basslines", says what
   stands): on a Roots dub preset one track in three plays one of
-  fourteen classic lines (ten major), in both engines, from
+  fifteen classic lines (eleven major), in both engines, from
   `config/riddims.tsv`. One dial, since: Line slides.
 - **Bobby Babylon is the fourteenth line, and a line may slide** (his
   asking, 2027-01-02; catalog version 3). Bobby Babylon (One Step
@@ -35,6 +35,18 @@ Eli has heard and what to ask him is in
   ask: Bobby Babylon, Satta where it now is, and struck or slid on
   three lines. (q403 to q408 are the clips rendered before: a render
   of them now would have the slides.)
+- **Boops is the fifteenth** (his asking; catalog version 4): the
+  54-46 line, g g g f d, c c c d f, two bars on I and IV. Its ten
+  onsets are the same in two gridded tabs of two cuts and a third
+  has seven of them; the flat seventh is every Toots tab's, the
+  sixth every tab's of Sublime's cover, and the line has the flat
+  seventh. Its last note slides up, where the cover's tabs slide.
+  **His slides**: Sleng Teng's first note into its second, each of
+  the three phrases; Shank I Sheck's last two notes. Dump 115 posted
+  again (135 and 136 as they were); q415 asks Boops, q416 Sleng Teng
+  struck or slid. A line added moves the day's deal: the track that
+  was Bobby Babylon at q410's moment is Boops now, and q410's clip is
+  the one rendered before.
 - **Checked**: `scripts/test.sh` (255 pass, 1:36), with six new tests
   (`catalog::`) and a limit test of every line on its lowest root;
   the two engines agree note for note on the tests' own catalog and

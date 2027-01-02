@@ -1267,4 +1267,5 @@ which q406 may settle. `STATE.md`.)
 agent's, not the records') are better than every note struck. q412
 Real Rock, q413 Cuss Cuss, q414 Swing Easy: the same eight bars with
 `x_line_slide` at 0 and at 1. q410 asks Bobby Babylon (one tab behind
-it) and q411 Satta Massagana where the check moved it.
+it) and q411 Satta Massagana where the check moved it. q415 asks
+Boops (54-46); q416 Sleng Teng struck or slid, the slide being his.

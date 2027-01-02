@@ -4217,10 +4217,10 @@ track's length are the generator's; the bass is the line, as written.
 the same code, and both read `config/riddims.tsv`, whose first lines
 say how a line is written down. There is no dial.
 
-- **The catalog** is fourteen lines, ten of them major (four
+- **The catalog** is fifteen lines, eleven of them major (five
   mixolydian, six ionian) and four minor: Real Rock, Sleng Teng,
   Stalag 17, Ba Ba Boom, Nanny Goat, Rougher Yet, Mr Bassie, Shank I
-  Sheck, Cherry Oh Baby, Bobby Babylon; Cuss Cuss, Swing Easy, Tempo,
+  Sheck, Cherry Oh Baby, Bobby Babylon, Boops (54-46); Cuss Cuss, Swing Easy, Tempo,
   Satta Massagana. Each is 7 to 19 notes over two or four bars, every onset
   on a sixteenth (all of them on an eighth). A line with a note off
   the sixteenths, more than 20 notes, or more than 19 semitones from
@@ -4229,8 +4229,9 @@ say how a line is written down. There is no dial.
 - **Slides** (his asking, 2027-01-02): a note of a line may be
   written with a slide, and is then slid into from the note before
   it, as the generator's slides are (the same glide of the bass, as
-  long as the bass's character makes it). Nine lines have one or
-  two; they are the builders', not the records'. The one dial the
+  long as the bass's character makes it). Twelve lines have one to
+  three; they are the builders', not the records', but Sleng Teng's
+  and Shank I Sheck's, which are his. The one dial the
   catalog has is theirs: **Line slides** (`x_line_slide`, 0 to 1,
   resting at 1) is how much of a written slide is played, and at 0
   every note of a line is struck, as before there were slides.

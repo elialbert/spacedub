@@ -30,6 +30,10 @@ major. No dial: another category plays none.
   line on nine lines; **Line slides** in the Lab's bass dials is how
   much of them is played (0: none). Too many, too long, in the wrong
   places?
+- And q415, q416: Boops (54-46, with the Toots flat seventh: or
+  should it be Sublime's sixth?), and Sleng Teng struck and slid,
+  your slide. Shank I Sheck slides into its last two notes now: is
+  that the end you meant?
 - Checked against the web for rhythm since (`STATE.md` has each):
   Satta was half a bar out and is moved (its four notes now end on
   the skank after the drop); Tempo now ends F, G. Ba Ba Boom (q406)
