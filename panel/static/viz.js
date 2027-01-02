@@ -145,8 +145,7 @@ function firstAsk() {
   if (!groups.length) return;                                // the presets have not come yet: asked again at the next tick
   const box = el('div'); box.id = 'vizFirst'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Choose a sound');
   const card = el('div', 'card');
-  card.appendChild(el('h2', '', 'What do you want to hear?'));
-  card.appendChild(el('p', '', 'Pick a sound and it plays, changing slowly as it goes.'));
+  card.appendChild(el('h2', '', 'genre:'));
   for (const [title, names] of groups) {
     const b = el('button', '', title);
     b.onclick = () => {
@@ -185,8 +184,7 @@ const CSS = `
 #vizFirst { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
   background: #03050599; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); overflow: auto; touch-action: pan-y; }
 #vizFirst .card { width: 100%; max-width: 380px; margin: auto; display: flex; flex-direction: column; gap: 10px; }
-#vizFirst h2 { margin: 0; font: 700 22px/1.2 system-ui, sans-serif; color: #f4efe2; }
-#vizFirst p { margin: 0 0 6px; font: 400 14px/1.4 system-ui, sans-serif; color: #dfe6e0bb; }
+#vizFirst h2 { margin: 0 0 4px; font: 700 22px/1.2 system-ui, sans-serif; color: #f4efe2; text-transform: none; letter-spacing: 0; }
 #vizFirst button { font: 600 16px/1.2 system-ui, sans-serif; color: #f4efe2; text-align: left; background: #ffffff1a; border: 1px solid #ffffff30; border-radius: 16px; padding: 15px 18px; cursor: pointer; }
 #vizFirst button:active { background: #9fc9b455; border-color: #9fc9b4; }
 html.viz-open { overflow: hidden; }

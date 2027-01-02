@@ -8,8 +8,8 @@ section here has been heard and answered, it moves to
 ## 2027-01-02: the phone's first page, to try
 
 On a phone spacedub.elialbert.com opens on the visualizer now, with no
-SHIFT or LAB in its bar. The first time, it asks "What do you want to
-hear?" with the ten genres; the one you tap starts a station between
+SHIFT or LAB in its bar. The first time, it says "genre:" over the
+ten genres; the one you tap starts a station between
 two of its presets drawn by chance, a turn every twenty minutes, and
 plays. To see the question again on a phone that has answered it:
 clear the site's data, or a private tab.
