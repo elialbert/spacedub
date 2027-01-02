@@ -521,7 +521,11 @@ function frame() {
   const brand = el('div', 'bd-plate bd-brand');
   brand.innerHTML = '<div class="bd-brow"><div class="bd-logo">SPACEDUB</div></div><div class="bd-sub">DUB MACHINE &middot; MODEL 1</div>';
   // The visualizer (viz.js), from the very top of the board.
-  const viz = el('button', 'bd-viz', 'VIZ'); viz.id = 'bdVizOpen'; viz.type = 'button'; viz.title = 'The visualizer (V)';
+  // (Easy to find, at his word, 2027-01-02: a bar of the picture's own colours under the name, the one
+  // thing on the board that is not the board's grey. On a phone it is the pill beside the name.)
+  const viz = el('button', 'bd-viz'); viz.id = 'bdVizOpen'; viz.type = 'button'; viz.title = 'The visualizer: the music as a moving painting (V)';
+  viz.setAttribute('aria-label', 'Visualizer');
+  viz.innerHTML = '<span class="w">VISUALIZER</span><span class="n">VIZ</span>';
   viz.onclick = () => { if (window.spacedubViz) window.spacedubViz.open(); };
   brand.firstChild.appendChild(viz);
   S.engine = el('div', 'bd-eng'); S.engine.appendChild(el('i', 'bd-led')); S.engineTxt = el('span'); S.engine.appendChild(S.engineTxt);
@@ -1447,12 +1451,17 @@ html.bd-open { overflow: hidden; }
 .bd-top { display: grid; grid-template-columns: 176px 316px minmax(0, 1.5fr) minmax(0, 1fr) 624px; gap: 8px; min-height: 0; }
 .bd-brand { padding: 16px 13px 8px; display: flex; flex-direction: column; gap: 5px; }
 .bd-logo { font: 800 22px/1 "Helvetica Neue", Arial, sans-serif; letter-spacing: .14em; color: #e9e2cd; text-shadow: 0 -1px 0 #000, 0 1px 0 #ffffff22; }
-.bd-brow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.bd-viz { font: 700 9px/1 "Helvetica Neue", Arial, sans-serif; letter-spacing: .16em; color: #a9a392; cursor: pointer; padding: 5px 9px; border: 0; border-radius: 99px; background: #131514; box-shadow: inset 0 0 0 1px #000, 0 1px 0 #ffffff14; }
-.bd-viz:hover { color: #46c08a; box-shadow: inset 0 0 0 1px #2f7a5a, 0 1px 0 #ffffff14; }
+.bd-brow { display: flex; align-items: center; align-content: flex-start; justify-content: space-between; gap: 6px 8px; flex-wrap: wrap; flex: none; }
+.bd-viz { flex: 1 0 100%; font: 800 10px/1 "Helvetica Neue", Arial, sans-serif; letter-spacing: .2em; color: #f4efe2; cursor: pointer; height: 24px; padding: 0 9px; border: 0; border-radius: 4px;
+  background: linear-gradient(100deg, #12705e 0%, #2c4fae 34%, #7a2f9a 64%, #c2582c 100%); box-shadow: inset 0 0 0 1px #0008, inset 0 1px 0 #ffffff3a, 0 1px 0 #ffffff14; text-shadow: 0 1px 0 #0009; }
+.bd-viz:hover { filter: brightness(1.18) saturate(1.1); }
+.bd-viz .n { display: none; }
 .phone .bd-brow { margin-right: auto; gap: 10px; }
 .phone .bd-brow .bd-logo { margin-right: 0; }
-.phone .bd-viz { min-height: 34px; padding: 6px 11px; font-size: 10px; flex: none; }
+.phone .bd-brow { flex-wrap: nowrap; }
+.phone .bd-viz { height: auto; min-height: 34px; padding: 6px 14px; font-size: 10px; flex: none; border-radius: 99px; }
+.phone .bd-viz .w { display: none; }
+.phone .bd-viz .n { display: inline; }
 .bd-sub { font-size: 8.5px; letter-spacing: .22em; color: #f0a63a; }
 .bd-eng { display: flex; align-items: center; gap: 7px; margin-top: auto; font-size: 9.5px; letter-spacing: .14em; color: #a9a392; }
 .bd-back { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 9px; font-weight: 600; letter-spacing: .12em; color: #a9a392; cursor: pointer; padding: 6px 8px; border-radius: 3px; background: #131514; box-shadow: inset 0 0 0 1px #000, 0 1px 0 #ffffff14; text-align: center; white-space: pre; }

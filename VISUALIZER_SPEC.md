@@ -1282,6 +1282,13 @@ The Optical Desk is every preset's world and the only one. What went:
   (`viz/dev.html`) can still ask for each (`look=`, `spark=`, `pin=1`,
   `soft=`, `motion=`, `detail=`). A frame's milliseconds are on the bar
   with `/?vizstats`.
+- **The way in is easy to find** (the same day; it replaces what
+  section 6.1 says of the button): on the board, a bar of the picture's
+  own colours under the name, VISUALIZER, the one thing there that is
+  not the board's grey; on a phone and on the classic page, a pill of
+  the same colours, VIZ. V opens and shuts it, and `/?viz` opens it
+  with the page. The page does not open on it by itself: the machine
+  is still what a visitor meets first.
 - **The tests**: `web/test/viz-harness.mjs` is the Desk's section and no
   other (`ONLY=desk` is gone); `web/test/viz.mjs` holds the real page to
   the one world.

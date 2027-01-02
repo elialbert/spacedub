@@ -143,8 +143,9 @@ const CSS = `
 #vizBar .ms { font: 500 10px/1 ui-monospace, monospace; color: #dfe6e099; white-space: nowrap; }
 #vizBar button[aria-pressed=true] { background: #9fc9b455; border-color: #9fc9b4; }
 #vizStats { position: absolute; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); margin: 0; font: 10px/1.35 ui-monospace, monospace; color: #cde; background: #0009; padding: 6px 8px; border-radius: 6px; white-space: pre-wrap; pointer-events: none; z-index: 2; max-width: 94vw; }
-#vizOpen { font: 600 12px system-ui, sans-serif; letter-spacing: .08em; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line, #333); color: var(--dim, #999); background: none; cursor: pointer; margin-left: 6px; }
-#vizOpen:hover { color: #46c08a; border-color: #46c08a; }
+#vizOpen { font: 700 12px system-ui, sans-serif; letter-spacing: .1em; padding: 4px 12px; border-radius: 99px; border: 0; color: #f4efe2; cursor: pointer; margin-left: 6px;
+  background: linear-gradient(100deg, #12705e 0%, #2c4fae 34%, #7a2f9a 64%, #c2582c 100%); text-shadow: 0 1px 0 #0009; }
+#vizOpen:hover { filter: brightness(1.18); }
 html.viz-open { overflow: hidden; }
 /* The page under the picture is not drawn while the picture is up. It went on lighting its steps and moving its
    meters there, unseen, and the browser went on painting them: 20 to 30 ms at a time on the thread the picture's
