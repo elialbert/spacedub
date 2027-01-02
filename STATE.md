@@ -5,6 +5,30 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
+## 2027-01-02, morning: tidied after the night, the tests in half the time, the phone's first page
+
+- **The night's loose ends are done** (item 7 below has each): the main
+  checkout fast-forwarded, the panel restarted, the worktree's two serve
+  ports down, and the five failing extended sweeps passing, tests only.
+  One bound was widened (the 808 on `halftime`, under 25 Hz).
+- **Tests: quick 1:25, safety 40 s, extended 4:25** (were 3:10, 44 s,
+  8:34). "What is running", below, says how.
+- **On a phone the picture is the home page** (`VISUALIZER_SPEC.md`,
+  its last section; `panel/static/viz.js`): opens on the visualizer, no
+  SHIFT or LAB, and in the browser version the first visit asks for a
+  genre and starts a station between two of its presets on the
+  twenty-minute turn. Checked in a muted browser (`web/test/viz.mjs`,
+  `web/test/browser.mjs`). NOT checked: on a real phone, and against
+  the panel (the dev engine was not started; the panel has the same
+  file, with no question). His to look at: `docs/LISTENING.md`, first
+  section.
+- Left as it was: the branch `visualizer` and its worktree, the
+  worktree `.claude/worktrees/wander-board` and `bass_panel`; the other
+  projects' `tailscale serve` ports (443, 8443 to 8447). His old
+  untracked draft of `VISUALIZER_SPEC.md` in the main checkout, which
+  the pull would have overwritten, differed from the committed one by
+  one status line and was set aside, not kept in the repo.
+
 ## Handoff: the night's list (written 2027-01-02, past midnight; all eight done the same night, on `main`)
 
 **Read this first.** Eli's list, in his order, for a fresh session. He

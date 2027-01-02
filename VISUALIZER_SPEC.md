@@ -1292,3 +1292,27 @@ The Optical Desk is every preset's world and the only one. What went:
 - **The tests**: `web/test/viz-harness.mjs` is the Desk's section and no
   other (`ONLY=desk` is gone); `web/test/viz.mjs` holds the real page to
   the one world.
+
+### On a phone the picture is the home page (2027-01-02, his word)
+
+"The mobile view should open first page load on visualizer. not board.
+the lab and shift button should never show in mobile." In `viz.js`, for
+both pages; a phone's view is the board's own rule (a window under 900
+wide, or upright).
+
+- **The page opens on the visualizer** there, at every load. BOARD in
+  its bar is the way to everything else, and VIZ on the board the way
+  back. `/board` still opens on the board. A wide window opens as it did.
+- **No SHIFT, no LAB and no drawer** in a phone's view, also where the
+  window is turned or narrowed while the layer is up (`#vizRoot.phone`),
+  and `/?vizlab` opens nothing there.
+- **The first visit asks for a sound**, in the browser version only
+  (on the panel a choice would start the house's speakers): the ten
+  genres of the preset list, and no presets. A genre chosen turns the
+  station on between two of its presets drawn by chance, with a turn
+  every twenty minutes (`station`, period 1200), and presses the page's
+  Start from that same touch. It is asked once for a browser
+  (`sd_first_genre` in its storage); after that the presets and the
+  station are the board's. The question stays up until it is answered:
+  there is no way past it but a genre.
+- `web/test/viz.mjs` holds all of it in a real browser with no sound.

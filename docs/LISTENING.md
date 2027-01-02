@@ -5,6 +5,21 @@ section here has been heard and answered, it moves to
 [`LISTENING_ARCHIVE.md`](LISTENING_ARCHIVE.md), which has everything up to
 2026-12-30.
 
+## 2027-01-02: the phone's first page, to try
+
+On a phone spacedub.elialbert.com opens on the visualizer now, with no
+SHIFT or LAB in its bar. The first time, it asks "What do you want to
+hear?" with the ten genres; the one you tap starts a station between
+two of its presets drawn by chance, a turn every twenty minutes, and
+plays. To see the question again on a phone that has answered it:
+clear the site's data, or a private tab.
+
+- The question has no way past it but a genre. Should it have a "not
+  now"?
+- Playgrounds is one of the ten. Should it be?
+- The panel on your phone opens on the picture too, with no question.
+  Say if the panel should open on the board as it did.
+
 ## 2027-01-02: the visualizer, to look at
 
 VIZ on either page (or V). It is the Optical Desk for every preset

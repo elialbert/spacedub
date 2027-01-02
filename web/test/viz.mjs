@@ -68,6 +68,7 @@ ws.addEventListener('message', e => {
 const cdp = (method, params = {}) => new Promise(ok => { const id = ++seq; waiting.set(id, ok); ws.send(JSON.stringify({ id, method, params })); });
 async function js(expr) {
   const r = await cdp('Runtime.evaluate', { expression: `(async () => { ${expr} })()`, awaitPromise: true, returnByValue: true, userGesture: true });
+  if (!r.result) throw new Error('the browser refused: ' + JSON.stringify(r.error) + ' for ' + expr.slice(0, 120));
   if (r.result.exceptionDetails) throw new Error('in the page: ' + (r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text));
   return r.result.result.value;
 }
@@ -95,7 +96,7 @@ await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `try {
 } catch (e) {}` });
 const load = async (extra = '') => {
   await cdp('Page.navigate', { url: base + extra });
-  await until(`typeof st !== 'undefined' && (st.strips || []).length > 0 && window.spacedubViz`, 25000, 'the page and its engine');
+  await until(`typeof st !== 'undefined' && (st.strips || []).length > 0 && !!window.spacedubViz`, 25000, 'the page and its engine');
 };
 // Drawn in software, so at the lowest tier: the clock is read off the
 // frames, and a frame that takes seconds says nothing about the clock.
@@ -205,22 +206,61 @@ try {
   check(!s.webgl, 'without WebGL it draws the plain picture, and throws nothing');
   await js(`${V}.close(); return true;`);
 
-  // ---- a phone ----
+  // ---- a phone: the picture is the home page ----
+  if (process.env.NOSTART !== '1') await js(`if ((st.band || {}).playing) document.getElementById('show').click(); return true;`);
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await load(TIER);
-  await js(`spacedubBoard(true); return true;`);
-  await sleep(400);
-  b = await where('bdVizOpen');
-  check(b && b.shown && b.y < 70 && b.x + b.w <= 390, 'a phone has VIZ in its top row', b ? `at ${Math.round(b.x)}, ${Math.round(b.y)}, ${Math.round(b.w)} wide` : 'no button');
-  await shot('button-phone');
-  await js(`document.getElementById('bdVizOpen').click(); return true;`);
+  await until(`${V}.isOpen && document.getElementById('vizBar')`, 8000, 'the visualizer up with the page on a phone');
+  check(true, 'on a phone the page opens on the visualizer');
+  const shown = `(id => { const e = document.getElementById(id); return !!e && getComputedStyle(e).display !== 'none'; })`;
+  let bar = await js(`return { shift: ${shown}('vizShift'), lab: ${shown}('vizLabBtn'), back: [...document.querySelectorAll('#vizBar button')].some(b => b.textContent === 'BOARD'), play: ${shown}('vizPlay') };`);
+  check(!bar.shift && !bar.lab && bar.back && bar.play, 'its bar there has BOARD and play, and neither SHIFT nor LAB', JSON.stringify(bar));
+  await js(`${V}.openLab(); return true;`);
+  await sleep(300);
+  check(await js(`return !${shown}('vizLab');`), 'and the Lab does not open there when asked');
+  if (wasm) {
+    // The first visit: a sound is asked for by its genre, and a station plays between two of its presets.
+    await until(`document.querySelectorAll('#vizFirst button').length >= 8`, 8000, 'the first visit\'s question');
+    const asked = await js(`return { titles: [...document.querySelectorAll('#vizFirst button')].map(b => b.textContent), genres: GENRES.map(g => g[0]), playing: !!(st.band || {}).playing };`);
+    check(asked.titles.join('|') === asked.genres.join('|') && !asked.playing, 'the first visit asks for a genre, every one of the list and no preset, before anything plays', asked.titles.join(', '));
+    await shot('phone-first');
+    await js(`[...document.querySelectorAll('#vizFirst button')].find(b => b.textContent === 'Techno').click(); return true;`);
+    await until(`(st.station || {}).on && (st.band || {}).playing`, 10000, 'the station on and the band playing');
+    const stn = await js(`const s = st.station, names = GENRES.find(g => g[0] === 'Techno')[1]; return { day: s.day, night: s.night, period: s.period, inGenre: names.includes(s.day) && names.includes(s.night), box: !!document.getElementById('vizFirst'), kept: localStorage.getItem('sd_first_genre') };`);
+    check(stn.inGenre && stn.day !== stn.night && stn.period === 1200 && !stn.box && stn.kept === 'Techno', 'a genre chosen starts a station between two of its presets, a turn every twenty minutes, and the question goes', JSON.stringify(stn));
+  } else {
+    await sleep(800);
+    check(await js(`return !document.getElementById('vizFirst');`), 'the panel asks nothing on a first visit');
+    if (process.env.NOSTART !== '1') await js(`if (!(st.band || {}).playing) document.getElementById('show').click(); return true;`);
+  }
   await until(`${E} && ${E}.ready`, 30000, 'the visualizer on a phone');
   await until(`${E}.fs.valid`, 20000, 'its score');
   await sleep(2500);
   s = await state();
-  check(s.webgl && s.info.w * s.info.h <= 2.3e6, 'it opens there, within the lowest tier\'s pixels', `${s.info.w}x${s.info.h}, ${s.tier}`);
+  check(s.webgl && s.info.w * s.info.h <= 2.3e6, 'it draws there, within the lowest tier\'s pixels', `${s.info.w}x${s.info.h}, ${s.tier}`);
   await shot('phone');
-  await js(`${V}.close(); return true;`);
+  // BOARD is the way to the rest, and VIZ the way back.
+  await js(`[...document.querySelectorAll('#vizBar button')].find(b => b.textContent === 'BOARD').click(); return true;`);
+  await sleep(300);
+  await js(`spacedubBoard(true); return true;`);
+  await sleep(400);
+  b = await where('bdVizOpen');
+  check(!(await js(`return ${V}.isOpen;`)) && b && b.shown && b.y < 70 && b.x + b.w <= 390, 'BOARD goes to the board, which has VIZ in its top row', b ? `at ${Math.round(b.x)}, ${Math.round(b.y)}, ${Math.round(b.w)} wide` : 'no button');
+  await shot('button-phone');
+  if (process.env.NOSTART !== '1') await js(`if ((st.band || {}).playing) document.getElementById('show').click(); return true;`);
+  if (wasm) {
+    // The next visit: the picture again, and no question.
+    await load(TIER);
+    await until(`${V}.isOpen && document.getElementById('vizBar')`, 8000, 'the visualizer up on the next visit');
+    await sleep(1500);
+    check(await js(`return !document.getElementById('vizFirst') && !!(st.station || {}).on;`), 'the next visit opens on the picture with the station as it was, and asks nothing');
+    await js(`${V}.close(); return true;`);
+  }
+  // A wide window opens as it did.
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
+  await load(TIER);
+  await sleep(800);
+  check(await js(`return !${V}.isOpen && !document.getElementById('vizFirst');`), 'a wide window opens on the board as before, with no question');
   if (process.env.NOSTART !== '1') await js(`if ((st.band || {}).playing) document.getElementById('show').click(); return true;`);
   check(errors.length === 0, 'no error in the page from start to end', errors.slice(0, 4).join(' | '));
 } catch (e) {

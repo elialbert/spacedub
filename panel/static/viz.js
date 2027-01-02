@@ -131,6 +131,40 @@ try { const sv = localStorage.getItem('sd_viz_soft2'), mv = localStorage.getItem
   if (sv !== null && isFinite(+sv)) softPin = +sv; if (mv !== null && isFinite(+mv)) motionPin = +mv; if (dv !== null && isFinite(+dv)) detailPin = +dv;
   labStored = JSON.parse(localStorage.getItem(LAB_KEY) || 'null'); } catch (e) {}
 
+// A phone's view: a narrow window or an upright one, by the board's own rule (board.js, `size`).
+const phoneView = () => innerWidth < 900 || innerWidth < innerHeight * 1.15;
+// The first visit on a phone, in the browser version (Eli, 2027-01-02): a sound is asked for once, by its
+// genre, and a station plays between two of that genre's presets drawn by chance, a turn every twenty
+// minutes. After that the presets are the board's. (Not on the panel: there the sound is the house's.)
+const FIRST_KEY = 'sd_first_genre';
+let firstDone = true, firstBox = null;
+try { firstDone = !WASM || !!localStorage.getItem(FIRST_KEY); } catch (e) {}
+function firstAsk() {
+  if (firstDone || firstBox || !root || !phoneView() || typeof presetGroups !== 'function' || typeof presetList !== 'function') return;
+  const groups = presetGroups(presetList()).filter(g => g[0] !== 'Yours' && g[1].length >= 2);
+  if (!groups.length) return;                                // the presets have not come yet: asked again at the next tick
+  const box = el('div'); box.id = 'vizFirst'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Choose a sound');
+  const card = el('div', 'card');
+  card.appendChild(el('h2', '', 'What do you want to hear?'));
+  card.appendChild(el('p', '', 'Pick a sound and it plays, changing slowly as it goes.'));
+  for (const [title, names] of groups) {
+    const b = el('button', '', title);
+    b.onclick = () => {
+      const a = names[Math.floor(Math.random() * names.length)], rest = names.filter(n => n !== a), n = rest[Math.floor(Math.random() * rest.length)];
+      send({ cmd: 'station', on: true, day: a, night: n, period: 1200 });
+      // The page's own button, from this touch: a browser lets sound start only from one.
+      const sb = document.getElementById('show');
+      if (sb && !playing()) sb.click();
+      firstDone = true;
+      try { localStorage.setItem(FIRST_KEY, title); } catch (e) {}
+      box.remove(); firstBox = null;
+      wakeBar();
+    };
+    card.appendChild(b);
+  }
+  box.appendChild(card); root.appendChild(box); firstBox = box;
+}
+
 const CSS = `
 #vizRoot { position: fixed; inset: 0; z-index: 50; background: #030505; touch-action: none; overflow: hidden; }
 #vizBar { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: calc(10px + env(safe-area-inset-top)) 12px 18px;
@@ -146,6 +180,15 @@ const CSS = `
 #vizOpen { font: 700 12px system-ui, sans-serif; letter-spacing: .1em; padding: 4px 12px; border-radius: 99px; border: 0; color: #f4efe2; cursor: pointer; margin-left: 6px;
   background: linear-gradient(100deg, #12705e 0%, #2c4fae 34%, #7a2f9a 64%, #c2582c 100%); text-shadow: 0 1px 0 #0009; }
 #vizOpen:hover { filter: brightness(1.18); }
+/* On a phone the bar is the way back, play and full screen: no SHIFT, no LAB and no drawer (Eli, 2027-01-02). */
+#vizRoot.phone #vizShift, #vizRoot.phone #vizLabBtn, #vizRoot.phone #vizLab { display: none !important; }
+#vizFirst { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  background: #03050599; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); overflow: auto; touch-action: pan-y; }
+#vizFirst .card { width: 100%; max-width: 380px; margin: auto; display: flex; flex-direction: column; gap: 10px; }
+#vizFirst h2 { margin: 0; font: 700 22px/1.2 system-ui, sans-serif; color: #f4efe2; }
+#vizFirst p { margin: 0 0 6px; font: 400 14px/1.4 system-ui, sans-serif; color: #dfe6e0bb; }
+#vizFirst button { font: 600 16px/1.2 system-ui, sans-serif; color: #f4efe2; text-align: left; background: #ffffff1a; border: 1px solid #ffffff30; border-radius: 16px; padding: 15px 18px; cursor: pointer; }
+#vizFirst button:active { background: #9fc9b455; border-color: #9fc9b4; }
 html.viz-open { overflow: hidden; }
 /* The page under the picture is not drawn while the picture is up. It went on lighting its steps and moving its
    meters there, unseen, and the browser went on painting them: 20 to 30 ms at a time on the thread the picture's
@@ -193,6 +236,7 @@ function tick() {
   // (Asked for again while there is none: the sound may start after the layer opens.)
   if (!inputs.analyser && WASM && SD.vizTap) inputs.analyser = SD.vizTap(true);
   if (tracks.length) askScore(tracks[tracks.length - 1]);
+  firstAsk();
   if (engine && active) held(active);
   choose();
   const pb = document.getElementById('vizPlay');
@@ -242,6 +286,9 @@ async function open() {
   // picture for reading out from a phone.
   if (STATS) { const box = el('pre'); box.id = 'vizStats'; root.appendChild(box); }
   document.body.appendChild(root);
+  onSize();
+  addEventListener('resize', onSize);
+  firstAsk();
   document.documentElement.classList.add('viz-open');
   root.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') wakeBar(); });
   root.addEventListener('pointerup', e => { if (e.target.closest('#vizBar') || e.target.closest('#vizLab')) return; if (e.pointerType !== 'mouse' && bar.classList.contains('on')) bar.classList.remove('on'); else wakeBar(); });
@@ -263,14 +310,14 @@ async function open() {
     engine = e; worldKey = ''; scoreShown = null; scoreDirty = true;
     window.spacedubViz.engine = e;
     tick();
-    if (LAB_OPEN) openLab();
+    if (LAB_OPEN && !phoneView()) openLab();
   } catch (e) {
     console.info('spacedub visualizer: could not start', e && e.message);
   }
 }
 // The Lab's drawer: made when first asked for, then shown and hidden.
 async function openLab() {
-  if (!engine || !root) return;
+  if (!engine || !root || phoneView()) return;
   if (lab) { lab.toggle(); return; }
   const mine = gen, e = engine;
   try {
@@ -280,9 +327,12 @@ async function openLab() {
     lab.open();
   } catch (x) { console.info('spacedub visualizer: no Lab', x && x.message); }
 }
+function onSize() { if (root) root.classList.toggle('phone', phoneView()); }
 function close() {
   if (!isOpen) return;
   isOpen = false; gen++;
+  removeEventListener('resize', onSize);
+  if (firstBox) { firstBox.remove(); firstBox = null; }
   clearInterval(poll); clearTimeout(hideT);
   metersOn(false);
   if (WASM && SD.vizTap) SD.vizTap(false);
@@ -320,5 +370,7 @@ if (header) { const b = el('button', '', 'VIZ'); b.id = 'vizOpen'; b.title = 'Th
 
 window.spacedubViz = { open, close, toggle: () => isOpen ? close() : open(), get isOpen() { return isOpen; }, engine: null, tracks, now: () => source.now(), openLab, get lab() { return lab; } };
 // /?viz and /#viz open it with the page: a spare screen left running.
-if (/[?&]viz(&|=|$)/.test(location.search) || location.hash === '#viz') setTimeout(open, 0);
+// And on a phone the page opens on it (Eli, 2027-01-02): the picture is the home page there, and BOARD is
+// the way to the rest. Not at /board, which asks for the board by name.
+if (/[?&]viz(&|=|$)/.test(location.search) || location.hash === '#viz' || (phoneView() && !/board(\.html)?\/?$/.test(location.pathname))) setTimeout(open, 0);
 })();
