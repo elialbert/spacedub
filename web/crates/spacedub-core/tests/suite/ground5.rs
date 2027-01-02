@@ -444,7 +444,7 @@ fn the_retrofit_is_light_and_says_what_it_did() {
     for t in [&ht, &dd] {
         assert_eq!(t.get("x_bass_alt").copied().unwrap_or(0.0), 0.0);
     }
-    for preset in ["halftime", "dark dancehall"] {
+    crate::par(&["halftime", "dark dancehall"], |&preset| {
         let (was, step) = perf(preset, 0, 96, &[("x_808", 0.0)]);
         let (is, _) = perf(preset, 0, 96, &[]);
         let e = count(&is, voice::EIGHT);
@@ -455,8 +455,9 @@ fn the_retrofit_is_light_and_says_what_it_did() {
         }
         assert_eq!(count(&is, voice::BASS) + e, count(&was, voice::BASS));
         let downs = is.iter().filter(|x| x.0 == voice::EIGHT && ((x.1 / step / 16.0).fract() * 16.0).round() % 16.0 == 0.0).count();
-        let (ba, bb) = (solo(preset, "bass", &[("x_808", 0.0)]), solo(preset, "bass", &[]));
-        let (ka, kb) = (solo(preset, "kick", &[("x_808", 0.0)]), solo(preset, "kick", &[]));
+        let off: &[(&str, f64)] = &[("x_808", 0.0)];
+        let mut four = crate::par(&[("bass", off), ("bass", &[]), ("kick", off), ("kick", &[])], |(strip, sets)| solo(preset, strip, sets)).into_iter();
+        let (ba, bb, ka, kb) = (four.next().unwrap(), four.next().unwrap(), four.next().unwrap(), four.next().unwrap());
         let sum = |a: &Pair, b: &Pair| -> Pair { (a.0.iter().zip(b.0.iter()).map(|(x, y)| x + y).collect(), a.1.clone()) };
         let (ta, tb) = (sum(&ba, &ka), sum(&bb, &kb));
         println!(
@@ -470,7 +471,7 @@ fn the_retrofit_is_light_and_says_what_it_did() {
         // bass's has a little more: it carries those kicks now).
         assert!(band_db(&bb, 20.0, 160.0) <= band_db(&ba, 20.0, 160.0) + 1.0);
         assert!(band_db(&tb, 20.0, 160.0) <= band_db(&ta, 20.0, 160.0) + 0.3);
-    }
+    });
 }
 
 // ---- hiss and crackle ---------------------------------------------------------

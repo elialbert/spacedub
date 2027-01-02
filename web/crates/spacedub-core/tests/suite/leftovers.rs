@@ -59,14 +59,13 @@ fn each_of_the_five_is_heard_and_keeps_the_sub() {
         (&[("x_melodica", 1.0), ("x_lead_weird", 1.0), ("x_sigh", 1.0)], "x_just", true, 16.0, 20.0),
         (&[("x_stereo_story", 1.0)], "x_stereo_blooms", true, 180.0, 16.0),
     ];
-    for (base, key, cond, bar, secs) in cases {
+    crate::par(&cases, |&(base, key, cond, bar, secs)| {
         let mut on: Vec<(&str, f64)> = base.to_vec();
         on.push((key, 1.0));
         // (Techno has some of the five up since 2027-01-01.)
         let mut off: Vec<(&str, f64)> = base.to_vec();
         off.push((key, 0.0));
-        let a = clip("techno", &off, cond, bar, secs);
-        let b = clip("techno", &on, cond, bar, secs);
+        let (a, b) = crate::both(|| clip("techno", &off, cond, bar, secs), || clip("techno", &on, cond, bar, secs));
         let far = apart(&a, &b);
         let pk = db(b.0.iter().chain(b.1.iter()).fold(0.0f32, |m, v| m.max(v.abs())) as f64);
         println!("{}: {:.1} dB under the clip apart, peak {:.2}", key, far, pk);
@@ -78,7 +77,7 @@ fn each_of_the_five_is_heard_and_keeps_the_sub() {
             db(spacedub_core::analysis::band_rms(&mono, 48000.0, &[(0.0, 100.0)])[0])
         };
         assert!((sub(&a) - sub(&b)).abs() <= 1.0, "{}: {:.2} dB under 100 Hz, {:.2} without", key, sub(&b), sub(&a));
-    }
+    });
 }
 
 /// The glitch catch with the spare on: what the kick and the bass put on

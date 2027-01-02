@@ -62,9 +62,9 @@ fn a_character_dial_moved_leaves_no_gap() {
     let moves: &[(f64, &str, f64)] = &[
         (10.0, "x_offbeat", 0.3), (20.0, "x_poly", 0.6), (30.0, "x_lift", 0.9), (40.0, "x_offbeat", 0.8), (48.0, "x_lift", 0.2), (54.0, "x_poly", 0.1),
     ];
-    let still = longest_gap(0.55, &[]);
-    let moved = longest_gap(0.55, moves);
-    let flat = longest_gap(0.0, &moves[..2]);
+    let runs: [(f64, &[(f64, &str, f64)]); 3] = [(0.55, &[]), (0.55, moves), (0.0, &moves[..2])];
+    let gaps = crate::par(&runs, |(lift, moves)| longest_gap(*lift, moves));
+    let (still, moved, flat) = (gaps[0], gaps[1], gaps[2]);
     println!("the longest stretch of nothing in a minute of ukg bounce with the lift at 55%: {:.1} s with no dial moved, {:.1} s (at {:.1}) with six moved; with the lift at 0 and two moved, {:.1} s", still.0, moved.0, moved.1, flat.0);
     assert!(moved.0 <= still.0.max(0.6), "the band stopped for {:.1} s at {:.1}", moved.0, moved.1);
     assert!(flat.0 <= still.0.max(0.6));

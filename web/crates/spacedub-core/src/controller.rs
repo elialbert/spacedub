@@ -16,6 +16,7 @@ use crate::prng::{clip, dbamp, round_to, Xo};
 use crate::safety;
 use std::collections::{BTreeMap, BTreeSet};
 
+#[derive(Clone)]
 pub struct Config {
     pub sr: f64,
     /// Seconds to add to UTC to get local time.

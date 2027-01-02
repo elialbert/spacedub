@@ -508,7 +508,7 @@ fn the_retrofit_is_light_and_says_what_it_did() {
         m.skip(1.0);
         m.capture(60.0)
     };
-    let (a, b) = (solo(0.0), solo(0.25));
+    let (a, b) = crate::both(|| solo(0.0), || solo(0.25));
     let bands = [(160.0, 1000.0), (1000.0, 8000.0), (20.0, 160.0)];
     let mono = |x: &(Vec<f32>, Vec<f32>)| x.0.iter().zip(x.1.iter()).map(|(l, r)| (l + r) * 0.5).collect::<Vec<f32>>();
     let side = |x: &(Vec<f32>, Vec<f32>)| db(rms(&x.0.iter().zip(x.1.iter()).map(|(l, r)| (l - r) * 0.5).collect::<Vec<f32>>()));

@@ -274,10 +274,10 @@ fn a_minute_with_the_lead_in_keeps_every_note_and_the_sub() {
         let mono: Vec<f32> = l.iter().zip(r.iter()).map(|(a, b)| (a + b) * 0.5).collect();
         (db(band_rms(&mono, 48000.0, &[(0.0, 160.0)])[0]), db(peak(&l).max(peak(&r))), cut_short() - before)
     };
-    let rest = run(0.0, 0.0);
+    let leads = [0.0, 0.2, 0.45, 0.7, 0.95];
+    let (rest, xs) = crate::both(|| run(0.0, 0.0), || crate::par(&leads, |lead| run(*lead, 1.0)));
     assert_eq!(rest.2, 0);
-    for lead in [0.0, 0.2, 0.45, 0.7, 0.95] {
-        let x = run(lead, 1.0);
+    for (lead, x) in leads.into_iter().zip(xs) {
         println!("dub plate, lead at {}: under 160 Hz {:.1} dB ({:.1} at rest), peak {:.2} dB, {} notes cut short", lead, x.0, rest.0, x.1, x.2);
         assert_eq!(x.2, 0, "lead {}: notes cut short", lead);
         assert!(x.0 <= rest.0 + 0.5, "lead {}: {:.1} dB under 160 Hz, {:.1} at rest", lead, x.0, rest.0);

@@ -184,18 +184,22 @@ fn solo(strip: &str, sets: &[(&str, f64)]) -> (Vec<f32>, Vec<f32>) {
 /// half, and adds nothing under 160 Hz.
 #[test]
 fn the_chorus_is_on_the_chord_strips_and_no_others() {
-    for strip in ["bass", "kick", "snare", "hat"] {
-        let (a, b) = (solo(strip, &[]), solo(strip, &[("x_chorus", 1.0), ("x_chorus_kind", 1.0)]));
-        assert!(a == b, "the chorus reached the {}", strip);
-    }
-    for strip in ["stab", "skank", "organ"] {
-        let a = solo(strip, &[]);
+    let dry = crate::both(
+        || {
+            crate::par(&["bass", "kick", "snare", "hat"], |&strip| {
+                let (a, b) = crate::both(|| solo(strip, &[]), || solo(strip, &[("x_chorus", 1.0), ("x_chorus_kind", 1.0)]));
+                assert!(a == b, "the chorus reached the {}", strip);
+            })
+        },
+        || crate::par(&["stab", "skank", "organ"], |&strip| (solo(strip, &[]), solo(strip, &[("x_chorus_kind", 1.0)]), crate::par(&KINDS, |(_, kind)| solo(strip, &[("x_chorus", 1.0), ("x_chorus_kind", *kind as f64)])))),
+    )
+    .1;
+    for (strip, (a, kind_alone, wet)) in ["stab", "skank", "organ"].into_iter().zip(dry) {
         println!("{} alone: {:.1} dB", strip, db(rms(&a.0)));
         assert!(db(rms(&a.0)) > -70.0, "the {} is silent: nothing was tested", strip);
         // (The kind alone, with the amount at 0, is nothing.)
-        assert!(a == solo(strip, &[("x_chorus_kind", 1.0)]), "{}: the kind dial alone moved the sound", strip);
-        for (name, kind) in KINDS {
-            let b = solo(strip, &[("x_chorus", 1.0), ("x_chorus_kind", kind as f64)]);
+        assert!(a == kind_alone, "{}: the kind dial alone moved the sound", strip);
+        for ((name, _), b) in KINDS.into_iter().zip(wet) {
             // (The difference of the two is no measure of the bottom: the
             // split turns the phase of what it leaves alone.)
             let low = |x: &(Vec<f32>, Vec<f32>)| db(band_rms(&x.0, SR, &[(20.0, 110.0)])[0]);

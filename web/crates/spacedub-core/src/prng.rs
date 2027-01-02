@@ -17,7 +17,12 @@ impl Rng {
     }
     #[allow(clippy::should_implement_trait)]
     pub fn next(&mut self) -> f64 {
-        self.0 = (self.0 * MULT) % MODULUS;
+        // (In whole numbers where the state is one, which it is from any
+        // whole seed: the product is under 2^47 and exact either way, so
+        // the number is the same to the last bit, and a remainder of
+        // floats is a loop in software that was two fifths of the time a
+        // day takes to deal, 2027-01-02.)
+        self.0 = if self.0 >= 0.0 && self.0 < MODULUS && self.0.trunc() == self.0 { ((self.0 as u64 * 48271) % 2147483647) as f64 } else { (self.0 * MULT) % MODULUS };
         self.0 / MODULUS
     }
 }
@@ -194,5 +199,18 @@ mod tests {
         assert_eq!(round_to(0.125, 0.05), 0.15000000000000002);
         assert_eq!(round1(-0.5), 0.0);
         assert_eq!(round1(2.5), 3.0);
+    }
+
+    /// The whole-number step is the float one, to the bit.
+    #[test]
+    fn the_whole_number_step_is_the_float_one() {
+        for seed in [0.0, 1.0, 2.0, 12345.0, 1798315200.0, 2147483645.0, 2147483646.0, 2147483647.0, 9.0e15, -77.0, 0.5, 1234.75] {
+            let mut r = Rng::new(seed);
+            let mut st = r.0;
+            for _ in 0..20000 {
+                st = (st * MULT) % MODULUS;
+                assert_eq!(r.next().to_bits(), (st / MODULUS).to_bits(), "seed {}", seed);
+            }
+        }
     }
 }

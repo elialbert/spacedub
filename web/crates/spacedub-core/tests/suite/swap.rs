@@ -57,15 +57,13 @@ fn names() -> Vec<String> {
 #[test]
 fn a_swap_leaves_the_desk_where_the_new_preset_has_it() {
     let names = names();
-    let mut bad: Vec<String> = vec![];
-    let mut swaps = 0;
-    for (i, a) in names.iter().enumerate() {
-        for (j, b) in names.iter().enumerate() {
-            // Every preset to and from four others, at moments all over the day.
-            if i == j || (i + 2 * j) % 7 != 0 {
-                continue;
-            }
-            swaps += 1;
+    // Every preset to and from four others, at moments all over the day.
+    let pairs: Vec<(usize, usize)> = (0..names.len()).flat_map(|i| (0..names.len()).map(move |j| (i, j))).filter(|(i, j)| i != j && (i + 2 * j) % 7 == 0).collect();
+    let swaps = pairs.len();
+    let bad: Vec<String> = crate::par(&pairs, |&(i, j)| {
+        let (a, b) = (&names[i], &names[j]);
+        let mut bad: Vec<String> = vec![];
+        {
             let at = ((i * 31 + j * 17) % 97) as f64 * 877.0;
             let pre = 2.0 + ((i * 7 + j * 3) % 60) as f64 * 0.1;
             let mut s = Sim::new(a, at);
@@ -87,7 +85,11 @@ fn a_swap_leaves_the_desk_where_the_new_preset_has_it() {
                 }
             }
         }
-    }
+        bad
+    })
+    .into_iter()
+    .flatten()
+    .collect();
     println!("{} swaps", swaps);
     for b in bad.iter().take(40) {
         println!("{}", b);
@@ -103,14 +105,17 @@ fn a_swap_leaves_the_desk_where_the_new_preset_has_it() {
 /// in `engine/seq.scd`, 2026-12-29.)
 #[test]
 fn a_dial_of_time_moved_and_put_back_leaves_nothing_behind() {
-    let mut bad: Vec<String> = vec![];
-    let mut runs = 0;
-    for preset in ["piano house", "dub plate", "liquid", "jungle dub"] {
-        for i in 0..24 {
+    let cases: Vec<(&str, i32, &str, f64)> = ["piano house", "dub plate", "liquid", "jungle dub"]
+        .into_iter()
+        .flat_map(|preset| (0..24).flat_map(move |i| [("x_lift", 1.0), ("x_lift", 0.0), ("x_rit", 1.0), ("cond_density", 0.35)].into_iter().map(move |(key, to)| (preset, i, key, to))))
+        .collect();
+    let runs = cases.len();
+    let bad: Vec<String> = crate::par(&cases, |&(preset, i, key, to)| {
+        let mut bad: Vec<String> = vec![];
+        {
             let at = (i * 3571) as f64 + 40.0;
             let pre = 3.0 + (i % 11) as f64 * 0.37;
-            for (key, to) in [("x_lift", 1.0), ("x_lift", 0.0), ("x_rit", 1.0), ("cond_density", 0.35)] {
-                runs += 1;
+            {
                 let mut s = Sim::new(preset, at);
                 let k = s.c.desk.params.iter().position(|p| p.key == key).unwrap();
                 s.cmd("show\tstart");
@@ -133,7 +138,11 @@ fn a_dial_of_time_moved_and_put_back_leaves_nothing_behind() {
                 }
             }
         }
-    }
+        bad
+    })
+    .into_iter()
+    .flatten()
+    .collect();
     println!("{} runs", runs);
     for b in bad.iter().take(40) {
         println!("{}", b);

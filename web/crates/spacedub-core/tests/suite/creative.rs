@@ -17,6 +17,10 @@ fn root() -> std::path::PathBuf {
 /// (Under 100 Hz, under 25 Hz, the peak), all in dB, of `secs` of a
 /// preset from `bar` with the dials given; and the peak a while after Stop.
 pub fn take(preset: &str, sets: &[(&str, f64)], conductor: bool, bar: f64, secs: f64, sr: f64) -> (f64, f64, f64, f64) {
+    take_after(preset, sets, conductor, bar, secs, sr, 12.0)
+}
+/// The same, with how long after Stop the last second is listened to.
+pub fn take_after(preset: &str, sets: &[(&str, f64)], conductor: bool, bar: f64, secs: f64, sr: f64, after: f64) -> (f64, f64, f64, f64) {
     let mut cfg = crate::kept(&root(), sr, -21600.0).with("feel_gap", 1.0).with("x_between", 0.0).with("x_wander", 0.0).with("x_wander_move", 0.0);
     cfg.preset_name = Some(preset.into());
     let mut m = Machine::new(cfg, UNIX);
@@ -32,11 +36,7 @@ pub fn take(preset: &str, sets: &[(&str, f64)], conductor: bool, bar: f64, secs:
     }
     let (l, r) = m.capture(secs);
     m.cmd(if conductor { "show\tstop" } else { "band\tstop" });
-    // (Twenty seconds: the echo's tail after a hit of the world rhythm
-    // is at -70 dB after twelve, -93 after eighteen and nothing after
-    // forty-five, measured 2027-01-02 on `techno`. It is a tail dying
-    // away, and what is asked is that Stop ends in silence.)
-    m.capture(20.0);
+    m.capture(after);
     let (tl, tr) = m.capture(1.0);
     assert!(l.iter().chain(r.iter()).all(|v| v.is_finite()), "{} with {:?}: not a number", preset, sets);
     let mono: Vec<f32> = l.iter().zip(r.iter()).map(|(a, b)| (a + b) * 0.5).collect();
@@ -50,7 +50,6 @@ pub fn take(preset: &str, sets: &[(&str, f64)], conductor: bool, bar: f64, secs:
 /// under the limiter's ceiling.
 #[test]
 fn each_new_machine_at_full_leaves_the_sub_alone() {
-    let rest = take("techno", &[], false, 40.0, 12.0, 48000.0);
     let cases: [&[(&str, f64)]; 12] = [
         &[("echo.pingpong", 1.0)],
         // (The first repeat on the other side and the pad's sides need
@@ -67,8 +66,8 @@ fn each_new_machine_at_full_leaves_the_sub_alone() {
         &[("x_glitch_catch", 1.0)],
         &[("x_stereo_story", 1.0)],
     ];
-    for sets in cases {
-        let full = take("techno", sets, false, 40.0, 12.0, 48000.0);
+    let (rest, fulls) = crate::both(|| take("techno", &[], false, 40.0, 12.0, 48000.0), || crate::par(&cases, |sets| take("techno", sets, false, 40.0, 12.0, 48000.0)));
+    for (sets, full) in cases.into_iter().zip(fulls) {
         println!("{:?}: under 100 Hz {:.2} dB ({:.2} at rest), under 25 Hz {:.1} ({:.1}), peak {:.2}", sets, full.0, rest.0, full.1, rest.1, full.2);
         assert!((full.0 - rest.0).abs() <= 0.5, "{:?}: {:.2} dB under 100 Hz, {:.2} at rest", sets, full.0, rest.0);
         assert!(full.1 <= rest.1 + 1.0 || full.1 < -60.0, "{:?}: {:.1} dB under 25 Hz, {:.1} at rest", sets, full.1, rest.1);
@@ -101,8 +100,13 @@ fn every_new_dial_at_full_keeps_the_sub_and_the_ceiling() {
                 }
                 let mut sets = all.clone();
                 sets[0].1 = weird;
-                let rest = take(preset, &[], true, bar, 50.0, sr);
-                let full = take(preset, &sets, true, bar, 50.0, sr);
+                // (Twenty seconds after Stop where the other tests
+                // listen at twelve: the echo's tail after a hit of the
+                // world rhythm is at -70 dB after twelve, -93 after
+                // eighteen and nothing after forty-five, measured
+                // 2027-01-02 on `techno`. It is a tail dying away, and
+                // what is asked is that Stop ends in silence.)
+                let (rest, full) = crate::both(|| take_after(preset, &[], true, bar, 50.0, sr, 20.0), || take_after(preset, &sets, true, bar, 50.0, sr, 20.0));
                 println!("{} at {} Hz, weird lead {}: under 100 Hz {:.1} dB at full, {:.1} at rest; under 25 Hz {:.1} and {:.1}; peak {:.2}; after Stop {:.0} dB ({:.0} at rest)", preset, sr, weird, full.0, rest.0, full.1, rest.1, full.2, full.3, rest.3);
                 assert!(full.0 <= rest.0 + 1.0, "{} at {}: {:.1} dB under 100 Hz, {:.1} at rest", preset, sr, full.0, rest.0);
                 assert!(full.1 <= rest.1 + 1.0 || full.1 < -60.0, "{} at {}: {:.1} dB under 25 Hz, {:.1} at rest", preset, sr, full.1, rest.1);

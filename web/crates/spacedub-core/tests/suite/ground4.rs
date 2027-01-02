@@ -629,11 +629,19 @@ fn the_retrofit_is_light_and_says_what_it_did() {
     let _ = &mc;
 
     // The gated room: no note moves, and the snare's strip alone gains a room.
-    for preset in ["on-u live", "mc session"] {
+    // (Every strip alone of the three parts below, rendered at once.)
+    let off = |k: &'static str| -> Vec<(&'static str, f64)> { vec![(k, 0.0)] };
+    let solos: Vec<(&str, &str, Vec<(&str, f64)>)> = vec![
+        ("on-u live", "snare", off("x_gate")), ("on-u live", "snare", vec![]), ("mc session", "snare", off("x_gate")), ("mc session", "snare", vec![]),
+        ("dark dancehall", "snare", off("x_kit")), ("dark dancehall", "snare", vec![]), ("dark dancehall", "hat", off("x_kit")), ("dark dancehall", "hat", vec![]),
+        ("club 128", "perc", off("x_machine_perc")), ("club 128", "perc", vec![]),
+    ];
+    let heard: Vec<[f64; 5]> = crate::par(&solos, |(preset, strip, sets)| colours(&solo(preset, strip, sets)));
+    for (n, preset) in ["on-u live", "mc session"].into_iter().enumerate() {
         let (was, _) = perf(preset, 0, 96, &[("x_gate", 0.0)]);
         let (is, _) = perf(preset, 0, 96, &[]);
         assert!(was.len() == is.len() && was.iter().zip(is.iter()).all(|(x, y)| x.0 == y.0 && x.1 == y.1 && x.2.iter().zip(y.2.iter()).all(|(p, q)| p.to_bits() == q.to_bits())), "{}: the room moved a note", preset);
-        let (a, b) = (colours(&solo(preset, "snare", &[("x_gate", 0.0)])), colours(&solo(preset, "snare", &[])));
+        let (a, b) = (heard[2 * n], heard[2 * n + 1]);
         println!(
             "{}'s snare strip alone, a minute from bar 8, with the gated room at 20%: 160 Hz to 1 kHz {:+.1} dB, 1 to 8 kHz {:+.1}, under 160 Hz {:+.1}; the whole {:+.1}; the sides {:.1} dB where there were none ({:.1}); {} snares and claps in ninety-six bars",
             preset, b[0] - a[0], b[1] - a[1], b[2] - a[2], b[4] - a[4], b[3], a[3], count(&is, voice::SNARE) + count(&is, voice::CLAP)
@@ -647,8 +655,7 @@ fn the_retrofit_is_light_and_says_what_it_did() {
     let (is, _) = perf("dark dancehall", 0, 96, &[]);
     assert_eq!(was.len(), is.len());
     let told = is.iter().filter(|x| (x.0 == voice::SNARE || x.0 == voice::HAT) && x.2[np::MACHINE] == 0.1738).count();
-    let (sa, sb) = (colours(&solo("dark dancehall", "snare", &[("x_kit", 0.0)])), colours(&solo("dark dancehall", "snare", &[])));
-    let (ha, hb) = (colours(&solo("dark dancehall", "hat", &[("x_kit", 0.0)])), colours(&solo("dark dancehall", "hat", &[])));
+    let (sa, sb, ha, hb) = (heard[4], heard[5], heard[6], heard[7]);
     println!(
         "ninety-six bars of dark dancehall: {} notes as it was and now; {} snares and hats a third the machine's. Its snare strip alone: 160 Hz to 1 kHz {:+.1} dB, 1 to 8 kHz {:+.1}, the whole {:+.1}. Its hat strip alone: 1 to 8 kHz {:+.1} dB, the whole {:+.1}",
         was.len(), told, sb[0] - sa[0], sb[1] - sa[1], sb[4] - sa[4], hb[1] - ha[1], hb[4] - ha[4]
@@ -659,7 +666,7 @@ fn the_retrofit_is_light_and_says_what_it_did() {
     let (was, _) = perf("club 128", 0, 96, &[("x_machine_perc", 0.0)]);
     let (is, _) = perf("club 128", 0, 96, &[]);
     let kinds: Vec<usize> = [0.0f32, 1.0, 2.0].iter().map(|k| is.iter().filter(|x| x.0 == voice::MPERC && x.2[np::KIND] == *k).count()).collect();
-    let (pa, pb) = (colours(&solo("club 128", "perc", &[("x_machine_perc", 0.0)])), colours(&solo("club 128", "perc", &[])));
+    let (pa, pb) = (heard[8], heard[9]);
     println!(
         "ninety-six bars of club 128: {} hits of the machine percussion ({:?} cowbell, clave, toms); every other voice has the {} notes it had. Its hand drums' strip alone: 160 Hz to 1 kHz {:+.1} dB, 1 to 8 kHz {:+.1}, the whole {:+.1}; under 160 Hz it has {:.1} dB, where the strip has {:.1} in all",
         count(&is, voice::MPERC), kinds, was.len(), pb[0] - pa[0], pb[1] - pa[1], pb[4] - pa[4], pb[2], pb[4]

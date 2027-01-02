@@ -293,13 +293,12 @@ fn more_chords_and_none_diminished() {
 #[test]
 fn the_sub_and_the_ceiling_hold_with_all_of_it_up() {
     let all: [(&str, f64); 6] = [("x_bass_unlock", 1.0), ("x_bass_notes", 1.0), ("x_bass_turn", 1.0), ("x_chords_more", 1.0), ("feel_restless", 1.0), ("x_switch", 1.0)];
-    for preset in ["techno", "dub plate"] {
-        let rest = crate::creative::take(preset, &[], true, 24.0, 24.0, 48000.0);
-        let full = crate::creative::take(preset, &all, true, 24.0, 24.0, 48000.0);
+    crate::par(&["techno", "dub plate"], |&preset| {
+        let (rest, full) = crate::both(|| crate::creative::take(preset, &[], true, 24.0, 24.0, 48000.0), || crate::creative::take(preset, &all, true, 24.0, 24.0, 48000.0));
         println!("{}: under 100 Hz {:.2} dB ({:.2} at rest), under 25 Hz {:.1} ({:.1}), peak {:.2}, after Stop {:.1}", preset, full.0, rest.0, full.1, rest.1, full.2, full.3);
         assert!(full.0 <= rest.0 + 1.5, "{}: {:.2} dB under 100 Hz, {:.2} at rest", preset, full.0, rest.0);
         assert!(full.1 <= rest.1 + 1.5 || full.1 < -60.0, "{}: {:.1} dB under 25 Hz, {:.1} at rest", preset, full.1, rest.1);
         assert!(full.2 <= spacedub_core::safety::LIM_DB + 0.01, "{}: peak {:.2}", preset, full.2);
         assert!(full.3 < -60.0 || full.3 <= rest.3 + 3.0, "{}: {:.1} dB after Stop ({:.1} at rest)", preset, full.3, rest.3);
-    }
+    });
 }
