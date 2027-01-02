@@ -1,14 +1,13 @@
-// The visualizer's worlds in a real browser, on the harness
+// The visualizer's world (the Optical Desk) in a real browser, on the harness
 // (panel/static/viz/dev.html: the fixture score, no engine, no sound, so
 // no build is needed first).
 //
 //   node web/test/viz-harness.mjs
 //   SHOTS=folder   keeps pictures of what it saw
-//   ONLY=desk      the Optical Desk's section alone
 //
 // Headless Chrome with its sound switched off and WebGL drawn in software,
 // through the DevTools protocol. It looks at what cannot be seen from
-// Node: that every shader of the Wells compiles, what is drawn at what
+// Node: that every shader compiles, what is drawn at what
 // size, a change of quality made live (down and back up, the picture
 // kept), a lost context coming back, reduced motion, a phone held
 // upright, and that dispose leaves nothing.
@@ -125,7 +124,7 @@ if (process.env.STILLS) {
     await frames(+(process.env.FRAMES || 95));
     await js(`await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return true;`);
     await shot(name);
-    if (process.env.SAY) { const s = await stats(); console.log(`${name}: ${s.world} ${s.flowScene} form ${s.form == null ? '-' : s.form.toFixed(2)} "${s.mood}" bar ${(await js('return window.viz.fs.barF;')).toFixed(1)}`); }
+    if (process.env.SAY) { const s = await stats(); console.log(`${name}: ${s.world} "${s.mood}" bar ${(await js('return window.viz.fs.barF;')).toFixed(1)}`); }
     if (errors.length) console.log(name + ': ' + errors.slice(0, 3).join(' | '));
   }
   ws.close(); chrome.kill(); server.close();
@@ -155,152 +154,16 @@ if (process.env.PERF) {
   try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) {}
   process.exit(0);
 }
-// ONLY=desk: the Optical Desk's section and nothing else (a few minutes, not twenty).
-const only = process.env.ONLY || '';
 try {
   await size(960, 540);
   let s, l;
-  if (!only) {
-
-  // ---- the tide: it compiles, and is drawn once at the screen's pixels ----
-  await open('world=gravity_tide&preset=dubstep&bar=18.55&tier=2&stats=1');
-  await frames(100);
-  let s = await stats();
-  console.log(`      (software: a frame here is about ${s.p50.toFixed(0)} ms, ${s.stalls} over a quarter second)`);
-  check(errors.length === 0, 'the tide loads and every shader compiles', errors.slice(0, 2).join(' | '));
-  check(s.world === 'gravity_tide' && s.direct && s.scene[0] === s.out[0] && s.scene[1] === s.out[1], 'it is drawn at the pixels it is shown at', `${s.scene.join('x')} for ${s.out.join('x')}`);
-  check(s.field && s.field[0] === 768 && s.field[1] === 384, 'its canvas is 768 by 384 at the top tier', s.field && s.field.join('x'));
-  check(s.looks[0] === 'Clear' && s.lookMix === 0, 'no look is laid on it until one is chosen');
-  check(s.calls > 0 && s.calls <= 11, 'a frame of it is at most eleven draws (the old painted one was thirteen)', `${s.calls}`);
-  let l = await lit();
-  check(l.max > 60 && l.mean > 2 && l.mean < 90, 'there is a picture, and most of it is dark', `mean ${l.mean.toFixed(1)}, brightest ${l.max.toFixed(0)} of 255`);
-  await shot('tide');
-
-  // ---- quality, live: down, and back up, the same world throughout ----
-  const before = await js(`window.__w = window.viz.world; window.__p = window.viz.info().programs; return window.viz.info().programs;`);
-  await js(`window.viz.setTier(0); return true;`);
-  await sleep(600);
-  s = await stats();
-  check(s.tier === 'LOW' && s.field[0] === 512 && s.field[1] === 256, 'LOW: the canvas is smaller, at once', `${s.field.join('x')}, out ${s.out.join('x')}`);
-  l = await lit();
-  check(l.max > 60, 'and its picture was kept', `brightest ${l.max.toFixed(0)}`);
-  await js(`window.viz.setTier(2); return true;`);
-  await sleep(600);
-  s = await stats();
-  const after = await js(`return window.viz.info().programs;`);
-  check(s.tier === 'HIGH' && s.field[0] === 768 && after === before && await js(`return window.viz.ready;`), 'HIGH again, with no shader compiled and no reload', `${after} programs before and after, ${s.tier}, ${s.field.join('x')}`);
-  check(errors.length === 0, 'and no error on the way', errors.slice(0, 2).join(' | '));
-
-  // ---- a lost context comes back ----
-  await js(`const gl = document.querySelector('canvas').getContext('webgl2'); window.__lose = gl.getExtension('WEBGL_lose_context'); window.__lose.loseContext(); return true;`);
-  await sleep(500);
-  errors.length = 0;
-  await js(`window.__lose.restoreContext(); return true;`);
-  await sleep(2500);
-  l = await lit();
-  check(l.max > 60, 'after a lost context the picture is back', `brightest ${l.max.toFixed(0)}` + (errors.length ? ' | ' + errors[0] : ''));
-
-  // ---- the moments the score is about, each a picture and no error ----
-  for (const [name, q] of [['kick', 'bar=17.03'], ['build', 'bar=31.9'], ['return', 'bar=32.15'], ['fake', 'bar=44.08'], ['real', 'bar=44.58'], ['throw', 'bar=10.6'], ['wash', 'bar=66'], ['grey', 'bar=33&gray=1']]) {
-    await open(`world=gravity_tide&preset=dubstep&tier=1&${q}`);
-    await frames(95);
-    l = await lit();
-    check(errors.length === 0 && l.max > 25, `the tide at the ${name}`, `mean ${l.mean.toFixed(1)}, brightest ${l.max.toFixed(0)}` + (errors.length ? ' | ' + errors[0] : ''));
-    await shot('tide-' + name);
-  }
-  // Three presets, in grey: not the same picture.
-  const greys = [];
-  for (const p of ['deep+140', 'grime+hook', 'dubstep+wobble']) {
-    await open(`world=gravity_tide&preset=${p}&tier=1&bar=20&gray=1`);
-    await frames(95);
-    greys.push((await lit()).mean);
-    await shot('tide-grey-' + p.replace('+', '-'));
-  }
-  check(errors.length === 0 && new Set(greys.map(g => g.toFixed(1))).size === 3, 'three presets of the family are three pictures, without colour', greys.map(g => g.toFixed(1)).join(', '));
-
-  // ---- a look chosen by hand is still laid on it ----
-  await open('world=gravity_tide&preset=dubstep&bar=18.55&tier=1&look=2');
-  await frames(95);
-  s = await stats();
-  check(s.looks[0] === 'Oil' && errors.length === 0, 'a look chosen by hand is laid on it', s.looks[0] + ', ' + s.calls + ' draws');
-  await shot('tide-oil');
-
-  // ---- reduced motion, a phone upright, and the knobs ----
-  await open('world=gravity_tide&preset=dubstep&bar=17.03&tier=1&reduced=1');
-  await frames(95);
-  l = await lit();
-  check(errors.length === 0 && l.max > 40, 'with reduced motion it draws', `brightest ${l.max.toFixed(0)}`);
-  await size(390, 844, 2, true);
-  await open('world=gravity_tide&preset=dubstep&bar=18.55&tier=1&soft=0.9&motion=0.4&detail=1.4&pin=1');
-  await frames(95);
-  s = await stats(); l = await lit();
-  check(errors.length === 0 && l.max > 40 && s.out[1] > s.out[0], 'a phone held upright, with the three dials moved and the composition pinned', `${s.out.join('x')}, brightest ${l.max.toFixed(0)}`);
-  await shot('tide-phone');
-  await size(960, 540);
-
-  // ---- Flow: a field of colour, a lens, and fewer pixels with nothing rebuilt ----
-  await open('world=flow&preset=dubstep&bar=6&tier=2&form=0');
-  await frames(95);
-  s = await stats(); l = await lit();
-  check(errors.length === 0 && s.world === 'flow' && s.direct, 'Flow loads and its shader compiles', errors.slice(0, 2).join(' | '));
-  check(s.calls > 0 && s.calls <= 10 && s.fieldSteps === 0, 'it keeps no canvas: no step of one, and a frame is at most ten draws', `${s.calls} draws, ${s.fieldSteps} steps`);
-  check(l.mean > 35 && l.mean < 140 && l.max < 250, 'as a field the whole frame is colour, and nothing glares', `mean ${l.mean.toFixed(1)}, brightest ${l.max.toFixed(0)} of 255`);
-  await shot('flow-field');
-  const progs = await js(`return window.viz.info().programs;`);
-  await open('world=flow&preset=dubstep&bar=36.3&tier=2&form=1&scale=0.6');
-  await frames(95);
-  s = await stats(); l = await lit();
-  check(errors.length === 0 && s.drawn_at[0] < s.scene[0] * 0.65 && s.scene[0] === s.out[0], 'drawn into a part of its buffer, the buffer as it was', `${s.drawn_at.join('x')} of ${s.scene.join('x')}`);
-  check(l.mean > 25 && l.max > 120 && await js(`return window.viz.info().programs;`) === progs, 'and the lens is a picture, with the same shaders', `mean ${l.mean.toFixed(1)}, brightest ${l.max.toFixed(0)}`);
-  await shot('flow-lens');
-  for (const [name, q] of [['kick', 'bar=17.03'], ['return', 'bar=32.1'], ['fake', 'bar=44.08'], ['wash', 'bar=66'], ['reduced', 'bar=17.03&reduced=1']]) {
-    await open(`world=flow&preset=dubstep&tier=1&${q}`);
-    await frames(95);
-    l = await lit();
-    check(errors.length === 0 && l.mean > 20, `Flow at the ${name}`, `mean ${l.mean.toFixed(1)}, brightest ${l.max.toFixed(0)}` + (errors.length ? ' | ' + errors[0] : ''));
-    await shot('flow-' + name);
-  }
-  // ---- Flow's scenes: each compiles and is a picture, and at form 0 they are all the field ----
-  const fields = [];
-  for (const id of ['lens', 'mirage', 'canopy', 'bloom', 'veils', 'glass', 'nave', 'zion', 'ferro']) {
-    await open(`world=flow_${id}&preset=dubstep&bar=36.3&tier=1&form=1`);
-    await frames(95);
-    s = await stats(); l = await lit();
-    check(errors.length === 0 && s.flowScene === id && l.mean > 20 && l.max < 252, `the scene "${id}" compiles and is a picture`, `mean ${l.mean.toFixed(1)}, brightest ${l.max.toFixed(0)}` + (errors.length ? ' | ' + errors[0] : ''));
-    await shot('flow-' + id);
-    await open(`world=flow_${id}&preset=dubstep&bar=20&tier=1&form=0`);
-    await frames(95);
-    fields.push((await lit()).mean);
-  }
-  check(Math.max(...fields) - Math.min(...fields) < 0.5, 'with no form every scene is the same field (so one is changed for another there, unseen)', fields.map(x => x.toFixed(1)).join(' '));
-  // The journey: played through the breakdown, another scene is in view
-  // after it, with no error and no world loaded.
-  await open('world=flow&preset=dubstep&bar=22&tier=1&play=1&hz=60');
-  await frames(30);
-  const sc0 = (await stats()).flowScene;
-  await frames(1300);
-  s = await stats(); l = await lit();
-  check(errors.length === 0 && s.world === 'flow' && s.flowScene !== sc0 && l.mean > 15, 'the journey changes its scene at the breakdown, in the same world', `${sc0} then ${s.flowScene}` + (errors.length ? ' | ' + errors[0] : ''));
-  await open('world=flow&preset=dubstep&bar=36.3&tier=1&form=1&move=veils');
-  await frames(95);
-  check((await stats()).flowScene === 'veils', 'and the harness can hold it on one scene (?move=)');
-  await size(390, 844, 2, true);
-  await open('world=flow&preset=dubstep&bar=36.3&tier=1&form=1');
-  await frames(95);
-  s = await stats(); l = await lit();
-  check(errors.length === 0 && l.mean > 20 && s.out[1] > s.out[0], 'Flow on a phone held upright', `${s.out.join('x')}, mean ${l.mean.toFixed(1)}`);
-  await shot('flow-phone');
-  await size(960, 540);
-
-  }
   // ---- the Optical Desk: a plate painted from the track, a wet return, one transformation a channel ----
-  if (!only || only === 'desk') {
   // (The hats as they stood when these were written: combo, and the third pass's sizes. What the Lab rests at is Eli's to move.)
   const DESK = 'world=optical_desk&preset=dubstep&hatMode=combo&hatGain=1.25&hatWarp=1.2&hatChroma=1.3&hatSpread=1&hatShiver=0.75&hatOpen=1.5';
   await open(DESK + '&bar=18.55&tier=2&stats=1');
   await frames(100);
   s = await stats(); l = await lit();
-  check(errors.length === 0 && s.world === 'optical_desk' && s.direct, 'the Optical Desk loads and every shader compiles', errors.slice(0, 2).join(' | '));
+  check(errors.length === 0 && s.world === 'optical_desk', 'the Optical Desk loads and every shader compiles', errors.slice(0, 2).join(' | '));
   check(s.field && s.field[0] === 640 && s.field[1] === 360, 'its wet return is 640 by 360', s.field && s.field.join('x'));
   check(s.calls > 0 && s.calls <= 13 && s.looks[0] === 'Clear', 'a frame of it is at most thirteen draws (the sparks and shards are one), and no look is laid on it until one is chosen', `${s.calls} draws`);
   check(l.mean > 30 && l.mean < 150 && l.max < 252, 'the whole frame is colour, never black and nothing glaring', `mean ${l.mean.toFixed(1)}, brightest ${l.max.toFixed(0)} of 255`);
@@ -337,7 +200,7 @@ try {
     const t = new T.DataTexture(d, 64, 64); t.magFilter = T.LinearFilter; t.minFilter = T.LinearFilter; t.needsUpdate = true; window.viz.setPlate(t); return true;`);
   await sleep(2500);
   s = await stats(); l = await lit();
-  check(errors.length === 0 && s.flowScene === 'external' && l.mean > 20, 'a picture from outside can be its plate', `mean ${l.mean.toFixed(1)}` + (errors.length ? ' | ' + errors[0] : ''));
+  check(errors.length === 0 && s.plate === 'external' && l.mean > 20, 'a picture from outside can be its plate', `mean ${l.mean.toFixed(1)}` + (errors.length ? ' | ' + errors[0] : ''));
   for (const [name, q] of [['kick', 'bar=17.03'], ['throw', 'bar=10.6'], ['breath', 'bar=31.9'], ['return', 'bar=32.12'], ['fake', 'bar=44.05'], ['real', 'bar=44.58'], ['wash', 'bar=66'], ['reduced', 'bar=17.03&reduced=1']]) {
     await open(`${DESK}&tier=1&${q}`);
     await frames(95);
@@ -525,38 +388,16 @@ try {
   await shot('desk-phone');
   await size(960, 540);
 
-  }
-  if (!only) {
-  // ---- the other two Wells still stand ----
-  await open('world=gravity_light&preset=dubstep&bar=33&tier=2');
-  await frames(95);
-  s = await stats(); l = await lit();
-  check(errors.length === 0 && s.painted && !s.direct && l.max > 40, 'the painted Well draws', `out ${s.out.join('x')}, world ${s.scene.join('x')}, brightest ${l.max.toFixed(0)}`);
-  await js(`window.viz.setTier(0); return true;`);
-  await sleep(500);
-  s = await stats();
-  check(s.field[0] === 768 && errors.length === 0, 'and its canvas follows a change of quality', s.field.join('x'));
-  await open('world=gravity_well&preset=dubstep&bar=33&tier=2');
-  await frames(95);
-  s = await stats(); l = await lit();
-  check(errors.length === 0 && !s.painted && s.holeSteps === 56 && l.max > 40, 'the Well of solid things draws', `${s.holeSteps} steps, msaa ${s.samples}`);
-  await js(`window.viz.setTier(0); return true;`);
-  await until(`window.viz.ready && window.viz.stats().holeSteps === 24`, 30000, 'the Well rebuilt for LOW');
-  await sleep(800);
-  l = await lit();
-  check(errors.length === 0 && l.max > 40, 'and a change of quality rebuilds it for its tier (its steps and its counts too)', `24 steps, brightest ${l.max.toFixed(0)}`);
-
   // ---- what the harness can leave out ----
-  await open('world=gravity_tide&preset=dubstep&bar=18.55&tier=1&off=bloom,field,slice');
+  await open(`${DESK}&bar=18.55&tier=1&off=bloom,field,slice`);
   await frames(95);
   s = await stats();
-  check(errors.length === 0 && s.fieldSteps === 0 && s.calls <= 6, 'stages can be left out one at a time', `${s.calls} draws without the glow and the canvas`);
-  await open('world=gravity_tide&preset=dubstep&bar=18.55&tier=1&off=raw');
+  check(errors.length === 0 && s.fieldSteps === 0 && s.calls <= 8, 'stages can be left out one at a time', `${s.calls} draws without the glow and the canvas`);
+  await open(`${DESK}&bar=18.55&tier=1&off=raw`);
   await frames(95);
   l = await lit();
   check(errors.length === 0 && l.max > 40, 'and the world shown with nothing of the optics');
 
-  }
   // ---- dispose ----
   await js(`window.viz.dispose(); return true;`);
   check(await js(`return !document.querySelector('canvas');`), 'dispose leaves no canvas');

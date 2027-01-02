@@ -4,7 +4,7 @@
 // web/app/index.html), like board.js.
 //
 // This file is small and always loaded. Everything that draws (Three.js,
-// the director, the worlds: viz/) is imported when the layer is opened
+// the director, the world: viz/) is imported when the layer is opened
 // and let go of when it is shut: closed, there is no canvas, no WebGL
 // context and no frame loop, and the engine makes no score.
 //
@@ -117,12 +117,12 @@ function metersOn(on) {
 
 // ---- the layer ----
 let isOpen = false, gen = 0, root = null, engine = null, lib = null, bar = null, hideT = 0, wake = null, poll = 0, focusWas = null, worldKey = '';
-let pin = 'auto', lookPin = 'auto', softPin = 0.5, motionPin = 1, detailPin = 1, compPin = false, sparkPin = 'off', lab = null, labStored = null;
+let lookPin = 'auto', softPin = 0.5, motionPin = 1, detailPin = 1, compPin = false, sparkPin = 'off', lab = null, labStored = null;
 // The Lab (viz/lab.js, viz/labui.js): the Optical Desk's tuning drawer. Its values are kept here and given to the
 // engine when it starts, whether or not the drawer is ever opened; /?vizlab opens it with the visualizer.
 const LAB_KEY = 'sd_viz_lab_v3', LAB_OPEN = /[?&]vizlab(=1|&|$)/.test(location.search);
 const STATS = /[?&]vizstats(=1|&|$)/.test(location.search);
-try { pin = localStorage.getItem('sd_viz_world') || 'auto'; lookPin = localStorage.getItem('sd_viz_look') || 'auto'; const sv = localStorage.getItem('sd_viz_soft2'); if (sv !== null && isFinite(+sv)) softPin = +sv;
+try { lookPin = localStorage.getItem('sd_viz_look') || 'auto'; const sv = localStorage.getItem('sd_viz_soft2'); if (sv !== null && isFinite(+sv)) softPin = +sv;
   const mv = localStorage.getItem('sd_viz_motion'), dv = localStorage.getItem('sd_viz_detail');
   if (mv !== null && isFinite(+mv)) motionPin = +mv; if (dv !== null && isFinite(+dv)) detailPin = +dv;
   // (His best look had nothing floating over it: the sparks are off until chosen. A new name, so the old choice is not kept.)
@@ -171,8 +171,8 @@ async function wakeLock(mine) {
 const onVis = () => { if (isOpen && !document.hidden) wakeLock(gen); };
 const playing = () => !!(st.band && st.band.playing);
 
-// Which world, and whose colours: the pinned one, or the loaded preset's;
-// with the station on, its day turning into its night.
+// Whose colours and whose genre: the loaded preset's; with the station
+// on, its day turning into its night. The world is the Optical Desk.
 function choose() {
   if (!lib || !engine) return;
   const P = lib.presets, seed = scoreShown ? scoreShown.seed : 1, stn = st.station || {};
@@ -182,9 +182,7 @@ function choose() {
     const a = P.signatureOf(stn.day, inputs.desk, seed), b = P.signatureOf(stn.night, inputs.desk, seed), mix = Math.max(0, Math.min(1, +stn.mix || 0));
     sig = a.world === b.world ? P.mixSignatures(a, b, Math.round(mix * 50) / 50) : mix < 0.5 ? a : b;
   }
-  // (Auto is Flow for every preset: the preset's genre, which is the world
-  // it used to have, leans Flow's moods and scenes.)
-  const id = pin !== 'auto' ? pin : 'flow';
+  const id = P.WORLDS[0].id;
   const key = id + '|' + sig.world + '|' + sig.bg + sig.primary + sig.accent + '|' + (sig.mix || 0) + '|' + sig.twist;
   if (key === worldKey) return;
   worldKey = key;
@@ -204,7 +202,7 @@ function tick() {
   if (ms && engine && engine.webgl) {
     // The middle frame and the slow one in twenty, and the share that came late.
     const s = engine.stats();
-    ms.textContent = s.tier + (s.direct ? ' ' + Math.round(100 * s.scale) + '%' : '') + ' ' + s.p50.toFixed(1) + '/' + s.p95.toFixed(1) + ' ms ' + (100 * s.missedShare).toFixed(1) + '% late';
+    ms.textContent = s.tier + ' ' + Math.round(100 * s.scale) + '% ' + s.p50.toFixed(1) + '/' + s.p95.toFixed(1) + ' ms ' + (100 * s.missedShare).toFixed(1) + '% late';
     const box = document.getElementById('vizStats');
     if (box) box.textContent = engine.statsText();
   }
@@ -276,14 +274,11 @@ async function open() {
     const [eng, presets] = await Promise.all([import('./viz/engine.js'), import('./viz/presets.js')]);
     if (mine !== gen || !isOpen) return;                    // shut while it loaded
     lib = { presets };
-    sel.appendChild(new Option('Auto (Flow, by the genre)', 'auto'));
     for (const w of presets.WORLDS) sel.appendChild(new Option(w.name, w.id));
-    sel.value = pin; if (sel.value !== pin) { pin = 'auto'; sel.value = 'auto'; }
-    sel.onchange = () => { pin = sel.value; try { localStorage.setItem('sd_viz_world', pin); } catch (e) {} worldKey = ''; choose(); sel.blur(); };
     const q = new URLSearchParams(location.search);
     const e = await eng.createEngine(root, source, { stats: STATS, forceFallback: q.get('vizfallback') === '1', tier: q.has('viztier') ? +q.get('viztier') : undefined, maxTier: q.has('viztier') ? +q.get('viztier') : undefined });
     if (mine !== gen || !isOpen) { e.dispose(); return; }   // a late engine is nobody's: let go of it
-    lsel.appendChild(new Option('Looks: each in turn', 'auto'));
+    lsel.appendChild(new Option('Look: none', 'auto'));
     e.looks.forEach((n, i) => lsel.appendChild(new Option(n, String(i))));
     lsel.value = lookPin; if (lsel.value !== lookPin) { lookPin = 'auto'; lsel.value = 'auto'; }
     const setLook = () => e.setLook(lookPin === 'auto' ? -1 : +lookPin);

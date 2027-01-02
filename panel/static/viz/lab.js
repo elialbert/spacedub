@@ -18,7 +18,7 @@ export const LAB_GROUPS = [
 export const HAT_MODES = ['prism', 'mercury', 'glass', 'shards', 'combo', 'off'];
 export const FLOW_TOPOS = ['drift', 'vortex', 'radial', 'cross', 'kaleido'];
 export const FLOW_NAMES = { drift: 'Marbling drift', vortex: 'Twin vortex', radial: 'Radial upwelling', cross: 'Cross-tide', kaleido: 'Kaleido-fold' };
-// (The sixteen moods of worlds/11_flow.js, MOODS, in its order.)
+// (The sixteen moods of viz/moods.js, MOODS, in its order.)
 export const PALETTES = ['Saffron and indigo', 'Velvet dusk', 'Biolume reef', 'Copper lagoon', 'Rose and obsidian', 'Polar aurora', 'Moss and honey', 'Volcanic plum', 'Glacial apricot', 'Smoked emerald',
   'Twilight terracotta', 'Abyssal amethyst', 'Solar crimson', 'Midnight mint', 'Mercury violet', 'Ember and teal'];
 export const KICK_MODES = ['ring', 'bodies', 'both'];

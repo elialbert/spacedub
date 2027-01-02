@@ -109,7 +109,7 @@
 // at a return); nothing is stepped, nothing is allocated in update().
 import * as THREE from '../three.js';
 import { KICK, SNARE, HAT, CHORD, ECHO, BASS, tail } from '../director.js';
-import { MOODS, LEAN } from './11_flow.js';
+import { MOODS, LEAN } from '../moods.js';
 import { labDefaults, LAB_CHANNELS, FLOW_TOPOS } from '../lab.js';
 
 const ASP = 16 / 9, TAU = Math.PI * 2;
@@ -2102,4 +2102,4 @@ function create() {
 
 // direct: drawn once, at the pixels it is shown at. steady: the glass does
 // not pump for it. looks: plain until one is chosen.
-export default { id: 'optical_desk', name: 'Optical Desk', genre: 'All', painted: true, direct: true, steady: true, looks: 'clear', create };
+export default { id: 'optical_desk', name: 'Optical Desk', genre: 'All', create };

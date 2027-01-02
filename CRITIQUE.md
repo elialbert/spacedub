@@ -1,5 +1,7 @@
 # Gravity Well needs a foreground
 
+> **Of worlds that were removed on 2027-01-02 (`VISUALIZER_SPEC.md`, section 15). Kept as the record.**
+
 Review of `visualizer` at `8a9dc1a`. The painted prototype landed in `3e8be73`. Paths below are relative to `panel/static/viz/` unless otherwise stated.
 
 **Build one new shot before converting another world.** Keep the original Well's sense of looking across something enormous toward a hole in space. Keep the painted Well's ability to leave a mark that travels. Give each musical attack a shape that is visible immediately, before it becomes part of the wash. Spend the sharpest pixels on that shape and on the surface it displaces.

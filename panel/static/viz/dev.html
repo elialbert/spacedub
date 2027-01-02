@@ -6,13 +6,13 @@
                       played INTO that moment over ?frames=90 frames of
                       1/?hz=60 s each and then truly held: time stops, so
                       nothing is laid down and nothing drifts, and two
-                      worlds asked for the same bar have the same past.
+                      pictures asked for the same bar have the same past.
                       "." plays one frame more, "," ten.
      ?play=1          runs from the bar in real time (with ?hz=, in frames
                       of that length whatever the display does)
      ?hold=soft       the old hold: the playhead stopped and time running
      ?stop=1          the band stopped (standby)
-     ?preset=NAME ?world=ID (test_card too) ?look=0..5 ?tier=0..2 (locked there)
+     ?preset=NAME ?look=0..5 ?tier=0..2 (locked there)
      ?soft= ?motion= ?detail= (0..1, 0..1.5, 0..1.5) ?pin=1 ?gray=1
      ?spark=mix|motes|bokeh|petals|off   what the Optical Desk floats over itself (off, unless asked)
      ?lab=1           the Optical Desk's Lab drawer, open (viz/labui.js)
@@ -23,20 +23,17 @@
      ?tone=1          a tune for the page to hear (there is no sound here): one tone
                       stepping up and down five notes, a note every two steps, so that
                       what goes by the heard pitch (fs.audio) can be seen
-     ?form=0..1       Flow held as a field (0) or a form (1)
-     ?move=ID         Flow's journey held on one scene (lens mirage canopy
-                      bloom veils glass nave zion ferro); world=flow_ID is
-                      that scene as a world of its own
-     ?genre=ID        the old world whose genre leans Flow (zion_orbital...)
-     ?world=optical_desk  the Optical Desk; ?seed=N is another track, so
-                      another plate (with ?genre= or ?preset= leaning it)
+     ?genre=ID        the genre that leans the plate's moods (zion_orbital ...: presets.js)
+     ?seed=N          another track, so another plate
+     ?d.NAME=value    a dial of the desk, as the page would have it (?d.x_squelch=0.8)
+     ?m.NAME=level    a strip's meter, held there (?m.news=0.5)
      ?hats=open|busy  the fixture's hats with every other one open, or sixteenths with an open one each bar
      ?skel=onedrop|steppers|rockers ?mode=ionian|dorian|...   the fixture as another kind of track (the Desk's schools go by them)
-     ?scale=0.5..1    a direct world drawn at that share of each side
-     ?off=trail,bloom,raw,field,slice,msaa   one stage or several left out
+     ?scale=0.5..1    the world drawn at that share of each side
+     ?off=trail,bloom,raw,field,slice   one stage or several left out
      ?stats=1         what is drawn at what size, frame times, and the GPU's
                       time by group of passes where the browser gives it
-     ?roll=SECONDS (08b's past) ?fallback=1 ?reduced=1 ?ui=0 -->
+     ?fallback=1 ?reduced=1 ?ui=0 -->
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>spacedub visualizer harness</title>
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#root{position:fixed;inset:0}
@@ -65,7 +62,7 @@ let e = null;
 const time = () => {
   const w = performance.now(), real = w - wall;
   wall = w;
-  // (The frames owed are not spent on a world that is still loading: a
+  // (The frames owed are not spent on the world while it is still loading: a
   // still has the same past however long the shaders took.)
   if (!e || !e.ready) return clock;
   if (playing) clock += fixed ? 1000 / hz : real;
@@ -81,8 +78,8 @@ const tone = q.get('tone') !== '1' ? null : { fftSize: 2048, frequencyBinCount: 
 const inp = { desk: { x_versions: num('versions', 1) }, cond: {}, meters: null, strips: null, analyser: tone };
 const source = { now: () => ({ rel: relNow(), playing: q.get('stop') !== '1' }), inputs: () => inp };
 e = await createEngine(document.getElementById('root'), source, {
-  time, tier: q.has('tier') ? +q.get('tier') : undefined, lock: q.has('tier'), samples: off.includes('msaa') ? 0 : undefined, stats: q.get('stats') === '1',
-  forceFallback: q.get('fallback') === '1', look: q.has('look') ? +q.get('look') : undefined, reducedMotion: q.get('reduced') === '1', roll: q.has('roll') ? +q.get('roll') : undefined, scale: q.has('scale') ? +q.get('scale') : undefined });
+  time, tier: q.has('tier') ? +q.get('tier') : undefined, lock: q.has('tier'), stats: q.get('stats') === '1',
+  forceFallback: q.get('fallback') === '1', look: q.has('look') ? +q.get('look') : undefined, reducedMotion: q.get('reduced') === '1', scale: q.has('scale') ? +q.get('scale') : undefined });
 // A still begins as the band in full flight, not easing out of standby.
 e.fs.standby = q.get('stop') === '1' ? 1 : 0;
 { const o = {}; if (q.has('seed')) o.seed = +q.get('seed'); if (q.has('skel')) o.skeleton = q.get('skel'); if (q.has('mode')) o.mode = q.get('mode');
@@ -90,9 +87,8 @@ e.fs.standby = q.get('stop') === '1' ? 1 : 0;
     ? [Array.from({ length: 16 }, (_, i) => [i, i % 4 === 2 ? 0.7 : i === 14 ? 0.95 : 0.45, i === 14 ? 0.6 : 0.2])]
     : [[[2, 0.6, 0.2], [6, 0.7, 0.55], [10, 0.6, 0.2], [14, 0.7, 0.6]]] });
   e.setScore(Object.keys(o).length ? Object.assign({}, FIXTURE, o) : FIXTURE); }
-if (q.has('move')) e.knobs.move = q.get('move');
 if (q.has('genre')) sig.world = q.get('genre');
-e.setWorld(q.get('world') || sig.world, sig);
+e.setWorld('optical_desk', sig);
 window.viz = e;
 if (q.has('soft')) e.setSoft(+q.get('soft'));
 if (q.has('motion')) e.setMotion(+q.get('motion'));
@@ -109,7 +105,6 @@ for (const [k, v] of q) if (k.startsWith('d.')) inp.desk[k.slice(2)] = +v;
     for (const [k, x] of ms) { const i = STRIPS.indexOf(k.slice(2)); if (i >= 0) v[6 + i] = +x; }
     inp.strips = STRIPS; const tick = () => { inp.meters = v.slice(); }; tick(); setInterval(tick, 100); } }
 if (q.get('lab') === '1') { const { createLab } = await import('./labui.js'); window.lab = createLab(document.getElementById('root'), e, { store: 'sd_viz_lab_dev', fromUrl: true }); window.lab.open(); }
-if (q.has('form')) e.knobs.form = +q.get('form');
 if (q.get('gray') === '1') e.setGray(true);
 for (const k of ['trail', 'bloom', 'raw']) if (off.includes(k)) e.bypass[k] = true;
 for (const k of ['field', 'slice']) if (off.includes(k)) e.debug[k] = false;

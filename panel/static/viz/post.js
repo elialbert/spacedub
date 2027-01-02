@@ -1,26 +1,18 @@
-// The optics: every world is drawn into a half-float target, and the
+// The optics: the world is drawn into a half-float target, and the
 // picture the eye gets is made from that and from softer copies of it.
 // Everything before the last pass is linear light.
 //
-//   scene (multisampled)
-//     -> soft1 (half size), soft2 (quarter), soft3 (eighth), soft4 (sixteenth): the picture,
-//        out of focus by degrees
-//     -> bloom: what is bright in soft2, down and back up
-//     -> trail (half size, kept from frame to frame): light that lingers
+//   the world's picture (`flat`, drawn by viz/canvas.js at the pixels it is shown at)
+//     -> soft1 (half size), soft2 (quarter), soft3 (eighth): the picture, out of focus by degrees
+//     -> bloom: what is bright in soft3, down and back up
+//     -> trail (half size, kept from frame to frame): light that lingers, for the looks that show one
 //     -> out: the look, tone-mapped and converted for the display, once
 //
-// Two things in the last pass are for Eli's eye (2027-01-01: "still
-// seeing hard lines here and there; they really don't work well", and
-// "overlay effects on top ... like a watercolor filter"):
-//   - nothing on the glass changes steeply (`base`, below): a hard edge
-//     or a line cannot reach the screen, whatever a world draws;
-//   - LOOKS, drawn over any world and faded from one to the next.
-//
-// A world that keeps its own softness and its own memory says `direct`
-// (engine.js): its picture goes to the last pass as it was drawn, at the
-// pixels it was drawn at, with the rule against steepness left off, and
-// only the passes the look in use reads are run (the glow's, and a
-// trail for the looks that show one).
+// The world keeps its own softness and its own memory: its picture goes
+// to the last pass as it was drawn, and only the passes the look in use
+// reads are run. LOOKS are drawn over it when one is chosen, and faded
+// from one to the next (Eli, 2027-01-01: "overlay effects on top ... like
+// a watercolor filter"); Clear lays nothing on it.
 //
 // No example passes from Three.js: a triangle and five small shaders.
 import * as THREE from './three.js';
@@ -73,33 +65,15 @@ void main(){
 }`;
 
 const OUT = `precision highp float; varying vec2 vUv;
-uniform sampler2D tScene, tSoft1, tSoft2, tSoft3, tSoft4, tBloom, tTrail; uniform vec2 uRes, uPart, uPartMax;
-uniform float uBloom, uExposure, uCA, uSag, uVignette, uGrain, uTime, uWarm, uSlice, uDrift, uFlow, uSoft, uLookMix, uDirect, uGray, uRaw;
+uniform sampler2D tScene, tSoft1, tSoft2, tSoft3, tBloom, tTrail; uniform vec2 uRes, uPart, uPartMax;
+uniform float uBloom, uExposure, uCA, uSag, uVignette, uGrain, uTime, uWarm, uSlice, uDrift, uFlow, uLookMix, uGray, uRaw;
 uniform int uLookA, uLookB;
 uniform vec3 uTintA, uTintB;
 ${NOISE}
 vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 float peak(vec3 c){ return max(c.r, max(c.g, c.b)); }
-// The rule no world can break: nothing on the glass changes steeply.
-// How steep the picture is round a place is read off its out-of-focus
-// copies (the scene against the quarter, the half against the eighth,
-// the quarter against the sixteenth), which see an edge from well to
-// either side of it; and there the place is given the coarse copies. So
-// a hard edge, or a line, comes out as a gradient a fiftieth of the
-// picture wide, whatever drew it; and
-// where nothing is steep (grain, a soft shading) the scene is untouched,
-// so the picture is not simply out of focus.
-vec3 base(vec2 uv){
-  vec3 s = texture2D(tScene, min(uv * uPart, uPartMax)).rgb;
-  if (uDirect > 0.5) return s;
-  vec3 b1 = texture2D(tSoft1, uv).rgb, b2 = texture2D(tSoft2, uv).rgb, b3 = texture2D(tSoft3, uv).rgb, b4 = texture2D(tSoft4, uv).rgb;
-  float n = 0.08 + peak(b4) * 0.55;
-  float steep = max(max(peak(abs(s - b2)), peak(abs(b1 - b3)) * 1.3), peak(abs(b2 - b4)) * 1.5) / n;
-  // The softness dial moves the bar, not only the amount: at its top a
-  // faint edge is an edge too.
-  float k = smoothstep(mix(0.30, 0.012, uSoft), mix(1.0, 0.10, uSoft), steep) * smoothstep(0.0, 0.08, uSoft);
-  return mix(s, mix(b3, b4, 0.5), k);
-}
+// The world's picture as it was drawn (into a part of its buffer, when frames were late).
+vec3 base(vec2 uv){ return texture2D(tScene, min(uv * uPart, uPartMax)).rgb; }
 vec3 look(int k, vec2 uv, vec2 p){
   if (k == 1) {
     // Watercolour: edges that wander, washes in steps, pigment pooled
@@ -150,8 +124,7 @@ vec3 look(int k, vec2 uv, vec2 p){
     // Ink trails: mostly the light that lingers.
     return base(uv) * 0.5 + texture2D(tTrail, uv).rgb * 1.15;
   }
-  if (uDirect > 0.5) return base(uv);
-  return base(uv) + texture2D(tTrail, uv).rgb * 0.12;
+  return base(uv);
 }
 void main(){
   vec2 uv = vUv, c = uv - 0.5;
@@ -192,16 +165,13 @@ void main(){
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-export function createPost(renderer, samples) {
+export function createPost(renderer) {
   const gl = renderer.getContext();
   const half = !!(renderer.capabilities.isWebGL2 && gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   const type = half ? THREE.HalfFloatType : THREE.UnsignedByteType;
-  const opt = depth => ({ type, format: THREE.RGBAFormat, depthBuffer: depth, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
-  const rt = () => new THREE.WebGLRenderTarget(2, 2, opt(false));
-  // The scene's own target is multisampled: the edges of things are the
-  // first place a picture looks cheap.
-  const scene = new THREE.WebGLRenderTarget(4, 4, Object.assign(opt(true), { samples: samples === undefined ? 4 : samples }));
-  const soft1 = rt(), soft2 = rt(), soft3 = rt(), soft4 = rt(), chain = [rt(), rt(), rt()], ups = [rt(), rt()], trail = [rt(), rt()];
+  const opt = () => ({ type, format: THREE.RGBAFormat, depthBuffer: false, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
+  const rt = () => new THREE.WebGLRenderTarget(2, 2, opt());
+  const soft1 = rt(), soft2 = rt(), soft3 = rt(), chain = [rt(), rt(), rt()], ups = [rt(), rt()], trail = [rt(), rt()];
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const tri = new THREE.BufferGeometry();
   tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -211,12 +181,12 @@ export function createPost(renderer, samples) {
   const mUp = mat(UP, { tSrc: { value: null }, tAdd: { value: null }, uTexel: { value: new THREE.Vector2() }, uMix: { value: 0.6 } });
   const mTrail = mat(TRAIL, { tNow: { value: soft1.texture }, tPrev: { value: null }, uKeep: { value: 0.9 }, uStep: { value: 1 }, uTintK: { value: 0.03 }, uFlow: { value: 0 }, uAspect: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) } });
   const U = {
-    tScene: { value: scene.texture }, tSoft1: { value: soft1.texture }, tSoft2: { value: soft2.texture }, tSoft3: { value: soft3.texture }, tSoft4: { value: soft4.texture }, tBloom: { value: null }, tTrail: { value: null },
+    tScene: { value: null }, tSoft1: { value: soft1.texture }, tSoft2: { value: soft2.texture }, tSoft3: { value: soft3.texture }, tBloom: { value: null }, tTrail: { value: null },
     uRes: { value: new THREE.Vector2() }, uPart: { value: new THREE.Vector2(1, 1) }, uPartMax: { value: new THREE.Vector2(1, 1) },
     uBloom: { value: 0.9 }, uExposure: { value: 1 }, uCA: { value: 0 }, uSag: { value: 0 }, uVignette: { value: 0.35 },
     uGrain: { value: 0.3 }, uTime: { value: 0 }, uWarm: { value: 0 }, uSlice: { value: 0 },
     uDrift: { value: 0.7 }, uFlow: { value: 0 }, uTintA: { value: new THREE.Color(1, 1, 1) }, uTintB: { value: new THREE.Color(1, 1, 1) },
-    uSoft: { value: 0.5 }, uDirect: { value: 0 }, uGray: { value: 0 }, uRaw: { value: 0 }, uLookA: { value: 0 }, uLookB: { value: 0 }, uLookMix: { value: 0 },
+    uGray: { value: 0 }, uRaw: { value: 0 }, uLookA: { value: 0 }, uLookB: { value: 0 }, uLookMix: { value: 0 },
   };
   const mOut = mat(OUT, U);
   const quad = new THREE.Mesh(tri, mDown);
@@ -224,7 +194,7 @@ export function createPost(renderer, samples) {
   const qs = new THREE.Scene(); qs.add(quad);
   const flat = rt();
   const black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true;
-  let levels = 3, W = 4, H = 4, flip = 0, fresh = true, painted = false;
+  let levels = 3, W = 4, H = 4, flip = 0, fresh = true;
   // How bright a place must be before the glow takes it (0.2, as every world has had it; the Optical Desk
   // asks for a high one, so that only its hottest crests glow and no veil lies over its middle tones).
   let bloomKnee = 0.2;
@@ -232,7 +202,7 @@ export function createPost(renderer, samples) {
   const bypass = { trail: false, bloom: false, raw: false };
   // The engine's stopwatch (engine.js): a name for the passes that follow.
   let mark = null;
-  const usesBase = k => k === 0 || k === 3 || k === 4 || k === 5, usesTrail = (k, direct) => k === 1 || k === 3 || k === 5 || (k === 0 && !direct);
+  const usesTrail = k => k === 1 || k === 3 || k === 5;
 
   function pass(material, src, dst) {
     quad.material = material;
@@ -245,13 +215,13 @@ export function createPost(renderer, samples) {
   }
 
   return {
-    uniforms: U, halfFloat: half, bypass, setMark(f) { mark = f; }, get samples() { return scene.samples; },
-    // w, h: the pixels a world is drawn at. ow, oh: the screen's.
+    uniforms: U, halfFloat: half, bypass, setMark(f) { mark = f; },
+    // w, h: the pixels the world is drawn at. ow, oh: the screen's.
     resize(w, h, bloomLevels, ow, oh) {
       W = Math.max(2, w | 0); H = Math.max(2, h | 0); levels = Math.max(1, Math.min(3, bloomLevels | 0));
       const sw = n => Math.max(2, W >> n), sh = n => Math.max(2, H >> n);
-      if (painted) { scene.setSize(4, 4); flat.setSize(W, H); } else { scene.setSize(W, H); flat.setSize(2, 2); }
-      soft1.setSize(sw(1), sh(1)); soft2.setSize(sw(2), sh(2)); soft3.setSize(sw(3), sh(3)); soft4.setSize(sw(4), sh(4));
+      flat.setSize(W, H);
+      soft1.setSize(sw(1), sh(1)); soft2.setSize(sw(2), sh(2)); soft3.setSize(sw(3), sh(3));
       trail[0].setSize(sw(1), sh(1)); trail[1].setSize(sw(1), sh(1));
       for (let i = 0; i < 3; i++) chain[i].setSize(sw(i + 3), sh(i + 3));
       for (let i = 0; i < 2; i++) ups[i].setSize(sw(i + 3), sh(i + 3));
@@ -259,35 +229,24 @@ export function createPost(renderer, samples) {
       mTrail.uniforms.uAspect.value = W / H;
       fresh = true; U.uPart.value.set(1, 1); U.uPartMax.value.set(1, 1);
     },
-    // time: seconds, for grain. dt: seconds since the last frame. flow:
-    // the music's own time (it slows with the tape), for what drifts.
-    render(world, camera, time, dt, flow) {
-      if (mark) mark('world');
-      renderer.setRenderTarget(scene);
-      renderer.clear();
-      renderer.render(world, camera);
-      this.finish(scene, time, dt, flow);
-    },
-    // A painted world (canvas.js) has no scene of things: it draws its
-    // picture into `flat`, which has no depth and one sample, and the
-    // scene's own target is put away while it does.
+    // The world (canvas.js) draws its picture into `flat`, which has no
+    // depth and one sample.
     get flat() { return flat; },
-    setPainted(on) { painted = !!on; this.resize(W, H, levels, U.uRes.value.x, U.uRes.value.y); },
-    setDirect(on) { U.uDirect.value = on ? 1 : 0; },
     setBloomKnee(v) { bloomKnee = v > 0.01 ? v : 0.01; },
     // The world was drawn into the lower left pw by ph pixels of its
     // buffer (the engine's way of drawing fewer pixels with nothing made
     // or thrown away): the passes that read it read that part.
     setPart(pw, ph) { U.uPart.value.set(pw / W, ph / H); U.uPartMax.value.set((pw - 0.5) / W, (ph - 0.5) / H); },
-    // Everything after the picture: `src` is the scene's target or `flat`.
+    // Everything after the picture. time: seconds, for grain. dt: seconds
+    // since the last frame. flow: the music's own time (it slows with the
+    // tape), for what drifts.
     finish(scene, time, dt, flow) {
       U.tScene.value = scene.texture;
       U.uRaw.value = bypass.raw ? 1 : 0; U.uTime.value = time;
       if (bypass.raw) { if (mark) mark('out'); pass(mOut, null, null); return; }
       // Only what the look in use reads is made.
-      const direct = U.uDirect.value > 0.5, a = U.uLookA.value, b = U.uLookB.value, mixing = U.uLookMix.value > 0.001;
-      const need4 = !direct && (usesBase(a) || (mixing && usesBase(b)));
-      const needTrail = !bypass.trail && (usesTrail(a, direct) || (mixing && usesTrail(b, direct)));
+      const a = U.uLookA.value, b = U.uLookB.value, mixing = U.uLookMix.value > 0.001;
+      const needTrail = !bypass.trail && (usesTrail(a) || (mixing && usesTrail(b)));
       if (mark) mark('soft');
       mDown.uniforms.uKnee.value = 0;
       mDown.uniforms.uPart.value.copy(U.uPart.value);
@@ -295,7 +254,6 @@ export function createPost(renderer, samples) {
       mDown.uniforms.uPart.value.set(1, 1);
       pass(mDown, soft1, soft2);
       pass(mDown, soft2, soft3);
-      if (need4) pass(mDown, soft3, soft4);
       let src = null;
       if (!bypass.bloom) {
         if (mark) mark('bloom');
@@ -326,7 +284,7 @@ export function createPost(renderer, samples) {
       pass(mOut, null, null);
     },
     dispose() {
-      [scene, flat, soft1, soft2, soft3, soft4, ...chain, ...ups, ...trail].forEach(t => t.dispose());
+      [flat, soft1, soft2, soft3, ...chain, ...ups, ...trail].forEach(t => t.dispose());
       black.dispose(); tri.dispose(); mDown.dispose(); mUp.dispose(); mTrail.dispose(); mOut.dispose();
     },
   };

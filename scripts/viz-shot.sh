@@ -6,9 +6,9 @@
 #   scripts/viz-shot.sh OUT.png "bar=31.8&preset=techno" [WIDTH,HEIGHT]
 #
 # The query is the harness's (the first lines of dev.html list it all):
-# bar, preset, world, tier, look, soft, motion, detail, gray, off, reduced.
+# bar, preset, tier, look, soft, motion, detail, gray, off, reduced.
 # The picture is played into the bar over 90 frames and then held, so two
-# worlds shot at one bar have the same past. The harness's own bar is
+# pictures shot at one bar have the same past. The harness's own bar is
 # hidden.
 #
 # It waits for the frames themselves (web/test/viz-harness.mjs, through

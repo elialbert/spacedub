@@ -1,5 +1,7 @@
 # Spacedub Visualizer — Track Plate & Optical Dub Desk Spec (Approach A)
 
+> **The first pass's spec, kept as the record. `11_flow.js`, which it names, was removed on 2027-01-02 (`VISUALIZER_SPEC.md`, section 15): the moods are in `panel/static/viz/moods.js`. What the Desk is now is `VISUALIZER_OPTICAL_DESK_V3_SPEC.md` and the header of `12_optical_desk.js`.**
+
 Status: **Built as a prototype, 2027-01-01** (`STATE.md` says how, what was measured, and where the build departs from this paper). Originally a **proposal / prototype spec** for a new selectable visualizer world (`12_optical_desk.js`, beside `Flow`), leaving all existing worlds untouched until Eli compares them in motion.
 
 ## 1. The Idea: An Optical Dub Mixing Desk

@@ -1,5 +1,7 @@
 # Keep the Tide. Fix the crest and the first 150 milliseconds.
 
+> **Of a world that was removed on 2027-01-02 (`VISUALIZER_SPEC.md`, section 15). Kept as the record.**
+
 Second review of `visualizer` at `a368ea4`, focused on Gravity Well (tide) in Chrome at HIGH. Source paths below are relative to `panel/static/viz/`. “Tide” means `worlds/08c_gravity_tide.js`.
 
 **This is the first Well I'd keep working on.** You can read the scale of the hole against the foreground, follow flecks across the surface, and see the music make a dent in something. The slit at the fake return is particularly good. It briefly frames the hole in the valley between two shoulders. Keep that moment, the darkness, the direct high-resolution view, the age-based attacks and the row catch Eli likes. Leave the other worlds alone for this pass.

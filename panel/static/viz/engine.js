@@ -1,4 +1,6 @@
-// The visualizer's engine: one canvas, one loop, one world at a time.
+// The visualizer's engine: one canvas, one loop, and the one world (the
+// Optical Desk: a picture painted on a canvas that is kept from frame to
+// frame, viz/canvas.js, and shown through the optics, viz/post.js).
 // It is imported only when the visualizer is opened, and dispose() leaves
 // nothing behind: no loop, no context, no canvas.
 //
@@ -14,38 +16,21 @@ import { worldById } from './presets.js';
 import { createCanvas } from './canvas.js';
 import { LAB, labDefaults, labClean } from './lab.js';
 
-// The quality tiers: the cap on the device's pixel ratio and on the
-// pixels of the last pass (the look, the grain), the pixels a WORLD of
-// solid things is drawn at, the bloom's steps, the share of a world's
-// instances, and (`direct`) the pixels of a world that draws its own
-// detail.
-//   How hard an edge is, how much detail there is, and how sharp it stays
-// as it moves are three decisions (CRITIQUE.md). The worlds of solid
-// things are drawn small and softened after, which ties them together; a
-// `direct` world is drawn once at the pixels it is shown at, with its
-// softness in its own shapes, so a soft form can have fine things in it.
+// The quality tiers: the pixels the world is drawn at (it is drawn once,
+// at the pixels it is shown at, with its softness in its own shapes), and
+// the glow's steps. The world reads the tier's name for its own sizes.
 const TIERS = [
-  { name: 'LOW', dpr: 2, pixels: 2.2e6, scene: 0.40e6, direct: 1.1e6, bloom: 2, budget: 0.35, steps: 24 },
-  { name: 'MED', dpr: 2, pixels: 3.0e6, scene: 0.70e6, direct: 1.8e6, bloom: 3, budget: 0.7, steps: 36 },
-  { name: 'HIGH', dpr: 2, pixels: 4.2e6, scene: 1.05e6, direct: 2.8e6, bloom: 3, budget: 1, steps: 56 },
+  { name: 'LOW', direct: 1.1e6, bloom: 2 },
+  { name: 'MED', direct: 1.8e6, bloom: 3 },
+  { name: 'HIGH', direct: 2.8e6, bloom: 3 },
 ];
-// The first painted world (08b) has no edge in it, and the last pass has
-// nothing to show that two million pixels cannot hold: half the pixels
-// there, whatever the tier.
-const PAINTED_OUT = 0.5;
 // The frame rate comes first (Eli, 2027-01-01: "we absolutely can't
-// sacrifice 60fps"). A `direct` world is drawn into a PART of its buffer,
+// sacrifice 60fps"). The world is drawn into a PART of its buffer,
 // and how large a part is changed from frame to frame with nothing made,
 // thrown away or compiled: down at once when frames come late or the GPU
 // says a frame is using most of its time, up again slowly. This far down
 // (a quarter of the pixels) before a tier is given up.
 const SCALE_MIN = 0.5;
-// What that world is given of its past when it first shows, a step or
-// two a frame over its first second, from the music as it is now: never
-// one burst of four seconds' steps inside the first frame, and never
-// today's meters played through a past that did not happen.
-const ROLL = 4, ROLL_STEP = 1 / 30;
-
 export async function createEngine(root, source, opts) {
   opts = opts || {};
   const director = createDirector();
@@ -74,7 +59,7 @@ export async function createEngine(root, source, opts) {
     renderer.outputColorSpace = THREE.LinearSRGBColorSpace;   // the composite converts, once
     renderer.setClearColor(0x000000, 1);
     renderer.info.autoReset = false;          // counted once a frame, over every pass
-    post = createPost(renderer, Math.min(opts.samples === undefined ? 4 : opts.samples, renderer.capabilities.maxSamples || 0));
+    post = createPost(renderer);
   } catch (e) {
     console.info('spacedub visualizer: no WebGL2 here, drawing the plain one');
     if (renderer) { try { renderer.dispose(); } catch (x) {} renderer = null; }
@@ -86,26 +71,24 @@ export async function createEngine(root, source, opts) {
   }
   const ctx2d = renderer ? null : canvas.getContext('2d');
 
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 2000);
   let world = null, worldId = '', signature = null, switching = 0, exposure = 0, exposureTo = 1, gen = 0;
-  let paint = null, painted = false, direct = false, mod0 = null, warm = 0, acc = 0, steps = 0;
+  let paint = null, acc = 0, steps = 0;
   let W = 0, H = 0, SW = 0, SH = 0, sizedTier = -1, entryAt = 0, entryMs = 0;
-  // The part of its buffer a direct world is drawn into (a share of each
+  // The part of its buffer the world is drawn into (a share of each
   // side), and that part in pixels.
   let rs = opts.scale || 1, VW = 0, VH = 0;
   function applyScale() {
-    const k = direct ? rs : 1, part = n => k >= 0.995 ? n : Math.min(n, Math.max(8, Math.round(n * k / 8) * 8));
+    const k = rs, part = n => k >= 0.995 ? n : Math.min(n, Math.max(8, Math.round(n * k / 8) * 8));
     VW = part(SW); VH = part(SH);
     if (post) post.setPart(VW, VH);
   }
 
   function resize() {
     const cw = Math.max(1, root.clientWidth), ch = Math.max(1, root.clientHeight), T = TIERS[tier];
-    // (A world that draws its own detail is held back by its pixels alone:
-    // a phone's own resolution, where the tier's count allows it.)
-    let dpr = Math.min(window.devicePixelRatio || 1, direct ? 3 : T.dpr);
-    const cap = direct ? T.direct : T.pixels * (painted ? PAINTED_OUT : 1);
+    // (Held back by its pixels alone: a phone's own resolution, where the
+    // tier's count allows it.)
+    let dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const cap = T.direct;
     if (cw * ch * dpr * dpr > cap) dpr = Math.sqrt(cap / (cw * ch));
     const w = Math.max(2, Math.round(cw * dpr)), h = Math.max(2, Math.round(ch * dpr));
     if (w === W && h === H && tier === sizedTier) return;
@@ -113,10 +96,8 @@ export async function createEngine(root, source, opts) {
     if (renderer) {
       renderer.setPixelRatio(1);
       renderer.setSize(w, h, false);
-      const k = direct ? 1 : Math.min(1, Math.sqrt(T.scene / (w * h)));
-      SW = Math.max(2, Math.round(w * k)); SH = Math.max(2, Math.round(h * k));
+      SW = w; SH = h;
       post.resize(SW, SH, T.bloom, w, h);
-      camera.aspect = w / h; camera.updateProjectionMatrix();
       if (world && world.resize) world.resize(SW, SH);
       applyScale();
     } else { canvas.width = w; canvas.height = h; }
@@ -127,28 +108,14 @@ export async function createEngine(root, source, opts) {
 
   // ---- the world in view, and the eclipse between two ----
   async function load(id, sig, mine) {
-    // A world that is not built yet: its stand-in draws it.
-    let mod = null, w0 = worldById(id);
-    try { mod = (await w0.load()).default; } catch (e) { mod = (await worldById(w0.as || 'zion_orbital').load()).default; }
+    const mod = (await worldById(id).load()).default;
     if (dead || mine !== gen) return;
-    if (world) { if (world.group) scene.remove(world.group); world.dispose(); world = null; }
+    if (world) { world.dispose(); world = null; }
     if (paint) { paint.dispose(); paint = null; }
-    camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); camera.fov = 58; camera.near = 0.1; camera.far = 2000;
     const w = mod.create();
-    w.init({ THREE, scene, camera, renderer, tier: TIERS[tier], seed: director.fs.seed, signature: sig, reduced, aspect: W / H, knobs, getScore: () => director.score() });
-    mod0 = mod;
-    if (!!mod.painted !== painted || !!mod.direct !== direct) {
-      painted = !!mod.painted; direct = !!mod.direct;
-      post.setDirect(direct); post.setPainted(painted); W = 0; resize();
-    }
+    w.init({ THREE, renderer, tier: TIERS[tier], seed: director.fs.seed, signature: sig, reduced, aspect: W / H, knobs, getScore: () => director.score() });
     grace = 45; missHeat = 0; applyScale();
-    if (painted) { paint = createCanvas(THREE, renderer, w.paint); if (w.attach) w.attach(paint); acc = 0; warm = w.paint.rate ? 0 : Math.round((opts.roll !== undefined ? opts.roll : ROLL) / ROLL_STEP); }
-    else {
-      scene.add(w.group);
-      // Every program compiled now, on the black frame, and not at the
-      // first moment each thing is seen.
-      try { renderer.compile(scene, camera); } catch (e) {}
-    }
+    paint = createCanvas(THREE, renderer, w.paint); if (w.attach) w.attach(paint); acc = 0;
     world = w; worldId = id;
     exposureTo = 1;
   }
@@ -226,8 +193,8 @@ export async function createEngine(root, source, opts) {
     const ratio = winMiss / winN;
     winMs = 0; winN = 0; winMiss = 0;
     if (ratio > 0.1) { bad++; goodFor = 0; } else { bad = 0; goodFor = ratio < 0.01 ? goodFor + 2 : 0; }
-    // (A direct world gives up pixels first, and a tier only at the end of those.)
-    if (bad >= 2 && tier > 0 && !(direct && rs > SCALE_MIN + 0.05)) { wantTier = tier - 1; bad = 0; probeAfter = Math.min(320, probeAfter * 2); }
+    // (Pixels are given up first, and a tier only at the end of those.)
+    if (bad >= 2 && tier > 0 && !(rs > SCALE_MIN + 0.05)) { wantTier = tier - 1; bad = 0; probeAfter = Math.min(320, probeAfter * 2); }
     else if (goodFor >= probeAfter && tier < maxTier) { wantTier = tier + 1; goodFor = 0; }
   }
 
@@ -242,7 +209,7 @@ export async function createEngine(root, source, opts) {
   let halfRate = false, tick = 0;
   let grace = 45, missHeat = 0, cleanSecs = 0, probeWait = 3, rsHold = 0, gpuFrame = 0, gpuN = 0, rsLow = 1;
   function governScale(ms, quiet) {
-    if (!direct || opts.lock || opts.scale || ms > 250) return;
+    if (opts.lock || opts.scale || ms > 250) return;
     if (grace > 0) { grace--; return; }
     const miss = ms > cadence * 1.5, timed = gpuN > 12;
     missHeat = missHeat * 0.96 + (miss ? 1 : 0);
@@ -327,26 +294,11 @@ export async function createEngine(root, source, opts) {
   // ---- the loop ----
   const clockT = () => opts.time ? opts.time() : performance.now();
   let decor = 0;
-  // The look over the picture: one chosen by hand, or (-1) each in its
-  // turn, sixteen bars apiece in an order the riddim's seed deals, faded
-  // from one to the next over a few seconds.
+  // The look over the picture: none (Clear) until one is chosen by hand,
+  // and a change of look is faded over a few seconds.
   let lookWant = opts.look === undefined ? -1 : opts.look, lookA = lookWant < 0 ? 0 : lookWant, lookB = lookA, lookMix = 0;
   function looks(fs, dt) {
-    let want = lookWant;
-    if (want < 0) {
-      // A world that is still being proved is shown plain until a look is
-      // chosen by hand.
-      if (mod0 && mod0.looks === 'clear') want = 0;
-      else if (!mod0 || !fs.valid || fs.standby > 0.5) want = lookB;
-      else {
-        const turn = Math.floor(Math.max(0, fs.barF) / 16), n = LOOKS.length, F = fs.future;
-        want = (turn * 5 + (fs.seed % n)) % n;
-        // The look turns over on a quiet phrase, away from a return: two
-        // looks are drawn at once while it does, and a return is where
-        // the picture can least spare the frames.
-        if (want !== lookB && (F.peak > 0.3 || F.buildTension > 0.02 || F.inBreakdown > 0.1 || F.returnIn < 12 || F.dropSecs < 12)) want = lookB;
-      }
-    }
+    const want = lookWant < 0 ? 0 : lookWant;
     if (want !== lookB && lookMix <= 0) { lookB = want; lookMix = 0.0001; }
     if (lookMix > 0) { lookMix += dt / 3.5; if (lookMix >= 1) { lookA = lookB; lookMix = 0; } }
     const U = post.uniforms;
@@ -378,30 +330,29 @@ export async function createEngine(root, source, opts) {
     const U = post.uniforms, F = fs.future, X = fs.fx;
     if (world) {
       world.update(fs, dt, knobs, real);
-      const sig = signature || {}, steady = !!(mod0 && mod0.steady);
-      // One owner for each thing on the glass, and a ceiling on the sum.
-      // (A `steady` world shows its own attacks: the glass does not pump
-      // for it.)
-      U.uCA.value = reduced || steady ? 0 : Math.min(0.0045, 0.004 * F.dropImpact + 0.0025 * Math.abs(X.springRing));
+      const sig = signature || {};
+      // One owner for each thing on the glass. The world shows its own
+      // attacks: the glass does not pump for it.
+      U.uCA.value = 0;
       U.uSag.value = reduced ? 0 : X.tapeBrake - 0.6 * X.brakeSnap * Math.sin(X.brakeSnap * 9);
-      U.uVignette.value = steady ? 0.34 + 0.25 * F.airlockVoid : Math.min(0.85, 0.34 + 0.3 * fs.live.limiterGr + 0.3 * F.preDropBreath + 0.25 * F.airlockVoid);
-      U.uGrain.value = (sig.grain === undefined ? 0.3 : sig.grain) * (0.6 + 0.8 * fs.dna.crunch) * (steady ? 0.5 : 1);
+      U.uVignette.value = 0.34 + 0.25 * F.airlockVoid;
+      U.uGrain.value = (sig.grain === undefined ? 0.3 : sig.grain) * (0.6 + 0.8 * fs.dna.crunch) * 0.5;
       U.uWarm.value = 0.5 * X.tapeBrake;
       U.uSlice.value = reduced || !debug.slice ? 0 : X.glitchCatch;
-      U.uBloom.value = (sig.bloom === undefined ? 1 : sig.bloom) * (steady ? 0.9 : (1.15 + 0.6 * F.dropImpact + 0.4 * X.runaway + 0.3 * F.washDissolve) * (1 - 0.5 * F.preDropBreath));
+      U.uBloom.value = (sig.bloom === undefined ? 1 : sig.bloom) * 0.9;
       // (A world with optics of its own says how much glow and from how bright: the Desk's, from its Lab.)
       const op = world.optics ? world.optics() : null;
       if (op) U.uBloom.value = op.bloomAmt;
       post.setBloomKnee(op ? op.bloomKnee : 0.2);
-      U.uFlow.value = fs.t; U.uDrift.value = (steady ? 0.3 : 0.75) * (1 - 0.6 * F.airlockVoid);
+      U.uFlow.value = fs.t; U.uDrift.value = 0.3 * (1 - 0.6 * F.airlockVoid);
     }
-    U.uExposure.value = exposure * (mod0 && mod0.steady ? 1 : 1 - 0.1 * F.preDropBreath);
+    U.uExposure.value = exposure;
     looks(fs, dt);
     if (paint && world) {
       mark('field');
       if (!debug.field || !world.paint.advect) steps = 0;
-      else if (world.paint.rate) {
-        // A canvas with a rate of its own: whole steps of it, as many as
+      else {
+        // The canvas has a rate of its own: whole steps of it, as many as
         // the time that passed holds (three at most: further behind than
         // that it lets go), and the part of a step left over is told to
         // the world, whose view carries the picture forward by it.
@@ -410,11 +361,6 @@ export async function createEngine(root, source, opts) {
         while (acc >= h && steps < 3) { world.beforeStep(steps, h); paint.step(h); acc -= h; steps++; }
         if (acc > h) acc = acc % h;
         world.afterSteps(steps, acc / h);
-      } else {
-        steps = 1;
-        if (fs.jump && !warm) warm = Math.round((opts.roll !== undefined ? opts.roll : ROLL) / ROLL_STEP / 2);
-        for (let i = Math.min(2, warm); i > 0; i--) { paint.step(ROLL_STEP * Math.max(0.15, fs.speed)); warm--; steps++; }
-        paint.step(fs.dt * fs.speed);
       }
       mark('view'); markFrame();
       paint.view(post.flat, SW / SH, VW, VH);
@@ -423,7 +369,7 @@ export async function createEngine(root, source, opts) {
       if (world.overlay) world.overlay(post.flat, SW / SH, VW, VH);
       if (!statsOn) endMark();
       post.finish(post.flat, decor, dt, fs.t);
-    } else post.render(scene, camera, decor, dt, fs.t);
+    } else { renderer.setRenderTarget(null); renderer.clear(); }
     if (tq) { endMark(); readMarks(); }
     if (entryAt && world && !switching) { entryMs = performance.now() - entryAt; entryAt = 0; }
     cpuEma += (performance.now() - cpu0 - cpuEma) * 0.05;
@@ -448,7 +394,7 @@ export async function createEngine(root, source, opts) {
   // not from whatever the memory held.
   const onBack = () => {
     if (dead) return;
-    if (paint) { paint.clear(); acc = 0; if (world && world.lost) world.lost(); else warm = Math.round(ROLL / ROLL_STEP); }
+    if (paint) { paint.clear(); acc = 0; if (world && world.lost) world.lost(); }
     if (!raf) { lastT = 0; raf = requestAnimationFrame(frame); }
   };
   canvas.addEventListener('webglcontextlost', onLost);
@@ -457,15 +403,15 @@ export async function createEngine(root, source, opts) {
 
   return {
     fs: director.fs, director, webgl: !!renderer, get post() { return post; },
-    get world() { return worldId; }, get tier() { return TIERS[tier].name; }, get frameMs() { return fpsEma; }, get painted() { return painted; },
+    get world() { return worldId; }, get tier() { return TIERS[tier].name; }, get frameMs() { return fpsEma; },
     get ready() { return !renderer || (!!world && !switching); },
     // Everything a report of a run wants, in one object.
     stats() {
       sortRing();
       const T = TIERS[tier];
       return {
-        tier: T.name, world: worldId, flowScene: world && world.sceneId || '', plateBakes: world && world.bakes || 0, mood: world && world.moodName || '', form: world && world.paint ? world.paint.view.uniforms.uForm && world.paint.view.uniforms.uForm.value : null, painted, direct, out: [W, H], scene: [SW, SH], drawn_at: [VW, VH], scale: direct ? rs : 1, scaleLow: rsLow, halfRate, gpuFrame: gpuN ? gpuFrame : null, field: paint ? [paint.width, paint.height] : null, fieldSteps: steps,
-        samples: painted ? 0 : post ? post.samples : 0, holeSteps: painted ? 0 : T.steps, budget: T.budget, bloomLevels: T.bloom,
+        tier: T.name, world: worldId, plate: world && world.sceneId || '', plateBakes: world && world.bakes || 0, mood: world && world.moodName || '', out: [W, H], drawn_at: [VW, VH], scale: rs, scaleLow: rsLow, halfRate, gpuFrame: gpuN ? gpuFrame : null, field: paint ? [paint.width, paint.height] : null, fieldSteps: steps,
+        bloomLevels: T.bloom,
         looks: [LOOKS[lookA], LOOKS[lookB]], lookMix: lookMix, calls: renderer ? renderer.info.render.calls : 0,
         drawn, cadence, p50: pct(0.5), p95: pct(0.95), p99: pct(0.99), frames, missed, missedShare: frames ? missed / frames : 0, worstStreak, stalls,
         cpuMs: cpuEma, entryMs, gpuMs: tq ? Object.assign({}, gpu) : null, timer: !!tq,
@@ -474,7 +420,7 @@ export async function createEngine(root, source, opts) {
     // The same, in a few lines for reading out.
     statsText() {
       const s = this.stats(), g = s.gpuMs, f1 = x => x.toFixed(1);
-      return `${s.world}  ${s.tier}  out ${s.out.join('x')}  world ${s.direct ? s.drawn_at.join('x') + ' (' + Math.round(100 * s.scale) + '% a side, lowest ' + Math.round(100 * s.scaleLow) + '%' + (s.halfRate ? ', every second frame' : '') + ')' : s.scene.join('x')}` + (s.field ? `  canvas ${s.field.join('x')} (${s.fieldSteps} steps)` : `  msaa ${s.samples}  hole steps ${s.holeSteps}  share ${s.budget}`)
+      return `${s.world}  ${s.tier}  out ${s.out.join('x')}  world ${s.drawn_at.join('x')} (${Math.round(100 * s.scale)}% a side, lowest ${Math.round(100 * s.scaleLow)}%${s.halfRate ? ', every second frame' : ''})` + (s.field ? `  canvas ${s.field.join('x')} (${s.fieldSteps} steps)` : '')
         + `\nlook ${s.looks[0]}${s.lookMix > 0 ? ' > ' + s.looks[1] : ''}  ${s.calls} draws  bloom ${s.bloomLevels}`
         + `\nframe p50 ${f1(s.p50)}  p95 ${f1(s.p95)}  p99 ${f1(s.p99)} ms  against ${f1(s.cadence)}`
         + `\nlate ${(100 * s.missedShare).toFixed(1)}% of ${s.frames}  worst run ${s.worstStreak}  stalls ${s.stalls}`
@@ -507,14 +453,12 @@ export async function createEngine(root, source, opts) {
     // Any picture as the plate of a world that has one (the Optical Desk).
     setPlate(tex) { if (world && world.setPlateTexture) world.setPlateTexture(tex); },
     get scene() { return world && world.sceneName ? world.sceneName : ''; }, get mood() { return world && world.moodName ? world.moodName : ''; },
-    info() { return renderer ? { programs: renderer.info.programs ? renderer.info.programs.length : 0, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls, w: W, h: H, sw: SW, sh: SH } : null; },
+    info() { return renderer ? { programs: renderer.info.programs ? renderer.info.programs.length : 0, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, calls: renderer.info.render.calls, w: W, h: H } : null; },
     setScore(s) { director.setScore(s); },
     looks: LOOKS, get look() { return lookMix > 0 ? lookB : lookA; },
     setLook(k) { lookWant = k; },
-    // How hard the rule against steepness is kept: 0 not at all, 1 wholly.
-    // (A `direct` world has the dial for its own forms: how wide a fold,
-    // how far its glow goes.)
-    setSoft(v) { knobs.soft = Math.max(0, Math.min(1, v)); if (post) post.uniforms.uSoft.value = knobs.soft; },
+    // How soft the world's own forms are: how wide a fold, how far its glow goes.
+    setSoft(v) { knobs.soft = Math.max(0, Math.min(1, v)); },
     setWorld, setSignature(sig) { signature = sig; tints(sig); if (world) world.applySignature(sig); },
     dispose() {
       dead = true; gen++;
@@ -523,7 +467,7 @@ export async function createEngine(root, source, opts) {
       canvas.removeEventListener('webglcontextlost', onLost);
       canvas.removeEventListener('webglcontextrestored', onBack);
       if (ro) ro.disconnect(); else removeEventListener('resize', resize);
-      if (world) { if (world.group) scene.remove(world.group); world.dispose(); world = null; }
+      if (world) { world.dispose(); world = null; }
       if (paint) { paint.dispose(); paint = null; }
       if (post) post.dispose();
       if (renderer) {

@@ -2,6 +2,15 @@
 
 Written 2027-01-01. Status: **a proof of concept is built** (branch `visualizer`): the telemetry of both engines, the director, the optics, the button and the layer, and world 02. Section 11 says what was built; `STATE.md` says what was not.
 
+> **2027-01-02: there is one world, the Optical Desk**
+> ([`VISUALIZER_OPTICAL_DESK_V3_SPEC.md`](VISUALIZER_OPTICAL_DESK_V3_SPEC.md);
+> Eli: "the one"). Every other world was removed that day, with what only
+> they used: see [section 15](#15-one-world-2027-01-02). Sections 2.1 to
+> 3 (the contract and the director), 5.2, 6, 10 and 11 to 13.1 still say
+> how it works. Sections 4, 7, 8, 13.2 and what section 12 says of the
+> Wells describe worlds that are not in the repository any more, and are
+> kept as the record of what was tried.
+
 > **Before building, read [the implementation review](#10-pre-build-review).**
 > It flags where the proposed contract differs from the engines, and gives
 > a small experiment to run before committing to all ten worlds.
@@ -1227,3 +1236,33 @@ says where the build departs from the brief. Section 13.1's rule holds.
   its strip where there are meters.
 - The engine hands a world the score (`getScore` in `init`), and a CHORD
   event says its instrument (`sub`: 0 stab, 1 skank, 2 organ).
+
+## 15. One world (2027-01-02)
+
+The Optical Desk is every preset's world and the only one. What went:
+
+- **The worlds**: Tape Cathedral, Zion Orbital, Chromatic Pavilion,
+  Ferrofluid Monolith, the three Gravity Wells (solid, painted, the
+  tide), Flow and its nine scenes, and the harness's test card
+  (`viz/worlds/00` to `11`, `flow_scenes.js`). The six that were never
+  built (03, 06, 07, 09, 10) have no entry to stand in for them any more.
+- **What only they used.** In `engine.js`: the scene of solid things and
+  its camera, the multisampled target, the pixels a world of solid
+  things was drawn at, the past a canvas without a rate was rolled
+  through, the looks taking turns by themselves, and everything that
+  asked whether a world was `painted`, `direct` or `steady` (the Desk is
+  all three, and the engine says so by having one path). In `post.js`:
+  the scene's pass, the fourth soft copy and the rule against steepness
+  that was read off it (the Desk's softness is in its own shapes, and
+  the `soft` dial is its own). In `canvas.js`: several views over one
+  canvas, and a canvas that goes round.
+- **Kept from Flow**: its sixteen moods and the moods each genre leans
+  to (`viz/moods.js`), which the Desk's plates are painted in.
+- **A preset's signature** (`viz/presets.js`) still names the world it
+  had, and that name is its genre now: it leans the plate's moods and
+  nothing else. `classify` gives a genre to a preset in no list.
+- **The page** (`viz.js`) asks for the Desk whatever the preset; the
+  selector has the one entry. A look is none until one is chosen.
+- **The tests**: `web/test/viz-harness.mjs` is the Desk's section and no
+  other (`ONLY=desk` is gone); `web/test/viz.mjs` holds the real page to
+  the one world.

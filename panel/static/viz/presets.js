@@ -1,57 +1,20 @@
-// The ten worlds, and a signature for every preset: which world, three
-// colours (the room, the light, the accent) and a few numbers a world
-// reads its own way. The colours are VISUALIZER_SPEC.md's tables.
+// The one world, and a signature for every preset: its genre, three
+// colours (the room, the light, the accent) and a few numbers. The colours
+// are VISUALIZER_SPEC.md's tables.
 //
-// A world whose file is not there yet is played by its stand-in (`as`),
-// with the preset's own colours, so every preset already looks like
-// itself (the engine falls back when the import fails).
-
-// Flow (worlds/11_flow.js, VISUALIZER_CREATIVE_DIRECTION.md) is every
-// preset's world now: one field of colour and nine scenes that grow out of
-// it, the journey through them first and then each by itself. A preset's
-// old world (`world` in its signature) says its genre, which leans the
-// journey's moods and scenes. The worlds of solid things and the first
-// Wells are kept below them, to go back to.
-const FLOW = () => import('./worlds/11_flow.js');
-const one = (id, name) => ({ id: 'flow_' + id, name, genre: 'All', load: () => FLOW().then(m => ({ default: m.scene(id) })) });
-export const FLOW_WORLDS = [
-  { id: 'flow', name: 'Flow (each scene in turn)', genre: 'All', load: FLOW },
-  one('lens', 'Orbital Lens'), one('mirage', 'Horizon Mirage'), one('canopy', 'Caustic Canopy'), one('bloom', 'Fluid Bloom'), one('veils', 'Aurora Veils'),
-  one('glass', 'Refractive Glass'), one('nave', 'Tape Cathedral (the nave)'), one('zion', 'Zion Orbital (the doorway)'), one('ferro', 'Ferrofluid'),
-];
-const OLD = [
-  { id: 'tape_cathedral', name: 'Tape Cathedral', genre: 'Roots dub', as: 'zion_orbital', load: () => import('./worlds/01_tape_cathedral.js') },
-  { id: 'zion_orbital', name: 'Zion Orbital', genre: 'Deep dub and dub techno', load: () => import('./worlds/02_zion_orbital.js') },
-  { id: 'abyssal_biolume', name: 'Abyssal Biolume', genre: 'Downtempo and ambient', as: 'zion_orbital', load: () => import('./worlds/03_abyssal_biolume.js') },
-  { id: 'chromatic_pavilion', name: 'Chromatic Pavilion', genre: 'House and garage', as: 'zion_orbital', load: () => import('./worlds/04_chromatic_pavilion.js') },
-  { id: 'ferrofluid_monolith', name: 'Ferrofluid Monolith', genre: 'Techno', as: 'zion_orbital', load: () => import('./worlds/05_ferrofluid_monolith.js') },
-  { id: 'hyperbolic_mycelium', name: 'Hyperbolic Mycelium', genre: 'Psytrance', as: 'zion_orbital', load: () => import('./worlds/06_hyperbolic_mycelium.js') },
-  { id: 'kinetic_wireframe_city', name: 'Kinetic Wireframe City', genre: 'Jungle and drum & bass', as: 'zion_orbital', load: () => import('./worlds/07_kinetic_wireframe_city.js') },
-  { id: 'gravity_well', name: 'Gravity Well', genre: 'Dubstep and grime', as: 'zion_orbital', load: () => import('./worlds/08_gravity_well.js') },
-  // The rebuild's first world (STATE.md): the Well as light on a canvas,
-  // beside the one above for Eli to compare. No preset chooses it.
-  { id: 'gravity_light', name: 'Gravity Well (painted)', genre: 'Dubstep and grime', as: 'gravity_well', load: () => import('./worlds/08b_gravity_light.js') },
-  // The shot CRITIQUE.md asks for, beside both of the above: the same hole
-  // seen across a tide, with a near fold and each voice a shape. No preset
-  // chooses it until Eli has seen it move.
-  { id: 'gravity_tide', name: 'Gravity Well (tide)', genre: 'Dubstep and grime', as: 'gravity_well', load: () => import('./worlds/08c_gravity_tide.js') },
-  { id: 'solar_sound_system', name: 'Solar Sound System', genre: 'Dancehall', as: 'zion_orbital', load: () => import('./worlds/09_solar_sound_system.js') },
-  { id: 'anechoic_lab', name: 'Anechoic Lab', genre: 'Playgrounds', as: 'zion_orbital', load: () => import('./worlds/10_anechoic_lab.js') },
-];
-OLD.forEach(w => { w.name = 'Old: ' + w.name; });
-// The Optical Desk (worlds/12_optical_desk.js, VISUALIZER_OPTICAL_DESK_SPEC.md):
-// a plate painted from the track, and a desk of one transformation a
-// channel. Beside Flow in the selector; no preset chooses it until Eli has
-// seen it move.
+// The Optical Desk (worlds/12_optical_desk.js, VISUALIZER_OPTICAL_DESK_V3_SPEC.md)
+// is every preset's world: a plate painted from the track, and a desk of
+// one transformation a channel. There were eleven before it (the worlds of
+// solid things, the Wells, Flow and its nine scenes), and they went on
+// 2027-01-02 (Eli, of the Desk: "the one"). A preset's `world` below is
+// the name of the world it had then, and is its GENRE now: it leans the
+// moods a plate is painted in (moods.js).
 const DESK = { id: 'optical_desk', name: 'Optical Desk', genre: 'All', load: () => import('./worlds/12_optical_desk.js') };
-export const WORLDS = [FLOW_WORLDS[0], DESK].concat(FLOW_WORLDS.slice(1), OLD);
-// (The harness's test card is no world of the list: no preset and no
-// selector shows it.)
-const CARD = { id: 'test_card', name: 'Test card', load: () => import('./worlds/00_test_card.js') };
-export const worldById = id => id === 'test_card' ? CARD : WORLDS.find(w => w.id === id) || OLD[1];
-// preset: [world, room, light, accent, { numbers }]
+export const WORLDS = [DESK];
+export const worldById = () => DESK;
+// preset: [genre, room, light, accent, { numbers }]
 //   fog 0..1 (how thick), pace (the glide against the tempo), scale (how
-//   big the place is), bloom, grain, and a `twist` a world may know.
+//   big the place is), bloom, grain, and a `twist`.
 const S = (world, bg, primary, accent, x) => Object.assign({ world, bg, primary, accent, fog: 0.5, pace: 1, scale: 1, bloom: 1, grain: 0.3, twist: '' }, x || {});
 const T = 'tape_cathedral', Z = 'zion_orbital', A = 'abyssal_biolume', C = 'chromatic_pavilion', F = 'ferrofluid_monolith',
   M = 'hyperbolic_mycelium', K = 'kinetic_wireframe_city', G = 'gravity_well', SS = 'solar_sound_system', L = 'anechoic_lab';
@@ -143,7 +106,7 @@ function hsl(h, s, l) {
   return hex(f(0) << 16 | f(8) << 8 | f(4));
 }
 // A preset that is in no list (one of his own, or Totally random): a
-// world by what its dials would play, and colours from its feel.
+// genre by what its dials would play, and colours from its feel.
 export function classify(desk, seed) {
   const d = desk || {}, v = k => typeof d[k] === 'number' ? d[k] : 0;
   let world = Z;
@@ -162,7 +125,7 @@ export function classify(desk, seed) {
 export function signatureOf(preset, desk, seed) {
   return SIGNATURES[preset] || classify(desk, seed);
 }
-// Two signatures of one world, a share of the way from a to b (the
+// Two signatures of one genre, a share of the way from a to b (the
 // station's day into its night). The numbers go straight; the colours
 // are mixed by the world, which has them as light.
 export function mixSignatures(a, b, t) {

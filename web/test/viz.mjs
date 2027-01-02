@@ -150,43 +150,28 @@ try {
   // ---- another preset: its world, its colours ----
   await js(`send({ cmd: 'preset_load', name: 'techno' }); return true;`);
   await until(`(st.preset || {}).name === 'techno'`, 10000, 'the preset');
-  await until(`${E}.world === 'flow' && ${E}.ready`, 15000, 'Flow for the new preset');
+  await until(`${E}.world === 'optical_desk' && ${E}.ready`, 15000, 'the Optical Desk for the new preset');
   await until(`${E}.fs.valid && ${E}.fs.playing`, 20000, 'the new track');
   await sleep(2500);
   s = await state();
   const fl = await js(`return ${E}.stats();`);
-  check(s.world === 'flow' && fl.direct && !!fl.flowScene && !!fl.mood, 'every preset is Flow now: a scene and a mood are dealt for it', `${fl.flowScene}, ${fl.mood}`);
+  check(s.world === 'optical_desk' && !!fl.plate && !!fl.mood && fl.plateBakes >= 1, 'every preset is the Optical Desk: a plate and a mood are dealt for it', `${fl.plate}, ${fl.mood}`);
   await js(`document.getElementById('vizShift').click(); return true;`);
   await sleep(1500);
   const fl2 = await js(`return ${E}.stats();`);
-  check(fl2.mood !== fl.mood || fl2.flowScene !== fl.flowScene || await js(`return ${E}.knobs.shift === 1;`), 'SHIFT asks for another mood and scene', `${fl2.flowScene}, ${fl2.mood}`);
+  check(fl2.mood !== fl.mood || fl2.plate !== fl.plate || await js(`return ${E}.knobs.shift === 1;`), 'SHIFT asks for another mood and plate', `${fl2.plate}, ${fl2.mood}`);
   check(Math.abs(s.barF - s.bar) < 1.6, 'and the picture is on the new track', `bar ${s.barF.toFixed(2)} against ${s.bar}`);
   if (Math.abs(s.barF - s.bar) >= 1.6) console.log('      ' + JSON.stringify(await js(`const c = ${V}.now(), sc = ${E}.director.score(); return { now: c, shown: sc && { s: sc.s, rev: sc.rev, bpm: sc.bpm, bars: sc.bars }, band: st.band, tracks: ${V}.tracks.map(t => ({ rev: t.rev, score: !!t.score, bpm: t.score && t.score.bpm, off: t.off })) };`)));
   await shot('techno');
-  await js(`const sel = document.getElementById('vizWorld'); sel.value = 'zion_orbital'; sel.onchange(); return true;`);
-  await until(`${E}.world === 'zion_orbital' && ${E}.ready`, 15000, 'the pinned world');
-  check(await js(`return localStorage.getItem('sd_viz_world') === 'zion_orbital';`), 'a world chosen by hand is kept');
-  // ---- a painted world (viz/canvas.js), and back to one of solid things ----
-  await js(`const sel = document.getElementById('vizWorld'); sel.value = 'gravity_light'; sel.onchange(); return true;`);
-  await until(`${E}.world === 'gravity_light' && ${E}.ready && ${E}.painted`, 15000, 'the painted world');
-  await sleep(1500);
-  s = await state();
-  check(s.world === 'gravity_light' && await js(`return ${E}.painted;`), 'a painted world is drawn', `${s.info.w}x${s.info.h}`);
-  await shot('painted');
-  // ---- the tide: drawn once, at the pixels it is shown at ----
-  await js(`const sel = document.getElementById('vizWorld'); sel.value = 'gravity_tide'; sel.onchange(); return true;`);
-  await until(`${E}.world === 'gravity_tide' && ${E}.ready && ${E}.painted`, 15000, 'the tide');
-  await sleep(1500);
+  // ---- drawn once, at the pixels it is shown at ----
   const ts = await js(`return ${E}.stats();`);
-  check(ts.direct && ts.scene[0] === ts.out[0] && ts.scene[1] === ts.out[1] && ts.looks[0] === 'Clear', 'the tide is drawn at the pixels it is shown at, with no look laid on it', `${ts.scene.join('x')}, canvas ${ts.field.join('x')}, ${ts.calls} draws`);
+  check(ts.drawn_at[0] <= ts.out[0] && ts.drawn_at[0] >= 0.5 * ts.out[0] - 8 && ts.field && ts.looks[0] === 'Clear' && await js(`return document.getElementById('vizWorld').options.length === 1;`), 'it is drawn at the pixels it is shown at (or a part of them, when frames are late), with no look laid on it, and it is the only world there is', `${ts.drawn_at.join('x')} of ${ts.out.join('x')}, canvas ${ts.field.join('x')}, ${ts.calls} draws`);
   check(await js(`return !!document.getElementById('vizMotion') && !!document.getElementById('vizDetail') && !!document.getElementById('vizPin');`), 'the bar has motion, detail and PIN beside softness');
   await js(`document.getElementById('vizPin').click(); const m = document.getElementById('vizMotion'); m.value = '0.5'; m.oninput(); return true;`);
   check(await js(`return ${E}.knobs.pin === true && ${E}.knobs.motion === 0.5;`), 'and they reach the engine');
   await js(`const m = document.getElementById('vizMotion'); m.value = '1'; m.oninput(); return true;`);
-  await shot('tide');
+  await shot('dials');
   // ---- the Optical Desk and its Lab: the drawer opens on the picture, a dial reaches the engine and is kept ----
-  await js(`const sel = document.getElementById('vizWorld'); sel.value = 'optical_desk'; sel.onchange(); return true;`);
-  await until(`${E}.world === 'optical_desk' && ${E}.ready && ${E}.painted`, 20000, 'the Optical Desk');
   await js(`document.getElementById('vizLabBtn').click(); return true;`);
   await until(`${V}.lab && ${V}.lab.isOpen && !!document.getElementById('vizLab_hatMode')`, 15000, 'the Lab\'s drawer');
   await sleep(700);
@@ -201,13 +186,6 @@ try {
   check(await js(`return ${E}.getLab().hatMode === 'mercury' && localStorage.getItem('sd_viz_lab_v3') === '{}';`), 'and Reset puts it all back');
   await js(`document.getElementById('vizLabBtn').click(); return true;`);
   check(await js(`return !${V}.lab.isOpen && getComputedStyle(document.getElementById('vizLab')).display === 'none';`), 'LAB again puts the drawer away');
-  await js(`const sel = document.getElementById('vizWorld'); sel.value = 'auto'; sel.onchange(); return true;`);
-  await until(`${E}.world === 'flow' && ${E}.ready && ${E}.painted`, 15000, 'Auto to take it back');
-  await js(`const sel = document.getElementById('vizWorld'); sel.value = 'flow_mirage'; sel.onchange(); return true;`);
-  await until(`${E}.world === 'flow_mirage' && ${E}.ready`, 15000, 'one scene of Flow as a world of its own');
-  check((await js(`return ${E}.stats();`)).flowScene === 'mirage', 'a scene of Flow can be chosen by itself');
-  await js(`const sel = document.getElementById('vizWorld'); sel.value = 'auto'; sel.onchange(); return true;`);
-  await until(`${E}.world === 'flow' && ${E}.ready`, 15000, 'Auto again');
 
   // ---- shut ----
   await js(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return true;`);

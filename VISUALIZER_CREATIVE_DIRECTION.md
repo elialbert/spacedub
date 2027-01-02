@@ -1,5 +1,7 @@
 # Spacedub Visualizer — Creative Direction (Fresh Start)
 
+> **Flow, which this document set out, was built and then removed on 2027-01-02 with every other world but the Optical Desk (`VISUALIZER_SPEC.md`, section 15). Its moods are the Desk's (`panel/static/viz/moods.js`). Kept as the record.**
+
 > *"i want to be able to load a viz and see an-ever changing field of color, pleasing to the eye, interacting with the music. whether that takes the form of a world with moving elements, or something else entirely, is not as important - probably it should be both, shifting around."*
 
 This document sets out a brand-new creative direction for the spacedub visualizer, starting from what actually happened across the `visualizer` branch (`7a0e5e8` through `a368ea4`, `VISUALIZER_SPEC.md`, `CRITIQUE.md`, and `CRITIQUE_2.md`). It covers the **creative side only** — what you see, how it feels, how color and form behave, and how the music plays it — leaving technical architecture and framerate work separate.
