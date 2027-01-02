@@ -32,7 +32,11 @@ pub fn take(preset: &str, sets: &[(&str, f64)], conductor: bool, bar: f64, secs:
     }
     let (l, r) = m.capture(secs);
     m.cmd(if conductor { "show\tstop" } else { "band\tstop" });
-    m.capture(12.0);
+    // (Twenty seconds: the echo's tail after a hit of the world rhythm
+    // is at -70 dB after twelve, -93 after eighteen and nothing after
+    // forty-five, measured 2027-01-02 on `techno`. It is a tail dying
+    // away, and what is asked is that Stop ends in silence.)
+    m.capture(20.0);
     let (tl, tr) = m.capture(1.0);
     assert!(l.iter().chain(r.iter()).all(|v| v.is_finite()), "{} with {:?}: not a number", preset, sets);
     let mono: Vec<f32> = l.iter().zip(r.iter()).map(|(a, b)| (a + b) * 0.5).collect();

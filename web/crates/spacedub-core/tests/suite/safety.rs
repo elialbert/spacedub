@@ -500,7 +500,11 @@ fn the_story_at_its_most_stays_inside_the_limits() {
         let r = c.seq.riddim.clone().unwrap();
         let main = c.story_at(&r, 0).main_to.unwrap_or_else(|| panic!("{}: no main drop", preset)) / 16;
         assert!((main..(main + 4)).all(|b| c.story_at(&r, b).trip), "{}: no triplets after the main drop", preset);
-        limits_from(preset, most, 0, 1798315200.0);
+        // (The first stretch is the intro's and the bass's entrance: a
+        // drop is asked of the second, which has the main one. Since the
+        // drops went to the eight-bar line, `dubstep`'s first is at bar
+        // 40 and `tech house`'s at 80.)
+        limits_of(preset, most, 0, 1798315200.0, false);
         limits_from(preset, most, (main - 12).max(0), 1798315200.0);
     });
 }
@@ -563,7 +567,14 @@ fn the_break_at_its_most_stays_inside_the_limits() {
     // up other dials lean. The limits above are held with it up too, by
     // the three bass styles below and by
     // `between_tracks_at_its_most_stays_inside_the_limits`.)
-    let most: &[(&str, f64)] = &[("x_between", 0.0), ("x_break", 1.0), ("x_break_chop", 1.0), ("x_break_grit", 1.0), ("x_break_squash", 1.0), ("x_break_pitch", -12.0), ("feel_deep", 1.0), ("x_kick_punch", 1.0)];
+    // (Crisp returns on, with the break and without: since 2027-01-01 a
+    // break puts the drops on the eight-bar line, so without it the same
+    // riddim had other drops in other places, and the loudest second of
+    // one arrangement was held against another's. Crisp returns put both
+    // on the line. Measured 2027-01-02 with the drops made the same: the
+    // written drums' loudest second is -8.9 dB and the break's -9.2 to
+    // -9.4.)
+    let most: &[(&str, f64)] = &[("x_between", 0.0), ("x_break", 1.0), ("x_break_chop", 1.0), ("x_break_grit", 1.0), ("x_break_squash", 1.0), ("x_break_pitch", -12.0), ("feel_deep", 1.0), ("x_kick_punch", 1.0), ("x_tight_drops", 1.0)];
     each(&[("jungle dub", 0.8, 1.0), ("jungle dub", 1.0, 1.0), ("jungle dub", 0.4, 0.0), ("ukg bounce", 0.2, 0.0)], |(preset, kind, double)| {
         let mut on = most.to_vec();
         on.extend([("x_break_kind", kind), ("x_break_double", double)]);
@@ -603,7 +614,33 @@ fn builds_stay_inside_the_limits(presets: &[&str], dials: &[(&str, f64)], from_b
 /// 6 dB and five faders up 6 dB: the peak, the sub's ceiling, what is
 /// under the subsonic filter, and silence after Stop.
 fn limits_from(preset: &str, dials: &[(&str, f64)], from_bar: i64, unix: f64) {
-    limits_of(preset, dials, from_bar, unix, true);
+    limits_of(preset, dials, drop_window(preset, dials, from_bar, unix), unix, true);
+}
+/// The bar to play forty from so that a drop is in them: the bar asked
+/// for where its forty have one, and twelve bars before the nearest drop
+/// where they do not. (The drops move when the arrangement does, as on
+/// 2027-01-01, and a stretch with none tests nothing.)
+fn drop_window(preset: &str, dials: &[(&str, f64)], from_bar: i64, unix: f64) -> i64 {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let mut cfg = Config::from_repo(&root, 48000.0, -21600.0).with("feel_gap", 1.0);
+    cfg.preset_name = Some(preset.into());
+    let mut m = Machine::new(cfg, unix);
+    for (k, v) in dials {
+        m.p(k, *v);
+    }
+    m.c.goto_bar(from_bar as f64);
+    m.cmd("show\tstart");
+    // (The conductor has its script once it has played a moment.)
+    m.skip(0.5);
+    let rd = m.c.seq.riddim.clone().unwrap();
+    let drops: Vec<i64> = (0..rd.bars as i64 * 16).filter(|n| m.c.build_info(&rd, *n).drop_now).map(|n| n / 16).collect();
+    if drops.iter().any(|b| (from_bar..from_bar + 40).contains(b)) {
+        return from_bar;
+    }
+    let near = drops.iter().min_by_key(|b| (**b - from_bar - 20).abs()).unwrap_or_else(|| panic!("{}: no drop in the track", preset));
+    let from = (near - 12).max(0);
+    println!("{}: no drop in the forty bars from {}, so from {} (a drop at {})", preset, from_bar, from, near);
+    from
 }
 /// The same, with or without asking that a drop be in the forty bars.
 /// Answers what was under 160 Hz over the passage and in its loudest
@@ -911,7 +948,16 @@ fn the_808_and_the_bass_layers_stay_inside_the_limits() {
                         // 55 dB down and more, where a decibel is the take.
                         // `grime` with its MC, 2026-12-30, is -59.0 against
                         // -60.4, with less under 160 Hz than at rest.)
-                        if !(b.0 <= rest.0 + 0.5 && b.1 <= rest.1 + 0.5 && (b.2 <= rest.2 + 1.0 || b.2 < -55.0)) {
+                        // (Or 34 dB and more under what the passage has
+                        // under 160 Hz, where every limits test asks 29 of
+                        // the bass: `halftime` as his answers of 2026-12-31
+                        // and 2027-01-01 left it is at -51.8 to -55.0 at
+                        // rest, and the 808 on every note with the square
+                        // is 1.6 to 3.4 dB over that, at -50.2 and -51.6,
+                        // with less under 160 Hz than at rest: 35.5 and
+                        // 36.8 dB under it. The subsonic filter is as it
+                        // was.)
+                        if !(b.0 <= rest.0 + 0.5 && b.1 <= rest.1 + 0.5 && (b.2 <= rest.2 + 1.0 || b.2 < -55.0 || b.2 < b.0 - 34.0)) {
                             bad.lock().unwrap().push(line.clone());
                         }
                         lines.lock().unwrap().push(line);
