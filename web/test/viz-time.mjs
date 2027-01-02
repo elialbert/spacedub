@@ -269,6 +269,53 @@ const even = (hz, offset, from, to) => { const out = []; for (let i = Math.round
 }
 
 
+// ---- the mix between tracks, the eight bands, and the desk's newly read dials (2027-01-02) ----
+{
+  // A track that is mixed out of over its last eight bars, a horn teasing the next track's hook in the last four; and mixed into over its first eight.
+  const gs = FIXTURE.gestures.filter(g => g.t !== 'wash' && g.t !== 'airlock').concat([{ t: 'mixin', f: 0, e: 8 * 16 }, { t: 'mixout', f: 64 * 16, e: 72 * 16, v: 'horn' }]);
+  const sc = Object.assign({}, FIXTURE, { airlock: 0, swing: 0.11, skeleton: 'onedrop', gestures: gs });
+  const at = b => fresh(sc).frame(bar(b), true, 1 / 60, {});
+  const a = at(0.5), b = at(6), c = at(20), o1 = at(65), o2 = at(70), o3 = at(71.9);
+  check(a.future.mixIn > 0.9 && b.future.mixIn > 0.1 && b.future.mixIn < 0.4 && c.future.mixIn === 0 && c.future.mixOut === 0, 'a way in from the last track is all of itself at the first bar and gone by its end', `${a.future.mixIn.toFixed(2)}, ${b.future.mixIn.toFixed(2)}, ${c.future.mixIn.toFixed(2)}`);
+  check(o1.future.mixOut > 0 && o1.future.mixOut < 0.3 && o3.future.mixOut > 0.9 && o1.future.tease === 0 && o2.future.tease === 1 && o2.future.teaseVoice === 'horn' && o2.future.washDissolve === 0 && o2.future.airlockVoid === 0,
+    'a way out is followed to its end, its tease is the last four bars and names its voice, and nothing is washed', `${o1.future.mixOut.toFixed(2)} then ${o3.future.mixOut.toFixed(2)}; tease ${o1.future.tease} then ${o2.future.tease} (${o2.future.teaseVoice})`);
+  check(c.swing === 0.11 && c.skel === 0 && fresh().frame(bar(20), true, 1 / 60, {}).skel === 2, 'the riddim\'s swing and its skeleton are the score\'s');
+  // Eight bands: a tone at 1 kHz is the fifth bar's and nobody else's.
+  const tone = { fftSize: 2048, frequencyBinCount: 1024, context: { sampleRate: 48000 }, getByteFrequencyData(b2) { const c2 = 1000 / (48000 / 2048); for (let i = 0; i < b2.length; i++) b2[i] = Math.max(12, Math.round(230 * Math.exp(-((i - c2) * (i - c2)) / 6))); } };
+  const d = fresh(); let f = null;
+  for (let t = bar(16); t < bar(16) + 0.6; t += 1 / 60) f = d.frame(t, true, 1 / 60, { analyser: tone });
+  const b8 = Array.from(f.audio.b8), top = b8.indexOf(Math.max(...b8));
+  check(b8.length === 8 && top === 4 && b8[4] > 0.6 && b8[1] < 0.3 && b8[7] < 0.3, 'eight bands are heard, and a tone at 1 kHz stands in the fifth of them alone', b8.map(x => x.toFixed(2)).join(' '));
+  // With nothing to hear, the eight are drawn from the five, so a world that reads them has something.
+  const n8 = Array.from(fresh().frame(bar(16) + 0.1, true, 1 / 60, {}).audio.b8);
+  check(n8.every(x => x >= 0 && x <= 1) && n8.some(x => x > 0.05), 'with no analyser the eight bands are the five\'s, from the score', n8.map(x => x.toFixed(2)).join(' '));
+  // The panel's meters end in eight bands (engine/main.scd, sdBands): read where there is no analyser, each against its own loudest.
+  { const { STRIPS } = await import(pathToFileURL(path.join(viz, 'director.js'))), names = STRIPS.slice(0, 21), dm = fresh(); let fm = null, m = null;
+    for (let t = bar(16); t < bar(16) + 1; t += 1 / 60) { if (!m || Math.round(t * 10) !== Math.round((t - 1 / 60) * 10)) m = [1, 1, 0.5, 1, 1, 0].concat(names.map(() => 0.1), [0.001, 0.001, 0.2, 0.001, 0.001, 0.001, 0.05, 0.001]); fm = dm.frame(t, true, 1 / 60, { meters: m, strips: names }); }
+    const q = Array.from(fm.audio.b8), short = fresh().frame(bar(16), true, 1 / 60, { meters: [1, 1, 0.5, 1, 1, 0].concat(names.map(() => 0.1)), strips: names });
+    check(fm.audio.has === 0 && fm.audio.b8Live === 1 && q[2] > 0.9 && q[6] > 0.9 && q[0] < 0.2 && q[7] < 0.2 && short.audio.b8Live === 0, 'the panel\'s meters carry eight bands after the strips, and a page with no analyser stands its bars by them', q.map(x => x.toFixed(2)).join(' ')); }
+  // The desk: the sweep as it stands, the pump, the three phasers, the cloud's pitch, a break.
+  const g = fresh().frame(bar(20), true, 1 / 60, { desk: { bus_sweep: 800, x_pump: 6, x_phase_echo: 1, x_cloud: 0.6, x_cloud_pitch: 1, x_break: 0.8, x_break_chop: 0.5, x_reverse: 0.4, x_beatless: 1 } });
+  const g0 = fresh().frame(bar(20), true, 1 / 60, { desk: {} });
+  check(g.fx.sweepNow > 0.7 && g.fx.sweepNow < 0.9 && g0.fx.sweepNow === 0 && g.dna.pump === 1 && g0.dna.pump === 0 && g.dna.chorus === 0.8 && g.dna.cloudPitch === 1 && g0.dna.cloudPitch === 0 && g.dna.brk === 0.8 && g.dna.reverse === 0.4 && g.dna.beatless === 1,
+    'a hand on the sweep, the pump, a phaser, a pitched cloud, a break and a beatless line are all read from the desk', `sweep ${g.fx.sweepNow.toFixed(2)}, pump ${g.dna.pump}, chorus ${g.dna.chorus}`);
+}
+
+// ---- the genre's family, the moods (presets.js, moods.js) ----
+{
+  const P = await import(pathToFileURL(path.join(viz, 'presets.js'))), M = await import(pathToFileURL(path.join(viz, 'moods.js'))), L = await import(pathToFileURL(path.join(viz, 'lab.js')));
+  const fam = n => P.signatureOf(n, {}, 1).family;
+  const keys = new Set(L.LAB.map(x => x.k)), badM = [];
+  for (const id in P.FAMILIES) { const F = P.FAMILIES[id]; for (const k in F.m) if (!keys.has(k) || !(F.m[k] > 0.1 && F.m[k] < 2)) badM.push(id + '.' + k); if (!F.schools.every(i => i >= 0 && i < 8) || !L.HAT_MODES.includes(F.hat)) badM.push(id); }
+  for (const id in P.TWISTS) for (const k in P.TWISTS[id].m || {}) if (!keys.has(k)) badM.push('twist ' + id + '.' + k);
+  check(badM.length === 0 && Object.keys(P.SIGNATURES).every(n => fam(n) && fam(n).name), 'every preset has a family, and a family leans only dials the Lab has, by amounts a hand could', badM.join(' '));
+  check(fam('dub plate').id === 'roots' && fam('ambient dub').id === 'ambient' && fam('halftime').id === 'dubstep' && fam('techno').m.kickRing === 0.75 && fam('deep house').m.kickRing === 0.6 && fam('dubstep').m.kickRing === 1.15
+    && P.signatureOf('techno', { x_beatless: 1 }, 1).family.id === 'ambient' && fam('acid warehouse').m.solarize > 1.6 && P.SIGNATURES.techno.family === undefined,
+    'roots, ambient, half-time and the four to the floor each have their own ring, a beatless line is ambient, a twist is laid over its family, and the table itself is left alone');
+  const lean = Object.values(M.LEAN).every(g => g.moods.every(i => i >= 0 && i < M.MOODS.length)), used = new Set(Object.values(M.LEAN).flatMap(g => g.moods));
+  check(M.MOODS.length === 24 && L.PALETTES.length === 24 && M.MOODS.every((m, i) => m[0] === L.PALETTES[i] && m.length === 6) && lean && used.size === 24, 'twenty-four moods, each named in the Lab in its place, and every one leaned to by some genre', `${M.MOODS.length} moods, ${used.size} leaned to`);
+}
+
 // ---- the Lab's table (viz/lab.js): every dial rests inside its range, and a value is kept clean ----
 {
   const { LAB, LAB_CHANNELS, labDefaults, labClean, labChanged, HAT_MODES, FLOW_TOPOS } = await import(pathToFileURL(path.join(viz, 'lab.js')));
@@ -277,7 +324,7 @@ const even = (hz, offset, from, to) => { const out = []; for (let i = Math.round
   check(d0.bloomKnee === 0.85 && d0.bloomAmt === 0.22 && d0.wetDiff === 0.015 && d0.wetBlend === 'dye' && d0.hatMode === 'mercury' && d0.flowTopo === 'auto' && d0.plateSharp === 1 && d0.kaleido === 0, 'its resting values are the third pass\'s: a high bloom knee, a crisp dyed wet, mercury hats (his, 2027-01-01), the topology left to the sections');
   const l = labDefaults(); l.hatGain = 2; l.chHat_s = 1; l.flowTopo = 'vortex';
   check(labClean('hatMode', 'glass') === 'glass' && labClean('hatMode', 'rain') === undefined && labClean('bloomAmt', -3) === 0 && labClean('chKick_m', 'yes') === 0 && labClean('chKick_m', 1) === 1 && labClean('chKick_x', 1) === undefined
-    && JSON.stringify(labChanged(l)) === '{"hatGain":2,"flowTopo":"vortex","chHat_s":1}' && JSON.stringify(labChanged(d0)) === '{}' && HAT_MODES.length === 6 && FLOW_TOPOS.length === 5,
+    && JSON.stringify(labChanged(l)) === '{"hatGain":2,"flowTopo":"vortex","chHat_s":1}' && JSON.stringify(labChanged(d0)) === '{}' && HAT_MODES.length === 7 && FLOW_TOPOS.length === 7,
     'a value is held to its range or refused, and only what differs from rest is kept', JSON.stringify(labChanged(l)));
 }
 

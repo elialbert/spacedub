@@ -14,7 +14,8 @@ The strip levels and `cond.hands` were added to `engine/desk.scd`,
 engine was in use. They compile. Before the live engine is restarted on
 them, load them on the dev engine, start the band and check:
 
-- `/sd/meter` reaches the panel with 32 numbers (six, then 26 levels),
+- `/sd/meter` reaches the panel with 32 numbers (six, then 26 levels;
+  since 2027-01-02 eight more after them, the visualizer's bands),
   and the levels follow the strips (cut one: its level goes to nought).
 - `/sd/cond` ends in the names of the controls in the hand, and the
   panel's `cond` message has `hands`.

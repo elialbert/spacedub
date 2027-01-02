@@ -29,6 +29,110 @@ Eli has heard and what to ask him is in
   the pull would have overwritten, differed from the committed one by
   one status line and was set aside, not kept in the repo.
 
+## The visualizer: the next steps, built (2027-01-02, on the branch `visualizer`; merged into `main` the same day, at his word)
+
+**Read this first.** Eli's word: bring this worktree up to `main`,
+build all of [`VISUALIZER_NEXT_STEPS.md`](VISUALIZER_NEXT_STEPS.md)
+("be sparing on the new lab dials but add them when you need my
+input"), put the Lab's dials that never moved in a folded archive,
+hunt for bugs, hunt for time, and say what to try. All of that is
+done, and **merged into `main`** (his word, 2027-01-02: "pull in the
+tip of the visualizer branch and get that merged to main and pushed").
+The merge moves `engine/main.scd` (below): it loaded on the dev engine
+with nothing said; the live engine was off and was left off. Checked
+on the merged tree: `node web/test/viz-time.mjs`, `web/build-web.sh`,
+`node web/test/viz.mjs`.
+
+What stands is in `VISUALIZER_OPTICAL_DESK_V3_SPEC.md`, section 8, by
+file. In a few lines:
+
+- **Plates**: eight schools (oil on glass, mineral agate, cymatic
+  pools, combed ebru are new), the eddy may be crossed, and a new plate
+  comes in as a liquid and never as a fade.
+- **The arrangement is answered** (Lab: New reactions): the mix between
+  tracks and its tease, a breakdown's three flavours, half-time, the
+  fakeout, the ghost throw, the recede, the brake, the intro, a hand on
+  the sweep, the pump, a break's slits, the hand drums' dimples, swing,
+  the skeleton, the tune drawing the stylus, eight true vocoder bars.
+- **Families** (`viz/presets.js`): each kind of music leans the Lab's
+  dials under the hand and favours its own schools. This is the answer
+  built to his "should the ring be half that for some kinds of music,
+  and should a preset have its own Lab values": by family, not by
+  preset, and nothing is kept per preset.
+- Three acts of material, 24 moods, the Station's hour in the colours,
+  thermal columns and spiral shear, a rosette fold of three or six,
+  caustics, a rim light, brushstrokes in the wet, a piece of glass now
+  and then, two more surfaces, a drag that stirs, a picture from a file
+  as the plate.
+- **The panel's meters end in eight bands** (`engine/main.scd`,
+  `sdBands`: a synth after the master that only listens; no audio bus
+  is written, no limit or filter is touched). Loaded on the dev engine
+  with nothing said; 35 numbers seen, the bands moving. **Not run on
+  the live engine.** The browser version needs none (its page has an
+  analyser), so the two engines' meters differ by those eight.
+- **The vocoder's bars have ten dials** (his, mid-run: "they're good
+  but i'd love to play with them in the lab a bit"), a group of their
+  own; at rest the bars are as they were. His Copy JSON sets the rest.
+- **The bars and the iris stood with nobody speaking, and do not now**
+  (his: "are the bars just for the vocoder? they seem to show all the
+  time rn"). The script has `news` and `mic` passages whether or not a
+  headline or a recording is loaded, and each stood at a third to a
+  half through all of them. Measured on the real page: e1, the `news`
+  strip at nothing, bars at 0.49. Where there are meters the strip
+  decides now (above about -45 dB).
+- **The Lab**: eleven new dials in a first group ("New: try these"),
+  each at 0 or its first choice as it was; 31 dials that never moved
+  are in "Archive: never moved", folded, at the bottom.
+
+**Checked**: `node web/test/viz-time.mjs`; `GPU=1 ONLY=desk node
+web/test/viz-harness.mjs` (six minutes now, with a check for each new
+thing); `node web/test/viz.mjs` on the built page; a soak on the GPU
+(the fixture played through at four times the speed, a new track every
+second with every Lab dial at its ends, a phone held upright, reduced
+motion on the low tier, a mixed track): no error, no number that is not
+one, no white or black frame. A second reader went through the diff;
+what it found is mended (a mouse let go of over the Lab went on
+stirring; the tease steered no body; a break's slit was cut off at an
+eighth of its strength; the Lab's palette repainted as a new track;
+the station kept its day's family to the last hour).
+
+**The frame rate** (this desktop's RTX 2070 only, `GPU=1 PERF=`, 2231
+by 1255, dubstep): the Desk's pass is
+2.4 to 3.8 ms of the 16.7 (the same passage measured twice is 0.8 apart,
+so that is the spread of the measuring), where the morning's tree
+measured 2.5 to 3.6 the same day; with every new dial at nothing, 3.0
+to 3.3. So what was added is inside the noise, a fifth of a millisecond
+at the most by the runs that can be compared. The wet's step 0.15 to
+0.2. No frame late but the one at loading, in any run, the soak's too.
+Found and taken out: the caustics' three dot products a pixel (done
+once a frame now) and a body's exact divergence (a round body's is near
+enough); eight arrays a frame in the vocoder's bars; eighteen strings
+a frame.
+
+**NOT checked, or not done**:
+
+- **Nobody has seen any of it move.** Every amount is a guess from
+  stills. `docs/LISTENING.md`, first section, has what to try and ask.
+- On his Mac and phone: nothing measured. The Lab's readout says the
+  GPU's milliseconds there.
+- `scripts/test.sh` was not run: no sound code changed (`main.scd`'s
+  synth listens only). `scripts/check-viz-score.py` was not run: the
+  score is as it was.
+- The tease's ink and the way out were driven by a made-up score in the
+  soak, never by the engines' own mix.
+- The hand drums' dimples want a `perc` meter or a revealed visitor; the
+  harness has neither in play, so they were seen in one still only.
+- A bundled gallery of plates (NEXT_STEPS 7.3) is not built: there are
+  no pictures to bundle. The panel's meters are still ten a second.
+- `web/dist` in this worktree is rebuilt; nothing serves it. The main
+  checkout's, which his Mac and phone load, is `main`'s.
+
+**Tools of the day** (in the session's scratch folder, gone with it):
+a probe that opens `viz/dev.html` at a query and evaluates an
+expression, and a soak that plays it while scanning
+`viz.worldState()` for numbers that are not. `?flat=1` on the dev page
+(kept) shows a whole plate, still: the way to look at a school.
+
 ## Handoff: the night's list (written 2027-01-02, past midnight; all eight done the same night, on `main`)
 
 **Read this first.** Eli's list, in his order, for a fresh session. He
@@ -439,7 +543,8 @@ for his eye.
   lower: see below). Wander
   follow at its top (2). He wonders whether the ring should be half
   that for some kinds of music, and whether a preset should have its own
-  Lab values one day: **not built, and the next thing to ask him**.
+  Lab values one day: **built on 2027-01-02 as families of music, not
+  per preset** (the first section of this file).
 - **The snare** ("what does the snare even do? on sections where theres
   only snare, it seems weird how little moves"): it was a shear in one
   patch and a nudge to the bodies, and with the kick gone to its ring a
@@ -514,9 +619,10 @@ glow's knee, which is 0.2 for every world that does not ask otherwise.
 - The plate is carried at under half the currents' speed (two readings
   of it are laid over each other, and carried further they are seen
   as two); the wet goes at all of it.
-- The fold is a mirror, and a second across it: two-fold and four-fold.
-  The spec's three-fold is not built.
-- The eddy's plate still crinkles toward its corners (see below).
+- The fold is a mirror, and a second across it; or, since 2027-01-02,
+  a rosette of three or six (Lab: Fold symmetry).
+- The eddy's corners are calm washes since 2027-01-02, and its plate
+  is crossed as any other.
 - The heard pitch is the loudest tone, whoever plays it. A second tap
   for the panel's speakers is not built. The analyser hears the sound
   a moment before the speaker plays it.
@@ -535,8 +641,8 @@ glow's knee, which is 0.2 for every world that does not ask otherwise.
   normalised): a normalised direction flips where two bodies meet.
 - **The currents change slowly** (their numbers are glided over a
   second and more): the paint is carried along them for four seconds.
-- **The eddy's plate may not be crossed**: its chart meets at a point
-  at the plate's corners, so its sections stay near the eye.
+- **Every count in a school is a whole number of turns round the
+  plate** (a half turn is a seam: the ebru's half-stripes were one).
 - **The paint carried by a body goes by its slow drift only**
   (`uBlobV`); a body's quick moves are in `uBlob` alone.
 - **Everything in the plate's shader must close over the plate.**

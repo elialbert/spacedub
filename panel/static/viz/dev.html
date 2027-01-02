@@ -29,6 +29,7 @@
      ?m.NAME=level    a strip's meter, held there (?m.news=0.5)
      ?hats=open|busy  the fixture's hats with every other one open, or sixteenths with an open one each bar
      ?skel=onedrop|steppers|rockers ?mode=ionian|dorian|...   the fixture as another kind of track (the Desk's schools go by them)
+     ?flat=1          the Optical Desk's whole plate as it was painted, still, with nothing over it
      ?scale=0.5..1    the world drawn at that share of each side
      ?off=trail,bloom,raw,field,slice   one stage or several left out
      ?stats=1         what is drawn at what size, frame times, and the GPU's
@@ -88,6 +89,8 @@ e.fs.standby = q.get('stop') === '1' ? 1 : 0;
     : [[[2, 0.6, 0.2], [6, 0.7, 0.55], [10, 0.6, 0.2], [14, 0.7, 0.6]]] });
   e.setScore(Object.keys(o).length ? Object.assign({}, FIXTURE, o) : FIXTURE); }
 if (q.has('genre')) sig.world = q.get('genre');
+// (?night=0..1: the Station's hour, 0 its day and 1 its night.)
+if (q.has('night')) sig.night = +q.get('night');
 e.setWorld('optical_desk', sig);
 window.viz = e;
 // (For the harness: the frames owed have been drawn, and the picture is held.)
@@ -96,6 +99,8 @@ if (q.has('soft')) e.setSoft(+q.get('soft'));
 if (q.has('motion')) e.setMotion(+q.get('motion'));
 if (q.has('detail')) e.setDetail(+q.get('detail'));
 if (q.get('pin') === '1') e.setPin(true);
+// (?flat=1: the whole plate as it was painted, still, with nothing over it.)
+if (q.get('flat') === '1') e.knobs.flat = true;
 if (q.has('spark')) e.setSpark(q.get('spark'));
 // Any dial of the Lab by its name; and the drawer itself.
 for (const [k, v] of q) if (k !== 'lab') e.setLab(k, v);

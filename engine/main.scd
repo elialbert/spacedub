@@ -19,7 +19,7 @@ var calBypCapDb, calBypCap;
 var calTimeout, calUnlockS, watchdogS, limAmp;
 var enginePort, panelAddr, speakersLinked, linkCmd;
 var state, master, srcGroup, mixBus, calBus, tone;
-var lastYieldMsg = 0, lastCalCmd = 0, unlockedAt = 0, stripLevels;
+var lastYieldMsg = 0, lastCalCmd = 0, unlockedAt = 0, stripLevels, bandBus, bandLevels, bandSynth;
 var sendState, applyYield, stopTone, startTone, local, on, dbToAmp, fail;
 var ctx, desk, deskGlue = 0, applyGlue, setBal, spkPath;
 var instance, portShift = 0, clientName, streamName, band, seq, cal, ringBuf, ringPos;
@@ -221,6 +221,23 @@ s.waitForBoot({
 		Out.ar(2, lim);
 	}).add;
 
+	// ---- the visualizer's eight bands --------------------------------
+	// What the stream hears (the limiter's output, outputs 3-4), in eight
+	// bands from 90 Hz to 9 kHz, each a level on a control bus that goes
+	// on with the meters, after the strips' levels. The visualizer's
+	// vocoder bars stand by them (panel/static/viz/director.js, `b8`),
+	// where the browser version has an analyser of the page's own. It
+	// only listens: it writes to no audio bus, and the master above is
+	// not touched.
+	SynthDef(\sdBands, { |inBus = 2, outBus = 0|
+		var sig = Mix(In.ar(inBus, 2)) * 0.5;
+		var edges = [90, 160, 285, 507, 900, 1600, 2850, 5070, 9000];
+		Out.kr(outBus, 8.collect { |i|
+			var fc = (edges[i] * edges[i + 1]).sqrt, rq = (edges[i + 1] - edges[i]) / fc;
+			Amplitude.kr(BPF.ar(BPF.ar(sig, fc, rq), fc, rq), 0.005, 0.12)
+		});
+	}).add;
+
 	// ---- calibration tones -------------------------------------------
 	SynthDef(\sdCalSine, { |out = 0, freq = 50, level = 0, gate = 1|
 		var env = EnvGen.kr(Env.asr(0.5, 1, 0.3), gate, doneAction: 2);
@@ -295,6 +312,9 @@ s.waitForBoot({
 		\spkOn, state[\speakers], \yield, 0
 	]);
 	s.sync;
+	// (After the master, so that it hears this block's output and not an empty bus.)
+	bandBus = Bus.control(s, 8);
+	bandSynth = Synth.after(master, \sdBands, [\inBus, 2, \outBus, bandBus]);
 
 	ringBuf = Buffer.alloc(s, 48000 * 30, 2);
 	ringPos = Bus.control(s, 1);
@@ -490,15 +510,17 @@ s.waitForBoot({
 	// ---- replies from scsynth ----------------------------------------
 	OSCFunc({ |msg|
 		// msg: path, nodeID, replyID, spkPeak, phonePeak, subRms, rmsGain, gate
-		// After the six, a level for each strip (the board's strip meters).
+		// After the six, a level for each strip (the board's strip meters),
+		// and after those the eight bands of the whole (the visualizer's).
 		// The six go at once; the levels are the last ones read (a tenth of
 		// a second old), so a reply that is late or lost holds nothing up
 		// and no reply is sent on twice.
 		var lb = ctx[\levelBus];
 		if(lb.notNil) {
 			lb.getn(lb.numChannels, { |lv| stripLevels = lv });
+			if(bandBus.notNil) { bandBus.getn(8, { |bv| bandLevels = bv }) };
 			panelAddr.sendMsg('/sd/meter', msg[3], msg[4], msg[5], msg[6], msg[7],
-				state[\tone_freq], *(stripLevels ?? { 0 ! lb.numChannels }));
+				state[\tone_freq], *((stripLevels ?? { 0 ! lb.numChannels }) ++ (bandLevels ?? { 0 ! 8 })));
 		} {
 			panelAddr.sendMsg('/sd/meter', msg[3], msg[4], msg[5], msg[6], msg[7],
 				state[\tone_freq]);

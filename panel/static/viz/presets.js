@@ -16,6 +16,51 @@ export const worldById = () => DESK;
 //   fog 0..1 (how thick), pace (the glide against the tempo), scale (how
 //   big the place is), bloom, grain, and a `twist`.
 const S = (world, bg, primary, accent, x) => Object.assign({ world, bg, primary, accent, fog: 0.5, pace: 1, scale: 1, bloom: 1, grain: 0.3, twist: '' }, x || {});
+// THE DESK'S CHARACTER, by the family of the music (VISUALIZER_NEXT_STEPS.md, 5.1; Eli, 2027-01-01:
+// "whether the ring should be half that for some kinds of music, and whether a preset should have its own
+// Lab values one day"). A family is a quiet lean UNDER the Lab's dials, never in place of them: `m` is what
+// each of the Lab's dials is multiplied by (so his hand is still the whole of the range, and Reset is
+// still Reset), `schools` the painting schools it favours (worlds/12_optical_desk.js, ARCH_ID: 0 horizon,
+// 1 eddy, 2 braid, 3 veils, 4 oil on glass, 5 agate, 6 cymatic, 7 ebru), `hat` the hats' style where the
+// Lab's is left to the genre, and `x` a few things with no dial (lift: the bodies float higher; stab: the
+// raking light; mist: the wet spreads). The Lab's Genre character says how much of it there is.
+export const FAMILIES = {
+  roots: { name: 'Roots dub', schools: [0, 7, 5], hat: 'mercury', m: { kickRing: 1, wetDecay: 1.25, grain: 1.12, hatWarp: 0.85 }, x: {} },
+  dancehall: { name: 'Dancehall', schools: [7, 2, 0], hat: 'combo', m: { kickRing: 0.85, snarePunch: 1.15, shoveAmt: 1.12 }, x: {} },
+  deep: { name: 'Deep dub and dub techno', schools: [5, 1, 3], hat: 'mercury', m: { kickRing: 0.75, curlAmt: 1.15, contrast: 1.05 }, x: { stab: 1.3 } },
+  house: { name: 'House and garage', schools: [6, 3], hat: 'combo', m: { kickRing: 0.6, chordColor: 1.25, hatOpen: 1.2 }, x: { lift: 0.12 } },
+  techno: { name: 'Techno, electro and acid', schools: [4, 5], hat: 'prism', m: { kickRing: 0.75, curlAmt: 1.15, solarize: 1.3, contrast: 1.07, hatChroma: 1.15 }, x: {} },
+  psy: { name: 'Psytrance', schools: [4, 6, 2], hat: 'combo', m: { kickRing: 0.6, curlAmt: 1.2, solarize: 1.3, chordColor: 1.2 }, x: { fold: 0.25 } },
+  jungle: { name: 'Jungle and drum & bass', schools: [2, 7], hat: 'prism', m: { kickRing: 0.55, snarePunch: 1.25, wetDecay: 0.8, shoveAmt: 1.15 }, x: {} },
+  dubstep: { name: 'Dubstep, grime and half-time', schools: [4, 1], hat: 'combo', m: { kickRing: 1.15, bodyLens: 1.3, bodyVis: 1.1, contrast: 1.08 }, x: { stab: 1.2 } },
+  downtempo: { name: 'Downtempo', schools: [0, 6, 5], hat: 'mercury', m: { kickRing: 0.8, wetDecay: 1.3, idleFlow: 0.85 }, x: { mist: 0.04 } },
+  ambient: { name: 'Ambient and beatless', schools: [6, 0], hat: 'mercury', m: { kickRing: 0.25, wetDecay: 1.5, idleFlow: 0.75, hatGain: 0.8, shoveAmt: 0.8 }, x: { mist: 0.08, lift: 0.06 } },
+  lab: { name: 'Playgrounds', schools: [4, 6, 5], hat: 'combo', m: { kickRing: 0.8, solarize: 1.2, curlAmt: 1.1 }, x: {} },
+};
+// A preset's `twist` (a word kept from the worlds before the Desk, unused since): a whisper of its own
+// on top of the family, in the same terms.
+export const TWISTS = {
+  flutter: { m: { hatShiver: 1.3 } }, rings: { x: { rings: 0.1 } }, prism: { m: { hatChroma: 1.3 } }, mercury: { m: { solarize: 1.3, hatWarp: 1.15 } },
+  tunnel: { x: { tunnel: 0.07 } }, iris: { x: { fold: 0.2 } }, symmetry: { x: { fold: 0.3 } }, bauhaus: { m: { contrast: 1.07, grain: 0.8 } }, hollow: { m: { bodyVis: 0.85 } },
+  heave: { m: { kickPush: 1.2 } }, sparse: { m: { idleFlow: 0.8 } }, wobble: { m: { bodyLens: 1.2 } }, mech: { m: { hatShiver: 1.2 } }, snap: { m: { snarePunch: 1.15 } },
+  stepped: { m: { hatShiver: 1.25 } }, skip: { m: { shoveAmt: 1.2 } }, cascade: { x: { lift: 0.08 } }, klein: { x: { fold: 0.3 } }, gyroid: { m: { curlAmt: 1.15 } }, low: { x: { lift: -0.08 } }, high: { x: { lift: 0.1 } },
+};
+const FAMILY_OF = { tape_cathedral: 'roots', zion_orbital: 'deep', abyssal_biolume: 'downtempo', chromatic_pavilion: 'house', ferrofluid_monolith: 'techno', hyperbolic_mycelium: 'psy',
+  kinetic_wireframe_city: 'jungle', gravity_well: 'dubstep', solar_sound_system: 'dancehall', anechoic_lab: 'lab' };
+// (The few presets whose family is not their genre's.)
+const FAMILY_BY_NAME = { 'ambient dub': 'ambient', 'alien drift': 'ambient', 'halftime': 'dubstep', 'psydub': 'psy', 'zion choir': 'ambient', 'acid throat': 'techno', 'acid warehouse': 'techno',
+  'iron tunnel': 'deep', 'berlin ghost': 'deep', 'gnawa sub': 'roots', 'eski grime v2': 'dubstep', 'dub disco': 'house', 'jungle dub': 'jungle' };
+// The family of a signature, as one object: the family's own, with the twist's laid over it.
+const famCache = {};
+export function familyOf(sig, name, desk) {
+  const d = desk || {};
+  const id = d.x_beatless > 0.5 ? 'ambient' : FAMILY_BY_NAME[name] || FAMILY_OF[sig.world] || 'deep', key = id + '|' + (sig.twist || '');
+  if (famCache[key]) return famCache[key];
+  const f = FAMILIES[id], t = TWISTS[sig.twist] || {}, m = Object.assign({}, f.m), x = Object.assign({}, f.x);
+  for (const k in t.m || {}) m[k] = (m[k] || 1) * t.m[k];
+  for (const k in t.x || {}) x[k] = (x[k] || 0) + t.x[k];
+  return famCache[key] = { id, name: f.name, schools: f.schools, hat: f.hat, m, x };
+}
 const T = 'tape_cathedral', Z = 'zion_orbital', A = 'abyssal_biolume', C = 'chromatic_pavilion', F = 'ferrofluid_monolith',
   M = 'hyperbolic_mycelium', K = 'kinetic_wireframe_city', G = 'gravity_well', SS = 'solar_sound_system', L = 'anechoic_lab';
 export const SIGNATURES = {
@@ -123,7 +168,9 @@ export function classify(desk, seed) {
   return S(world, hsl(h, 0.25, 0.022), hsl(h, 0.72, 0.58), hsl((h + 0.42) % 1, 0.6, 0.6), { fog: 0.35 + 0.5 * v('feel_deep'), grain: 0.15 + 0.6 * v('feel_crunch') });
 }
 export function signatureOf(preset, desk, seed) {
-  return SIGNATURES[preset] || classify(desk, seed);
+  const sig = SIGNATURES[preset] || classify(desk, seed);
+  // (A copy, with the family on it: the table's own entries are left as they are written.)
+  return Object.assign({}, sig, { family: familyOf(sig, preset, desk) });
 }
 // Two signatures of one genre, a share of the way from a to b (the
 // station's day into its night). The numbers go straight; the colours
@@ -132,5 +179,5 @@ export function mixSignatures(a, b, t) {
   if (!b || t <= 0) return a;
   if (t >= 1) return b;
   const m = (x, y) => x + (y - x) * t;
-  return Object.assign({}, a, { fog: m(a.fog, b.fog), pace: m(a.pace, b.pace), scale: m(a.scale, b.scale), bloom: m(a.bloom, b.bloom), grain: m(a.grain, b.grain), twist: t < 0.5 ? a.twist : b.twist, mixWith: b, mix: t });
+  return Object.assign({}, a, { fog: m(a.fog, b.fog), pace: m(a.pace, b.pace), scale: m(a.scale, b.scale), bloom: m(a.bloom, b.bloom), grain: m(a.grain, b.grain), twist: t < 0.5 ? a.twist : b.twist, family: t < 0.5 ? a.family : b.family, mixWith: b, mix: t });
 }
