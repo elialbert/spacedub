@@ -5,16 +5,37 @@ short. History is in `git log`; what each thing does is in `spec.md`; what
 Eli has heard and what to ask him is in
 [`docs/LISTENING.md`](docs/LISTENING.md).
 
-## The visualizer: the Optical Desk, its third pass (branch `visualizer`, 2027-01-01, night)
+## The visualizer: the Optical Desk, its third pass & v3 spec (branch `visualizer`, 2027-01-01, night)
 
-His word on the second pass in motion: "very cool stuff", "the movement is
-wonderful", and four things. **The hat needs a much bigger role. The
-movement "just goes sort of in a circle": tie it to track level things
-that change. Pitch should be used "way more". The motion dial all the way
-right was too busy, and yet there was not enough movement from the
-different sounds.** This pass is those four and what the second pass
-left unbuilt. **Next is his word on it in motion, on his phone**: every
-picture of mine is a still.
+**His word on the third pass (`4ac744a`) in motion, and the v3 spec
+([`VISUALIZER_OPTICAL_DESK_V3_SPEC.md`](VISUALIZER_OPTICAL_DESK_V3_SPEC.md)):**
+- **Diffuse white bloom over everything** ("too white, too diffuse") —
+  traced to a triple stack: `post.js`'s low `0.2` bloom knee (`uBloom
+  0.9`), `stab`/`organ`/`uHeartC` bleaching large regions toward pale
+  `L=0.86–0.90`, and `tCanvas` diffusing pale deposits 60×/sec and
+  adding linearly onto `col`. v3 raises bloom knee (`0.85`, `0.22`
+  amt), drops wet blur (`0.015`) with OKLab `Dye` compositing, and
+  turns chords into saturated raking chiaroscuro / jewel cores.
+- **Hats still not obvious enough** ("do something wild and obvious") —
+  v3 replaces polite `0.026` rain ripples with 4 switchable wild hat
+  optical modes (`Prism Cuts`, `Mercury Ripples`, `Stepped Glass`,
+  bold `Chromatic Shards`, and `Combo` default).
+- **Best look was `motion=1.5`, `detail=1.5`, `soft=0`, `Clear`, no
+  overlays** — v3 re-centers defaults around crispness, saturation,
+  and punchy musical motion, with sparks off by default.
+- **More creative motion/color/change from sound elements + lots of
+  debug dials** — v3 adds 2-octave curl marbling, Suminagashi lead
+  stylus wakes, 5 auto-morphing flow topologies (incl. smooth
+  `Kaleido-Fold`), 3-mood chapter color journeys + split-wheel chord
+  folding + acid/growl `solarize`, and a full collapsible **`LAB`
+  Debug & Tuning Drawer** (30+ dials, per-channel Solo/Mute, `A/B`,
+  `Copy JSON`, `Re-Bake`, `Next Flow`, and a 12 Hz live Signal HUD).
+**Next:** implement `VISUALIZER_OPTICAL_DESK_V3_SPEC.md` (keeping 60
+fps as an invariant).
+
+**What pass 3 (`4ac744a`) built** (from his second-pass notes: "very
+cool stuff", "the movement is wonderful", bigger hat role, track-level
+section changes, way more pitch, motion dial tamed on idling):
 
 What changed (`viz/worlds/12_optical_desk.js`; its first lines have the
 whole table):
